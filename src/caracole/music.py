@@ -102,9 +102,11 @@ def read_audio(path: Path, *, counted: Callable[[Path], float | None] | None = N
 
     from caracole import mpeg_frames
 
+    # A file anyone may have damaged (a synced device's): whatever it makes the reader raise (mutagen's WavPack reader
+    # raises IndexError on a bad header) is no tags, as audio_store.py's reader takes it, and its name is read.
     try:
         f = mutagen.File(path, easy=True)
-    except (mutagen.MutagenError, OSError, ValueError):
+    except Exception:  # noqa: BLE001
         f = None
     tags = getattr(f, "tags", None) if f is not None else None
     artist = _first(tags, _ARTIST_KEYS) if tags is not None else None

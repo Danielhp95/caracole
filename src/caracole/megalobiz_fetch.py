@@ -16,7 +16,8 @@ requests at most, one when nothing fits. What each answer does:
   (``lyrics.write_lyrics``) and stored with their provider and their page (``Lyrics.provider``, ``Lyrics.url``),
   which caracole links to wherever it credits them (the library page's Lyrics tile, info.json's ``lyrics_from``);
   the song is found.
-- **A miss** (no result fits, or the record is gone, 404, or has no timed line): ``megalobiz:checked:`` now, and the
+- **A miss** (no result fits, or the record is gone, 404, or has no timed line, or timed lines with no words: stamps
+  alone are no lyrics): ``megalobiz:checked:`` now, and the
   song as it was: one LRCLIB missed stays missing (every site asked answered a miss), a pending one pending, one
   with plain lyrics keeps them. A miss is asked again after 30 days, past the cache.
 - **An error** (provider_pass.py's ladder; a block propagates, a spent budget ends the pass): never a miss. A song
@@ -26,7 +27,7 @@ requests at most, one when nothing fits. What each answer does:
 ``[lyrics]`` (``picks``, lyrics.py): a song is searched under its ``as``. A record you picked is final: a song whose
 record is another site's is never asked, nor timed lyrics for one with plain ones; a song whose record is Megalobiz's
 is asked for that record alone, ``/lrc/{id}`` (``fetch_record``), one request, while it has no lyrics
-(``lyrics.picked_due``), and that record gone (or with no timed line) is a miss that makes its lyrics missing, as the
+(``lyrics.picked_due``), and that record gone (or with no timed line, or no words) is a miss that makes its lyrics missing, as the
 one site asked answered one (logged), asked again after 30 days, past the cache, as is every ask after that miss, an
 error between them aside (kv ``megalobiz:checked:``, which an error leaves). A pick, a clear or a search the client's
 pauses let in is kept to at once (lyrics.py ``Turns``): ``picks`` read again, before each song's turn and after it.
@@ -157,16 +158,18 @@ def fetch_megalobiz(client: Client, *, artist: str, title: str, duration_s: floa
 
 def fetch_record(client: Client, lrc_id: int, *, cache: bool = True) -> Lyrics | None:
     """A record's timed lyrics, ``/lrc/{id}``: the search's result that is the song, or the record you picked
-    (``[lyrics]``); None for one gone (its 404) or with no timed line. Errors propagate as ``fetch_megalobiz``'s do;
-    ``cache`` goes to the first request."""
+    (``[lyrics]``); None for one gone (its 404), with no timed line, or whose timed lines hold no words (stamps
+    alone are no lyrics: they never replace the song's). Errors propagate as ``fetch_megalobiz``'s do; ``cache``
+    goes to the first request."""
     url = lrc_url(lrc_id)
     resp = client.get(url, accept=_LRC_ACCEPT, cache=cache)
     if resp.status == 404:
         return None
     lrc = read_once_more(client, resp, url, parse_lrc, MegalobizParseError, accept=_LRC_ACCEPT)
-    if not lrc.lrc:
+    plain = plain_from_synced(lrc.lrc) if lrc.lrc else ""
+    if not plain.strip():
         return None
-    return Lyrics(plain=plain_from_synced(lrc.lrc), synced=lrc.lrc, instrumental=False, duration=lrc.duration,
+    return Lyrics(plain=plain, synced=lrc.lrc, instrumental=False, duration=lrc.duration,
                   lrclib_id=None, raw=record_json(lrc), provider=PROVIDER, url=lrc.url)
 
 

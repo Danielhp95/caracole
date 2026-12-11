@@ -84,6 +84,9 @@ _DURATION_SHAPE = re.compile(r"\d+(?::\d+){0,2}")
 _NEEDS_ESCAPE = re.compile(r"(?:^|(?<=\s))#|\|")
 _INVISIBLE = "\u200b\u200e\u200f\ufeff"
 _COMMENT_HINT = " (# starts a comment: write \\# for a # that is part of a name)"
+# The longest duration, in seconds, whose milliseconds a song's record holds (SQLite's INTEGER, the phone's Long):
+# SongForm.parseDuration's bound.
+_MAX_SECONDS = (2**63 - 1) // 1000
 
 
 @dataclass(frozen=True)
@@ -110,7 +113,8 @@ def parse_duration(text: str) -> int | None:
     """Milliseconds for ``m:ss``, ``h:mm:ss`` or whole seconds; None if ``text`` isn't one.
 
     Raises ValueError for something shaped like a duration that isn't a valid
-    one, such as "4:75" or "0:00".
+    one, such as "4:75", "0:00" or one longer than a song's record can hold
+    (SongForm.parseDuration's bound, on the phone).
     """
     s = unicodedata.normalize("NFKC", text).strip()
     if not _DURATION_SHAPE.fullmatch(s):
@@ -131,6 +135,8 @@ def parse_duration(text: str) -> int | None:
             seconds = int(head[0]) * 60 + int(last)
     if seconds <= 0:
         raise ValueError(f"bad duration {text.strip()!r}: it must be longer than zero")
+    if seconds > _MAX_SECONDS:
+        raise ValueError(bad)
     return seconds * 1000
 
 

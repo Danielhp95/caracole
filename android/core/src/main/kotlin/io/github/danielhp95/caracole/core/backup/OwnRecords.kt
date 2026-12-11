@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.index.MergedIndexes
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.library.internal.SongKv
+import io.github.danielhp95.caracole.core.youtube.DayBudget
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,14 +23,14 @@ import kotlinx.serialization.json.jsonPrimitive
  *   learned, its pages that won't read and the pasted links whose read failed within the hour, YouTube's searches
  *   and their failures, `youtube-outdated`, the yt-dlp version YouTube changed what it reads (and `:hits`, the
  *   videos it couldn't read), `phone:youtube-auto`, whether the automatic YouTube pass is on, and `youtube-runs`, the
- *   yt-dlp runs reserved, DayBudget's);
+ *   yt-dlp runs reserved, DayBudget's, and `ytbench:runs`, the debug bench's, which the day's budget counts too);
  * - its identity and what it agreed with the computer (`sync:`: its id, each base and kept answer, the peer and index
  *   records), so the restored library is the phone's own change, given to the computer at the next sync;
  * - the computer's settings (`phone:settings`) and what a sync learned of it (`phone:computer`: its name and
  *   version, KnownComputer, and the pair of versions a sync last said one side behind of, Behind's), the phone's
  *   own schema record, and its indexes' progress and the
  *   pages it read for them (`phone:read:`, `phone:pushed:`, each site's sitemaps, `:index:`, `:keys` records, UG's
- *   artist directory's listings and keys, `ug:directory:`), and the newest read of the whole exports it merged
+ *   artist directory's listings and keys, `ug:directory:`, iReal Pro's forums read, `ireal:forums`), and the newest read of the whole exports it merged
  *   (`index:merged`, MergedIndexes, which a sync asks the computer by): the index tables are no backup's, so their
  *   records stay theirs; and the site catalogues' (`catalogues:`: the file those tables took last, which a tap
  *   compares with GitHub's newest to say Up to date, the time GitHub said to ask again after, a download waiting for
@@ -38,7 +39,8 @@ import kotlinx.serialization.json.jsonPrimitive
  *   whether that weekly look is on;
  *   and the chord models' (`models:`: what was installed and when, a note beside the files, which no backup holds
  *   and a restore never touches, and the time GitHub said to ask again after);
- * - and each song's records that gate a request ([SONGS]: a site's 30-day check, UG's artist page checked), kept by
+ * - and each song's records that gate a request ([SONGS]: a site's 30-day check, iReal Pro's among them, UG's artist page checked, and the video whose
+ *   download the phone couldn't hear, `youtube-unheard:`, not tried again within its recheck days), kept by
  *   the song's identity key, since a song's id may differ in the backup: a song the backup has takes the records the
  *   phone has now for that song (none, if it has none now), and one only the backup has keeps its own.
  *
@@ -50,8 +52,8 @@ object OwnRecords {
     val KEYS: Set<String> = setOf(
         "phone:settings", "phone:computer", "phone:behind-said", "phone:schema", "lacuerda:search-failed", "ug:link-failed",
         MergedIndexes.KEY, "youtube-outdated", "youtube-outdated:hits", "phone:youtube-auto", "youtube-runs",
-        "phone:catalogues-check",
-        "ug:sitemaps", "gtptabs:sitemaps", "harptabs:sitemaps", "gametabs:sitemaps",
+        "phone:catalogues-check", DayBudget.BENCH,
+        "ug:sitemaps", "gtptabs:sitemaps", "harptabs:sitemaps", "gametabs:sitemaps", "ireal:sitemaps", "ireal:forums",
     )
 
     /** Records kept by the start of their key. */
@@ -60,14 +62,14 @@ object OwnRecords {
         "lacuerda:search:", "gtptabs:unusable:", "ug:artist_url:", "ug:pasted_tab:", "ug:unreadable:",
         "youtube-search:",
         "ug:index:", "ug:artist_tabs:", "ug:directory:", "lacuerda:index:", "harptabs:index:", "harptabs:artists:", "gametabs:index:",
-        "gametabs:games:", "gtptabs:index:",
+        "gametabs:games:", "gtptabs:index:", "ireal:index:", "ireal:charts:",
         "catalogues:", "models:",
     )
 
     /** A song's records that gate a request (of songs._PER_SONG_KV), `<prefix><song id>` or `<prefix><id>:<more>`. */
     val SONGS: List<String> = listOf(
         "megalobiz:checked:", "azlyrics:checked:", "gtptabs:checked:", "harptabs:checked:", "gametabs:checked:",
-        "ug:artist_page_checked:",
+        "ireal:checked:", "ug:artist_page_checked:", "youtube-unheard:",
     )
 
     /** Whether [key] is one of this side's own global records. */

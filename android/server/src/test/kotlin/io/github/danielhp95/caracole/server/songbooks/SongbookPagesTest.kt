@@ -22,6 +22,7 @@ import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.testing.replays.SongbookTabReplay
 import io.github.danielhp95.caracole.viewer.pages.SongbookPage
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import kotlinx.serialization.json.JsonObject
@@ -99,7 +100,7 @@ class SongbookPagesTest {
         }
         assertEquals(SongbookPage.build("Camp Fire", SongbookPagesImpl.bookSongs(entries)), String(bytes))
         val record = database.read { db -> record(db, "Camp Fire") }
-        assertEquals(listOf("inputs", "files"), record.keys.toList())
+        assertEquals(listOf("inputs", "files", "held"), record.keys.toList())
         // each file's entry names the songbook unit's digest it was made at, as WrittenPages.noteSongbook writes it
         val unit = database.read { db -> Units.digestOf(db, WrittenPages.songbookUnit(db, "Camp Fire")!!) }!!
         assertEquals(JsonObject(linkedMapOf("songbook.html" to JsonObject(linkedMapOf(
@@ -199,6 +200,30 @@ class SongbookPagesTest {
         assertEquals(SongbookStats(skipped = 1), write { db -> pages.render(db, null) })
         assertFalse(before == database.read { db -> record(db, "Gig") }.getValue("inputs"))
         assertEquals(SongbookStats(skipped = 1), write { db -> pages.render(db, null) })
+    }
+
+    @Test fun whileTheRedrawQuestionWaitsANewBuildLeavesThePageAsDrawnAndAChangedSongbookIsDrawnAgain() {
+        // the spec's "nothing redraws existing pages by itself", for a songbook's page as for a sheet's
+        write { db -> Songbooks.make(db, "Gig", listOf("Muse - Hysteria", "Blur - Song 2")) }
+        assertEquals(SongbookStats(rendered = 1), write { db -> pages.render(db, null) })
+        val before = database.read { db -> record(db, "Gig") }
+        write { db -> db.kvSet(PagesDesign.DESIGN_KEY, "1") }  // this build draws a newer design than the pages are in
+        assertTrue(database.read { db -> PagesDesign.pending(db) })
+        stamp = "build-2"
+        assertEquals(SongbookStats(skipped = 1), write { db -> pages.render(db, null) })
+        assertEquals(before.getValue("inputs"), database.read { db -> record(db, "Gig") }.getValue("inputs"))
+        assertEquals(before.getValue("held"), database.read { db -> record(db, "Gig") }.getValue("held"))
+        // what the songbook holds changes: its page is made, in this build
+        write { db -> Songbooks.move(db, "Gig", "Blur - Song 2", 1) }
+        assertEquals(SongbookStats(rendered = 1), write { db -> pages.render(db, null) })
+        val moved = database.read { db -> record(db, "Gig") }
+        assertFalse(before.getValue("inputs") == moved.getValue("inputs"))
+        assertFalse(before.getValue("held") == moved.getValue("held"))
+        // Redraw: the build's own inputs from then on
+        write { db -> PagesDesign.accept(db) }
+        stamp = "build-3"
+        assertEquals(SongbookStats(skipped = 1), write { db -> pages.render(db, null) })
+        assertFalse(moved.getValue("inputs") == database.read { db -> record(db, "Gig") }.getValue("inputs"))
     }
 
     @Test fun renderOwnMakesAgainTheSongbooksThePhoneMadeAPageOfAndNoOther() {

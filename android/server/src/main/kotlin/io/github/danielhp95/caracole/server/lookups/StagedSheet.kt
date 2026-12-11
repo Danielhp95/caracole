@@ -239,7 +239,8 @@ internal abstract class StagedSheet(
         var said = Words.text("in_book")
         val found = Songs.byKey(db, key) ?: run {
             said = LookupWords.ADDED
-            val ms = duration?.takeIf { it >= 1 }?.let { PyFormat.roundHalfEven(it * 1000) }
+            // As the computer's song holds it: its wanted.txt line (format_duration, whole seconds) read back.
+            val ms = duration?.takeIf { it >= 1 }?.let { (PyFormat.roundHalfEven(it * 1000) + 500) / 1000 * 1000 }
             try {
                 parts.store.add(db, artist, title, album, ms, now = stamp)
             } catch (e: IllegalArgumentException) {

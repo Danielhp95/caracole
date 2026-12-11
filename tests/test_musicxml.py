@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import io
+import zipfile
+
 import pytest
 from helpers.scores import musicxml, mxl
 
@@ -38,7 +41,24 @@ def test_only_the_header_is_read():
         Header("Wonderwall", ("Oasis",)))
 
 
+def damaged(compression: int) -> bytes:
+    """A compressed MusicXML file whose score's compressed bytes are damaged: the decompressor's own error."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression) as z:
+        info = zipfile.ZipInfo("score.musicxml", (2026, 1, 1, 0, 0, 0))
+        info.compress_type = compression
+        z.writestr(info, musicxml("Wonderwall", "Oasis"))
+    data = bytearray(buf.getvalue())
+    start = 30 + len("score.musicxml")
+    for i in range(start + 4, start + 12):  # past LZMA's own small header
+        data[i] ^= 0xFF
+    return bytes(data)
+
+
 @pytest.mark.parametrize("data,ext", [
+    pytest.param(damaged(zipfile.ZIP_DEFLATED), ".mxl", id="deflate damaged"),  # zlib.error
+    pytest.param(damaged(zipfile.ZIP_LZMA), ".mxl", id="lzma damaged"),  # lzma.LZMAError
+    pytest.param(damaged(zipfile.ZIP_BZIP2), ".mxl", id="bzip2 damaged"),
     (b"", ".musicxml"),
     (b"%PDF-1.7 not xml", ".musicxml"),
     (b"not a zip", ".mxl"),

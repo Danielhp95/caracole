@@ -612,6 +612,46 @@ def test_an_upgrade_of_the_viewer_makes_the_phone_page_again(conn, cfg, two, mon
     assert fake.calls == []
 
 
+def _newer_viewer(monkeypatch) -> None:
+    """An upgrade that draws pages otherwise: the viewer's build and how it draws a chord."""
+    from caracole.viewer import page
+
+    chord_html = page._chord_html
+    monkeypatch.setattr(page, "_chord_html", lambda *a: chord_html(*a).replace(' role="button"', ' role="button" data-new'))
+    monkeypatch.setattr(page, "build_version", lambda: "a newer viewer")
+
+
+def test_while_the_redraw_question_waits_an_upgrade_leaves_the_phone_page_as_drawn(conn, cfg, two, monkeypatch):
+    # The spec's "nothing redraws existing pages by itself" holds for a songbook's page as for a sheet's
+    # (render._held): until Redraw is answered, the page stays in the design it was drawn in.
+    from caracole import pages_design
+    from caracole.db import kv_set
+
+    render(conn, cfg)
+    before = (folder(cfg) / "songbook.html").read_bytes()
+    kv_set(conn, pages_design.DESIGN_KEY, "1")  # this caracole draws a newer design than the library's pages are in
+    assert pages_design.question(conn) is not None
+    _newer_viewer(monkeypatch)
+    assert render(conn, cfg).rendered == 0
+    assert (folder(cfg) / "songbook.html").read_bytes() == before
+    pages_design.accept(conn)  # Redraw
+    assert render(conn, cfg).rendered == 1
+    assert b"data-new" in (folder(cfg) / "songbook.html").read_bytes()
+
+
+def test_while_the_redraw_question_waits_a_songbook_that_changed_is_drawn_again(conn, cfg, two, monkeypatch):
+    # As a sheet's page whose song changed: what the songbook holds is new, so its page is made, in this design.
+    from caracole import pages_design
+    from caracole.db import kv_set
+
+    render(conn, cfg)
+    kv_set(conn, pages_design.DESIGN_KEY, "1")
+    _newer_viewer(monkeypatch)
+    move_in_songbook(songbooks_file(cfg.library_dir), "Campfire", "Soda Stereo - De Música Ligera", 1)
+    assert render(conn, cfg).rendered == 1
+    assert b"data-new" in (folder(cfg) / "songbook.html").read_bytes()
+
+
 def fake_font(path: Path) -> Path:
     directory = struct.pack(">HHHH", 1, 0, 0, 0) + struct.pack(">4sIII", b"CFF ", 0, 28, 4)
     path.write_bytes(b"OTTO" + directory + bytes(4))

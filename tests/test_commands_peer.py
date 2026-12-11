@@ -3,6 +3,7 @@ comparison, a pull of the other's units, and a two-way sync: there asked to pull
 (``--push``), which its caracole serve takes as a job of its queue, run in this process through the CLI too."""
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -20,7 +21,7 @@ from caracole.overrides import Overrides, add_version, load_overrides, override_
 from caracole.songbook import load_songbooks, make_songbook, songbooks_file
 from caracole.songs import find_song, removed_song, update_song
 from caracole.versions import upsert_version
-from caracole.wanted import append_wanted, find_wanted
+from caracole.wanted import append_wanted, find_wanted, sync_wanted
 from caracole.web.app import Request, WebApp
 from caracole.web import peer_routes  # noqa: F401  (its limits read before a test sets peer_push's smaller)
 from caracole.web.jobs import JobQueue
@@ -188,6 +189,24 @@ def test_a_pull_brings_the_song_its_line_versions_files_lyrics_and_chords_then_t
     assert base[f"song/{song.key}"][0] == here.units()[f"song/{song.key}"].digest
     assert "Nothing differs." in run(here, "peer", "diff", HOST).output
     assert list(here.cfg.state_dir.joinpath("backups").iterdir())  # the database backed up first
+
+
+def test_a_song_whose_length_isnt_whole_seconds_settles_in_two_syncs_with_no_difference_left(two):
+    """A phone's song made from an audio file before its length was whole seconds (as its wanted.txt line holds it):
+    taken here, its line reads it back whole, and the next sync gives that back; then nothing differs, and no sync
+    after changes it again."""
+    here, there, _, _ = two
+    song = there.song()
+    there.conn.execute("UPDATE songs SET duration_ms = 225340 WHERE id = ?", (song.id,))
+    assert run(here, "peer", "sync", HOST, "--yes").exit_code == 0
+    assert "Radiohead - Creep | 3:45" in here.cfg.wanted_file.read_text(encoding="utf-8")
+    sync_wanted(here.conn, here.cfg.wanted_file, datetime.now(UTC))  # the nightly run's sync step, between the two
+    result = run(here, "peer", "sync", HOST, "--push", "--yes")
+    assert result.exit_code == 0, result.output
+    assert here.units() == there.units()
+    lengths = [s.conn.execute("SELECT duration_ms FROM songs").fetchone()[0] for s in (here, there)]
+    assert lengths == [225000, 225000]
+    assert "Nothing differs." in run(here, "peer", "diff", HOST).output
 
 
 def test_a_pull_of_a_song_spelled_otherwise_here_takes_the_peers_names_and_the_two_then_agree(two):
