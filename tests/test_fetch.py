@@ -1540,6 +1540,20 @@ def test_a_gone_pin_is_said_by_the_night_that_fetches_its_song_and_not_by_the_ni
     ]
 
 
+def test_a_gone_pin_listed_twice_is_said_once(conn, tmp_path, caplog):
+    # [pin] names the gone tab twice (by its bare and its slugged address, say): one tab, one line.
+    song = accepted(conn)
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
+    ug = FakeUG()
+    ug.tab(v(101, version=1, rating=4.9, votes=100), content=sheet("sheet 101", LINES))
+    ug.tab(v(401, "tabs", rating=4.0, votes=3), content=riff("the tab"))
+    pinned = Overrides(pin={song.key: (777, 777)})
+    out = process_song(context(conn, ug.client(tmp_path / "cache"), tmp_path, pinned), song)
+    assert out.gone_pins == (777,)
+    assert [r.getMessage() for r in caplog.records if "is gone from UG" in r.getMessage()] == [
+        f"{song.display}: pinned tab 777 is gone from UG (404): it pins nothing; pin another or take it out of [pin]"]
+
+
 def test_banma_found_on_the_artist_page_ugs_directory_names_with_no_page_pasted(conn, tmp_path):
     # UG's artist directory (ug/directory.py) names 宋冬野's page: no [artist_url], and no tab read to learn it.
     from caracole.ug import directory

@@ -723,7 +723,7 @@ def _fetch_pins(run: _SongRun, pins: list[tuple[int, str | None]]) -> dict[tuple
     A pin's kind comes from its page. A pin whose page is gone, Official or not
     public pins nothing, and so does one whose page robots.txt closes, or one of
     a type caracole doesn't use (a Guitar Pro file's, a bass tab's). A pin whose
-    page UG answered gone (404) is noted in ``run.gone_pins``, said as the
+    page UG answered gone (404) is noted once in ``run.gone_pins``, said as the
     song's tab pass ends (``process_song``): the song keeps its match.
     """
     groups: dict[tuple[str, ...], list[int]] = {}
@@ -733,8 +733,8 @@ def _fetch_pins(run: _SongRun, pins: list[tuple[int, str | None]]) -> dict[tuple
         url = _pinned_url(run, tab_id, pasted, row)
         kind = row.kind if row is not None else known.type if known is not None else None
         page = _page(run, tab_id, url, kind)
-        if page is None and tab_id in run.pages and tab_id not in run.closed:
-            run.gone_pins.append(tab_id)  # UG answered it gone: an error raises, and a closed page is none
+        if page is None and tab_id in run.pages and tab_id not in run.closed and tab_id not in run.gone_pins:
+            run.gone_pins.append(tab_id)  # UG answered it gone (an error raises, a closed page is none), noted once
         if page is None or not _wanted(run.ctx, page.tab):  # read at a tab page, wherever its own link goes
             continue
         groups.setdefault(_GROUP_OF[page.tab.kind], []).append(page.tab.tab_id)
@@ -1750,7 +1750,7 @@ def process_song(ctx: FetchContext, song: Song, *, guitar: bool = True) -> SongF
                     song.display, tab_id)
     return SongFetchOutcome(song.id, sheet, tab, ctx.client.requests_made - start, settled=True,
                             kept_versions=run.kept_versions, artist_page=run.artist_page,
-                                gone_pins=tuple(run.gone_pins))
+                            gone_pins=tuple(run.gone_pins))
 
 
 def _listed_kinds(conn: sqlite3.Connection, song: Song) -> tuple[str, ...]:

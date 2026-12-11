@@ -53,7 +53,7 @@ internal object SongFetch {
         var song = given
         fun unfinished() = SongFetchOutcome(given.id, null, null, ctx.client.requestsMade - start,
                                             artistPage = run.artistPage,
-                                    gonePins = run.gonePins.toList())
+                                            gonePins = run.gonePins.toList())
 
         if (needsArtistPage(song)) {
             if (!ArtistPages.route(run)) return unfinished()
@@ -133,7 +133,7 @@ internal object SongFetch {
         finish(run)
         return SongFetchOutcome(given.id, sheet, tab, ctx.client.requestsMade - start, settled = true,
                                 keptVersions = run.keptVersions, artistPage = run.artistPage,
-                                    gonePins = run.gonePins.toList())
+                                gonePins = run.gonePins.toList())
     }
 
     /** `_listed_kinds`: the kinds of the tabs an artist page lists for a matched song (`ug_artist_tabs` under its
