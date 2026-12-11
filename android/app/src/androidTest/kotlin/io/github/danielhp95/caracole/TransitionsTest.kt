@@ -58,8 +58,8 @@ import java.util.Collections
  *     python -m tests.helpers.big_library build DIR
  *     android/scripts/device-test.sh TransitionsTest=DIR
  *
- * (about 7 minutes of sync for 2,000 songs, then the phone's own pages made, then the moves; any computer runs it, a
- * small one's numbers saying nothing of the targets). Each move is made [RUNS] times by a real press or Back key, and
+ * (big_library's 420 songs: a few minutes of sync, up to 25 on a busy machine, then the phone's own pages made, then
+ * the moves; any computer runs it, `--songs N` another size, a small one's numbers saying little of the targets). Each move is made [RUNS] times by a real press or Back key, and
  * the medians are checked against the spec's targets:
  *
  * - the bar ([PageLoad]): drawn within 150 ms of the press's lift or the Back key, or the page painted before it was

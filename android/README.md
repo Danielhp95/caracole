@@ -697,7 +697,7 @@ page-transitions plan's gate: 40 % or more). The rest of the data is mostly the 
 over the key reader's scoring, regular expressions and maps, with no other single hot spot. The bench ran on the JVM
 alone: the emulator's 10 s against the JVM's 1 s suggests the emulator is about ten times slower, an inference from the
 two numbers, not a measure of the same build on both; lane A's acceptance probe is to measure it on the emulator. To run it, build the library with `python -m
-tests.helpers.big_library build DIR`, serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
+tests.helpers.big_library build DIR --songs 2000` (the table's 2,000 songs; 420 without `--songs`), serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
 127.0.0.1`, then run `nix develop ./android -c gradle -p android :e2e:bench --tests '*PageBuildBench'
 -Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`. The bench prints the line `PageBuildBench:
 {json}` and writes it to `DIR/phone/page-build.json`. A phone synced before (`DIR/phone/`) is reused.
@@ -739,9 +739,10 @@ the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator 
 
 **Moving between pages on the device** (`TransitionsTest`, the page-transitions acceptance). The emulator's numbers
 for the library page above are inferred from the JVM's, not measured on the device: the probe that measures them
-there is written, but its 2,000-song run has not been completed yet. Run it with `python -m tests.helpers.big_library
-build DIR`, then `android/scripts/device-test.sh TransitionsTest=DIR` (the sync of 2,000 songs and the phone's pages
-after it take tens of minutes; the moves after them about 15). It syncs the phone with that computer in full, makes
+there is written, but its 2,000-song run was never completed (the sync alone ran at 0.3 songs a second). Run it with
+`python -m tests.helpers.big_library build DIR` (420 songs), then `android/scripts/device-test.sh TransitionsTest=DIR`
+(the sync of 420 songs and the phone's pages after it take a few minutes, up to 25 on a busy machine; the moves after
+them about 15). It syncs the phone with that computer in full, makes
 each move five times by a real press or Back (a sheet, a harmonica tab and the Guitar Pro page, left by Back and by
 ‹, the back/forward cache on and off), and prints one line, `TransitionsTest: {json}`: each case's time to the
 library shown, the bar's times, the reader's place (`scrollY` and the song line at the screen's middle), the first
