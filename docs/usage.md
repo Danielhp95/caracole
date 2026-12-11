@@ -3404,8 +3404,9 @@ leaves the list at once and the counts follow; under any other Status the line s
 With Fetch ticked, a pick then runs `caracole fetch --song` and `caracole render --song` for that
 song. None of these and Drop the review fetch nothing. If the matcher finds other candidates, the
 song is back in review with those. The candidates must still be the ones the page showed. If the
-nightly run matched the song again meanwhile, reload the page. A review without candidates keeps
-its Review button, and `caracole review` offers it a drop, a pin or an ignore.
+nightly run matched the song again meanwhile, reload the page. A review without candidates has no
+picker: a wanted one's line shows **Review first**, which can't be pressed, in place of Fetch; its
+card's Drop the review answers it, and `caracole review` offers it a drop, a pin or an ignore.
 
 #### Look in index
 

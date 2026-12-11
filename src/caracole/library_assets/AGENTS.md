@@ -320,7 +320,8 @@ It is rows.js's, shared by both pages:
   fits."), and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
   (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
   - An answer done (its job's card no longer `SHOWS.review`): its tag goes, and under the Status Needs review its line
-    leaves the list at once (the owner's decision of 2026-12-10, "when needs review something is chosen, that the
+    leaves the list at once. Any job that ends with the song's card no longer in review does this, not only a pick,
+    None of these or Drop the review (library.js's comment at `reviewAnswered` names those three alone) (the owner's decision of 2026-12-10, "when needs review something is chosen, that the
     needs review mark disappears immediately"; library.js `reviewAnswered`, `leavesReview`), as a removed song's
     leaves (`leaveNow`: `whenFree`, its card closed first, from 1200 px the pane let go, the list drawn again by
     `render`, the lines above it where they were, the focus on it to the next line, else the one before, else the
