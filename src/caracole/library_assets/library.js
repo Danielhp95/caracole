@@ -6316,12 +6316,39 @@
     if (view.kind === "songbook") return;
     const data = view.card && typeof view.card === "object" ? view.card : null;
     if (!data) return;
+    const answered = reviewAnswered(data);
     songAgain(data);
     const spot = spots.get(Number(view.id));  // a result's row, or a line under the bar: the song's line, now
     if (spot) spots.set(Number(view.id), refill(spot, lineFor(data)));
     summarize();
-    tallyChips();  // the list itself stays as it is: a line the filter now hides goes at the next search
+    tallyChips();  // the list stays as it is, a line the filter now hides there until the next search, but one:
+    if (answered) leavesReview(Number(data.id));
   };
+  // A song the Status "Needs review" shows whose review is answered now (a pick, None of these, Drop the review):
+  // its line leaves the list at once, the owner's decision of 2026-12-10 ("when needs review something is chosen,
+  // that the needs review mark disappears immediately"), so that the list and its counts agree. Under any other
+  // Status its line stays where it is, its Needs review gone.
+  const reviewAnswered = (data) => {
+    const i = byIndex.get(Number(data.id));
+    return i !== undefined && state.show === "review" && SHOWS.review(songs[i]) && !SHOWS.review(data);
+  };
+  // Its line leaves as a removed song's does (leaveNow: the list drawn again, the lines above it where they were, the
+  // focus on it to the next line, else the one before, else the list's empty words), its card closed first (from
+  // 1200 px the pane let go), once no pointer is down (whenFree). The sites' results in the list's place: it is
+  // drawn again without it as they go.
+  const leavesReview = (id) => whenFree(() => {
+    const i = byIndex.get(id);
+    const node = i === undefined ? null : lines.get(i);
+    if (!node || !node.isConnected || !list.contains(node) || state.show !== "review" || SHOWS.review(songs[i])
+        || document.body.classList.contains("searching-all")) return;
+    const focused = partsOf(node).some((part) => part.contains(document.activeElement));
+    closeForGood(node);
+    leaveNow(node, focused, () => {
+      const empty = list.querySelector(".empty");
+      if (empty) focusOn(empty);
+      else focusList();
+    });
+  });
   // A song's card data as it is now (a job's view's, or the lyrics panel's after a search): kept, its line drawn
   // again where it is (refill: an open card made again, the focus on its same control).
   const songAgain = (data) => {
@@ -6505,31 +6532,35 @@
   const leaveSoon = (node) => {
     setTimeout(() => whenFree(() => {
       if (!node.isConnected || !node.classList.contains("gone")) return;
-      const listed = linesBeside(node);
-      const at = listed.indexOf(node);
-      const next = listed[at + 1] || listed[at - 1] || null;
-      const focused = node.contains(document.activeElement);
-      const had = focused ? null : document.activeElement;
-      const spot = Boolean(node.closest("#requested"));
-      steady(node, () => {
-        if (spot) {
-          const box = node.closest("#requested");
-          node.remove();
-          if (box && !box.querySelector("article")) box.hidden = true;
-        } else {
-          node.remove();
-          render();  // the list as a fresh page would draw it: the removed song isn't
-        }
-      });
-      if (focused) {
-        if (next && next.isConnected) focusLine(next);
-        else input.focus({ preventScroll: true });
-      } else if (had && had !== document.activeElement && had.isConnected) {
-        had.focus({ preventScroll: true });  // render took it from where it was
-      }
-      placePlaysSoon();
-      keepSelected();
+      leaveNow(node, node.contains(document.activeElement), () => input.focus({ preventScroll: true }));
     }), GONE_AFTER);
+  };
+  // ``node`` out of its list now, the list drawn again (a spot of "Just requested" just goes); ``focused``: the focus
+  // was on it, and goes to the next line, else the one before, else where ``alone`` puts it.
+  const leaveNow = (node, focused, alone) => {
+    const listed = linesBeside(node);
+    const at = listed.indexOf(node);
+    const next = listed[at + 1] || listed[at - 1] || null;
+    const had = focused ? null : document.activeElement;
+    const spot = Boolean(node.closest("#requested"));
+    steady(node, () => {
+      if (spot) {
+        const box = node.closest("#requested");
+        node.remove();
+        if (box && !box.querySelector("article")) box.hidden = true;
+      } else {
+        node.remove();
+        render();  // the list as a fresh page would draw it: the removed song isn't
+      }
+    });
+    if (focused) {
+      if (next && next.isConnected) focusLine(next);
+      else alone();
+    } else if (had && had !== document.activeElement && had.isConnected) {
+      had.focus({ preventScroll: true });  // render took it from where it was
+    }
+    placePlaysSoon();
+    keepSelected();
   };
   // A song new to the page since it loaded (``arrived``: its line under the bar, or a result's row), removed: drawn
   // as gone where it shows, as a song the page was loaded with is, and counted no more.

@@ -316,6 +316,13 @@ It is rows.js's, shared by both pages:
   (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,
   and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
   (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
+  - An answer done (its job's card no longer `SHOWS.review`): its tag goes, and under the Status Needs review its line
+    leaves the list at once (the owner's decision of 2026-12-10, "when needs review something is chosen, that the
+    needs review mark disappears immediately"; library.js `reviewAnswered`, `leavesReview`), as a removed song's
+    leaves (`leaveNow`: `whenFree`, its card closed first, from 1200 px the pane let go, the list drawn again by
+    `render`, the lines above it where they were, the focus on it to the next line, else the one before, else the
+    empty list's words); under any other Status the line stays, a line a filter now hides there until the next search
+    (test_library_review_leaves.py).
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
   search's LaCuerda row of it, only where that drawer lists no Use for that page: card.js

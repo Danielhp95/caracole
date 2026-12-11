@@ -3397,6 +3397,9 @@ of these. It runs `caracole review --song "ARTIST - TITLE" --pick ARTIST/SONG`, 
 match, and the song is never in review again. A song in review with no candidates has a Drop the
 review button on its card.
 
+Once the answer is done, the song's Needs review goes. With the Status set to Needs review, its line
+leaves the list at once and the counts follow; under any other Status the line stays.
+
 With Fetch ticked, a pick then runs `caracole fetch --song` and `caracole render --song` for that
 song. None of these and Drop the review fetch nothing. If the matcher finds other candidates, the
 song is back in review with those. The candidates must still be the ones the page showed. If the
