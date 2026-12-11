@@ -150,6 +150,14 @@ sitemaps list by bare ids alone, and the fetch their page.
   - The link back as Megalobiz's: `library.LYRICS_PAGES`.
 - Also in `caracole lyrics`, a lookup and a sheet from a YouTube video.
 
+### match
+
+- match.py: the ladder (`match_song`, `match_all`). A `[pin]`'s UG song (`_pin_keys`), whose other slot the fetch
+  fills under it: `[match]`, else the song the index files a pin under, else the one an artist page caracole read
+  files it under (`ug_artist_tabs`, `IndexView.listed_keys`), else the match the song had on its artist's page or by
+  an earlier pin unless `[reject]` names it, else the ladder's accept; none only when the ladder accepts nothing (a pin that corrects a wrong
+  accept). Choosing a version never costs the song its text tab, nor a text tab its sheet.
+
 ### fetch
 
 - ug/fetch.py: UG's chords and text tabs, and its Ukulele Chords as the sheet of a song with no chords there:

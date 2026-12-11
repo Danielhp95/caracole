@@ -1331,6 +1331,96 @@ def test_banma_found_on_its_artist_page_once_its_url_is_pasted(conn, tmp_path):
     assert songs_to_fetch(conn, PASTED, NOW) == []
 
 
+def banma_with_its_tab(conn, tmp_path):
+    """宋冬野's 斑马斑马, found on its artist's page (bare ids) and fetched: two chords versions and a text tab.
+    Returns the song, the fake UG and its client."""
+    song = banma(conn)
+    ug = FakeUG()
+    kinds = ("chords", "tabs")
+    serve_banma(ug, [banma_tab(2001234, rating=4.7, votes=50), banma_tab(2001235, version=2, rating=4.2, votes=5)],
+                kinds=kinds)
+    intro = banma_tab(2003000, type="Tabs", rating=4.0, votes=3)
+    ug.add(artist_list(BANMA_ARTIST, "tabs"), artist_page(1234567, "宋冬野", [intro], kinds=kinds))
+    ug.tab(intro, content=riff("the tab"), artist_url=BANMA_ARTIST)
+    client = ug.client(tmp_path / "cache")
+    process_song(context(conn, client, tmp_path, PASTED), song)
+    song = get_song(conn, song.id)
+    assert (song.match_decision, song.match_step) == ("accept", "artist_page")
+    assert "tab.txt" in kept_names(conn, song) and "sheet 2001234" in read(tmp_path, song, "sheet.txt")
+    return song, ug, client
+
+
+def kept_names(conn, song):
+    return sorted(f.name for f in kept_files(conn, song.id))
+
+
+def test_choosing_a_version_of_a_song_found_on_its_artists_page_keeps_its_text_tab(conn, tmp_path):
+    # "Make this the sheet", versions --choose, get --tab, or a [pin] typed by hand: a bare-id version the index
+    # doesn't list. The song stays matched, so its text tab stays.
+    song, ug, client = banma_with_its_tab(conn, tmp_path)
+    pinned = dataclasses.replace(PASTED, pin={song.key: (2001235,)})
+    match_all(conn, pinned, MatchPolicy(), songs=[song])
+    song = get_song(conn, song.id)
+    assert (song.match_decision, song.match_artist_key, song.match_song_key) == ("pinned", "宋冬野", "斑马斑马")
+
+    process_song(context(conn, client, tmp_path, pinned), song)
+
+    assert "sheet 2001235" in read(tmp_path, song, "sheet.txt")
+    assert "tab.txt" in kept_names(conn, song) and "the tab" in read(tmp_path, song, "tab.txt")
+
+
+def test_a_song_a_pin_left_with_no_match_gets_its_text_tab_back_by_itself(conn, tmp_path):
+    # A library harmed before a pin kept the match: the song pinned with no keys and its tab.txt deleted. The next
+    # run matches it again to the song its artist's page files the pinned tab under, and fetches the tab, the
+    # artist's lists from the cache.
+    from caracole.versions import mark_stale
+
+    song, ug, client = banma_with_its_tab(conn, tmp_path)
+    pinned = dataclasses.replace(PASTED, pin={song.key: (2001235,)})
+    update_song(conn, song.id, match_decision="pinned", match_step="pin", match_score=None, match_artist_key=None,
+                match_song_key=None, ug_dirty=True,
+                match_candidates=[{"artist_key": None, "song_key": None, "score": None, "step": "pin",
+                                   "tab_ids": [2001235]}])
+    mark_stale(conn, song.id, "ug")
+    process_song(context(conn, client, tmp_path, pinned), get_song(conn, song.id))
+    song = get_song(conn, song.id)
+    assert "tab.txt" not in kept_names(conn, song) and song.ug_dirty is False  # as the harm left it
+    asked = len(ug.requests)
+
+    match_all(conn, pinned, MatchPolicy(), songs=[song])
+    song = get_song(conn, song.id)
+    assert (song.match_artist_key, song.match_song_key, song.ug_dirty) == ("宋冬野", "斑马斑马", True)
+    process_song(context(conn, client, tmp_path, pinned), song)
+
+    assert "sheet 2001235" in read(tmp_path, song, "sheet.txt")
+    assert "the tab" in read(tmp_path, song, "tab.txt")
+    assert ug.requests[asked:] == []  # from the cache: nothing asked that the harm hadn't read already
+
+
+def test_choosing_a_version_the_index_lacks_of_an_indexed_song_keeps_its_text_tab(conn, tmp_path):
+    song = accepted(conn)
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
+    ug = FakeUG()
+    a = v(101, version=1, rating=4.9, votes=100)
+    b = v(102, version=2, rating=4.6, votes=50, tab_url=f"{TAB}102")  # a bare-id version, which no sitemap lists
+    ug.tab(a, [b], content=sheet("sheet 101", LINES))
+    ug.tab(b, [a], content=sheet("sheet 102", LINES))
+    ug.tab(v(401, "tabs", rating=4.0, votes=3), content=riff("the tab"))
+    client = ug.client(tmp_path / "cache")
+    process_song(context(conn, client, tmp_path), song)
+    assert "tab.txt" in kept_names(conn, song)
+
+    pinned = Overrides(pin={song.key: (102,)})
+    match_all(conn, pinned, MatchPolicy(), songs=[song])
+    song = get_song(conn, song.id)
+    assert (song.match_decision, song.match_artist_key, song.match_song_key) == (
+        "pinned", "soda-stereo", "persiana-americana")
+    process_song(context(conn, client, tmp_path, pinned), song)
+
+    assert "sheet 102" in read(tmp_path, song, "sheet.txt")
+    assert "the tab" in read(tmp_path, song, "tab.txt")
+
+
 def test_banma_found_on_the_artist_page_ugs_directory_names_with_no_page_pasted(conn, tmp_path):
     # UG's artist directory (ug/directory.py) names 宋冬野's page: no [artist_url], and no tab read to learn it.
     from caracole.ug import directory

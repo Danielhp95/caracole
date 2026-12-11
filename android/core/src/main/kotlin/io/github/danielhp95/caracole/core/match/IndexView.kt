@@ -200,6 +200,12 @@ class IndexView(val db: Db) {
     fun tabKeys(tabId: Long): Pair<String, String>? =
         db.one("SELECT artist_key, song_key FROM ug_index WHERE tab_id = ?", tabId) { it.text(0)!! to it.text(1)!! }
 
+    /** listed_keys: the (artist key, song key) a tab an artist page listed is filed under (`ug_artist_tabs`, its
+     * latest read), if a page caracole read lists it: a bare-id tab, which the index can't name. */
+    fun listedKeys(tabId: Long): Pair<String, String>? =
+        db.one("SELECT artist_key, song_key FROM ug_artist_tabs WHERE tab_id = ? ORDER BY read_at DESC, page LIMIT 1",
+               tabId) { it.text(0)!! to it.text(1)!! }
+
     companion object {
         /** U+10FFFF, one code point: a range's upper bound, as Python's `"\U0010ffff"`. */
         private val LAST = String(Character.toChars(0x10FFFF))

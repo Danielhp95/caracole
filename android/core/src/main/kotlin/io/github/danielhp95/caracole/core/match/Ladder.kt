@@ -328,12 +328,37 @@ internal object Ladder {
     private fun settledOnLaCuerda(ident: String, hits: List<Hit>, overrides: Overrides): Boolean =
         ident in overrides.lacuerda && hits.all { it.cand.step in Match.NO_ALIAS_STEPS }
 
+    /** _pinned_keys: the song of the first pin the index holds, else of the first an artist page caracole read
+     * lists. */
     private fun pinnedKeys(index: IndexView, pins: List<Long>): Pair<String?, String?> {
-        for (tabId in pins) {
-            val keys = index.tabKeys(tabId) ?: continue
-            return keys.first to Normalize.splitVariant(keys.second).first
+        for (keysOf in listOf(index::tabKeys, index::listedKeys)) {
+            for (tabId in pins) {
+                val keys = keysOf(tabId) ?: continue
+                return keys.first to Normalize.splitVariant(keys.second).first
+            }
         }
         return null to null
+    }
+
+    /**
+     * _pin_keys: the UG song a pinned song is matched to, whose other slot the fetch fills under it: your `[match]`,
+     * else the song of the first pin the index holds, else of the first an artist page caracole read lists. A pin
+     * neither names keeps a match made on the song's artist page or by an earlier pin (unless `[reject]` names it),
+     * else takes the one the ladder
+     * accepts; a match the ladder no longer makes is none.
+     */
+    private fun pinKeys(song: SongRow, index: IndexView, overrides: Overrides, policy: MatchPolicy,
+                        pins: List<Long>): Pair<String?, String?> {
+        overrides.match[song.key]?.let { return it.first to it.second }
+        val keys = pinnedKeys(index, pins)
+        if (keys != (null to null)) return keys
+        val artistKey = song.matchArtistKey
+        val songKey = song.matchSongKey
+        if ((song.matchStep == Match.ARTIST_PAGE || song.matchStep == "pin") &&
+            !artistKey.isNullOrEmpty() && !songKey.isNullOrEmpty() &&
+            (artistKey to songKey) !in overrides.reject[song.key].orEmpty()) return artistKey to songKey
+        val found = ladder(song, index, overrides, policy)
+        return if (found.decision == "accept") found.artistKey to found.songKey else null to null
     }
 
     /** match.match_song: the ladder for one song. */
@@ -341,14 +366,19 @@ internal object Ladder {
         val ident = song.key
         if (ident in overrides.ignore) return MatchResult("ignored", "override", null, null, null)
         overrides.pin[ident]?.let { pins ->
-            val (artistKey, songKey) = overrides.match[ident]?.let { it.first to it.second } ?: pinnedKeys(index, pins)
+            val (artistKey, songKey) = pinKeys(song, index, overrides, policy, pins)
             return MatchResult("pinned", "pin", null, artistKey, songKey, pinned = pins)
         }
         overrides.match[ident]?.let { (artistKey, songKey) ->
             return MatchResult("accept", "override", 100.0, artistKey, songKey,
                                candidates = listOf(MatchCandidate(artistKey, songKey, 100.0, "override")))
         }
+        return ladder(song, index, overrides, policy)
+    }
 
+    /** match._ladder: the ladder itself, for a song no override settles. */
+    private fun ladder(song: SongRow, index: IndexView, overrides: Overrides, policy: MatchPolicy): MatchResult {
+        val ident = song.key
         val title = forms(Normalize.cleanTitle(song.title))
         if (title.keys.isEmpty()) return MatchResult("not_found", null, null, null, null)
         val rejected = overrides.reject[ident].orEmpty()

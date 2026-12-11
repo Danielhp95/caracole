@@ -325,6 +325,13 @@ class IndexView:
         row = self.conn.execute("SELECT artist_key, song_key FROM ug_index WHERE tab_id = ?", (tab_id,)).fetchone()
         return (row[0], row[1]) if row else None
 
+    def listed_keys(self, tab_id: int) -> tuple[str, str] | None:
+        """The (artist key, song key) a tab an artist page listed is filed under (``ug_artist_tabs``, its latest read,
+        as ``artist_tabs.listed_tab``), if a page caracole read lists it: a bare-id tab, which the index can't name."""
+        row = self.conn.execute("SELECT artist_key, song_key FROM ug_artist_tabs WHERE tab_id = ? "
+                                "ORDER BY read_at DESC, page LIMIT 1", (tab_id,)).fetchone()
+        return (row[0], row[1]) if row else None
+
 
 @dataclass(frozen=True)
 class MatchCandidate:
@@ -697,11 +704,35 @@ def _settled_on_lacuerda(ident: str, hits: list[_Hit], overrides: Overrides) -> 
 
 
 def _pinned_keys(index: IndexView, pins: tuple[int, ...]) -> tuple[str | None, str | None]:
-    for tab_id in pins:
-        keys = index.tab_keys(tab_id)
-        if keys is not None:
-            return keys[0], split_variant(keys[1])[0]
+    """The song of the first pin the index holds, else of the first an artist page caracole read lists."""
+    for keys_of in (index.tab_keys, index.listed_keys):
+        for tab_id in pins:
+            keys = keys_of(tab_id)
+            if keys is not None:
+                return keys[0], split_variant(keys[1])[0]
     return None, None
+
+
+def _pin_keys(song: Song, index: IndexView, overrides: Overrides, policy: MatchPolicy,
+              pins: tuple[int, ...]) -> tuple[str | None, str | None]:
+    """The UG song a pinned song is matched to, whose other slot (the text tab beside a chosen sheet, the sheet
+    beside a chosen tab) the fetch fills under it: your ``[match]``, else the song of the first pin the index holds,
+    else of the first an artist page caracole read lists (a bare-id tab).
+
+    A pin neither names (a tab newer than both) keeps a match the index can't judge, one made on the song's artist
+    page or by an earlier pin (unless ``[reject]`` names it), else takes the one the ladder accepts: choosing a
+    version never costs the song its other slot. A match the ladder no longer makes (a wrong accept the pin corrects,
+    a review) is none."""
+    if song.key in overrides.match:
+        return overrides.match[song.key]
+    keys = _pinned_keys(index, pins)
+    if keys != (None, None):
+        return keys
+    had = (song.match_artist_key, song.match_song_key)
+    if song.match_step in (ARTIST_PAGE, "pin") and all(had) and had not in overrides.reject.get(song.key, ()):
+        return song.match_artist_key, song.match_song_key
+    found = _ladder(song, index, overrides, policy)
+    return (found.artist_key, found.song_key) if found.decision == "accept" else (None, None)
 
 
 def match_song(song: Song, index: IndexView, overrides: Overrides, policy: MatchPolicy) -> MatchResult:
@@ -711,13 +742,18 @@ def match_song(song: Song, index: IndexView, overrides: Overrides, policy: Match
         return MatchResult("ignored", "override", None, None, None)
     if ident in overrides.pin:
         pins = tuple(overrides.pin[ident])
-        artist_key, song_key = overrides.match.get(ident) or _pinned_keys(index, pins)
+        artist_key, song_key = _pin_keys(song, index, overrides, policy, pins)
         return MatchResult("pinned", "pin", None, artist_key, song_key, pinned=pins)
     if ident in overrides.match:
         artist_key, song_key = overrides.match[ident]
         return MatchResult("accept", "override", 100.0, artist_key, song_key,
                            candidates=(MatchCandidate(artist_key, song_key, 100.0, "override"),))
+    return _ladder(song, index, overrides, policy)
 
+
+def _ladder(song: Song, index: IndexView, overrides: Overrides, policy: MatchPolicy) -> MatchResult:
+    """The ladder itself, for a song no override settles."""
+    ident = song.key
     title = _forms(clean_title(song.title))
     if not title.keys:
         return MatchResult("not_found", None, None, None, None)
