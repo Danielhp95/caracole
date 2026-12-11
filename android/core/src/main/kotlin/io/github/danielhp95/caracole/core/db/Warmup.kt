@@ -65,7 +65,7 @@ internal object Warmup {
             val (lcArtists, lacuerda) = LaCuerda.searchLacuerda(db, q, songs = 5)
             val (harpArtists, harptabs) = SiteSearch.searchHarptabs(db, q, songs = 5)
             SiteSearch.searchGametabs(db, q, 5)
-            lcArtists + lacuerda + SiteSearch.searchGtptabs(db, q, 5) + SiteSearch.searchMusescore(db, q, 5) +
+            lcArtists + lacuerda + SiteSearch.searchGtptabs(db, q, 5) +
                 harpArtists + harptabs
         }
         Timings.time("warm-up: close spellings") { Suggest.suggestions(db, q, found, sites) }

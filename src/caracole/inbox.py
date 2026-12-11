@@ -1,4 +1,4 @@
-"""The inbox: the Guitar Pro files and the MuseScore scores you download yourself (plan §3).
+"""The inbox: the Guitar Pro files and the scores you download yourself (plan §3).
 
 A Guitar Pro or Power Tab file you got anywhere (``GP_EXTENSIONS``), dropped into
 ``Library/_inbox/`` named as the song is in caracole, "Artist - Title.gp5" (or the
@@ -8,8 +8,7 @@ N the lowest number no file of the song holds, as gtptabs.com's downloads are
 ``inbox`` version of its kind, ``guitar-pro`` (``power`` for a ``.ptb``): caracole
 can't tell where you got the file.
 
-MuseScore's downloads need a login, so its pages are listed too (musescore.py), and a
-score you download there (``SCORE_EXTENSIONS``) is filed as the song's ``score-N.<ext>``,
+A score you got anywhere (``SCORE_EXTENSIONS``) is filed as the song's ``score-N.<ext>``,
 N the lowest number no file of that extension holds: never as ``sheet.pdf``, which
 caracole renders itself. A score is placed by its name as a Guitar Pro file is, and a
 MusicXML one also by the title and creator its header gives (musicxml.py). Its version
@@ -45,7 +44,7 @@ GP_EXTENSIONS = (".gp3", ".gp4", ".gp5", ".gpx", ".gp", ".ptb")
 GUITAR_FILE_KINDS = ("guitar-pro", "power")
 # The Guitar Pro files caracole serve's Guitar Pro page shows (alphaTab reads them all): every kind but Power Tab's.
 BROWSER_EXTENSIONS = (".gp3", ".gp4", ".gp5", ".gpx", ".gp")
-# What MuseScore downloads: its own format, MusicXML (compressed or not), PDF and MIDI.
+# A score's files: MuseScore's own format, MusicXML (compressed or not), PDF and MIDI.
 SCORE_EXTENSIONS = (".mscz", ".mxl", ".musicxml", ".pdf", ".mid", ".midi")
 SCORE_KIND = "score"
 _MUSICXML = (".mxl", ".musicxml")

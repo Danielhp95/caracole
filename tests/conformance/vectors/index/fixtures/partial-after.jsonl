@@ -27,15 +27,17 @@
 {"row":{"artist_key":"radiohead","artist_path":"tabs/18/radiohead.html","base_key":"","path":"tabs/18/radiohead.html","sitemap":"sitemap-tabs-2.xml","title_key":""},"table":"gtptabs_index"}
 {"row":{"artist_key":"blur","artist_path":"tabs/2/blur.html","base_key":"","path":"tabs/2/blur.html","sitemap":"sitemap-tabs-1.xml","title_key":""},"table":"gtptabs_index"}
 {"row":{"artist_key":"blur","artist_path":"tabs/2/blur.html","base_key":"song-2","path":"tabs/2/blur/song-2-2.html","sitemap":"sitemap-tabs-1.xml","title_key":"song-2-2"},"table":"gtptabs_index"}
-{"row":{"page_id":1524,"path":"song/wonderwall-1524","sitemap":"song-1","title_key":"wonderwall"},"table":"musescore_index"}
 {"row":{"key":"billy-joel","kind":"artist","page_id":1178,"path":"artist/1178/billy-joel","sitemap":"sitemap"},"table":"harptabs_index"}
-{"row":{"key":"billy-joel","name":"Billy-Joel","page_id":1178,"path":"artist/1178/billy-joel","read_at":"2026-10-23T03:30:00Z","tabs":1},"table":"harptabs_artists"}
+{"row":{"key":"piano-man","kind":"tab","page_id":25,"path":"tab/25/piano-man","sitemap":"sitemap"},"table":"harptabs_index"}
+{"row":{"key":"stale-key","kind":"tab","page_id":26,"path":"tab/26/can-t-help-falling","sitemap":"sitemap"},"table":"harptabs_index"}
 {"row":{"key":"beatles","name":"The-Beatles","page_id":50,"path":"artist/50/the-beatles","read_at":"2026-10-28T03:30:00Z","tabs":2},"table":"harptabs_artists"}
 {"row":{"key":"bob-dylan","name":"Bob-Dylan","page_id":7,"path":"artist/7/bob-dylan","read_at":"2026-10-23T03:30:00Z","tabs":1},"table":"harptabs_artists"}
-{"row":{"artist":"artist/1178/billy-joel","difficulty":null,"harp_key":null,"path":"tab/100/piano-man","place":0,"rating":null,"song_key":"piano-man","tab_id":100,"title":"Piano Man","views":0},"table":"harptabs_artist_tabs"}
+{"row":{"key":"billy-joel","name":"Billy-Joel","page_id":1178,"path":"artist/1178/billy-joel","read_at":"2026-10-28T03:30:00Z","tabs":2},"table":"harptabs_artists"}
 {"row":{"artist":"artist/50/the-beatles","difficulty":null,"harp_key":null,"path":"tab/100/yesterday","place":0,"rating":null,"song_key":"yesterday","tab_id":100,"title":"Yesterday","views":0},"table":"harptabs_artist_tabs"}
 {"row":{"artist":"artist/50/the-beatles","difficulty":null,"harp_key":null,"path":"tab/101/let-it-be","place":1,"rating":null,"song_key":"let-it-be","tab_id":101,"title":"Let It Be","views":0},"table":"harptabs_artist_tabs"}
 {"row":{"artist":"artist/7/bob-dylan","difficulty":null,"harp_key":null,"path":"tab/100/blowin-in-the-wind","place":0,"rating":null,"song_key":"blowin-in-the-wind","tab_id":100,"title":"Blowin' in the Wind","views":0},"table":"harptabs_artist_tabs"}
+{"row":{"artist":"artist/1178/billy-joel","difficulty":null,"harp_key":null,"path":"tab/100/piano-man","place":0,"rating":null,"song_key":"piano-man","tab_id":100,"title":"Piano Man","views":0},"table":"harptabs_artist_tabs"}
+{"row":{"artist":"artist/1178/billy-joel","difficulty":null,"harp_key":null,"path":"tab/101/honesty","place":1,"rating":null,"song_key":"stale-key","tab_id":101,"title":"Honesty","views":0},"table":"harptabs_artist_tabs"}
 {"row":{"game":"actraiser","key":"actraiser","kind":"game","page":1,"path":"tabs/actraiser","sitemap":"sitemap-games.xml","slug":"","slug_key":"actraiser"},"table":"gametabs_index"}
 {"row":{"game":"actraiser","name":"Actraiser","path":"tabs/actraiser","read_at":"2026-10-23T03:30:00Z","tabs":1},"table":"gametabs_games"}
 {"row":{"game":"hollow-knight","name":"Hollow-Knight","path":"tabs/hollow-knight","read_at":"2026-10-28T03:30:00Z","tabs":2},"table":"gametabs_games"}
@@ -57,15 +59,15 @@
 {"kv":"gtptabs:index:complete_at","value":"2026-10-23T03:30:00Z"}
 {"kv":"gtptabs:sitemaps","value":"{\"sitemap-tabs-1.xml\": {\"etag\": \"\\\"sitemap-tabs-1.xml-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T03:30:00Z\", \"rows\": 2, \"keys\": 2}, \"sitemap-tabs-2.xml\": {\"etag\": \"\\\"sitemap-tabs-2.xml-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T05:30:00+02:00\", \"rows\": 1, \"keys\": 2}, \"sitemap-tabs-9.xml\": {\"checked_at\": \"not a time\", \"rows\": 1.5, \"etag\": \"é\", \"keys\": 2}}"}
 {"kv":"harptabs:artists:keys","value":"2"}
+{"kv":"harptabs:index:complete_at","value":"2026-10-28T03:30:00Z"}
 {"kv":"harptabs:index:keys","value":"1"}
-{"kv":"harptabs:sitemaps","value":"{\"old\": \"x\", \"sitemap\": {\"etag\": \"\\\"sitemap-23\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-23T03:30:00Z\", \"rows\": 1, \"keys\": 2}}"}
+{"kv":"harptabs:sitemaps","value":"{\"old\": \"x\", \"sitemap\": {\"etag\": \"\\\"sitemap-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T03:30:00Z\", \"rows\": 3, \"keys\": 2}}"}
 {"kv":"ireal:charts:keys","value":"2"}
 {"kv":"ireal:forums","value":"{\"forums/gypsy.9/\": {\"read_at\": \"2026-10-23T03:30:00Z\", \"sticky\": []}}"}
 {"kv":"ireal:sitemaps","value":"{\"sitemap-1\": {\"etag\": \"\\\"sitemap-1-23\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-23T03:30:00Z\", \"rows\": 1, \"keys\": 2}}"}
 {"kv":"lacuerda:index:complete_at","value":"2026-10-23T03:30:00Z"}
 {"kv":"lacuerda:index:keys","value":"2"}
 {"kv":"lacuerda:index:pages","value":"{\"tabs/e/index0.html\": {\"etag\": \"\\\"tabs/e/index0.html-23\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-23T03:30:00Z\", \"rows\": 1, \"pages\": [\"index0.html\"], \"total\": 1}, \"tabs/s/index0.html\": {\"etag\": \"\\\"tabs/s/index0.html-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T03:30:00Z\", \"rows\": 2, \"pages\": [\"index0.html\"], \"total\": 2}, \"tabs/b/index0.html\": {\"etag\": \"\\\"tabs/b/index0.html-23\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-23T03:30:00Z\", \"rows\": 1, \"pages\": [\"index0.html\"], \"total\": 1}}"}
-{"kv":"musescore:sitemaps","value":"{\"song-1\": {\"etag\": \"\\\"song-1-28\\\"\", \"last_modified\": null, \"checked_at\": \"2026-10-28T03:30:00Z\", \"rows\": 1, \"keys\": 2}}"}
 {"kv":"phone:schema","value":"1"}
 {"kv":"songs:key_version","value":"2"}
 {"kv":"ug:artist_tabs:keys","value":"2"}

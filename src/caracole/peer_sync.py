@@ -12,7 +12,7 @@ chosen to take: a pull, the side that takes a unit asking the other for it, or a
   album, duration, variant), its record's decisions (status, review, the match, its lyrics: their status and a
   hash of their JSON), its versions (provider, tab, slot, kind, label, pick, gone, the URL, a hash of the raw
   record's JSON, UG's without its ratings and votes: ``VOLATILE_RAW``), its kept files (each name with its SHA-256: ``files``), and every overrides.toml entry about it
-  (``overrides.SONG_TABLES``, ``[ignore]`` among them: ``overrides.song_entries``);
+  (``overrides.SONG_TABLES``, and ``SONG_LISTS``: ``[ignore]`` and ``[no_review]``; ``overrides.song_entries``);
 - ``removed/<identity key>``: a tombstone of ``caracole remove``;
 - ``songbook/<name key>``: a songbook, its name and its songs in order, each with its setting;
 - ``alias/<artist key>``, ``artist_url/<artist key>``, ``block/<tab id>``: overrides.toml's entries that are about

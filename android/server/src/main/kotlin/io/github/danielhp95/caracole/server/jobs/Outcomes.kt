@@ -120,15 +120,15 @@ object Outcomes {
     /** get.py's NAMES: each provider's name in full, by its key. */
     val NAMES: Map<String, String> = linkedMapOf(
         "ug" to "Ultimate Guitar", "lrclib" to "LRCLIB", "megalobiz" to "Megalobiz", "azlyrics" to "AZLyrics",
-        "lacuerda" to "LaCuerda", "gtptabs" to "gtptabs.com", "musescore" to "MuseScore", "harptabs" to "harptabs.com",
-        "gametabs" to "gametabs.net", "ireal" to "iReal Pro's forum",
+        "lacuerda" to "LaCuerda", "gtptabs" to "gtptabs.com", "harptabs" to "harptabs.com", "gametabs" to "gametabs.net",
+        "ireal" to "iReal Pro's forum",
     )
 
     /** A step's site in full, by its tag (outcome.SITE_NAMES: get.py's NAMES by icons.tag, YouTube's, and where an
      * auto sheet or a file you filed came from); a tag it lacks is named as it is. */
     val SITE_NAMES: Map<String, String> = linkedMapOf(
         "UG" to "Ultimate Guitar", "LRCLIB" to "LRCLIB", "Megalobiz" to "Megalobiz", "AZLyrics" to "AZLyrics",
-        "LaCuerda" to "LaCuerda", "gtptabs" to "gtptabs.com", "MuseScore" to "MuseScore", "harptabs" to "harptabs.com",
+        "LaCuerda" to "LaCuerda", "gtptabs" to "gtptabs.com", "harptabs" to "harptabs.com",
         "gametabs" to "gametabs.net", "iReal" to "iReal Pro's forum", YOUTUBE_SOURCE to "YouTube", "auto" to "auto-chords", "inbox" to "your inbox",
     )
 

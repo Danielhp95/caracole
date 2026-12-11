@@ -226,7 +226,7 @@ class PhoneWordsTest {
             Status.jobLine(lookup(Job.DONE, emptyList(), fetching = false), SongFacts(lacuerda = true)).text
         TestDb.fresh(tmp.newFolder()).use { database ->
             database.writeBlocking { db ->
-                val on = setOf("gtptabs", "musescore", "harptabs", "gametabs", "ireal")
+                val on = setOf("gtptabs", "harptabs", "gametabs", "ireal")
                 val (left, _) = Looked(db, on).skipped()
                 val why = left.associate { it.source to it.why }
                 said["search-sitemaps-empty"] = why.getValue("gtptabs")

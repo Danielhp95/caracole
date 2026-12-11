@@ -137,12 +137,13 @@ class DatabaseTest {
         assertEquals(emptyList(), backups())
     }
 
-    @Test fun aTooNewDatabaseNamesTheCopyToRestoreWhenThereIsOne() {
+    @Test fun aTooNewDatabaseNamesNoCopyToRestoreTheBackupsAreTheWayBack() {
         migratedTo(Database.SCHEMA_VERSION)
         raw().use { it.execSQL("PRAGMA user_version = ${Database.SCHEMA_VERSION + 1}") }
         File(file.path + ".v${Database.SCHEMA_VERSION}.bak").writeText("")
         val error = assertFailsWith<DatabaseTooNew> { Database(file) }
-        assertTrue("caracole.sqlite.v${Database.SCHEMA_VERSION}.bak" in error.message!!, error.message)
+        assertFalse(".bak" in error.message!!, error.message)
+        assertTrue(error.message!!.endsWith("Run that caracole."), error.message)
     }
 
     @Test fun aFreshDatabaseIsMigratedWithNoCopyAndOneAtTheLatestIsLeftAlone() {
@@ -154,33 +155,53 @@ class DatabaseTest {
         assertEquals(id, TestDb.fresh(tmp.root).use { d -> d.read { it.kvGet("sync:id") } })
     }
 
-    @Test fun anOlderDatabaseIsCopiedAsItWasThenMigrated() {
+    @Test fun anOlderDatabaseIsMigratedWithNoCopy() {
+        // On the phone a whole copy (about 400 MB with the catalogues) is never made: each migration is one
+        // transaction, and the phone's own backups are its way back (core.backup, which restores an older one).
         migratedTo(7)
         Database(file).use { database ->
             assertEquals(Database.SCHEMA_VERSION.toLong(), database.read { db -> db.one("PRAGMA user_version") { it.long(0) } })
             assertEquals("Creep", database.read { db -> db.one("SELECT title FROM songs") { it.text(0) } })
         }
-        assertEquals(listOf("caracole.sqlite.v7.bak"), backups())
-        raw(File(file.path + ".v7.bak")).use { copy ->
-            assertEquals(7L, copy.long("PRAGMA user_version"))
-            assertEquals(1L, copy.long("SELECT count(*) FROM songs"))
-            assertEquals(0L, copy.long("SELECT count(*) FROM sqlite_master WHERE name = 'ug_artists_fts'"))
-        }
-        // At the latest, opened again, nothing is copied again.
+        assertEquals(emptyList(), backups())
+    }
+
+    @Test fun theCopiesAnEarlierUpdateLeftBesideTheDatabaseAreDeletedAtStartAndNothingElse() {
+        migratedTo(Database.SCHEMA_VERSION - 1)
+        val left = listOf("caracole.sqlite.v17.bak", "caracole.sqlite.v3.bak", "caracole.sqlite.v17.bak.0123456789ab.part")
+        for (name in left) File(tmp.root, name).writeText("a copy")
+        val kept = listOf("caracole.sqlite.v17.bak.keep", "other.sqlite.v17.bak", "caracole.sqlite.vX.bak",
+                          "caracole.sqlite.v.bak", "caracole.sqlite.v17.bak.xyz.part", "notes.txt")
+        for (name in kept) File(tmp.root, name).writeText("not caracole's copy")
+        File(tmp.root, "caracole.sqlite.v5.bak").mkdir()  // a folder of that name: never a copy
+        val target = File(tmp.newFolder("elsewhere"), "precious").also { it.writeText("keep") }
+        java.nio.file.Files.createSymbolicLink(File(tmp.root, "caracole.sqlite.v6.bak").toPath(), target.toPath())
+        val inside = File(tmp.newFolder("sub"), "caracole.sqlite.v17.bak").also { it.writeText("another folder's") }
         Database(file).close()
-        assertEquals(listOf("caracole.sqlite.v7.bak"), backups())
+        for (name in left) assertFalse(File(tmp.root, name).exists(), name)
+        for (name in kept) assertTrue(File(tmp.root, name).isFile, name)
+        assertTrue(File(tmp.root, "caracole.sqlite.v5.bak").isDirectory)
+        assertTrue(java.nio.file.Files.isSymbolicLink(File(tmp.root, "caracole.sqlite.v6.bak").toPath()))
+        assertEquals("keep", target.readText())
+        assertTrue(inside.isFile)
+        // And at the latest too, opened again: one left meanwhile goes as well.
+        File(tmp.root, "caracole.sqlite.v17.bak").writeText("a copy")
+        Database(file).close()
+        assertFalse(File(tmp.root, "caracole.sqlite.v17.bak").exists())
     }
 
     @Test fun aMigrationThatFailsLeavesTheDatabaseAtTheVersionBefore() {
         migratedTo(13)
         // What migration 14 drops is gone: its DROP TRIGGER fails, and its transaction with it.
         raw().use { it.execSQL("DROP TRIGGER ug_keys_words") }
+        // A copy an earlier update left goes only once the database opened: never after a failed migration.
+        File(file.path + ".v12.bak").writeText("a copy")
         assertFailsWith<Exception> { Database(file) }
         raw().use { c ->
             assertEquals(13L, c.long("PRAGMA user_version"))
             assertEquals(0L, c.long("SELECT count(*) FROM sqlite_master WHERE name = 'ug_keys_words'"))
         }
-        assertEquals(listOf("caracole.sqlite.v13.bak"), backups())
+        assertEquals(listOf("caracole.sqlite.v12.bak"), backups())
     }
 
     @Test fun aMigrationThatFailsPartWayIsUndoneWhole() {
@@ -194,7 +215,7 @@ class DatabaseTest {
             assertEquals(0L, c.long("SELECT count(*) FROM sqlite_master WHERE name LIKE 'ug_index_fts%'"))
             assertEquals(0L, c.long("SELECT count(*) FROM sqlite_master WHERE name = 'ug_key_words'"))
         }
-        assertEquals(listOf("caracole.sqlite.v11.bak"), backups())
+        assertEquals(emptyList(), backups())
     }
 
     @Test fun databasesOpenedAtOnceOnOnePathMigrateItOnce() {

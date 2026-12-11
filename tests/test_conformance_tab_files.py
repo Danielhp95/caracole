@@ -1,6 +1,6 @@
-"""gtptabs.com's Guitar Pro files and MuseScore's links, for the phone's lane tab-files (core.sites' ``GtpTabsFetch``,
-``GtpTabsPages`` and ``MuseScorePages``, the lookup's gtptabs stage) to replay: gtptabs.py's pages and files read,
-gtptabs_fetch.py's pass for one song and its ``title_page``, get.py's gtptabs stage, and musescore.py's links.
+"""gtptabs.com's Guitar Pro files, for the phone's lane tab-files (core.sites' ``GtpTabsFetch`` and ``GtpTabsPages``,
+the lookup's gtptabs stage) to replay: gtptabs.py's pages and files read, gtptabs_fetch.py's pass for one song and its
+``title_page``, and get.py's gtptabs stage.
 
 **Pages and files** (``vectors/sites/gtptabs.jsonl``), a record a call, over tests/fixtures/gtptabs, tests/fixtures/guitar
 and the pages and files helpers/gtptabs_site.py makes: ``page_url``, ``download_url``, ``https``, ``sitemap_name``,
@@ -28,10 +28,6 @@ with caracole's own user agent (each record's ``agent``).
 
 **title_page** (``vectors/sites/gtptabs_title_page.jsonl``): gtptabs_fetch.title_page over one index and library
 (``fixture``), each case a song id and ``now`` with the page, or null.
-
-**MuseScore** (``vectors/sites/musescore.jsonl``): ``parse_song_url``, ``sitemap_name``, ``title_key``, and
-``song_pages`` over a fixture of ``musescore_index`` (the fixture sitemaps read by ``site_index.refresh``, with more pages
-where a case says) and songs: each case a song id and ``limit`` with the pages, oldest first. It sends no request.
 
 Stamps: songs.py's clock is ``ADDED`` while a world is made; keep_file's ``created_at``, SQLite's clock, is the
 record's ``now`` once checked to be a time of that form now (what the phone's ``Kept.keepFile`` is given); a file kept
@@ -68,7 +64,6 @@ from helpers.zips import dated_entry
 MADE_BY = "tests/test_conformance_tab_files.py"
 SITES_FILE = VECTORS / "sites" / "gtptabs.jsonl"
 TITLE_PAGE_FILE = VECTORS / "sites" / "gtptabs_title_page.jsonl"
-MUSESCORE_FILE = VECTORS / "sites" / "musescore.jsonl"
 LOOKUP_FILE = VECTORS / "lookup" / "gtptabs.jsonl"
 
 NOW = datetime(2026, 11, 3, 12, 0, tzinfo=UTC)
@@ -1069,64 +1064,3 @@ def test_gtptabs_title_page_jsonl(tmp_path):
     pages = [c[2] for c in records[0]["cases"]]
     assert None in pages and f"{BASE}/tabs/2/blur/beetlebum.html" in pages
     check(TITLE_PAGE_FILE, jsonl(records, corpus="sites/gtptabs_title_page", made_by=MADE_BY))
-
-
-# --- MuseScore ------------------------------------------------------------------------------------------------------
-
-
-MUSESCORE_URLS = [
-    "https://musescore.com/song/yesterday-123", "https://musescore.com/song/ave_maria-1", "https://musescore.com/song/x-0",
-    "https://musescore.com/song/lideal-2", "https://musescore.com/song/a-b-c-12", "https://musescore.com/song/-12",
-    "https://musescore.com/song/___-5", "https://musescore.com/song/yesterday-1234567890123",
-    "https://musescore.com/song/yesterday-123456789012", "https://musescore.com/song/Yesterday-1",
-    "https://musescore.com/song/yesterday-١", "https://musescore.com/song/yesterday", "http://musescore.com/song/x-1",
-    "https://musescore.com/song/x-1/", "https://musescore.com/user/1/scores/2", "https://www.musescore.com/song/x-1",
-    "https://musescore.com/song/" + "a" * 300 + "-1", "https://musescore.com/song/" + "a" * 301 + "-1", "",
-]
-
-
-def musescore_records(tmp: Path) -> list[dict[str, Any]]:
-    from caracole import musescore as m
-    from caracole import site_index
-    from caracole.musescore_fetch import SITE
-    from helpers.musescore_site import FakeMuseScore
-
-    out = [{"fn": "caracole.musescore.parse_song_url", "args": [u], "out": _row(m.parse_song_url(u))}
-           for u in MUSESCORE_URLS]
-    out += [{"fn": "caracole.musescore.sitemap_name", "args": [u], "out": m.sitemap_name(u)} for u in (
-        "https://musescore.com/sitemaps/song-index/sitemap_songs18.xml",
-        "https://musescore.com/sitemaps/song-index/sitemap_songs1.xml",
-        "https://musescore.com/sitemaps/song-index/sitemap_songs12345.xml",
-        "http://musescore.com/sitemaps/song-index/sitemap_songs1.xml", "https://musescore.com/sitemaps/song-index.xml",
-        "")]
-    out += [{"fn": "caracole.musescore.title_key", "args": [t], "out": m.title_key(t)} for t in TITLES]
-    w = World(tmp, "musescore", index=False)
-    client = FakeMuseScore().client(w.dir / "musescore-cache", now=SITEMAP_READ)
-    try:
-        site_index.refresh(w.conn, client, SITE, SITEMAP_READ)
-    finally:
-        client.close()
-    for n, path in enumerate(("song/yesterday-900", "song/yesterday-7", "song/yesterday-1000000000", "song/yesterday-5",
-                              "song/here_comes_the_sun-44", "song/coffee_tv-3"), start=1):
-        row = m.parse_song_url(f"{m.BASE_URL}/{path}")
-        w.conn.execute("INSERT OR REPLACE INTO musescore_index (page_id, path, title_key, sitemap) VALUES (?, ?, ?, ?)",
-                       (row.page_id, row.path, row.title_key, "99"))
-    titles = ["Yesterday", "Yesterday - Remastered 2009", "Ave Maria", "Here Comes the Sun", "Coffee & TV", "Nothing",
-              "!!!", "L'idéal", "Hallelujah"]
-    songs = [w.song("Somebody", t) for t in titles]
-    cases = [[song.id, limit, [p._asdict() for p in m.song_pages(w.conn, song, limit=limit)]]
-             for song in songs for limit in (3, 1, 10)]
-    cases += [[songs[0].id, 0, [p._asdict() for p in m.song_pages(w.conn, songs[0], limit=0)]],
-              [songs[0].id, -1, [p._asdict() for p in m.song_pages(w.conn, songs[0], limit=-1)]]]
-    out.append({"fn": "caracole.musescore.song_pages", "case": "a song's pages by its title, oldest first",
-                "fixture": dump_fixture(w.conn), "cases": cases})
-    w.close()
-    return out
-
-
-def test_musescore_jsonl(tmp_path):
-    records = musescore_records(tmp_path)
-    [pages] = [r for r in records if r["fn"].endswith("song_pages")]
-    assert any(len(c[2]) == 3 for c in pages["cases"]) and any(c[2] == [] for c in pages["cases"])
-    assert len([c for c in pages["cases"] if c[1] == 10 and len(c[2]) > 3]) >= 1
-    check(MUSESCORE_FILE, jsonl(records, corpus="sites/musescore", made_by=MADE_BY))

@@ -21,7 +21,7 @@ class MergeGuardTest {
 
     private val now = "2026-11-03T12:00:00Z"
 
-    /** The corpus's partial export (gtptabs.com's and MuseScore's), with [sql] run in it. */
+    /** The corpus's partial export (gtptabs.com's and harptabs.com's), with [sql] run in it. */
     private fun export(vararg sql: String): File {
         val file = File(tmp.newFolder(), "export.sqlite")
         Fixtures.loadRaw(file, "index/fixtures/partial-export.jsonl")
@@ -46,14 +46,14 @@ class MergeGuardTest {
     }
 
     @Test fun aViewInPlaceOfATableIsRefusedBeforeItIsRead() {
-        // A view whose reading never ends, of musescore_index's columns: refused before it is ever read.
+        // A view whose reading never ends, of gtptabs_index's columns: refused before it is ever read.
         val file = export(
-            "DROP TABLE musescore_index",
-            "CREATE VIEW musescore_index (page_id, path, title_key, sitemap) AS " +
-                "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i, 'p', 't', 's' FROM n",
+            "DROP TABLE gtptabs_index",
+            "CREATE VIEW gtptabs_index (path, artist_path, artist_key, title_key, base_key, sitemap) AS " +
+                "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i, 'a', 'k', 't', 'b', 's' FROM n",
         )
         val words = refused(file)
-        assertEquals("$file holds the view musescore_index, and an index export of caracole's holds tables alone: " +
+        assertEquals("$file holds the view gtptabs_index, and an index export of caracole's holds tables alone: " +
                          "`caracole index export` makes one", words)
     }
 
@@ -86,13 +86,13 @@ class MergeGuardTest {
     /** The names its META's `sites` lists come back with what it took (Merged.listed), a site this version doesn't
      * know among them, read while the file was attached under the guard: a caller needn't attach it again. */
     @Test fun theSitesItListsComeBackAsItReadThem() {
-        val file = export("UPDATE caracole_export SET value = '[\"gtptabs\", \"musescore\", \"newsite\"]' WHERE key = 'sites'")
+        val file = export("UPDATE caracole_export SET value = '[\"gtptabs\", \"harptabs\", \"newsite\"]' WHERE key = 'sites'")
         TestDb.fresh(tmp.newFolder()).use { database ->
             val merged = database.writeBlocking { IndexTransfer.merge(it, file, now) }
-            assertEquals(listOf("gtptabs", "musescore", "newsite"), merged.listed)
-            assertEquals(listOf("gtptabs", "musescore"), merged.sites.keys.toList(), "the sites it knows merged")
+            assertEquals(listOf("gtptabs", "harptabs", "newsite"), merged.listed)
+            assertEquals(listOf("gtptabs", "harptabs"), merged.sites.keys.toList(), "the sites it knows merged")
             // A merge of nothing newer lists them too.
-            assertEquals(listOf("gtptabs", "musescore", "newsite"),
+            assertEquals(listOf("gtptabs", "harptabs", "newsite"),
                          database.writeBlocking { IndexTransfer.merge(it, file, now) }.listed)
         }
     }

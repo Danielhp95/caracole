@@ -93,7 +93,8 @@ object QueueReplay : AreaReplay {
                 "version_steps" -> JobCommands.versionSteps(a[0], a[1], s("keep"), s("choose"), b("keep_more", false))
                 "remove_steps" -> JobCommands.removeSteps(a[0])
                 "review_steps" -> JobCommands.reviewSteps(a[0], s("pick"),
-                                                          (kw["seen"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList())
+                                                          (kw["seen"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList(),
+                                                          b("drop", false))
                 "lacuerda_artist_steps" -> JobCommands.lacuerdaArtistSteps(a[0], a[1])
                 "lacuerda_search_steps" -> JobCommands.lacuerdaSearchSteps(a[0], b("auto", false))
                 "harptabs_artist_steps" -> JobCommands.harptabsArtistSteps(a[0], a[1])

@@ -449,20 +449,6 @@ def test_a_song_with_no_sheet_has_no_tiles_but_its_notes_and_links(conn, cfg, tm
     assert attribute_of(dom, "data-action") == "Fetch Yesterday by The Beatles"
 
 
-def test_musescore_links_show_beside_a_sheet_too(conn, cfg, tmp_path):
-    from caracole.musescore import parse_song_url
-
-    hotel(conn, cfg)
-    conn.execute("INSERT INTO musescore_index VALUES (?, ?, ?, '18')",
-                 parse_song_url("https://musescore.com/song/hotel_california-1234"))
-    script = ('note("card", noteCard("Hotel California"));\n'
-              'note("elsewhere", text(cardOf(lineOf("Hotel California")).querySelector(".find-elsewhere")));')
-    dom = run(conn, cfg, tmp_path, script)
-    assert attribute_of(dom, "data-card")["parts"] == ["card-head", "tiles", "facts", "foot", "find-elsewhere"]
-    elsewhere = attribute_of(dom, "data-elsewhere")
-    assert elsewhere.startswith("ElsewhereScores on MuseScore") and "hotel_california-1234" in elsewhere
-
-
 def test_a_text_tab_alone_is_a_guitar_tab_tile(conn, cfg, tmp_path):
     creep = add_song(conn, "Radiohead", "Creep")
     tab = upsert_version(conn, provider="ug", tab_id="9", song_id=creep.id, slot="guitar", kind="tabs", rating=4.5,
@@ -1317,11 +1303,12 @@ note("reads", reads);
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_the_card_reads_in_both_themes(conn, cfg, tmp_path, scheme):
-    from caracole.musescore import parse_song_url
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+    from test_library_page import PROGRESSIONS
 
-    hotel(conn, cfg)
-    conn.execute("INSERT INTO musescore_index VALUES (?, ?, ?, '18')",
-                 parse_song_url("https://musescore.com/song/hotel_california-1234"))  # Find it elsewhere's label
+    song = hotel(conn, cfg)
+    kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(PROGRESSIONS["pop"], None))  # a .card-label to read
     reads = attribute_of(run(conn, cfg, tmp_path, READS, controls=SERVED, media={"prefers-color-scheme": scheme}),
                          "data-reads")
     weak = {sel: value for sel, value in reads.items() if value is None or value < 4.5}
@@ -1832,8 +1819,7 @@ def test_the_foot_is_fetch_again_a_songbook_and_remove_then_every_site(conn, cfg
     assert foot["red"] and foot["trash"] and foot["filled"] == "rgba(0, 0, 0, 0)", foot  # red, never filled at rest
     states = {source: state for source, state, _ in foot["marks"]}
     assert set(states.values()) >= {"have"} and len(states) >= 5, foot  # every site, not only those that have it
-    assert all(words.startswith(tuple(("UG", "LaCuerda", "LRCLIB", "gtptabs", "harptabs", "gametabs", "MuseScore",
-                                       "YouTube", "Megalobiz", "AZLyrics", "iReal"))) for _, _, words in foot["marks"]), foot
+    assert all(words.startswith(tuple(("UG", "LaCuerda", "LRCLIB", "gtptabs", "harptabs", "gametabs", "YouTube", "Megalobiz", "AZLyrics", "iReal"))) for _, _, words in foot["marks"]), foot
     # Each mark 22 px, its letters 10 px, its target 22 wide and 44 tall at a 24 px pitch (WCAG 2.5.8 by spacing): one
     # row with the three icons from a 360 px phone, the marks a row of their own at 320, nothing shrunk.
     lefts = foot["lefts"]

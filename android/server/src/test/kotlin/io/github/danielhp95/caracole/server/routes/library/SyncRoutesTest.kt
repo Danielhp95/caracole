@@ -413,7 +413,7 @@ class SyncRoutesTest {
         val indexes = app.script("/api/sync/indexes")
         assertEquals(200, indexes.status)
         val sites = indexes.json.jsonObject.getValue("indexes").jsonObject
-        assertEquals(listOf("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs", "ireal"),
+        assertEquals(listOf("ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal"),
                      sites.keys.toList())
         assertEquals(JsonObject(linkedMapOf("read" to JsonNull, "tabs" to JsonPrimitive(0))), sites["ug"])
     }

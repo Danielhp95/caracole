@@ -19,8 +19,8 @@ policy of its own, and one song at a time, as a lookup does.
 
 - ``ladder.jsonl``: ``{fn: "caracole.match.match_song", case, fixture, song, overrides, policy, out}``: ``fixture``
   the database's records then (helpers.corpus's ``dump_fixture``, inline), ``song`` the song's id in it,
-  ``overrides`` the fields match.py reads (``alias``, ``match``, ``pin``, ``ignore``, ``reject``, ``lacuerda``: a
-  set sorted, a pair an array, a pick its fields), ``policy`` ``MatchPolicy``'s fields, ``out`` the ``MatchResult``'s
+  ``overrides`` the fields match.py reads (``alias``, ``match``, ``pin``, ``ignore``, ``reject``, ``lacuerda``,
+  ``no_review``: a set sorted, a pair an array, a pick its fields), ``policy`` ``MatchPolicy``'s fields, ``out`` the ``MatchResult``'s
   fields (its candidates' too). Each is the same over a fresh ``IndexView`` as over the test's (asserted).
 - ``view.jsonl``: ``{fn: "caracole.match.IndexView", case, fixture, calls: [{method, args, out}]}``: one view's
   calls in order, a method's answer as JSON (an ``IndexTitle`` its fields, a tuple an array, a dict an object);
@@ -69,7 +69,7 @@ BASE = "2026-11-03T12:00:00Z"
 MATCHED = "2026-11-04T09:30:00Z"
 SEED = 20261104
 HARVESTED = "test_match"
-OVERRIDE_FIELDS = ("alias", "match", "pin", "ignore", "reject", "lacuerda")
+OVERRIDE_FIELDS = ("alias", "match", "pin", "ignore", "reject", "lacuerda", "no_review")
 TABLES = ("songs", "versions")
 
 
@@ -141,6 +141,8 @@ def overrides_json(o: Any) -> dict[str, Any]:
         out["reject"] = {k: sorted(list(p) for p in v) for k, v in o.reject.items()}
     if o.lacuerda:
         out["lacuerda"] = {k: dataclasses.asdict(v) for k, v in o.lacuerda.items()}
+    if o.no_review:
+        out["no_review"] = sorted(o.no_review)
     return out
 
 
@@ -523,6 +525,12 @@ def build_seeded(conn: sqlite3.Connection, clock: Clock) -> dict[str, int]:
     return named
 
 
+def dropped_review(songs: list[Any], named: dict[str, int]) -> Any:
+    """A song in review the seeded overrides name in nothing else: its review dropped (``[no_review]``)."""
+    return [s for s in songs if s.match_decision == "review" and s.match_step != "title_only"
+            and s.id not in named.values()][0]
+
+
 def seeded_overrides(conn: sqlite3.Connection, named: dict[str, int]):
     from caracole.overrides import LaCuerdaPick, Overrides
     from caracole.songs import get_song, list_songs
@@ -534,6 +542,7 @@ def seeded_overrides(conn: sqlite3.Connection, named: dict[str, int]):
     page = get_song(conn, named["rejected_page"])
     titled = [s for s in songs if s.match_decision == "review" and s.match_step == "title_only"]
     return Overrides(
+        no_review=frozenset({dropped_review(songs, named).key}),
         alias={"oasis": ("oasis",), "soda": ("soda-stereo",), "enanitos-verdes": ("los-enanitos-verdes",)},
         match={key["accepted"]: ("radiohead", "creep"), key["miss"]: ("tool", "schism")},
         pin={key["gone"]: (101, 999999), key["miss"]: (102,)},
@@ -572,6 +581,10 @@ def seeded_records(workdir: Path) -> tuple[str, list[dict[str, Any]]]:
         ]
         runs += [(f"a lookup of {name}", {}, overrides, default, {"songs": [i]}) for name, i in named.items()]
         runs += [(f"a lookup of song {s.id}", {}, Overrides(), default, {"songs": [s.id]}) for s in songs[::9]]
+        dropped = dropped_review(songs, named).id
+        runs += [("a lookup of a song whose review you dropped", {}, overrides, default, {"songs": [dropped]}),
+                 ("every song, the index partial, a stored review dropped: not found, no candidates",
+                  {"drop_kv": ["ug:index:built_at"]}, Overrides(no_review=overrides.no_review), default, {})]
         records = []
         for n, (case, before, o, policy, kw) in enumerate(runs):
             with database(workdir / f"run{n}") as conn:
@@ -764,6 +777,12 @@ def test_the_seeded_runs_change_keep_and_mark_stale(made):
     assert never and not never & {r["id"] for r in partial["rows"]["songs"]}
     assert len(partial["rows"]["songs"]) < len(whole["rows"]["songs"])
     assert len({c["new"]["decision"] for r in seeded[6:] for c in r["out"]["changes"]}) >= 4
+    # A review you dropped is not found, with no candidates: one the ladder makes, and one a partial index keeps.
+    *_, lookup, dropped = seeded
+    [change] = lookup["out"]["changes"]
+    assert (change["old"], change["new"]["decision"], change["new"]["candidates"]) == ("review", "not_found", [])
+    [row] = [r for r in dropped["out"]["rows"]["songs"] if r["id"] == change["song"]]
+    assert (row["match_decision"], row["review"], row["match_candidates"]) == ("not_found", 0, "[]")
 
 
 def test_the_harvest_holds_every_test_of_test_match(made):

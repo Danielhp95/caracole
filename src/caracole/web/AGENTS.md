@@ -11,18 +11,35 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
   - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
     title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an
-    ellipsis, never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right,
-    in `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
-    (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md
-    section 3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc,
-    its word and title Play or Pause), `#tempo-open` (its value, "100%", over Tempo: the slider `#tempo` in
-    `#tempo-panel`), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-view` (`#view`, Tab
-    only or Score and tab) and `#gp-more` (the file, `#gp-file`, and `#stop`, Back to the start: alphaTab's Pause
-    stops where it is). Under 1200 px Tempo, View and More open a panel or a popover over the bar, one at a time; from
-    1200 px (the viewer's wide break) the bar is one row of pills holding the slider and the track chips (`#tracks`,
-    each muted on its own with `changeTrackMute`, one row scrolling sideways in its own box, the track shown brought
-    into it by its `scrollLeft`). Play scrolls nothing: alphaTab's `ScrollMode` stays Off, and guitar.js `follow`
-    (on `playedBeatChanged`) scrolls the window only when the bar played leaves the room between its top and the foot;
+    ellipsis, never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
+    `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
+    (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md section
+    3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc, its word
+    and title Play or Pause), `#tempo-open` (its value, "100%", over Tempo: the slider `#tempo` in `#tempo-panel`, named
+    by its word `#tempo-w`, and `output#tempo-now`, "96 bpm · 100%" (`#tempo-bpm`, `#tempo-pct`, the slider's
+    `aria-valuetext` "96 bpm, 100%"): guitar.js `sayTempo`, the tempo in force at the cursor's tick in alphaTab's
+    `tickCache` (else `score.tempo`), moved by `playerPositionChanged`; the % alone for a text tab whose textab.js
+    `tempo` is null, neither it nor its song's sheet stating one), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden
+    for one track), `#gp-view` (`#view`, Tab only or Score and tab) and `#gp-more`, which holds `section#gp-settings`
+    (Settings, `#gp-settings-x` its ×): Text, the tab's size (`#smaller`, `output#size-now`, `#bigger`: 75 to 200 % of
+    the scale the page draws at, `aria-disabled` at its ends) and the theme (`#theme`: `#theme-auto`, `-light`, `-dark`,
+    `aria-pressed`, `html[data-theme]`, guitar.css holding base.css's palettes under it), then File, the file
+    (`#gp-file`) and `#stop` (Back to the start: alphaTab's Pause stops where it is). The choices live in the hash, the
+    sandbox having no storage: `size` (none at 100) and `theme` (none for Auto), written in place by guitar.js `keep`
+    (`history.replaceState`, every other member kept), read at the start, a value it doesn't know Auto or 100 %; the
+    theme set before the body by `guitar_page.THEME_HEAD`, an inline head script allowed by its hash (the phone's
+    `GuitarPage.THEME_HEAD` the same text); `a.gp-sheet` carries `theme` and `awake` back to the sheet (what screen.js
+    `carry` writes); a new size or theme keeps the bar in view (`keepPlace`: the first bar in view, alphaTab's
+    `boundsLookup`, put back where it was after the `postRenderFinished` of the last drawing the presses asked for,
+    counted by `asked` and `over`, alphaTab's own drawings on a resize, which its `resize` event announces, left out by
+    `queued`; the reader's own wheel, touch move or scrolling key while one is owed lets the place go, but a key a
+    focused control takes as its own: Space on a button, a summary or a link, the arrows, Home and End on a range).
+    Under 1200 px Tempo, View and More open a panel, a popover or a sheet over the bar, one at a time (Settings over the
+    tab, never growing the bar); from 1200 px (the viewer's wide break) the bar is one row of pills holding the slider
+    and the track chips (`#tracks`, each muted on its own with `changeTrackMute`, one row scrolling sideways in its own
+    box, the track shown brought into it by its `scrollLeft`). Play scrolls nothing: alphaTab's `ScrollMode` stays Off,
+    and guitar.js `follow` (on `playedBeatChanged`) scrolls the window only when the bar played leaves the room between
+    its top and the foot;
   - guitar.js `mend` patches alphaTab 1.8.4's canvas, which drew a part black when it began in the colour the last
     part ended in and cut the header's first line, so an alphaTab upgrade re-checks it: test_web_guitar_browser.py
     reads the header's pixels;
@@ -32,16 +49,22 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `gametab`), "Guitar tab" or "Game music tab N", tried after `guitar_files`, at most `MAX_TEXT` (512 KiB), "That tab
     is gone from the library…" when gone, any other path "Not a tab file"; without alphaTab a text tab's `/guitar` is a
     303 to its text (a Guitar Pro file's still the 503). Its page is `build_page(kind="text")`: `data-kind="text"` on
-    `#gp`, More's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
+    `#gp`, and `data-tempo="N"` there when a sheet of the song states a tempo (`guitar_routes.song_tempo`:
+    `sheet.txt`, then `sheet (auto).txt`, read as `read_library_file` reads; a Guitar Pro file's page has none),
+    which guitar.js hands `convert` as `options.tempo`; More's "Text" with no `download`, the same scripts, textab.js (`window.caracoleTextab.convert`, the
     converter: no DOM, no alphaTab; test_web_textab.py over tests/fixtures/textab's made-up tabs) inlined before
     guitar.js, both in the policy by hash. guitar.js converts it (`data-textab`, the counts), hands the alphaTex's
-    bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (even
-    eighths, all or where no rhythm line: an ⓘ at the end of the file's line, `infoTip`, its words its button's
+    bytes to `ScoreLoader.loadScoreFromBytes`, and adds `details#as-written` under the score, `#gp-note` (where no
+    rhythm line, all or part: guessed from the spacing, or even eighths where `spaced` is short of it; an ⓘ at the end of the file's line, `infoTip`, its words its button's
     description) and `#gp-left` (the parts `skipped`, in words under the header, the details then open);
-    nothing readable or refused, `data-player="none"` and no API made. textab.js writes each bar's `\ts` from its
-    notes' length in 192nds (alphaTab plays a bar for its time signature's length; a triplet `{tu 3}` from a
-    `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the commonest block size, the tempo from a "BPM"
-    or "Tempo" line before the first block, repeats from `x2` and `*` dots, sections from `[name]` and plain labels,
+    nothing readable or refused, `data-player="none"` and no API made. textab.js reads one meter for the tab (the
+    header's "Time signature: 6/8" and the like, else 4/4) and a bar with no rhythm line's lengths from its spacing
+    (the columns between onsets scaled to fill the meter, on a grid of 32nds, triplets where they fit clearly better,
+    tied where no one length holds a note; a pickup or half bar from the tab's steady scale; a bar that fits nothing
+    as even eighths), a timed bar's `\ts` from its notes' length in 192nds (alphaTab plays a bar for its time
+    signature's length; a triplet `{tu 3}` from a `|-3-|` bracket, a grace note `{gr}` of none), the tuning from the
+    commonest block size, the tempo from a "BPM", "Tempo", "♩ =", "q=" or "120 bpm" line before the first block, else
+    `convert`'s `options.tempo`, else 90, repeats from `x2` and `*` dots, sections from `[name]` and plain labels,
     bends to a fret, one-ended slides, ghost notes and palm mute; it leaves out a block a line it can't read would
     shift or whose names aren't the tuning's. Its rules in full are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
@@ -281,6 +304,14 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     takes one read more recently there (`peer_sync.Peer.index`, then `index_transfer.merge`), each counted for its
     report (`{"event": "report"}`, `jobs.Job.report`, `jobs_routes.peer_outcome`'s `report`).
   - The phone's SyncFileRoutes answers alike (vectors/web/sync_file_routes.jsonl, its routes' limits among them).
+- **review_routes.py** is a song in review's picker, `GET /review?song=ID` (pages.picker_form: its candidates, None of
+  these and Drop the review, `.choice.drop`, "No match. Stop asking.", the last two not for a song not found's search
+  hits), and its answer, `POST /review`: `pick` a candidate (`--pick`, with `fetch` fetched after it), `none` (`--none
+  --seen`, the candidates `shown` the song's now) or `drop` (`DROP`: `review_steps(display, drop=True)`, "Drop the
+  review of …", no fetch, `shown` unread, so a review with no candidates takes it, the card's `.drop-review` button);
+  a drop of a song not in review now (matched since, or not found) is the 409 "needs no review now", an ignored song's
+  the 409 "Ignored", and every answer waits for the song's own request (409). The phone's ReviewRoutes answers alike
+  (vectors/web/review.jsonl).
 
 ### The router
 

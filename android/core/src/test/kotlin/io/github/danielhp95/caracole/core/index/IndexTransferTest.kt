@@ -81,15 +81,16 @@ class IndexTransferTest {
         val export = export("partial-export")
         TestDb.fresh(tmp.newFolder()).use { database ->
             database.writeBlocking { Fixtures.load(it, "index/fixtures/phone-before.jsonl") }
+            val had = database.read { db -> db.one("SELECT COUNT(*) FROM gtptabs_index") { it.long(0)!! }!! }
             val seen = ArrayList<Long>()
             database.writeBlocking { db ->
                 IndexTransfer.merge(db, export, now) {
-                    seen += db.one("SELECT COUNT(*) FROM main.musescore_index") { it.long(0)!! }!!
+                    seen += db.one("SELECT COUNT(*) FROM main.gtptabs_index") { it.long(0)!! }!!
                 }
             }
-            assertEquals(listOf(0L), seen) // called once, while the phone had no MuseScore page yet
+            assertEquals(listOf(had), seen) // called once, before the file's gtptabs.com pages came
             database.writeBlocking { db -> IndexTransfer.merge(db, export, now) { seen += -1L } }
-            assertEquals(listOf(0L), seen) // nothing to take the second time: no backup
+            assertEquals(listOf(had), seen) // nothing to take the second time: no backup
         }
     }
 
@@ -222,7 +223,7 @@ class IndexTransferTest {
             assertEquals(false, again.changed)
             assertEquals(mapOf("gtptabs" to "2026-10-28T03:30:00Z"), again.newest)
             val both = database.writeBlocking { IndexTransfer.merge(it, export("partial-export"), now) }
-            assertEquals(mapOf("gtptabs" to "2026-10-28T03:30:00Z", "musescore" to "2026-10-28T03:30:00Z"), both.newest)
+            assertEquals(mapOf("gtptabs" to "2026-10-28T03:30:00Z", "harptabs" to "2026-10-28T03:30:00Z"), both.newest)
         }
     }
 
@@ -237,7 +238,7 @@ class IndexTransferTest {
             assertEquals(emptyMap(), merged.newest)
             val at = Stamps.parse("2026-10-28T03:30:00Z")!!
             val later = database.writeBlocking { IndexTransfer.merge(it, export("partial-export"), now, notAfter = at) }
-            assertEquals(mapOf("gtptabs" to "2026-10-28T03:30:00Z", "musescore" to "2026-10-28T03:30:00Z"),
+            assertEquals(mapOf("gtptabs" to "2026-10-28T03:30:00Z", "harptabs" to "2026-10-28T03:30:00Z"),
                          later.newest, "a read at the bound itself is no later than it")
         }
     }
@@ -265,38 +266,39 @@ class IndexTransferTest {
         }
     }
 
-    /** A sitemap the computer re-checked and found unchanged (its record's `checked_at` alone moved: a 304) moves the
-     * phone's record on and writes no row of it, and is no site taken: no action told, none in a sync's report; a
+    /** A listing page the computer re-checked and found unchanged (its record's `checked_at` alone moved: a 304)
+     * moves the phone's record on and writes no row of it, and is no site taken: no action told, none in a sync's report; a
      * second merge writes nothing (index_transfer._sitemaps alike, its merge.jsonl's `rechecked` record). */
     @Test fun aSitemapFoundUnchangedMovesItsRecordAloneAndIsNoSiteTaken() {
         val export = export("rechecked-export")
         TestDb.fresh(tmp.newFolder()).use { database ->
             database.writeBlocking { Fixtures.load(it, "index/fixtures/phone-after.jsonl") }
-            val rows = { database.read { db -> db.query("SELECT * FROM musescore_index ORDER BY path") { it.text(0) } } }
+            val rows = { database.read { db -> db.query("SELECT * FROM lacuerda_index ORDER BY path") { it.text(0) } } }
             val before = rows()
             val said = ArrayList<MergeProgress>()
             val (merged, written) = database.writeBlocking { db ->
                 val changes = db.one("SELECT total_changes()") { it.long(0)!! }!!
-                val merged = IndexTransfer.merge(db, export, now, listOf("musescore"), progress = { said += it })
+                val merged = IndexTransfer.merge(db, export, now, listOf("lacuerda"), progress = { said += it })
                 merged to db.one("SELECT total_changes()") { it.long(0)!! }!! - changes
             }
             assertTrue(merged.changed)
-            assertEquals(mapOf("musescore" to emptyMap()), merged.sites)
+            assertEquals(mapOf("lacuerda" to emptyMap()), merged.sites)
             assertEquals(1L, written, "its record alone")
             assertEquals(before, rows())
             val theirs = BundledSQLiteDriver().open(export.path).let { c ->
                 try {
-                    c.prepare("SELECT value FROM kv WHERE key = 'musescore:sitemaps'").use { it.step(); it.getText(0) }
+                    c.prepare("SELECT value FROM kv WHERE key = '${Merge.LC_PAGES}'").use { it.step(); it.getText(0) }
                 } finally {
                     c.close()
                 }
             }
-            assertTrue(PyJson.equal(Canonical.parse(theirs),
-                                    Canonical.parse(database.read { it.kvGet("musescore:sitemaps") }!!)))
-            assertTrue(said.none { it.site == "musescore" && it.action == "sitemap" })
-            val counts = mapOf("musescore" to 1L)
-            assertEquals(emptyList(), SyncEngine.taken(merged, counts, counts, listOf("musescore")) { null })
-            val again = database.writeBlocking { IndexTransfer.merge(it, export, now, listOf("musescore")) }
+            val page = "tabs/e/index0.html"  // the listing page re-checked: its record moved on to the computer's
+            assertTrue(PyJson.equal(Canonical.parse(theirs).jsonObject.getValue(page),
+                                    Canonical.parse(database.read { it.kvGet(Merge.LC_PAGES) }!!).jsonObject.getValue(page)))
+            assertTrue(said.none { it.site == "lacuerda" && it.action == "listing page" })
+            val counts = mapOf("lacuerda" to 1L)
+            assertEquals(emptyList(), SyncEngine.taken(merged, counts, counts, listOf("lacuerda")) { null })
+            val again = database.writeBlocking { IndexTransfer.merge(it, export, now, listOf("lacuerda")) }
             assertTrue(!again.changed, "a second merge writes nothing")
         }
     }

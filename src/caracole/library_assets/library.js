@@ -2290,26 +2290,68 @@
     row.appendChild(pick);
     return row;
   };
+  // The picker's last row: no match, and the song is never in review again (`caracole review --drop`, [no_review]).
+  const dropRow = () => {
+    const row = el("div", "choice drop");
+    const pick = el("label", "choice-pick");
+    const radio = el("input");
+    radio.setAttribute("type", "radio");
+    radio.setAttribute("name", "pick");
+    radio.setAttribute("value", "drop");
+    radio.setAttribute("required", "");
+    pick.appendChild(radio);
+    const text = el("span", "choice-text");
+    text.appendChild(el("span", "choice-name", "Drop the review"));
+    text.appendChild(el("span", "choice-why", "No match. Stop asking."));
+    pick.appendChild(text);
+    row.appendChild(pick);
+    return row;
+  };
   // What a line shows under its chevron of a song with no picker: why its match waits (a review with no candidates
-  // to pick from), or, on the file, the line that lists a song not found's search hits; else nothing (null).
+  // to pick from) and, served, its Drop the review (POST /review's pick=drop, which needs no candidates), or, on the
+  // file, the command that drops it; or, on the file, the line that lists a song not found's search hits; else
+  // nothing (null).
   const unpicked = (s) => {
     if (SHOWS.review(s)) {
       const note = el("p", "note", "Unsure of this match. See the ");
       const todo = el("a", null, "to-do page");
       todo.href = "_todo.md";
       note.appendChild(todo);
+      if (!server) {
+        note.appendChild(document.createTextNode(", or drop the review: "));
+        note.appendChild(el("code", null, "caracole review --song " + shellQuote(String(s.display)) + " --drop"));
+        note.appendChild(document.createTextNode("."));
+        return note;
+      }
       note.appendChild(document.createTextNode(", or run caracole review."));
-      return note;
+      if (!reviewFree(s)) return note;
+      const box = el("div", "review-none");
+      box.appendChild(note);
+      const form = songForm("drop-review", "/review", s);
+      form.appendChild(hidden("pick", "drop"));
+      form.appendChild(hidden("shown", ""));
+      const go = el("button", "btn small", "Drop the review");
+      go.type = "submit";
+      go.setAttribute("aria-label", "Drop the review of " + String(s.title) +
+        (s.artist ? " by " + String(s.artist) : ""));
+      go.title = "No match. Stop asking.";
+      form.append(go, el("p", "hint", "No match. Stop asking."));  // the title a phone never shows
+      postInPlace(form, go, s);
+      box.appendChild(form);
+      return box;
     }
     return !server && s.notFound && s.status === "wanted" ? notFoundHint(s) : null;
   };
-  // Whether a song's picker picks (what makes makePicker draw a form, and its line's Pick the match): served, a song
-  // in review with candidates, and no request of it waiting or running (POST /review would refuse a pick then).
-  const canPick = (s) => {
-    if (!server || !SHOWS.review(s) || !listOf(s.candidates).length) return false;
+  // Whether no request of a song waits or runs (POST /review would refuse an answer then), nor its removal counts
+  // down.
+  const reviewFree = (s) => {
     const job = jobOfSong(s.id);
-    return !busy.has(Number(s.id)) && !(job && isActive(job));
+    return !removing.has(Number(s.id)) && !busy.has(Number(s.id)) && !(job && isActive(job));
   };
+  // Whether a song's picker picks (what makes makePicker draw a form, and its line's Pick the match): served, a song
+  // in review with candidates, and no request of it waiting or running.
+  const canPick = (s) => Boolean(server) && Boolean(SHOWS.review(s)) && listOf(s.candidates).length > 0 &&
+    reviewFree(s);
   const makePicker = (s) => {
     const cands = listOf(s.candidates).filter((c) => c && c.ref);
     const box = el("details", "picker");
@@ -2331,7 +2373,9 @@
         hint.appendChild(el("code", null, "caracole review --song " + shellQuote(String(s.display))));
         hint.appendChild(document.createTextNode(": its number, or "));
         hint.appendChild(el("code", null, "n"));
-        hint.appendChild(document.createTextNode(" for none."));
+        hint.appendChild(document.createTextNode(" for none, or "));
+        hint.appendChild(el("code", null, "d"));
+        hint.appendChild(document.createTextNode(" to drop the review."));
         box.appendChild(hint);
       }
       return box;
@@ -2342,6 +2386,7 @@
     group.appendChild(el("legend", null, question));
     for (const c of cands) group.appendChild(choiceRow(c, true));
     group.appendChild(noneRow());
+    group.appendChild(dropRow());
     form.appendChild(group);
     const row = el("div", "pick-row");
     const now = el("label", "pick-check");
@@ -2358,7 +2403,7 @@
     row.appendChild(go);
     form.appendChild(row);
     form.appendChild(el("p", "pick-hint", "Saved in overrides.toml. " +
-      "Fetch at once asks UG for the song picked; None of these fetches nothing."));
+      "Fetch at once asks UG for the song picked; None of these and Drop the review fetch nothing."));
     box.appendChild(form);
     postInPlace(form, go, s);
     // Opened, the picker takes the focus to its candidates: the arrow keys then move between them.
@@ -2767,7 +2812,7 @@
         "(CARACOLE_ALPHATAB_DIR)."));
     }
     const elsewhere = card.findElsewhere([{ heading: "Find the chords", links: s.links },
-      { heading: "Scores on MuseScore", links: s.museScore }, { heading: "Buy the track, for an auto sheet", links: s.buy }]);
+      { heading: "Buy the track, for an auto sheet", links: s.buy }]);
     if (elsewhere) more.push(elsewhere);
     const harmony = harmonyOf(s);
     if (harmony) more.push(harmony);
@@ -3262,7 +3307,7 @@
   // the sites, the songs each site's index lists of theirs, "· UG 96 · LaCuerda 140 · Guitar Pro 12" (``counts.ug``,
   // ``counts.lacuerda``, ``counts.gtptabs``: gtptabs.com's; ``counts.note``, any other words); then their lines. The
   // name searches for them, served or from a file (searchFor; not a group that names no artist, ``artist.search``
-  // false: MuseScore's). An artist a search may have meant (``artist.meant``, a typo's "Did you mean") says so to a
+  // false: a site's titles alone). An artist a search may have meant (``artist.meant``, a typo's "Did you mean") says so to a
   // screen reader, and their songs on the site that names them come first in the counts (``counts.theirs``: "7 songs
   // on UG"). Under the lines, the group's tail (``artist.tail``, tailOf's: "+ 57 more by Estopa"), if any.
   // An artist of one line and nothing else (no tail, no typo's, a group that names an artist) folds into it
@@ -3432,7 +3477,7 @@
     const words = [label(STATUS_SAID, state.show) || "songs"];
     if (state.inst) words.push("with " + instsChosen().map((x) => INST_SAID[x]).join(" or "));
     if (keyChosen()) words.push("in " + keySaid());
-    if (state.show === "review") words.push("needs review");
+    if (state.show === "review") words.push("needing review");  // after the filters: "songs in B minor needing review"
     return words.join(" ");
   };
   const filterCount = byId("filter-count");
@@ -3478,20 +3523,98 @@
   // A song removed since the page loaded counts nowhere, and its line leaves the list (leaveSoon).
   const counted = (s) => s.status !== "removed";
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 719px)") : null;  // a phone: the placeholder is short
+  // The library's songs as the foot line's "N songs" counts them: those the page has and those that arrived since
+  // (drawn under the bar, never in the list), less the removed.
+  const everySong = () => songs.concat(Array.from(arrived.values())).filter(counted);
+  // The songs the list can show under a Status, which a count's link names: the page's own, less the removed.
+  const listSongs = () => songs.filter(counted);
+  // A count's link at the list's foot or in the Journal (requests.js): the Library tab shown, then the Filter's Status
+  // set as the panel sets it (chooseShow), the list's top brought into view and the focus on its first line, as a lens
+  // does (setLens). Where showing the library took the step out of it back (tabs.js's show answers true), the Status
+  // waits for that Back to land, after this script's own popstate handler restores the library's entry. A press
+  // while one waits replaces its Status: the last press wins (``pendingShow``, one listener). There the scroll and
+  // the focus wait a frame more, past the scroll a browser may restore after popstate. A count leaves the sites'
+  // search (``chooseShow``'s ``leaveSites``): its lines, never the sites' results.
+  let pendingShow = "";
+  const toTop = () => {
+    window.scrollTo(0, 0);
+    focusList();
+  };
+  const applyShow = (show) => {
+    chooseShow(show, true);
+    toTop();
+  };
+  const landed = () => {
+    const show = pendingShow;
+    pendingShow = "";
+    if (!show) return;
+    chooseShow(show, true);
+    requestAnimationFrame(toTop);
+  };
+  const showStatus = (show) => {
+    if (pendingShow) {
+      pendingShow = show;
+      return;
+    }
+    const tabs = window.caracoleTabs;
+    const library = tabs && tabs.names[0];
+    if (library && tabs.current() !== library && tabs.show(library)) {
+      pendingShow = show;
+      window.addEventListener("popstate", landed, { once: true });
+      return;
+    }
+    applyShow(show);
+  };
+  const STATUS_LINKS = {
+    wanted: { words: (n) => n + " wanted", title: "Show the wanted songs" },
+    review: {
+      words: (n) => n + (n === 1 ? " needs review" : " need review"),
+      title: "Show the songs that need review",
+    },
+  };
+  // The links of the wanted songs and of those that need review, fresh nodes each call, joined by " · "; a count of
+  // zero left out, none when both are. Each a real link (#show=…, the page's own address of that Status): a click with
+  // Ctrl, Meta, Shift or Alt held, or of another button, is left to the browser, as tabs.js leaves one. ``every``:
+  // the songs counted, when the caller has them (summarize), else listSongs(): the list's, so that a count pressed
+  // shows that many lines.
+  const statusLinks = (every = listSongs()) => {
+    const nodes = [];
+    for (const show of ["wanted", "review"]) {
+      const n = every.filter((s) => SHOWS[show](s)).length;
+      if (!n) continue;
+      const link = el("a", "status-link", STATUS_LINKS[show].words(n));
+      link.href = "#show=" + show;
+      link.dataset.status = show;
+      link.title = STATUS_LINKS[show].title;
+      link.addEventListener("click", (e) => {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        showStatus(show);
+      });
+      if (nodes.length) nodes.push(document.createTextNode(" · "));
+      nodes.push(link);
+    }
+    return nodes;
+  };
+  // The list's foot line (body.html #lib-foot), right above "Updated by caracole …": "145 songs · 14 wanted · 11 need
+  // review · 3 ignored", its wanted and review counts links (statusLinks), a count of zero left out, no line for a
+  // library with no song. Its numbers are the Filter panel's predicates (SHOWS), library-wide: no query, Key or
+  // Matches narrows them. "N songs" counts the ignored, as the box's placeholder does, and the songs just asked for;
+  // the links, the list's songs alone (statusLinks). Drawn again only when its words change, so a link the focus
+  // rests on keeps it.
   const summarize = () => {
-    const by = { found: 0, wanted: 0, ignored: 0 };
-    const every = songs.concat(Array.from(arrived.values())).filter(counted);
-    for (const s of every) if (own.call(by, s.status)) by[s.status] += 1;
-    const summary = byId("summary");
-    summary.textContent = "";
-    const stat = (n, word) => {
-      const item = el("li", "stat");
-      item.appendChild(el("b", null, n));
-      item.appendChild(document.createTextNode(" " + word));
-      summary.appendChild(item);
-    };
-    if (by.wanted) stat(by.wanted, "wanted");
-    if (by.ignored) stat(by.ignored, "ignored");
+    const every = everySong();
+    const ignored = every.filter((s) => s.status === "ignored").length;
+    const foot = byId("lib-foot");
+    const line = document.createDocumentFragment();
+    if (every.length) {
+      line.append(el("b", null, every.length), every.length === 1 ? " song" : " songs");
+      const links = statusLinks();
+      if (links.length) line.append(" · ", ...links);
+      if (ignored) line.append(" · " + ignored + " ignored");
+    }
+    if (foot.textContent !== line.textContent || !foot.childNodes.length) foot.replaceChildren(line);
+    foot.hidden = !every.length;
     input.placeholder = server && !every.length ? "Search or add a song"
       : server && !(narrow && narrow.matches) ? "Search songs and sites"
         : "Search " + plural(every.length, "song");
@@ -3500,6 +3623,7 @@
     const when = caracoleSaid(data.generated);
     const maker = typeof data.caracole === "string" && data.caracole ? data.caracole + " · " : "";
     if (when) byId("updated").textContent = "Updated by caracole " + maker + when + ". ";
+    document.dispatchEvent(new CustomEvent("caracole:counts"));  // the Journal's line follows the foot
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
   // Getting started (the spec's 4.4): a card first in the list on a first start, its steps the data's server.start
@@ -4339,17 +4463,19 @@
     if (document.activeElement === input && !(e.target.closest && e.target.closest(".searchbar"))) input.blur();
   }, { passive: true });
   leave.addEventListener("click", backFromSearch);
-  for (const b of statusButtons) {
-    b.addEventListener("click", () => {
-      state.show = b.dataset.show;
-      if (state.show === "device" && state.all) {  // the sites' songs aren't on this device: your songs again
-        leaveAll(false);
-        return;
-      }
-      render();
-      save();
-    });
-  }
+  // The Filter's Status chosen: by its buttons in the panel, and by a count's link at the list's foot (showStatus).
+  // ``leaveSites``: a count's link (showStatus), which shows its lines, never the sites' results.
+  const chooseShow = (show, leaveSites) => {
+    state.show = show;
+    // The sites' songs aren't on this device, and a count names your songs: your songs again.
+    if ((leaveSites || state.show === "device") && state.all) {
+      leaveAll(false);
+      return;
+    }
+    render();
+    save();
+  };
+  for (const b of statusButtons) b.addEventListener("click", () => chooseShow(b.dataset.show, false));
   for (const c of instChips) {
     c.addEventListener("click", () => {
       const chosen = instsChosen();
@@ -4527,7 +4653,7 @@
   // --- the bar: your songs and every index as you type ------------------------------------------
   // Typing filters your songs, here, asking nothing. Served, it searches the sites too (searchesAsYouType), a moment
   // after the last key: one list under the bar, in the list's place, its tools with it, until Escape: your songs that
-  // match, then what caracole's offline indexes hold of Ultimate Guitar, LaCuerda, gtptabs.com and MuseScore
+  // match, then what caracole's offline indexes hold of Ultimate Guitar, LaCuerda, gtptabs.com and the other sites
   // (/api/search), under the same artist headers (mergeSites), the newest query's answer alone, the older one staying
   // until it comes. Enter moves the focus to the first result: it never asks for a song, only a result's Get it
   // does. LaCuerda's own search, which finds the songs of artists whose page caracole hasn't read, is one request:
@@ -4614,7 +4740,7 @@
   // The file's answer to Enter: what to run where caracole runs, since searching the sites needs caracole serve.
   const fileAnswer = (q) => {
     const box = el("div", "file-answer");
-    box.appendChild(el("p", null, "Searching UG, LaCuerda, gtptabs and MuseScore needs caracole serve."));
+    box.appendChild(el("p", null, "Searching UG, LaCuerda, gtptabs and the other sites needs caracole serve."));
     const line = el("div", "command");
     const code = el("code", null, "caracole search " + shellNames(q));
     const copy = button("Copy", "small", () => copyText(code, copy), "Copy line");
@@ -4673,11 +4799,11 @@
   // What a site's row of a song has something for, as the Filter panel's Matches asks it (``inst=``) and a song of
   // yours is read (instOf): a chord sheet (Ultimate Guitar's chords or Ukulele Chords, LaCuerda's chords, iReal Pro's
   // chart), a guitar's (UG's tabs, gtptabs.com's Guitar Pro file, gametabs.net's text tab, whatever it is for but the
-  // ukulele), the ukulele's (UG's Ukulele Chords, gametabs.net's ukulele tab), a harmonica tab (harptabs.com's) and a
-  // score (MuseScore's); a removed song's, nothing. A site's whole (SITE_HAS) where nothing more is known: an artist's
+  // ukulele), the ukulele's (UG's Ukulele Chords, gametabs.net's ukulele tab) and a harmonica tab (harptabs.com's);
+  // a removed song's, nothing. A site's whole (SITE_HAS) where nothing more is known: an artist's
   // songs there, a page of a title alone.
   const SITE_HAS = { ug: ["sheet", "guitar", "ukulele"], lacuerda: ["sheet"], gtptabs: ["guitar"],
-    harptabs: ["harmonica"], gametabs: ["guitar", "ukulele"], ireal: ["sheet"], musescore: ["score"] };
+    harptabs: ["harmonica"], gametabs: ["guitar", "ukulele"], ireal: ["sheet"] };
   const ROW_SITES = ["ug", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal"];
   const https = (url) => /^https:[/][/]/i.test(String(url || ""));
   const rowHas = (source, row) => {
@@ -4706,8 +4832,8 @@
   // removed songs it matches first (songs you had), then LaCuerda's artists and songs when it alone has the artist the
   // query names (``lacuerda_leads``), the artists the query names when one leads, Ultimate Guitar's songs, its
   // artists otherwise, LaCuerda's, gtptabs.com's songs, harptabs.com's artists and songs (by an artist whose page
-  // caracole read), iReal Pro's charts and threads; MuseScore's pages, harptabs.com's tabs whose artist no page names
-  // and iReal Pro's threads of no by-line, titles alone, apart. An artist's group is
+  // caracole read), iReal Pro's charts and threads; harptabs.com's tabs whose artist no page names and iReal Pro's
+  // threads of no by-line, titles alone, apart. An artist's group is
   // keyed by the artist part of its rows' identity keys (``artist_key``; an artist's ``group_key``), a row of a song of
   // yours by your song's artist (``song``, ``same_artist``) putting its artist's rows under your artist (UG's "Song
   // Dongye (宋冬野)" is your 宋冬野); within it, a song (``title_key``) is one item, which each site's row of it is on.
@@ -4715,7 +4841,7 @@
     const alone = (h) => h.read === false && !h.artist;
     const ireal = objects(data.ireal).filter((h) => !alone(h));
     const model = { groups: new Map(), order: [], items: new Map(), lines: new Map(), alias: new Map(),
-      titles: objects(data.musescore), harps: objects(data.harptabs).filter((h) => !h.artist),
+      harps: objects(data.harptabs).filter((h) => !h.artist),
       threads: objects(data.ireal).filter(alone),
       unlisted: data.lacuerda_unlisted && typeof data.lacuerda_unlisted === "object"
         ? data.lacuerda_unlisted : null, meant: [], card: undefined, line: undefined };
@@ -4782,12 +4908,11 @@
   // How many songs of each site the results show (the marks under the box count them: drawCounts): a line each that
   // has the site's row, but a song it may have meant, and one the filters show (kept, a song of yours; a site's, what
   // the Matches chosen keep); an artist the query names there none of whose songs is listed, one; a title alone
-  // (MuseScore's pages, harptabs.com's tabs by their title, iReal Pro's threads), one; each while the Matches chosen
+  // (harptabs.com's tabs by their title, iReal Pro's threads), one; each while the Matches chosen
   // keep what its site has.
   const FOUND_SITES = ["ug", "gtptabs", "lacuerda", "harptabs", "gametabs", "ireal"];
   const foundNow = (model) => {
-    const n = { ug: 0, gtptabs: 0, lacuerda: 0, musescore: siteKeeps("musescore") ? model.titles.length : 0,
-      harptabs: siteKeeps("harptabs") ? model.harps.length : 0, gametabs: 0,
+    const n = { ug: 0, gtptabs: 0, lacuerda: 0, harptabs: siteKeeps("harptabs") ? model.harps.length : 0, gametabs: 0,
       ireal: siteKeeps("ireal") ? model.threads.length : 0 };
     for (const item of model.items.values()) {
       const shows = item.mine !== undefined ? kept(item.mine) : instKeeps(itemHas(item));
@@ -4805,7 +4930,7 @@
   // found nothing there, and says so as a line of the list (nothingFound). An artist it may have meant, once listed,
   // or a name LaCuerda's page was read for, is something; a song it may have meant is not.
   const foundNothing = (model) => Boolean(model) && !Array.from(model.items.values()).some((item) => !item.meant) &&
-    !model.titles.length && !model.harps.length && !model.threads.length &&
+    !model.harps.length && !model.threads.length &&
     !Array.from(model.groups.values()).some((g) => g.ug || g.lacuerda || g.harptabs || g.directory);
   const yourSong = (row) => (row.song === null || row.song === undefined ? undefined : byIndex.get(Number(row.song)));
   const groupOf = (model, key, name) => {
@@ -5261,18 +5386,13 @@
             ? songsOn(meant) : "" });
       box.appendChild(section);
     }
-    // Titles alone, each group while the Matches chosen keep what its site has: a score, a harmonica tab, a chart.
+    // Titles alone, each group while the Matches chosen keep what its site has: a harmonica tab, a chart.
     const titled = (n, source) => {
       for (const x of SITE_HAS[source]) has[x] += n;
       if (siteKeeps(source)) lines += n;
       return n > 0 && siteKeeps(source);
     };
-    if (model && titled(model.titles.length, "musescore")) {  // MuseScore's pages: a title alone, no artist for them
-      if (!model.titleLines) model.titleLines = model.titles.map(titleLine);
-      box.appendChild(artistGroup({ name: "MuseScore", search: false }, model.titleLines,
-        { note: many(model.titles.length, "page") + " by that title" }));
-    }
-    if (model && titled(model.harps.length, "harptabs")) {  // harptabs.com's harmonica tabs: a title alone too
+    if (model && titled(model.harps.length, "harptabs")) {  // harptabs.com's harmonica tabs: a title alone
       if (!model.harpLines) model.harpLines = model.harps.map(titleLine);
       box.appendChild(artistGroup({ name: "harptabs", search: false }, model.harpLines,
         { note: many(model.harps.length, "harmonica tab") + " by that title" }));
@@ -6535,6 +6655,8 @@
     transcribeHint,
     transcribing,
     requestOver,
+    // The Journal's first line (requests.js): the foot's two links, fresh nodes, redrawn on "caracole:counts".
+    statusLinks: () => statusLinks(),
   });
 
   if (server) {

@@ -1,4 +1,4 @@
-"""``caracole lyrics``, ``lacuerda``, ``ireal``, ``gtptabs``, ``harptabs``, ``gametabs`` and ``musescore``: one step of
+"""``caracole lyrics``, ``lacuerda``, ``ireal``, ``gtptabs``, ``harptabs`` and ``gametabs``: one step of
 the nightly run, by hand.
 
 Each makes the same pass as its ``caracole run`` step, with a client of its own:
@@ -21,7 +21,7 @@ neither is a spent budget: each prints what happened and exits 0, as
 ``caracole fetch`` and ``caracole index`` do, and the songs left wait for the
 next run. Then each rewrites _todo.md and index.html, which read
 overrides.toml, unless it did nothing (a cooldown, or no song to ask about).
-``caracole gtptabs``, ``caracole harptabs``, ``caracole gametabs`` and ``caracole musescore`` with
+``caracole gtptabs``, ``caracole harptabs`` and ``caracole gametabs`` with
 their site turned off in caracole.toml say so and ask nothing. ``caracole harptabs --index`` reads harptabs.com's
 artist pages into its local index (harptabs_index.py), the artists of your songs first, at the
 bulk pace, with a budget of its own (``--budget``, ``caracole index build``'s by default), and
@@ -90,12 +90,11 @@ if TYPE_CHECKING:
     from caracole.lacuerda_fetch import LaCuerdaStats
     from caracole.lacuerda_index import IndexStats
     from caracole.lyrics import LyricsStats
-    from caracole.musescore_fetch import MuseScoreStats
     from caracole.overrides import Overrides
 
 # Each provider's command, for the lock.
 _COMMANDS = {"lrclib": "lyrics", "megalobiz": "lyrics", "azlyrics": "lyrics", "lacuerda": "lacuerda", "gtptabs": "gtptabs",
-             "harptabs": "harptabs", "gametabs": "gametabs", "musescore": "musescore", "ireal": "ireal"}
+             "harptabs": "harptabs", "gametabs": "gametabs", "ireal": "ireal"}
 LACUERDA_SEARCHES_PER_HOUR = 20  # lacuerda_search.SEARCHES_PER_HOUR, for the help, which imports no pass
 
 
@@ -273,11 +272,6 @@ def register(app: typer.Typer) -> None:
             _ireal_index(cfg, budget)
         else:
             _ireal(cfg)
-
-    @app.command("musescore")
-    def musescore_cmd(ctx: typer.Context) -> None:
-        """Read MuseScore's song sitemaps into the index the to-do page's links come from."""
-        _musescore(load_cfg(ctx, builds_index="musescore"))
 
 
 def _lyrics(cfg: Config) -> None:
@@ -1045,40 +1039,6 @@ def _harptabs_artist(cfg: Config, artist: str) -> None:
     lists = (f"{listed} of their {plural(page.tabs, 'tab')}" if page.tabs > listed else
              f"their {plural(listed, 'tab')}" if listed else "no tab")
     typer.echo(f"Read: harptabs' page of {page.name} lists {lists}.")
-
-
-def _musescore(cfg: Config) -> None:
-    """Read MuseScore's song sitemaps when due, then say what the index holds."""
-    from caracole.musescore_fetch import index_size, musescore_index, songs_wanting_pages
-
-    if not cfg.provider("musescore").enabled:
-        typer.echo("MuseScore is off ([providers.musescore] enabled = false); nothing was asked.")
-        return
-    overrides = load_ovr(cfg)
-
-    def run(conn: sqlite3.Connection, client: Client, now: datetime) -> tuple[MuseScoreStats, int, bool]:
-        stats = musescore_index(conn, client, now, overrides=overrides)
-        return stats, index_size(conn), bool(songs_wanting_pages(conn, overrides))
-
-    def ran(result: tuple[MuseScoreStats, int, bool]) -> bool:
-        s = result[0]
-        return bool(s.sitemaps or s.errors or s.budget_exhausted)
-
-    result = _provider_pass(cfg, "musescore", run, overrides, ran)
-    if result is None:
-        return
-    s, size, wanted = result
-    if not ran(result):
-        typer.echo(f"MuseScore's index is up to date: {plural(size, 'song page')}." if wanted
-                   else "No song to look up on MuseScore.")
-        return
-    if s.sitemaps:
-        typer.echo(f"Index: {plural(s.sitemaps, 'sitemap')} read.")
-    errors = f", {plural(s.errors, 'error')}; the next run asks again" if s.errors else ""
-    typer.echo(f"MuseScore: {plural(size, 'song page')} in the index{errors}.")
-    if s.budget_exhausted:
-        typer.echo(f"MuseScore's budget of {plural(cfg.provider('musescore').budget, 'request')} per run is "
-                   "spent; the next run reads the rest of its sitemaps.")
 
 
 def _provider_pass[T](

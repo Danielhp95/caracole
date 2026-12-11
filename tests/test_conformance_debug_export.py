@@ -61,7 +61,7 @@ def built(conn, fn: str, *, side: str, job: int | None, secrets: list[str]) -> d
     conn.commit()
     drawn = entries_of(lines)
     jobs = [_job(line) for line in lines]
-    on = {name: name not in ("musescore", "tidal") for name in export.PROVIDERS}
+    on = {name: name not in ("gametabs", "tidal") for name in export.PROVIDERS}
     top = export.head(conn, made=world.NOW, side=side, caracole=__version__, app=APP if side == "phone" else None)
     sites = export.sites(conn, on.__getitem__, world.NOW)
     books = export.library(conn)

@@ -95,14 +95,14 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - A test that drives the pages for something else passes `WebApp(searches_lacuerda=False)`, which caracole serve
     never does.
 - **A row for one instrument says which**, a badge as a source has its mark, on both pages (rows.js
-  `instrumentBadges`: Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's tabs, Score for MuseScore's,
+  `instrumentBadges`: Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's tabs, Score for a score you filed,
   Guitar, Bass… for gametabs.net's, as its game pages name them; a song's card's `instruments`, library_page.py
   `instruments_of`).
   - The Filter panel's Matches keep a site's songs too while the sites' results show, the owner's ask of 2026-11-22
     ("search yoko kanno while looking only for harmonica songs"): a site's song by what its rows have something for
     (library.js `rowHas`, `itemHas`: UG's chords, tabs or Ukulele Chords by its counts, LaCuerda's chords, iReal Pro's
-    chart, gtptabs.com's Guitar Pro file, gametabs.net's tab by its instruments, harptabs.com's harmonica tab,
-    MuseScore's score), a group's "+ N more" and read offers and a title alone by what its site has (`SITE_HAS`,
+    chart, gtptabs.com's Guitar Pro file, gametabs.net's tab by its instruments, harptabs.com's harmonica tab),
+    a group's "+ N more" and read offers and a title alone by what its site has (`SITE_HAS`,
     `siteKeeps`), your songs as in the list (`instOf`, a line's holds read the same way). Status, Key and a progression
     keep to your songs alone: a site's song has no status and no key its index knows. The panel is the search bar's
     (body.html), so it opens over the results, under Filter, and stays open as you tap (the bar over the list of
@@ -119,7 +119,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - and a song's tabs by an artist whose page caracole read, a song a line, the most viewed first under its "⋯"
     (rows.js `harpTabsOf`), each Fetch a lookup that keeps that tab (`harptabs`, `caracole get --harptabs`,
     `[harptabs]`);
-  - a tab no page read names is a title alone, as MuseScore's pages, apart.
+  - a tab no page read names is a title alone, apart.
   - An artist's group ends with "+ N more by … on harptabs.com" (`/api/artist?harptabs=`) or, for a page never read,
     the offer to read it (`POST /harptabs/artist`, `caracole harptabs --artist` queued, a job of no song's,
     `jobs.INDEX_READS`).
@@ -186,9 +186,8 @@ It is rows.js's, shared by both pages:
   its row resizes (a `ResizeObserver` a list, its fit in the next frame).
 - `drawCountMarks(list, data, yours, found)`: the row drawn, hidden when it has no mark, fitted; the one call both
   pages make for it (library.js `drawCounts`, lookup_page.py `showCounts`).
-- `countsSaid`: the counts in words ("Nothing in your songs or the sites' indexes" when every one is 0), then a site
-  that blocks caracole ("MuseScore turned us back"), row or no row, so a block is never the tooltip's alone (a site
-  turned off, the owner's choice, the rest's words alone); the line's live region and the box's description, a
+- `countsSaid`: the counts in words ("Nothing in your songs or the sites' indexes" when every one is 0), a site
+  turned off saying nothing (the owner's choice); the line's live region and the box's description, a
   screen reader's alone once the marks said it, and where no mark shows (every count 0) the row takes no room
   (`.counts-row.counted`).
 - `nothingFound`: a query that found nothing on the sites:
@@ -223,7 +222,7 @@ It is rows.js's, shared by both pages:
   - an artist of two lines or more is a 34 px band over them (`--band-h`), the group's tail under them
     (`artist.tail`, `tailOf`'s: "+ N more", Their songs, a page's read offered);
   - an artist of one line and nothing else (no tail, no "Did you mean", a group that names an artist: never
-    MuseScore's or harptabs') folds into it (`section.artist.folded`), in the list and the results alike: its heading
+    harptabs.com's) folds into it (`section.artist.folded`), in the list and the results alike: its heading
     a screen reader's alone, the name in it no button, and the line's `.line-by` its overline, the name that searches
     (rows.js `indexLine`'s too, `onSearch`);
   - on a phone library.css's folded grid puts the overline over the title, `.line-title` `display: contents` (its
@@ -309,6 +308,14 @@ It is rows.js's, shared by both pages:
     drawn again has anew) draws them once a lens, and takes them off as the lens goes (test_library_page.py).
     Named `lensPartsOf`, not the plan's `partsOf`, which library.js has already (a line's parts: it and its card).
 - A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
+- **The picker** (library.js `makePicker`, a song in review's candidates on its card): served and free (`canPick`: a
+  song in review with candidates, `reviewFree`, no request of it waiting or running, nor a removal of it queued
+  or running, `server.removing`, never the five seconds with Undo), a form to `POST /review`, its
+  candidates (`choiceRow`), None of these (`noneRow`) and Drop the review (`dropRow`, `.choice.drop`, "No match. Stop
+  asking."), Fetch at once and Pick; else its candidates listed, on the file with the `caracole review --song` line
+  (its number, `n` for none, `d` to drop the review). A review with no candidates has no picker (`unpicked`): its note,
+  and, served and free, a `.drop-review` form (`pick=drop`, `shown` empty) whose Drop the review posts in place
+  (`postInPlace`); on the file, the note names `caracole review --song '…' --drop`.
 - A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
   search's LaCuerda row of it, only where that drawer lists no Use for that page: card.js
@@ -353,6 +360,21 @@ It is rows.js's, shared by both pages:
   - a removal that fails puts the line back with its reason, its card closed, to open again;
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
+- **The list's foot** (`#lib-foot`, body.html's last child of `.lib-main`; library.js `summarize`, `statusLinks`,
+  `showStatus`): "**145** songs · 14 wanted · 11 need review · 3 ignored" ("1 song", "1 needs review"), right above
+  the page's last line, on the Library tab alone. A count of zero is left out, "N ignored" is plain text, and a
+  library with no song has no line (`hidden`). Its numbers are library-wide, less the removed: "N songs" the songs the
+  page has and those that arrived since (drawn under the bar), the ignored among them; wanted by `SHOWS.wanted` and
+  review by `SHOWS.review` (the Filter panel's own predicates) of the songs the list can show alone (`listSongs`), so
+  that a count pressed with no other filter shows that many lines: no query, Key or Matches narrows them. "N wanted"
+  and "N need review" are real links (`#show=wanted`, `#show=review`, a thumb's 44 px), whose press takes the panel's
+  own path (`chooseShow`: the query kept, the Status replaced, its tag and the address as a press in the panel; the
+  sites' search left, `leaveAll`, where the panel's buttons keep it), then brings the list's top into view and puts
+  the focus on its first line (`focusList`); Enter does what a click does, and a click with Ctrl, Meta, Shift or Alt
+  held, or of another button, is left to the browser (a new tab). Hidden while the sites' results take the list's
+  place (`searching-all`), where the footer keeps its gap above. The line is drawn again only when its words change,
+  so a link the focus rests on keeps it. `summarize` ends with `document`'s `"caracole:counts"`. The header has had no
+  count since 2026-12-10 (the owner's pick; test_library_wanted_count.py).
 - **The page's last line** (`#updated`, library.js `summarize`): which caracole wrote the page and when, "Updated by
   caracole 0.9.9 · 4 Dec, 10:43." (the data's `caracole`, build_library_page's `__version__`, beside its `generated`;
   the phone's page the app's version, PhonePageData's, never the mirror's computer's); a page an older caracole wrote
@@ -408,12 +430,19 @@ It is rows.js's, shared by both pages:
   - Every `history.replaceState` of library.js, tabs.js, songbooks.js and sync.js passes `history.state`, never
     `null`, so an entry's marker survives the page's own address writes.
 - **The Journal's files for debugging** (requests.js `exportBox`, requests.css `.reqs-export`, `.req-export`): "Export
-  for debugging" first in the tab's panel, "Export this request" at the end of each request's Output, each a 44 px
-  button and beside it, muted, what a file holds (`HOLDS`, debug_export.py's words), under it what went wrong; pressed,
-  `POST journal/export` (`{}` or `{"job": N}`, the form token in its header), then a link with `download` to `GET
-  api/journal/export?export=` clicked, as the sync's Export does: the browser saves the file, the phone's download
-  listener hands it to Android's share sheet as JSON (Exports, `JOURNAL_PATH`). Its words are the page's own; the
-  routes and the file are web/AGENTS.md's (journal_export_routes.py) (test_requests_tab.py).
+  for debugging" first in the tab's panel under its counts' line, "Export this request" at the end of each request's
+  Output, each a 44 px button and beside it, muted, what a file holds (`HOLDS`, debug_export.py's words), under it
+  what went wrong; pressed, `POST journal/export` (`{}` or `{"job": N}`, the form token in its header), then a link
+  with `download` to `GET api/journal/export?export=` clicked, as the sync's Export does: the browser saves the file,
+  the phone's download listener hands it to Android's share sheet as JSON (Exports, `JOURNAL_PATH`). Its words are the
+  page's own; the routes and the file are web/AGENTS.md's (journal_export_routes.py) (test_requests_tab.py).
+  - Above it, the tab's first line (`p.reqs-counts`, requests.js `drawCounts`, requests.css): the list's foot's two
+    links alone, "14 wanted · 11 need review" (`caracoleLibrary.statusLinks`, fresh nodes), drawn again on
+    `document`'s `"caracole:counts"` when its words change, `hidden` when both are zero. A press opens the Library tab
+    with that Status (library.js `showStatus`): where tabs.js took the step out of the library back
+    (`caracoleTabs.show` answers `true`), the Status waits for the next `popstate`, after library.js's own handler
+    restored the library's entry, its scroll and focus a frame after (past a scroll the browser may restore); a press
+    while one waits replaces its Status, the last press winning (test_library_wanted_count.py).
 
 ### The Sync tab and its sheet
 

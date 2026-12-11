@@ -41,7 +41,7 @@ class IndexImportTest {
         override val isCancelled: Boolean = false
     }
 
-    /** The corpus's partial export (gtptabs.com's and MuseScore's indexes) imported by a phone of its own: what the
+    /** The corpus's partial export (gtptabs.com's and harptabs.com's indexes) imported by a phone of its own: what the
      * job's stage was told, and the phone's database after it. */
     private fun imported(check: (Told, File, Database) -> Unit) {
         val scope = CoroutineScope(SupervisorJob())
@@ -65,7 +65,7 @@ class IndexImportTest {
     @Test fun itsStageSaysEachStepOfTheMerge() = imported { told, export, _ ->
         val running = told.stages.filter { it.second == "running" }.map { it.third }
         assertEquals(listOf("", "Comparing with the phone's catalogues", "Importing · gtptabs.com",
-                            "Importing · MuseScore", "Tidying the database"), running)
+                            "Importing · harptabs.com", "Tidying the database"), running)
         assertTrue(running.none { it.endsWith("…") }, "$running")
         assertEquals(Triple("merge", "done", "merged"), told.stages.last())
         assertFalse(export.exists(), "the file is deleted after")
@@ -74,7 +74,7 @@ class IndexImportTest {
     /** What the file read of each site, recorded (MergedIndexes), so that the next sync with the computer asks it for
      * a site only once its index is newer than the file's. */
     @Test fun itRecordsWhatTheFileReadForTheNextSync() = imported { _, _, database ->
-        assertEquals("""{"gtptabs": "2026-10-28T03:30:00Z", "musescore": "2026-10-28T03:30:00Z"}""",
+        assertEquals("""{"gtptabs": "2026-10-28T03:30:00Z", "harptabs": "2026-10-28T03:30:00Z"}""",
                      database.read { it.kvGet(MergedIndexes.KEY) })
     }
 }

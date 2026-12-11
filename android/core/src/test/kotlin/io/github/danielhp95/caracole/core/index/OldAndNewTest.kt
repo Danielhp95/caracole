@@ -64,7 +64,7 @@ class OldAndNewTest {
             "CREATE TABLE newsite_index (path TEXT PRIMARY KEY, key TEXT NOT NULL, sitemap TEXT NOT NULL)",
             "INSERT INTO newsite_index VALUES ('a', 'a', 'sitemap-1')",
             "INSERT INTO kv (key, value) VALUES ('newsite:sitemaps', '{\"sitemap-1\": {\"checked_at\": \"2026-11-01T00:00:00Z\"}}')",
-            "UPDATE ${IndexTransfer.META} SET value = '[\"ug\", \"newsite\", \"lacuerda\", \"gtptabs\", \"musescore\", " +
+            "UPDATE ${IndexTransfer.META} SET value = '[\"ug\", \"newsite\", \"lacuerda\", \"gtptabs\", " +
                 "\"harptabs\", \"gametabs\", \"ireal\"]' WHERE key = 'sites'",
         )
         assertEquals(1, rows(file, "newsite_index"))
@@ -85,7 +85,7 @@ class OldAndNewTest {
         val file = export(
             "DROP TABLE ireal_index", "DROP TABLE ireal_threads", "DROP TABLE ireal_charts",
             "DELETE FROM kv WHERE key LIKE 'ireal:%'",
-            "UPDATE ${IndexTransfer.META} SET value = '[\"ug\", \"lacuerda\", \"gtptabs\", \"musescore\", " +
+            "UPDATE ${IndexTransfer.META} SET value = '[\"ug\", \"lacuerda\", \"gtptabs\", " +
                 "\"harptabs\", \"gametabs\"]' WHERE key = 'sites'",
         )
         TestDb.fresh(tmp.newFolder()).use { database ->
@@ -104,7 +104,7 @@ class OldAndNewTest {
 
     @Test fun aComputerIsGivenPagesOfTheSitesItsCountNamesAlone() {
         val pages = mapOf("gametabs" to listOf("tabs/actraiser"), "ireal" to listOf("threads/blue-bossa.77/"))
-        val older = listOf("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs")
+        val older = listOf("ug", "lacuerda", "gtptabs", "harptabs", "gametabs")
             .associateWith { IndexCount(null, 0) }
         assertEquals(mapOf("gametabs" to listOf("tabs/actraiser")), SyncEngine.given(pages, older))
         assertEquals(pages, SyncEngine.given(pages, older + ("ireal" to IndexCount(null, 0))))

@@ -9,6 +9,7 @@ import os
 import re
 from dataclasses import replace
 from html import escape, unescape
+from pathlib import Path
 from urllib.parse import quote, urlencode
 
 import pytest
@@ -16,6 +17,7 @@ from helpers.guitar import SYNTHETIC, keep_guitar, keep_text_tab
 from helpers.rendered import rendered_song
 
 from caracole.inbox import text_tab_files
+from caracole.inline import sha256_source
 from caracole.library import keep_file, song_dir
 from caracole.library_page import WebControls, build_library_page
 from caracole.overrides import Overrides
@@ -191,6 +193,10 @@ def test_the_foot_is_the_sheets_bar_five_tools_in_order(app, conn, cfg):
     for word in ("Play", "Tempo", "Tracks", "View", "More"):
         assert foot.count(f'<span class="gp-w">{word}</span>') == 1, word
     assert '<span class="gp-val" id="tempo-val" aria-hidden="true">100%</span>' in foot
+    # The slider's word beside it, which names it, and the bpm it comes to with its %.
+    assert '<span class="gp-tempo-w" id="tempo-w">Tempo</span>' in foot
+    assert 'aria-labelledby="tempo-w"' in foot
+    assert '<output id="tempo-now" for="tempo"><span id="tempo-bpm"></span><span id="tempo-pct">100%</span></output>' in foot
     # More: the file, then Back to the start; the view is View's alone.
     more = foot.split('id="gp-more"', 1)[1].split("</details>", 1)[0]
     assert 'id="gp-file"' in more
@@ -209,7 +215,8 @@ def test_the_page_s_policy_is_a_sandbox_that_loads_the_bundle_and_nothing_else(a
     page = guitar_page
     expected = (
         "sandbox allow-scripts allow-downloads; default-src 'none'; "
-        f"script-src {at.script_source} {sha_source(page.textab().encode())} {sha_source(page.script().encode())}; "
+        f"script-src {at.script_source} {sha_source(page.THEME_HEAD.encode())} {sha_source(page.textab().encode())} "
+        f"{sha_source(page.script().encode())}; "
         f"style-src {sha_source(page.style().encode())} {sha_source(page.SHARED_STUB.encode())} {at.font_face}; "
         "img-src data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     )
@@ -217,6 +224,66 @@ def test_the_page_s_policy_is_a_sandbox_that_loads_the_bundle_and_nothing_else(a
     assert header(response, "content-security-policy") == expected
     # No connect-src: the page asks caracole serve for nothing but the bundle.
     assert "connect-src" not in expected and "unsafe" not in expected
+
+
+def test_the_theme_is_read_in_the_head_by_a_script_its_policy_allows(app, conn, cfg, fake_alphatab):
+    _, path = song_with_gp(conn, cfg)
+    response = get(app, guitar_url(path))
+    html = text(response)
+    at = alphatab.load(fake_alphatab)
+    # Last in the head, after the stylesheets: the theme set before the body is drawn.
+    assert (f'<style id="alphaTabStyle">{guitar_page.SHARED_STUB}</style>\n'
+            f"<script>{guitar_page.THEME_HEAD}</script>\n</head>") in html
+    assert sha256_source(guitar_page.THEME_HEAD) in guitar_page.policy(at)
+    assert sha256_source(guitar_page.THEME_HEAD) in header(response, "content-security-policy")
+    # It reads the address's theme alone, light or dark, and touches nothing else.
+    assert '"theme"' in guitar_page.THEME_HEAD and "dataset.theme" in guitar_page.THEME_HEAD
+    assert "localStorage" not in guitar_page.THEME_HEAD
+
+
+def test_more_is_settings_text_then_file(app, conn, cfg):
+    _, path = song_with_gp(conn, cfg)
+    html = text(get(app, guitar_url(path)))
+    foot = html.split('<div class="gp-foot" id="gp-foot" role="region" aria-label="Player">', 1)[1]
+    more = foot.split('id="gp-more"', 1)[1].split("</details>", 1)[0]
+    assert '<section class="gp-settings" id="gp-settings" aria-labelledby="gp-settings-title">' in more
+    assert '<h2 id="gp-settings-title">Settings</h2>' in more
+    assert ('<button type="button" class="gp-x" id="gp-settings-x" aria-label="Close" title="Close">×</button>'
+            in more)
+    assert re.findall(r'<h3 class="gp-set-head" id="[^"]+">([^<]+)</h3>', more) == ["Text", "File"]
+    assert re.findall(r'<button type="button" id="(smaller|bigger)"', more) == ["smaller", "bigger"]
+    assert '>A\u2212<' in more and '>A+<' in more and '<output id="size-now">100%</output>' in more
+    assert 'aria-label="Smaller tab"' in more and 'aria-label="Bigger tab"' in more
+    assert re.findall(r'id="theme-(\w+)" aria-pressed="(\w+)">(\w+)<', more) == [
+        ("auto", "true", "Auto"), ("light", "false", "Light"), ("dark", "false", "Dark")]
+    assert more.index("Text</h3>") < more.index('id="smaller"') < more.index("File</h3>") < more.index('id="gp-file"')
+    assert more.index('id="gp-file"') < more.index('id="stop"') and 'class="gp-menu"' not in more
+
+
+BASE_CSS = Path(guitar_page.__file__).resolve().parent.parent / "library_assets" / "base.css"
+GUITAR_CSS = Path(guitar_page.__file__).resolve().parent / "guitar.css"
+
+
+def tokens(block):
+    return dict(re.findall(r"(--[\w-]+):\s*([^;]+?)\s*;", block))
+
+
+def rule(css, selector):
+    """The declarations of the first rule ``selector`` opens in ``css`` (no nested braces in it)."""
+    return css.split(selector + " {", 1)[1].split("}", 1)[0]
+
+
+def test_each_theme_holds_base_css_s_palette_whole():
+    base = re.sub(r"/\*.*?\*/", "", BASE_CSS.read_text(encoding="utf-8"), flags=re.S)
+    light = tokens(rule(base, ":root"))
+    dark = tokens(base.split("@media (prefers-color-scheme: dark) {", 1)[1].split("}", 1)[0])
+    assert dark and set(dark) <= set(light)
+    # The palette is what the dark scheme sets again: the radii and --sp (which an @supports sets) are no colours.
+    palette = {name: light[name] for name in dark}
+    css = re.sub(r"/\*.*?\*/", "", GUITAR_CSS.read_text(encoding="utf-8"), flags=re.S)
+    chosen_light, chosen_dark = rule(css, ':root[data-theme="light"]'), rule(css, ':root[data-theme="dark"]')
+    assert tokens(chosen_light) == palette and "color-scheme: light;" in chosen_light
+    assert tokens(chosen_dark) == dark and "color-scheme: dark;" in chosen_dark
 
 
 def test_the_page_links_the_song_s_sheet_viewer(app, conn, cfg):
@@ -323,6 +390,58 @@ def test_a_text_tab_s_page_holds_its_bytes_and_says_what_it_is(app, conn, cfg, f
     assert header(response, "content-security-policy").startswith("sandbox allow-scripts allow-downloads; ")
     game = keep_text_tab(conn, cfg, song, TAB + b"3", name="gametab-3.txt")
     assert 'title="gametab-3.txt">Game music tab 3</span>' in text(get(app, guitar_url(game)))
+
+
+def test_a_text_tab_s_page_carries_the_tempo_its_song_s_sheet_states(app, conn, cfg, tmp_path):
+    song = add_song(conn, "caracole tests", "Timed")
+    path = keep_text_tab(conn, cfg, song, TAB)
+    folder = song_dir(cfg.library_dir, song)
+    gp_tag = '<script type="application/octet-stream" id="gp" data-kind="text"'
+
+    def tag():
+        response = get(app, guitar_url(path))
+        assert response.status == 200
+        html = text(response)
+        return html[html.index(gp_tag):].split(">", 1)[0] + ">"
+
+    assert tag() == gp_tag + ">"  # no sheet: no tempo
+    # The auto sheet's head says the heard tempo.
+    (folder / "sheet (auto).txt").write_text("{title: Timed}\n{comment: auto}\nTempo: 96 bpm\n[C]la\n", "utf-8")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    # The human sheet first, when it states one; one that states none, or one out of range, gives way to the auto one.
+    (folder / "sheet.txt").write_text("{title: Timed}\n[G]la\n", encoding="utf-8")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet.txt").write_text("{title: Timed}\nTempo: 500\n[G]la\n", encoding="utf-8")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet.txt").write_text("{title: Timed}\ntempo = 120\n[G]la\n", encoding="utf-8")
+    assert tag() == gp_tag + ' data-tempo="120">'
+    # A sheet that can't be read is none, never an error: not UTF-8, a link, a folder.
+    (folder / "sheet.txt").write_bytes(b"Tempo: 120\n\xff\n")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet.txt").unlink()
+    (tmp_path / "elsewhere.txt").write_text("Tempo: 140\n", encoding="utf-8")
+    (folder / "sheet.txt").symlink_to(tmp_path / "elsewhere.txt")
+    assert tag() == gp_tag + ' data-tempo="96">'
+    (folder / "sheet (auto).txt").unlink()
+    (folder / "sheet (auto).txt").mkdir()
+    assert tag() == gp_tag + ">"
+
+
+def test_a_guitar_pro_file_s_page_carries_no_tempo_whatever_the_sheet_says(app, conn, cfg):
+    song, path = song_with_gp(conn, cfg)
+    (song_dir(cfg.library_dir, song) / "sheet.txt").write_text("Tempo: 120 bpm\n[C]la\n", encoding="utf-8")
+    assert '<script type="application/octet-stream" id="gp">' in text(get(app, guitar_url(path)))
+
+
+def test_build_page_marks_a_tempo_on_the_bytes_and_is_the_same_page_without_one(fake_alphatab):
+    at = alphatab.load(fake_alphatab)
+    kw = dict(title="T", artist="A", song_id=1, path="A/T/tab.txt", label="Guitar tab", data=TAB, at=at, kind="text")
+    plain = guitar_page.build_page(**kw)
+    assert guitar_page.build_page(**kw, tempo=None) == plain
+    timed = guitar_page.build_page(**kw, tempo=132)
+    assert timed == plain.replace('id="gp" data-kind="text">', 'id="gp" data-kind="text" data-tempo="132">')
+    gp = guitar_page.build_page(**{**kw, "kind": "gp"}, tempo=80)
+    assert '<script type="application/octet-stream" id="gp" data-tempo="80">' in gp
 
 
 def test_a_guitar_pro_page_carries_the_same_scripts_and_keeps_its_words(app, conn, cfg):

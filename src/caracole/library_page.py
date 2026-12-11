@@ -50,7 +50,7 @@ Ultimate Guitar's (``versions``: those kept, the one and those
 beside it, sheet_versions.py's, each opening its viewer page, and those not kept
 counted), LaCuerda's (``lacuerdaVersions``), the auto sheet beside a human one
 (``autoSheet``), a source's files; which sites have it, had nothing for it or weren't asked yet (``sites``,
-song_sites.py: a site's mark each, rows.js ``siteMarks``); its progressions, its MuseScore pages, its search
+song_sites.py: a site's mark each, rows.js ``siteMarks``); its progressions, its search
 and buy links, Add to a songbook… (the Select mode, the song picked) and, served,
 Fetch again and Use LaCuerda's sheet (``lacuerdaSheet``, or the search's LaCuerda
 row of it: each the ``POST /lookup`` the lookup page sends for the song) and
@@ -111,7 +111,7 @@ song's is (``article.line``: ``.line-title``, ``.line-status``, ``.line-sources`
 offline indexes' hits, as ``/api/search`` and ``/api/artist`` give them: for
 this page's search, a song of the sites as a dense line (``indexLine``: one
 line however many sites have it, each site's mark and counts on it, its
-identity its ``data-hit``) and MuseScore's pages (``titleLine``); for the
+identity its ``data-hit``) and the pages known by their title alone (``titleLine``); for the
 lookup page, rows (``ugHit``, ``artistHit``, ``siteHit``, ``siteArtist`` and
 ``siteArtistSongs``, LaCuerda's artists and their songs); and for both what a
 search says beside its results: under the box, what each site found, a mark and a
@@ -156,13 +156,12 @@ songs, then "+ 57 more by Estopa", the rest in the group fifty at a time
 (``/api/artist``); a LaCuerda artist the rest the index holds of theirs, or the
 offer to read their page (``POST /lacuerda/artist``), and a query LaCuerda's
 index has no artist by while the listing of its letter isn't read whole has Ask
-LaCuerda, under the groups. MuseScore's pages, titles alone, come last under a
-header of their own, and harptabs.com's harmonica tabs after them (``titleLine``, by
-each one's ``source``). A row for one instrument says which (``instrumentBadges``:
-Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's, Score for MuseScore's;
+LaCuerda, under the groups. harptabs.com's harmonica tabs known by their title alone come last
+(``titleLine``, by each one's ``source``). A row for one instrument says which (``instrumentBadges``:
+Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's, Score for a score you filed;
 a song's card's ``instruments``, ``instruments_of``), and nothing is filtered by one. Under the box, in the
 bar kept at the top, what each site found: your songs' count by the page's logo, then each site's mark and its
-count, 0 quieter, its index's state in a colour and a glyph (amber and a pie in part, red and a ban blocked, a
+count, 0 quieter, its index's state in a colour and a glyph (amber and a pie in part, a
 dashed edge empty or turned off), each one's detail its tooltip; the counts in words are the line's live region,
 a screen reader's while the marks show. A query that found nothing on the sites ends the list with a line of its own under a quiet band (rows.js
 ``nothingFound``), whose Request opens the request form, the one Request then; a typo's "Did you mean" is an
@@ -342,7 +341,6 @@ from caracole.keys import SongKey, key_name, song_key
 from caracole.library import lyrics_from, song_dir, write_atomic
 from caracole.library_assets import BASE_STYLE, PICKER_STYLE, ROWS_SCRIPT, ROWS_STYLE  # noqa: F401
 from caracole.library_assets import read as read_asset
-from caracole.musescore import song_pages
 from caracole.normalize import clean_title, fold, has_han, romanize, slug_key
 from caracole.overrides import Overrides
 from caracole.library_name import LibraryName
@@ -649,13 +647,11 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
     from_youtube = videos_by_audio(conn)  # the audio caracole took from YouTube: any other linked is a purchase
     given = {int(k.removeprefix(NAME_KEY)): v for k, v in conn.execute(
         "SELECT key, value FROM kv WHERE key LIKE ?", (f"{NAME_KEY}%",)) if k.removeprefix(NAME_KEY).isdigit()}
-    musescore = cfg.provider("musescore").enabled
-    pages = {s.id: _musescore_links(conn, s, overrides) for s in library} if musescore else {}
     asked = None if songs is None else {s.id for s in songs}  # a card or a few: their rows alone
     met = _lacuerda_versions(conn, asked)
     ug = _ug_versions(conn, cfg, overrides, library)
     cards = [_song(cfg.library_dir, s, overrides, keys.get(s.id), s.id in to_buy,
-                   sources.get(s.id, {}), pages.get(s.id, []),
+                   sources.get(s.id, {}),
                    _youtube_note(youtube.get(s.id)), origins=origins.get(s.id, {}), exports=exports.get(s.id, {}),
                    transpose=pdf_transpose(conn, overrides, s), lacuerda=met.get(s.id, []),
                    versions=ug.get(s.id), guitar=browsable.get(s.id), ukulele=s.id in ukulele,
@@ -663,7 +659,7 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
                    audio=_auto_audio(s, from_youtube.get(s.audio_path or ""), given.get(s.id)))
              for s in library]
     _add_picks(conn, library, cards)
-    _add_sites(conn, cfg, library, cards, now, origins=origins, lacuerda=met, musescore=pages, youtube=youtube)
+    _add_sites(conn, cfg, library, cards, now, origins=origins, lacuerda=met, youtube=youtube)
     played = library_progressions(conn)  # each song's, as its last render read its sheet
     coloured = library_colours(conn)  # its colours that are chips, from the same record
     parts = library_parts(conn)  # where each of them is played, and how many parts it has: a record that names any
@@ -748,20 +744,18 @@ def _add_picks(conn: sqlite3.Connection, library: list[Song], songs: list[dict[s
 def _add_sites(conn: sqlite3.Connection, cfg: Config, library: list[Song], cards: list[dict[str, Any]],
                now: datetime, *,
                origins: Mapping[int, Mapping[str, str]], lacuerda: Mapping[int, list[Any]],
-               musescore: Mapping[int, list[Any]], youtube: Mapping[int, SongState]) -> None:
+               youtube: Mapping[int, SongState]) -> None:
     """Give each song's data its ``sites``: which sites have it, which had nothing and which weren't asked yet, its
     card's marks in place of a "Not found" that named no site (song_sites.py)."""
-    from caracole.song_sites import checked, musescore_read, shown, song_sites
+    from caracole.song_sites import checked, shown, song_sites
 
     sites = shown(cfg)
     checks = checked(conn)
-    read = "musescore" in sites and musescore_read(conn)
     for song, card in zip(library, cards, strict=True):
         state = youtube.get(song.id)
         card["sites"] = song_sites(song, sites, origins=origins.get(song.id, {}), checks=checks,
                                    lacuerda=bool(lacuerda.get(song.id)),
-                                   musescore=bool(musescore.get(song.id)) if "musescore" in sites else None,
-                                   musescore_read=read, youtube=state.state if state else None, now=now)
+                                   youtube=state.state if state else None, now=now)
 
 
 _TAB_KINDS = {"chords": "Chords", "tabs": "Tabs", "ukulele": "Ukulele Chords"}
@@ -863,14 +857,6 @@ _DATA = re.compile(rb'<script type="application/json" id="songs">(.*?)</script>'
 
 
 # --- the data ---------------------------------------------------------------------------
-
-
-def _musescore_links(conn: sqlite3.Connection, song: Song, overrides: Overrides) -> list[dict[str, str]]:
-    """The song's MuseScore pages, each a possible match: the sitemaps give titles only."""
-    if song.status == "ignored" or song.key in overrides.ignore:
-        return []
-    return [{"label": f"{p.path.removeprefix('song/')} (maybe)", "href": p.url, "source": "musescore"}
-            for p in song_pages(conn, song)]
 
 
 _YOUTUBE_NOTES = {
@@ -1005,15 +991,13 @@ def _youtube_note(state: SongState | None) -> dict[str, Any] | None:
 
 
 def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | None,
-          for_buying: bool, sources: dict[str, str],
-          musescore: list[dict[str, str]], youtube: dict[str, Any] | None = None, *,
+          for_buying: bool, sources: dict[str, str], youtube: dict[str, Any] | None = None, *,
           origins: dict[str, str] | None = None, exports: Mapping[str, str] | None = None,
           transpose: int = 0, lacuerda: list[dict[str, Any]] | None = None,
           versions: _UgVersions | None = None, guitar: Mapping[str, str] | None = None,
           ukulele: bool = False, purchase: bool = False, audio: dict[str, Any] | None = None) -> dict[str, Any]:
     """One song's data; ``for_buying`` when the to-do page's buy list holds it (``todo.songs_to_buy``),
-    ``sources`` the site each file caracole downloaded for it came from, by name, ``musescore``
-    the song's MuseScore pages, and ``youtube`` where the song stands on the YouTube route.
+    ``sources`` the site each file caracole downloaded for it came from, by name, and ``youtube`` where the song stands on the YouTube route.
 
     ``key`` and ``key_source`` are the song's key and where it came from, as in its info.json.
     ``origins`` is where each of its kept files came from (``icons.kept_sources``): each file gets
@@ -1061,7 +1045,6 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
         "autoSheet": _auto_sheet(library_dir, song, names),
         "autoAudio": audio if any(n in names for n in _AUTO_SHEETS) else None,  # _auto_audio: what it was made from
         "source": next((f["source"] for f in files if f["primary"]), None),  # where its sheet came from
-        "museScore": musescore,
         "links": links,
         "buy": buy,
         "youtube": None if ignored else youtube,

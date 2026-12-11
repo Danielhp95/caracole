@@ -446,7 +446,7 @@ const caracoleRows = (icons, does) => {
   const KINDS = { chords: "Chords", tabs: "Tab", ukulele: "Ukulele chords" };
   const COUNTED = { chords: "chords", tabs: "tabs", ukulele: "ukulele chords" };
   // What a row is for, when it is one instrument's (``instruments``: "ukulele", UG's Ukulele Chords; "harmonica",
-  // a harmonica tab of harptabs.com; "score", MuseScore's pages and the scores you filed): a badge each, as a source
+  // a harmonica tab of harptabs.com; "score", the scores you filed): a badge each, as a source
   // has its mark. Nothing is left out for it: a chord sheet is every instrument's, and says nothing.
   const INSTRUMENTS = { ukulele: "Ukulele", harmonica: "Harmonica", score: "Score", guitar: "Guitar", bass: "Bass",
     mandolin: "Mandolin", banjo: "Banjo" };  // the last four, gametabs.net's tabs' (``instruments``, as its pages name them)
@@ -456,8 +456,7 @@ const caracoleRows = (icons, does) => {
   // The sites whose index names a title alone, the instrument their pages are for, and what a line of one says (iReal
   // Pro's: a thread unread whose name gives no by-line).
   const SAME = "same title, maybe another song";
-  const TITLE_SITES = { musescore: { name: "MuseScore", instrument: "score", said: SAME },
-    harptabs: { name: "harptabs", instrument: "harmonica", said: SAME },
+  const TITLE_SITES = { harptabs: { name: "harptabs", instrument: "harmonica", said: SAME },
     ireal: { name: "iReal Pro", instrument: "", said: "a thread not read yet, its name alone" } };
   const alone = (hit) => hit.source === "ireal" && hit.read === false && !hit.artist;
   // An Ultimate Guitar song's instruments, by its tabs per type: ukulele, when UG has its Ukulele Chords.
@@ -602,8 +601,8 @@ const caracoleRows = (icons, does) => {
     return row;
   };
   // A page of gtptabs.com's index (a song with a Guitar Pro file there): Get it looks the song up as
-  // caracole get does, whose gtptabs.com stage downloads one file for a song that has none; or MuseScore's,
-  // a title alone, which caracole never fetches: a link to open; or a song of LaCuerda's index, whose Get it
+  // caracole get does, whose gtptabs.com stage downloads one file for a song that has none; or a page of a site
+  // whose index names a title alone: a link to open; or a song of LaCuerda's index, whose Get it
   // looks the song up and keeps that LaCuerda sheet (``lacuerda``: the song's page, for one with chords
   // there), as Add for tonight's run records it for the nightly run. A song's name does what its Get it does
   // (nameDoes).
@@ -687,7 +686,7 @@ const caracoleRows = (icons, does) => {
         facts: thread ? THREAD_SAID : many(Number(hit.uploads) || 1, "chart"),
         badges: mine ? [{ kind: "found", text: "In your library" }] : [], action: main, more });
       nameDoes(row, main, mine ? "Fetch " + display + " again" : "Fetch " + display);
-    } else if (own.call(TITLE_SITES, String(hit.source))) {  // MuseScore's, harptabs.com's, iReal Pro's: a title alone
+    } else if (own.call(TITLE_SITES, String(hit.source))) {  // harptabs.com's, iReal Pro's: a title alone
       const site = TITLE_SITES[hit.source];
       row = resultRow({ title, artist: site.said.charAt(0).toUpperCase() + site.said.slice(1), source: hit.source,
         badges: instrumentBadges([site.instrument]), action: { label: "Open", href: hit.url } });
@@ -909,12 +908,12 @@ const caracoleRows = (icons, does) => {
     nameDoes(line, main, gone ? "Add " + display + " again" : mine ? "Fetch " + display + " again" : "Fetch " + display);
     return line;
   };
-  // A page of a site whose index names a title alone (MuseScore's, a score; harptabs.com's, a harmonica tab; iReal
-  // Pro's thread of no by-line: its ``source``, MuseScore's when none), so a possible match: a link to open.
+  // A page of a site whose index names a title alone (harptabs.com's, a harmonica tab; iReal Pro's thread of no
+  // by-line: its ``source``, harptabs.com's when none), so a possible match: a link to open.
   const titleLine = (h) => {
     const hit = h && typeof h === "object" ? h : {};
     const title = String(hit.title || "");
-    const source = own.call(TITLE_SITES, String(hit.source)) ? String(hit.source) : "musescore";
+    const source = own.call(TITLE_SITES, String(hit.source)) ? String(hit.source) : "harptabs";
     const site = TITLE_SITES[source];
     const line = resultRow({ dense: true, title, sources: [source], facts: site.said,
       badges: instrumentBadges([site.instrument]), action: { label: "Open", href: hit.url } });
@@ -1225,8 +1224,7 @@ const caracoleRows = (icons, does) => {
     return why;
   };
   // --- what a search says beside its results (/api/search) ------------------------------------------------------
-  const SITE_NAMES = { ug: "UG", lacuerda: "LaCuerda", gtptabs: "gtptabs.com", musescore: "MuseScore",
-    harptabs: "harptabs.com" };
+  const SITE_NAMES = { ug: "UG", lacuerda: "LaCuerda", gtptabs: "gtptabs.com", harptabs: "harptabs.com" };
   // An artist's songs on the site whose index names them (``s``, a suggestion: its ``songs`` and ``source``), "212
   // songs on UG"; on harptabs.com, the harmonica tabs their page says they have.
   const songsOn = (s) => {
@@ -1277,14 +1275,15 @@ const caracoleRows = (icons, does) => {
   // name in full from 720 px where the row has room for it on one line (fitCounts), and the count beside it (foundOn),
   // in the text's colour, its state in a glyph as well as a colour, never in a colour alone: amber and a pie with a
   // slice cut where its index is read in part, a dashed edge where it is empty yet. Then the others, whatever their
-  // state, in one quiet mark, "0 on 4 more": a site at 0, one that blocks caracole, one turned off (it is searched
-  // nowhere, so it finds nothing); each one's name and state in its words for a screen reader ("MuseScore · turned
-  // us back"), its count, state and detail in its tooltip ("0 on MuseScore · turned us back", "gametabs.net: off").
+  // state, in one quiet mark, "0 on 4 more": a site at 0, one turned off (it is searched
+  // nowhere, so it finds nothing); each one's name and state in its words for a screen reader ("gtptabs.com ·
+  // catalogue empty"), its count, state and detail in its tooltip ("0 on gtptabs.com · catalogue empty",
+  // "gametabs.net: off").
   // No row at all when every count is 0 (the list's line says so). A mark is no control: its name for a screen reader
   // says it all ("7 on LaCuerda · index in part, up to C"), its tooltip that and its detail, which is its description
-  // too. drawCountMarks draws the row for both pages; countsSaid says the counts in words, those that aren't 0, and a
-  // site that blocks caracole, for the line a screen reader hears as the answer comes.
-  const STATES = ["done", "partial", "empty", "blocked", "off"];
+  // too. drawCountMarks draws the row for both pages; countsSaid says the counts in words, those that aren't 0, for the
+  // line a screen reader hears as the answer comes.
+  const STATES = ["done", "partial", "empty", "off"];
   const SEARCHED = ["done", "partial", "empty"];
   const stateOf = (s) => (STATES.indexOf(s.state) >= 0 ? s.state : "off");
   const siteName = (s) => String(s.name || s.label || s.source || "");
@@ -1292,9 +1291,9 @@ const caracoleRows = (icons, does) => {
   // What a site found in an answer of /api/search (its songs, and its artists'): its songs, as the library page's
   // lines show them, one a song however many of its lists name it (an artist's most tabbed among the songs a query
   // names, by the identity key's two parts), and an artist none of whose songs is listed (a LaCuerda artist whose page
-  // caracole hasn't read) one; a row with no keys (a MuseScore page) one.
+  // caracole hasn't read) one; a row with no keys (a page of a title alone) one.
   const FOUND_IN = { ug: ["index", "artists"], gtptabs: ["gtptabs"], lacuerda: ["lacuerda", "lacuerda_artists"],
-    musescore: ["musescore"], harptabs: ["harptabs", "harptabs_artists"], gametabs: ["gametabs"], ireal: ["ireal"] };
+    harptabs: ["harptabs", "harptabs_artists"], gametabs: ["gametabs"], ireal: ["ireal"] };
   const rowsOf = (value) => listOf(value).filter((x) => x && typeof x === "object");
   const foundOn = (data, source) => {
     const [songs, artists] = own.call(FOUND_IN, source) ? FOUND_IN[source] : [];
@@ -1317,13 +1316,12 @@ const caracoleRows = (icons, does) => {
   };
   const number = (n) => Number(n || 0).toLocaleString("en");
   const yoursSaid = (n) => number(n) + " of your songs";
-  // A site's name and its state in words ("LaCuerda · index in part, up to C", "MuseScore · turned us back",
+  // A site's name and its state in words ("LaCuerda · index in part, up to C", "gtptabs.com · catalogue empty",
   // "gametabs.net: off"; its name alone where its index was searched whole), and that after its count ("0 on
-  // MuseScore · turned us back"; "gametabs.net: off", which was searched nowhere).
+  // gtptabs.com · catalogue empty"; "gametabs.net: off", which was searched nowhere).
   const siteSaid = (s) => {
     const name = siteName(s);
     const state = stateOf(s);
-    if (state === "blocked") return name + " · turned us back";
     if (state === "off") return name + ": off";
     if (state === "empty") return name + " · catalogue empty";
     if (state !== "partial") return name;
@@ -1352,8 +1350,8 @@ const caracoleRows = (icons, does) => {
     item.appendChild(shownOnly(el("span", "count-n", number(n))));
   };
   // What each site of an answer (``d``, /api/search's) found: its songs where the page counts them itself (``found``:
-  // the library page, its lines, those "+ N more" listed too), else foundOn's; none where it wasn't searched (blocked,
-  // or turned off). In ``looked``'s order, each with its state.
+  // the library page, its lines, those "+ N more" listed too), else foundOn's; none where it wasn't searched (turned
+  // off). In ``looked``'s order, each with its state.
   const foundIn = (d, found, source) => (found && own.call(found, source) ? Number(found[source]) || 0
     : foundOn(d, source));
   const foundAt = (d, found) => sitesOf(d.looked).map((s) => {
@@ -1446,17 +1444,14 @@ const caracoleRows = (icons, does) => {
   };
   // The same in words, the sites that found something alone: "1 of your songs · 7 on Ultimate Guitar · 5 on
   // gametabs.net", or "Nothing in your songs or the site catalogues" ("1 of your songs · nothing in the sites'
-  // indexes"); then a site that blocks caracole, whether or not a row shows ("… · MuseScore turned us back"). One
-  // turned off, the owner's own choice, goes unsaid here: the rest's words and its tooltip say it.
+  // indexes"). One turned off, the owner's own choice, goes unsaid here: the rest's words and its tooltip say it.
   const countsSaid = (data, yours, found) => {
     const d = data && typeof data === "object" ? data : {};
     const mine = Number(yours) > 0 ? [yoursSaid(yours)] : [];
     const at = foundAt(d, found);
     const sites = at.filter((x) => x.n > 0).map((x) => number(x.n) + " on " + siteName(x.s));
-    const blocked = at.filter((x) => x.state === "blocked").map((x) => siteName(x.s) + " turned us back");
     return mine.concat(sites.length ? sites
-      : [mine.length ? "nothing in the site catalogues" : "Nothing in your songs or the site catalogues"], blocked)
-      .join(" · ");
+      : [mine.length ? "nothing in the site catalogues" : "Nothing in your songs or the site catalogues"]).join(" · ");
   };
   // Why the query may name an artist the Ultimate Guitar index can't see (``unseen``), folded: what to paste into
   // overrides.toml, and the line that adds a song by its title; or, where the answer says its own way (``said``: the

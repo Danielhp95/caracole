@@ -19,8 +19,6 @@ import io.github.danielhp95.caracole.core.sites.GtpTab
 import io.github.danielhp95.caracole.core.sites.GtpTabsFetch
 import io.github.danielhp95.caracole.core.sites.GtpTabsPages
 import io.github.danielhp95.caracole.core.sites.GtpTabsStats
-import io.github.danielhp95.caracole.core.sites.MuseScorePage
-import io.github.danielhp95.caracole.core.sites.MuseScorePages
 import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Fixtures
@@ -44,11 +42,10 @@ import java.nio.file.Files
 import java.time.Instant
 
 /**
- * gtptabs.com and MuseScore (tests/test_conformance_tab_files.py), each record answered as Python answered it:
+ * gtptabs.com (tests/test_conformance_tab_files.py), each record answered as Python answered it:
  * - [pages]: vectors/sites/gtptabs.jsonl, gtptabs.py's URLs, keys, artist pages and `sniff` (its seeded mutations of
  *   Guitar Pro 7's zip each rebuilt from the record's base);
  * - [titlePages]: vectors/sites/gtptabs_title_page.jsonl, gtptabs_fetch.title_page over its fixture;
- * - [museScore]: vectors/sites/musescore.jsonl, musescore.py's URLs and keys and `song_pages` over its fixture;
  * - [lookups]: vectors/lookup/gtptabs.jsonl, scenario records (Scenarios.replay) of gtptabs_files for one song and of
  *   get.py's gtptabs stage, each request carrying the record's user agent, caracole's own. The stage asks through
  *   the phone's InteractiveAsk with the record's clients (a site off, cooling, a block and an error recorded in
@@ -59,13 +56,11 @@ object TabFilesReplay : AreaReplay {
 
     const val SITES = "sites/gtptabs.jsonl"
     const val TITLE_PAGE = "sites/gtptabs_title_page.jsonl"
-    const val MUSESCORE = "sites/musescore.jsonl"
     const val LOOKUP = "lookup/gtptabs.jsonl"
 
     override fun replay(misses: Misses) {
         pages(misses)
         titlePages(misses)
-        museScore(misses)
         lookups(misses)
     }
 
@@ -191,35 +186,6 @@ object TabFilesReplay : AreaReplay {
             }
         } finally {
             dir.deleteRecursively()
-        }
-    }
-
-    // --- musescore.py --------------------------------------------------------------------------------------------
-
-    private fun page(p: MuseScorePage) = JsonObject(linkedMapOf(
-        "page_id" to JsonPrimitive(p.pageId), "path" to JsonPrimitive(p.path), "title_key" to JsonPrimitive(p.titleKey),
-    ))
-
-    fun museScore(misses: Misses) {
-        for (r in lines(MUSESCORE)) {
-            val fn = r.getValue("fn").jsonPrimitive.content.removePrefix("caracole.musescore.")
-            val args = r["args"] as? JsonArray ?: JsonArray(emptyList())
-            val want = r["out"]
-            when (fn) {
-                "parse_song_url" -> check(misses, fn, args, want) {
-                    MuseScorePages.parseSongUrl(text(args[0])!!)?.let(::page) ?: JsonNull
-                }
-                "sitemap_name" -> check(misses, fn, args, want) { nullable(MuseScorePages.sitemapName(text(args[0])!!)) }
-                "title_key" -> check(misses, fn, args, want) { JsonPrimitive(MuseScorePages.titleKey(text(args[0])!!)) }
-                "song_pages" -> withFixture(r) { db ->
-                    for (case in r.getValue("cases").jsonArray.map { it.jsonArray }) {
-                        val song = Songs.byId(db, case[0].jsonPrimitive.long)!!
-                        val got = JsonArray(MuseScorePages.songPages(db, song, case[1].jsonPrimitive.int).map(::page))
-                        misses.check(got == case[2]) { "song_pages(${song.title}, ${case[1]}) = $got, Python's ${case[2]}" }
-                    }
-                }
-                else -> misses.check(false) { "$MUSESCORE: a record of $fn, which the replay doesn't know" }
-            }
         }
     }
 

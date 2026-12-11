@@ -594,7 +594,7 @@ def test_links_to_kept_files_are_relative_percent_encoded_and_in_order(conn, cfg
 
 
 def test_scores_are_linked_after_the_guitar_pro_files_and_a_score_pdf_is_never_the_primary(conn, cfg):
-    # caracole renders sheet.pdf; a PDF from MuseScore is a score, so the sheet text stays first.
+    # caracole renders sheet.pdf; a PDF you filed as a score is a score, so the sheet text stays first.
     s = add_song(conn, "Oasis", "Wonderwall")
     put(cfg, s, "sheet.txt", "score-2.pdf", "score-1.mscz", "guitar-1.gp5", "score-1.pdf", "score-1.mid", "tab.txt")
     files = songs_of(page(conn, cfg))[s.display]["files"]
@@ -613,27 +613,6 @@ def test_a_guitar_pro_or_score_file_downloads_under_its_songs_name(conn, cfg):
                      "guitar-2.ptb": "Joaquín Sabina - 19 Días y 500 Noches (2).ptb",
                      "score-1.mscz": "Joaquín Sabina - 19 Días y 500 Noches.mscz", "score-1.pdf": None,
                      "lyrics.txt": None}
-
-
-def test_a_songs_musescore_pages_are_linked_as_possible_matches(conn, cfg):
-    import dataclasses
-
-    from caracole.config import ProviderPolicy
-    from caracole.musescore import parse_song_url
-
-    for path in ("song/wonderwall-680101", "song/creep-680102"):
-        conn.execute("INSERT INTO musescore_index VALUES (?, ?, ?, '18')", parse_song_url(f"https://musescore.com/{path}"))
-    oasis = add_song(conn, "Oasis", "Wonderwall")
-    ignored = add_song(conn, "Radiohead", "Creep")
-    html = page(conn, cfg, Overrides(ignore=frozenset({ignored.key})))
-    cards = songs_of(html)
-    assert cards[oasis.display]["museScore"] == [
-        {"label": "wonderwall-680101 (maybe)", "href": "https://musescore.com/song/wonderwall-680101",
-         "source": "musescore"}]
-    assert cards[ignored.display]["museScore"] == []
-    assert '"Scores on MuseScore"' in html  # the card's heading for them
-    off = dataclasses.replace(cfg, providers={**cfg.providers, "musescore": ProviderPolicy(10, (2.5, 5.0), False)})
-    assert songs_of(page(conn, off))[oasis.display]["museScore"] == []
 
 
 def test_a_guitar_pro_file_from_gtptabs_says_where_it_came_from(conn, cfg):
@@ -2237,7 +2216,8 @@ def test_the_served_page_picks_a_candidate_with_a_form_in_place_of_review_first(
     assert 'name="csrf" value="t&quot;k"' in fields and f'name="song" value="{s.id}"' in fields
     assert 'name="shown" value="radiohead/creep jeff-buckley/creep misc-musicals/creep-the-musical"' in fields
     radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)" required="">', fields)
-    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none"]
+    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none",
+                      "drop"]
     assert re.search(r"<fieldset[^>]*><legend>Which UG song is “Crep” by Radio Head\?</legend>", fields)
     assert re.search(r'<input type="checkbox" name="fetch" value="1" checked="">', fields)
     assert re.search(r'<button[^>]*type="submit"[^>]*>Pick</button>', fields)
@@ -2245,6 +2225,46 @@ def test_the_served_page_picks_a_candidate_with_a_form_in_place_of_review_first(
     # A review with no candidate keeps its note and the button that says why it can't be fetched.
     plain = line_with_card(dom, "Bohemian Rhapsody")
     assert re.search(r"<button[^>]*disabled[^>]*>Review first</button>", plain) and "picker" not in plain
+
+
+@in_chromium
+def test_the_served_picker_offers_drop_the_review_and_a_review_with_no_candidates_has_its_button(conn, cfg, tmp_path):
+    from caracole.library_page import WebControls
+
+    index_tabs(conn, (1, "radiohead", "creep", "chords"))
+    s = in_review(conn)
+    bare = add_song(conn, "Someone", "Nothing Close")  # in review with no candidate to pick
+    update_song(conn, bare.id, match_decision="review", review=True)
+    controls = WebControls(csrf="tok", held=frozenset({s.id, bare.id}))
+    html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
+    dom = dump_opened(write_library_page(cfg.library_dir, html), tmp_path)
+    card = line_with_card(dom, "Crep")
+    form = re.search(r'<form[^>]*action="/review"[^>]*>(.*?)</form>', card, re.S).group(1)
+    assert 'value="drop"' in form and "Drop the review" in form and "No match. Stop asking." in form
+    assert form.index('value="none"') < form.index('value="drop"')
+    assert "None of these and Drop the review fetch nothing." in form
+    bare_card = cards.card_of(dom, "Nothing Close")
+    assert re.search(r'<form[^>]*class="drop-review"[^>]*action="/review"', bare_card)
+    drop = re.search(r'<form[^>]*class="drop-review".*?</form>', bare_card, re.S).group(0)
+    assert 'name="pick" value="drop"' in drop and 'name="shown" value=""' in drop
+    assert f'name="song" value="{bare.id}"' in drop
+    assert re.search(r'<button[^>]*title="No match. Stop asking."[^>]*>Drop the review</button>', drop)
+    # Its name is the song's, and its hint a line a phone shows too, beside it.
+    assert re.search(r'<button[^>]*aria-label="Drop the review of Nothing Close by Someone"[^>]*>Drop the review<', drop)
+    assert re.search(r'<p class="hint">No match. Stop asking.</p>', drop)
+    # While the song's removal counts down, no button.
+    controls = WebControls(csrf="tok", removing=frozenset({bare.id}), held=frozenset({s.id, bare.id}))
+    html = build_library_page(conn, cfg, Overrides(), NOW, controls=controls)
+    going = cards.card_of(dump_opened(write_library_page(cfg.library_dir, html), tmp_path), "Nothing Close")
+    assert "drop-review" not in going and "Unsure of this match" in going
+    # The same library opened as a file names the command, and sends nothing.
+    on_file = dump_opened(write_library_page(cfg.library_dir, page(conn, cfg)), tmp_path)
+    bare_file = cards.card_of(on_file, "Nothing Close")
+    assert "caracole review --song 'Someone - Nothing Close' --drop" in bare_file
+    assert "/review" not in bare_file and "<form" not in bare_file
+    # Its read-only picker names the key that drops a review.
+    picker = re.search(r'<details class="picker">.*?</details>', line_with_card(on_file, "Crep"), re.S).group(0)
+    assert "<code>d</code> to drop the review" in picker
 
 
 @in_chromium
@@ -2304,7 +2324,8 @@ def test_a_found_song_in_review_gets_the_picker_too(conn, cfg, tmp_path):
     form = re.search(r'<form[^>]*action="/review"[^>]*>(.*?)</form>', card, re.S)
     assert form and f'name="song" value="{s.id}"' in form.group(1)
     radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)"', form.group(1))
-    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none"]
+    assert radios == ["radiohead/creep", "jeff-buckley/creep", "misc-musicals/creep-the-musical", "none",
+                      "drop"]
 
 
 # Opens the first picker from its line's "⋯", by its summary, as a click or Enter does, then notes where the focus
@@ -3645,7 +3666,7 @@ def test_a_card_marks_which_sites_have_the_song_had_nothing_or_were_not_asked(co
     assert potato["badges"] == [] and potato["marks"] == [], potato
     assert [p["said"] for p in potato["plays"]] == ["Open the harmonica tab of Digging my potato, from harptabs"]
     sites = {source: (state, tip) for source, state, tip, _ in potato["sites"]}
-    assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs", "musescore"], sites
+    assert list(sites) == ["ug", "lacuerda", "lrclib", "gtptabs", "harptabs", "gametabs"], sites
     assert sites["harptabs"] == ("have", "harptabs: has it")
     assert sites["ug"] == ("none", "UG: not there · looked 16 Oct")
     assert sites["gtptabs"] == ("none", "gtptabs: not there · looked 13 Oct")
@@ -3883,7 +3904,7 @@ def test_every_mark_of_a_site_shows_whole_at_every_width(conn, cfg, tmp_path, si
     assert wide <= width, drawn["page"]
     lines = {line["title"]: line for line in drawn["lines"]}
     assert {title: len(line["marks"]) for title, line in lines.items()} == {
-        "Hotel California": 8, "Desperado": 8, "Digging my potato": 8, "Take It Easy": 5}, lines
+        "Hotel California": 7, "Desperado": 7, "Digging my potato": 7, "Take It Easy": 5}, lines
     for title, line in lines.items():
         cell = line["cell"]
         assert line["line"][0] - 0.5 <= cell[0] and cell[1] <= line["line"][1] + 0.5, (title, cell, line["line"])
@@ -4200,7 +4221,7 @@ ONE_BAR = """
       return m ? [Math.round(m.getBoundingClientRect().height), Math.round(m.getBoundingClientRect().right) <= Math.round(w.getBoundingClientRect().right),
         getComputedStyle(m.querySelector("path")).fill === getComputedStyle(document.body).color] : null; })(),
     hint: [document.getElementById("bar-status").textContent, here("bar-status")], count: here("count"),
-    stats: Array.from(document.querySelectorAll("#summary .stat")).map((s) => s.textContent),
+    foot: document.getElementById("lib-foot").textContent, summary: document.getElementById("summary") === null,
   }));
 })();
 """
@@ -4209,7 +4230,7 @@ ONE_BAR = """
 @in_chromium
 def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path, driven):
     # The wordmark, the tabs and Requests are one line; the search and Filter, Sort and Select the next; no title, hint
-    # or count at rest. The numbers say what needs attention (wanted songs) and the placeholder how many songs there are.
+    # or count at rest, and no count of songs in the header: the placeholder says how many songs there are.
     from caracole.library_page import WebControls
 
     for n, (artist, title) in enumerate((("Radiohead", "Creep"), ("Oasis", "Wonderwall"), ("Muse", "Hysteria"))):
@@ -4227,7 +4248,7 @@ def test_the_top_is_one_bar_then_the_search_with_its_tools(conn, cfg, tmp_path, 
         assert bar["title"] <= 1, bar  # the h1 is there for a screen reader alone
         assert bar["mark"] and 14 <= bar["mark"][0] <= 28 and bar["mark"][1] and bar["mark"][2], bar  # the logo, its black the text's
         assert bar["hint"] == ["", 0] and bar["count"] == 0, bar  # nothing to say at rest
-        assert bar["stats"] == ["1 wanted"], bar
+        assert bar["foot"] == "3 songs · 1 wanted" and bar["summary"], bar  # the count at the list's foot, none above
         # Said once the list is narrowed, in the box: "1 / 3", and in words for a screen reader. Typed in a page that
         # runs on the real clock: the list is drawn at the next frame, which a dump's virtual time can run past.
         driven.open(path.as_uri())
@@ -4508,11 +4529,7 @@ LINE_CLICKS = "(() => {" + cards.KIT + """
 def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path):
     from helpers.targets import noted
 
-    from caracole.musescore import parse_song_url
-
     controls, s = served_states(conn, cfg)
-    conn.execute("INSERT INTO musescore_index VALUES (?, ?, ?, '18')",
-                 parse_song_url("https://musescore.com/song/yesterday-680101"))
     put(cfg, s["soda"], "lyrics.txt")
     overrides = Overrides(transpose={s["soda"].key: -2})
     html = build_library_page(conn, cfg, overrides, NOW, controls=controls)
@@ -4542,7 +4559,7 @@ def test_every_action_a_card_had_is_on_the_line_or_its_menu(conn, cfg, tmp_path)
     menu = cards.card_of(dom, "Yesterday")
     assert 'data-source="ug" data-state="none"' in menu
     assert re.search(rf'href="/review\?song={s["lost"].id}"[^>]*>Look in the catalogue</a>', menu)
-    assert "Scores on MuseScore" in menu and "Find the chords" in menu and "yesterday-680101 (maybe)" in menu
+    assert "Find the chords" in menu
     # Found: a button for its sheet and its key on the line, no other action and no badge; its files, its key in
     # words, its transposition, Add to a songbook and Remove under its chevron.
     soda = line_with_card(dom, "De Música Ligera")

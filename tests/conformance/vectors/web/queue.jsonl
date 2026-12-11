@@ -18,6 +18,7 @@
 {"args":["Radiohead - Creep"],"fn":"caracole.web.jobs.review_steps","kw":{"pick":"radiohead/creep"},"out":[["Noting your answer in overrides.toml",["review","--song=Radiohead - Creep","--pick=radiohead/creep"]]]}
 {"args":["Radiohead - Creep"],"fn":"caracole.web.jobs.review_steps","kw":{"seen":["a/b","c/d"]},"out":[["Noting your answer in overrides.toml",["review","--song=Radiohead - Creep","--none","--seen=a/b","--seen=c/d"]]]}
 {"args":["Radiohead - Creep"],"fn":"caracole.web.jobs.review_steps","kw":{},"out":[["Noting your answer in overrides.toml",["review","--song=Radiohead - Creep","--none"]]]}
+{"args":["Radiohead - Creep"],"fn":"caracole.web.jobs.review_steps","kw":{"drop":true},"out":[["Noting your answer in overrides.toml",["review","--song=Radiohead - Creep","--drop"]]]}
 {"args":["estopa","Estopa"],"fn":"caracole.web.jobs.lacuerda_artist_steps","kw":{},"out":[["Reading Estopa's page on LaCuerda",["lacuerda","--artist=estopa"]]]}
 {"args":["tu calorro"],"fn":"caracole.web.jobs.lacuerda_search_steps","kw":{"auto":true},"out":[["Searching LaCuerda",["lacuerda","--search=tu calorro","--progress","--auto"]]]}
 {"args":["tu calorro"],"fn":"caracole.web.jobs.lacuerda_search_steps","kw":{"auto":false},"out":[["Searching LaCuerda",["lacuerda","--search=tu calorro","--progress"]]]}
@@ -127,6 +128,11 @@
 {"args":[[["review","--song=A - T","--pick=a/t"]]],"fn":"caracole.web.jobs._fetches","out":false}
 {"args":[[["review","--song=A - T","--pick=a/t"]]],"fn":"caracole.web.jobs._pick","out":[]}
 {"args":[[["review","--song=A - T","--pick=a/t"]]],"fn":"caracole.web.jobs._stages","out":[]}
+{"args":[["review","--song=A - T","--drop"]],"fn":"caracole.web.jobs._looks_up","out":false}
+{"args":[["review","--song=A - T","--drop"]],"fn":"caracole.web.jobs._reports","out":false}
+{"args":[[["review","--song=A - T","--drop"]]],"fn":"caracole.web.jobs._fetches","out":false}
+{"args":[[["review","--song=A - T","--drop"]]],"fn":"caracole.web.jobs._pick","out":[]}
+{"args":[[["review","--song=A - T","--drop"]]],"fn":"caracole.web.jobs._stages","out":[]}
 {"args":[["remove","--yes","--","A - T"]],"fn":"caracole.web.jobs._looks_up","out":false}
 {"args":[["remove","--yes","--","A - T"]],"fn":"caracole.web.jobs._reports","out":false}
 {"args":[[["remove","--yes","--","A - T"]]],"fn":"caracole.web.jobs._fetches","out":false}

@@ -34,7 +34,7 @@ class Sites:
     """LRCLIB answers every request with ``lrclib`` (503: overloaded, with Retry-After: 1, as live, so caracole asks
     each once more after a second); LaCuerda has three
     pages of artists for each initial, as its listings of every artist are paged; UG must not be
-    asked at all, and Megalobiz, AZLyrics, gtptabs.com, harptabs.com, gametabs.net, iReal Pro's forum and MuseScore are
+    asked at all, and Megalobiz, AZLyrics, gtptabs.com, harptabs.com, gametabs.net and iReal Pro's forum are
     turned off; ntfy takes every
     post."""
 
@@ -89,7 +89,7 @@ def write_config(tmp_path: Path, *, ntfy: bool = False) -> Path:
     ]
     for provider in ("ug", "lrclib", "lacuerda"):
         lines += [f"[providers.{provider}]", "delay = [0, 0]"]
-    for provider in ("megalobiz", "azlyrics", "gtptabs", "harptabs", "gametabs", "ireal", "musescore"):  # left out
+    for provider in ("megalobiz", "azlyrics", "gtptabs", "harptabs", "gametabs", "ireal"):  # left out
         lines += [f"[providers.{provider}]", "enabled = false"]
     if ntfy:
         lines += ["[ntfy]", f'url = "{NTFY}"']
@@ -179,8 +179,8 @@ def test_verbose_adds_a_line_per_request_and_per_step_on_stderr_only(tmp_path, s
     assert "→ 503 Service Unavailable in " in requests[0] and requests[0].endswith(" s (1 of 200 requests)")
     assert requests[1].startswith("LRCLIB GET https://lrclib.net/api/get?")  # once more, after its Retry-After
     assert [line for line in log if "Retry-After: 1; asking once more in " in line]
-    assert "[6/20] lyrics…" in log  # each step as it starts, and as it ended, with how long it took
-    assert "[6/20] lyrics: 0 found, 0 missing, 0 instrumental, 1 error (0.0 s)" in log
+    assert "[6/19] lyrics…" in log  # each step as it starts, and as it ended, with how long it took
+    assert "[6/19] lyrics: 0 found, 0 missing, 0 instrumental, 1 error (0.0 s)" in log
     assert not [line for line in log if "httpx" in line or "HTTP Request" in line]  # the library stays quiet
 
 
@@ -250,11 +250,11 @@ def test_under_systemd_every_line_carries_its_journal_priority(tmp_path):
     # Each step as it starts and as it ends, information the journal shows by default (logs.JOURNAL_INFO), then the
     # summary, the run's stdout.
     steps = [line for line in lines if line.startswith("<6>[")]
-    assert steps[0] == "<6>[1/20] sync…" and steps[1].startswith("<6>[1/20] sync: ") and steps[1].endswith(" s)")
+    assert steps[0] == "<6>[1/19] sync…" and steps[1].startswith("<6>[1/19] sync: ") and steps[1].endswith(" s)")
     ends = [line for line in steps if not line.endswith("…")]
-    assert [line.split("]")[0] for line in ends] == [f"<6>[{n}/20" for n in range(1, 21)]  # every step, once
-    assert "<6>[7/20] megalobiz: skipped: megalobiz is off ([providers.megalobiz] enabled = false)" in ends
-    assert "<6>[7/20] megalobiz…" not in steps  # a step that doesn't run: its one line
+    assert [line.split("]")[0] for line in ends] == [f"<6>[{n}/19" for n in range(1, 20)]  # every step, once
+    assert "<6>[7/19] megalobiz: skipped: megalobiz is off ([providers.megalobiz] enabled = false)" in ends
+    assert "<6>[7/19] megalobiz…" not in steps  # a step that doesn't run: its one line
     lines = lines[len(steps):]
     assert lines[:2] == ["<4>First, build the index once: caracole index build (about 4 minutes).",
                          "<4>Until then, no song is matched or looked for on Ultimate Guitar."]

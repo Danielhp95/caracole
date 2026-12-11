@@ -11,7 +11,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   page gated by its unit (`UnitGate`, `Mirror.pageFor`).
 - `:core` (plain JVM): caracole's rules, each package the port of a Python module:
   - `db/`: db.py, its migrations from `caracole/schema/migrations.json` in the bundled SQLite (sqlite-bundled 3.50.1,
-    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`);
+    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`); unlike db.py, no
+    `caracole.sqlite.v<N>.bak` before a migration (each version is one transaction, rolled back whole on a failure; a
+    whole copy, about 400 MB with the catalogues, is one Android never lets an older APK use; the phone's own backups,
+    core.backup, are its way back), and each such copy an earlier update left beside the database deleted as it opens
+    (`Database.isLeftCopy`: that exact name, or one cut short, `.v<N>.bak.<12 hex>.part`, a regular file in that folder
+    alone);
   - `py/`: Python's Unicode and string semantics (unicodedata 16.0.0's tables, `re`'s classes); `keys/`:
     normalize.py and library.safe_name; `pinyin/`: pypinyin; `fuzz/`: rapidfuzz-cpp;
   - `json/`: canonical.py (canonical JSON, digests) and `json.dumps`'s kv text;
@@ -749,7 +754,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `round(score, 1)` (`Py.round`), each list sorted in code points, a range's bound U+10FFFF as one code point.
   - `matchAll` writes as `_save` does, through `Versions` (`updateSong`, `markStale`, `refreshStatus`), the candidates
     as json.dumps' text; an index not complete (no `ug:index:built_at`) records no miss and undoes nothing the ladder
-    found.
+    found. Last, a review of a song in `[no_review]` (`Overrides.noReview`), kept or new, is a bare not found
+    (`withoutReview`, match._without_review).
   - `IndexView` loads the artist keys, the title keys and the catch-alls' songs whole only once a step reaches them: a
     song steps 1 and 2 settle loads none (MatcherTest).
   - A stored candidate may name no step (`MatchCandidate.step` null, as match._stored's `c.get("step")`):
@@ -900,8 +906,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     LaCuerda; `GetRunner`'s `--ireal`, LookupForms' `ireal` field (the search row's Fetch).
   - tests/test_conformance_ireal_lookup.py writes vectors/lookup/ireal.jsonl (`IRealLookupReplay`, area
     `ireal-lookup`, each record's `noted`); whole lookups are get.jsonl's and search-fetch's.
-- gtptabs.com and MuseScore (tab-files), core.sites' `GtpTabsPages`, `GtpTabsFetch` and `MuseScorePages`: gtptabs.py's,
-  gtptabs_fetch.py's and musescore.py's rules for a lookup's song, every regex PyRegex's.
+- gtptabs.com (tab-files), core.sites' `GtpTabsPages` and `GtpTabsFetch`: gtptabs.py's and gtptabs_fetch.py's
+  rules for a lookup's song, every regex PyRegex's.
   - `GtpTabsPages.parseArtistPage`: an artist page through core.html's tree, its link text collapsed as `split()`
     does, the size and upload-number regexes Python's.
   - `GtpTabsFetch.gtptabsFiles`: the pass with `refresh_index=False` (the computer's index, no sitemap read), its
@@ -912,11 +918,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `sniff` reads a Guitar Pro 7 zip's central directory as CPython's zipfile does (internal `ZipNames`: the end
     records, zip64's, cp437 and UTF-8 names, the Unicode Path field), never java.util.zip's stream; inbox-share
     reuses it.
-  - `titlePage`, the Requests tab's; `MuseScorePages.songPages`, links from the index alone, with no client.
+  - `titlePage`, the Requests tab's.
   - The lookup's gtptabs stage (core/lookup/sites/GtpTabs.kt, `GtpTabsStage`) in get.py's words, the envelope's
     `LookupWords.end`.
-  - tests/test_conformance_tab_files.py writes vectors/sites/gtptabs*.jsonl, musescore.jsonl and
-    lookup/gtptabs.jsonl (its stage records asked through InteractiveAsk with the records' clients):
+  - tests/test_conformance_tab_files.py writes vectors/sites/gtptabs*.jsonl and lookup/gtptabs.jsonl
+    (its stage records asked through InteractiveAsk with the records' clients):
     `TabFilesReplay`, area `tab-files`.
 - A UG link pasted into the library page's search box (ug-link), the plan docs/superpowers/plans/2026-11-17-ug-link.md:
   - core.ug's `UgUrls.readLink` (ug_urls.py's, its `SPACES`), and `UgLinks`, ug/link.py: `known` (no request: the
@@ -1230,6 +1236,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   hooks take a words callback: `mirrorRefresh: suspend (address, say) -> Unit` (Assembly's: `MirrorSync.sync`'s
   progress, "120 of 640 pages") and `pagesFromFile: (SyncFile, taken, say) -> Unit` (`SyncFileRoutes.pagesFromFile`:
   `Mirror.takeLayer`'s `progress`, "12 of 40 pages kept").
+- **A song's overrides entries** are rows of phone_overrides: one a table of `OverridesStore.SONG_TABLES`, and one of
+  value `true` for each of `SONG_LISTS` that holds the song (`ignore`, `no_review`: `OverrideWriters.addIgnore`,
+  `addNoReview`), re-keyed alike (`Rekey.rekeyOverrides`).
 - **A song's overrides entries taken** are read back inside its unit's savepoint, as `put_song_entries` reads them, an
   entry the reader refuses leaving the unit in Python's words; a `[version]` kept by its key and a `[harmonica]`
   reading by the viewer's checks, which core reaches through `OverrideChecks` (the engine's `checks`: Assembly's
@@ -1735,18 +1744,21 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - server's `ReviewRoutes` is review_routes.py:
   - `GET /review?song=ID`, the picker's page (the Journal's Pick, a song not found's Search the
     index), pages.picker_form's markup in the message page's frame and policy (`MessagePage.html`: no script);
-  - `POST /review`, its answer and the card's picker's: `caracole review --song=… --pick=…` (or `--none --seen=…`)
-    queued under the song's key, never joined (`join` false), refused while the song's own request waits or runs;
+  - `POST /review`, its answer and the card's picker's: `caracole review --song=… --pick=…` (or `--none --seen=…`, or
+    `--drop` for `pick=drop`, "Drop the review of …", whatever the candidates `shown`, the card's button of a review
+    with no candidates among them; refused, 409, for a song not in review now) queued under the song's key, never
+    joined (`join` false), refused while the song's own request waits or runs;
   - a pick with Fetch ticked is looked up after it by `caracole get` (the lookup Fetch now queues), in place of
     caracole serve's `caracole fetch --song` and `render --song`, which the phone hasn't: its line, while the review
     runs, the lookup's first stage's, as status.py says it of a job with a lookup ("Finding the song…");
   - the page's form token is Assembly's (`ReviewRoutes(parts, csrf)`, no default), so its Pick posts as the card's.
 - server/lookups' `ReviewRunner` is commands/library.py's `_answer`, in one savepoint: `Review.accept` (`[match]`, and
-  `[alias]` when `writesAlias`) or `Review.reject` (the candidates seen, else every one listed, under `[reject]`),
-  `review` false, then `Matcher.matchAll` over the song and, after an `[alias]`, every song with that artist among its
-  artists; its lines caracole review's but `Wrote …` (the phone writes no _todo.md or index.html).
+  `[alias]` when `writesAlias`), `Review.reject` (the candidates seen, else every one listed, under `[reject]`) or, for
+  `--drop`, `Review.drop` (the song under `[no_review]`, with or without candidates), `review` false, then
+  `Matcher.matchAll` over the song and, after an `[alias]`, every song with that artist among its artists; its lines
+  caracole review's but `Wrote …` (the phone writes no _todo.md or index.html).
 - `Review` is review.py's rules: `searchCandidates` (core.search's `searchIndex`, less the song's `[reject]`),
-  `writesAlias`, `accept` and `reject`, and, as the cards' `Choices` ports them (library-cards), `candidatesOf`,
+  `writesAlias`, `accept`, `reject` and `drop`, and, as the cards' `Choices` ports them (library-cards), `candidatesOf`,
   `ref`, `stepWords` and the picker's choices (library_page.review_choices).
 - vectors/web/review.jsonl (tests/test_conformance_review.py, `ReviewReplay`, area `review`) holds both routes, the
   rules, the command over a copy of a library, the job's line after it and a pick with Fetch it now's lines as it
@@ -1786,7 +1798,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - A text tab: :core's `TextTabFiles.of` is inbox.text_tab_files (`tab.txt`, `gametab-N.txt`, its `label`), which
   GuitarRoutes tries after GuitarFiles (512 KiB, `MAX_TEXT`; its gone words; without a bundle a 303 to the text);
   `GuitarPage.build(kind = "text")` and `textab()`, server/build.gradle.kts copying textab.js beside guitar.js. The
-  converter runs in the WebView alone: no Kotlin port, no vectors of its own.
+  converter runs in the WebView alone: no Kotlin port, no vectors of its own. The song's tempo for it
+  (guitar_routes.song_tempo): GuitarRoutes `songTempo`, the first `Sheets.parse(...).tempo` of `sheet.txt` then
+  `sheet (auto).txt`, read as the tab is (no link) and as strict UTF-8, as `GuitarPage.build(tempo = N)`'s
+  `data-tempo` on `#gp`.
 - Tests: server.guitar's GuitarPageTest (the vector, the APK's bundle as named, the mirror's 303); the app's
   AlphaTabAssetsTest (the build's resource is the port's bundle of the same files); androidTest's GuitarPageTest (the
   APK's bytes Python's, the licences, and the page in the WebView: drawn, the font's stylesheet allowed by its hash, the
@@ -2169,6 +2184,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
     while it holds its row's bytes, each song's lyrics files as its row has them (`Restored`: written, removed);
+  - a backup of an older schema (an earlier release's) restored from a copy of it brought through the pending
+    migrations first (`BackupTables.migratedCopy`: migrations.json's, as the database runs them, `.part` beside it,
+    deleted after; the backup itself untouched; a migration that fails changes nothing); one of a newer schema, or of
+    none, refused ("is no backup of this caracole's (schema N, not M)"); `Backup.schema` its `user_version`, which
+    the Backups screen's line names where it isn't the phone's (`BackupCards.schemaSaid`: older, newer, or none),
+    its Restore offered only where `Backups.restorable` (the restore's own rule) takes it (`BackupCards.canRestore`);
+    a backup made next sweeps what a killed copy left, a `.part` and its `-journal`, `-wal`, `-shm`;
   - refused whole, nothing changed, unless every kept file the backup names is held by its file now or by its blob,
     checked by its SHA-256 (`NotRestorable`), and every path of the rows is a place in the library (no link); a write
     that fails after the tables came back is `PartlyRestored` ("restore it again"), so no restore leaves a row naming

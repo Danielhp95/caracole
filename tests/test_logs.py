@@ -166,27 +166,27 @@ def test_under_systemd_the_runs_steps_and_long_works_progress_show_by_default_an
     f, env = journal_stream(tmp_path)
     with f:
         log_to(logs.NORMAL, stream=f, env=env)
-        logging.getLogger("caracole.pipeline").info("[6/20] lyrics…")
-        logging.getLogger("caracole.progress").info("[6/20] lyrics · LRCLIB · 37 of up to 200 requests")
-        logging.getLogger("caracole.pipeline").info("[6/20] lyrics: 37 found, 0 missing (1 min 2 s)")
+        logging.getLogger("caracole.pipeline").info("[6/19] lyrics…")
+        logging.getLogger("caracole.progress").info("[6/19] lyrics · LRCLIB · 37 of up to 200 requests")
+        logging.getLogger("caracole.pipeline").info("[6/19] lyrics: 37 found, 0 missing (1 min 2 s)")
         logging.getLogger("caracole.fetch").info("a song's requests")  # caracole's other information stays -v's
         f.seek(0)
-        assert f.read().splitlines() == ["<6>[6/20] lyrics…", "<6>[6/20] lyrics · LRCLIB · 37 of up to 200 requests",
-                                         "<6>[6/20] lyrics: 37 found, 0 missing (1 min 2 s)"]
+        assert f.read().splitlines() == ["<6>[6/19] lyrics…", "<6>[6/19] lyrics · LRCLIB · 37 of up to 200 requests",
+                                         "<6>[6/19] lyrics: 37 found, 0 missing (1 min 2 s)"]
         f.seek(0)
         f.truncate()
         log_to(logs.QUIET, stream=f, env=env)
-        logging.getLogger("caracole.pipeline").info("[6/20] lyrics…")
-        logging.getLogger("caracole.progress").info("[6/20] lyrics · LRCLIB · 37 of up to 200 requests")
+        logging.getLogger("caracole.pipeline").info("[6/19] lyrics…")
+        logging.getLogger("caracole.progress").info("[6/19] lyrics · LRCLIB · 37 of up to 200 requests")
         f.seek(0)
         assert f.read() == ""
     elsewhere = log_to(logs.NORMAL)  # a terminal's progress is its live line (progress.Ticker), never the log's
-    logging.getLogger("caracole.pipeline").info("[6/20] lyrics…")
-    logging.getLogger("caracole.progress").info("[6/20] lyrics · LRCLIB · 37 of up to 200 requests")
+    logging.getLogger("caracole.pipeline").info("[6/19] lyrics…")
+    logging.getLogger("caracole.progress").info("[6/19] lyrics · LRCLIB · 37 of up to 200 requests")
     assert elsewhere.getvalue() == ""
     verbose = log_to(logs.VERBOSE)
-    logging.getLogger("caracole.progress").info("[6/20] lyrics · LRCLIB · 37 of up to 200 requests")
-    assert verbose.getvalue() == "[6/20] lyrics · LRCLIB · 37 of up to 200 requests\n"
+    logging.getLogger("caracole.progress").info("[6/19] lyrics · LRCLIB · 37 of up to 200 requests")
+    assert verbose.getvalue() == "[6/19] lyrics · LRCLIB · 37 of up to 200 requests\n"
 
 
 def test_the_verbosity_set_up_is_known_and_none_before(log_to):

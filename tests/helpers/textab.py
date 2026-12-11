@@ -4,8 +4,9 @@
 ``FIXTURES`` is tests/fixtures/textab: made-up tabs in the shapes of real ones (its README says which shape each
 holds); ``fixture(name)`` one's text.
 
-``convert(browser, text, title="")`` is what ``window.caracoleTextab.convert`` makes of ``text`` in ``browser``
-(helpers.browser.Browser, on a page of nothing): ``{"tex", "beats", "blocks", "timed", "skipped"}``.
+``convert(browser, text, title="", options=None)`` is what ``window.caracoleTextab.convert`` makes of ``text`` in
+``browser`` (helpers.browser.Browser, on a page of nothing), ``options`` its third argument (``{"tempo": N}``): ``{"tex",
+"beats", "blocks", "timed", "spaced", "skipped"}``.
 
 ``score(browser, tex)`` is what alphaTab 1.8.4 (``alphatab_dir()``) makes of the alphaTex ``tex``, by
 ``ScoreLoader.loadScoreFromBytes``, the call guitar.js makes: ``{"title", "tempo", "tuning": [MIDI, top string
@@ -32,12 +33,14 @@ def fixture(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
 
 
-def convert(browser, text: str, title: str = "") -> dict:
-    """``window.caracoleTextab.convert(text, title)`` in ``browser``."""
+def convert(browser, text: str, title: str = "", options: dict | None = None) -> dict:
+    """``window.caracoleTextab.convert(text, title, options)`` in ``browser``."""
     if not browser.js("typeof window.caracoleTextab === 'object'"):
         browser.js(SOURCE.read_text(encoding="utf-8") + ";0", said="textab.js")
+    third = f", {json.dumps(options)}" if options is not None else ""
     return json.loads(browser.js(
-        f"JSON.stringify(window.caracoleTextab.convert({json.dumps(text)}, {json.dumps(title)}))", said="convert"))
+        f"JSON.stringify(window.caracoleTextab.convert({json.dumps(text)}, {json.dumps(title)}{third}))",
+        said="convert"))
 
 
 SCORE = """(() => {

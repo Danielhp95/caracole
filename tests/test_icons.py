@@ -158,7 +158,7 @@ def test_a_sanitized_icon_is_small():
 
 
 def test_every_source_has_a_name_a_tag_and_a_badge():
-    for key in ("ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs", "musescore", "youtube", "auto", "inbox"):
+    for key in ("ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs", "gametabs", "youtube", "auto", "inbox"):
         source = icons.SOURCES[key]
         assert source.key == key and source.name and source.tag and source.letters
         assert source.label == f"from {source.name}"
@@ -267,13 +267,12 @@ def test_each_site_is_asked_with_its_own_client_and_no_glyph_is_fetched(conn, tm
     assert sorted(run.fetched) == ["lacuerda", "ug"]
     assert lacuerda.asked == ["acordes.lacuerda.net/favicon.ico"]
     # The rest have no client this time: they wait, unmarked, for one that has.
-    assert sorted(run.waiting) == ["azlyrics", "gametabs", "gtptabs", "harptabs", "ireal", "lrclib", "megalobiz", "musescore",
-                                   "youtube"]
+    assert sorted(run.waiting) == ["azlyrics", "gametabs", "gtptabs", "harptabs", "ireal", "lrclib", "megalobiz", "youtube"]
 
 
-HOME = b"""<!doctype html><html><head><title>MuseScore</title>
+HOME = b"""<!doctype html><html><head><title>gametabs.net</title>
 <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
-<link rel="icon" href="/api/jmuse?type=img">
+<link rel="icon" href="/api/icon?type=img">
 <link rel="icon" sizes="16x16" href="/static/icon-16.png">
 <link rel="shortcut icon" sizes="32x32" href="/static/icon-32.png">
 <link rel="apple-touch-icon" href="https://cdn.elsewhere.net/apple.png">
@@ -282,19 +281,19 @@ HOME = b"""<!doctype html><html><head><title>MuseScore</title>
 
 
 def test_without_a_favicon_the_home_pages_icon_links_are_tried_on_the_same_site(conn, tmp_path):
-    site = Site("musescore", {"/": (200, HOME), "/static/icon-32.png": (200, png(32)),
-                              "/static/icon-16.png": (200, png(16))})
+    site = Site("gametabs", {"/": (200, HOME), "/static/icon-32.png": (200, png(32)),
+                             "/static/icon-16.png": (200, png(16))})
     run = fetch(conn, tmp_path, site)
-    assert run.fetched == ["musescore"]
+    assert run.fetched == ["gametabs"]
     # Its 32-pixel icon first; never the SVG, a URL robots.txt closes, another site, or the body's.
-    assert site.asked == ["musescore.com/favicon.ico", "musescore.com/", "musescore.com/static/icon-32.png"]
+    assert site.asked == ["gametabs.net/favicon.ico", "gametabs.net/", "gametabs.net/static/icon-32.png"]
 
 
 def test_the_next_link_is_tried_when_one_gives_no_icon(conn, tmp_path):
-    site = Site("musescore", {"/": (200, HOME), "/static/icon-32.png": (200, b"<html>gone</html>"),
-                              "/static/icon-16.png": (200, png(16))})
-    assert fetch(conn, tmp_path, site).fetched == ["musescore"]
-    assert site.asked[-2:] == ["musescore.com/static/icon-32.png", "musescore.com/static/icon-16.png"]
+    site = Site("gametabs", {"/": (200, HOME), "/static/icon-32.png": (200, b"<html>gone</html>"),
+                             "/static/icon-16.png": (200, png(16))})
+    assert fetch(conn, tmp_path, site).fetched == ["gametabs"]
+    assert site.asked[-2:] == ["gametabs.net/static/icon-32.png", "gametabs.net/static/icon-16.png"]
 
 
 def test_a_site_with_no_icon_gets_its_badge_and_is_asked_again_only_after_a_week(conn, tmp_path):
@@ -403,9 +402,7 @@ def test_the_sources_in_use_are_those_the_library_has_something_from(conn):
     song = seen_on(conn, "ug", "auto")
     assert icons.sources_in_use(conn) == {"ug", "auto"}
     update_song(conn, song.id, lyrics_status="found")
-    conn.execute("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (1, 'song/creep-1', "
-                 "'creep', 's1')")
-    assert icons.sources_in_use(conn) == {"ug", "auto", "lrclib", "musescore"}
+    assert icons.sources_in_use(conn) == {"ug", "auto", "lrclib"}
 
 
 def megalobiz_lyrics(conn, song):
@@ -514,10 +511,9 @@ def icon_sites():
         "megalobiz": Site("megalobiz", {"/favicon.ico": (200, png(32))}),
         "azlyrics": Site("azlyrics", {"/favicon.ico": (200, png(32))}),
         "gtptabs": Site("gtptabs", {"/favicon.ico": (200, ico((16, bmp_image(16))))}),
-        "musescore": Site("musescore", {"/favicon.ico": (403, b"Just a moment...")}),
         "youtube": Site("youtube", {"/favicon.ico": (200, ico((16, bmp_image(16))))}),
         "harptabs": Site("harptabs", {"/favicon.ico": (200, png(32))}),
-        "gametabs": Site("gametabs", {"/favicon.ico": (200, png(32))}),
+        "gametabs": Site("gametabs", {"/favicon.ico": (403, b"Just a moment...")}),
         "ireal": Site("ireal", {"/favicon.ico": (200, png(32))}),
     }
 
@@ -550,20 +546,20 @@ def test_caracole_icons_fetches_what_is_missing_and_rewrites_the_pages(tmp_path,
     assert result.exit_code == 0, result.output
     out = result.output
     assert "UG: icon fetched" in out and "YouTube: icon fetched" in out
-    assert "MuseScore blocked caracole" in out
+    assert "gametabs blocked caracole" in out
     assert "index.html" in out and (tmp_path / "lib" / "index.html").is_file()
     assert sorted(p.name for p in (tmp_path / "cache" / "icons").iterdir()) == [
-        "azlyrics.png", "gametabs.png", "gtptabs.png", "harptabs.png", "ireal.png", "lacuerda.png", "lrclib.png",
+        "azlyrics.png", "gtptabs.png", "harptabs.png", "ireal.png", "lacuerda.png", "lrclib.png",
         "megalobiz.png", "ug.png", "youtube.png"]
     conn = db.connect(tmp_path / "state" / "caracole.sqlite")
-    assert is_cooling(conn, "musescore", datetime.now(UTC))
+    assert is_cooling(conn, "gametabs", datetime.now(UTC))
     conn.close()
     # A second time, every icon is kept or its site cooling down: nothing is asked.
     asked = {k: len(s.asked) for k, s in sites.items()}
     again = icons_command(tmp_path, monkeypatch, sites)
     assert again.exit_code == 0, again.output
     assert {k: len(s.asked) for k, s in sites.items()} == asked
-    assert "UG: kept already" in again.output and "MuseScore: cooling down" in again.output
+    assert "UG: kept already" in again.output and "gametabs: cooling down" in again.output
 
 
 def test_caracole_icons_sends_one_alert_for_a_block_as_the_nightly_run_does(tmp_path, monkeypatch):
@@ -571,10 +567,10 @@ def test_caracole_icons_sends_one_alert_for_a_block_as_the_nightly_run_does(tmp_
     sites = icon_sites()
     result = icons_command(tmp_path, monkeypatch, sites, ntfy=ntfy)
     assert result.exit_code == 0, result.output
-    assert ntfy.titles == ["caracole: MuseScore blocked"]  # the one site that blocked, once
+    assert ntfy.titles == ["caracole: gametabs.net blocked"]  # the one site that blocked, once
     (alert,) = ntfy.posts
     assert alert.headers["priority"] == "high" and alert.headers["tags"] == "warning"
-    assert "MuseScore blocked caracole" in alert.content.decode()
+    assert "gametabs blocked caracole" in alert.content.decode()
     assert icons_command(tmp_path, monkeypatch, sites, ntfy=ntfy).exit_code == 0  # cooling down: no alert
     assert len(ntfy.posts) == 1
 
@@ -636,23 +632,23 @@ def test_caracole_icons_answered_from_the_cache_alone_leaves_a_sites_strikes_as_
     from caracole.health import get_state
 
     sites = icon_sites()
-    sites["musescore"].pages = {"/": (200, b"<html><head><title>no icon links</title></head></html>")}
+    sites["gametabs"].pages = {"/": (200, b"<html><head><title>no icon links</title></head></html>")}
     first = icons_command(tmp_path, monkeypatch, sites)
-    assert "MuseScore: no icon there" in first.output, first.output
-    assert len(sites["musescore"].asked) == 2
+    assert "gametabs: no icon there" in first.output, first.output
+    assert len(sites["gametabs"].asked) == 2
     conn = db.connect(tmp_path / "state" / "caracole.sqlite")
-    assert get_state(conn, "musescore").last_ok is not None  # it answered, so it was a good run
+    assert get_state(conn, "gametabs").last_ok is not None  # it answered, so it was a good run
     # Three blocks in a row since, and the last cooldown just over.
     ended = (datetime.now(UTC) - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    kv_set_json(conn, "provider:musescore", {"strikes": 3, "cooldown_until": ended, "last_ok": None,
+    kv_set_json(conn, "provider:gametabs", {"strikes": 3, "cooldown_until": ended, "last_ok": None,
                                              "last_error": "HTTP 403", "last_error_at": ended})
     conn.commit()
     conn.close()
     again = icons_command(tmp_path, monkeypatch, sites)
     assert again.exit_code == 0, again.output
-    assert "MuseScore: no icon there" in again.output
-    assert len(sites["musescore"].asked) == 2  # every answer from the cache: nothing sent
+    assert "gametabs: no icon there" in again.output
+    assert len(sites["gametabs"].asked) == 2  # every answer from the cache: nothing sent
     conn = db.connect(tmp_path / "state" / "caracole.sqlite")
-    state = get_state(conn, "musescore")
+    state = get_state(conn, "gametabs")
     conn.close()
     assert (state.strikes, state.last_ok) == (3, None) and state.cooldown_until is not None

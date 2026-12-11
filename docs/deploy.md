@@ -862,6 +862,10 @@ sudo systemctl restart caracole-web.service
 yt-dlp falls behind when YouTube changes:
 `sudo uv pip install --compile-bytecode --python /opt/caracole/yt-dlp/bin/python -U 'yt-dlp[default]'`.
 
+An upgrade can retire a key of `/etc/caracole/caracole.toml`, which then stops every command with
+status 2 until you delete it: [usage.md](usage.md#configure)'s "Before you upgrade" names each one
+(1.0.4's `[providers.musescore]` among them).
+
 To roll back, point `current` at the previous commit and restart caracole-web. A commit that
 changes `flake.lock`, `nix/pdf-fonts.py`, `nix/alphatab.nix` or `nix/autochords.nix` also changes
 the versions or files of sections 2, 4 or 12.
@@ -947,9 +951,9 @@ PDFs made). `systemctl status caracole` shows that as its `Status:` line, update
 seconds, and once the run is over, what it came to: `Finished in 12 min 3 s · ` and the summary's
 first line ([usage.md](usage.md#what-caracole-prints)):
 
-    [6/20] lyrics…
-    [6/20] lyrics · LRCLIB · 120 of up to 200 requests  up to about 1 min left
-    [6/20] lyrics: 12 found, 3 missing, 0 instrumental, 0 errors (1 min 32 s)
+    [6/19] lyrics…
+    [6/19] lyrics · LRCLIB · 120 of up to 200 requests  up to about 1 min left
+    [6/19] lyrics: 12 found, 3 missing, 0 instrumental, 0 errors (1 min 32 s)
 
 A block, a cooldown or a spent budget is not a failure: the run exits 0 and the songs wait for the
 next one. A bug exits 1, and ntfy says the unit failed ([usage.md](usage.md#caracole-run)).

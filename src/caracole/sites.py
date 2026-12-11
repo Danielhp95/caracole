@@ -77,10 +77,6 @@ SITES: tuple[Site, ...] = (
          "Closes its Russian half, its search and its storage (an artist's “Download all”).",
          (("/ru/", "its Russian half"), ("/search/", "its search"),
           ("/storage/", "“Download all” archives"))),
-    Site("musescore", "Scores, as links you open", "musescore.com", ("musescore.com",),
-         "Closes its API, downloads, search and embeds. We read only its sitemaps.",
-         (("/api/jmuse", "its API"), ("/score/*/download/*", "downloads"), ("/sheetmusic?", "its search"),
-          ("/oembed/*", "embeds"))),
     Site("harptabs", "Harmonica tabs", "harptabs.com", ("www.harptabs.com", "harptabs.com"),
          "Closes its search, its API and its app's data. Artist and tab pages are open.",
          (("/search", "its search"), ("/api/", "its API"), ("/*?*_rsc=", "its app's data")),
@@ -142,7 +138,7 @@ class Progress:
 
 Figures = tuple[Indexed | None, Progress | None]
 
-# Counting a million rows (UG's index, MuseScore's) takes longer than building the rest of the page, and the page is
+# Counting a million rows (UG's index) takes longer than building the rest of the page, and the page is
 # built on every served load. So the counts of the indexes read from sitemaps are kept in kv ``COUNTS``, each with
 # the stamp of the index's own records when counted: every change to such a table comes with a change to its
 # ``<provider>:sitemaps`` record, written in the same transaction (ug/index.py, site_index.py), and harptabs.com's
@@ -154,7 +150,6 @@ COUNTS_VERSION = 1  # of what ``_counted`` counts: a change to it counts every i
 _RECORDS = {
     "ug": ("ug:sitemaps",),
     "gtptabs": ("gtptabs:sitemaps",),
-    "musescore": ("musescore:sitemaps",),
     "harptabs": ("harptabs:sitemaps", "harptabs:index:keys"),
     "gametabs": ("gametabs:sitemaps",),
 }
@@ -172,9 +167,6 @@ def _counted(conn: sqlite3.Connection, key: str) -> list[int]:
     if key == "gtptabs":
         return [_one(conn, "SELECT COUNT(*) FROM (SELECT DISTINCT artist_key, title_key FROM gtptabs_index)"),
                 _one(conn, "SELECT COUNT(*) FROM gtptabs_index")]
-    if key == "musescore":  # its sitemaps give a score's title alone, never its artist: songs are titles
-        return [_one(conn, "SELECT COUNT(DISTINCT title_key) FROM musescore_index"),
-                _one(conn, "SELECT COUNT(*) FROM musescore_index")]
     if key == "harptabs":
         from caracole.harptabs import TAB
 
@@ -260,9 +252,6 @@ def index_figures(conn: sqlite3.Connection) -> dict[str, Figures]:
 
     songs, tabs = _counts(conn, "gtptabs", kept)
     figures["gtptabs"] = Indexed(songs, "songs", f"{tabs:,} tabs, from its sitemaps"), None
-
-    songs, scores = _counts(conn, "musescore", kept)
-    figures["musescore"] = Indexed(songs, "songs", f"titles of {scores:,} scores, from its sitemaps"), None
 
     songs, tabs = _counts(conn, "harptabs", kept)
     state = artist_pages(conn)
@@ -370,10 +359,6 @@ def _kept(key: str, cards: list[dict[str, Any]]) -> dict[str, Any]:
         synced = sum(1 for n in mine if "lyrics.lrc" in n)
         return {"count": len(mine), "unit": "lyrics", "songs": len(mine),
                 "detail": f"{synced:,} of them timed" if mine else None}
-    if key == "musescore":  # the possible matches the to-do page and a song's card link: caracole downloads none
-        links = [len(c.get("museScore") or []) for c in cards]
-        return {"count": sum(links), "unit": _unit(sum(links), "links"), "songs": sum(1 for n in links if n),
-                "detail": None}
     pattern, unit = _FILES[key]
     each = [sum(1 for f in c.get("files") or [] if f.get("source") == key and pattern.fullmatch(f.get("name") or ""))
             for c in cards]
@@ -415,11 +400,11 @@ def _whole(conn: sqlite3.Connection, key: str) -> bool:
         from caracole.ug.index import index_state
 
         return index_state(conn) == "complete"
-    from caracole import gametabs_fetch, gtptabs_fetch, harptabs_fetch, ireal_fetch, musescore_fetch
+    from caracole import gametabs_fetch, gtptabs_fetch, harptabs_fetch, ireal_fetch
     from caracole.site_index import complete_at
 
-    read = {"gtptabs": gtptabs_fetch.SITE, "musescore": musescore_fetch.SITE, "harptabs": harptabs_fetch.SITE,
-            "gametabs": gametabs_fetch.SITE, "ireal": ireal_fetch.SITE}
+    read = {"gtptabs": gtptabs_fetch.SITE, "harptabs": harptabs_fetch.SITE, "gametabs": gametabs_fetch.SITE,
+            "ireal": ireal_fetch.SITE}
     return key not in read or complete_at(conn, read[key]) is not None
 
 
@@ -469,8 +454,7 @@ def sites_data(conn: sqlite3.Connection, cfg: Config, cards: list[dict[str, Any]
             "started": _shown(run["started"], now), "finished": _shown(run.get("finished"), now),
             "requests": sum(int(n) for p, n in requests.items() if p != "youtube")},
         "totals": {"sites": len(SITES), "indexed": sum(s["indexed"]["songs"] for s in lines if s["indexed"]),
-                   # MuseScore's are links to open yourself: caracole keeps nothing of theirs
-                   "kept": sum(s["kept"]["count"] for s in lines if s["key"] != "musescore")},
+                   "kept": sum(s["kept"]["count"] for s in lines)},
         "songs": len(cards),
         "list": lines,
     }

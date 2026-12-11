@@ -362,6 +362,7 @@
       }
     } catch (err) { /* an address the page can't change */ }
     exportLink();
+    guitarLinks();
     if (kinds) kinds.links();  // each link to another version, with the text size and the screen's choices now
   };
 
@@ -508,10 +509,19 @@
     });
   }
 
+  // The settings' links to the Guitar Pro page again, with the screen's choices now (screen.js carry: the theme, the
+  // minutes the screen stays on), which that page keeps; the sheet's own choices it doesn't read.
+  function guitarLinks() {
+    const choices = screenKit.carry(new URLSearchParams()).toString();
+    for (const a of document.querySelectorAll("#guitar-links a[data-guitar]")) {
+      a.setAttribute("href", a.dataset.guitar + (choices ? "#" + choices : ""));
+    }
+  }
+
   // The song's Guitar Pro files (``guitar``: their names, beside the sheet), in the settings, a row each, ↗: served,
   // each opens caracole serve's Guitar Pro page for it (/guitar?file=…, "in the browser"), in this tab, as Export
-  // does; from a file, each is the file itself, a download saved under the song's name (``guitarDownload``: "Eagles -
-  // Hotel California (2).gp5").
+  // does, with the screen's choices (guitarLinks, its address in data-guitar); from a file, each is the file itself,
+  // a download saved under the song's name (``guitarDownload``: "Eagles - Hotel California (2).gp5").
   (() => {
     const row = $("guitar-row");
     const box = $("guitar-links");
@@ -534,11 +544,12 @@
       icon.setAttribute("viewBox", "0 0 24 24");
       icon.setAttribute("aria-hidden", "true");
       for (const d of OUT) icon.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path")).setAttribute("d", d);
-      a.setAttribute("href", served ? "/guitar?file=" + encodeURIComponent(folder + "/" + name)
-        : encodeURIComponent(name));
+      if (served) a.dataset.guitar = "/guitar?file=" + encodeURIComponent(folder + "/" + name);
+      else a.setAttribute("href", encodeURIComponent(name));
       if (!served && typeof saved[i] === "string" && saved[i]) a.setAttribute("download", saved[i]);
     });
     row.hidden = false;
+    guitarLinks();
   })();
 
   // The YouTube video an auto sheet's audio came from (``video``, render.py), under the notice: YouTube's mark (its

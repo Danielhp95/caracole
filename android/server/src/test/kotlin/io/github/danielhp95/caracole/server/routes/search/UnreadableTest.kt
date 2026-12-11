@@ -33,8 +33,8 @@ class UnreadableTest {
     private companion object {
         /** The table dropped, the request, caracole serve's answer (WebApp.handle over the sites fixture). */
         val ANSWERS = listOf(
-            Triple("musescore_index", "/api/search?q=creep&box=t",
-                   """{"query":"creep","error":"Can't read the database: no such table: musescore_index"}"""),
+            Triple("gtptabs_index", "/api/search?q=creep&box=t",
+                   """{"query":"creep","error":"Can't read the database: no such table: gtptabs_index"}"""),
             Triple("harptabs_artist_tabs", "/api/artist?harptabs=artist/1178/billy-joel",
                    """{"error":"Can't read the database: no such table: harptabs_artist_tabs"}"""),
             Triple("lacuerda_index", "/api/artist?lacuerda=estopa",

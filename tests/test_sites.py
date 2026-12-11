@@ -133,13 +133,6 @@ def test_gtptabs_counts_songs_by_artist_and_title_key(conn):
     assert index_figures(conn)["gtptabs"][0] == Indexed(2, "songs", "3 tabs, from its sitemaps")
 
 
-def test_musescore_counts_titles(conn):
-    conn.executemany("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (?, ?, ?, 's1.xml')",
-                     [(1, "song/a-1", "hotel california"), (2, "song/a-2", "hotel california"),
-                      (3, "song/b-3", "desperado")])
-    assert index_figures(conn)["musescore"][0] == Indexed(2, "songs", "titles of 3 scores, from its sitemaps")
-
-
 def test_harptabs_counts_tab_rows_by_key_and_artist_pages_read(conn):
     conn.executemany("INSERT INTO harptabs_index (path, kind, page_id, key, sitemap) VALUES (?, ?, ?, ?, 'sitemap.xml')",
                      [("tab/1/piano-man", "tab", 1, "piano man"), ("tab/2/piano-man", "tab", 2, "piano man"),
@@ -171,7 +164,7 @@ def test_gametabs_counts_tracks_of_games_and_game_pages_read(conn):
 def test_an_empty_database_indexes_nothing(conn):
     figures = index_figures(conn)
     assert list(figures) == [s.key for s in SITES]
-    for key in ("ug", "lacuerda", "gtptabs", "musescore", "harptabs", "gametabs"):
+    for key in ("ug", "lacuerda", "gtptabs", "harptabs", "gametabs"):
         assert figures[key][0].songs == 0
     assert figures["lrclib"] == (None, None)
     assert figures["youtube"] == (None, None)
@@ -245,8 +238,8 @@ def test_youtube_without_auto_chords_is_off_with_why(conn, cfg):
 
 
 def test_a_cooldown_reads_until_when_and_why(conn, cfg):
-    state = health.record_block(conn, "musescore", NOW - timedelta(hours=1), "challenge page")
-    status = status_of(conn, cfg, "musescore", NOW)
+    state = health.record_block(conn, "gametabs", NOW - timedelta(hours=1), "challenge page")
+    status = status_of(conn, cfg, "gametabs", NOW)
     assert (status.state, status.label) == ("cooling", "Waiting out")
     assert shown(state.cooldown_until) in status.detail
     assert "challenge page" in status.detail
@@ -254,23 +247,23 @@ def test_a_cooldown_reads_until_when_and_why(conn, cfg):
 
 def test_a_site_that_keeps_blocking_says_so_and_how_to_turn_it_off(conn, cfg):
     for days in (40, 20):  # two blocks in a row, each cooldown over: not yet a site that keeps blocking
-        health.record_block(conn, "musescore", NOW - timedelta(days=days), "challenge page")
-    assert "in a row" not in (status_of(conn, cfg, "musescore", NOW).detail or "")
-    health.record_block(conn, "musescore", NOW - timedelta(hours=1), "challenge page")
-    status = status_of(conn, cfg, "musescore", NOW)
+        health.record_block(conn, "gametabs", NOW - timedelta(days=days), "challenge page")
+    assert "in a row" not in (status_of(conn, cfg, "gametabs", NOW).detail or "")
+    health.record_block(conn, "gametabs", NOW - timedelta(hours=1), "challenge page")
+    status = status_of(conn, cfg, "gametabs", NOW)
     assert status.state == "cooling"
-    assert "MuseScore has blocked caracole 3 times in a row" in status.detail
-    assert "[providers.musescore] enabled = false" in status.detail
+    assert "gametabs.net has blocked caracole 3 times in a row" in status.detail
+    assert "[providers.gametabs] enabled = false" in status.detail
     # Once the wait is over, before its next try, it says so still.
-    later = status_of(conn, cfg, "musescore", NOW + timedelta(days=10))
-    assert later.state == "errors" and "[providers.musescore] enabled = false" in later.detail
+    later = status_of(conn, cfg, "gametabs", NOW + timedelta(days=10))
+    assert later.state == "errors" and "[providers.gametabs] enabled = false" in later.detail
     # A site that can't be turned off is told of with no setting.
     for days in (40, 20, 0):
         health.record_block(conn, "ug", NOW - timedelta(days=days, hours=1), "HTTP 403")
     ug = status_of(conn, cfg, "ug", NOW)
     assert "Ultimate Guitar has blocked caracole 3 times in a row" in ug.detail and "enabled" not in ug.detail
-    health.record_ok(conn, "musescore", NOW + timedelta(days=11))
-    assert status_of(conn, cfg, "musescore", NOW + timedelta(days=11)) == Status("ok", "OK")
+    health.record_ok(conn, "gametabs", NOW + timedelta(days=11))
+    assert status_of(conn, cfg, "gametabs", NOW + timedelta(days=11)) == Status("ok", "OK")
 
 
 def test_errors_since_the_last_good_run(conn, cfg):
@@ -289,10 +282,9 @@ def test_a_partial_index_reads_indexing_unless_something_is_wrong(conn, cfg):
 # --- what your library keeps, the last run, the tab's data ------------------------------------------------------
 
 
-def card(source=None, files=(), muse=(), versions=None):
+def card(source=None, files=(), versions=None):
     """A song's card as library_page.song_cards gives it, with what sites_data reads of it."""
-    return {"source": source, "files": [{"name": n, "source": s} for n, s in files],
-            "museScore": [{"href": h} for h in muse], "versions": versions}
+    return {"source": source, "files": [{"name": n, "source": s} for n, s in files], "versions": versions}
 
 
 def line(data, key):
@@ -323,12 +315,6 @@ def test_megalobizs_lyrics_count_as_lrclibs_do(conn, cfg):
     assert line(data, "megalobiz")["kept"] == {"count": 1, "unit": "lyrics", "songs": 1,
                                                "detail": "1 of them timed"}
     assert line(data, "lrclib")["kept"]["count"] == 1
-
-
-def test_musescore_counts_its_links_and_the_songs_they_are_for(conn, cfg):
-    cards = [card(muse=["https://musescore.com/song/a-1", "https://musescore.com/song/a-2"]), card()]
-    assert line(sites_data(conn, cfg, cards, NOW), "musescore")["kept"] == {
-        "count": 2, "unit": "links", "songs": 1, "detail": None}
 
 
 def test_ug_counts_the_versions_kept_beside_the_sheet(conn, cfg):
@@ -395,7 +381,7 @@ def test_each_line_says_its_pace_its_robots_and_its_terms(conn, cfg):
     assert line(data, "harptabs")["terms"] == site("harptabs").terms
     assert line(data, "ug")["name"] == "UG"
     assert line(data, "lrclib")["indexed"] is None and line(data, "lrclib")["asked"] == "Asked song by song"
-    assert data["totals"] == {"sites": 11, "indexed": 0, "kept": 0}
+    assert data["totals"] == {"sites": 10, "indexed": 0, "kept": 0}
     assert line(data, "ireal")["pace"] == "2.5–5 s between requests" and line(data, "ireal")["terms"] is None
     assert line(data, "ireal")["robots"]["paths"][0] == ["/search/", "its search"]
 
@@ -410,7 +396,7 @@ def test_a_partial_index_reads_indexing(conn, cfg):
 # --- the final review's fixes -----------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("key", ["gtptabs", "musescore", "harptabs", "gametabs", "ireal"])
+@pytest.mark.parametrize("key", ["gtptabs", "harptabs", "gametabs", "ireal"])
 def test_a_sitemap_index_read_in_part_reads_indexing(conn, cfg, key):
     # Read a budget at a time across nights: until every sitemap is, its count is partial, never OK.
     assert line(sites_data(conn, cfg, [], NOW), key)["status"]["state"] == "indexing"
@@ -457,14 +443,6 @@ def test_megalobizs_sentence_says_caracole_may_ask_quicker_than_its_api_allows(c
     slow = dataclasses.replace(cfg, providers={**cfg.providers, "megalobiz": ProviderPolicy(60, (2.0, 4.0))})
     robots = line(sites_data(conn, slow, [], NOW), "megalobiz")["robots"]["text"]
     assert "we wait 2–4 s." in robots and "by your choice" not in robots
-
-
-def test_the_total_kept_leaves_musescores_links_out(conn, cfg):
-    # caracole downloads nothing from MuseScore: its links are no thing your library keeps.
-    cards = [card("ug", muse=["https://musescore.com/song/a-1", "https://musescore.com/song/a-2"])]
-    data = sites_data(conn, cfg, cards, NOW)
-    assert line(data, "musescore")["kept"]["count"] == 2
-    assert data["totals"]["kept"] == 1
 
 
 def test_counts_kept_in_another_shape_are_counted_again(conn):

@@ -12,7 +12,7 @@ fixture as the rows of its own tables (phone.sql): a ``phone_overrides`` row for
 value}`` (a song's table and its identity key, or ``alias`` and ``artist_url`` with the artist's key, or ``block``
 with the tab id; ``written`` the name overrides.toml writes it under; ``value`` the canonical JSON of the value as
 ``overrides.song_entries`` gives it, the alias's slugs, the artist's page, ``true`` for a blocked tab or an
-``[ignore]``d song), and a ``phone_songbooks`` row for each songbook, ``{key: songbook.name_key(name), name, songs:
+``[ignore]``d or ``[no_review]``ed song), and a ``phone_songbooks`` row for each songbook, ``{key: songbook.name_key(name), name, songs:
 the canonical JSON of songbook_value's "songs", position: its place in songbooks.toml, from 0}``. An artist's page is
 its unit's value ``{name, page}`` split in two: ``written`` its name, ``value`` C(page) (OverridesStore.artistUrl puts
 them together, putArtistUrl writes ``written`` from ``name``). Every answer below is
@@ -140,7 +140,7 @@ def _settled(conn) -> None:
 def _written(path: Path) -> dict[str, dict[str, str]]:
     """The name each entry of overrides.toml is written under, by table and the key overrides.py reads it by."""
     from caracole.normalize import slug_key
-    from caracole.overrides import override_key
+    from caracole.overrides import SONG_LISTS, override_key
 
     if not path.exists():
         return {}
@@ -149,7 +149,7 @@ def _written(path: Path) -> dict[str, dict[str, str]]:
     for table, entries in data.items():
         if not isinstance(entries, dict):
             continue
-        if table == "ignore":
+        if table in SONG_LISTS:
             songs = entries.get("songs", [])
             for song in [songs] if isinstance(songs, str) else songs:
                 names.setdefault(table, {})[override_key(song)] = song
@@ -164,14 +164,14 @@ def _written(path: Path) -> dict[str, dict[str, str]]:
 
 def phone_rows(lib: Library) -> list[tuple[str, dict[str, Any]]]:
     """overrides.toml's and songbooks.toml's entries as the phone's tables hold them (see the module's docstring)."""
-    from caracole.overrides import SONG_TABLES, song_entries
+    from caracole.overrides import SONG_LISTS, SONG_TABLES, song_entries
     from caracole.songbook import name_key, songbooks_file
 
     overrides, written = lib.overrides(), _written(lib.cfg.overrides_file)
     rows: list[tuple[str, dict[str, Any]]] = []
     for (key,) in lib.conn.execute("SELECT key FROM songs ORDER BY id"):
         entries = song_entries(overrides, key)
-        for table in (*SONG_TABLES, "ignore"):
+        for table in (*SONG_TABLES, *SONG_LISTS):
             if table in entries:
                 rows.append(("phone_overrides", {"tbl": table, "key": key, "written": written[table][key],
                                                  "value": canonical(entries[table])}))
@@ -456,6 +456,14 @@ TAKES: dict[str, Take] = {
         R[10], "overrides entries the library refuses: the song's rows, kv and files as they were here",
         lambda h: h.song("Radiohead", "Creep", sheet=b"[Am]mine"),
         lambda t: t.song("Radiohead", "Creep", sheet=b"[G]theirs"), [CREEP], {CREEP: _unknown_table}),
+    "no_review_taken": Take(
+        R[10], "a song whose review was dropped there: taken with its [no_review] entry, the rows and the entry together",
+        lambda h: h.song("Radiohead", "Creep", sheet=b"[Am]mine"),
+        lambda t: t.song("Radiohead", "Creep", sheet=b"[G]theirs", entries={"no_review": True}), [CREEP]),
+    "no_review_dropped": Take(
+        R[10], "a song whose dropped review was undone there: taken, its [no_review] entry here dropped with it",
+        lambda h: h.song("Radiohead", "Creep", sheet=b"[Am]mine", entries={"no_review": True}),
+        lambda t: t.song("Radiohead", "Creep", sheet=b"[G]theirs"), [CREEP]),
     "whole_or_nothing": Take(
         R[11], "a song the database refuses (IntegrityError) left whole, the other taken",
         lambda h: None, lambda t: (t.song("Radiohead", "Creep"), t.song("Radiohead", "Karma Police")),
@@ -1448,6 +1456,10 @@ def test_each_take_does_what_its_rule_says(corpus):
     assert takes["changed_here"]["out"]["left"] == [[CREEP, sync.CHANGED_HERE]]
     assert takes["changed_there"]["out"]["left"] == [[CREEP, sync.CHANGED_THERE]]
     assert takes["entries"]["out"]["left"] == [] and takes["entries"]["out"]["songbooks"]
+    # A song whose review was dropped there carries [no_review] here, and one whose drop was undone there loses it.
+    for case, entries in (("no_review_taken", {"no_review": True}), ("no_review_dropped", {})):
+        assert takes[case]["out"]["left"] == [] and takes[case]["out"]["taken"] == [CREEP], case
+        assert takes[case]["out"]["after"][CREEP]["value"]["overrides"] == entries, case
 
 
 @pytest.mark.slow  # the whole corpus made twice, in two processes

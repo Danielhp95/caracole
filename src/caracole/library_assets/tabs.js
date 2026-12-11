@@ -8,7 +8,7 @@
 // list of requests'), which leaves the page where it is, and Back or Forward to an address that names another one
 // (or none: the library). Every script that draws a tab hears it shown ("caracole:tab": its name, the one before,
 // and the words of the address that asked for it, as requests.js reads job=N), and may show one itself
-// (window.caracoleTabs.show).
+// (window.caracoleTabs.show, which says whether it took the step out of the library back: true, a popstate on its way).
 // Back: leaving the library for another tab is a step of the browser's history, an entry of this script's own
 // ({ tab: 1 }, with search mode's count beside it while body.search-mode is on: one more of its steps), so Back
 // returns to the library; between the other tabs each replaces the one before, and the library's tab pressed (or
@@ -112,7 +112,9 @@
   // The library shown by a script or a link while the step out of it is there (songbooks.js's + New songbook, from the
   // Songbooks tab): that step is taken back (back()), as the library's tab takes it, so that no second entry of the
   // library is left for Back to land on; the library shows at once all the same, so that what the script does next
-  // (Select, its name field) is there, and popstate, finding it shown, shows nothing again.
+  // (Select, its name field) is there, and popstate, finding it shown, shows nothing again. It returns whether it took
+  // that step back (history.back() on its way: a popstate follows), so a script may wait for Back to land
+  // (library.js's showStatus, a count's link in the Journal).
   const show = (name, options) => {
     const opts = options || {};
     const to = names.indexOf(name) >= 0 ? name : first;
@@ -133,6 +135,7 @@
     inView(tabs[names.indexOf(to)]);
     fade();
     document.dispatchEvent(new CustomEvent("caracole:tab", { detail: { name: to, from, words: opts.words || null } }));
+    return stepBack;
   };
   // The library's tab while the step out of it is there: that step taken back, and nothing else (popstate shows it).
   // Pressed again before Back is heard (a double click), it is the same Back: a second would leave the page.

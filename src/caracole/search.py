@@ -79,19 +79,17 @@ their keys (``ug_index_fts``), those words once each (``ug_key_words``,
 site; the pages say "Did you mean" them.
 
 **Other sites' indexes.** ``search_gtptabs`` reads gtptabs.com's song pages
-(``gtptabs_index``, from its sitemaps), scored as the index's songs are, and
-``search_musescore`` MuseScore's (``musescore_index``), which give a title
-alone: a page there is one whose whole title is the query, or the query less
-an artist's name on either side, where that artist has a song of that title in
-the Ultimate Guitar index, gtptabs.com's or your library; a possible match,
-never more. ``search_harptabs`` reads harptabs.com's index as the Ultimate Guitar index is
+(``gtptabs_index``, from its sitemaps), scored as the index's songs are. ``search_harptabs`` reads harptabs.com's index as the Ultimate Guitar index is
 read: its artists (the sitemap's, named from their page once caracole has read it,
 harptabs_index.py), the query as their whole name or a word of it (``SiteArtist``, with
 the tabs their page says they have and their most viewed songs), and the tabs of the
 artist pages read, a song a hit (``SiteHit``: the tabs of one title by one artist, the
 title less what it says in brackets, ``harptabs.song_title``, the most viewed first, in
 ``tabs``), by any reading; then the sitemap's tabs whose artist no page read names, by
-their title alone, as MuseScore's pages. ``harptabs_artist`` and ``harptabs_songs`` give
+their title alone: a page there is one whose whole title is the query, or the query less
+an artist's name on either side, where that artist has a song of that title in
+the Ultimate Guitar index, gtptabs.com's or your library; a possible match,
+never more. ``harptabs_artist`` and ``harptabs_songs`` give
 one of its artists and their songs. ``search_gametabs`` reads gametabs.net's (``gametabs_index``, from its
 sitemaps, and the game pages caracole read, gametabs_index.py): a track of a game a hit (``SiteHit``, the game as
 its artist, its tabs the most viewed first in ``tabs``), by its game, its title or a composer of its tabs (a game
@@ -101,9 +99,9 @@ artist, first name first, by its title or its composer; and ``search_ireal_threa
 (``ireal_index``) that caracole never read, by their name alone: a slug that begins with the query's words, then one
 a query of two words or more ends (a composer's name), then one that holds them, eight at most, never one a chart
 found stands for; its by-line an artist caracole knows its name ends with, or the query that ends it, else its words
-a title alone (``ThreadHit``), a possible match, as MuseScore's pages are. ``gtptabs_songs`` counts the songs
+a title alone (``ThreadHit``), a possible match. ``gtptabs_songs`` counts the songs
 gtptabs.com's index lists by an artist, for an artist the query names. They only read the local tables: nothing here
-asks gtptabs.com or MuseScore anything, and MuseScore's pages are for the user to open. ``search_lacuerda`` reads
+asks gtptabs.com anything. ``search_lacuerda`` reads
 LaCuerda's (``lacuerda_index``, from its listings of every artist and the artist pages
 caracole has read): its songs as ``SiteHit``s, each with the page of the sheet a lookup
 keeps (``sheet``), and the artists the query names as rows of their own (``SiteArtist``),
@@ -190,7 +188,7 @@ SHOWN_CANDIDATES = 3  # a review's candidates shown under its song: the rest are
 READINGS = ("title", "both", "artist")  # how a query may name a song; a tie goes to the first
 TOP_SONGS = 3  # an artist row's most tabbed songs
 ARTIST_ROWS, SONG_ROWS = 3, 8  # what ``find_index`` gives by default
-SITE_ROWS = 5  # a site's pages search_gtptabs and search_musescore give by default
+SITE_ROWS = 5  # a site's pages search_gtptabs gives by default
 SITE_ROWS_READ = 2000  # rows of gtptabs_index the prefilter reads, at most
 THREAD_ROWS = 8  # iReal Pro's forum's threads search_ireal_threads names by their name alone, at most
 THREAD_ELSEWHERE = 90.0  # the score of a thread whose name holds the query after its first words (100: it begins so)
@@ -378,13 +376,11 @@ class SiteHit:
     """A page of another site's offline index the query matches.
 
     ``source`` is "gtptabs" (a song page of gtptabs.com: an artist and a title,
-    named from its slugs, its uploads of the title counted in ``uploads``),
-    "musescore" (a song page of MuseScore: a title alone, as its sitemaps give
-    it, so ``artist`` is "" and the page a possible match), "harptabs" (a song's
+    named from its slugs, its uploads of the title counted in ``uploads``), "harptabs" (a song's
     harmonica tabs on harptabs.com, the most viewed first in ``tabs``, ``url`` the
     first's, by the artist whose page caracole read, ``page``; or a tab of its sitemap
-    whose artist no page read names, a title alone, as MuseScore's), "gametabs" (a track of a
-    game on gametabs.net, the game its ``artist``, its tabs the most viewed first in ``tabs``,
+    whose artist no page read names, a title alone, so ``artist`` is "" and the page a possible match), "gametabs" (a
+    track of a game on gametabs.net, the game its ``artist``, its tabs the most viewed first in ``tabs``,
     ``url`` the first's, ``page`` the game's slug) or "lacuerda" (a song
     of LaCuerda's, named as LaCuerda names it, its versions counted in
     ``uploads``, and ``sheet`` the page of its best Letra y Acordes version, the
@@ -409,7 +405,7 @@ class SiteHit:
 @dataclass(frozen=True)
 class ThreadHit:
     """A thread of iReal Pro's forum its sitemaps name and caracole never read, whose name holds the query's words
-    (``search_ireal_threads``): a possible match, as MuseScore's pages are, since no chart of it is known.
+    (``search_ireal_threads``): a possible match, since no chart of it is known.
 
     Its names are read from its slug (``slug``, "groove-merchant-jerome-richardson"), which says nothing itself of where
     a title ends and a composer begins (``_thread_hit``): where the slug begins with the query's words, the longest run
@@ -791,8 +787,7 @@ def suggest_titles(conn: sqlite3.Connection, query: str, limit: int = SUGGESTED,
     harptabs.com's of the artist pages caracole read, both by the query's longest word (``_needles``);
     a song on several of them one suggestion, their counts together, under Ultimate Guitar's artist, else LaCuerda's,
     else harptabs.com's. With ``gtptabs``, a song gtptabs.com's index lists under its artist and title is one of its
-    hits too (a mark on the pages). MuseScore's pages, titles alone, have no artist to suggest a song under. Never a
-    site, and nothing for Chinese."""
+    hits too (a mark on the pages). Never a site, and nothing for Chinese."""
     words = _suggestible(query)
     if words is None:
         return []
@@ -806,13 +801,12 @@ def suggestions(conn: sqlite3.Connection, query: str, index: IndexFound, sites: 
     mean"), ranked together (a song's tabs against an artist's songs, each weighed by how much of the name the query
     is: "yesterdy" is the Beatles' Yesterday before Trading Yesterday), at most ``SUGGESTED`` in all, cut as
     ``_cut`` cuts them. None when the Ultimate Guitar index (``index``, ``find_index``'s answer) or another site's
-    (``sites``: LaCuerda's and harptabs.com's artists and songs, gtptabs.com's and MuseScore's pages) has an artist
+    (``sites``: LaCuerda's and harptabs.com's artists and songs, gtptabs.com's pages) has an artist
     whose whole name the query is (or a name near it, at ``STRONG`` or more on Ultimate Guitar's, above ``PART`` on
     another's, where a name the query is only inside of, "adelle" of La Banda del Lechuga, scores 85 and leaves room
     for Adele), or a song whose title (or title and artist) the query is whole, scored 100. A title that only begins
     with the query, or holds a word that does (scored 90), leaves room for one: "eminen" is the start of The Who's
-    "Eminence Front", and Eminem is suggested. Any page of MuseScore's is a title someone wrote out as the query (its
-    pages match by their exact title alone): no suggestion beside it. An artist the query names in part may be
+    "Eminence Front", and Eminem is suggested. An artist the query names in part may be
     shown ("metalica": La Naranja Metalica): an artist suggested then is one with more songs than any artist shown,
     and none of them (Metallica). A song of the Ultimate Guitar index found near the query already (``STRONG`` or more
     by its title, or its title and artist: "hotel califronia" is the Eagles' Hotel California, scored 94) leaves no
@@ -840,7 +834,7 @@ def suggestions(conn: sqlite3.Connection, query: str, index: IndexFound, sites: 
 def _no_room(index: IndexFound, sites: Sequence[SiteHit | SiteArtist]) -> bool:
     """Whether the results leave no room for a suggestion (``suggestions``): an artist whose whole name the query is,
     or a name near it, on the Ultimate Guitar index or another site's; a song whose title (or title and artist) the
-    query is whole; any page of MuseScore's."""
+    query is whole."""
     if any(not a.part for a in index.artists):
         return True
     if any(h.score >= 100 and h.via != "artist" for h in index.songs):
@@ -849,7 +843,7 @@ def _no_room(index: IndexFound, sites: Sequence[SiteHit | SiteArtist]) -> bool:
         if isinstance(h, SiteArtist):
             if h.score > PART and not h.part:  # another site's whole name, or a name near it: a part tops out at PART
                 return True
-        elif h.source == "musescore" or (h.score >= 100 and h.via != "artist"):
+        elif h.score >= 100 and h.via != "artist":
             return True
     return False
 
@@ -1412,24 +1406,6 @@ def _gtptabs_keys(artist: str) -> list[str]:
     return list(dict.fromkeys(keys))
 
 
-def search_musescore(conn: sqlite3.Connection, query: str, limit: int = SITE_ROWS) -> list[SiteHit]:
-    """MuseScore's song pages whose title is the query, or the query with an artist's name on either side
-    ("oasis wonderwall", "live forever oasis"): the sitemaps give titles alone, so each is a possible match.
-    A run of the query's words is a title only when the rest names the artist of a song by that title, one
-    the Ultimate Guitar index, gtptabs.com's or your library has (``_known_song``): "oasis live forever" is
-    never a page titled "Oasis" or "Forever". The whole query first, then the longer titles; a title's pages
-    oldest first, as ``musescore.song_pages`` lists a song's. Exact keys alone, so it reads the title index,
-    never every row."""
-    from caracole.musescore import SongPage, title_key
-
-    def pages(key: str, n: int) -> list[str]:
-        rows = conn.execute("SELECT page_id, path, title_key FROM musescore_index WHERE title_key = ? "
-                            "ORDER BY page_id LIMIT ?", (key, n)).fetchall()
-        return [SongPage(*row).url for row in rows]
-
-    return _title_pages(conn, query, limit, "musescore", title_key, pages)
-
-
 def search_gametabs(conn: sqlite3.Connection, query: str, limit: int = SITE_ROWS) -> list[SiteHit]:
     """gametabs.net's tracks in its index that match ``query``, best first, by any reading, as the index's songs are
     scored: a track of a game a hit, the game as its artist, the game's name or a composer of its tabs (by the game
@@ -1917,7 +1893,7 @@ def _harp_grouped(conn: sqlite3.Connection, where: str, args: Sequence[Any], lim
 
 def _title_pages(conn: sqlite3.Connection, query: str, limit: int, source: str, title_key: Callable[[str], str],
                  pages: Callable[[str, int], list[str]]) -> list[SiteHit]:
-    """A site's pages by title alone (MuseScore's, harptabs.com's: ``pages(key, n)``, their addresses), whose title
+    """A site's pages by title alone (harptabs.com's: ``pages(key, n)``, their addresses), whose title
     is the query or the query less an artist's name on either side, that artist having a song of that title in
     the Ultimate Guitar index, gtptabs.com's or your library (``_known_song``). The whole query first, then the
     longer titles."""
@@ -2154,11 +2130,9 @@ def _lacuerda_artist(conn: sqlite3.Connection, a: LaCuerdaHit) -> SiteArtist:
 
 
 def _known_song(conn: sqlite3.Connection, artist: str, title_key: str, mine: list[set[tuple[str, str]]]) -> bool:
-    """Whether ``artist`` names the artist of a song titled ``title_key`` (a MuseScore title key) in the
+    """Whether ``artist`` names the artist of a song titled ``title_key`` (``slug_key(clean_title(title))``) in the
     Ultimate Guitar index, gtptabs.com's (which files people last name first) or your library. ``mine``
     caches your songs' (artist form, title key) pairs, filled on the first call that needs them."""
-    from caracole.musescore import title_key as key_of
-
     forms = [f for f in name_forms(artist) if f and not no_ones(f) and not placeholder_artist(f)]
     for form in forms:
         if conn.execute("SELECT 1 FROM ug_index WHERE artist_key = ? AND song_key = ? LIMIT 1",
@@ -2174,7 +2148,7 @@ def _known_song(conn: sqlite3.Connection, artist: str, title_key: str, mine: lis
     if not mine:
         pairs = set()
         for song in list_songs(conn):
-            titles = {key_of(song.title), key_of(romanize(song.title))} - {""}
+            titles = {slug_key(clean_title(t)) for t in (song.title, romanize(song.title))} - {""}
             for name in dict.fromkeys(song.artists or [song.artist]):
                 pairs |= {(compact(f), t) for f in name_forms(name) for t in titles}
         mine.append(pairs)

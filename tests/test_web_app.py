@@ -1008,6 +1008,50 @@ def test_none_of_these_rejects_the_candidates_shown_and_fetches_nothing(app, con
     assert not job.fetching and job.title == "None of these for Radiohead - Creep"
 
 
+@pytest.mark.parametrize("candidates", [True, False])
+def test_drop_the_review_queues_review_drop_and_fetches_nothing(app, conn, queue, candidates):
+    # Whatever its candidates are now, or none at all (the card's button): `shown` isn't checked.
+    creep = in_review(conn)
+    if not candidates:
+        update_song(conn, creep.id, match_candidates=[])
+    assert post(app, "/review", {"song": str(creep.id), "pick": "drop", "shown": "", "fetch": "1"}).status == 303
+    job = queue.snapshot()[0]
+    assert [s.args for s in job.steps] == [("review", "--song=Radiohead - Creep", "--drop")]
+    assert not job.fetching and job.title == "Drop the review of Radiohead - Creep"
+
+
+def test_drop_the_review_of_a_song_matched_since_is_refused(app, conn, queue):
+    settled = add_song(conn, "Oasis", "Wonderwall")
+    update_song(conn, settled.id, match_decision="accept", review=False)
+    response = post(app, "/review", {"song": str(settled.id), "pick": "drop", "shown": SHOWN})
+    assert response.status == 409 and "needs no review now" in shown(response) and queue.snapshot() == []
+
+
+def test_drop_the_review_of_a_song_not_found_is_refused_with_no_search(app, conn, queue, monkeypatch):
+    import caracole.review
+
+    def no_search(*args, **kwargs):
+        raise AssertionError("a drop runs no search")
+
+    monkeypatch.setattr(caracole.review, "search_candidates", no_search)
+    lost = add_song(conn, "Oasis", "Wonderwall")
+    update_song(conn, lost.id, match_decision="not_found", review=False)
+    response = post(app, "/review", {"song": str(lost.id), "pick": "drop", "shown": ""})
+    assert response.status == 409 and "needs no review now" in shown(response) and queue.snapshot() == []
+
+
+def test_drop_the_review_of_an_ignored_song_or_while_its_request_runs_is_refused(app, conn, cfg, queue):
+    from caracole.overrides import add_ignore
+
+    creep = in_review(conn)
+    post(app, "/request", {"artist": "Radiohead", "title": "Creep"})
+    response = post(app, "/review", {"song": str(creep.id), "pick": "drop", "shown": ""})
+    assert response.status == 409 and "queued or running" in shown(response) and len(queue.snapshot()) == 1
+    add_ignore(cfg.overrides_file, creep.display)
+    response = post(app, "/review", {"song": str(creep.id), "pick": "drop", "shown": ""})
+    assert response.status == 409 and "ignored" in shown(response) and len(queue.snapshot()) == 1
+
+
 @pytest.mark.parametrize("fields,status,message", [
     ({"song": "x", "pick": "radiohead/creep", "shown": SHOWN}, 400, "Which song?"),
     ({"song": "999", "pick": "radiohead/creep", "shown": SHOWN}, 404, "isn't in the library"),
@@ -1115,8 +1159,11 @@ def test_the_picker_has_a_page_of_its_own_with_no_script(app, conn):
     assert f'<input type="hidden" name="song" value="{creep.id}">' in form
     assert f'<input type="hidden" name="shown" value="{SHOWN}">' in form
     radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)" required', form)
-    assert radios == ["radiohead/creep", "radiohead/creep-acoustic", "none"]
+    assert radios == ["radiohead/creep", "radiohead/creep-acoustic", "none", "drop"]
     assert re.search(r'value="radiohead/creep" required autofocus>', form)  # the page is for this alone
+    assert re.search(r'<div class="choice drop">.*?<span class="choice-name">Drop the review</span>'
+                     r'<span class="choice-why">No match. Stop asking.</span>', form)
+    assert "None of these and Drop the review fetch nothing." in form
     assert "<legend>Which UG song is “Creep” by Radiohead?</legend>" in shown(response)
     assert '<span class="choice-name">1. Radiohead – Creep</span>' in form
     assert 'href="https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-7"' in form
@@ -1167,7 +1214,10 @@ def test_the_pickers_page_says_why_a_song_in_review_has_nothing_to_pick(app, con
     update_song(conn, bare.id, match_decision="review", review=True)
     response = get(app, f"/review?song={bare.id}")
     assert response.status == 409 and 'action="/review"' not in text(response)
-    assert "has no candidates. caracole review offers a pin or an ignore" in shown(response)
+    # The one answer such a song takes from a page, its card's Drop the review: never a command the phone hasn't got.
+    assert "Queen - Bohemian Rhapsody has no candidates to pick. Drop the review on its card to stop asking." \
+        in shown(response)
+    assert "caracole review" not in shown(response)
     assert "doesn't need review" not in shown(response)
     creep = in_review(conn)
     add_ignore(cfg.overrides_file, creep.display)
@@ -1737,23 +1787,19 @@ def test_api_artist_lists_an_artists_songs_and_yours(app, conn):
     assert get(app, "/api/artist").status == 400 and get(app, "/api/artist?key=oasis&offset=x").status == 400
 
 
-def site_pages(conn, gtptabs=(), musescore=()):
-    """gtptabs.com's and MuseScore's song pages, as their sitemaps list them."""
+def site_pages(conn, gtptabs=()):
+    """gtptabs.com's song pages, as its sitemaps list them."""
     from caracole.gtptabs import parse_page_url
-    from caracole.musescore import parse_song_url
 
     conn.executemany("INSERT INTO gtptabs_index (path, artist_path, artist_key, title_key, base_key, sitemap) "
                      "VALUES (?, ?, ?, ?, ?, '1')", [tuple(parse_page_url(u)) for u in gtptabs])
-    conn.executemany("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES (?, ?, ?, '1')",
-                     [tuple(parse_song_url(u)) for u in musescore])
 
 
-def test_the_search_lists_gtptabs_and_musescore_pages_each_capped(app, conn):
+def test_the_search_lists_gtptabs_pages_capped(app, conn):
     creep_index(conn)
     mine = add_song(conn, "Radiohead", "Creep")
     site_pages(conn, gtptabs=[f"https://gtptabs.com/tabs/{n}/band-{n}/creep.html" for n in range(1, 8)]
-               + ["https://gtptabs.com/tabs/18/radiohead/creep.html"],
-               musescore=[f"https://musescore.com/song/creep-{n}" for n in range(1, 8)])
+               + ["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     assert len(as_json(get(app, "/api/search?q=creep"))["gtptabs"]) == 5
     data = as_json(get(app, "/api/search?q=radiohead%20creep"))
     gtp = data["gtptabs"]
@@ -1761,9 +1807,7 @@ def test_the_search_lists_gtptabs_and_musescore_pages_each_capped(app, conn):
     assert gtp[0]["url"] == "https://gtptabs.com/tabs/18/radiohead/creep.html" and gtp[0]["uploads"] == 1
     assert gtp[0]["song"] == mine.id and gtp[0]["library"]["id"] == mine.id  # yours: Get it looks it up as yours
     assert all(h["song"] is None and h["library"] is None for h in gtp[1:])
-    ms = data["musescore"]
-    assert len(ms) == 5 and {h["title"] for h in ms} == {"Creep"}
-    assert ms[0]["url"] == "https://musescore.com/song/creep-1" and "artist" not in ms[0]  # a title alone
+    assert "musescore" not in data
     assert data["skipped"] == [{"source": "lacuerda", "name": "LaCuerda",
                                 "why": "its catalogue is empty: tonight's run reads its listings of every artist"},
                                {"source": "harptabs", "name": "harptabs.com",
@@ -2028,45 +2072,33 @@ def test_the_search_says_which_sites_it_left_out_and_why(app, cfg, conn):
     import dataclasses
 
     from caracole.config import ProviderPolicy
-    from caracole.health import record_block
 
     creep_index(conn)
     skipped = {s["source"]: s["why"] for s in as_json(get(app, "/api/search?q=creep"))["skipped"]}
-    assert "catalogue is empty" in skipped["gtptabs"] and "catalogue is empty" in skipped["musescore"]
-    record_block(conn, "musescore", datetime(2026, 10, 19, tzinfo=UTC), "HTTP 403: a challenge")
-    assert "turned us back" in {s["source"]: s["why"] for s in as_json(
-        get(app, "/api/search?q=creeps"))["skipped"]}["musescore"]
-    off = dataclasses.replace(cfg, providers={**cfg.providers,
-                                              "gtptabs": ProviderPolicy(20, (2.5, 5.0), False),
-                                              "musescore": ProviderPolicy(10, (2.5, 5.0), False)})
-    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"],
-               musescore=["https://musescore.com/song/creep-1"])
+    assert "catalogue is empty" in skipped["gtptabs"]
+    off = dataclasses.replace(cfg, providers={**cfg.providers, "gtptabs": ProviderPolicy(20, (2.5, 5.0), False)})
+    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     data = as_json(get(WebApp(off, JobQueue(Recorder()), allowed=ALLOWED, csrf="tok"), "/api/search?q=creep"))
-    assert data["gtptabs"] == [] and data["musescore"] == []
+    assert data["gtptabs"] == []
     reasons = {s["source"]: s["why"] for s in data["skipped"]}
-    assert reasons["gtptabs"] == reasons["musescore"] == "off in caracole.toml"
+    assert reasons["gtptabs"] == "off in caracole.toml"
     looked = {s["source"]: (s["state"], s["label"]) for s in data["looked"]}
-    assert looked["gtptabs"] == ("off", "gtptabs.com: off") and looked["musescore"] == ("off", "MuseScore: off")
+    assert looked["gtptabs"] == ("off", "gtptabs.com: off")
 
 
 def test_the_search_says_where_it_looked_a_chip_a_site_with_its_detail(app, conn):
-    from caracole.health import record_block
-
     creep_index(conn)
     site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     lacuerda_index(conn, letters=("_num", "a", "b", "c"))
-    record_block(conn, "musescore", datetime(2026, 10, 19, tzinfo=UTC), "HTTP 403: a challenge")
     looked = as_json(get(app, "/api/search?q=lynrd"))["looked"]
-    # UG, gtptabs.com, LaCuerda, MuseScore, harptabs.com, gametabs.net: done, done, partial (the letters read whole run
-    # up to C), blocked, empty, empty. iReal Pro's forum, its index holding no thread read, none.
+    # UG, gtptabs.com, LaCuerda, harptabs.com, gametabs.net: done, done, partial (the letters read whole run up to C),
+    # empty, empty. iReal Pro's forum, its index holding no thread read, none.
     assert [(s["source"], s["state"], s["label"]) for s in looked] == [
         ("ug", "done", "UG ✓"), ("gtptabs", "done", "gtptabs.com ✓"), ("lacuerda", "partial", "LaCuerda: up to C"),
-        ("musescore", "blocked", "MuseScore turned us back"), ("harptabs", "empty", "harptabs.com: empty"),
-        ("gametabs", "empty", "gametabs.net: empty")]
+        ("harptabs", "empty", "harptabs.com: empty"), ("gametabs", "empty", "gametabs.net: empty")]
     detail = {s["source"]: s["detail"] for s in looked}
     assert detail["lacuerda"] == ("LaCuerda's catalogue is being read: 2 artists so far, with #, A–C read whole; "
                                   "tonight's run reads the rest.")
-    assert detail["musescore"] == "MuseScore turned us back: its catalogue is empty."
     assert all("\n" not in d and d for d in detail.values())  # one line each, for a tooltip
     # Letters read that don't run from the start, an empty index, and one read whole.
     from caracole import lacuerda_index as li
@@ -2085,7 +2117,7 @@ def test_the_search_says_where_it_looked_a_chip_a_site_with_its_detail(app, conn
 def test_the_search_says_a_site_whose_index_is_empty_is_empty(app, conn):
     looked = {s["source"]: (s["state"], s["label"]) for s in as_json(get(app, "/api/search?q=creep"))["looked"]}
     assert looked == {"ug": ("empty", "UG: empty"), "gtptabs": ("empty", "gtptabs.com: empty"),
-                      "lacuerda": ("empty", "LaCuerda: empty"), "musescore": ("empty", "MuseScore: empty"),
+                      "lacuerda": ("empty", "LaCuerda: empty"),
                       "harptabs": ("empty", "harptabs.com: empty"), "gametabs": ("empty", "gametabs.net: empty")}
 
 
@@ -2573,10 +2605,9 @@ def test_a_search_asks_no_site_and_takes_no_lock(app, conn, queue, monkeypatch):
     monkeypatch.setattr(_common, "make_client", never)
     monkeypatch.setattr(_common, "exclusive", never)
     creep_index(conn)
-    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"],
-               musescore=["https://musescore.com/song/creep-1"])
+    site_pages(conn, gtptabs=["https://gtptabs.com/tabs/18/radiohead/creep.html"])
     response = get(app, "/api/search?q=creep")
-    assert response.status == 200 and as_json(response)["gtptabs"] and as_json(response)["musescore"]
+    assert response.status == 200 and as_json(response)["gtptabs"]
     lacuerda_index(conn)  # LaCuerda's index answers, and its artists' songs
     data = as_json(get(app, "/api/search?q=joaquin%20sabina"))
     assert data["lacuerda_artists"] and data["lacuerda_search"]["state"] == "auto"

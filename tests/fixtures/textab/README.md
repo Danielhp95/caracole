@@ -17,3 +17,13 @@ test_web_textab.py reads each; the real file that showed each shape is named, no
 | `gt-rest.txt` | a `^` line, a rhythm line whose `H` stands over no fret, a double bar inside the staff, `*` marks, a grace note `0g3`, `--` after the last bar | gametabs.net's tab of Cowboy Bebop, Waltz for Zizi |
 | `gt-tie.txt` | a rhythm line of `S`, `E` and `E.` over unnamed lines that start in the first column, a bar line and a closing `||`, `L` ties on the two low strings | gametabs.net's tab of Undertale, Megalovania |
 | `gt-ten.txt` | `H` and `Q` over right-aligned two-digit frets (`9` over `10`) | gametabs.net's tab of Final Fantasy VII, Still More Fighting |
+
+The `measure-*.alphatex` files are made-up scores, every note invented, for helpers/textab_measure.py and
+test_web_textab_measure.py: each written as ASCII tab in several spacings, converted, and its rhythm scored.
+
+| File | Its shape |
+|---|---|
+| `measure-riff.alphatex` | 4/4, eight bars: eighths, sixteenths, a dotted eighth, quarters and halves, chords, muted notes, rests inside a bar, a whole-note chord |
+| `measure-ballad.alphatex` | 4/4, eight bars of an arpeggio: eighths, a dotted quarter, sixteenths, a dotted eighth, chords held a half, rests at a bar's end |
+| `measure-waltz.alphatex` | 3/4 (its tab says "Time signature: 3/4"), six bars: quarters, chords, eighths, a dotted half |
+| `measure-triplets.alphatex` | 4/4 in drop D, four bars: triplet eighths beside quarters, straight eighths and sixteenths, power chords |

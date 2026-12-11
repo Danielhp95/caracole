@@ -104,7 +104,6 @@ SOURCES: Mapping[str, Source] = {
         _site("megalobiz", "Megalobiz", "Megalobiz", "MZ", "https://megalobiz.com/"),
         _site("azlyrics", "AZLyrics", "AZLyrics", "AZ", "https://www.azlyrics.com/"),
         _site("gtptabs", "gtptabs", "gtptabs", "GT", "https://gtptabs.com/"),
-        _site("musescore", "MuseScore", "MuseScore", "MS", "https://musescore.com/"),
         _site("harptabs", "harptabs", "harptabs", "HT", "https://www.harptabs.com/"),
         _site("gametabs", "gametabs", "gametabs", "GM", "https://gametabs.net/"),
         _site("ireal", "iReal Pro", "iReal", "IR", "https://forums.irealpro.com/"),
@@ -424,11 +423,9 @@ class IconRun:
 
 def sources_in_use(conn: sqlite3.Connection) -> set[str]:
     """The sources the library has something from, which its pages show a mark for: a version
-    of theirs (a kept file, a sheet or a tab picked), lyrics of theirs (LRCLIB's, Megalobiz's), MuseScore's pages."""
+    of theirs (a kept file, a sheet or a tab picked), lyrics of theirs (LRCLIB's, Megalobiz's)."""
     used = {row[0] for row in conn.execute("SELECT DISTINCT provider FROM versions")}
     used |= {provider for _, provider in _lyrics_providers(conn)}
-    if conn.execute("SELECT 1 FROM musescore_index LIMIT 1").fetchone():
-        used.add("musescore")
     return used
 
 

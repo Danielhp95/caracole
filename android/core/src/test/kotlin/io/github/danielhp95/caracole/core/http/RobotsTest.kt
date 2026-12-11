@@ -22,7 +22,7 @@ class RobotsTest {
 
     @Test fun aRuleNamesItselfAndAStarOrADollarReadsAsRfc9309s() {
         assertEquals("/tab/track/", Robots.disallows("https://tabs.ultimate-guitar.com/tab/track/ave-fenix-guitar-pro-1149792"))
-        assertEquals("/score/*/download/*", Robots.disallows("https://musescore.com/score/6159957/download/pdf"))
+        assertEquals("/tab/*/edit", Robots.disallows("https://www.harptabs.com/tab/25/edit"))
         assertEquals("/*.php$", Robots.disallows("https://gametabs.net/x.php"))
         assertNull(Robots.disallows("https://gametabs.net/x.php?a=1"))
         assertNull(Robots.disallows("https://acordes.lacuerda.net/tabs/e/index0.html"))

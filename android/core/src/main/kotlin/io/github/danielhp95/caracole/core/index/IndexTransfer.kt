@@ -204,7 +204,6 @@ object IndexTransfer {
                 recorded(Merge.UG_DIR_LETTERS, "done") + recorded(Merge.UG_DIR_LETTERS, "started")
             "lacuerda" -> recorded(Merge.LC_PAGES, "checked_at") + kv(Merge.LC_COMPLETE)
             "gtptabs" -> siteIndex("gtptabs")
-            "musescore" -> siteIndex("musescore")
             "harptabs" -> siteIndex("harptabs") + readAt("harptabs_artists")
             "gametabs" -> siteIndex("gametabs") + readAt("gametabs_games")
             "ireal" -> siteIndex("ireal") + readAt("ireal_threads") + recorded(Merge.IREAL_FORUMS, "read_at")

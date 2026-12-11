@@ -247,7 +247,7 @@ def test_the_owners_link_pasted_is_read_found_by_a_search_and_fetched_with_its_v
 
     config = tmp_path / "caracole.toml"
     providers = "".join(f"[providers.{p}]\ndelay = [0, 0]\nlookup_delay = [0, 0]\n"
-                        for p in ("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "musescore",
+                        for p in ("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs",
                                   "harptabs", "gametabs"))
     config.write_text(f'data_dir = "{tmp_path / "data"}"\n{providers}', encoding="utf-8")
     cfg = load_config(config, env={"HOME": str(tmp_path / "home")})

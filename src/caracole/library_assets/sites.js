@@ -79,7 +79,7 @@
   // The table's groups, by what each site gives, a site under its main one (UG's sheets, not its text tabs); one the
   // groups don't name under "Other", last. Each a group of lines named by its heading, the columns' header's look.
   const GROUPS = [["Chord sheets", ["ug", "lacuerda", "ireal"]], ["Tabs", ["gtptabs", "harptabs", "gametabs"]],
-    ["Lyrics", ["lrclib", "megalobiz", "azlyrics"]], ["Scores", ["musescore"]], ["Audio", ["youtube"]]];
+    ["Lyrics", ["lrclib", "megalobiz", "azlyrics"]], ["Audio", ["youtube"]]];
   const groupOf = (key) => {
     const found = GROUPS.find(([, keys]) => keys.indexOf(key) >= 0);
     return found ? found[0] : "Other";

@@ -8,7 +8,7 @@ identity (``artist_key/title_key``, the line's ``data-hit``), and the line's Fet
 pinned to the page by tests/test_web_page_search_fetch.py (the real page in Chromium, its body the same):
 
 - ``lines(answer)``: ``{line key: {site: row}}``, each site's first row of the song, in mergeSites' order, the
-  artists' most tabbed songs (``top``) among them; a title alone (MuseScore's pages, harptabs.com's tabs no read page
+  artists' most tabbed songs (``top``) among them; a title alone (harptabs.com's tabs no read page
   names, iReal Pro's threads of no by-line) is no line, and has no Fetch.
 - ``fetch_form(item)``: the fields the line's Fetch posts (the form token aside), or None for a removed song's Add
   again, which posts wanted.txt's line and is no lookup of a site's row.

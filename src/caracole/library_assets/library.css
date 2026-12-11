@@ -7,19 +7,18 @@
   body.drawing .page { visibility: hidden; animation: drawn 0s 2s forwards; }
 }
 @keyframes drawn { to { visibility: visible; } }
-.summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-/* The library's header, one line: caracole, the tabs (Library, Songbooks and, served, Requests), and what needs
-   attention (wanted songs) at its end. Placed by area, so that a number changing its width (a tab's count) moves
-   nothing; on a phone the numbers, when there are any, are a line of their own. */
+/* The library's header, one line: caracole and the tabs (Library, Songbooks and, served, Requests), on a phone too.
+   Placed by area, so that a number changing its width (a tab's count) moves nothing. The count of your songs is the
+   list's foot line (.lib-foot), not the header's. */
 .masthead.lib { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr);
-  grid-template-areas: "app name tabs sum"; align-items: center; gap: 4px 14px; padding: 12px 0 0; }
+  grid-template-areas: "app name tabs ."; align-items: center; gap: 4px 14px; padding: 12px 0 0; }
 .masthead.lib .app { grid-area: app; display: flex; align-items: center; gap: 7px; margin: 0; font-size: 1.05rem; }
 /* The library's name, and a badge for one that isn't the usual library (base.css's .libname): on a phone, the badge a
    small pill in the tab row, before the tabs, its name left to the tab's title; with no badge, the name in the tab's
    title alone. */
 .masthead.lib .libname { grid-area: name; }
 @media (max-width: 719px) {
-  .masthead.lib { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "app name tabs" "sum sum sum";
+  .masthead.lib { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "app name tabs";
     gap: 4px 8px; }
   .masthead.lib .libname { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap; }
@@ -41,8 +40,6 @@
   .masthead.lib .tabs::-webkit-scrollbar { display: none; }
   .masthead.lib .tab { padding: 0 var(--tab-pad, 10px); font-size: .9rem; gap: 4px; }  /* tabs.js roomForNext */
 }
-.masthead.lib .summary { grid-area: sum; justify-self: end; gap: 8px; margin: 0; }
-.masthead.lib .summary:empty { display: none; }
 /* The phone's page (app-tools.html, `in_app`): Sync and Settings, 44 px each, at the tab row's end, in a column of
    their own after the tabs', so the row's scroll and fade stay the tabs' alone. Links the app answers itself; a page
    without them keeps its grid as it was. */
@@ -57,10 +54,10 @@
 .app-tool:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .masthead.lib .app-tools { grid-area: tools; }
 .masthead.lib:has(.app-tools) { grid-template-columns: auto auto auto auto minmax(0, 1fr);
-  grid-template-areas: "app name tabs tools sum"; }
+  grid-template-areas: "app name tabs tools ."; }
 @media (max-width: 719px) {
   .masthead.lib:has(.app-tools) { grid-template-columns: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "app name tabs tools" "sum sum sum sum"; }
+    grid-template-areas: "app name tabs tools"; }
 }
 /* The page's tabs, in the masthead (tabs.js): each shows its panel; a count beside its name (songbooks, requests that
    wait or run), none when there are none. */
@@ -73,9 +70,19 @@
 .tab .n { min-width: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--raised); color: var(--muted);
   font-size: .75rem; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .tab .n:empty { display: none; }
+/* The Sites tab's numbers in its head (sites.js `pill`). */
 .stat { padding: 3px 10px; border-radius: var(--radius-pill); background: var(--raised); color: var(--muted); font-size: .82rem;
   font-variant-numeric: tabular-nums; }
 .stat b { color: var(--text); font-weight: 650; }
+/* The list's foot line (library.js summarize): how many songs, the wanted and those that need review each a link to
+   that Status (a thumb's 44 px), the ignored. It sits right above "Updated by caracole …", which then needs no gap. */
+.lib-foot { margin: 40px 0 0; color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.lib-foot b { color: var(--text); font-weight: 650; }
+.status-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 650;
+  text-decoration: none; }
+.status-link:hover { text-decoration: underline; }
+.status-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+body:not(.searching-all) #library-view:not([hidden]):has(.lib-foot:not([hidden])) ~ .footer { margin-top: 0; }
 .request { margin: 8px 0 0; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); }
 .request > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; cursor: pointer;
   font-weight: 650; list-style: none; }
@@ -207,7 +214,8 @@
   #library-view #results .line.selected {
     background: color-mix(in srgb, var(--accent) calc(var(--have-tint) + 7%), var(--surface)); }
 }
-.searching-all .toolbar, .searching-all .jump, .searching-all .in-count, .searching-all .list { display: none; }
+.searching-all .toolbar, .searching-all .jump, .searching-all .in-count, .searching-all .list,
+.searching-all .lib-foot { display: none; }
 .waiting-sites .results .request, .waiting-sites .footer { display: none; }
 /* A search that found nothing on the sites has its Request in its line: the form shows only once that opens it. */
 .results.missed .request:not([open]) { display: none; }

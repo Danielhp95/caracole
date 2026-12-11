@@ -10,20 +10,28 @@
 // their indexes joined by commas; data-textab, a text tab's counts), for the tests.
 //
 // A text tab (#gp's data-kind="text": tab.txt, gametab-N.txt) is read as UTF-8 (a byte that isn't is replaced),
-// converted to alphaTex by textab.js (window.caracoleTextab), and its alphaTex's bytes handed to the same loader a
+// converted to alphaTex by textab.js (window.caracoleTextab: the song's tempo, #gp's data-tempo when a sheet of the
+// song states one, its tempo where the tab states none), and its alphaTex's bytes handed to the same loader a
 // Guitar Pro file's are: one track, "Guitar", drawn and played as any score. Under the score, the tab as written
 // (details#as-written, folded), for what the converter leaves out; open, with no score, when it read no note ("No tab
 // in this file the player can read") or alphaTab refused what it made ("Couldn't read this tab"), and open too
 // when the converter left parts of it out, which a line under the header counts (#gp-left). A tab with blocks with no
-// rhythm line says so in an ⓘ at the end of the file's line (#gp-note: even eighths, there or where it gives none).
+// rhythm line says so in an ⓘ at the end of the file's line (#gp-note: its rhythm guessed from the spacing, or even
+// eighths where the spacing fits nothing, there or where it gives none).
 //
 // One bar at the foot (#gp-foot), in the sheet viewer's form: Play (its word and its title Pause while it plays),
-// Tempo (its value over its word, and the slider), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more:
-// the file, Download or a text tab's Text, and Back to the start). View and More are popovers opening upward, and
-// under 1200 px Tempo a panel over the bar, one of the three open at a time; each closes on a choice, a press outside
-// it, or Escape inside it (its tool given the focus). From 1200 px (the viewer's wide break) the bar is one row and
-// holds the slider and the track chips itself, the chips scrolling sideways in their own box. Play scrolls nothing:
-// playing, the page moves only to bring the bar played back above the foot (follow).
+// Tempo (its value over its word, and the slider with its word and what it comes to, "96 bpm · 100%": the bpm in
+// force where the cursor is, sayTempo), Tracks, View (#gp-view: Tab only, Score and tab) and More (#gp-more), which
+// opens Settings (#gp-settings): Text, the tab's size (A−, #size-now, A+: 75 to 200 %) and the theme (Auto, Light,
+// Dark), and File (Download or a text tab's Text, and Back to the start). View is a popover opening upward, Settings
+// a sheet at the foot (a panel over the bar's right end from 1200 px), and under 1200 px Tempo a panel over the bar,
+// one of the three open at a time; each closes on a press outside it or Escape inside it, View on a choice too,
+// Settings by its × or More again (× and Escape give the focus to its tool; a press outside leaves it where the press
+// put it). The size and the theme are kept in the address's hash (keep: `size`, `theme`; the head's THEME_HEAD set
+// html[data-theme] before the body), the score drawn again at once, keeping the bar in view (keepPlace).
+// From 1200 px (the viewer's wide break) the bar is one row and holds the slider and the track chips itself, the
+// chips scrolling sideways in their own box. Play scrolls nothing: playing, the page moves only to bring the bar
+// played back above the foot (follow).
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -33,8 +41,9 @@
     status.textContent = text;
     status.classList.toggle("failed", Boolean(failed));
   };
-  // View and More: a press outside one or a choice in it closes it, and Escape inside it, which gives its summary the
-  // focus back; one opening closes the other.
+  // View and More: a press outside one closes it, and Escape inside it, which gives its summary the focus back (a
+  // choice in View closes it; Settings, More's, stays open while its choices are pressed); one opening closes the
+  // other.
   const more = $("gp-more");
   const viewMenu = $("gp-view");
   const menus = [more, viewMenu];
@@ -57,6 +66,85 @@
     });
   }
   $("gp-file").addEventListener("click", () => { more.open = false; });
+  $("gp-settings-x").addEventListener("click", () => {
+    more.open = false;
+    more.querySelector("summary").focus();
+  });
+  // Settings' Text (#gp-settings): the tab's size (A−, #size-now, A+: SIZES, in % of the size the page draws it at)
+  // and the theme (Auto, Light, Dark: html[data-theme], which THEME_HEAD set from the address before the body). Each
+  // choice is kept in the address's hash (keep), the page's one memory in its sandbox: `size` (none at 100) and
+  // `theme` (none for Auto), every other member kept as it came, written in place with no history step; a value it
+  // doesn't know is Auto or 100 %. The Sheet icon carries the theme back to the sheet (#theme=), and `awake`. The score
+  // is drawn again at once (drawAgain, once there is one: below), keeping the bar in view where it was (keepPlace).
+  const SIZES = [75, 100, 125, 150, 175, 200];
+  const address = () => {
+    try {
+      return new URLSearchParams(location.hash.slice(1));
+    } catch (e) {
+      return new URLSearchParams();
+    }
+  };
+  let size = SIZES.find((n) => String(n) === address().get("size")) || 100;
+  let theme = root.dataset.theme || "auto";
+  let drawAgain = null;
+  const keep = () => {
+    const params = address();
+    params.delete("size");
+    if (size !== 100) params.append("size", String(size));
+    params.delete("theme");
+    if (theme !== "auto") params.append("theme", theme);
+    const hash = params.toString();
+    try {
+      history.replaceState(history.state, "", hash ? "#" + hash : location.pathname + location.search);
+    } catch (e) {
+      // an address the browser won't rewrite: the choice holds until the page is left
+    }
+  };
+  const smaller = $("smaller");
+  const bigger = $("bigger");
+  const saySize = () => {
+    $("size-now").textContent = size + "%";
+    smaller.setAttribute("aria-disabled", String(size === SIZES[0]));
+    bigger.setAttribute("aria-disabled", String(size === SIZES[SIZES.length - 1]));
+  };
+  const step = (by) => {
+    const next = SIZES[SIZES.indexOf(size) + by];
+    if (next === undefined) return;  // at an end: nothing drawn again
+    size = next;
+    saySize();
+    keep();
+    if (drawAgain) drawAgain();
+  };
+  smaller.addEventListener("click", () => step(-1));
+  bigger.addEventListener("click", () => step(1));
+  const sheetLink = document.querySelector("a.gp-sheet");
+  const sheetHref = sheetLink ? sheetLink.getAttribute("href") : "";
+  const themes = ["auto", "light", "dark"].map((name) => [name, $("theme-" + name)]);
+  // The Sheet icon carries back what the sheet's own address understands (screen.js carry): the theme, and the
+  // screen's minutes (`awake`) as the sheet's link brought them, which keep holds.
+  const sayTheme = () => {
+    for (const [name, button] of themes) button.setAttribute("aria-pressed", String(name === theme));
+    if (!sheetLink) return;
+    const back = new URLSearchParams();
+    if (theme !== "auto") back.set("theme", theme);
+    const awake = address().get("awake");
+    if (awake !== null) back.set("awake", awake);
+    const hash = back.toString();
+    sheetLink.setAttribute("href", hash ? sheetHref + "#" + hash : sheetHref);
+  };
+  for (const [name, button] of themes) {
+    button.addEventListener("click", () => {
+      if (name === theme) return;
+      theme = name;
+      if (name === "auto") delete root.dataset.theme;
+      else root.dataset.theme = name;
+      sayTheme();
+      keep();
+      if (drawAgain) drawAgain();  // the score's colours are the tokens' (colours)
+    });
+  }
+  saySize();
+  sayTheme();
   // Tempo, under 1200 px: its tool opens the slider in a panel over the bar (#tempo-box[data-open]), which a press
   // outside it, Escape inside it (the focus back on the tool), a menu opening or a screen widened to 1200 px close.
   const tempoBox = $("tempo-box");
@@ -236,7 +324,7 @@
     const tab = score === null || shown.every((index) => hasTab(score.tracks[index]));
     viewSwitch.disabled = !tab;
     s.display.staveProfile = tabOnly() && tab ? lib.StaveProfile.Tab : lib.StaveProfile.Default;
-    s.display.scale = narrow.matches ? 0.8 : 1;
+    s.display.scale = (narrow.matches ? 0.8 : 1) * size / 100;
   };
 
   // alphaTab's canvas (1.8.4) draws each part of the score (the header, the tuning's box, each line of bars, its
@@ -293,13 +381,15 @@
   if (isText) {
     try {
       const heading = document.querySelector("header.gp-head h1");
-      read = window.caracoleTextab.convert(text, heading ? heading.textContent : "");
+      // The song's tempo its sheets state (#gp's data-tempo, guitar_routes.song_tempo), for a tab that states none.
+      const options = { tempo: gp.dataset.tempo ? Number(gp.dataset.tempo) : undefined };
+      read = window.caracoleTextab.convert(text, heading ? heading.textContent : "", options);
     } catch (e) {
       failed(e);
       return;
     }
     root.dataset.textab = JSON.stringify({ beats: read.beats, blocks: read.blocks, timed: read.timed,
-      skipped: read.skipped });
+      spaced: read.spaced, skipped: read.skipped });
     if (!read.beats) {
       none("No tab in this file the player can read: it is below, as written.", false);
       return;
@@ -313,13 +403,16 @@
     return;
   }
   if (read) {
-    // Where the rhythm is even eighths, an ⓘ at the end of the file's line (how the player reads it); how many
-    // parts of the tab were left out, in words under the header (something is missing: the tab as written then
-    // open).
+    // Where the tab gives no rhythm, an ⓘ at the end of the file's line (how the player reads it: guessed from the
+    // spacing, or even eighths); how many parts of the tab were left out, in words under the header (something is
+    // missing: the tab as written then open).
     if (read.timed < read.blocks) {
       const sub = document.querySelector(".gp-sub");
-      sub.append(" ", infoTip("gp-note", read.timed ? "Even eighths where this tab gives no rhythm."
-        : "Even eighths: this tab gives no rhythm.", "About this tab"));
+      const untimed = read.blocks - read.timed;
+      const how = !read.spaced ? "Even eighths" : read.spaced < untimed ? "Rhythm guessed from the spacing, or even eighths,"
+        : "Rhythm guessed from the spacing";
+      sub.append(" ", infoTip("gp-note", read.timed ? how + " where this tab gives no rhythm."
+        : how + ": this tab gives no rhythm.", "About this tab"));
     }
     if (read.skipped) {
       const note = document.createElement("p");
@@ -343,13 +436,107 @@
   root.dataset.player = "loading";
   const play = $("play");
   const stop = $("stop");
+  // The drawings the page asked for (asked) and those over (over: postRenderFinished, never more than asked), which
+  // alphaTab makes in the order asked; one it can't make (an error) settles them all, and at no width it makes none
+  // and says nothing, so none is counted (ask). alphaTab's own drawings on a resize (a phone turned) come in that
+  // order too, each announced by its resize event as it asks for it: `queued` holds, in order, whether each drawing
+  // to come is the page's, so a resize's ending is never counted as a press's (its renderStarted says no resize when
+  // alphaTab draws it whole, so that event can't tell them apart). Its one blind spot: a resize that posts no finish
+  // would leave the queue off by one; the page's Page layout always posts one (in alphaTab 1.8.4 only
+  // HorizontalScreen has supportsResize false, and an invisible container defers the resize and its event until it
+  // shows).
+  let asked = 0;
+  let over = 0;
+  let kept = null;
+  const queued = [];
+  const ask = () => {
+    if (api.container.width) {
+      asked += 1;
+      queued.push(true);
+    } else kept = null;
+  };
+  api.resize.on(() => queued.push(false));
   const redraw = () => {
     look(api.settings);
     api.updateSettings();
+    ask();
     api.render();
   };
   api.error.on(failed);
   say("Drawing the tab…");
+  // A new size or theme keeps the bar in view where it was: before the drawing, the first bar whose box ends below the
+  // window's top and its top's place in the window (alphaTab's bounds, in the surface's pixels, as follow reads them);
+  // once the drawing it asked for is over (postRenderFinished), that bar back at that place, 12 px under the window's
+  // top at the least. Nothing kept while the page hasn't scrolled, nor while a drawing is underway (its bounds aren't
+  // known). Presses in a row keep the place the first one saw until the last drawing they asked for is over
+  // (kept.until), whatever drawings end before it (an earlier press's, the tracks', alphaTab's own on a resize); a
+  // drawing alphaTab can't make (an error, or none at all at no width) keeps nothing for later ones.
+  const surfaceTop = () => {
+    const surface = document.querySelector("#score .at-surface");
+    return surface ? surface.getBoundingClientRect().top : null;
+  };
+  const placeNow = () => {
+    const lookup = api.renderer.boundsLookup;
+    const top = surfaceTop();
+    if (window.scrollY <= 0 || !lookup || !lookup.isFinished || top === null) return null;
+    for (const system of lookup.staffSystems) {
+      for (const bar of system.bars) {
+        const b = bar.visualBounds;
+        if (top + b.y + b.h > 0) return { index: bar.index, offset: Math.max(12, top + b.y) };
+      }
+    }
+    return null;
+  };
+  const keepPlace = () => {
+    if (!kept) kept = placeNow();
+    if (kept) kept.until = asked + 1;  // the drawing asked for next
+  };
+  const placeAgain = (place) => {
+    const lookup = api.renderer.boundsLookup;
+    const found = lookup && lookup.isFinished ? lookup.findMasterBarByIndex(place.index) : null;
+    const top = surfaceTop();
+    if (!found || top === null) return;
+    window.scrollTo({ top: window.scrollY + top + found.visualBounds.y - place.offset, behavior: "auto" });
+  };
+  api.postRenderFinished.on(() => {
+    if (!queued.shift()) return;  // a resize's drawing (or one the page didn't ask for)
+    over = Math.min(asked, over + 1);
+    if (!kept || over < kept.until) return;
+    const place = kept;
+    kept = null;
+    // The surface takes its new height in the frames after: the place is found again once it has.
+    requestAnimationFrame(() => requestAnimationFrame(() => placeAgain(place)));
+  });
+  api.error.on(() => {
+    over = asked;
+    queued.length = 0;
+    kept = null;
+  });
+  // The reader's own scroll while a drawing is owed (a wheel, a finger moving, a scrolling key) is where they are now:
+  // the kept place is let go, never snapped back to. A key a focused control takes as its own is no scroll: Space on a
+  // button, a summary or an input (its press; on a link Space scrolls the page), the arrows, Home and End on an input;
+  // the page keys (PageUp, PageDown, and the arrows on a button A+ kept the focus of) are. A touch's start alone is no
+  // scroll (a tap on A+ starts with one), nor the page's own scrollTo.
+  const SCROLL_KEYS = new Set(["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "]);
+  const ownKey = (target, key) => {
+    if (!(target instanceof Element)) return false;
+    if (target.closest("textarea, select, [contenteditable]")) return true;
+    if (key === " " && target.closest("button, summary, input")) return true;
+    return key !== "PageUp" && key !== "PageDown" && target.closest("input") !== null;
+  };
+  const letGo = () => {
+    kept = null;
+  };
+  window.addEventListener("wheel", letGo, { passive: true });
+  window.addEventListener("touchmove", letGo, { passive: true });
+  window.addEventListener("keydown", (e) => {
+    if (SCROLL_KEYS.has(e.key) && !ownKey(e.target, e.key)) letGo();
+  });
+  drawAgain = () => {
+    keepPlace();
+    say("Drawing the tab…");
+    redraw();
+  };
 
   // The tracks, laid out: a button for each, its name and its kind (its strings, the drums, or no tab: a voice's,
   // a piano's), pressed while it is shown, and a speaker on it that mutes it. A name cut short is whole in the
@@ -428,6 +615,7 @@
     say("Drawing the tab…");
     look(api.settings);
     api.updateSettings();
+    ask();
     api.renderTracks(shown.map((index) => score.tracks[index]));
   };
   const mute = (index, muted) => {
@@ -682,21 +870,53 @@
     }
   };
   api.playedBeatChanged.on(follow);
-  stop.addEventListener("click", () => {  // Back to the start, in More
+  stop.addEventListener("click", () => {  // Back to the start, in Settings' File
     more.open = false;
     api.stop();
   });
   // The page takes no key: Space is the browser's (and Vimium's), and a focused button's own press, Play's among them.
 
+  // Tempo: beside the slider, its word and what it comes to, "96 bpm · 100%" (for a screen reader "96 bpm, 100%"):
+  // the tempo in force at the cursor's tick, times the slider's %, rounded. That tempo is alphaTab's tick lookup's
+  // (tickCache, once the MIDI is made): the bar whose ticks hold the cursor (the last one past the end), and of its
+  // tempo changes the last one at or before the cursor; before it is made, the file's first tempo (score.tempo).
+  // playerPositionChanged moves the cursor while it plays and at a seek (a click on the score, Back to the start).
+  // A text tab whose tempo neither it nor its song's sheet states (textab.js's tempo null: the converter's own 90)
+  // says the % alone; one played at its song's tempo (#gp's data-tempo) says that bpm, the tempo it plays at.
   const tempo = $("tempo");
-  const tempoNow = $("tempo-now");
-  tempo.addEventListener("input", () => {
-    const percent = Math.min(125, Math.max(50, Number(tempo.value) || 100));
-    tempoNow.textContent = percent + "%";
+  const withBpm = !read || read.tempo !== null;
+  let tick = 0;
+  let saidTempo = "";
+  const percentOf = () => Math.min(125, Math.max(50, Number(tempo.value) || 100));
+  const tempoAt = (at) => {
+    const bars = api.tickCache && api.tickCache.masterBars;
+    if (!bars || !bars.length) return score.tempo;
+    const bar = bars.find((b) => b.start <= at && at < b.end) || bars[bars.length - 1];
+    let now = bar.tempoChanges[0].tempo;
+    for (const change of bar.tempoChanges) if (change.tick <= at) now = change.tempo;
+    return now;
+  };
+  const sayTempo = () => {
+    const percent = percentOf();
+    const bpm = withBpm ? Math.round(tempoAt(tick) * percent / 100) + " bpm" : "";
+    const text = bpm + "|" + percent;
+    if (text === saidTempo) return;
+    saidTempo = text;
+    $("tempo-bpm").textContent = bpm;
+    $("tempo-pct").textContent = (bpm ? " · " : "") + percent + "%";
     $("tempo-val").textContent = percent + "%";
     $("tempo-open").title = "Tempo: " + percent + "%";
-    api.playbackSpeed = percent / 100;
+    tempo.setAttribute("aria-valuetext", (bpm ? bpm + ", " : "") + percent + "%");
+  };
+  tempo.addEventListener("input", () => {
+    sayTempo();
+    api.playbackSpeed = percentOf() / 100;
   });
+  api.playerPositionChanged.on((e) => {
+    tick = e.currentTick;
+    sayTempo();
+  });
+  sayTempo();
   for (const view of views) {
     view.addEventListener("change", () => {
       viewMenu.open = false;
@@ -709,5 +929,6 @@
   wide.addEventListener("change", () => { titles(); reveal(); });  // the chips shown or hidden: a name cut short or not
 
   api.loadSoundFont(bytesOf(at.soundFont), false);
+  ask();
   api.renderScore(score, shown);
 })();

@@ -10,7 +10,7 @@
   null) or of those, at ``now``, with the providers ``off`` turned off (``Config.provider(...).enabled`` false), each
   card as the page's data holds it (``key``, ``files`` with their sources, guitar and harmonica pages and download
   names, UG's ``versions`` and LaCuerda's, the auto sheet, a review's ``candidates`` with search.index_song,
-  ``notFound``, ``sites`` with the misses' kv, MuseScore's links, ``links`` and ``buy`` by todo.songs_to_buy,
+  ``notFound``, ``sites`` with the misses' kv, ``links`` and ``buy`` by todo.songs_to_buy,
   ``hanzi``, ``progressions`` with their parts and colours, ``colourParts`` and ``partCount``), and each card's
   members in their order (``_members``: a line's keys sort, so the order the page's data writes them in is said
   apart);
@@ -130,8 +130,6 @@ def build_full(conn, cfg) -> Library:
            (2003, "soda-stereo", "de-musica-ligera", "tabs"), (2004, "misc-originals", "de-musica-ligera", "chords"),
            (int(TABS[0]), "eagles", "hotel-california", "chords"), (3001, "radiohead", "creep", "chords"))
     kv_set(conn, "ug:index:built_at", STAMP)
-    conn.execute("INSERT INTO musescore_index (page_id, path, title_key, sitemap) VALUES "
-                 "(7, 'song/unknown_song-7', 'unknown-song', '1'), (3, 'song/unknown_song-3', 'unknown-song', '1')")
 
     # 1. Hotel California: one of everything, its versions, its harmonica tab's page, pinned and a tab blocked
     hotel = hotel_california(conn, cfg)
@@ -157,7 +155,7 @@ def build_full(conn, cfg) -> Library:
              match_decision="review", match_step="fuzzy_artist", match_score=88.6, match_candidates=candidates,
              matched_at=CHECKED)
 
-    # 3. Not found, a wanted song: its search and buy links, MuseScore's pages of its title
+    # 3. Not found, a wanted song: its search and buy links
     nobody = lib.song("Nobody Band", "Unknown Song", added="2026-10-03T00:00:00Z", status="wanted",
                       match_decision="not_found", matched_at=CHECKED, lyrics_status="missing", lyrics_at=CHECKED)
     _index(conn, (3101, "nobody-band", "another-song", "chords"))
@@ -370,7 +368,7 @@ def _records(tmp_path: Path) -> list[dict[str, Any]]:
         songs = list_songs(conn)
         cases: list[tuple[datetime, tuple[str, ...], list[Any] | None]] = [(NOW, (), None)]
         if name == "full":
-            cases += [(LATER, (), None), (NOW, ("musescore",), None), (NOW, ("gtptabs", "harptabs", "lacuerda"), None)]
+            cases += [(LATER, (), None), (NOW, ("gtptabs", "harptabs", "lacuerda"), None)]
             cases += [(NOW, (), [s for s in songs if s.artist in few]) for few in FEW]
         for now, off, only in cases:
             cards = song_cards(conn, _off(cfg, off), overrides, now, only)
@@ -423,7 +421,7 @@ def test_the_libraries_hold_what_each_card_says_something_of(tmp_path):
     found = [r for r in made if r.get("fn") == "caracole.library_page.song_cards"]
     cards = [c for r in found for c in r["out"]]
     said = {field for c in cards for field, value in c.items() if value not in (None, [], False, 0, "")}
-    assert {"key", "transpose", "lyricsFrom", "auto", "instruments", "versions", "autoSheet", "museScore", "links",
+    assert {"key", "transpose", "lyricsFrom", "auto", "instruments", "versions", "autoSheet", "links",
             "buy", "lacuerda", "lacuerdaVersions", "lacuerdaSheet", "candidates", "notFound", "hanzi",
             "progressions", "colours", "colourParts", "partCount", "youtubeSheet", "initials", "sites"} <= said
     # each progression's parts, and a colour of one, are said too

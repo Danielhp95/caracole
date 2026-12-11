@@ -42,8 +42,8 @@ The sync protocol it builds on is designed in
 
 - **caracole** is a Python program. A NixOS service runs it every night to build a private library for the songs in
   `wanted.txt`: chord sheets (Ultimate Guitar, LaCuerda), lyrics (LRCLIB, Megalobiz, AZLyrics), PDFs (ChordPro),
-  Guitar Pro files (gtptabs.com), harmonica tabs (harptabs.com), game-music tabs (gametabs.net) and MuseScore
-  links. It keeps local indexes of those sites, so a search sends no request.
+  Guitar Pro files (gtptabs.com), harmonica tabs (harptabs.com) and game-music tabs (gametabs.net) (MuseScore links
+  too until 2026-12-10, when the owner dropped MuseScore). It keeps local indexes of those sites, so a search sends no request.
 - **`caracole serve`** is its web interface on the LAN. It runs the library page (search, cards, songbooks,
   requests) and the sheet viewer. The pages are static HTML and JavaScript. They talk only to caracole serve, which
   runs every change as a queued `caracole` command.
@@ -122,7 +122,7 @@ Sizes are lines of Python code to port, without docstrings, comments or blank li
 ### 1. Searching the indexes
 
 What it is: the search box on the library page. It finds your songs and the songs on every indexed site (UG,
-LaCuerda, harptabs.com, gametabs.net, gtptabs.com, MuseScore), with "Did you mean" suggestions and progression
+LaCuerda, harptabs.com, gametabs.net, gtptabs.com), with "Did you mean" suggestions and progression
 search. It reads SQLite alone and sends no request.
 
 What the port takes:

@@ -281,7 +281,7 @@ def test_a_songbook_difference_carries_both_documents_and_lists_its_songs(comput
 
 
 def test_the_indexes_newer_on_either_side_are_listed_in_the_sites_order(computers):
-    from caracole import gtptabs_fetch, musescore_fetch
+    from caracole import gametabs_fetch, gtptabs_fetch
 
     here, there, _ = computers
     db.kv_set(here.conn, ug_index.REFRESHED_KEY, "2026-11-01T03:30:00Z")
@@ -289,7 +289,7 @@ def test_the_indexes_newer_on_either_side_are_listed_in_the_sites_order(computer
     db.kv_set(there.conn, "lacuerda:index:complete_at", "2026-10-20T03:30:00Z")  # there alone
     db.kv_set(here.conn, gtptabs_fetch.SITE.complete_key, "2026-10-21T03:30:00Z")  # here alone
     for side in (here, there):  # the same on both: not waiting
-        db.kv_set(side.conn, musescore_fetch.SITE.complete_key, "2026-10-22T03:30:00Z")
+        db.kv_set(side.conn, gametabs_fetch.SITE.complete_key, "2026-10-22T03:30:00Z")
     found = compared(here)
     assert found["differences"] == []
     assert found["indexes"] == [

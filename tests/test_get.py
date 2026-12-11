@@ -97,7 +97,7 @@ def sites(monkeypatch) -> Sites:
 
 def write_cfg(tmp_path: Path, extra: str = ""):
     providers = "".join(f"[providers.{p}]\ndelay = [0, 0]\nlookup_delay = [0, 0]\n{extra if p == 'ug' else ''}"
-                        for p in ("ug", "lrclib", "megalobiz", "lacuerda", "gtptabs", "musescore", "harptabs",
+                        for p in ("ug", "lrclib", "megalobiz", "lacuerda", "gtptabs", "harptabs",
                                   "gametabs", "ireal"))
     path = tmp_path / "caracole.toml"
     path.write_text(f'data_dir = "{tmp_path}"\n{providers}', encoding="utf-8")

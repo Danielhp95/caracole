@@ -158,7 +158,7 @@ def test_a_partial_export_holds_only_the_sitemaps_that_differ(week, tmp_path):
     assert {r[4] for r in rows["ug_index"]} == {"11", "12"}  # UG's re-read sitemaps' rows, every one of them
     assert len(rows["ug_index"]) == 12
     assert {r[5] for r in rows["gtptabs_index"]} == {"sitemap-tabs-6.xml"}  # not the one found unchanged
-    assert rows["musescore_index"] == [] and rows["harptabs_index"] == [] and rows["gametabs_index"] == []
+    assert rows["harptabs_index"] == [] and rows["gametabs_index"] == []
     listing = [r for r in rows["lacuerda_index"] if r[10].startswith("tabs/")]
     assert listing == []  # the re-checked listing page's rows: the phone holds them alike
     assert {r[10] for r in rows["lacuerda_index"]} == {"estopa/"}  # its artist pages hold no time: sent whole

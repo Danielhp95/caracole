@@ -92,7 +92,7 @@ def invoke(*args: str):
     return CliRunner().invoke(build_app(), list(args))
 
 
-BUILDS = [("run",), ("index", "build"), ("index", "refresh"), ("gtptabs",), ("musescore",), ("harptabs", "--index"),
+BUILDS = [("run",), ("index", "build"), ("index", "refresh"), ("gtptabs",), ("harptabs", "--index"),
           ("gametabs", "--index"), ("lacuerda", "--index"), ("ug", "--directory")]
 
 
