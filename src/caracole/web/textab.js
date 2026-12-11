@@ -57,14 +57,14 @@
 //
 // Rhythm, from a rhythm line. A line of W H Q E S T, . and spaces right above a block (lines of | digits - and spaces,
 // a triplet's brackets, may sit between) times it, where it has a letter for about every beat: as many letters as the
-// block's beats (its grace notes aside), or three or more and half as many at least, or letters over no note alone
-// (rests); one or two over more beats standing over its notes are a chord's name or a mark ("E", "T  T"), and the block
-// is read from its spacing. In a bar with as many letters as beats, each within two columns of its beat, they pair in
-// order; else each letter is its beat's when it stands at the beat's column or up to two columns before it (the
-// nearest). "." after a letter dots it; a letter over no fret is a rest. A bracket |-3-| between the rhythm line and
-// the block, or right above the rhythm line, makes the letters in its columns a triplet's; a bar with part of a triplet
-// plays without it. A beat with no letter is an eighth. A timed block with no inner bar line is one bar; a timed bar's
-// time signature is its notes' length (x/4, x/8, … the first that holds it whole), so it plays as long as its notes.
+// block's beats (its grace notes aside), or three or more and half as many at least; one or two over more beats,
+// wherever they stand, are a chord's name or a mark ("E", "T  T"), and the block is read from its spacing. In a bar
+// with as many letters as beats, each within two columns of its beat, they pair in order; else each letter is its
+// beat's when it stands at the beat's column or up to two columns before it (the nearest). "." after a letter dots
+// it; a letter over no fret is a rest. A bracket |-3-| between the rhythm line and the block, or right above the
+// rhythm line, makes the letters in its columns a triplet's; a bar with part of a triplet plays without it. A beat
+// with no letter is an eighth. A timed block with no inner bar line is one bar; a timed bar's time signature is its
+// notes' length (x/4, x/8, … the first that holds it whole), so it plays as long as its notes.
 //
 // An empty bar between two bars of notes in a block, at least half as wide as its bars of notes mostly are, is a bar
 // of rest of the meter (timed or not); one at a block's start or end is left out.
@@ -1233,16 +1233,14 @@
         else main = byColumn[b];
       }
       // The rhythm line above it, past a triplet's brackets: a letter for about every beat (as many as its beats, or
-      // three or more for half of them at least), or letters over no note alone (rests); never a chord's name or a mark
-      // or two standing over a riff's notes ("E", "T  T").
+      // three or more for half of them at least); never a chord's name or a mark or two over a riff ("E", "T  T"),
+      // wherever they stand.
       let k = g.at - 1;
       while (k >= 0 && lines[k].trim() && bracket(lines[k])) k -= 1;
       const letters = k >= 0 && RHYTHM.test(lines[k]) ? (lines[k].match(/[WHQEST]/g) || []).length : 0;
       const timeable = beats.filter((beat) => !beat.grace).length;
-      const onBeat = (col) => beats.some((beat) => !beat.grace && beat.col - col >= 0 && beat.col - col <= 2);
-      const over = letters ? [...lines[k].matchAll(/[WHQEST]/g)].some((found) => onBeat(found.index)) : false;
       const enough = letters >= timeable || (letters >= 3 && 2 * letters >= timeable);
-      const rhythm = letters && (enough || !over) ? lines[k] : null;
+      const rhythm = letters && enough ? lines[k] : null;
       // A triplet's brackets: |--3--| on a line between the rhythm line and the block, or right above the rhythm line.
       const spans = [];
       if (rhythm) {

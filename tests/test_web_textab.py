@@ -759,9 +759,10 @@ def test_a_bar_cut_for_its_length_never_parts_a_grace_note_from_its_main_note(pa
 
 def test_a_grace_note_on_a_bar_lines_column_beside_another_strings_note_goes_with_its_main_note(page):
     # The G string's 3 and the E string's 23g5's grace both start on the D and A lines' bar line: the grace leans on
-    # its 5, past the bar line, never on the 3 beside it; each bar its time signature's length (as 1.0.4 read it).
+    # its 5, past the bar line, never on the 3 beside it; each bar its time signature's length (as 1.0.4 read it). Its
+    # rhythm line a half's rest over the empty bar and an eighth over each note (an H alone is no rhythm line).
     text = (
-        "H\n"
+        "H                                             E  E\n"
         "E---------------------------------------------23g5----------------------------------------------------------\n"
         "G---------------------------------------------3--------------------------------------------------------------\n"
         "D---------------------------------------------|------------------------------------------------------------|\n"
@@ -843,8 +844,10 @@ def test_staff_like_lines_it_cant_read_are_counted_as_left_out(page):
 
 
 @pytest.mark.parametrize("over, body", [("   E", TWO_BARS), ("   E                 E", TWO_BARS),
-                                        ("       T       T", block("--0---2--12--14--"))],
-                         ids=["a chord", "a chord in each bar", "two taps"])
+                                        ("       T       T", block("--0---2--12--14--")), ("E", TWO_BARS),
+                                        ("E                 E", TWO_BARS)],
+                         ids=["a chord", "a chord in each bar", "two taps", "a chord at its first column",
+                              "chords over no note"])
 def test_a_chord_name_or_a_mark_or_two_above_a_block_is_no_rhythm_line(page, over, body):
     # A letter of W H Q E S T for one or two beats of four or eight: a chord's name or a mark, never the block's rhythm.
     plain = convert(page, body)
