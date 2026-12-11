@@ -240,6 +240,17 @@ def test_the_directory_names_a_songs_artist_page_a_whole_name_before_a_part(conn
     assert whole == "https://www.ultimate-guitar.com/artist/song_dongye_10"
 
 
+def test_the_directory_names_a_short_names_page_among_many_names_that_hold_it(conn, tmp_path):
+    # "A Du" (阿杜) is ``adu``: 300 artists of lower UG ids hold it inside a longer word, which names none.
+    rows = [listed(1000 + n, f"Madura{n:03d}", tabs=3) for n in range(300)]
+    site = FakeDirectory({"m": rows, "a": [listed(900_000, "Adu", tabs=40, bare=True)]})
+    _pass(conn, tmp_path, site, bare=False)
+    assert conn.execute("SELECT COUNT(*) FROM ug_directory WHERE forms LIKE '%adu%'").fetchone()[0] > 200
+    assert directory.artist_page_for(conn, ["adu"]) == "https://www.ultimate-guitar.com/artist/900000"
+    assert directory.artist_page_for(conn, ["a-du"]) == "https://www.ultimate-guitar.com/artist/900000"
+    assert directory.artist_page_for(conn, ["madura"]) is None
+
+
 def test_keys_are_made_again_from_the_names_after_a_change_of_keys(conn, tmp_path):
     site = FakeDirectory({"s": [SONG_DONGYE_ROW]})
     _pass(conn, tmp_path, site, bare=False)

@@ -278,9 +278,11 @@ def artist_page_for(conn: sqlite3.Connection, keys: Sequence[str]) -> str | None
     found: list[tuple[int, float, int, int, int, str]] = []
     seen: set[int] = set()
     for key in wanted:
-        pattern = "%" + key.replace("%", "").replace("_", "") + "%"
-        for row in conn.execute(f"SELECT {', '.join(_READ)}, forms FROM ug_directory WHERE artist_key = ? OR forms "
-                                "LIKE ? ORDER BY artist_id LIMIT 200", (key, pattern)):
+        # A row names the key only as one of its forms, whole (written together, as ``forms_text`` keeps each): no
+        # limit, which rows holding it inside a longer word would fill first.
+        pattern = "% " + key.replace("%", "").replace("_", "") + " %"
+        for row in conn.execute(f"SELECT {', '.join(_READ)}, forms FROM ug_directory WHERE artist_key = ? OR "
+                                "' ' || forms || ' ' LIKE ? ORDER BY artist_id", (key, pattern)):
             artist = _artist(row[:-1])
             if artist.artist_id in seen:
                 continue

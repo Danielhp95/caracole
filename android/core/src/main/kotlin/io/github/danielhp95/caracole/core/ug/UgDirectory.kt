@@ -91,10 +91,12 @@ object UgDirectory {
         var best: Found? = null
         val seen = HashSet<Long>()
         for (key in wanted) {
-            val pattern = "%" + key.replace("%", "").replace("_", "") + "%"
+            // A row names the key only as one of its forms, whole: no limit, which rows holding it inside a longer
+            // word would fill first.
+            val pattern = "% " + key.replace("%", "").replace("_", "") + " %"
             val rows = db.query(
                 "SELECT artist_id, name, slug, place, tabs, artist_key, forms FROM ug_directory " +
-                    "WHERE artist_key = ? OR forms LIKE ? ORDER BY artist_id LIMIT 200", key, pattern,
+                    "WHERE artist_key = ? OR ' ' || forms || ' ' LIKE ? ORDER BY artist_id", key, pattern,
             ) {
                 Named(it.long(0)!!, it.text(1)!!, it.text(2)!!, it.long(3)!!, it.long(4)!!, it.text(5)!!,
                       it.text(6)!!)

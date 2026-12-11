@@ -119,6 +119,9 @@ _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/arti
 _offered_kinds = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 fetch_due = { unrun = 1, why = "a guard: todo.py, its one caller, passes over ignored songs first" }
 
+[unreachable."ug/directory.py"]
+artist_page_for = { unrun = 1, why = "a guard: the query returns only rows that hold the key as a whole form (or under it), keys being lower-case slugs with no % or _, which LIKE could fold or match otherwise" }
+
 [unreachable."ug/link.py"]
 _cached_name = { unrun = 3, why = "a guard: it is asked only once _read_at found a copy of the same lists, in the same order, that parses" }
 _song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }

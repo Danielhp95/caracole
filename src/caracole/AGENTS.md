@@ -25,7 +25,8 @@ sitemaps list by bare ids alone, and the fetch their page.
   - `artist_page_for`: the page the directory names for an artist's keys (ug/fetch.py's `_known_artist_page` and
     `artist_is_known`, after `[artist_url]`, the learned kv and the page the artist's listed tabs name,
     `artist_tabs.artist_page`): the first key that names any, a whole name before a part, the part that is more of
-    the name, the most tabs, the most popular. Its answers are data (vectors/lookup/ug_sheet_stages.jsonl), the
+    the name, the most tabs, the most popular; a key named only as a row's whole form, with no limit that rows
+    holding it inside a longer word could fill. Its answers are data (vectors/lookup/ug_sheet_stages.jsonl), the
     phone's `UgDirectory.artistPageFor`.
   - `index_state` (`DirectoryState`: letters, artists, bare, read, `complete`), `letter_of`, `ensure_current_keys`
     (kv `ug:directory:keys`).
