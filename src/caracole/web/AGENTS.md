@@ -233,7 +233,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   docs/superpowers/specs/2026-12-05-journal-debug-export.md): `POST /journal/export` (a `json` route, `{"job": N}` a
   request's, `{}` the whole Journal's, made in one read transaction, no lock, no request, nothing written; 404 a request
   the queue doesn't hold, 400 a `job` that isn't a whole number) and `GET /api/journal/export?export=` (the file once,
-  an attachment, kept in memory an hour at most, one at a time).
+  an attachment, kept in memory an hour at most, one at a time; a HEAD 405, as the sync's export answers it).
   - The whole Journal's: the head (`format`, `made`, `side`, `caracole`, `app`, `schema`, `keys`, `design`), `sites`,
     `library`, `requests` (each `request` and `asks`); a request's: the head, `sites`, `library`, `request`, `asks`,
     `song`, `known` (`KNOWN`, its tables by name, 200 rows each, `more` past them). `request.journal` is the request as
@@ -355,6 +355,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 
 ### Jobs and requests
 
+- **One caracole serve a state folder**: requests.jsonl has one writer, so `caracole serve` holds an flock of its own,
+  `state_dir/serve.lock` (commands/serve.py `_the_one_server`, never caracole.lock), from before its history is read
+  until it stops, and a second one of the same state folder refuses to start in words; the lock goes with a killed
+  process (`test_commands_serve.py::test_a_second_server_on_the_same_state_folder_refuses_to_start_while_the_first_runs`).
 - Beyond a wanted.txt line, every change runs as a `caracole` command queued in jobs.py (One caracole at a time,
   the root AGENTS.md): in the queue, one at a time, or in the lookups' lane (`jobs.lane_of`: a lookup, a pasted UG link,
   LaCuerda's search, an artist's page, a song's lyrics searched under a name, `lyrics --as`), up to `LANE` (3) at once

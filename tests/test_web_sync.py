@@ -209,6 +209,13 @@ def test_a_comparison_refuses_an_address_nothing_answering_and_this_very_caracol
     assert status == 502 and said["error"].startswith("No answer at http://192.168.1.20:8737")
 
 
+@pytest.mark.parametrize("typed", ["192.168.1.20\t:8737", "\U0001f4f1.local:8737"])
+def test_a_comparison_refuses_an_address_typed_with_a_slip_in_words_never_a_bug(computers, typed):
+    here, _, _ = computers
+    status, said = script(here.app, "/sync/compare", {"address": typed})
+    assert status == 400 and "isn't an address we can ask" in said["error"], said
+
+
 def test_a_comparison_refuses_a_caracole_whose_songs_are_keyed_by_other_rules(computers, monkeypatch):
     from caracole import normalize
 

@@ -165,7 +165,7 @@ its `library`, `music`, `state` and `cache` folders. One you set yourself still 
 | `state_dir` | `$STATE_DIRECTORY` when systemd sets it, else `$XDG_STATE_HOME/caracole`, else `~/.local/state/caracole` |
 | `cache_dir` | `$CACHE_DIRECTORY`, else `$XDG_CACHE_HOME/caracole`, else `~/.cache/caracole` |
 
-The state folder holds `caracole.sqlite`, `caracole.lock`, the `requests.jsonl` of `caracole serve`,
+The state folder holds `caracole.sqlite`, `caracole.lock`, the `requests.jsonl` and `serve.lock` of `caracole serve`,
 in `backups/` the last three copies of the database (see
 [Keeping the database](#keeping-the-database)), and in `audio/` the audio files you give caracole
 (see [caracole audio](#caracole-audio)), which can't be fetched again. Back it up, but don't sync it.
@@ -3525,7 +3525,9 @@ The tab keeps the last 100 requests of the last 30 days, across restarts. caraco
 them to `requests.jsonl` in the state folder, one JSON object per line, keeping each command's
 last 200 lines of output at 1,000 characters each. It rewrites the file whole when it grows past
 three lines per request or 4 MB. No command reads it and it takes no lock. Stop the server and
-delete it to forget them all.
+delete it to forget them all. Being that file's one writer, a caracole serve holds `serve.lock` in
+the state folder while it runs: a second one on the same state folder (another port, the same
+config) refuses to start, "another caracole serve runs on this state folder", until the first stops.
 
 The tab's first line counts the songs wanted and those that need review, "14 wanted · 11 need
 review"; each opens the Library with that Status. It goes when both are zero.

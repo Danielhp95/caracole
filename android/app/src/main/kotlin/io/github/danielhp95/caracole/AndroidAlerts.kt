@@ -44,7 +44,7 @@ class AndroidAlerts(context: Context) : Alerts {
     private val prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val started: MutableSet<Activity> = Collections.newSetFromMap(WeakHashMap())
     @Volatile private var seenInForeground = false
-    private val failures = AtomicInteger()
+    private val failures = AtomicInteger(firstFailure(System.currentTimeMillis()))
 
     init {
         channel(this.context)
@@ -110,7 +110,7 @@ class AndroidAlerts(context: Context) : Alerts {
     /** A job that failed: titled by its [line] (what happened), its text the job's [title]. */
     override fun failed(title: String, line: String) {
         if (inForeground()) return
-        val id = FAILED_ID + (failures.getAndIncrement() and 0x3ff)
+        val id = failedId(failures.getAndIncrement())
         post(id, line, title, context.getString(R.string.open_journal) to library(id, "journal"))
     }
 
@@ -153,11 +153,21 @@ class AndroidAlerts(context: Context) : Alerts {
         const val PREFS = "alerts"
         private const val BLOCKED = "blocked:"
         private const val OUTDATED = "outdated"
-        private const val OUTDATED_ID = 3000
+        internal const val OUTDATED_ID = 3000
 
         /** The notifications' ids, each also its button's request code: a block's, a failure's. */
         private const val BLOCKED_ID = 1000
         private const val FAILED_ID = 2000
+
+        /** The failures' ids: FAILED_ID and up, round [FAILURES] of them, clear of [OUTDATED_ID]. */
+        private const val FAILURES = 1000
+
+        /** Failure [n]'s notification id. */
+        internal fun failedId(n: Int): Int = FAILED_ID + Math.floorMod(n, FAILURES)
+
+        /** A process's first failure, seeded from the clock as Notifications' shares are, so that its first
+         * notification never replaces one an earlier process posted and the owner hasn't read. */
+        internal fun firstFailure(nowMillis: Long): Int = (nowMillis / 1000 % FAILURES).toInt()
 
         /** The alerts' channel, made once. */
         fun channel(context: Context) {
