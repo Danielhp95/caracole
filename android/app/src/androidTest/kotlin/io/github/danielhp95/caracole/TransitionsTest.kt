@@ -363,8 +363,10 @@ class TransitionsTest {
     }
 
     private fun check(case: String, target: String, met: Boolean, value: Any?, asserted: Boolean) {
-        targets.put("$case: $target", JSONObject().put("met", met).put("value", value ?: JSONObject.NULL)
-            .put("asserted", asserted))
+        // A target only measured (the size-dependent ones on a smaller library) carries no verdict: its header's
+        // "never as met or missed".
+        targets.put("$case: $target", JSONObject().put("met", if (asserted) met else JSONObject.NULL)
+            .put("value", value ?: JSONObject.NULL).put("asserted", asserted))
         if (!met && asserted) misses.add("$case: $target: $value")
     }
 
