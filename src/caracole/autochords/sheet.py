@@ -35,6 +35,7 @@ from caracole.autochords.transcript import LYRICS_SOURCE, NOT_SUNG, NOTE, SILENT
 from caracole.chordpro import display_columns
 from caracole.keys import estimate_key
 from caracole.songs import Song
+from caracole.versions import ASKED
 
 if TYPE_CHECKING:
     from caracole.lyrics import Lyrics
@@ -348,7 +349,8 @@ def make_sheet(song: Song, heard: Heard, *, source: str | None = None, transcrip
                 tempo=bpm)
 
 
-def raw_of(song: Song, made: Made, *, video: Video | None = None, maker: Maker | None = None) -> dict:
+def raw_of(song: Song, made: Made, *, video: Video | None = None, maker: Maker | None = None,
+           asked: bool = False) -> dict:
     """The record an auto sheet's version keeps (its ``raw``). The key heard goes into it, for ``keys.song_key``, and
     so does the shift of timed lyrics LRCLIB timed for audio of another length (``lyrics_shift``), what its chord
     lines' columns count (``columns``: ``COLUMNS``), the song's tempo its head says (``tempo``, ``Made.tempo``: always
@@ -358,9 +360,11 @@ def raw_of(song: Song, made: Made, *, video: Video | None = None, maker: Maker |
     the viewer's sung line) and ``transcript_made_at`` (``_skip_reason`` compares it with the transcript kept now).
     Audio from YouTube (``video``) keeps the video's fields. Then what was heard (``heard``, ``heard_record``'s, from
     ``made.heard``), and who made it from what (``maker``: ``made_on``, ``made_by``, ``models``, ``runtime``,
-    ``audio_name``, ``audio_sha16``, each where it is known). A re-lay's ``made.kept`` (``relay``) gives ``audio``,
-    ``youtube`` and who made it as the raw it was re-laid from held them, each in its place, so that the re-lay's raw
-    is the one a fresh hearing would write but for those."""
+    ``audio_name``, ``audio_sha16``, each where it is known). Last, ``asked`` (versions.py ``ASKED``) where the owner
+    asked for it from a video or a file they chose, or the raw it is re-laid or made again from says so: a complete
+    human sheet never retires it. A re-lay's ``made.kept`` (``relay``) gives ``audio``, ``youtube``, who made it and
+    ``asked`` as the raw it was re-laid from held them, each in its place, so that the re-lay's raw is the one a fresh
+    hearing would write but for those."""
     kept = made.kept or {}
     audio = kept["audio"] if "audio" in kept else song.audio_path
     raw: dict[str, object] = {"audio": audio, "model": MODEL, "lyrics": made.used, "columns": COLUMNS,
@@ -399,13 +403,15 @@ def raw_of(song: Song, made: Made, *, video: Video | None = None, maker: Maker |
                               ("audio_sha16", maker.audio_sha16)):
             if value is not None:
                 raw[member] = value
+    if asked or kept.get(ASKED) is True:
+        raw[ASKED] = True
     return raw
 
 
-# What a re-lay keeps of the raw it re-lays, as it was: who heard the song and from what doesn't change because the
-# words did. The version's url and tab id are its row's, which a re-lay never touches.
+# What a re-lay keeps of the raw it re-lays, as it was: who heard the song and from what, and whether the owner asked
+# for it, don't change because the words did. The version's url and tab id are its row's, which a re-lay never touches.
 MAKER_MEMBERS = ("made_on", "made_by", "models", "runtime", "audio_name", "audio_sha16")
-RELAY_KEEPS = ("audio", "youtube", *MAKER_MEMBERS)
+RELAY_KEEPS = ("audio", "youtube", *MAKER_MEMBERS, ASKED)
 
 
 @dataclass(frozen=True)

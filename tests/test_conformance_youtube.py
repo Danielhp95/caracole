@@ -92,7 +92,8 @@ negative (a non-finite one written ``"NaN"``, ``"Infinity"``, ``"-Infinity"``), 
 decoration words alone, and seeded draws of their songs and videos, most of them a song with videos of its own.
 
 classify.jsonl: ``{"stderr", "exit", "class", "provisional"}``: ``classify(stderr)`` for a run that exited otherwise
-than 0, ``ok`` for one that exited 0. ``provisional`` is null for the computer's own samples (tests/test_youtube.py)
+than 0, ``ok`` for one that exited 0; with ``target``, ``classify(stderr, target)``: a search whose query yt-dlp wrote
+back (``ECHOED``: a block's or an unavailable video's words in a song's name, one alone, none). ``provisional`` is null for the computer's own samples (tests/test_youtube.py)
 and the rules' edges; else it says the text was composed from yt-dlp's source, not taken from a run, and Gate Y0's
 logs confirm or replace it.
 
@@ -210,12 +211,20 @@ def youtube_json() -> str:
         "patterns": {"blocked": _pattern(youtube._BLOCKED), "unavailable": _pattern(youtube._UNAVAILABLE),
                      "status": _pattern(youtube._STATUS), "outdated": _pattern(youtube._OUTDATED),
                      "pass_over": _pattern(youtube.PHONE_PASS_OVER), "degraded": _pattern(youtube._DEGRADED),
-                     "network": _pattern(youtube_fetch._NETWORK)},
+                     "network": _pattern(youtube_fetch._NETWORK), "search_target": _pattern(youtube.SEARCH_TARGET)},
         "classes": list(youtube.RUN_CLASSES),
         "classify": {
             "ok_exit": 0,
             "ok_class": "ok",
             "order": ORDER,
+            "echo": "first, yt-dlp's echoes of the run's target taken out of stderr (none when the query, the target "
+                    "less search_target, is empty): its lines by str.splitlines, a line dropped whose str.strip() is "
+                    "an echo_lines prefix followed by the target or the query (its of), the query between two "
+                    "echo_quote taken out of each line left (str.replace), the lines joined by a newline; the query "
+                    "anywhere else is left, so that no word of yt-dlp's own goes with it; the runner reads status, "
+                    "blocked and unavailable over that stderr too",
+            "echo_quote": youtube.ECHO_QUOTE,
+            "echo_lines": [{"prefix": prefix, "of": of} for prefix, of in youtube.ECHO_LINES],
             "lines": "str.splitlines, each str.strip()ped; empty lines and those beginning skip_prefix dropped",
             "skip_prefix": youtube.DEBUG_PREFIX,
             "error_prefix": youtube.ERROR_PREFIX,
@@ -552,6 +561,28 @@ HANDSHAKE = ("ERROR: Unable to download API page: _ssl.c:1015: The handshake ope
 SEEN = [HANDSHAKE, f"{DASH}\n{HANDSHAKE}", f"{DASH}\n{NO_FORMAT}"]
 
 
+ECHOED = ("Lil Ugly Mane Captcha", "Gravity Kills Try Again Later", "Some Band Copyright", "Not a Bot - HTTP Error 429",
+          "captcha", "")
+
+
+# A query of a block's words, and yt-dlp's own bot check or 429 beside its echoes: blocked whatever the query.
+HIDING = ("bot", "a", "not a", "429", "Sign in", "HTTP Error", "Too Many Requests")
+BOT_CHECK = ("Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser or --cookies for the authentication. "
+             "See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass "
+             "cookies")
+TOO_MANY = "Unable to download API page: HTTP Error 429: Too Many Requests"
+NETWORK = "Unable to download API page: [Errno -3] Temporary failure in name resolution (caused by TransportError)"
+
+
+def _echo(query: str, error: str = NETWORK, *, verbose: bool = False) -> str:
+    """yt-dlp's ERROR line for a search that failed (extractor/youtube/_tab.py: ``query "<query>"``), after, under -v
+    (the phone's bench), the lines YoutubeDL.to_screen writes back the target and the query in (``ECHO_LINES``)."""
+    target = youtube.SEARCH_PREFIX.format(n=youtube.SEARCH_RESULTS) + query
+    said = (f"[youtube:search] Extracting URL: {target}\n[download] Downloading playlist: {query}\n"
+            if verbose else "")
+    return f'{said}ERROR: [youtube:search] query "{query}" page 1: {error}'
+
+
 def test_the_classify_corpus():
     records = [{"stderr": s, "exit": 1, "class": youtube.classify(s), "provisional": None} for s in COMPUTERS]
     records += [{"stderr": f"{w}\n{NO_FORMAT}", "exit": 1, "class": youtube.classify(f"{w}\n{NO_FORMAT}"),
@@ -562,6 +593,24 @@ def test_the_classify_corpus():
     records += [{"stderr": s, "exit": 0, "class": "ok", "provisional": PROVISIONAL if s else None} for s in OK]
     records += [{"stderr": s, "exit": 1, "class": youtube.classify(s), "provisional": None} for s in SEEN]
     records += [{"stderr": DASH, "exit": 0, "class": "ok", "provisional": None}]
+    # yt-dlp writes a search's query back in its ERROR line: a song's words, taken out with the run's target
+    # quoted, and under -v whole lines of the target or the query: those echoes alone, never a word of yt-dlp's own
+    for query in ECHOED:
+        target = youtube.SEARCH_PREFIX.format(n=youtube.SEARCH_RESULTS) + query
+        for stderr in (_echo(query), f"{_echo(query)}\nERROR: HTTP Error 429: Too Many Requests",
+                       _echo(query, verbose=True)):
+            records += [{"stderr": stderr, "exit": 1, "target": target, "class": youtube.classify(stderr, target),
+                         "provisional": None}]
+    assert [r["class"] for r in records if "target" in r] == ["error", "blocked", "error"] * len(ECHOED)
+    hiding = []
+    for query in HIDING:
+        target = youtube.SEARCH_PREFIX.format(n=youtube.SEARCH_RESULTS) + query
+        for error in (BOT_CHECK, TOO_MANY):
+            stderr = _echo(query, error, verbose=True)
+            hiding += [{"stderr": stderr, "exit": 1, "target": target, "class": youtube.classify(stderr, target),
+                        "provisional": None}]
+    assert {r["class"] for r in hiding} == {"blocked"}
+    records += hiding
     assert [youtube.classify(s) for s in SEEN] == ["error", "error", "pass_over"]
     assert youtube.classify(DASH) == "error"  # read only for a run that failed: an ok run is ok whatever it warns
     assert all(r["class"] == "outdated" for r in records[len(COMPUTERS):len(COMPUTERS) + len(SOLVER_BROKE)])
@@ -961,6 +1010,11 @@ RUN_SCENARIOS = [
     ("error", {"searches": {"q": {"stderr": "WARNING: something\nERROR: Unable to download API page: [Errno -3] "
                                             "Temporary failure in name resolution", "exit": 1}}},
      [("search", "q", 0.0), ("search", "q", 0.0)], 6, None),
+    ("query-echo", {"searches": {q: {"stderr": _echo(q, verbose=i == 0), "exit": 1} for i, q in enumerate(ECHOED[:3])}},
+     [("search", q, 0.0) for q in ECHOED[:3]], 6, None),
+    ("query-of-a-blocks-words", {"searches": {"not a": {"stderr": _echo("not a", BOT_CHECK, verbose=True), "exit": 1},
+                                              "429": {"stderr": _echo("429", TOO_MANY), "exit": 1}}},
+     [("search", "429", 0.0), ("search", "not a", 0.0)], 6, None),
     ("said-nothing", {"searches": {"q": {"exit": 1}}}, [("search", "q", 0.0)], 6, None),
     ("long-reason", {"searches": {"q": {"stderr": LONG, "exit": 2}}}, [("search", "q", 0.0)], 6, None),
     ("pass-over", {"videos": {ID: {"stderr": NO_FORMAT, "exit": 1}}, "searches": {"next": []}},
@@ -1079,7 +1133,7 @@ def test_the_runs_corpus(tmp_path, monkeypatch):
                     if c["call"] == "download" and p["exit"] == 0:
                         p["writes"] = {"name": "audio.m4a", "data": (into / "audio.m4a").read_text()}
                     if p["exit"] != 0:
-                        c["classify"] = youtube.classify(p["stderr"])
+                        c["classify"] = youtube.classify(p["stderr"], argvs[i - 1][-1])
                 c["ran"] = p
             # The phone's reading agrees with the computer's where the computer has one.
             raised = c["outcome"].get("raised")

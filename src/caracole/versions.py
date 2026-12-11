@@ -105,6 +105,16 @@ def get_version(conn: sqlite3.Connection, version_id: int) -> VersionRow:
 
 
 AUTO = "auto"  # auto-chords' provider (autochords/run.py PROVIDER)
+# An auto sheet's raw member, true where the owner asked for it from a video or an audio file they chose (a staged
+# job's, autochords_pending's ``beside``; the phone's job asked for now): it stays beside a human sheet, which never
+# retires it (the owner's choice of 2026-12-04), where one caracole made by itself only stands in for one.
+ASKED = "asked"
+
+
+def asked_for(version: VersionRow | None) -> bool:
+    """Whether ``version`` is an auto sheet the owner asked for (its raw's ``ASKED``), which a complete human sheet
+    leaves in place."""
+    return version is not None and isinstance(version.raw, dict) and version.raw.get(ASKED) is True
 
 
 def auto_version_of(conn: sqlite3.Connection, song_id: int) -> VersionRow | None:

@@ -440,18 +440,24 @@ def two_passes(tmp: Path) -> list[dict[str, Any]]:
     from caracole.library import keep_file
     from caracole.versions import set_picks, upsert_version
 
-    w = World(tmp, "two-passes")
-    try:
-        auto = upsert_version(w.conn, provider="auto", tab_id=str(w.song_id), song_id=w.song_id, slot="sheet",
-                              kind="auto", rating=0, votes=0, version=1, label=None, url="file:///audio.m4a",
-                              raw={"model": "btc"}, now=ADDED)
-        keep_file(w.conn, w.library, song=w.song, version_id=auto, name="sheet (auto).txt", data=b"Am F C\n", rank=1)
-        set_picks(w.conn, w.song_id, ("auto",), [auto])
-        w.settle()
-        return [w.process("a lookup's sheet pass, then the rest: versions kept beside, the tab, the auto sheet "
-                          "retired", [FIRST, REST], answers_of(101, 102, 103, 104, 201, 202))]
-    finally:
-        w.close()
+    made = []
+    for name, raw, case in (
+            ("two-passes", {"model": "btc"}, "the auto sheet retired"),
+            ("two-passes-asked", {"model": "btc", "asked": True}, "the auto sheet the owner asked for left in place")):
+        w = World(tmp, name)
+        try:
+            auto = upsert_version(w.conn, provider="auto", tab_id=str(w.song_id), song_id=w.song_id, slot="sheet",
+                                  kind="auto", rating=0, votes=0, version=1, label=None, url="file:///audio.m4a",
+                                  raw=raw, now=ADDED)
+            keep_file(w.conn, w.library, song=w.song, version_id=auto, name="sheet (auto).txt", data=b"Am F C\n",
+                      rank=1)
+            set_picks(w.conn, w.song_id, ("auto",), [auto])
+            w.settle()
+            made.append(w.process(f"a lookup's sheet pass, then the rest: versions kept beside, the tab, {case}",
+                                  [FIRST, REST], answers_of(101, 102, 103, 104, 201, 202)))
+        finally:
+            w.close()
+    return made
 
 
 def pins(tmp: Path) -> list[dict[str, Any]]:

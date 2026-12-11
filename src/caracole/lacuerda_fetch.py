@@ -98,6 +98,8 @@ from caracole.ug.page import strip_markup
 from caracole.versions import (
     SHEET_KINDS,
     VersionRow,
+    asked_for,
+    auto_version_of,
     complete,
     get_version,
     replaces_sheet,
@@ -593,8 +595,10 @@ def _keep(
 def _retire_auto_sheet(
     conn: sqlite3.Connection, library_dir: Path, song: Song, version_id: int
 ) -> None:
-    """The kept sheet is complete: ``sheet (auto).txt`` goes; the kept sheet is the only pick."""
-    drop_file(conn, library_dir, song=song, name=AUTO_SHEET)
+    """The kept sheet is complete: ``sheet (auto).txt`` goes, but for one the owner asked for (``versions.asked_for``),
+    which stays beside it; the kept sheet is the only pick."""
+    if not asked_for(auto_version_of(conn, song.id)):
+        drop_file(conn, library_dir, song=song, name=AUTO_SHEET)
     set_picks(conn, song.id, SHEET_KINDS, [version_id])
 
 

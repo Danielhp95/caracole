@@ -496,11 +496,11 @@ def test_without_lyrics_a_spanish_title_decides(conn, tmp_path):
 # --- replacing a kept sheet -------------------------------------------------------
 
 
-def keep_auto_sheet(conn, tmp_path, song):
+def keep_auto_sheet(conn, tmp_path, song, raw=None):
     """An auto-chords sheet, kept as "sheet (auto).txt" and picked for the slot."""
     vid = upsert_version(
         conn, provider="auto", tab_id="auto", song_id=song.id, slot="sheet", kind="auto",
-        rating=0, votes=0, version=1, label=None, url="", raw={}, now="2026-10-10T03:30:00Z",
+        rating=0, votes=0, version=1, label=None, url="", raw=raw or {}, now="2026-10-10T03:30:00Z",
     )
     text = "# auto-generated, unverified\nAm F C G\nCruzo la plaza con el café frío\n"
     keep_file(conn, tmp_path / "lib", song=song, version_id=vid, name="sheet (auto).txt",
@@ -593,6 +593,29 @@ def test_a_complete_sheet_replaces_the_auto_sheet(conn, tmp_path):
     assert_lacuerda_kept(conn, tmp_path, song)
     assert "sheet (auto).txt" not in files_of(conn, song)
     assert not auto.exists()
+    assert picked(conn, song) == {"auto": None, "lacuerda": 1}
+
+
+def test_a_complete_sheet_leaves_an_auto_sheet_the_owner_asked_for(conn, tmp_path):
+    # A sheet from a video or a file the owner chose (raw "asked") stays beside a human sheet (2026-12-04).
+    song = spanish_song(conn)
+    auto_vid = keep_auto_sheet(conn, tmp_path, song, raw={"asked": True})
+    assert run(FakeLaCuerda(), conn, tmp_path) == LaCuerdaStats(tried=1, kept=1)
+    assert_lacuerda_kept(conn, tmp_path, song)
+    assert files_of(conn, song)["sheet (auto).txt"] == auto_vid
+    assert (song_folder(tmp_path) / "sheet (auto).txt").is_file()
+    assert picked(conn, song) == {"auto": None, "lacuerda": 1}
+
+
+def test_the_kept_sheet_rescored_complete_leaves_an_auto_sheet_the_owner_asked_for(conn, tmp_path):
+    site = FakeLaCuerda()
+    song = add_song(conn, "Soda Stereo", "De Música Ligera")
+    keep_auto_sheet(conn, tmp_path, song, raw={"asked": True})
+    run(site, conn, tmp_path)
+    with_lyrics(conn, song, SHEET_LYRICS)
+    assert run(site, conn, tmp_path, NOW + timedelta(days=31)) == LaCuerdaStats(tried=1)
+    assert kept_names(conn, song) == {"sheet.txt", "sheet.json", "sheet (auto).txt"}
+    assert (song_folder(tmp_path) / "sheet (auto).txt").is_file()
     assert picked(conn, song) == {"auto": None, "lacuerda": 1}
 
 

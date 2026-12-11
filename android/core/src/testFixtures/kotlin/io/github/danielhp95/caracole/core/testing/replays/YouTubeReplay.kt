@@ -61,7 +61,7 @@ import kotlinx.serialization.json.long
  *
  * - argv.jsonl: each `phone` record's argv as YouTubeData.argv fills its template in one pass, or its refusal; the
  *   `computer` records are the computer's own runs, which the phone never makes (passed over, counted);
- * - classify.jsonl: Classify.ofRun of each run's exit status and stderr (`ok` for an exit of 0);
+ * - classify.jsonl: Classify.ofRun of each run's exit status and stderr (and its target, where the record gives one) (`ok` for an exit of 0);
  * - parse.jsonl: Videos.parseSearch, parseVideo and searchQuery, each video's duration as Python's repr, an
  *   AnswerError in Python's words (where its record gives them); a record with `phone` (a well-formed text nested past
  *   PyJson's depth) the phone's AnswerError, not Python's answer;
@@ -127,7 +127,7 @@ object YouTubeReplay : AreaReplay {
             val stderr = text(r, "stderr")!!
             val exit = r.getValue("exit").jsonPrimitive.int
             val want = text(r, "class")!!
-            val got = Classify.ofRun(exit, stderr)
+            val got = Classify.ofRun(exit, stderr, text(r, "target"))
             misses.check(got == want) { "classify(exit $exit, ${PyJson.dumps(r.getValue("stderr")).take(200)}) = $got, Python's $want" }
         }
         return n

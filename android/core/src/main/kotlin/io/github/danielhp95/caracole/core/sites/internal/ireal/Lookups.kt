@@ -325,7 +325,8 @@ internal object Lookups {
                 Kept.keepFile(run.db, run.lib, song, vid, name, data, rank = 1, now = run.stamp)
             }
         }
-        if (Rank.complete(value, run.rank.coverageThreshold)) Kept.dropFile(run.db, run.lib, song, AUTO_SHEET)
+        val asked = Versions.askedFor(Versions.autoVersionOf(run.db, song.id))  // one the owner asked for stays
+        if (Rank.complete(value, run.rank.coverageThreshold) && !asked) Kept.dropFile(run.db, run.lib, song, AUTO_SHEET)
         Versions.setPicks(run.db, song.id, Versions.SHEET_KINDS, listOf(vid))
         Versions.refreshStatus(run.db, song.id, ignored = false, now = run.stamp)
     }

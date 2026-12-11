@@ -1454,6 +1454,12 @@ def sheet_records(directory: Path) -> list[dict[str, Any]]:
     w.kept(s, provider="auto", tab_id="auto", kind="auto", files=("sheet (auto).txt",), url="file:///audio.m4a")
     records.append(w.sheets("a complete sheet retires the auto sheet", s, {f"GET {SODA}": soda, f"GET {DML_3}": dml3}))
     w = world()
+    s = w.song()
+    w.kept(s, provider="auto", tab_id="auto", kind="auto", files=("sheet (auto).txt",), url="file:///audio.m4a",
+           raw={"asked": True})
+    records.append(w.sheets("a complete sheet leaves an auto sheet the owner asked for", s,
+                            {f"GET {SODA}": soda, f"GET {DML_3}": dml3}))
+    w = world()
     s = w.song(lyrics=HALF_LYRICS)
     w.kept(s, provider="auto", tab_id="auto", kind="auto", files=("sheet (auto).txt",), url="file:///audio.m4a")
     records.append(w.sheets("a partial sheet is kept beside the auto sheet", s,
@@ -1465,6 +1471,14 @@ def sheet_records(directory: Path) -> list[dict[str, Any]]:
     _lyrics(w, s, SHEET_LYRICS)
     records.append(w.sheets("the partial sheet kept, rescored complete once the lyrics are its own: the auto sheet "
                             "goes", s, cache=_cached_dml()))
+    w = world()
+    s = w.song(lyrics=HALF_LYRICS)
+    w.kept(s, provider="auto", tab_id="auto", kind="auto", files=("sheet (auto).txt",), url="file:///audio.m4a",
+           raw={"asked": True})
+    _lacuerda_sheet_of(w, s)
+    _lyrics(w, s, SHEET_LYRICS)
+    records.append(w.sheets("the partial sheet kept, rescored complete: an auto sheet the owner asked for stays", s,
+                            cache=_cached_dml()))
     w = world()
     s = w.song(lyrics=None)
     _lacuerda_sheet_of(w, s)

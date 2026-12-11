@@ -4262,7 +4262,7 @@ Library/                    library_dir: ~/Tabs by default, /var/lib/caracole/li
       sheet (auto).txt      made from audio you bought, or caracole took from YouTube, when
       sheet (auto).cho      no human sheet exists; it stays, with its ChordPro, PDF and
       sheet (auto).pdf      viewer, beside a partial human sheet, until a complete one
-      sheet (auto).html     replaces it
+      sheet (auto).html     replaces it; one you asked for from a video or a file stays
       info.json             where everything came from, and the song's key
 Music/                      music_dir: the tracks you bought (caracole only reads it)
 ```
