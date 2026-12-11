@@ -373,6 +373,19 @@ def test_the_capo_is_read_from_sheet_json_as_the_sheets_chordpro_file_reads_it(c
     assert song_key(conn, cfg.library_dir, s) == SongKey("B minor", "tab")
 
 
+@pytest.mark.parametrize(("capo", "fret"), [(24, 24), ("24", 24), (25, None), ("40", None), (40.0, None),
+                                           (3000000000, None), (-3, None), (0, None)])
+def test_a_capo_past_a_guitars_24_frets_is_no_capo_as_the_sheet_reads_it(capo, fret):
+    from caracole.keys import sheet_capo
+    from caracole.render import _chordpro_text
+    from caracole.viewer.sheet import parse_sheet
+
+    assert sheet_capo({"capo": capo}) == fret
+    # the .cho render.py writes with it reads the same capo
+    assert parse_sheet(_chordpro_text("[ch]Am[/ch]\n", title="T", artist="A", capo=sheet_capo({"capo": capo}))).capo \
+        == fret
+
+
 def test_a_lacuerda_sheets_tono_named_by_its_letter_alone_is_minor_when_its_chords_say_so(conn, cfg):
     s = add_song(conn)
     keep_sheet(conn, cfg, s, provider="lacuerda", content="Tono: La\n\n" + AM_F_C_G)

@@ -111,6 +111,8 @@ class SheetsTest {
         assertNull(Sheets.parse("{title: T}\n{capo: ٣}\n").capo) // nor an Arabic-Indic three
         assertNull(Sheets.parse("{title: T}\n{capo: 0}\n").capo)
         assertNull(Sheets.parse("{title: T}\n{capo: 99999999999}\n").capo) // past an Int: none
+        assertNull(Sheets.parse("{title: T}\n{capo: 25}\n").capo) // past a guitar's 24 frets: none, as Python's
+        assertEquals(24, Sheets.parse("{title: T}\n{capo: 24}\n").capo)
         assertEquals(3, Sheets.parse("{title: T}\n{capo: 003}\n").capo)
     }
 

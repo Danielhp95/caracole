@@ -323,8 +323,8 @@ object MusicKeys {
 
     /**
      * sheet_capo: the capo fret in UG's `meta` (sheet.json's, a version's JSON): a whole number, written as a number
-     * or a string ("2", "2.0", as float() reads one), else no capo, as for 0. A capo past what an Int holds is none
-     * (Python keeps its whole number); a JSON integer too large for a float raises, as Python's OverflowError.
+     * or a string ("2", "2.0", as float() reads one), else no capo, as for 0 and for a fret past Sheets.CAPO_FRETS (a
+     * guitar's 24); a JSON integer too large for a float raises, as Python's OverflowError.
      */
     fun sheetCapo(meta: JsonElement?): Int? {
         val value = (meta as? JsonObject)?.get("capo") as? JsonPrimitive ?: return null
@@ -333,7 +333,7 @@ object MusicKeys {
         val integer = !value.isString && value.content.all { it in '0'..'9' || it == '-' } // a JSON int, as Python's
         if (integer && n.isInfinite()) throw ArithmeticException("int too large to convert to float")
         if (!n.isFinite() || n != Math.floor(n)) return null
-        return if (n > 0 && n <= Int.MAX_VALUE) n.toInt() else null
+        return if (n > 0 && n <= Sheets.CAPO_FRETS) n.toInt() else null
     }
 
     /** library.read_regular: the bytes of the regular file at [file], never read through a link in its place ([bytes]

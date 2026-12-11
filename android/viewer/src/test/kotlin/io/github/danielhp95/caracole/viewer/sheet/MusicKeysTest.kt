@@ -122,6 +122,9 @@ class MusicKeysTest {
         assertNull(capo(JsonPrimitive(2.5)))
         assertNull(capo(JsonNull))
         assertNull(capo(JsonPrimitive("inf")))
+        assertEquals(24, capo(JsonPrimitive(24)))
+        assertNull(capo(JsonPrimitive(25))) // past a guitar's 24 frets
+        assertNull(capo(JsonPrimitive(3000000000L)))
         assertNull(MusicKeys.sheetCapo(JsonNull))
         assertFailsWith<ArithmeticException> { capo(JsonPrimitive(java.math.BigInteger.TEN.pow(400))) }
     }

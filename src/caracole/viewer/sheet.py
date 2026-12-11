@@ -74,6 +74,9 @@ class Sheet:
 _DIRECTIVE = re.compile(r"\s*\{\s*([A-Za-z_]+)\s*(?::\s*(.*?))?\s*\}\s*")
 _TOKEN = re.compile(r"\[([^\]]*)\]")
 _FRET = re.compile(r"[0-9]+")  # ASCII digits: str.isdigit takes "²", which int() refuses
+# The highest fret a capo goes on: a guitar's 24, as voicings.py's shapes and textab.js read frets; a capo past it (a
+# typing slip, a number past what the phone's Int holds) is no capo, on the page, the PDF and the phone alike.
+CAPO_FRETS = 24
 # A line alone that states the song's tempo, as a human sheet on Ultimate Guitar does and an auto sheet's head does
 # (autochords/sheet.py ``tempo_line``: "Tempo: 120 bpm"): "Tempo" in any case, ":" or "=", a whole number in ASCII
 # digits, "bpm" or not. The first one within merge's ``TEMPO_MIN`` to ``TEMPO_MAX`` is the sheet's; it stays a line.
@@ -124,7 +127,7 @@ def parse_sheet(text: str) -> Sheet:
             elif name == "key":
                 sheet.key = value or None
             elif name == "capo":
-                sheet.capo = int(value) if _FRET.fullmatch(value) and int(value) > 0 else None
+                sheet.capo = int(value) if _FRET.fullmatch(value) and 0 < int(value) <= CAPO_FRETS else None
             elif name in COMMENTS:
                 if value == AUTO_MARKER:
                     sheet.auto = True

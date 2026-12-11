@@ -463,13 +463,14 @@ def _markup_read(library_dir: Path, doc: KeptFile | None, sheet: KeptFile) -> tu
 
 def sheet_capo(meta: Any) -> int | None:
     """The capo fret in UG's ``meta`` (sheet.json's, a version's JSON): a whole number, written as a number or a
-    string ("2", "2.0"), else no capo, as for 0. The key is read with it, and render.py writes it in the sheet's .cho
-    (``render._capo``), so the two read one capo."""
+    string ("2", "2.0"), else no capo, as for 0 and for a fret past a guitar's (``sheet.CAPO_FRETS``). The key is read
+    with it, and render.py writes it in the sheet's .cho (``render._capo``), so the two read one capo."""
     from caracole.ug.page import json_int  # a number as UG's JSON writes one
+    from caracole.viewer.sheet import CAPO_FRETS
 
     value = meta.get("capo") if isinstance(meta, Mapping) else None
     fret = None if isinstance(value, bool) else json_int(value)
-    return fret if fret is not None and fret > 0 else None
+    return fret if fret is not None and 0 < fret <= CAPO_FRETS else None
 
 
 def _text(path: Path) -> str | None:
