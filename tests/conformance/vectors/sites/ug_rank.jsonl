@@ -1,4 +1,4 @@
-{"corpus":"sites/ug_rank","header":true,"made_by":"tests/test_conformance_rank.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"sites/ug_rank","header":true,"made_by":"tests/test_conformance_rank.py","versions":{"caracole":"1.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[],"case":"the defaults","fn":"caracole.config.RankPolicy","kw":{},"out":{"coverage_threshold":0.8,"label_penalty":0.5,"line_match":85,"prior_votes":10,"scored_sheets":3,"variant_bonus":0.25}}
 {"args":[4.85,81,4.8,10],"case":"hand","fn":"caracole.rank.bayes","out":4.844505494505494}
 {"args":[5.0,0,4.2,10],"case":"hand","fn":"caracole.rank.bayes","out":4.2}
