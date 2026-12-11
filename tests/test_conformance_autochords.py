@@ -833,8 +833,8 @@ def _tempo_records(records: list[dict]) -> list[dict]:
 
 def _tie_records() -> list[dict]:
     """Where Python's round() half to even decides: a gap of exactly 2.5 and 4.5 beat periods (``_beat_grid``'s
-    missing beats), downbeats whose spacings' median is 2.5 or 4.5 beats (``_bar_starts``' beats a bar), and a missed
-    downbeat 2.5 bars on (its missing bars, and where each falls)."""
+    missing beats), downbeats whose spacings' median is 2.5 or 4.5 beats (``_bar_starts``' beats a bar), a missed
+    downbeat 2.5 bars on (its missing bars, and where each falls), and one exactly half a bar on."""
     out = []
     for beats in ([0.0, 0.5, 1.0, 1.5, 2.75, 3.25, 3.75, 4.25, 4.75],
                   [0.0, 0.5, 1.0, 1.5, 2.0, 4.25, 4.75, 5.25, 5.75, 6.25, 6.75]):
@@ -843,7 +843,8 @@ def _tie_records() -> list[dict]:
         out.append(_sheet_record(segs, title="T", artist="A", beats=beats))
     grid = [k * 0.5 for k in range(41)]
     segs = [ChordSegment(1.0 * k, 1.0 * k + 1.0, LABELS[k % 12]) for k in range(20)]
-    for marks in ([0, 2, 5], [0, 4, 9], [0, 2, 4, 9], [0, 4, 8, 18], [1, 3, 6, 8, 11], [3, 7, 12, 16, 21, 30]):
+    for marks in ([0, 2, 5], [0, 4, 9], [0, 2, 4, 9], [0, 4, 8, 18], [1, 3, 6, 8, 11], [3, 7, 12, 16, 21, 30],
+                  [0, 4, 8, 10, 14, 18]):  # a mark half a bar after the last: a bar, never -1 missing
         downbeats = [grid[i] for i in marks]
         out.append({"fn": "_bar_starts", "args": [grid, [s.start for s in segs], downbeats],
                     "out": merge._bar_starts(grid, [s.start for s in segs], downbeats)})
