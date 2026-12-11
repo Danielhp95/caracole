@@ -305,7 +305,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     harmonica tab with no sheet) goes back in the history when the library is the page behind (pages 11;
     test_viewer_back.py), so the library comes back as it was left, scrolled, on its tab, with its search. layers.js
     itself listens for a plain click on one (a document listener: a songbook's contents run no viewer) and calls
-    `leave(link)` (also `history(back).leave`), which prevents the link when it goes back: `history.go(-(pushed + from +
+    its own `leave(link)`, which prevents the link when it goes back: `history.go(-(pushed + from +
     1))`, past every layer's entry and the page's own, once a go of the page's own on its way has come (a layer a press
     outside closed), nothing settled meanwhile. The page's entries are marked in their state: the one a link loaded it
     at (`navigate`) `caracoleFrom` 0 and `caracoleReferrer` (the `document.referrer` it heard), an entry its fragment

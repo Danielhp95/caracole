@@ -7,7 +7,7 @@
   // element of its own and loads nothing: the standard library alone.
   //
   // window.caracoleLayers:
-  //   history(back)    the history's side of a page's layers: { sync(count), leave(link) }. sync(count) says how many
+  //   history(back)    the history's side of a page's layers: { sync(count) }. sync(count) says how many
   //                    layers are open now (a count that is no whole number above 0, none: never fewer entries than the
   //                    page's own); at the end of the task (a microtask) the entries above the page's own are made that
   //                    many: history.pushState({ caracoleLayer: n }, "") for each one more (n its depth, 1 for the
@@ -24,9 +24,9 @@
   //                    is back at its own entry (a reload restores the place). A pushState or a go that throws (a
   //                    browser's history refused on file:) turns it off for good: the layers still open and close, and
   //                    Back leaves the page.
-  //                    leave(link): what the page's ‹ (a.back with no data-sheet) does, which layers.js itself calls on
-  //                    a plain click of one (its own document listener, so a songbook's contents, whose page runs no
-  //                    viewer, have it too) and prevents the link when it answers true: when the page link names is
+  //                    The ‹, leave(link), layers.js's own: what the page's ‹ (a.back with no data-sheet) does on a
+  //                    plain click of one (its own document listener, so a songbook's contents, whose page runs no
+  //                    viewer, have it too), the link prevented when it answers true: when the page link names is
   //                    behind(link) and the page can tell its entries (below), the history goes back to it past the
   //                    layers' entries and the page's own (history.go(-(pushed + from + 1)), once a go of ours on its
   //                    way has come: the entry it reached the one counted from), nothing more settled meanwhile. A go
@@ -345,7 +345,6 @@
         wanted = Number.isInteger(count) && count > 0 ? count : 0;  // never below the page's own entry
         if (!queued) { queued = true; queueMicrotask(settle); }
       },
-      leave,
     });
   };
 

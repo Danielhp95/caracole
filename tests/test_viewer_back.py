@@ -1,4 +1,4 @@
-"""A viewer page's ‹ to the library (layers.js ``behind`` and ``history(back).leave``; guitar.js's own), in Chromium,
+"""A viewer page's ‹ to the library (layers.js ``behind`` and its own ``leave``; guitar.js's own), in Chromium,
 through caracole serve: when the page was opened from the library, the library is the page behind it, and ‹ goes back
 to it in the history, past every layer the page has open, so that the library comes back as it was (scrolled where
 the reader left it, on its tab, with its search), as the browser's Back brings it. Otherwise (the page opened by its
@@ -54,6 +54,7 @@ NAVIGATION = "performance.getEntriesByType('navigation')[0].type"
 # Every pageshow of each document, persisted or not: a library the browser kept whole comes back with one persisted.
 SHOWS = ("addEventListener('pageshow', (e) => {"
          " window.caracoleShows = (window.caracoleShows || []).concat(e.persisted); });")
+NO_BFCACHE = "--disable-back-forward-cache"
 LIBRARY_AGAIN = ("['/', '/index.html'].includes(location.pathname) && document.readyState === 'complete'"
                  " && !!document.querySelector('#list article')")
 
@@ -83,7 +84,8 @@ def serving():
             answer = app.handle
 
             def handle(request):
-                if request.target.split("#")[0] in ("/", "/index.html"):
+                if request.target.split("#")[0] in ("/", "/index.html") and slow["seconds"]:
+                    slow["held"] = slow.get("held", 0) + 1
                     time.sleep(slow["seconds"])
                 return answer(request)
 
@@ -105,9 +107,9 @@ def site(conn, cfg, serving):
     return serving(cfg)
 
 
-def browser(tmp_path, **size) -> Browser:
+def browser(tmp_path, *, args=(), **size) -> Browser:
     try:
-        page = Browser(tmp_path / "chrome", **size)
+        page = Browser(tmp_path / "chrome", args=args, **size)
     except BrowserError as e:
         pytest.skip(f"chromium couldn't run: {e}")
     page.send("Page.addScriptToEvaluateOnNewDocument", source=SHOWS)
@@ -506,12 +508,17 @@ def test_a_slow_library_is_still_gone_back_to(conn, cfg, serving, tmp_path):
     library(conn, cfg)
     slow = {"seconds": 0}
     site = serving(cfg, slow)
-    with browser(tmp_path, width=1280, height=900) as page:
+    # The library asked of its server again on the ‹: neither the browser's back/forward cache nor its HTTP cache (the
+    # library is sent private, no-cache, which a Back draws from at once) answers it.
+    with browser(tmp_path, width=1280, height=900, args=(NO_BFCACHE,)) as page:
+        page.send("Network.enable")
+        page.send("Network.setCacheDisabled", cacheDisabled=True)
         opened_library(page, site)
         to_the_sheet(page)
         slow["seconds"] = 2  # four times the wait for a ‹ that goes nowhere
         page.click("a.back")
         assert page.wait(LIBRARY_AGAIN, timeout=15)
+        assert slow.get("held", 0) == 1  # the library came, slowly, from its server
         assert came_back(page)
         assert page.send("Page.getNavigationHistory")["currentIndex"] == 1
 
