@@ -322,6 +322,11 @@ Each build of the library page logs one line. `-v` shows it, and the journal kee
 
     library page served to lenovo:8737: 120 songs (100 found, 15 wanted, 5 ignored; 3 in review), 2 songbooks; database /var/lib/caracole/caracole.sqlite, 12,582,912 bytes, modified 2026-10-29T03:14:07Z; 0.84 s
 
+caracole serve keeps what a build read and reuses it for the next requests while nothing it reads has
+changed; such a line ends `(kept)`. It reads everything again every 5 minutes at most, so a change no
+file or database write shows (yt-dlp or the model files installed, a purchase's audio added to Music/ by
+hand, a file edited in place) may take up to 5 minutes to show on the page.
+
 A page with no songs, or a database that can't be opened or read, logs a warning instead. It says
 what to check: the database's path, size, owner and schema version, the folders, and the user
 caracole runs as. The page is still served.
