@@ -9,34 +9,38 @@ package io.github.danielhp95.caracole
  * address committed there drops it, as does a view of another width (the screen turned or resized: the page reflowed,
  * and the place, in pixels of the old width, means nothing; the WebView's own restoration stands), and a page opened
  * anew there ([committed]). A text size changed since (a pinch on the page above it, which also evicts the page from
- * the cache) makes every line taller or shorter: the place is then scaled by the ratio of the page's scrollable
- * heights, then and once the page's has settled ([Spot.at]), about where the reader was. It is used up once it is put
+ * the cache) makes every line taller or shorter: the place then keeps the line at the middle of the screen, the
+ * middle's place on the page scaled by the ratio of the page's full heights, then and once the page's has settled
+ * ([Spot.at], [anchored]): the same song at the middle wherever the reader was on the list. It is used up once it is put
  * back, or the reader or the WebView moved the page first ([used]); a reload of the page before then finds it still
  * waiting. On the UI thread alone.
  */
 class Places {
-    private class Place(val url: String, val y: Int, val width: Int, val zoom: Int, val most: Int)
+    private class Place(val url: String, val y: Int, val width: Int, val zoom: Int, val view: Int, val full: Int)
 
     /** A place waiting: [y], the scroll it was left at; [at], where to put the page now. */
-    class Spot internal constructor(val y: Int, private val most: Int, private val rescaled: Boolean) {
-        /** Where to put the page whose scrollable height is now [most] ([before]: at the step before, -1 for none), or
-         * null, not yet: at the same text size, [y] once the page is tall enough for it; at another, [y] scaled by
-         * the scrollable heights ([scaled]) once the page's has settled (the same at two steps) and has some. */
-        fun at(most: Int, before: Int): Int? = when {
-            !rescaled -> if (most >= y) y else null
-            most > 0 && most == before -> scaled(y, this.most, most)
+    class Spot internal constructor(val y: Int, private val view: Int, private val full: Int,
+                                    private val rescaled: Boolean) {
+        /** Where to put the page whose full height is now [full] in a view [view] high ([before]: its full height at
+         * the step before, -1 for none), or null, not yet: at the same text size, [y] once the page scrolls that far
+         * (another height alone, rows a sync added, is never scaled); at another, the line at the screen's middle kept
+         * ([anchored]) once the page's height has settled (the same at two steps) and it has some. */
+        fun at(full: Int, view: Int, before: Int): Int? = when {
+            !rescaled -> if (full - view >= y) y else null
+            full > 0 && full == before -> anchored(y, this.view, this.full, view, full)
             else -> null
         }
     }
 
     private val left = LinkedHashMap<Int, Place>()
 
-    /** The page at [index] ([url]) left at [y] in a view [width] wide, at text size [zoom] (percent), its scrollable
-     * height then [most]; [opensNew]: for a new entry after it (a link, a page the app opens). */
-    fun leaving(index: Int, url: String, y: Int, width: Int, opensNew: Boolean, zoom: Int, most: Int) {
+    /** The page at [index] ([url]) left at [y] in a view [width] wide and [view] high, at text size [zoom] (percent),
+     * its full height then [full] (the view's pixels); [opensNew]: for a new entry after it (a link, a page the app
+     * opens). */
+    fun leaving(index: Int, url: String, y: Int, width: Int, opensNew: Boolean, zoom: Int, view: Int, full: Int) {
         if (opensNew) left.keys.removeAll { it > index }
         left.remove(index)
-        left[index] = Place(url, y, width, zoom, most)
+        left[index] = Place(url, y, width, zoom, view, full)
         while (left.size > MOST) left.remove(left.keys.first())
     }
 
@@ -45,7 +49,7 @@ class Places {
      * top, or of another width is dropped. */
     fun waiting(index: Int, url: String?, width: Int, zoom: Int): Spot? {
         val place = left[index] ?: return null
-        if (place.url == url && place.y > 0 && place.width == width) return Spot(place.y, place.most, place.zoom != zoom)
+        if (place.url == url && place.y > 0 && place.width == width) return Spot(place.y, place.view, place.full, place.zoom != zoom)
         left.remove(index)
         return null
     }
@@ -95,9 +99,18 @@ class Places {
         /** At most this many places: the WebView keeps 50 history entries. */
         const val MOST = 50
 
-        /** [y] of a page whose scrollable height was [then], on one of [now]: scaled by their ratio, within the page. */
-        fun scaled(y: Int, then: Int, now: Int): Int =
-            if (then <= 0) 0 else (y.toLong() * now / then).toInt().coerceIn(0, maxOf(now, 0))
+        /**
+         * [y], the scroll of a page [fullThen] high in a view [viewThen] high, on the page now [fullNow] high in a view
+         * [viewNow] high, every line grown or shrunk alike: the line at the screen's middle kept there, its place on
+         * the page, y + V/2, scaled by the full heights, less half the view now, y' = (y + V/2)·(H'/H) − V'/2, clamped
+         * to the page. (The ratio of the scrollable heights, H − V, is right only halfway down: it put the middle
+         * (k−1)·V·(1/2 − y/(H−V)) off, k each line's growth.) A height then of none: [y] as it is.
+         */
+        fun anchored(y: Int, viewThen: Int, fullThen: Int, viewNow: Int, fullNow: Int): Int {
+            if (fullThen <= 0) return y
+            val middle = (y + viewThen / 2.0) * fullNow / fullThen
+            return Math.round(middle - viewNow / 2.0).toInt().coerceIn(0, maxOf(fullNow - viewNow, 0))
+        }
 
         /** What a commit is: [asked], a main-frame request was made for its address; [sameEntry], it is at the history
          * index of the last page committed. (Which of a request and an `onPageStarted` came first can't tell a restored

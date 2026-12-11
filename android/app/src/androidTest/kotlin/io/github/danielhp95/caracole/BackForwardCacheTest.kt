@@ -169,11 +169,12 @@ class BackForwardCacheTest {
 
     /**
      * A library the cache let go (a pinch on the sheet changed the text size: a settings change, which evicts) comes
-     * back by Back whole, every line of it, and at the reader's place: the same song at the screen's middle, within two
-     * rows (the WebView puts no place back on an entry its cache held: MainActivity does, scaled by the page's heights
-     * as the text size changed every line's, once the page's height has settled); then a reload, which the phone answers 304 with
-     * `Content-Length: 0`, draws it whole, and a second one too (the length never taken into the page the WebView
-     * keeps).
+     * back by Back whole, every line of it, and at the reader's place: the same song at the screen's middle, within a
+     * row (the WebView puts no place back on an entry its cache held: MainActivity does, the line at the screen's middle
+     * kept as the text size changed every line's, once the page's height has settled); then a reload, which the phone
+     * answers 304 with `Content-Length: 0`, draws it whole, and a second one too (the length never taken into the page
+     * the WebView keeps). Then the same from a place near the top, the text size made smaller again: near either end of
+     * the list is where a place scaled by the scrollable heights missed the reader's song by rows.
      */
     @Test
     fun aLibraryNotRestoredComesBackWholeAtItsPlaceAndARevalidatedReloadDrawsItWhole() {
@@ -194,7 +195,7 @@ class BackForwardCacheTest {
                 assertFalse("evicted by the text size: $back", back.getBoolean("kept"))
                 assertEquals("Back drew the library whole", lines, lines(main))
                 // The text size changed: every line is another height, so the place is the song at the screen's
-                // middle (within two rows), never the pixel.
+                // middle (within a row), never the pixel.
                 val settled = songKept(main, "not restored", before)
                 assertEquals("put back as a history step's load", "loaded", placedFor(main))
                 record("not restored: back", back.put("requests", JSONArray(watch.requests())).put("settled", settled))
@@ -213,6 +214,19 @@ class BackForwardCacheTest {
                                timing.getLong("transferSize") in 1 until timing.getLong("encodedBodySize"))
                     assertEquals("reload $n drew the library whole", lines, lines(main))
                 }
+                // Near the top: a sheet's line that, at the middle, leaves the page scrolled at least 30% of the view
+                // (below that, the smaller text size would put its line above the middle with the page at its top).
+                assertEquals("a sheet's line near the top that can be at the middle", true, evaluate(main, NEAR_TOP_JS))
+                val top = leave(main, NEAR_TOP, "sheet, near the top")
+                val larger = textZoom(main)
+                Pages.pinch(main, 0.6f, 0.25f)
+                waitUntil("the text size made smaller") { textZoom(main) != larger }
+                back()
+                val backTop = backAtLibrary(main)
+                assertFalse("evicted by the text size: $backTop", backTop.getBoolean("kept"))
+                val settledTop = songKept(main, "not restored, near the top", top)
+                assertEquals("put back as a history step's load", "loaded", placedFor(main))
+                record("not restored, near the top: back", backTop.put("settled", settledTop))
             }
         } finally {
             Settings(context).textZoom = saved
@@ -666,7 +680,10 @@ class BackForwardCacheTest {
         }
         Thread.sleep(SETTLE_MS)
         val settled = state(main).put("mid", middle(main) ?: JSONObject.NULL)
-        record("$what: song at the middle", JSONObject().put("before", was).put("after", settled.get("mid")))
+        val after = settled.optJSONObject("mid")
+        record("$what: song at the middle", JSONObject().put("before", was).put("after", settled.get("mid"))
+            .put("rows", after?.let { it.getInt("index") - was.getInt("index") } ?: JSONObject.NULL)
+            .put("scrollY", JSONObject().put("left", before.getDouble("scrollY")).put("back", settled.getDouble("scrollY"))))
         assertTrue("$what: the reader's song at the middle, ${SETTLE_MS / 1000} s on: $was against $settled", near())
         return settled
     }
@@ -722,8 +739,10 @@ class BackForwardCacheTest {
         assertEquals("$what: the reader's place, ${SETTLE_MS / 1000} s on: $settled",
                      before.getDouble("scrollY"), settled.getDouble("scrollY"), 1.0)
         assertEquals("$what: put back as a restored page", "restored", placedFor(main))
-        // The first frame painted after the restore is at the reader's place (within a row), never at the top; and
-        // one ask of /jobs.json and of /requests.json for the showing, whichever of visibilitychange and pageshow
+        // The first frame painted after the restore is at the reader's place (within a row), never at the top, with
+        // every put-back acting: library.js's pageshow handler and its frame run before this test's (registered at
+        // load, first), so whether the WebView itself reset scrollY is not what this tells, only what the reader sees
+        // first; and one ask of /jobs.json and of /requests.json for the showing, whichever of visibilitychange and pageshow
         // came first.
         val show = settled.getJSONArray("shows").getJSONObject(0)  // its frames' marks written by now
         val row = before.optJSONObject("mid")?.optInt("h", 0)?.takeIf { it > 0 } ?: 80
@@ -981,7 +1000,19 @@ class BackForwardCacheTest {
         /** How long after the library came back its place is read again. */
         const val SETTLE_MS = 3_000L
         /** How many rows from the reader's song the song at the middle may be after a text size change. */
-        const val ROWS = 2
+        const val ROWS = 1
+        const val NEAR_TOP_ID = "bf-near-top"
+        const val NEAR_TOP = "a.play[data-kind=\"sheet\"]#$NEAR_TOP_ID"
+
+        /** The first sheet tile that, scrolled to the middle, leaves the page scrolled 30% of the view or more (and no
+         * more than it scrolls), marked [NEAR_TOP_ID]: true, or false for none. */
+        val NEAR_TOP_JS = """(() => {
+            const most = document.scrollingElement.scrollHeight - innerHeight;
+            for (const a of document.querySelectorAll('a.play[data-kind="sheet"]')) {
+              const r = a.getBoundingClientRect(), y = r.top + scrollY + r.height / 2 - innerHeight / 2;
+              if (y >= 0.3 * innerHeight && y <= most) { a.id = '$NEAR_TOP_ID'; return true; }
+            }
+            return false; })()"""
 
         /** The song line at the screen's middle: its id, its index among the page's lines, its height (px). */
         val MID_JS = """() => {

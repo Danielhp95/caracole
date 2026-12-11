@@ -776,7 +776,7 @@ class MainActivity : Activity() {
             if (url != null && history.currentIndex == shownIndex && item?.url == url &&
                 places.waiting(shownIndex, url, web.width, web.settings.textZoom) == null) {
                 places.leaving(shownIndex, url, web.scrollY, web.width, opensNew = false,
-                               zoom = web.settings.textZoom, most = scrollable())
+                               zoom = web.settings.textZoom, view = web.height, full = fullHeight())
             }
             pageReady = false
             // The load's page began; a load no start saw begin (a script's history.back(), a form's POST): the bar
@@ -857,18 +857,18 @@ class MainActivity : Activity() {
         val history = web.copyBackForwardList()
         val item = history.currentItem ?: return
         places.leaving(history.currentIndex, item.url, web.scrollY, web.width, opensNew,
-                       zoom = web.settings.textZoom, most = scrollable())
+                       zoom = web.settings.textZoom, view = web.height, full = fullHeight())
     }
 
-    /** How far the page shown scrolls, in the view's pixels: its height in them less the view's. */
-    private fun scrollable(): Int {
+    /** The page shown's full height, in the view's pixels. */
+    private fun fullHeight(): Int {
         @Suppress("DEPRECATION") // the page's CSS px to the view's: no other way to read its height in them
-        return (web.contentHeight * web.scale).toInt() - web.height
+        return (web.contentHeight * web.scale).toInt()
     }
 
     /**
      * The page just committed at history [index] put at [spot], the WebView's scroll it was left at (scaled when the
-     * text size changed since: [Places.Spot.at]), once it is tall enough for it: tried at once and every [PLACE_STEP_MS] for [PLACE_MOST_MS] at most, then given up quietly. Only
+     * text size changed since, the line at the screen's middle kept: [Places.Spot.at]), once it is tall enough for it: tried at once and every [PLACE_STEP_MS] for [PLACE_MOST_MS] at most, then given up quietly. Only
      * while the page is where it was at the commit: any scroll of it (the reader's, a key's that scrolls, the page's
      * own) or a touch ([stopPlacing]) ends it, never fought, and uses its place up; the next page's start ends it too,
      * its place still waiting for a reload of the same page.
@@ -888,9 +888,9 @@ class MainActivity : Activity() {
             override fun run() {
                 if (placing !== this) return
                 if (web.scrollY != from) return stopPlacing("moved")
-                val most = scrollable()
-                val y = spot.at(most, before)
-                before = most
+                val full = fullHeight()
+                val y = spot.at(full, web.height, before)
+                before = full
                 if (y != null) {
                     web.scrollTo(web.scrollX, y)
                     return stopPlacing("placed")

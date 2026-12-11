@@ -48,11 +48,11 @@ SITES_SCENARIO = "lookups"
 # 2026-12-11, as the page transitions came), None where it wasn't measured.
 SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "SyncSheetTest": ((COMPUTER,), 226),
-    "BackForwardCacheTest": ((COMPUTER,), 204),
+    "BackForwardCacheTest": ((COMPUTER,), 129),
     "PhoneEndToEndTest": ((COMPUTER,), 197),
     "PullToSyncDeviceTest": ((COMPUTER,), 195),
     "ExportImportTest": ((COMPUTER,), 189),
-    "PageLoadBarTest": ((COMPUTER,), 123),
+    "PageLoadBarTest": ((COMPUTER,), 128),
     "PinchTest": ((COMPUTER,), 122),
     "VersionsPageTest": ((COMPUTER,), 121),
     "EndToEndTest": ((COMPUTER,), 109),
