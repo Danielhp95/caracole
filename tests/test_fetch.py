@@ -1477,8 +1477,9 @@ def test_a_pin_of_an_unread_page_keeps_the_songs_match_and_its_text_tab(conn, tm
 @pytest.mark.parametrize("answer", [404, 500])
 def test_a_pinned_page_that_is_gone_or_errs_keeps_the_songs_match_and_its_files(conn, tmp_path, answer, caplog):
     # The pinned page answers 404 (gone) or an error, night after night: nothing of it is recorded, so the song keeps
-    # its match, its sheet and its text tab while the pin stands. A gone page is said in the log each night (an
-    # error stays an error, never "gone"); a correcting pin to a gone page corrects nothing: a [match] line does.
+    # its match, its sheet and its text tab while the pin stands. A gone page is said in the log by each fetch of the
+    # song (an error stays an error, never "gone"); a correcting pin to a gone page corrects nothing: a [match] line
+    # does. Which nights fetch the song: the next test.
     song = accepted(conn)
     index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
     ug = FakeUG()
@@ -1507,6 +1508,36 @@ def test_a_pinned_page_that_is_gone_or_errs_keeps_the_songs_match_and_its_files(
         assert "sheet 101" in read(tmp_path, song, "sheet.txt"), night
         assert "the tab" in read(tmp_path, song, "tab.txt"), night
     assert not any(r.tab_id == "777" for r in song_versions(conn, song.id, include_gone=True))
+
+
+def test_a_gone_pin_is_said_by_the_night_that_fetches_its_song_and_not_by_the_nights_after(conn, tmp_path, caplog):
+    # The nightly path, the real selection: the pin dirties its song (accepted -> pinned), so the next night fetches
+    # it and its log says the pin is gone; the night after, nothing having changed, the song isn't due, so nothing is
+    # asked and nothing said (a lookup of the song says it every time: test_get.py).
+    song = accepted(conn)
+    index(conn, (101, "soda-stereo", "persiana-americana", "chords"), (401, "soda-stereo", "persiana-americana", "tabs"))
+    ug = FakeUG()
+    ug.tab(v(101, version=1, rating=4.9, votes=100), content=sheet("sheet 101", LINES))
+    ug.tab(v(401, "tabs", rating=4.0, votes=3), content=riff("the tab"))
+    client = ug.client(tmp_path / "cache")
+    fetch_songs(context(conn, client, tmp_path), songs_to_fetch(conn, Overrides(), NOW))
+    assert songs_to_fetch(conn, Overrides(), NOW) == []
+
+    pinned = Overrides(pin={song.key: (777,)})
+    said = []
+    for _night in range(2):
+        match_all(conn, pinned, MatchPolicy())
+        ug.requests.clear()
+        caplog.clear()
+        due = songs_to_fetch(conn, pinned, NOW)
+        fetch_songs(context(conn, client, tmp_path, pinned), due)
+        gone = [r.getMessage() for r in caplog.records if "is gone from UG" in r.getMessage()]
+        said.append(([s.id for s in due], gone, list(ug.requests)))
+    assert said == [
+        ([song.id], [f"{song.display}: pinned tab 777 is gone from UG (404): it pins nothing; pin another or take it "
+                     "out of [pin]"], [f"{TAB}777"]),
+        ([], [], []),
+    ]
 
 
 def test_banma_found_on_the_artist_page_ugs_directory_names_with_no_page_pasted(conn, tmp_path):
