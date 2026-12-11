@@ -61,7 +61,7 @@ import typer
 
 from caracole import db, logs
 from caracole.config import Config, ConfigError, ProviderPolicy, load_config
-from caracole.health import EventLog, is_cooling
+from caracole.health import EventLog, ProviderState, is_cooling
 from caracole.overrides import Overrides, OverridesError, load_overrides, override_key
 from caracole.progress import SENT  # loaded on every start already
 
@@ -695,13 +695,15 @@ def _take_back_last(cfg: Config, fd: int) -> None:
 
 
 def _patient_sleep(cfg: Config, conn: sqlite3.Connection | None, seconds: float,
-                   again: Callable[[], float], nap: Callable[[float], None]) -> None:
+                   again: Callable[[], float] | None, nap: Callable[[float], None]) -> None:
     """Sleep ``seconds`` holding caracole's lock, in slices, handing it to a lookup that waits meanwhile;
-    after a handoff, the pause starts again, ``again()`` seconds long."""
+    after a handoff, the pause starts again, ``again()`` seconds long. With no ``again``, a wait a site named (a
+    Retry-After), the wait goes on whole: what was left of it, less the time the handoff took."""
     left = seconds
     while left > 0:
+        began = time.monotonic()
         if hand_over(cfg, conn):
-            left = again()
+            left = left - (time.monotonic() - began) if again is None else again()
             continue
         chunk = min(left, HANDOFF_SLICE)
         nap(chunk)
@@ -778,14 +780,15 @@ def transport_for(provider: str) -> httpx.BaseTransport | None:
     return None
 
 
-def alert_block(cfg: Config, provider: str, message: str, *, strikes: int) -> None:
+def alert_block(cfg: Config, provider: str, message: str, *, conn: sqlite3.Connection, state: ProviderState) -> None:
     """The ntfy alert a block sends, titled as the nightly run titles one ("caracole: Ultimate Guitar
     blocked", ``logs.provider_name``) with the command's own message: once for the block, never per
-    song, high priority; nothing without an ntfy URL. Only the first block of a streak sends one
-    (``strikes``, the blocks in a row it leaves: ``health.alerts``). Sending never raises (notify.py)."""
+    song, high priority; nothing without an ntfy URL. Only the first block of a streak sends one, once
+    (``state``, what ``record_block`` answered: ``health.alerts``, which notes it sent). Sending never raises
+    (notify.py)."""
     from caracole.health import alerts
 
-    if not cfg.ntfy.url or not alerts(strikes):
+    if not cfg.ntfy.url or not alerts(conn, state):
         return
     from caracole.notify import Notifier  # httpx: only when there is an alert to send
 
@@ -803,7 +806,8 @@ def _locked_client() -> type[PoliteClient]:
         """A PoliteClient holding caracole's lock until it is closed.
 
         Bulk work's (``yields``) spends each pause handing the lock to a lookup that
-        waits (``hand_over``); after one, its pause starts again, whole. Once a lookup
+        waits (``hand_over``); after one, its pause starts again, whole, and a wait the site
+        named (LRCLIB's Retry-After, ``_wait_out``) goes on to its end. Once a lookup
         has had the lock, in this client's pause or another's of the process, it sends
         nothing more to a site that blocked the lookup, and waits the whole pause after
         the lookup's last request to its site, not only after its own (``_after_a_lookup``).
@@ -848,6 +852,13 @@ def _locked_client() -> type[PoliteClient]:
                 return self._rng.uniform(*self.policy.delay)
 
             _patient_sleep(self._cfg, self._conn, seconds, again, self._sleep)
+
+        def _wait_out(self, seconds: float) -> None:
+            if not self._yields:
+                super()._wait_out(seconds)
+                return
+            assert self._cfg is not None
+            _patient_sleep(self._cfg, self._conn, seconds, None, self._sleep)  # whole, whoever goes first in it
 
         def _pause(self, url: str) -> None:
             if self._lane and self.requests_made > 0:  # never before its first request
@@ -1190,6 +1201,45 @@ def directory_client(cfg: Config, conn: sqlite3.Connection, run_id: str, *, budg
     return make_parallel_client(cfg, conn, "ug", run_id, policy=policy, workers=d.concurrency)
 
 
+@functools.cache
+def _locked_ytdlp() -> type:
+    """The class of ``make_youtube``'s runners, made the first time a command makes one (youtube.py's ``YtDlp``)."""
+    from caracole.http import ProviderBlocked
+    from caracole.youtube import YtDlp
+
+    class _LockedYtDlp(YtDlp):
+        """A ``YtDlp`` of bulk work, which hands caracole's lock to a waiting lookup in its pauses (``make_youtube``).
+        Once a lookup or a job has had the lock, in its pause or another client's of the process, it does what
+        ``_LockedClient._after_a_lookup`` does before its next run: a block the other met (health.py, as it recorded
+        it) is this runner's too, and nothing more is run; else the pause runs from the last run any caracole made
+        (kv ``http:last_request:youtube``), when that is later than its own."""
+
+        def __init__(self, *args, conn: sqlite3.Connection, seen: int, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._conn = conn
+            self._seen = seen  # the handoffs this runner has looked at
+
+        def _pause(self) -> None:
+            self._after_a_lookup()  # one had the lock since this runner last looked
+            super()._pause()
+            self._after_a_lookup()  # one went first in this very pause, which began again after it: its block stops
+
+        def _after_a_lookup(self) -> None:
+            if self._seen == _handoffs:
+                return
+            self._seen = _handoffs
+            if is_cooling(self._conn, self.provider, datetime.now(UTC)):
+                self._blocked = ProviderBlocked(self.provider, None, None, "met by a lookup caracole let go first")
+                raise self._blocked
+            last = _last_request(self._conn, self.provider)
+            if last is not None:
+                at = self._clock() - max(0.0, time.time() - last)
+                if self._last is None or at > self._last:
+                    self._last = at
+
+    return _LockedYtDlp
+
+
 def make_youtube(
     cfg: Config,
     conn: sqlite3.Connection,
@@ -1200,31 +1250,37 @@ def make_youtube(
 ) -> YtDlp:
     """yt-dlp for one run (youtube.py), as ``make_client`` makes a provider's client: it holds
     caracole's lock until it is closed, its first run keeps the pause after the last one any
-    caracole made, and every run is logged to ``events``, and counted on ``ticker`` as
-    ``make_client``'s requests are. Every caller closes it.
+    caracole made, and every run is logged to ``events`` (a run sent moving kv ``http:last_request:youtube``
+    on, as a client's request does), and counted on ``ticker`` as ``make_client``'s requests are. Every caller
+    closes it.
 
     It is bulk work: each pause, its first included, hands the lock to a lookup that waits
     meanwhile (``hand_over``; under a lock taken as asked for now, a YouTube search's, to the
-    lane's lookups alone), then starts again, whole."""
-    from caracole.youtube import PROVIDER, YtDlp
+    lane's lookups alone), then starts again, whole. Once one had the lock, here or in another client's pause,
+    a block it met stops the runner before its next run, and that run keeps the pause after the other's last run
+    (``_LockedYtDlp``)."""
+    from caracole.youtube import PROVIDER
 
     lock = _acquire(cfg, "youtube downloads")
     try:
         policy = cfg.provider(PROVIDER)
+        seen = _handoffs  # a lookup let go first in the pause before its first run counts too
         _pause_after_last_request(conn, PROVIDER, policy.delay, cfg=cfg)
         log = EventLog(conn, run_id)
         heard = _heard(on_event, ticker, PROVIDER, policy, noun="yt-dlp run", estimate=False)  # a run: minutes
 
         def logged(event: Event) -> None:
             log(event)
+            if event.decision in _SENT:
+                db.kv_set(conn, _LAST_SENT + PROVIDER, f"{time.time():.3f}")
             if heard is not None:
                 heard(event)
 
         def pause(seconds: float) -> None:
             _patient_sleep(cfg, conn, seconds, lambda: random.uniform(*policy.delay), lambda s: sleep(s))
 
-        return YtDlp(cfg.ytdlp_bin, policy, cfg.cache_dir, on_event=logged, sleep=pause,
-                     on_close=lambda: _release(lock))
+        return _locked_ytdlp()(cfg.ytdlp_bin, policy, cfg.cache_dir, on_event=logged, sleep=pause,
+                               on_close=lambda: _release(lock), conn=conn, seen=seen)
     except BaseException:
         _release(lock)
         raise
