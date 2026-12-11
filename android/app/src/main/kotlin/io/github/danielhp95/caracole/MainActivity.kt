@@ -34,6 +34,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import io.github.danielhp95.caracole.mirror.Links
 import io.github.danielhp95.caracole.mirror.Route
 import io.github.danielhp95.caracole.core.db.Database
@@ -116,6 +118,14 @@ class MainActivity : Activity() {
     /** Whether the page shown has finished loading, and a message for the library page said once it has ([sayOnPage]). */
     private var pageReady = false
     private var pendingMessage: PageMessage? = null
+    /** Which main-frame load the WebView's callbacks are of: one more at each `onPageStarted`, a restore's too. */
+    private var pageStarts = 0
+    /**
+     * Where the reader was on each page the screen left for another document (a link, Back), by its history index:
+     * its address and the WebView's scroll. The WebView (133) puts a page its back/forward cache restored back at its
+     * top as it commits it, after the page had its place again (`pageshow`): [Client.putBack] puts it there.
+     */
+    private val leftAt = HashMap<Int, Pair<String, Int>>()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -152,6 +162,11 @@ class MainActivity : Activity() {
             builtInZoomControls = false
             displayZoomControls = false
             textZoom = TextZoom.applied(ownTextZoom, settings.textZoom)
+        }
+        // The back/forward cache: the library page, sent `private, no-cache` (never `no-store`), kept alive under the
+        // page a press opened, so Back shows it at once, at the reader's place, with no request (a restore: [Client]).
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)) {
+            WebSettingsCompat.setBackForwardCacheEnabled(web.settings, true)
         }
         label = sizeLabel()
         pinch = TextPinch(settings.textZoom, frame = { web.postOnAnimation(it) }, apply = { size ->
@@ -568,7 +583,8 @@ class MainActivity : Activity() {
 
     /**
      * [message] said on the library page ([PageMessage.script]), the screen in front: false unless it shows the library
-     * page; while the page loads, kept and said once it has finished ([Client.onPageFinished]).
+     * page; while the page loads, kept and said once it is whole ([Client.ready]: it finished loading, or it was
+     * restored whole).
      */
     private fun sayOnPage(message: PageMessage): Boolean {
         if (!LibraryAt.isLibrary(web.url, origin)) return false
@@ -647,21 +663,38 @@ class MainActivity : Activity() {
             val url = request.url.toString()
             if (follow(url, gesture = request.hasGesture())) return true
             // A page the WebView loads: the bar, unless it is the page shown at another fragment.
-            if (!PageLoad.fragmentNavigation(url, view.url)) pageLoad.start()
+            if (!PageLoad.fragmentNavigation(url, view.url)) {
+                leaving()
+                pageLoad.start()
+            }
             return false
         }
 
-        // A keyboard's keys (a page turner pedal's too) go to the focused view, and a WebView that has loaded a page is
-        // not the focused one until it asks, so the first press would go nowhere: the page scrolls by them as a
-        // browser's does (the pages take no key). Asked upward, the page's own focus stays where it was: asked as
-        // FOCUS_DOWN, the WebView focuses the first link (the sheet's ‹), and Space on a focused link is its own press.
         // The first page drawn: the logo the app opened with goes.
+        // A page the back/forward cache restored (the library under a sheet) sends onPageStarted and this, and no
+        // onPageFinished: its document, whole already, is ready here. A page still loading is ready at its
+        // onPageFinished; one complete by now is ready at both, which [ready] allows.
         override fun onPageCommitVisible(view: WebView, url: String?) {
             pageLoad.end()
             loaded()
+            val start = pageStarts
+            view.evaluateJavascript(COMPLETE) { complete ->
+                if (complete == "true" && start == pageStarts && !pageReady) {
+                    putBack(view)
+                    ready(view, url)
+                }
+            }
+        }
+
+        /** A restored page at the place the reader left it ([leftAt]), where the WebView put it at its top; once. */
+        fun putBack(view: WebView) {
+            val history = view.copyBackForwardList()
+            val (address, y) = leftAt.remove(history.currentIndex) ?: return
+            if (address == history.currentItem?.url && y > 0 && view.scrollY == 0) view.scrollTo(view.scrollX, y)
         }
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            pageStarts++
             pageReady = false
             // A load no start saw begin (a script's history.back(), a form's POST): the bar from here.
             pageLoad.started()
@@ -671,7 +704,21 @@ class MainActivity : Activity() {
         override fun onPageFinished(view: WebView, url: String?) {
             pageLoad.end()
             loaded()
+            ready(view, url)
+        }
+
+        /**
+         * The page shown is whole (loaded, or restored): the status bar's colours from it, the WebView focused for a
+         * keyboard's keys, and the message kept for the library page said, else a newer catalogues' note. Run again
+         * for one page, it says nothing twice (the message is let go once said; [sayNewerCatalogues] keeps its own).
+         */
+        fun ready(view: WebView, url: String?) {
             pageTop()
+            // A keyboard's keys (a page turner pedal's too) go to the focused view, and a WebView that has loaded a
+            // page is not the focused one until it asks, so the first press would go nowhere: the page scrolls by them
+            // as a browser's does (the pages take no key). Asked upward, the page's own focus stays where it was: asked
+            // as FOCUS_DOWN, the WebView focuses the first link (the sheet's ‹), and Space on a focused link is its own
+            // press.
             if (!view.hasFocus()) view.requestFocus(View.FOCUS_UP)
             pageReady = true
             val pending = pendingMessage
@@ -712,8 +759,18 @@ class MainActivity : Activity() {
     private fun goBack() {
         val history = web.copyBackForwardList()
         val behind = if (history.currentIndex > 0) history.getItemAtIndex(history.currentIndex - 1)?.url else null
-        if (behind != null && !PageLoad.sameDocument(behind, history.currentItem?.url)) pageLoad.start()
+        if (behind != null && !PageLoad.sameDocument(behind, history.currentItem?.url)) {
+            leaving()
+            pageLoad.start()
+        }
         web.goBack()
+    }
+
+    /** The page shown, left for another document: where the reader was on it ([leftAt]). */
+    private fun leaving() {
+        val history = web.copyBackForwardList()
+        val item = history.currentItem ?: return
+        leftAt[history.currentIndex] = item.url to web.scrollY
     }
 
     private fun backCallback() {
@@ -855,6 +912,8 @@ class MainActivity : Activity() {
         private const val APP = "caracole-app"
         private const val NOTIFY = 1
         private const val RELAYOUT = "window.dispatchEvent(new Event('resize'))"
+        /** Whether the page shown is whole: a restored one is, at its onPageCommitVisible. */
+        private const val COMPLETE = "document.readyState === 'complete'"
         private const val FADE_MS = 250L
         /** How long after its end an unattended sync's outcome is still said on the page ([show]). */
         private const val SAY_ENDED_MS = 5_000L

@@ -87,6 +87,9 @@ class PageLoadBarTest {
         Log.i(TAG, "RESULT $found")
     }
 
+    /** Back to a sheet, held: a sheet is sent `no-store`, which keeps it out of the WebView's back/forward cache, so
+     * Back loads it again (Back to the library, sent `private, no-cache`, restores it with no request:
+     * BackForwardCacheTest). */
     @Test
     fun backToAHeldPageShowsTheBarWithin150MsAndHidesItOncePainted() {
         ActivityScenario.launch(MainActivity::class.java).use { main ->
@@ -94,12 +97,17 @@ class PageLoadBarTest {
             library(main)
             Pages.press(main, SHEET)
             sheet(main)
-            held.hold(Pages.address(""))
+            val sheet = url(main).substringBefore('#')
+            link(main, Pages.address(""))
+            Pages.press(main, "#$LINK")
+            libraryAgain(main)
+            held.hold(sheet)
             val key = SystemClock.uptimeMillis()
             back()
             barShown(main, "Back", key)
             held.release()
-            libraryAgain(main)
+            sheet(main)
+            assertTrue("Back asked for the sheet again", held.asked)
             record("back: key", load(main).from(key))
             load(main).hidden("Back")
         }
@@ -287,6 +295,8 @@ class PageLoadBarTest {
     private class Held(private val inner: WebViewClient) : WebViewClient() {
         @Volatile private var address: String? = null
         @Volatile private var gate = CountDownLatch(0)
+        /** Whether the held address was asked for. */
+        @Volatile var asked = false
 
         fun hold(address: String) {
             gate = CountDownLatch(1)
@@ -300,6 +310,7 @@ class PageLoadBarTest {
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             if (request.isForMainFrame && request.url.toString().substringBefore('#') == address) {
+                asked = true
                 gate.await(HOLD_MOST_S, TimeUnit.SECONDS)
             }
             return inner.shouldInterceptRequest(view, request)

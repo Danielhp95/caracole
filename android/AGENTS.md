@@ -85,7 +85,26 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     commit), a main-frame error, the renderer gone, a download, or `LIMIT_MS` (30 s). `/app/` links, files, prints and
     the web start none (`follow` answers them). PageLoadTest (JVM), PageLoadBarTest (a computer; a page held back by
     the test's own wrapper of the screen's WebViewClient: the bar drawn within 150 ms of a press or Back, none for Back
-    over a layer or Settings).
+    over a layer or Settings; its held Back goes back to a sheet, sent `no-store`, never restored).
+  - The WebView's back/forward cache (androidx.webkit 1.18.0, `WebSettingsCompat.setBackForwardCacheEnabled` behind
+    `WebViewFeature.BACK_FORWARD_CACHE`; none of its experimental `BackForwardCacheSettings`): the library page, sent
+    `private, no-cache` (`no-store` is never kept), stays alive under the page a press opened, and Back restores it
+    with no request, at the reader's place. A restore sends `onPageStarted`, `doUpdateVisitedHistory` and
+    `onPageCommitVisible`, never `onPageFinished`: the client's `ready` (the status bar's colours, the focus, the
+    message kept for the library page, else a newer catalogues' note) runs at `onPageFinished`, and at
+    `onPageCommitVisible` where the document is complete already (`COMPLETE`, of the same `onPageStarted`:
+    `pageStarts`), so `pageReady` is true again and a `PageMessage` offered during the restore is said. WebView 133
+    puts a restored page at its top as it commits it (`AwContents.scrollContainerViewTo` from its own message, just
+    before `onPageCommitVisible`, after the page's `pageshow` saw its place; no script of the page's or the app's):
+    `leaving` notes the WebView's scroll by history index as a link or Back leaves a page for another document
+    (`leftAt`), and `putBack` scrolls a restored page there where it is at 0, once (a frame or so at the top). A
+    setting the WebView sees change evicts the page (a pinch's text size: reason `masked`), so `TextPinch.set` sets
+    none that is the same; Settings and the background evict nothing. The page's catching up on a restore (its jobs, its
+    token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored from a
+    sheet, a harmonica tab and the Guitar Pro page of a file the phone holds (one only the computer's pages list is
+    a 303 to the file, handed to another app), its `scrollY` kept, the bar ended, a message said, and after Settings
+    or the background; and a library a pinch evicted drawn whole from the HTTP cache, and by two reloads the phone
+    answers 304 (`Content-Length: 0`: the page kept whole).
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by

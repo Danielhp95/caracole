@@ -328,6 +328,11 @@ rarely flashes it, and fades in. With Android's "Remove animations" on, it stand
 something open on the page (a sheet's settings, a chord's card, a search) shows none, nor does a tap that opens
 Settings or a file in another app. Screen readers don't announce it.
 
+Back from a sheet, a harmonica tab or the Guitar Pro page shows the library at once, where you left it: the app
+keeps the library page alive underneath (the WebView's back/forward cache, where Android's WebView has it), so
+nothing is asked of the server and nothing is drawn again. Changing the text size with a pinch on the sheet lets
+the kept page go, and Back then draws the library again.
+
 ## Search with the computer off
 
 The app runs caracole's own rules (android/core and android/server) on the phone. Its server listens on
