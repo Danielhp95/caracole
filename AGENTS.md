@@ -198,7 +198,11 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
   numbers on a phone (390 x 844, touch, CPU 4x slower) as JSON: the page drawn, the scroll's frames, a card opened, a
   letter typed; `--src` builds the page with another checkout's `src/`; `build DIR [--songs N]` builds the library
   alone and prints its index.html's path, to open as a file. The spec's "Measurements before building" holds the table
-  the long-lists stage is judged by.
+  the long-lists stage is judged by. `build` writes `DIR/scenario.json` (`{}`) too, so that `python -m
+  tests.helpers.e2e_library serve DIR PORT --address 127.0.0.1` serves the library as a computer built before, which
+  android/e2e's `PageBuildBench` syncs a phone with (`nix develop ./android -c gradle -p android :e2e:bench --tests
+  '*PageBuildBench' -Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`): the phone's library page
+  build timed part by part on the JVM, as JSON in `DIR/phone/page-build.json` (android/README.md, "Performance notes").
 - tests/test_android_e2e.py, marked `android_e2e` and `slow`, is skipped unless `CARACOLE_ANDROID_E2E=1`: the goal's
   scenario (docs/android_port.md), a computer built by tests/helpers/e2e_library.py with no request and real `caracole
   serve` processes, the phone android/e2e's `PhoneScenarioTest` on the JVM, a Gradle run a phase. Its last phases
