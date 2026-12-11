@@ -13,6 +13,7 @@ your information, and only those YouTube had nothing for need you.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import sqlite3
 from datetime import UTC, datetime, timedelta
@@ -23,9 +24,9 @@ from urllib.parse import quote
 from caracole.config import DEFAULT_PROVIDERS, SHARE_PROVIDERS, Config
 from caracole.db import kv_get_json
 from caracole.health import get_state
-from caracole.inbox import GP_EXTENSIONS, SCORE_EXTENSIONS
+from caracole.inbox import GP_EXTENSIONS, SCORE_EXTENSIONS, _copies
 from caracole.lacuerda_fetch import may_ask
-from caracole.library import write_atomic
+from caracole.library import read_regular, write_atomic
 from caracole.logs import plural
 from caracole.match import NO_ALIAS_STEPS, PERFORMER_CATCH_ALLS
 from caracole.normalize import clean_title, has_han, slug_key
@@ -671,7 +672,7 @@ def _guitar_parts_not_found(conn: sqlite3.Connection, songs: list[Song]) -> list
     return items
 
 
-def _inbox(cfg: Config) -> list[str]:
+def _inbox(conn: sqlite3.Connection, cfg: Config) -> list[str]:
     """What is left in _inbox/. Nothing is followed through a link: a link planted in the library could
     point at caracole's private files, whose names would end up on this page, on every synced device."""
     inbox = cfg.library_dir / "_inbox"
@@ -683,15 +684,17 @@ def _inbox(cfg: Config) -> list[str]:
         return ["- `_inbox` is a symbolic link, so this page doesn't list what it points at. Make `_inbox` a "
                 "folder of its own."]
     try:
+        # A folder caracole can't write keeps what it filed: a file whose bytes caracole keeps is one of those.
+        writable = os.access(".", os.W_OK, dir_fd=fd)
         with os.scandir(fd) as found:
             entries = sorted((e.name, e.is_symlink(), e.is_file(follow_symlinks=False),
                               os.access(e.name, os.R_OK, dir_fd=fd, follow_symlinks=False),
-                              _empty(e))
+                              _empty(e), not writable and _kept(conn, e.name, fd))
                              for e in found if not e.name.startswith("."))
     finally:
         os.close(fd)
     items = []
-    for name, link, regular, readable, empty in entries:
+    for name, link, regular, readable, empty, kept in entries:
         suffix = Path(name).suffix
         shown = _file_name(name)
         if link:
@@ -699,22 +702,36 @@ def _inbox(cfg: Config) -> list[str]:
                          "itself there.")
         elif not regular:
             continue
+        elif suffix.lower() not in GP_EXTENSIONS + SCORE_EXTENSIONS:
+            items.append(f"- {shown}: not a Guitar Pro, Power Tab or score file "
+                         f"({', '.join(GP_EXTENSIONS + SCORE_EXTENSIONS)}), so caracole leaves it there")
         elif not readable:
             items.append(f"- {shown}: caracole can't read it (its permissions), so it stays there. Let caracole's "
                          "user read it, or take it out")
         elif empty:
             items.append(f"- {shown}: empty (a download that failed, or one not finished), so caracole files "
                          "it once it holds the file")
+        elif kept:
+            items.append(f"- {shown}: filed; caracole can't take it out of _inbox (its permissions). Take it out "
+                         "yourself, or let caracole's user write to `_inbox`")
         elif suffix.lower() in GP_EXTENSIONS:
             items.append(f"- {shown}: a Guitar Pro file? Rename it \"Artist - Title{suffix}\", the song as "
                          "caracole names it")
-        elif suffix.lower() in SCORE_EXTENSIONS:
+        else:
             items.append(f"- {shown}: a score? Rename it \"Artist - Title{suffix}\", the song as caracole "
                          "names it")
-        else:
-            items.append(f"- {shown}: not a Guitar Pro, Power Tab or score file "
-                         f"({', '.join(GP_EXTENSIONS + SCORE_EXTENSIONS)}), so caracole leaves it there")
     return items
+
+
+def _kept(conn: sqlite3.Connection, name: str, fd: int) -> bool:
+    """Whether the inbox's file ``name`` has the bytes of a file caracole keeps (read without following a link)."""
+    if Path(name).suffix.lower() not in GP_EXTENSIONS + SCORE_EXTENSIONS:
+        return False
+    try:
+        data = read_regular(Path(name), dir_fd=fd)
+    except OSError:
+        return False
+    return bool(data) and bool(_copies(conn, hashlib.sha256(data).hexdigest()))
 
 
 def _empty(entry: os.DirEntry) -> bool:
@@ -913,7 +930,7 @@ def build_todo(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
          "Guitar Pro or TuxGuitar: if it isn't the version you want, drop the one you want into `_inbox/`, "
          "named as the song is, `Artist - Title.gp5`, and caracole files it beside this one.", None),
         ("Guitar parts not found", _guitar_parts_not_found(conn, songs), None, None),
-        ("Inbox: files caracole couldn't place", _inbox(cfg),
+        ("Inbox: files caracole couldn't place", _inbox(conn, cfg),
          "caracole files a download by its name, the song as caracole names it: the next run, or "
          "`caracole scan`, files a Guitar Pro or Power Tab file (.gp3, .gp4, .gp5, .gpx, .gp, .ptb) as "
          "`Artist - Title.gp5`, for any song, as its guitar-N, and a score (.mscz, .mxl, .musicxml, .pdf, .mid, "

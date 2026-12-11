@@ -72,9 +72,17 @@ class InboxStats:
     duplicates: list[Path] = field(default_factory=list)
     unmatched: list[Path] = field(default_factory=list)
     refused: list[Path] = field(default_factory=list)  # symbolic links (_inbox itself, if one), never read
-    # Files caracole couldn't read, or filed and couldn't take out of _inbox (an OSError: no permission, say), each
-    # with why: left where they are, the rest of the folder filed.
-    failed: list[tuple[Path, str]] = field(default_factory=list)
+    # Files caracole couldn't read (an OSError: no permission, say), each with why: left where they are, the rest of
+    # the folder filed.
+    unreadable: list[tuple[Path, str]] = field(default_factory=list)
+    # Files filed (or duplicates) that caracole couldn't take out of _inbox, each with why: counted in ``filed`` or
+    # ``duplicates`` too.
+    stuck: list[tuple[Path, str]] = field(default_factory=list)
+
+    @property
+    def failed(self) -> list[tuple[Path, str]]:
+        """Every file left in _inbox for an OSError of its own, with why: unreadable, then stuck."""
+        return self.unreadable + self.stuck
 
 
 @dataclass(frozen=True)
@@ -372,7 +380,7 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
     name while it downloads): it waits, ``unmatched``, and is filed once it holds the file.
 
     A file caracole can't read, or can't take out of the folder once filed (the OSError of one file:
-    no permission, say), is left there, logged and listed in ``failed`` with why, and the rest of the
+    no permission, say), is left there, logged and listed with why (``unreadable``, ``stuck``), and the rest of the
     folder is filed: one file a synced device left never stops the scan.
     """
     stats = InboxStats()
@@ -409,7 +417,7 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
             except FileNotFoundError:  # gone since it was listed
                 continue
             except OSError as e:
-                _failed(stats, path, f"can't read it: {e.strerror or e}")
+                _failed(stats.unreadable, path, f"can't read it: {e.strerror or e}")
                 continue
             if not data:  # a download that failed, or the empty file a browser leaves while it downloads: it waits
                 stats.unmatched.append(path)
@@ -449,9 +457,9 @@ def _take_out(stats: InboxStats, entry: str, path: Path, inbox_fd: int) -> None:
     except FileNotFoundError:
         pass
     except OSError as e:
-        _failed(stats, path, f"filed, but caracole can't take it out of _inbox: {e.strerror or e}")
+        _failed(stats.stuck, path, f"filed, but caracole can't take it out of _inbox: {e.strerror or e}")
 
 
-def _failed(stats: InboxStats, path: Path, why: str) -> None:
+def _failed(into: list[tuple[Path, str]], path: Path, why: str) -> None:
     log.warning("_inbox/%s: %s; it stays there", path.name, why)
-    stats.failed.append((path, why))
+    into.append((path, why))

@@ -603,7 +603,8 @@ def _scan(ctx: StepContext) -> StepResult:
     inbox = file_inbox(ctx.conn, ctx.cfg.library_dir)
     refused = len(inbox.refused)  # links in the inbox, or in its place, never read: the to-do page names them
     links = f", {plural(refused, 'symbolic link')} refused" if refused else ""
-    unread = f", {len(inbox.failed)} unreadable" if inbox.failed else ""
+    unread = f", {len(inbox.unreadable)} unreadable" if inbox.unreadable else ""
+    unread += f", {len(inbox.stuck)} not taken out of _inbox" if inbox.stuck else ""
     filed = len(inbox.filed)
     result = StepResult(
         title="Music and inbox",
