@@ -21,14 +21,27 @@ object BackupCards {
         return if (others.isEmpty()) kinds else kinds + Card(null, others)
     }
 
-    /** A backup's schema where it is not the phone's: [newer] a later caracole's, which can't be restored here; else
-     * an older one's, brought through the migrations as it is restored. */
-    data class Schema(val version: Int, val newer: Boolean)
+    /** A backup's schema where it is not the phone's: an [Kind.OLDER] caracole's, brought through the migrations as
+     * it is restored; a [Kind.NEWER] one's, or [Kind.NONE] (no backup of caracole's: schema 0), which can't be. */
+    data class Schema(val version: Int, val kind: Kind) {
+        enum class Kind { OLDER, NEWER, NONE }
+    }
 
     /** The schema a backup's line names: its own where it differs from this caracole's; null where it is the same or
      * can't be read. */
-    fun schemaSaid(backup: Backup): Schema? =
-        backup.schema?.takeIf { it != Database.SCHEMA_VERSION }?.let { Schema(it, newer = it > Database.SCHEMA_VERSION) }
+    fun schemaSaid(backup: Backup): Schema? {
+        val version = backup.schema?.takeIf { it != Database.SCHEMA_VERSION } ?: return null
+        val kind = when {
+            version > Database.SCHEMA_VERSION -> Schema.Kind.NEWER
+            Backups.restorable(version.toLong()) -> Schema.Kind.OLDER
+            else -> Schema.Kind.NONE
+        }
+        return Schema(version, kind)
+    }
+
+    /** Restore is offered unless a restore would refuse the backup by its schema (Backups.restorable); one whose schema
+     * can't be read is offered, and its restore says why. */
+    fun canRestore(backup: Backup): Boolean = backup.schema?.let { Backups.restorable(it.toLong()) } ?: true
 
     /** Save a copy needs every file the backup keeps (Backups.exportTo refuses one that lacks any). */
     fun canSaveCopy(backup: Backup): Boolean = backup.missing == 0

@@ -117,7 +117,7 @@ object Backups {
         require(label in LABELS) { "no backup is labelled $label: a backup is ${LABELS.joinToString(", ")}" }
         val folder = File(stateDir, FOLDER)
         folder.mkdirs()
-        folder.listFiles()?.filter { it.isFile && it.name.endsWith(PART) }?.forEach { it.delete() }
+        folder.listFiles()?.filter { it.isFile && isCutShort(it.name) }?.forEach { it.delete() }
         val target = File(folder, "$label-${Stamps.stampOf(stamp).replace(":", "")}$SUFFIX")
         val part = File(folder, "${target.name}.${hex(6)}$PART")
         val blobs = File(folder, BLOBS)
@@ -145,6 +145,17 @@ object Backups {
         }
         return target
     }
+
+    /** Whether a backup of caracole's [schema] (its `user_version`) can be restored here: one of this caracole's
+     * schema or an older one's (brought through the migrations); never a newer one's, nor one of none (0). The
+     * restore's refusal, the Backups screen's line and its Restore all ask this. */
+    fun restorable(schema: Long): Boolean = schema in 1..Database.SCHEMA_VERSION.toLong()
+
+    /** Whether [name] in the backups folder is what a copy cut short left: a `.part` (a backup's, or the copy a
+     * restore of an older backup migrates) or the SQLite files beside one (`.part-journal`, `-wal`, `-shm`). */
+    internal fun isCutShort(name: String): Boolean = PART_FILES.any { name.endsWith(it) }
+
+    private val PART_FILES = listOf(PART, "$PART-journal", "$PART-wal", "$PART-shm")
 
     /** The backups in [stateDir], newest first. */
     fun list(stateDir: File): List<Backup> =

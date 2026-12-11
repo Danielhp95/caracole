@@ -51,9 +51,22 @@ class BackupCardsTest {
         val at = "2026-12-02T03:00:00Z"
         assertNull(BackupCards.schemaSaid(backup(Backups.DAILY, at)))
         assertNull(BackupCards.schemaSaid(backup(Backups.DAILY, at, schema = null)))
-        assertEquals(BackupCards.Schema(Database.SCHEMA_VERSION - 1, newer = false),
+        assertEquals(BackupCards.Schema(Database.SCHEMA_VERSION - 1, BackupCards.Schema.Kind.OLDER),
                      BackupCards.schemaSaid(backup(Backups.DAILY, at, schema = Database.SCHEMA_VERSION - 1)))
-        assertEquals(BackupCards.Schema(Database.SCHEMA_VERSION + 1, newer = true),
+        assertEquals(BackupCards.Schema(Database.SCHEMA_VERSION + 1, BackupCards.Schema.Kind.NEWER),
                      BackupCards.schemaSaid(backup(Backups.DAILY, at, schema = Database.SCHEMA_VERSION + 1)))
+        // A database of no schema is no backup of caracole's, never "an older caracole's".
+        assertEquals(BackupCards.Schema(0, BackupCards.Schema.Kind.NONE),
+                     BackupCards.schemaSaid(backup(Backups.DAILY, at, schema = 0)))
+    }
+
+    @Test
+    fun `Restore is offered only for a backup a restore would take`() {
+        val at = "2026-12-02T03:00:00Z"
+        assertTrue(BackupCards.canRestore(backup(Backups.DAILY, at)))
+        assertTrue(BackupCards.canRestore(backup(Backups.DAILY, at, schema = Database.SCHEMA_VERSION - 1)))
+        assertTrue(BackupCards.canRestore(backup(Backups.DAILY, at, schema = null)))  // its restore says why
+        assertFalse(BackupCards.canRestore(backup(Backups.DAILY, at, schema = Database.SCHEMA_VERSION + 1)))
+        assertFalse(BackupCards.canRestore(backup(Backups.DAILY, at, schema = 0)))
     }
 }

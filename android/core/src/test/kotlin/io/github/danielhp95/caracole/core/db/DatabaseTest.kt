@@ -194,12 +194,14 @@ class DatabaseTest {
         migratedTo(13)
         // What migration 14 drops is gone: its DROP TRIGGER fails, and its transaction with it.
         raw().use { it.execSQL("DROP TRIGGER ug_keys_words") }
+        // A copy an earlier update left goes only once the database opened: never after a failed migration.
+        File(file.path + ".v12.bak").writeText("a copy")
         assertFailsWith<Exception> { Database(file) }
         raw().use { c ->
             assertEquals(13L, c.long("PRAGMA user_version"))
             assertEquals(0L, c.long("SELECT count(*) FROM sqlite_master WHERE name = 'ug_keys_words'"))
         }
-        assertEquals(emptyList(), backups())
+        assertEquals(listOf("caracole.sqlite.v12.bak"), backups())
     }
 
     @Test fun aMigrationThatFailsPartWayIsUndoneWhole() {

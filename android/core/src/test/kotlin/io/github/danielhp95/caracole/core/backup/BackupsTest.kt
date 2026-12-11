@@ -518,9 +518,25 @@ class BackupsTest {
         }
         made.delete()
         assertEquals(listOf(Database.SCHEMA_VERSION - 1), Backups.list(phone.state).map { it.schema })
-        phone.write { db -> db.execute("UPDATE versions SET label = 'renamed since'") }
+        phone.write { db ->
+            db.execute("UPDATE versions SET label = 'renamed since'")
+            // This side's own records since: kept as they are now, as a same-schema restore keeps them.
+            Health.recordBlock(db, "ug", at(5), "403")
+            db.kvSet("http:last_request:lrclib", "1793866000.500")
+            db.kvSet("sync:id", "phone-one")
+            db.kvSet("phone:settings", "{\"name\": \"Since\"}")
+            db.kvSet("catalogues:not-before", "2026-11-06T08:00:00Z")
+        }
+        val own = phone.read { db -> OwnRecords.document(db) }
 
         Backups.restore(phone.database, phone.store, old)
+
+        phone.read { db ->
+            assertEquals(own, OwnRecords.document(db), "this side's own records as they were before the restore")
+            assertTrue(Health.isCooling(db, "ug", at(5)))
+            assertEquals("phone-one", kv(db, "sync:id"))
+            assertEquals("2026-11-06T08:00:00Z", kv(db, "catalogues:not-before"))
+        }
 
         assertEquals(before, phone.read { db -> library(db) }, "the library's tables as backed up")
         assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
@@ -565,6 +581,24 @@ class BackupsTest {
         assertEquals(13L, userVersion(old))
         assertEquals(emptyList(), parts(phone))
         assertFalse(File(backups(phone), Backups.RESTORING).exists())
+    }
+
+    @Test fun whatARestoreOrABackupKilledMidwayLeftIsSweptByTheNextBackupAndNothingElse() {
+        val phone = phone()
+        make(phone, at(1))
+        val folder = backups(phone)
+        val left = listOf("daily-2026-10-01T080000Z.sqlite.0123456789ab.part",
+                          "daily-2026-10-01T080000Z.sqlite.0123456789ab.part-journal",
+                          "daily-2026-10-01T080000Z.sqlite.0123456789ab.part-wal",
+                          "daily-2026-10-01T080000Z.sqlite.0123456789ab.part-shm")
+        for (name in left) File(folder, name).writeText("cut short")
+        val kept = listOf("notes.part-journalx", "notes.part-journal.txt", "notes.journal")
+        for (name in kept) File(folder, name).writeText("not caracole's")
+        File(folder, "folder.part-journal").mkdir()
+        make(phone, at(2))
+        for (name in left) assertFalse(File(folder, name).exists(), name)
+        for (name in kept) assertTrue(File(folder, name).isFile, name)
+        assertTrue(File(folder, "folder.part-journal").isDirectory)
     }
 
     @Test fun aBackupOfThisSchemaSaysSo() {

@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.core.backup.internal
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import io.github.danielhp95.caracole.core.backup.Backups
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.db.PhoneSchema
@@ -46,7 +47,7 @@ internal object BackupTables {
         } finally {
             db.detach(ALIAS)
         }
-        require(version in 1..Database.SCHEMA_VERSION.toLong()) {
+        require(Backups.restorable(version)) {
             "$backup is no backup of this caracole's (schema $version, not ${Database.SCHEMA_VERSION})"
         }
         val migrated = if (version < Database.SCHEMA_VERSION) migratedCopy(backup, version.toInt()) else null
@@ -81,7 +82,7 @@ internal object BackupTables {
                 connection.close()
             }
         } catch (e: Throwable) {
-            copy.delete()
+            for (suffix in listOf("", "-journal", "-wal", "-shm")) File(copy.path + suffix).delete()
             throw e
         }
         return copy

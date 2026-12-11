@@ -2180,7 +2180,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     migrations first (`BackupTables.migratedCopy`: migrations.json's, as the database runs them, `.part` beside it,
     deleted after; the backup itself untouched; a migration that fails changes nothing); one of a newer schema, or of
     none, refused ("is no backup of this caracole's (schema N, not M)"); `Backup.schema` its `user_version`, which
-    the Backups screen's line names where it isn't the phone's (`BackupCards.schemaSaid`);
+    the Backups screen's line names where it isn't the phone's (`BackupCards.schemaSaid`: older, newer, or none),
+    its Restore offered only where `Backups.restorable` (the restore's own rule) takes it (`BackupCards.canRestore`);
+    a backup made next sweeps what a killed copy left, a `.part` and its `-journal`, `-wal`, `-shm`;
   - refused whole, nothing changed, unless every kept file the backup names is held by its file now or by its blob,
     checked by its SHA-256 (`NotRestorable`), and every path of the rows is a place in the library (no link); a write
     that fails after the tables came back is `PartlyRestored` ("restore it again"), so no restore leaves a row naming

@@ -889,6 +889,10 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   alone, or one made while a file was no longer its bytes) says how many on its line ("2 of its files not kept"). It
   restores only while the phone's files still hold those bytes, and has no Save a copy; otherwise its Restore says why
   and changes nothing.
+- A backup an older caracole made (before an update that changed the database) restores too: the phone brings a
+  copy of it up to date first and leaves the backup as it was; if that fails, nothing changes. Its line says so
+  ("an older caracole's (schema 17)"). One a newer caracole made says "a newer caracole's (schema 19): can't be
+  restored here", and a file that isn't a caracole backup "no backup of caracole's"; neither offers Restore.
 
 A backup, its daily one and a restore are requests like a lookup, one at a time in the Journal ("Backed up
 (by-hand)", "Restored the library of 2026-11-10 09:14"), never run beside a lookup.
