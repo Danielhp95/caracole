@@ -57,6 +57,18 @@ def test_read_audio_unreadable_file(tmp_path):
     assert (af.artist, af.title, af.duration_s) == ("Radiohead", "Creep", None)
 
 
+def test_a_damaged_file_whose_reader_raises_something_else_is_read_by_its_name(conn, tmp_path):
+    # A WavPack header whose sample-rate bits are out of mutagen's table makes it raise IndexError: one damaged file
+    # anywhere in Music/ never stops the scan.
+    p = tmp_path / "Soda Stereo - De Musica Ligera.wv"
+    p.write_bytes(b"wvpk \x00\x00\x00\x10\x04" + bytes(16) + b"\xde?" + bytes(10))
+    af = read_audio(p)
+    assert (af.artist, af.title, af.duration_s) == ("Soda Stereo", "De Musica Ligera", None)
+    s = add_song(conn)
+    assert scan_music(conn, tmp_path).matched == 1
+    assert get_song(conn, s.id).audio_path == str(p)
+
+
 def test_tags_matched(conn, tmp_path):
     s = add_song(conn, "Radiohead", "Creep", duration_ms=2000)
     make_wav(tmp_path / "music" / "a.wav", 2.0, artist="Radiohead", title="Creep (Remastered)")
