@@ -275,8 +275,12 @@ class PageLoadBarTest {
         waitUntil("$what: the bar shown", 2_000) { load(main).showing }
         val load = load(main)
         record("$what: shown", load.from(at))
-        assertTrue("$what: the load started ${load.started - at} ms after it", load.started in at..at + 150)
-        assertTrue("$what: the bar ${load.shown - at} ms after it", load.shown in at..at + 150)
+        // The spec's 150 ms: a miss says each instant, so a late UI thread (a cold emulator) can be told from a late
+        // start.
+        val instants = "key or press at $at, started at ${load.started} (+${load.started - at} ms), shown at " +
+            "${load.shown} (+${load.shown - at} ms; shown - started ${load.shown - load.started} ms)"
+        assertTrue("$what: the load started more than 150 ms after it: $instants", load.started in at..at + 150)
+        assertTrue("$what: the bar shown more than 150 ms after it: $instants", load.shown in at..at + 150)
         assertEquals("$what: still on its way, held", -1L, load.ended)
         Thread.sleep(PageLoad.FADE_MS + 100)
         val first = drawn(main)
