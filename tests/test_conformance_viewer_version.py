@@ -224,6 +224,8 @@ EDGE_QUERIES = (
     "t=+3", "t=.5", "t=-.5", "t=0.49999999999999994", "t=1e1", "t=1E-1", "t=1e999", "t=-1e999", "t= 4 ", "t=%204",
     "t=4%C2%A0", "t=4%E3%80%80", "t=5.", "t=0x10", "t=", "t=-0", "t=11.5", "t=-11.5", "t=-10.5", "t=2.5", "t=-2.5",
     "t=2&t=5", "%74=2", "t%3D2", "t+=2", "t=2+", "t=+", "t=1_0", "t=١", "t=Infinity", "t=NaN", "t", "t=3=4",
+    # what Number() reads and _number doesn't, and the spaces each strips (a [version] typed by hand)
+    "t=0b10", "t=0o2", "t=-Infinity", "t=%EF%BB%BF2", "t=%1C2", "capo=0x2", "capo=Infinity", "capo=+Infinity",
     # the capo
     "capo=0", "capo=-0", "capo=99.6", "capo=1e9", "capo=-0.4", "capo=+0.5", "capo= ", "capo=12", "capo=3&capo=4",
     "capo=x",
@@ -239,6 +241,10 @@ EDGE_QUERIES = (
     # the shapes
     "at=0.1,0.2", "at=1.007", "at=1.0", "at=x.1", "at=-1.2", "at=1.-2", "at=1.2.3", "at=", "at=1", "at=10.3,2.1",
     "at=0.00",
+    # an index, a shape, a root or a bass past an Int: dropped
+    "t=2&at=0.99999999999", "at=2147483648.1,1.2147483648,2.2147483647,2147483647.3",
+    "alt=dorian.3000000000.0.m.", "alt=dorian.1.2147483648.m.", "alt=dorian.1.2.m.2147483648",
+    "alt=dorian.2147483647.2147483647.m.2147483647",
     # everything at once, and noise
     "t=-5&mode=mixolydian&capo=7&alt=mixolydian.0.7.7.&at=0.2&inst=ukulele&fs=2", "t=3&&&mode=phrygian", "=3&t=1",
     "t==3",

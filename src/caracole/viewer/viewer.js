@@ -80,13 +80,25 @@
   // while the sheet's chords do.
   const sheetChords = Object.keys(written).map((i) => written[i]).join("|");
   const validMode = (m) => Boolean(key) && data.modes.indexOf(m) >= 0;
-  const clampT = (t) => Math.max(-11, Math.min(11, Math.round(Number(t) || 0)));
-  const fretOf = (v) => (v === null || v === undefined || v === "" || !(Number(v) >= 0) ? null
-    : Math.min(CAPO_MAX, Math.round(Number(v))));
+  // A number of the address as version.py's _number reads it, so the page plays the version its PDF is in: decimals
+  // alone, between Python's spaces (blank is 0); "0x2", "Infinity" and the like, which Number() reads, are NaN.
+  const PY_SPACE = "[\\t-\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+";  // str.isspace
+  const PY_STRIP = new RegExp("^" + PY_SPACE + "|" + PY_SPACE + "$", "g");
+  const DECIMAL = /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;  // version.py _NUMBER
+  const numberOf = (v) => {
+    if (typeof v === "number") return v;
+    const text = String(v).replace(PY_STRIP, "");
+    return text === "" ? 0 : DECIMAL.test(text) ? Number(text) : NaN;
+  };
+  const clampT = (t) => Math.max(-11, Math.min(11, Math.round(numberOf(t) || 0)));
+  const fretOf = (v) => (v === null || v === undefined || v === "" || !(numberOf(v) >= 0) ? null
+    : Math.min(CAPO_MAX, Math.round(numberOf(v))));
   const sizeOf = (v) => (Number(v) >= FS.min && Number(v) <= FS.max ? Math.round(Number(v)) : null);
   const speedOf = (v) => (Number(v) >= SPEED.min && Number(v) <= SPEED.max ? Math.round(Number(v)) : null);
   const nmOf = (v) => (v === "both" || v === "numerals" ? v : null);
   const volOf = (v) => (/^[0-3]$/.test(String(v)) ? Number(v) : null);
+  // The highest chord index, shape number, swap's root or bass an address holds (version.py _INDEX_MAX, an Int's).
+  const INDEX_MAX = 2147483647;
   // The address spells the chords swapped as alt=<mode>.<i>.<root>.<suffix>.<bass>,… (suffix
   // URL-encoded, bass empty for none) and the shapes chosen as at=<i>.<n>,….
   const swapsOf = (text) => {
@@ -94,6 +106,7 @@
     for (const part of String(text || "").split(",")) {
       const [mode, i, root, suffix, bass] = part.split(".");
       if (!validMode(mode) || !/^\d+$/.test(i || "") || !/^\d+$/.test(root || "") || !/^(\d+)?$/.test(bass || "")) continue;
+      if (Number(i) > INDEX_MAX || Number(root) > INDEX_MAX || Number(bass || 0) > INDEX_MAX) continue;
       let text;
       try { text = decodeURIComponent(suffix || ""); } catch (err) { continue; }
       out[mode] = out[mode] || {};
@@ -108,7 +121,8 @@
     const out = {};
     for (const part of String(text || "").split(",")) {
       const [i, n] = part.split(".");
-      if (/^\d+$/.test(i || "") && /^\d+$/.test(n || "") && Number(n) > 0) out[i] = Number(n);
+      if (/^\d+$/.test(i || "") && /^\d+$/.test(n || "") && Number(n) > 0 && Number(n) <= INDEX_MAX
+        && Number(i) <= INDEX_MAX) out[i] = Number(n);
     }
     return out;
   };

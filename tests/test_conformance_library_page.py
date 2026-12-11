@@ -24,7 +24,10 @@
   phone gives it (``card``, ``minimal_card``: library_page.py's ``_song`` of a song with no key, no site, no
   file's origin, of its kept files alone, with where its lyrics link back to, ``lyricsFrom``: Megalobiz's and
   AZLyrics' page, ``library.lyrics_from``); and ``routes``, caracole serve's status and headers for ``GET /``,
-  ``/index.html`` and ``/favicon.ico`` (``WebApp.finish``'s among them), and the icon (``svg``).
+  ``/index.html`` and ``/favicon.ico`` (``WebApp.finish``'s among them; the library page's ``ETag`` written as
+  ``ETAG``, its value the SHA-256 of the very body answered, its first 32 hex digits, quoted), ``/ 304``, the answer
+  to ``GET /`` asked again with ``If-None-Match`` its ETag (library_routes.kept_by_browser), and the icon (``svg``).
+  ``server``'s controls carry the page's token (``page``: ``server.page``, right after ``lyricsSearch``).
 - ``data/caracole/page/empty_library.json``: what the page's data holds of a library with no song that is no
   song's (``fold``, ``icons`` with no icon kept, ``catalogue``, ``colours`` and ``noChip``, ``songbooks`` with no
   songbooks.toml), as ``build_library_page`` writes them, in its key order (not sorted: the catalogue's order is each
@@ -157,6 +160,7 @@ def phone_start(catalogues: bool, computer: bool) -> dict[str, Any]:
 # at 1.0.0 and "Studio" at 0.9.0).
 SERVER_CONTROLS = WebControls(CSRF, busy=frozenset({3, 1}), active=2, held=frozenset({3}), removing=frozenset({5}),
                               jobs=({"id": 7, "kind": "lookup", "song": 1, "state": "running"},), lyrics_search=True,
+                              page="0123456789abcdef",
                               start=phone_start(False, False),
                               behind={"said": "Studio's caracole is older (0.9.0). Update it.",
                                       "named": "The computer's caracole is older"})
@@ -175,6 +179,7 @@ def server_member(controls: WebControls) -> dict[str, Any]:
                            "transcribed": [], "time": "", "hears": False},
             "audio": {"ok": False, "why": AUDIO_PROBLEM, "limit": 0, "too_big": ""},
             "lyricsSearch": controls.lyrics_search,
+            **({"page": controls.page} if controls.page is not None else {}),
             **({"start": dict(controls.start)} if controls.start is not None else {}),
             **({"behind": dict(controls.behind)} if controls.behind is not None else {})}
 
@@ -341,7 +346,8 @@ def library_page_json(conn, cfg) -> str:
         "server": {"controls": {"csrf": SERVER_CONTROLS.csrf, "busy": sorted(SERVER_CONTROLS.busy),
                                 "active": SERVER_CONTROLS.active, "held": sorted(SERVER_CONTROLS.held),
                                 "removing": sorted(SERVER_CONTROLS.removing), "jobs": list(SERVER_CONTROLS.jobs),
-                                "start": SERVER_CONTROLS.start, "behind": SERVER_CONTROLS.behind},
+                                "start": SERVER_CONTROLS.start, "behind": SERVER_CONTROLS.behind,
+                                "page": SERVER_CONTROLS.page},
                    "member": server_member(SERVER_CONTROLS)},
         "start": [{"catalogues": catalogues, "computer": computer, "start": phone_start(catalogues, computer)}
                   for catalogues in (False, True) for computer in (False, True)],
@@ -352,6 +358,9 @@ def library_page_json(conn, cfg) -> str:
 
 # The page's routes, as caracole serve answers them: their status and headers (the page's own in its meta tag).
 ROUTE_PATHS = ("/", "/index.html", "/favicon.ico")
+# The library page's ETag in the vector: its value is the body's (the page of the moment), which a reader of the
+# vector works out of the body it answered.
+ETAG = "<the body's SHA-256, its first 32 hex digits, quoted>"
 
 
 def served_routes(cfg) -> dict[str, Any]:
@@ -363,7 +372,17 @@ def served_routes(cfg) -> dict[str, Any]:
 
     app = WebApp(cfg, JobQueue(Recorder(), limit=3), allowed=ALLOWED, csrf=CSRF)
     answers = {path: get(app, path, **{"sec-fetch-site": "same-origin"}) for path in ROUTE_PATHS}
-    return {path: {"status": answer.status, "headers": [[name, value] for name, value in answer.headers]}
+    tag = f'"{hashlib.sha256(answers["/"].body).hexdigest()[:32]}"'
+    answers["/ 304"] = get(app, "/", **{"sec-fetch-site": "same-origin", "if-none-match": tag})
+    assert answers["/ 304"].status == 304
+
+    def written(name: str, value: str) -> list[str]:
+        if name == "ETag":
+            assert value == tag
+            return [name, ETAG]
+        return [name, value]
+
+    return {path: {"status": answer.status, "headers": [written(name, value) for name, value in answer.headers]}
             for path, answer in answers.items()} | {"svg": answers["/favicon.ico"].body.decode("utf-8")}
 
 

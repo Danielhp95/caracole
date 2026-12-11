@@ -41,8 +41,8 @@ data class Section(val label: String?, val chorus: Boolean = false, val lines: L
 
 /** sheet.Sheet: a ChordPro sheet as caracole writes it, read; [chords] as written, each once, in order of
  * appearance; [defines] each `{define}` and `{chord}` as written after its colon; [tempo] the song's tempo it states
- * (a line alone, `_TEMPO`, within TEMPO_MIN to TEMPO_MAX: an auto sheet's heard). A `{capo}` past what an Int holds
- * is none (Python keeps its whole number). */
+ * (a line alone, `_TEMPO`, within TEMPO_MIN to TEMPO_MAX: an auto sheet's heard). A `{capo}` past CAPO_FRETS (a
+ * guitar's 24) is none, as Python's. */
 data class Sheet(val title: String = "", val artist: String = "", val key: String? = null, val capo: Int? = null,
                  val auto: Boolean = false, val chords: List<String> = emptyList(),
                  val sections: List<Section> = emptyList(), val defines: List<String> = emptyList(),
@@ -78,6 +78,8 @@ object Sheets {
     private val CAPO by lazy { S.pattern("_CAPO") }
     private val TEMPO by lazy { S.pattern("_TEMPO") }
     private val TEMPO_MIN by lazy { S.int("TEMPO_MIN") }
+    /** CAPO_FRETS: the highest fret a capo goes on. */
+    val CAPO_FRETS by lazy { S.int("CAPO_FRETS") }
     private val TEMPO_MAX by lazy { S.int("TEMPO_MAX") }
     private val NOT_A_LETTER by lazy { PyRegex.compile("[^a-z]") }
     private val ESCAPED_BACKSLASH by lazy { S.text("_ESCAPED_BACKSLASH") }
@@ -171,11 +173,11 @@ object Sheets {
     private val END_OF_TAB = setOf("end_of_tab", "eot")
     private val START_OF_TAB = setOf("start_of_tab", "sot")
 
-    /** `int(value) if _FRET.fullmatch(value) and int(value) > 0 else None`, an Int (past Int's range: none). */
+    /** `int(value) if _FRET.fullmatch(value) and 0 < int(value) <= CAPO_FRETS else None`. */
     private fun fret(value: String): Int? {
         if (PyRe.fullmatch(FRET, value) == null) return null
         val n = BigInteger(value)
-        return if (n.signum() > 0 && n.bitLength() < 32) n.toInt() else null
+        return if (n.signum() > 0 && n <= BigInteger.valueOf(CAPO_FRETS.toLong())) n.toInt() else null
     }
 
     /** directive: a directive line as [parse] reads it, its name in lower case and its value, its escapes undone

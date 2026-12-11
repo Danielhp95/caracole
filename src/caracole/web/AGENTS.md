@@ -8,10 +8,66 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 
 ### Routes by area
 
+- **library_routes.py** is the library page, `GET /` and `/index.html` (library_page.py), its data kept between
+  requests (library_kept.py, the page-transitions spec's D2):
+  - What is kept: the page's data but its `server` member (`library_page.page_data`: the cards, `fetchable` among
+    them, the songbooks, the sites), as JSON text member by member (`Kept`, `inline.json_text`); each request writes
+    its page around it with its own `server` member (`server_member`: the form token, `busy`, `active`, `removing`,
+    `jobs` and the rest, read now) put in before `songbooks` (`payload`, `inline.json_members`): byte for byte the page
+    `build_library_page` gives as of the kept data's `generated`, the requests of now, never an older request's. The
+    route still calls `build_library_page`, with `keep` (`KeptLibrary.kept` under the fingerprint of now), so a test
+    that wraps it wraps the served page.
+  - Built again when its `fingerprint`, taken first in the route (before overrides.toml and the songs' review state
+    are read), moved: caracole.sqlite's and its `-wal`'s inode, size
+    and mtime (an empty `-wal` counts as none: serve's own connections make it anew; but when another caracole's
+    close leaves its `-wal` full while one of serve's connections is open, serve's later close checkpoints it into
+    caracole.sqlite and deletes it, a second move with nothing new: one more build), overrides.toml's and
+    songbooks.toml's, each song folder's (`library/<artist>/<title>`) and each `_songbooks/<folder>`'s inode and mtime,
+    the icons folder's identity, and `JobQueue.ended`, the queue's requests ended (a request queued or started moves
+    nothing; `JobQueue.changes` counts every change saved); and used `KEPT_SECONDS` (300 s) at most whatever it says,
+    for what depends on the time, an edit in place no folder's mtime shows, a purchase's audio file added to or
+    deleted from Music/ by hand (a card's `audio.here`), and yt-dlp or the model files installed or gone
+    (`youtube_fetch.route_problem`, the cards' YouTube offers).
+  - One build at a time (`KeptLibrary`): a request that comes during one waits and takes it; a build that fails keeps
+    nothing. Its log line, from the kept build's, ends "(kept)" (page_log.py `PageBuild.reused`).
+  - serve writes nothing for it: in memory, gone with the process (tests/test_web_library_kept.py).
+  - Its headers, the page's alone (tests/test_web_library_headers.py): `Cache-Control: private, no-cache`
+    (`LIBRARY_CACHE`) in place of app.py's `no-store`, and a strong `ETag`, the first 32 hex digits of the body's
+    SHA-256; a GET or HEAD whose `If-None-Match` names it (or `*`, weak or strong) is a 304 with those two headers and
+    no body (`kept_by_browser`), sent with no Content-Length (server.py). Why: `no-store` kept Chromium's back/forward
+    cache from restoring the page after a sheet (`response-cache-control-no-store`; the app's WebView restored it 12
+    times of 12 under `no-cache`, never under `no-store`), and now a Back the cache let go shows it from the HTTP cache,
+    or asks again with its ETag and gets a 304. Everything of the request (the form token, `busy`, `jobs`, `active`,
+    the token below) is in the page's bytes, so in its ETag: a 304 only for the very bytes held, and a server
+    restarted since (another form token) answers the page whole. Every other answer keeps `no-store`.
+  - Its token, `server.page` (`library_kept.page_token`: SHA-256 of the fingerprint it was served under and
+    `JobQueue.changes`, read before the requests, its first 16 hex digits), and `/jobs.json?page=1`'s `page`, the
+    token of now (jobs_routes.py): a page shown from the HTTP cache with no request can tell it is behind and load
+    again. For lane P (library.js), what the token is: a mark of what the page's data is read from (the fingerprint) and of the queue's changes (a
+    request queued, started, ended or cancelled), nothing more. It does **not** move when the kept page is built
+    again after its 300 s with the fingerprint unchanged, nor when what lies outside the fingerprint changes (`guitar`,
+    `youtube`, `audio`, the badge, the time-dependent buy list and Sites tab): a page whose token is current may still
+    differ in those. The route: `GET /jobs.json?page=1`, the page's script's alone (the form token in
+    `X-Caracole-Form-Token`, as every `/jobs.json`), answers `{"active": N, "jobs": [...], "page": "<16 hex>"}`, e.g.
+    `{"active":0,"jobs":[],"page":"3f9c1a0b7d2e4c58"}` (without `page=1`, no `page`). Each one takes the fingerprint
+    afresh, an `lstat` of every song folder: a page asks it once as it is shown again, never in its poll.
+  - The accepted risk: under `private, no-cache` the page, its form token in it, may sit in the browser's private HTTP
+    cache (on disk), where `no-store` kept it out. Accepted because the token lives only as long as the process; shared
+    caches keep nothing (`private`) and CORP, COOP, frame-ancestors and X-Frame-Options are unchanged, so another
+    origin can't read the page, and a no-cors fetch can't send `If-None-Match` (no 304/200 oracle); any LAN client
+    could always GET the page and its token with no sign-in, so the one new reader is someone who can already read the
+    browser's profile; and the page holds no peer or Sync secret (`server_member` has none).
 - **guitar_routes.py** is the Guitar Pro page and alphaTab's bundle (alphatab.py):
-  - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song, the
-    title, and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an
-    ellipsis, never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
+  - the page: guitar_page.py, guitar.js, guitar.css: a header as the sheet viewer's (`.gp-back` ‹ to the song:
+    `history.back()` when the library is the page behind, the referrer the page's entry was first loaded with (kept in
+    its state, `caracoleFrom` 0 and `caracoleReferrer`, as layers.js marks a viewer page's) the link's page, origin and
+    path, `/` and `/index.html` the same, and `history.length` above 1; the link where it isn't, and where the Back took
+    the page nowhere within `LEAVE_MS` (500 ms) with no `beforeunload` or `pagehide` (its `beforeunload` listener off
+    again as it is heard, so the page left keeps none); test_viewer_back.py; a link
+    pressed, the ‹ among them, tinted until its page shows: base.css's rule and guitar.js's `pressed`, as
+    library_assets/AGENTS.md says it; test_pressed_tint.py), the title,
+    and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an ellipsis,
+    never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
     `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
     (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md section
     3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc, its word

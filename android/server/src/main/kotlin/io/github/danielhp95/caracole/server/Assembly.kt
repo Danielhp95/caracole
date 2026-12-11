@@ -108,6 +108,7 @@ import io.github.danielhp95.caracole.server.songbooks.SongbookRunner
 import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.harptab.HarpTabs
+import io.github.danielhp95.caracole.viewer.sheet.KeyMemo
 import io.github.danielhp95.caracole.viewer.version.Versions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -186,6 +187,10 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     val queue: JobQueue
     private val store = LibraryStore(deps.libraryDir, File(deps.stateDir, AudioStore.FOLDER),
                                      YouTubeAudio.folder(File(deps.stateDir, "cache")))
+    /** The sheets' keys the library page estimated ([KeyMemo]), kept across the app's starts under its version: read
+     * as the phone is made, written after a page build that added to them. */
+    private val keyMemo = File(deps.stateDir, KEY_MEMO).also { KeyMemo.load(it, deps.version) }
+
     private val cards = PhonePageData(MirrorPageData(deps.mirror), store, caracole = PhonePageData.shownVersion(deps.version),
                                       youtubeProblem = { cfg -> youtubeProblemOf(cfg) })
 
@@ -366,12 +371,18 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     /** The Journal tab's routes, whose drawing of the Journal its debugging files hold too. */
     private val requests = RequestsRoutes(parts, outcomeWords = words::outcome)
 
+    /** The library page's routes, its data kept between requests under [pageFingerprint]. */
+    private val pages = PageRoutes(deps.database, LibraryPage(LibraryAssets.load()), cards, ::controls,
+                                   libraryName = { config().libraryName.orEmpty() },
+                                   keeping = PageRoutes.Keeping(::pageFingerprint, ::held),
+                                   afterBuild = { KeyMemo.save(keyMemo, deps.version) }, changes = { queue.changes })
+
     /** The route modules, in their order. */
     val modules: List<RouteModule> = listOf(
-        PageRoutes(deps.database, LibraryPage(LibraryAssets.load()), cards, ::controls,
-                   libraryName = { config().libraryName.orEmpty() }),
+        pages,
         search,
-        JobsRoutes(queue, cards, deps.database, songbooks = { db -> SongbookSection.data(db, store, deps.mirror, cards) }),
+        JobsRoutes(queue, cards, deps.database, songbooks = { db -> SongbookSection.data(db, store, deps.mirror, cards) },
+                   pageToken = { pages.token() }),
         requests,
         // The Journal's debugging files: nothing secret in them, the computer's address as the phone keeps it put out
         JournalExportRoutes(queue, deps.database, ::config, requests::journal, SyncEngine.CARACOLE, deps.version,
@@ -546,32 +557,110 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         ).first
     }
 
+    /** The songs a review must come first for (library_routes.library's `held`: LookupForms.reviewFirst, as POST
+     * /fetch refuses them), which the page offers no Fetch for: none while the overrides can't be read (the page says
+     * what is wrong with them; POST /fetch refuses as it can). Read in the page's build alone (PageRoutes.Keeping):
+     * the kept page's `fetchable`, which no request's [controls] carries again. */
+    private fun held(db: io.github.danielhp95.caracole.core.db.Db): Set<Long> {
+        val overrides = try {
+            Overrides.read(db)
+        } catch (_: OverridesError) {
+            return emptySet()
+        }
+        return Songs.list(db).filter { LookupForms.reviewFirst(it, overrides) }.mapTo(HashSet()) { it.id }
+    }
+
+    /**
+     * What the library page's data is read from, as it is now (PageRoutes' fingerprint; the spec's D2): equal only
+     * while none of it moved. Each part, and the write it sees:
+     *
+     * - `Database.writeCount`: any write of this process (a job, the sync's take, a restore, the catalogues' merge, a
+     *   WorkManager pass, a route's write), the overrides and the settings among them;
+     * - caracole.sqlite's and its `-wal`'s identity (KeyMemo.identity: the file, its size and time): a write by
+     *   another connection, a database put in its place;
+     * - the queue's requests ended ([JobQueue.ended]): what a job wrote that no count sees (the models' files, say);
+     * - the mirror's list as the page reads it (the very one, until a sync's take reloads it) and its file's identity,
+     *   the layers as read and each one's list's identity: a sync's or an import's pages;
+     * - each folder two deep in the library (each song's, `Artist/Title`, and each songbook's, `_songbooks/<folder>`),
+     *   and each one above them, by name with its identity: a file in, out of or put in place of one in a song's
+     *   folder, a songbook's pages made.
+     *
+     * A file edited in place in a folder whose time doesn't move is missed for KeptPage.KEPT_MILLIS at most.
+     *
+     * Each element must print its value (`toString`): the page's token is the hash of the list's text
+     * (KeptPage.token). `Same` prints its object's identity.
+     */
+    internal fun pageFingerprint(): List<Any?> {
+        val ended = queue.ended  // first: a job that ends after it builds the next page again
+        val writes = deps.database.writeCount
+        val db = deps.database.path
+        val mirror = deps.mirror
+        return listOf(
+            ended, writes, KeyMemo.identity(db), KeyMemo.identity(File(db.path + "-wal")),
+            mirror?.let { Same(it.manifest()) }, mirror?.let { KeyMemo.identity(it.manifestFile) },
+            mirror?.let { m -> m.layers().let { layers -> listOf(Same(layers)) + layers.map { KeyMemo.identity(it.manifestFile) } } },
+            folders(deps.libraryDir),
+        )
+    }
+
+    /** An object compared by its identity alone (the mirror's list as read: a new one after each reload). */
+    private class Same(val of: Any?) {
+        override fun equals(other: Any?): Boolean = other is Same && other.of === of
+        override fun hashCode(): Int = System.identityHashCode(of)
+        override fun toString(): String = "Same@${System.identityHashCode(of)}"  // in the page's token (KeptPage.token)
+    }
+
+    /** Each folder in [dir] and each folder in those, by its path under [dir] with its identity, no link followed. */
+    private fun folders(dir: File): List<Pair<String, String?>> {
+        val out = ArrayList<Pair<String, String?>>()
+        for (top in listed(dir)) {
+            out.add(top.name to KeyMemo.identity(top))
+            for (inner in listed(top)) out.add("${top.name}/${inner.name}" to KeyMemo.identity(inner))
+        }
+        return out
+    }
+
+    /** The folders in [dir] (no link), by name. */
+    private fun listed(dir: File): List<File> = try {
+        java.nio.file.Files.newDirectoryStream(dir.toPath()).use { entries ->
+            entries.filter { java.nio.file.Files.isDirectory(it, java.nio.file.LinkOption.NOFOLLOW_LINKS) }
+                .map { it.toFile() }.sortedBy { it.name }
+        }
+    } catch (_: java.io.IOException) {
+        emptyList()
+    } catch (_: java.nio.file.DirectoryIteratorException) {
+        emptyList()
+    }
+
+    /** The caches the library page keeps in memory dropped, as a new process starts without them: its kept data, the
+     * mirror's pages parsed and the Sites tab's counts (PhonePageData.forget), and the sheets' keys in memory read
+     * again from the file a start reads (KeyMemo.load: what was saved is kept). For a measure of the first page after
+     * a start without killing the process (the spec's call 9). */
+    fun forgetPages() {
+        pages.forget()
+        cards.forget()
+        KeyMemo.load(keyMemo, deps.version)
+    }
+
     /** What the served page carries of the queue: the songs with a job that waits or runs, and those jobs; and the
-     * songs a review must come first for (library_routes.library's `held`: LookupForms.reviewFirst, as POST /fetch
-     * refuses them), which the page offers no Fetch for; and the Getting started card ([StartCard]: a site's catalogue
-     * on the phone, a sync with a computer), read in the same read. */
+     * Getting started card ([StartCard]: a site's catalogue on the phone, a sync with a computer) and the sheets'
+     * design question, read in one read. No `held`: the page's `fetchable` is read with its data ([held]), never
+     * again for each request. */
     private fun controls(): ServerControls {
         val active = queue.snapshot().filter { it.state == "queued" || it.state == "running" }
         val removing = active.filter { it.spec.kind == "remove" }.mapNotNull { it.spec.songId }.toSet()
         val busy = active.filter { it.spec.kind != "remove" }.mapNotNull { it.spec.songId }.toSet()
-        val (held, start, redraw) = deps.database.read { db ->
-            val overrides = try {
-                Overrides.read(db)
-            } catch (_: OverridesError) {
-                null  // the page says what is wrong with them; POST /fetch refuses as it can
-            }
-            val held = if (overrides == null) emptySet()
-            else Songs.list(db).filter { LookupForms.reviewFirst(it, overrides) }.mapTo(HashSet()) { it.id }
+        val (start, redraw) = deps.database.read { db ->
             // a sync with a computer: its record (SyncEngine.PEER_KEY), which only a sync's agreement writes
             val synced = db.query("SELECT 1 FROM kv WHERE key >= ? AND key < ? LIMIT 1", SyncEngine.PEER_KEY,
                                   SyncEngine.PEER_KEY.dropLast(1) + ";") { true }.isNotEmpty()
-            Triple(held, StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced),
-                   PagesDesign.question(db))  // the sheets' design question (PagesRoutes answers it)
+            StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced) to
+                PagesDesign.question(db)  // the sheets' design question (PagesRoutes answers it)
         }
         // One side behind: the app's version and the computer's as the last sync learned it (Behind, KnownComputer).
         val behind = deps.database.read { db -> Behind.of(deps.version, KnownComputer.at(db, deps.settings.address.orEmpty())) }
         return ServerControls(
-            csrf = deps.csrf, busy = busy, active = active.size, held = held, removing = removing,
+            csrf = deps.csrf, busy = busy, active = active.size, removing = removing,
             jobs = active.map { JobViews.view(it, queue) }, sync = true, guitar = GuitarRoutes.available(),
             audio = audioProblem(),
             inApp = true, youtube = youtubeOffered(), youtubeOff = !config().provider("youtube").enabled, start = start,
@@ -615,6 +704,11 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         )
 
     private fun now(): String = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
+
+    companion object {
+        /** The sheets' keys kept across the app's starts, under `stateDir` (KeyMemo's file). */
+        const val KEY_MEMO = "cache/page/keys.json"
+    }
 }
 
 /** The viewer's checks of an overrides entry, which core's take reaches through OverrideChecks: viewer/version.py's

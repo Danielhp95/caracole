@@ -1762,6 +1762,31 @@ def test_from_a_file_an_artists_name_puts_them_in_the_box_and_searches_your_song
     assert driven.wait(f"{SHOWN_TITLES}.length === 4"), driven.js(SHOWN_TITLES)
 
 
+@in_chromium
+def test_an_artist_named_with_no_letter_or_digit_is_found_by_their_name_typed_or_pressed(conn, cfg, driven):
+    # "!!!" (a band), "🎸🎸": every word of the query trims to nothing, so it is matched as typed (folded, trimmed)
+    # against the artist and the title as written; a query of spaces alone is still the whole list.
+    for artist, title in (("!!!", "Heart of Hearts"), ("🎸🎸", "Strum"), ("Muse", "Hysteria"), ("Blur", "Song 2")):
+        add_song(conn, artist, title)
+    driven.open(write_library_page(cfg.library_dir, page(conn, cfg)).as_uri())
+    assert driven.wait(f"{SHOWN_TITLES}.length === 4")
+    driven.js("""[...document.querySelectorAll('#list button')]
+      .find((b) => b.textContent.trim() === '!!!').click()""")
+    assert driven.wait("document.getElementById('q').value === '!!!'")
+    assert driven.wait(f"{SHOWN_TITLES}.join() === 'Heart of Hearts'"), driven.js(SHOWN_TITLES)
+    assert "1 / 4" in driven.js("document.getElementById('count').textContent")
+    for typed, titles in (("🎸🎸", ["Strum"]), (" !!! ", ["Heart of Hearts"]), ("   ", None)):
+        driven.js("(() => { const q = document.getElementById('q'); q.value = ''; q.focus(); })()")
+        driven.type(typed)
+        if titles is None:  # spaces alone: every song, nothing counted
+            assert driven.wait(f"{SHOWN_TITLES}.length === 4"), driven.js(SHOWN_TITLES)
+            assert driven.js("document.getElementById('count').textContent") == ""
+        else:
+            assert driven.wait(f"{SHOWN_TITLES}.join() === {json.dumps(','.join(titles))}"), (typed,
+                                                                                            driven.js(SHOWN_TITLES))
+            assert "1 / 4" in driven.js("document.getElementById('count').textContent")
+
+
 # What the page shows once its script ran: the titles, the box and the address.
 SHOWN_NOW = """
 document.body.setAttribute("data-now", JSON.stringify({

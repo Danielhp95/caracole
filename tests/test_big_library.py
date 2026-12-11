@@ -47,6 +47,16 @@ def test_the_big_library_is_the_same_every_time(tmp_path):
     assert first == second
 
 
+def test_the_built_library_can_be_served_as_a_computer(tmp_path):
+    from helpers.big_library import build
+    from helpers.e2e_library import Computer
+
+    build(tmp_path / "big", songs=60)  # the fewest the library's shape allows: its big artist has 30 songs
+    assert json.loads((tmp_path / "big" / "scenario.json").read_text(encoding="utf-8")) == {}
+    cfg = Computer(tmp_path / "big").cfg()
+    assert cfg.library_dir.is_dir() and cfg.db_path.is_file()
+
+
 @in_chromium
 def test_measure_answers_every_number(tmp_path):
     from helpers.big_library import build, measure

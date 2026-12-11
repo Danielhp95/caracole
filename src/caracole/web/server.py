@@ -90,7 +90,8 @@ class _Handler(BaseHTTPRequestHandler):
             for name, value in response.headers:
                 self.send_header(name, value)
             length = len(response.body) if stream is None else os.fstat(stream.fileno()).st_size - stream.tell()
-            self.send_header("Content-Length", str(length))
+            if response.status != 304:  # a 304's would have to be its page's length (RFC 9110 8.6): none is said
+                self.send_header("Content-Length", str(length))
             self.end_headers()
             if self.command != "HEAD":
                 if stream is None:

@@ -322,6 +322,11 @@ Each build of the library page logs one line. `-v` shows it, and the journal kee
 
     library page served to lenovo:8737: 120 songs (100 found, 15 wanted, 5 ignored; 3 in review), 2 songbooks; database /var/lib/caracole/caracole.sqlite, 12,582,912 bytes, modified 2026-10-29T03:14:07Z; 0.84 s
 
+caracole serve keeps what a build read and reuses it for the next requests while nothing it reads has
+changed; such a line ends `(kept)`. It reads everything again every 5 minutes at most, so a change no
+file or database write shows (yt-dlp or the model files installed, a purchase's audio added to Music/ by
+hand, a file edited in place) may take up to 5 minutes to show on the page.
+
 A page with no songs, or a database that can't be opened or read, logs a warning instead. It says
 what to check: the database's path, size, owner and schema version, the folders, and the user
 caracole runs as. The page is still served.
@@ -2128,7 +2133,8 @@ Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at the
 for its name; `IN` is your inbox). A second line says only what you'd choose by: the sheet's
 version (`★ 4.9 · Ver 3`), `2 files` or `2 tabs` when there are several, a score's formats, `timed`
 lyrics. A tile that downloads (a score with no PDF) has a ⬇; one that opens has no arrow. The
-chevron at its end opens its drawer.
+chevron at its end opens its drawer. A tile or a link you press that opens another page, here and
+on a sheet's page, takes a light tint of the accent colour and keeps it until that page shows.
 
 The drawer is one list. Each row has its site's mark, its name and what you'd choose it by
 (`★ 4.85 · 12.6k · All the lyrics`, `87% lyrics`, `New`). Tap a row to open that version or file
@@ -2170,6 +2176,7 @@ The search box filters your songs as you type and asks no site. [search.md](sear
 tour.
 
 - Case and accents don't matter, and Chinese titles match by their pinyin.
+- A name of no letter or digit is found as it is written: "!!!" lists the band !!!'s songs.
 - A title's initials find it: "wywh" finds "Wish You Were Here".
 - A key finds its songs, however the sheet spells it. "gb minor" also finds F# minor, and "minor"
   finds every minor key. A key typed as a chord, such as "am", also finds names with "am" in them.
@@ -2304,7 +2311,20 @@ wrote.
 
 #### What the page shows
 
-The ‹ back to the library sits beside the title. Under it, the artist's name links to the library
+The ‹ back to the library sits beside the title. ‹ takes you back to the library where you left it
+when you came from it (scrolled to your place, on its tab, with your search), past any panel or card
+you have open, as the browser's Back does; otherwise it opens the library. A songbook's ‹ does the
+same from any of its songs; where the browser can't say how far back the library is (Chromium, once
+you have turned to another song), it opens the library. On `caracole serve`'s page, the library you
+come back to catches up: the requests it shows say where they are now, and where the library changed
+while you were away (a request, the nightly run, a sync, another tab), it loads again once, at your place.
+While a request you sent from it is still running as you leave, it waits: it loads again on a later
+return once your requests are over. It waits too while one of its fields holds something you typed
+and haven't sent (the add box, a songbook's name, the Sync or lyrics forms, a YouTube link pasted
+in a song's card; a request the server refused, its words left in the form, counts as unsent): it
+catches up on a later return. A search box doesn't count: the library's own
+search is kept in the address, and the Songbooks tab's Add a song keeps its words.
+Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
 Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
 same line), say how you are playing the song now. With a capo, Key names the
@@ -2382,7 +2402,7 @@ in view as the settings scroll.
 | Section | Setting | What it does |
 |---|---|---|
 | Text | **Size** and **theme** | A− and A+ step the text size from 13 to 30 px; the theme is Auto (your system's), Light or Dark, for every page. |
-| Key | **Capo** | From none to the 11th fret. The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
+| Key | **Capo** | From none to the 11th fret, or to the sheet's own (a capo a sheet names past the 24th fret is read as none). The song sounds the same wherever the capo is, and the chords show the shapes to play there: Em shapes with capo 2 become F#m shapes with none. ↺ Reset puts it back where the sheet has it. |
 | Key | **Easier shapes** | In an awkward key, capo frets where open shapes work (Bb: capo 1 with A shapes). Tap one. |
 | Key | **Mode** | A menu of the modes on the same tonic, such as C major or C Dorian for C minor, the song's own marked. Each chord moves to the same degree of the new scale, so Ab becomes Am. Its tooltip says what the mode sounds like. |
 | Show | **Chord names** | Chords, + Numerals or Numerals. **Role colours** turns the numerals' colours off; its tooltip names them (home, away, pull). |
@@ -2616,7 +2636,7 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 | **Scroll** | As in the sheet viewer. |
 | **More** (⋯) | The text size and the theme: Auto (your system's), Light or Dark. |
 | A hole, **▶** | Tap a hole to hear it. ▶ at a line's end plays the line hole by hole, a beat each, since the tab has no rhythm. |
-| **‹** by the title | Goes back to the song's sheet, or to the library for a song with none. |
+| **‹** by the title | Goes back to the song's sheet, or to the library for a song with none: back to the library where you left it when you came from it; otherwise it opens the library. |
 | The version line | "Harmonica · Tab 1 of 2". Tap it for the same list as on the sheet. |
 | **Tab as text**, at the foot | Opens `harmonica-1.txt`. |
 
@@ -3435,7 +3455,8 @@ artist and title and offers the first five hits to pick. A pick writes `[match]`
 **Remove** in a song's card removes it where it is. The line says "Removing in 5 s · Undo" and
 what goes, as [`caracole remove`](#caracole-remove) works it out: "Deletes caracole's 6 files for
 it, its record and its wanted.txt line; leaves 1 other file; never touches Music/." Undo within
-five seconds stops it. Then the page queues `caracole remove --yes "ARTIST - TITLE"` and the line
+five seconds stops it, and so does leaving the page before they are over (opening a sheet, say): back
+on the page, the line says "Not removed". Then the page queues `caracole remove --yes "ARTIST - TITLE"` and the line
 ends "Removed". The song then counts nowhere on the page. A page older than a change to the
 library removes nothing and asks you to reload. Without JavaScript, Remove opens a page that says
 what goes, with Remove it and Keep.
@@ -3703,7 +3724,9 @@ versions (the line beside the artist), and a songbook's set list has a guitar af
 
 Open in the browser goes to `/guitar?file=<the file's path in the library>`, where
 [alphaTab](https://www.alphatab.net) draws and plays the file. Its header is the sheet viewer's: ‹
-back to the song, the title, the artist and the file on one line, then the sheet viewer as an icon.
+back to the song (back to the library where you left it when you came from it; otherwise it opens
+the library at the song), the title, the artist and the file on one line, then the sheet viewer
+as an icon.
 The player is a bar at the foot: **Play** (**Pause** while it plays), **Tempo** (the slider, 50 to
 125 %, beside it the tempo it plays at, "96 bpm · 100%": the bar being played's tempo, the % alone
 for a text tab whose tempo neither it nor its song's sheet names), **Tracks**, **View** (Tab only or

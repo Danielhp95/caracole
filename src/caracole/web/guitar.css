@@ -11,7 +11,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f6f5f1; --surface: #ffffff; --raised: #f1efea; --text: #1d1c1a; --muted: #645f57; --border: #e3dfd6;
-  --border-strong: #cdc7bb; --faint: #857f74; --control-edge: #8d877c; --accent: #b4441e; --accent-hover: #9a3915;
+  --border-strong: #cdc7bb; --faint: #857f74; --control-edge: #8d877c; --accent: #b4441e; --accent-hover: #9a3915; --press: 16%;
   --on-accent: #ffffff; --artist: #7a4219; --focus: #1f6feb;
   --shadow: 0 1px 2px rgb(31 30 28 / 6%), 0 6px 18px rgb(31 30 28 / 5%); --card: #faf9f6; --sunk: #f3f1ec;
   --card-shadow: 0 8px 24px rgb(31 30 28 / 12%); --found: #1d6b43; --found-bg: #def1e5; --wanted: #7a4c00;
@@ -21,7 +21,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #131312; --surface: #1c1b1a; --raised: #282725; --text: #edebe7; --muted: #aaa59c; --border: #34322f;
-  --border-strong: #4b4844; --faint: #7d786f; --control-edge: #7a756e; --accent: #f0895c; --accent-hover: #f5a47f;
+  --border-strong: #4b4844; --faint: #7d786f; --control-edge: #7a756e; --accent: #f0895c; --accent-hover: #f5a47f; --press: 24%;
   --on-accent: #1b0e07; --artist: #e3b48a; --focus: #6ea8fe; --shadow: none; --card: #211f1e; --sunk: #181716;
   --card-shadow: 0 8px 24px rgb(0 0 0 / 28%); --found: #83d6a6; --found-bg: #133222; --wanted: #f2c46e;
   --wanted-bg: #36290d; --ignored: #b8b8b8; --ignored-bg: #2d2d2d; --review: #c6adff; --review-bg: #2b2047;
@@ -33,6 +33,7 @@
   margin: 0 0 0 -14px; color: var(--muted); font-size: 1.75rem; line-height: 1; text-decoration: none;
   -webkit-tap-highlight-color: transparent; }
 .gp-back:hover { color: var(--text); }
+.gp-back:is(:active, .pressed) { border-radius: var(--radius-m); }  /* its tint a tile's shape, not a square */
 .gp-titles { min-width: 0; padding-top: 6px; }
 .gp-head h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 /* The artist · the file, on one line: the artist cut short where the line is too long, never the file's label. */

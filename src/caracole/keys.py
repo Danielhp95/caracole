@@ -25,6 +25,16 @@ the sheets the library keeps, most trusted first:
 ``library.write_info`` writes it into the song's info.json as ``key`` and
 ``key_source``, and ``index.html`` embeds the same two fields.
 
+A sheet's key is kept in memory (``_memo``, ``MEMO_SIZE`` of them, the oldest kept dropped first: a key asked for
+again keeps its place), so that a library page reads and estimates each sheet once, not on every build: a human
+sheet's under its version, the version of the sheet.json kept with it, its ``tonality_name`` and sheet.json's identity
+(``_identity``: its inode, size and modification time, the file never followed through a link), an auto sheet's under
+its version and its text file's identity. A sheet written again, by caracole or a synced device, is a new file
+(``library.write_atomic``) or one of another size or time, so it is read again; the answer is what a fresh reading
+gives (``forget_memo`` drops them all).
+A key read from a file that had no identity, missing as it was asked, or that couldn't be read whole (an I/O error)
+is never kept, for it is no function of its name.
+
 ``estimate_key`` finds the key of a chord progression, offline and with the
 standard library, through the viewer's one key reader (``viewer.keyread.read_flat``,
 in whole numbers): the tonic first, then its mode, a blues on its own tonic, a
@@ -39,17 +49,19 @@ from __future__ import annotations
 import functools
 import logging
 import math
+import os
 import re
 import sqlite3
+import threading
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from caracole.chordpro import is_chord_line, normalize_chord, tag_forgotten
 from caracole.db import kv_get_json, kv_set_json
-from caracole.library import KeptFile, kept_files, read_json, read_regular, write_info
+from caracole.library import KeptFile, NotRegularFile, kept_files, read_json, read_regular, write_info
 from caracole.songs import AUTO_SHEET, HUMAN_SHEET, Song, list_songs
 from caracole.versions import get_version
 
@@ -62,6 +74,7 @@ INFO_VERSION = 5
 INFO_VERSION_KEY = "keys:info_version"  # kv
 SHEET_DOC = "sheet.json"  # the human sheet's markup, beside it
 SOURCES = {"tab": "from the tab", "chords": "guessed from the chords", "audio": "from the audio"}
+MEMO_SIZE = 8192  # the sheets' keys kept in memory (``_memo``), a library's worth and more
 
 _LETTERS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 _SOLFEGE = {"do": "C", "re": "D", "mi": "E", "fa": "F", "sol": "G", "la": "A", "si": "B"}
@@ -245,8 +258,19 @@ def _human_key(conn: sqlite3.Connection, library_dir: Path, kept: Mapping[str, K
     named = _named_in(raw)
     if named is not None and not named[1]:  # a key with its mode: neither its markup nor its capo is needed
         return SongKey(named[0], "tab")
-    markup, capo = _markup(library_dir, kept.get(SHEET_DOC), human)
-    return sheet_key(raw, markup, capo)
+    doc = kept.get(SHEET_DOC)
+    tonality = raw.get("tonality_name")
+    identity = _identity(library_dir / doc.path) if doc is not None else None
+    name = ("human", human.version_id, doc.version_id if doc is not None else None,
+            tonality if isinstance(tonality, str) else None,  # all sheet_key reads of raw
+            identity)
+
+    def read() -> tuple[SongKey | None, bool]:
+        markup, capo, failed = _markup_read(library_dir, doc, human)
+        # kept only where sheet.json, if the sheet keeps one, had an identity and was read whole
+        return sheet_key(raw, markup, capo), (doc is None or identity is not None) and not failed
+
+    return _memo(name, read)
 
 
 def letter_alone(conn: sqlite3.Connection, library_dir: Path, song: Song) -> str | None:
@@ -310,9 +334,59 @@ def _auto_key(conn: sqlite3.Connection, library_dir: Path, kept: Mapping[str, Ke
     heard = _tonality(get_version(conn, auto.version_id).raw, "key")
     if heard is not None:
         return SongKey(heard, "audio")
-    text = _text(library_dir / auto.path)
-    estimated = estimate_key(chords_in_sheet(text)) if text is not None else None
-    return SongKey(estimated, "audio") if estimated is not None else None
+
+    path = library_dir / auto.path
+    identity = _identity(path)
+
+    def read() -> tuple[SongKey | None, bool]:
+        try:
+            text = _text(path)
+        except OSError:  # a file missing or unreadable as it was read: its answer is kept nowhere
+            return None, False
+        estimated = estimate_key(chords_in_sheet(text)) if text is not None else None
+        return (SongKey(estimated, "audio") if estimated is not None else None), identity is not None
+
+    return _memo(("auto", auto.version_id, identity), read)
+
+
+_memo_lock = threading.Lock()
+_memo_kept: dict[tuple, SongKey | None] = {}  # in the order kept, the oldest first
+
+
+def _identity(path: Path) -> tuple[int, int, int] | None:
+    """The identity of the file at ``path`` as a sheet's key is kept by: its inode, size and modification time (in
+    ns), of the link itself where it is one (which is never read); None where nothing can be asked of it. Taken
+    before the file is read, so that a file replaced meanwhile is read again next time."""
+    try:
+        st = os.stat(path, follow_symlinks=False)
+    except (OSError, ValueError):
+        return None
+    return st.st_ino, st.st_size, st.st_mtime_ns
+
+
+def _memo(name: tuple, read: Callable[[], tuple[SongKey | None, bool]]) -> SongKey | None:
+    """The key kept under ``name``, everything the key is read from, else ``read``'s, kept (None too) where ``read``
+    says it may be: at most ``MEMO_SIZE``, the oldest kept dropped first (a key found here keeps its place, as first
+    kept). ``read`` says no for a key read from a file that had no identity when it was asked (``_identity`` None:
+    missing at that moment) or couldn't be read whole (an I/O error, a file unreadable): that answer is no function of
+    its name, so it is given and kept nowhere, and the next asking reads again. Two threads may read one at once; both
+    answers are the same."""
+    with _memo_lock:
+        if name in _memo_kept:
+            return _memo_kept[name]
+    found, keep = read()
+    if keep:
+        with _memo_lock:
+            _memo_kept[name] = found
+            while len(_memo_kept) > MEMO_SIZE:
+                del _memo_kept[next(iter(_memo_kept))]
+    return found
+
+
+def forget_memo() -> None:
+    """Drop every sheet's key kept (``_memo``)."""
+    with _memo_lock:
+        _memo_kept.clear()
 
 
 def refresh_info_keys(conn: sqlite3.Connection, library_dir: Path) -> int:
@@ -363,34 +437,50 @@ def _markup(library_dir: Path, doc: KeptFile | None, sheet: KeptFile) -> tuple[s
     Any synced device can write that file, so whatever it holds gives None at worst
     (``library.read_json``).
     """
+    markup, capo, _ = _markup_read(library_dir, doc, sheet)
+    return markup, capo
+
+
+def _markup_read(library_dir: Path, doc: KeptFile | None, sheet: KeptFile) -> tuple[str | None, int | None, bool]:
+    """``_markup``'s markup and capo, and whether sheet.json couldn't be read whole: missing as it was read, or an
+    I/O error (not a link or another file in its place, which is refused unread, nor bytes that aren't JSON: both are
+    what the file is)."""
     if doc is None or doc.version_id != sheet.version_id:
-        return None, None
+        return None, None, False
     try:
         data = read_json(library_dir / doc.path)
-    except (OSError, ValueError):
-        return None, None
+    except NotRegularFile:
+        return None, None, False
+    except OSError:
+        return None, None, True
+    except ValueError:
+        return None, None, False
     if not isinstance(data, dict):
-        return None, None
+        return None, None, False
     content = data.get("content")
-    return (content if isinstance(content, str) else None), sheet_capo(data.get("meta"))
+    return (content if isinstance(content, str) else None), sheet_capo(data.get("meta")), False
 
 
 def sheet_capo(meta: Any) -> int | None:
     """The capo fret in UG's ``meta`` (sheet.json's, a version's JSON): a whole number, written as a number or a
-    string ("2", "2.0"), else no capo, as for 0. The key is read with it, and render.py writes it in the sheet's .cho
-    (``render._capo``), so the two read one capo."""
+    string ("2", "2.0"), else no capo, as for 0 and for a fret past a guitar's (``sheet.CAPO_FRETS``). The key is read
+    with it, and render.py writes it in the sheet's .cho (``render._capo``), so the two read one capo."""
     from caracole.ug.page import json_int  # a number as UG's JSON writes one
+    from caracole.viewer.sheet import CAPO_FRETS
 
     value = meta.get("capo") if isinstance(meta, Mapping) else None
     fret = None if isinstance(value, bool) else json_int(value)
-    return fret if fret is not None and fret > 0 else None
+    return fret if fret is not None and 0 < fret <= CAPO_FRETS else None
 
 
 def _text(path: Path) -> str | None:
-    """A library file as UTF-8 text, never read through a link; None if it can't be read so."""
+    """A library file as UTF-8 text, never read through a link: None for a link or another file in its place, or bytes
+    that aren't UTF-8 (what the file is); a file missing or that can't be read (an I/O error) raises its OSError."""
     try:
         return read_regular(path).decode("utf-8")
-    except (OSError, UnicodeDecodeError):
+    except NotRegularFile:
+        return None
+    except UnicodeDecodeError:
         return None
 
 

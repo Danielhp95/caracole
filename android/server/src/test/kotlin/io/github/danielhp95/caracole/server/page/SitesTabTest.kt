@@ -56,6 +56,25 @@ class SitesTabTest {
                        run, at.toString(), provider, decision)
         }
 
+    /** A site's counts are kept by its records' stamp, until [SitesTab.forget] (Phone.forgetPages: a start's first
+     * page counts afresh). */
+    @Test fun theCountsAreKeptByTheirStampUntilForgotten() {
+        fresh { database ->
+            val tab = SitesTab(SitesTab.Side.PHONE, utc)
+            fun songs() = database.read { db -> tab.indexFigures(db).getValue("ug").first!!.songs }
+            fun row(id: Int, song: String) = database.writeBlocking { db ->
+                db.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) " +
+                           "VALUES (?, 'radiohead', ?, 'Chords', 's', '2026-12-01', ?)", id, song, "tab/radiohead/$song-chords-$id")
+            }
+            row(1, "creep")
+            assertEquals(1L, songs())
+            row(2, "karma-police")
+            assertEquals(1L, songs(), "no record moved: the count kept")
+            tab.forget()
+            assertEquals(2L, songs())
+        }
+    }
+
     @Test fun aPhoneHasNoRunAndSaysTheRequestsItSentEachSiteTodayAndInTheLastHour() {
         fresh { database ->
             event(database, "lookup:a", now.minus(Duration.ofMinutes(10)), "ug")

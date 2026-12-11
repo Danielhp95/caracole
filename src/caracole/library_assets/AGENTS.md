@@ -24,6 +24,19 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     made in place, with no step).
   - A card has no ⋯ menu since the owner's card pass of 2026-12-01 (docs/superpowers/specs/2026-12-01-card-pass.md),
     and with it went card.js's `caracoleMenus` and its history entries.
+- **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): base.css
+  `a[href]:active, a[href].pressed`, the accent at `--press` (16 % light, 24 % dark, so that a pressed tile stands 40
+  or more apart in RGB from the others in either theme) laid over the link's own background as a `background-image`,
+  never in its place (`[href]` so that a tile's tint outranks card.css's `.play:hover`; a lit tile, all accent, keeps
+  its own); a filled `a.btn.primary` takes `--accent-hover` instead, its label readable (4.5:1 at least), but a line's
+  action (rows.css `.line-action`, a primary drawn as text), which takes the tint, hovered or not (its hover sets
+  its `background-color` alone); library.js's document `click` listener sets class `pressed` (`pressLink`) on a link, a
+  plain click (the main button, no modifier: a new tab or window is the browser's) nothing prevented, whose address is
+  another than the page's beyond its fragment (http, https or file), with no `download`, that opens here (no `target`,
+  or `_self`); every `pressed` comes off at `pageshow` (the page the browser kept comes back with its classes) and
+  `PRESSED_MS` (3,000 ms) on (a link the app answers natively, `/app/`, leaves the page where it is). layers.js and
+  guitar.js carry the same block, as each page inlines its own scripts. base.css's rule tints serve's own pages (pages.py: no script) and the Guitar Pro page
+  too. The tap highlight stays transparent (the owner's ask of 2026-11-23).
 - **Your songs first, the sites when asked** (the owner's choice of 2026-11-30, docs/superpowers/specs/
   2026-11-30-library-search-tiles-pull-sync-design.md): the served bar lists your songs that match as you type and
   sends nothing, not even `/api/search` (library.js `goesToSites`); the sites' results (`state.all`, `#all=1`) come by
@@ -369,6 +382,10 @@ It is rows.js's, shared by both pages:
     scrolls (`SCROLL_SETTLE`, 180 ms with no scroll, or its `scrollend`), `PRESS_MOST` (3 s) at most from when it fell
     due (`whenFree`: pointers and touches let go of on blur, a hidden page and `lostpointercapture`);
   - a removal that fails puts the line back with its reason, its card closed, to open again;
+  - a page left (`pagehide`) while a removal counts down undoes it, its line saying "Not removed" as Undo does
+    (`undoneLeaving`; one already sent, `r.sent`, goes on): no removal is sent from a page nobody looks at, nor
+    resumed on a page restored much later, and a showing that would load the page again holds it for that once
+    (`undidLeaving`, below) (test_library_restore.py);
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
 - **The list's foot** (`#lib-foot`, body.html's last child of `.lib-main`; library.js `summarize`, `statusLinks`,
@@ -660,6 +677,70 @@ It is rows.js's, shared by both pages:
     scroll); reading one inside a skipped run off the screen lays it out for that read (test_library_long.py counts
     none).
   - Every line stays in the DOM: no virtualized list (the redesign's rule).
+  - **The first screen first** (the page-transitions spec's D5; library.js `FIRST_SCREEN`, `fill`, drawn.js): on a
+    fresh open (navigation type `navigate`, no `song=` in the address, no progression's or colour's filter, whose
+    estimates read the lines), every draw before the page shows makes every group and run with what it holds, but
+    draws only the first 60 lines shown and the rest of the run the last of them is in; every other line is a
+    stand-in, `div.line-later` (empty, `aria-hidden`, focusable by nothing), in a run of stand-ins alone, its
+    estimate its height; a folded artist of a short row (in no run) is a run of its own meanwhile (`data-later`, one
+    folded artist's estimate). drawn.js shows the page and asks for `caracoleLibrary.fill()` in a task after the
+    next frame (at once for a page out of sight); fill draws every line in its stand-in's place, gives the short
+    rows back their artists, places the plays and sets `body[data-filled="1"]`. A reload, a Back (`back_forward`)
+    or a song in the address draws whole before the page shows, so the browser puts the reader back at their place.
+    The A–Z strip fills first (a flat list's letter may name a stand-in). A page given `window.caracoleHoldFill =
+    true` before its scripts waits for `fill()` (test_library_first_screen.py). On a phone the page's height is the
+    same before and after fill; with a mouse a short row's folded artist's estimate is a few px more than it lays out
+    to (2 % of the 2,000-song list's height, off the screen). Measured with `big_library measure`, 2,000 songs, 390 x
+    844, 4x CPU, before and after interleaved, 7 runs each (2026-12-11): `fcp_ms` 1,736 → 884, `drawn_ms` 1,414 →
+    767 (medians; spread 1,648–1,916 → 788–1,032 and 1,341–1,564 → 682–898).
+- **A page shown again catches up** (the page-transitions spec's D4; library.js `shownAgain`, `poll(again)`,
+  `reloadOnce`; requests.js; test_library_restore.py): restored alive from the browser's back/forward cache (`pageshow`
+  `persisted`, its timers and its poll frozen while it was away), it asks its requests at once, with the token of now
+  (`/jobs.json?page=1`: web/AGENTS.md says what `server.page` means and does not), and the Requests tab asks too if it
+  is shown, once a showing whichever of its `pageshow` and `visibilitychange` comes first (`askedShowing`, let go as
+  the page is hidden or left); drawn again from the HTTP cache by a Back or Forward (navigation type `back_forward`,
+  not restored), it asks the token once. It loads again (`location.reload()`, two frames on, so that the place the
+  browser, or the app a frame after a restore, puts back is the one the reload keeps) where the server answers 403
+  (another form token: it restarted while the page was away; never "Reload the page" said then, on the list or in the
+  Requests tab, whose 403 while the showing's ask is on its way, `catchingUp()`, or a reload is under way hands the
+  page to library.js's `reloadOnce`; once that ask is answered or failed, a 403 there is said as on any page) or where
+  the token moved, but for a page restored alive that was left while a request it sent itself was still on its way
+  (`sentHere`, the jobs it `track`ed, not those of elsewhere busy as it loaded; `ownLeft`, read at `pagehide`): that
+  request moved the token, and this ask catches up with it. Such a page misses a change from elsewhere until a later
+  showing once its requests are over, when the token (its own requests moved it too) differs and it loads again; a
+  page whose requests were over before it left loads again on a moved token, its own requests' or another's. Nor does
+  it load again while it holds unsent text (`unsent()`): a text field of the page (an `input` of a text kind, a
+  `textarea`) that the reader typed in (a trusted `input` event) and that still holds text, until its form is
+  submitted (unsent again once the server refuses the request form, its text left in it: `refusedUnsent`) (the add box, a songbook's name, the Sync and lyrics forms, a YouTube link pasted in a card, the card's
+  fields). A query box (`type=search`: `#q`, whose words are in the address, which a reload keeps, and songbooks.js's
+  `#add-q`, in no form, which keeps its query) never counts, nor does the focus alone (a showing comes when nobody is
+  mid-word). Nor while a removal its last `pagehide` undid says "Not removed" (`undidLeaving`). Such a page is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
+  the page's, and the page loaded again (`reload`) asks nothing, so a server whose token moved at every answer reloads
+  it once. An answer, or a reload not yet begun, that comes once the page was left again (`left`, counted at each
+  `pagehide`) is let go: the next showing asks for itself. An ask that fails (no answer, a 5xx) is a poll's miss: no
+  reload, nothing said. A load, a reload, the file (no `server`) and a page with no `server.page` and no request to
+  follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll goes in a task of
+  its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here touches the
+  scroll.
+- **The reader's place drawn on a restore's first frame** (the demo's glitches 1 and 2,
+  .superpowers/sdd/transitions/reports/demo-glitches.md; library.js `KEPT_SCREENS`, `KEPT_MS`, `PUT_BACK_MS`,
+  library.css `#list .cv.kept`; test_library_restore.py). A WebView (133, measured by the app lane on the emulator)
+  shows a page its back/forward cache restored with `scrollY` still the reader's place in `pageshow`, then resets it to
+  0 before the next frame, and the app's own put-back (`Places`) comes a commit later; the runs at the reader's place,
+  skipped by a frame at the top (`content-visibility: auto`), would paint blank for a frame or two once back.
+  - Held: at `pagehide` persisted the runs within one screen of the window take class `kept` (`content-visibility:
+    visible`), none when the list has no box (another tab shown), and the place is noted (`keptY`); they lose it two
+    frames after the first `scroll` that lands within a screen of that place once the page is shown again, or
+    `KEPT_MS` (1 s) after its `pageshow`, not if the page was left again meanwhile. A `pagehide` not persisted holds
+    none, and nothing runs at a load.
+  - Put back: at `pageshow` persisted with `scrollY` above 0, the first `scroll` event or animation frame within
+    `PUT_BACK_MS` (300 ms) that finds the page at 0, with no `touchstart`, `wheel`, `keydown` or `pointerdown` since,
+    scrolls it back to that place, once, before that frame is painted (that scroll is the one that lets the runs go).
+    A later reset is left alone, and so is a page already at its place: the app re-places a restored page only if it
+    finds it at the top, so the two never fight. The device half is checked by the app lane's BackForwardCacheTest
+    after the merge.
+  - Cost: `pagehide`'s marking on big_library's 2,000 songs, and the long list's load numbers (big_library measure,
+    2,000 songs, interleaved, 3 rounds of 3 runs, before and after): in the report of Task P5.
 - **One way to each thing** (the owner's ask of 2026-12-01, docs/superpowers/specs/2026-12-01-one-way-to-do-each-thing.md:
   never two controls for one thing side by side): while a line's card is open (under it, or in the pane, its chevron
   `aria-expanded`), its `.line-plays` (card.css) and its Pick the match (rows.css) are `visibility: hidden`, their room

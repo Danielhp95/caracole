@@ -10,11 +10,10 @@ from __future__ import annotations
 import base64
 import json
 import re
-import struct
-import zlib
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.png import png_rgb
 from test_library_page import page, put
 
 from caracole.library_page import write_library_page
@@ -335,40 +334,6 @@ def test_a_jump_that_doesnt_move_leaves_no_landing_behind(big, tmp_path):
 # --- a focused line's ring ------------------------------------------------------------------------------------------
 
 
-def _png_rgb(data: bytes) -> list[list[tuple[int, int, int]]]:
-    """A screenshot's pixels, row by row: an 8-bit RGB or RGBA PNG, not interlaced, any filter."""
-    assert data[:8] == b"\x89PNG\r\n\x1a\n"
-    at, idat, width, height, step = 8, b"", 0, 0, 3
-    while at < len(data):
-        length, kind = struct.unpack(">I4s", data[at:at + 8])
-        body = data[at + 8:at + 8 + length]
-        if kind == b"IHDR":
-            width, height, depth, colour = struct.unpack(">IIBB", body[:10])
-            assert depth == 8 and colour in (2, 6), (depth, colour)
-            step = 4 if colour == 6 else 3
-        elif kind == b"IDAT":
-            idat += body
-        at += 12 + length
-    raw, stride, rows, above, i = zlib.decompress(idat), width * step, [], bytearray(width * step), 0
-    for _ in range(height):
-        kind, line, i = raw[i], bytearray(raw[i + 1:i + 1 + stride]), i + 1 + stride
-        for x in range(stride):
-            a, b, c = line[x - step] if x >= step else 0, above[x], above[x - step] if x >= step else 0
-            if kind == 1:
-                line[x] = (line[x] + a) & 255
-            elif kind == 2:
-                line[x] = (line[x] + b) & 255
-            elif kind == 3:
-                line[x] = (line[x] + (a + b) // 2) & 255
-            elif kind == 4:
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
-        rows.append([tuple(line[x:x + 3]) for x in range(0, stride, step)])
-        above = line
-    return rows
-
-
 def test_a_focused_lines_ring_shows_on_all_four_sides(big, tmp_path):
     # A run's containment clips what is painted outside it, and a focused line's ring is drawn 2 to 5 px outside the
     # line, which fills the run's width: the last line of a run and the first of the next, each focused from the
@@ -386,7 +351,7 @@ def test_a_focused_lines_ring_shows_on_all_four_sides(big, tmp_path):
                 left: r.left, right: r.right, top: r.top, bottom: r.bottom }}; }})()""")
             assert box["visible"] and box["width"] == "3px", box
             ring = tuple(int(n) for n in re.findall(r"\d+", box["ring"])[:3])
-            shot = _png_rgb(base64.b64decode(b.send("Page.captureScreenshot", format="png")["data"]))
+            shot = png_rgb(base64.b64decode(b.send("Page.captureScreenshot", format="png")["data"]))
             middle_x, middle_y = int((box["left"] + box["right"]) / 2), int((box["top"] + box["bottom"]) / 2)
             sides = {"left": shot[middle_y][int(box["left"]) - 4], "right": shot[middle_y][int(box["right"]) + 3],
                      "top": shot[int(box["top"]) - 4][middle_x], "bottom": shot[int(box["bottom"]) + 3][middle_x]}
@@ -629,12 +594,14 @@ def test_no_action_reads_the_layout_of_more_lines_with_more_songs(tmp_path_facto
     from helpers.big_library import build
 
     counts = {}
-    for songs in (200, 2000):
+    # 700: as few songs as still give the big artist more than a band's 50 lines
+    # (library.js BIG_GROUP; big_library's songs * 3 / 40 is 52), which 200 doesn't
+    for songs in (200, 700):
         url = build(tmp_path_factory.mktemp(f"reads{songs}") / "lib", songs).resolve().as_uri()
         counts[songs] = _reads_per_action(tmp_path_factory.mktemp(f"chrome{songs}"), url)
     print(counts)
     for action, few in counts[200].items():
-        many = counts[2000][action]
+        many = counts[700][action]
         assert few <= 12 and many <= 12, (action, counts)
         assert abs(many - few) <= 2, (action, counts)
 

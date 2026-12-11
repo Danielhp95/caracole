@@ -58,7 +58,8 @@
   ],
   "AUTO_MARKER": "auto-generated, unverified",
   "TEMPO_MIN": 40,
-  "TEMPO_MAX": 200
+  "TEMPO_MAX": 200,
+  "CAPO_FRETS": 24
  },
  "page": {
   "_SOURCES": {

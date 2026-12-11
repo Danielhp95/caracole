@@ -320,6 +320,19 @@ The sheet viewer keeps each chord over its syllable at any text size. Pages writ
 chords over the lyrics when the text is much larger. Once caracole is upgraded, its next render writes the pages
 again, and the next sync brings them to the phone.
 
+## Moving between pages
+
+A press that opens another page, or Back to one, shows a thin bar in caracole's copper at the top of the screen
+until the new page appears. It shows only for a page that takes longer than a tenth of a second, so a quick sheet
+rarely flashes it, and fades in. With Android's "Remove animations" on, it stands still. Back that only closes
+something open on the page (a sheet's settings, a chord's card, a search) shows none, nor does a tap that opens
+Settings or a file in another app. Screen readers don't announce it.
+
+Back from a sheet, a harmonica tab or the Guitar Pro page shows the library at once, where you left it: the app
+keeps the library page alive underneath (the WebView's back/forward cache, where Android's WebView has it), so
+nothing is asked of the server and nothing is drawn again. Changing the text size with a pinch on the sheet lets
+the kept page go, and Back then draws the library again with the same song in the middle of the screen.
+
 ## Search with the computer off
 
 The app runs caracole's own rules (android/core and android/server) on the phone. Its server listens on
@@ -663,6 +676,85 @@ in a JVM of its own, and MergeSpeedBench) and `android/scripts/device-test.sh
 'ColdSearchTest#asThePhoneRanBeforeTheFixes' 'ColdSearchTest#theFirstSearchAfterAStartAnswersAsAWarmOneDoes'` (each in
 a process of its own; `ColdSearchTest` alone runs both in one); `Timings` (core.db, behind `-Dcaracole.timings=1`,
 never in a page) times each step.
+
+**The library page's build** (2026-12-11, `PageBuildBench`). Going back from a sheet to the library took about 10 s
+on the emulator, nearly all of it the phone's server building the library page. The bench measures that build on the
+JVM, with no emulator: the phone as the app assembles it, synced once with big_library's 2,000-song computer. Each
+number is the median of 3 warm runs:
+
+| Part | ms |
+|---|---|
+| `PageRoutes.library()`, the whole page (the first, cold: 1,657 to 2,453) | 893 to 986 |
+| `PhonePageData.data`, the page's data | 757 to 810 |
+| `MusicKeys.songKey` over every song | 415 to 435 |
+| `MirrorPageData.mirrored` (cold: 34 to 41) | 11 to 12 |
+| every song's folder listed | 25 |
+| `PyJson.dumps` of the data | 21 to 35 |
+| `LibraryPage.withServer` and `served` | 33 to 49 |
+
+The key estimate is 54 to 55 % of the data (`keys_share` 0.538 and 0.549), so the key memo is built (the
+page-transitions plan's gate: 40 % or more). The rest of the data is mostly the cards themselves. JFR's samples spread
+over the key reader's scoring, regular expressions and maps, with no other single hot spot. The bench ran on the JVM
+alone: the emulator's 10 s against the JVM's 1 s suggests the emulator is about ten times slower, an inference from the
+two numbers, not a measure of the same build on both; lane A's acceptance probe is to measure it on the emulator. To run it, build the library with `python -m
+tests.helpers.big_library build DIR --songs 2000` (the table's 2,000 songs; 420 without `--songs`), serve it with `python -m tests.helpers.e2e_library serve DIR PORT --address
+127.0.0.1`, then run `nix develop ./android -c gradle -p android :e2e:bench --tests '*PageBuildBench'
+-Pcaracole.e2e.server=http://127.0.0.1:PORT -Pcaracole.e2e.dir=DIR`. The bench prints the line `PageBuildBench:
+{json}` and writes it to `DIR/phone/page-build.json`. A phone synced before (`DIR/phone/`) is reused.
+
+**With the key memo** (2026-12-11, the same bench after `KeyMemo`: each sheet's key kept by its file's identity, and
+kept across the app's starts in `stateDir/cache/page/keys.json`, 141 KB for these 2,000 songs). Three runs on the same
+home, the first with no keys.json yet, the next two reading the one it saved:
+
+| Part | ms before (S1) | ms with the memo |
+|---|---|---|
+| `MusicKeys.songKey` over every song, warm | 415 to 435 | 47 to 55 |
+| `PhonePageData.data`, warm | 757 to 810 | 460 to 519 |
+| `PageRoutes.library()`, warm | 893 to 986 | 652 to 676 |
+| the first page after a start | 1,657 to 2,453 | 3,383 with no keys.json; 1,600 to 1,765 with it |
+
+The keys are now about a tenth of the data (`keys_share` 0.103 to 0.106); what remains of `keys_ms` is each song's
+rows and the stat of its sheet. The saved memo does not make the first page after a start much quicker: with it,
+1,600 to 1,765 ms here (and 1,599 to 2,082 in the runs below), about the same as the first pages measured before the
+memo (1,657 to 2,453) or a little better; the 3,383 ms with no keys.json was a run on a loaded machine, and is no fair
+"before". These are JVM numbers; the spec's target for the app's first page (server time at most 5,823 ms) is the
+emulator's to measure, by lane A's acceptance probe.
+
+**Kept between requests** (2026-12-11, the same bench after `KeptPage`: the page's data but its `server` member kept
+as JSON text until anything it reads changes, `PageRoutes.forget()` before each `build_ms`). Two runs, the saved memo
+read:
+
+| Part | ms with the memo | ms kept |
+|---|---|---|
+| `PageRoutes.library()` asked again, nothing changed | 652 to 676 (a build each time) | 36 to 41, no build |
+| `PageRoutes.library()`, built afresh | 652 to 676 | 712 to 720 |
+| the Phone's fingerprint (every folder of the library listed) | | 8 to 10 |
+| the first page after a start | 1,600 to 1,765 | 1,599 to 2,082 |
+
+A page asked again is now the fingerprint, the server's controls and the page written around the kept text: about
+a twentieth of a build. A build, the first after a start or after a change, costs what it did (the run-to-run noise
+of a shared machine). If the emulator is about ten times slower than the JVM, as inferred above, a return to the
+library with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference from
+the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator is to measure.
+
+**Moving between pages on the device** (`TransitionsTest`, the page-transitions acceptance). The emulator's numbers
+for the library page above are inferred from the JVM's, not measured on the device: the probe that measures them
+there is written, but its 2,000-song run was never completed (the sync alone ran at 0.3 songs a second). Run it with
+`python -m tests.helpers.big_library build DIR` (420 songs), then `android/scripts/device-test.sh TransitionsTest=DIR`
+(the sync of 420 songs and the phone's pages after it take a few minutes, up to 25 on a busy machine; the moves after
+them about 15). It syncs the phone with that computer in full, makes
+each move five times by a real press or Back (a sheet, a harmonica tab and the Guitar Pro page, left by Back and by
+‹, the back/forward cache on and off), and prints one line, `TransitionsTest: {json}`: each case's time to the
+library shown, the bar's times, the reader's place (`scrollY` and the song line at the screen's middle), the first
+page after `Phone.forgetPages()`, the build's parts timed in the app's process, a reload's 304, and the memory with
+the library kept alive under a sheet and not, with the library's song count. Then it asserts the targets that hold at
+any size: the library restored by the back/forward cache and shown in under 0.5 s, the reader's place kept, the bar
+within 150 ms (the one request a showing asks, none restored, is BackForwardCacheTest's to assert). The spec's targets that grow with the library, a
+library not restored shown in under 2.5 s and the first page's server time of at most 5,823 ms, are stated for
+2,000 songs: they are asserted only on a library of 2,000 songs or more (`--songs 2000`). On a smaller one, the 420
+songs by default, they are measured and printed with the song count, and a pass is no word on them. Its ‹ cases (the
+sheet's, and the Guitar Pro page's opened from the library) are asserted only once the pages are of the pages' design
+11 or later (‹ going back in history).
 
 ## Pages built on the phone
 

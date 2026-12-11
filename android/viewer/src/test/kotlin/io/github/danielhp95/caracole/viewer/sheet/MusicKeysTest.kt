@@ -10,6 +10,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -25,6 +27,10 @@ import kotlin.test.assertTrue
  * (SheetReplay), and test_keys.py's own cases, by hand. */
 class MusicKeysTest {
     @get:Rule val folder = TemporaryFolder()
+
+    // The sheets' keys are kept in a memo every test of the process shares (KeyMemo): each test starts and ends with none.
+    @Before fun fresh() = KeyMemo.clear()
+    @After fun after() = KeyMemo.clear()
 
     @Test fun everyRecordIsKeysPys() = SheetReplay.musicKeys()
 
@@ -116,6 +122,9 @@ class MusicKeysTest {
         assertNull(capo(JsonPrimitive(2.5)))
         assertNull(capo(JsonNull))
         assertNull(capo(JsonPrimitive("inf")))
+        assertEquals(24, capo(JsonPrimitive(24)))
+        assertNull(capo(JsonPrimitive(25))) // past a guitar's 24 frets
+        assertNull(capo(JsonPrimitive(3000000000L)))
         assertNull(MusicKeys.sheetCapo(JsonNull))
         assertFailsWith<ArithmeticException> { capo(JsonPrimitive(java.math.BigInteger.TEN.pow(400))) }
     }
