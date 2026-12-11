@@ -15,15 +15,18 @@ ASCII tab, the first voice alone, a grace note and a tie's end left out, in each
   after each bar line, each gap a column wider or narrower now and then, the bar line a column early or late
   (``random.Random`` seeded by the track and the style: the same tab every run);
 - ``compact``: every note as wide as its fret and one dash, whatever its length (the spacing says nothing);
-- ``nobars``: ``exact`` with no bar line inside a line, only at its ends.
+- ``nobars``: ``exact`` with no bar line inside a line, only at its ends;
+- ``padded``: as most tabs are typed by hand: two dashes after the bar line, two columns a sixteenth, and two dashes
+  after the bar's last note, whatever its length (``--0---2---3---5--``: the last note's length unwritten).
 
 A score whose first bar isn't in 4/4 says its meter in a line before the tab ("Time signature: 3/4"), as some
 writers do. Four bars a line, lines of six (or seven, eight) strings named by the tuning, a blank line between. Each tab is
 converted with textab.js (helpers/textab.py ``convert``) and what alphaTab makes of its alphaTex compared with the
 score: a note's length is the time from its onset to the next onset in its bar, or to the bar's end (a text tab says
 nothing of a rest after a note); ``notes`` is the share of onsets whose length is right, ``bars`` of the score's bars
-with notes that come out as one bar of the right length holding exactly their onsets, ``onset`` the mean distance, in
-sixteenths, of each onset from where it should be counted from its bar's first onset. Onsets are matched in order by
+with notes that come out as one bar of the right length holding exactly their onsets, the first where it should be (a
+bar entering after a rest keeps it), ``onset`` the mean distance, in sixteenths, of each onset from where it should be
+counted from its bar's start. Onsets are matched in order by
 their frets (``difflib``); one unmatched counts wrong. ``measure`` gives them as a dict, by source and track and style
 and in all (``total``, each style over every source); the command prints a short table and writes the JSON to
 ``--out``. It reads the sources and writes nothing but ``--out``: run it on the owner's library by hand, never commit
@@ -46,7 +49,7 @@ if __package__ in (None, "", "tests.helpers"):  # run as a module from the root:
 
 from helpers.textab import FIXTURES, convert  # noqa: E402
 
-STYLES = ("exact", "ug", "compact", "nobars")
+STYLES = ("exact", "ug", "compact", "nobars", "padded")
 SUFFIXES = (".gp3", ".gp4", ".gp5", ".gpx", ".gp", ".alphatex")
 QUARTER = 960  # alphaTab's ticks a quarter
 SIXTEENTH = QUARTER // 4
@@ -139,7 +142,7 @@ def _bar_columns(bar: dict, style: str, rng: random.Random, scale: int) -> tuple
             placed.append((col, beat))
             col += _width(beat) + 1
         return placed, max(col, 2)
-    pad = 1 if style in ("exact", "nobars") else rng.randint(1, 3)
+    pad = {"exact": 1, "nobars": 1, "padded": 2}.get(style) or rng.randint(1, 3)
     for beat in onsets:
         col = pad + round(beat["start"] / SIXTEENTH * scale)
         if style == "ug" and placed and rng.random() < 0.3:
@@ -148,6 +151,8 @@ def _bar_columns(bar: dict, style: str, rng: random.Random, scale: int) -> tuple
         placed.append((col, beat))
         end = col + _width(beat) - 1
     width = pad + round(length * scale)
+    if style == "padded" and placed:
+        width = end + 3
     if style == "ug" and rng.random() < 0.3:
         width += rng.choice((-1, 1))
     return placed, max(width, end + 2)
@@ -229,13 +234,12 @@ def score(truth: list[dict], read: list[dict]) -> dict:
         js = [match.get(i) for i in idx]
         if None not in js and len({got[j]["bar"] for j in js}) == 1:
             out_bar = got[js[0]]["bar"]
-            if got_by_bar[out_bar] == js and read[out_bar]["length"] == truth[n]["length"]:
+            if (got_by_bar[out_bar] == js and read[out_bar]["length"] == truth[n]["length"]
+                    and got[js[0]]["start"] == want[idx[0]]["start"]):
                 bars_right += 1
-        pairs = [(i, j) for i, j in zip(idx, js) if j is not None]
-        if pairs:
-            i0, j0 = pairs[0]
-            for i, j in pairs:
-                errors.append(abs((got[j]["start"] - got[j0]["start"]) - (want[i]["start"] - want[i0]["start"])))
+        for i, j in zip(idx, js):
+            if j is not None:  # from the bar's start: a rest the bar begins with, dropped, moves every onset
+                errors.append(abs(got[j]["start"] - want[i]["start"]))
     return {
         "onsets": len(want), "read": len(got), "matched": len(match), "notes_right": right,
         "bars": len(by_bar), "bars_right": bars_right,

@@ -4,33 +4,39 @@
 // can't read it leaves out, never guesses; the page shows the tab as written beneath
 // (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
 //
-// Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under
-// the staff, never a string), then an optional string name ([A-Ga-g][#b]?, or a string number 1-8 followed by a
-// space or |) and an optional opening |, || or :, then a body of the tab's alphabet alone: - digits | x X h p b r s
-// / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four -, and no run of three letters. Its
-// body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
-// after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin
-// 1, 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate
-// lines in a row whose lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a
-// staff-like line it can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines:
-// its strings below would shift.
+// Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under the
+// staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|" or
+// "E2 |", or a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's
+// alphabet alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four
+// -, and no run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string
+// beside a line as plain as it or among a block's named or barred lines; alone at a run's edge beside a block of four
+// named, or six or more, such lines, between two such blocks of four or more, or in a run of its kind alone, it is a
+// rule and none, so it adds no string, spoils no block and hides no header above it.
+// Its body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
+// after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1,
+// 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in
+// a row whose lengths are within 25 % of each other. Any other group is left out (skipped), and so is one a staff-like
+// line it can't read (a name or a number, a bar, a dash) spoils, on top of it or between two of its lines: its strings
+// below would shift.
 //
 // Strings by position, the block's top line string 1. The tab has one tuning, its commonest block's size (of two as
-// common, the larger), named by the first block of that size when every line has a note's name (each the octave
-// nearest standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e
-// is the bottom four); else standard, its top lines, and B1, F#1 below for 7 and 8. A block of fewer lines is read
-// by position; one of more lines, or whose names aren't the tuning's, is left out.
+// common, the larger), named by the first block of that size when every line has a note's name (every line named with
+// its octave, "E2|", those notes; A E C G a ukulele's, A4 E4 C4 and its G above the C, G4; else each the octave nearest
+// standard tuning's string there; fewer than six lines, the run of standard's strings they fit best: g d a e is the
+// bottom four); else standard, its top lines, and B1, F#1 below for 7 and 8. A block of fewer lines is read by
+// position; one of more lines, or whose names aren't the tuning's, is left out.
 //
-// Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a
-// muted note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last
-// of its span. Right after a fret: h p a hammer-on or pull-off, / \ s a slide to the next fret, / or \ with no fret
-// after it a slide out (down, up), b a bend (a whole tone), ~ v vibrato; anything else is passed over. NbM, M one to
-// three frets above N, is a bend to M (two quarter tones a fret) and NbMrN that bend and back: one note. / or \ with
-// no fret before it slides into the next (from below, from above). A fret alone in brackets, (7), is a ghost note; a
-// run in brackets is frets. NgM: N a grace note before M, no length of its own and no letter, never in a chord (one
-// first in its bar on the beat, as there is no beat before it to take its time from). L carries the note before it
-// on its string on (a tie), left out with none before. A line of pm spans (pm…, PM, P.M.) right above or below a
-// block palm-mutes the notes in each span's columns.
+// Frets. A run of two digits 10 to 24 (no 0 first) is one fret; any other run is single frets in a row. x is a muted
+// note. Frets on different strings whose columns overlap are one beat (a chord); a beat's column is the last of its
+// span. Right after a fret: h p a hammer-on or pull-off, / \ s a slide to the next fret, / or \ with no fret after it a
+// slide out (down, up), b a bend (a whole tone), ~ v vibrato; anything else is passed over. NbM, M one to three frets
+// above N, is a bend to M (two quarter tones a fret) and NbMrN that bend and back: one note. / or \ with no fret before
+// it slides into the next (from below, from above). A fret alone in brackets, (7), is a ghost note; a run in brackets
+// is frets. NgM: N a grace note before M, no length of its own and no letter, never in a chord, in M's bar (past a bar
+// line its own column stands on) and never parted from M where a bar is cut (one first in its bar on the beat, as there
+// is no beat before it to take its time from). L carries the note before it on its string on (a tie), left out with
+// none before. A line of pm spans (pm…, PM, P.M.) right above or below a block palm-mutes the notes in each span's
+// columns.
 //
 // Bars. A | that half the block's lines have is a bar line (|| one); a block's end is one too. A * at a bar's start
 // (the body's first column, or right after a |) opens a repeat, one at its end (right before a |, or the body's last
@@ -49,24 +55,28 @@
 // inner bar line is one bar; a timed bar's time signature is its notes' length (x/4, x/8, … the first that holds it
 // whole), so it plays as long as its notes.
 //
-// Rhythm, from the spacing (every block with no rhythm line, the most of them). A room is a bar between two bar
-// lines, or a block with no inner bar line whole; a beat's place its first column there. The tab's spacing, from its
-// rooms between two bar lines: where a bar's first note stands (the first quartile, at most the first column), and its
-// columns a sixteenth (the median of their widths past it over the meter), steady when three or more such rooms are
-// and half of them within 15 % of it. A room between bar lines is a bar of the meter; or, the spacing steady, another
-// whole number of the meter's beats (two bars at most) when its width says so clearly (more than 20 % off the meter,
-// within 15 % of that number: a pickup, a half bar). A room with no inner bar line is as many bars of the meter as its
-// width holds at the tab's scale (none known, its commonest gap an eighth), its notes spread over them, or, when its
-// notes at that scale run past those, as many bars as they take. A first note 1.75 sixteenths or more past where the
-// tab's bars start has a rest before it. The places, scaled so the bars fill their length, go on a grid of 32nds, in
-// order, the first on the bar's start but after a rest (a 32nd between two sixteenths costs 0.3 of a sixteenth more);
-// a quarter whose three onsets (or two, with a 32nd among them, or else clearly) sit nearer a triplet's eighths (0,
-// 4/3, 8/3) is a triplet. Each note lasts to the next onset, or its bar's end: a length no one note can have, or one
-// across a bar line, is tied pieces (the largest first; a muted note a rest after its first piece), its hammer-on or
-// slide on its last. A room whose places sit 0.3 of a sixteenth from the grid on average, or more than its 32nds,
-// fits nothing and is read as before: eighths, a block with no inner bar line cut every eight, each bar's time
-// signature its notes' length. Any bar past alphaTab's numerator of 32 is cut where it would be. Lengths are counted
-// in 192nds.
+// Rhythm, from the spacing (every block with no rhythm line, the most of them). A room is a bar between two bar lines,
+// or a block with no inner bar line whole; a beat's place its first column there. The tab's spacing, from its rooms
+// between two bar lines: where a bar's first note stands (the first quartile, at most the first column), and its
+// columns a sixteenth (the median of their widths past it over the meter), steady when three or more such rooms are and
+// half of them within 15 % of it. A room between bar lines is a bar of the meter; or, the spacing steady, another whole
+// number of the meter's beats (two bars at most) when its width says so clearly (more than 20 % off the meter, within
+// 15 % of that number: a pickup, a half bar). A room with no inner bar line is as many bars of the meter as its width
+// holds at the tab's scale (none known, its commonest gap an eighth), its notes spread over them, or, when its notes at
+// that scale run past those, as many bars as they take. A first note 1.75 sixteenths or more past where the tab's bars
+// start has a rest before it. A room of one bar whose padding at its end is no longer than its commonest gap, its last
+// note's length unwritten ("--0---2---3---5--", as most tabs are typed), may be read to its last note plus that gap,
+// where that fits the grid clearly better (by 0.1 of a sixteenth, its 32nds counted): from its first note, or from the
+// tab's bars' start, a rest before it, where that note is late and stands past the column the tab's bars usually start
+// at (the first quartile) by more than one. Padding longer than the gap is the last note's length, written. The places,
+// scaled so the bars fill their length, go on a grid of 32nds, in order, the first on the bar's start but after a rest
+// (a 32nd between two sixteenths costs 0.3 of a sixteenth more); a quarter whose three onsets (or two, with a 32nd
+// among them, or else clearly) sit nearer a triplet's eighths (0, 4/3, 8/3) is a triplet. Each note lasts to the next
+// onset, or its bar's end: a length no one note can have, or one across a bar line, is tied pieces (the largest first;
+// a muted note a rest after its first piece), its hammer-on or slide on its last. A room whose places sit 0.3 of a
+// sixteenth from the grid on average, or more than its 32nds, fits nothing and is read as before: eighths, a block with
+// no inner bar line cut every eight, each bar's time signature its notes' length. Any bar past alphaTab's numerator of
+// 32 is cut where it would be. Lengths are counted in 192nds.
 //
 // Tempo. The first line before any block that says it ("BPM- 127", "Tempo: 72", "♩ = 120", "q=120", "120 bpm"
 // alone), 30 to 300; else the tempo given (options.tempo, a whole number 30 to 300: the song's, from its sheet);
@@ -86,16 +96,19 @@
   "use strict";
   const DURATIONS = { W: 1, H: 2, Q: 4, E: 8, S: 16, T: 32 };
   const STANDARD = [64, 59, 55, 50, 45, 40, 35, 30];  // E4 B3 G3 D3 A2 E2, then B1 F#1
+  const UKULELE = [69, 64, 60, 67];  // A4 E4 C4 G4: its G re-entrant, above its C
   const PITCH = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   const SPELLING = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
-  const LINE = /^(?:([A-Ga-g][#b]?)|([1-8])(?=[ |]))?(\|\||\||:)?(.*)$/;
+  // A string's name (its octave after it where a bar follows, after spaces or none: "E2|", "E2 |"), or its number;
+  // an opening bar; the body.
+  const LINE = /^(?:([A-Ga-g][#b]?)(?:([0-8])(?= *\|))?|([1-8])(?=[ |]))?(\|\||\||:)?(.*)$/;
   const ALPHABET = /^[-0-9|xXhpbrs/\\~v()<>.*Lgt ]+$/;
   const REPEAT = /^\s*\[?\s*(?:[xX]\s*(\d{1,2})|(\d{1,2})\s*[xX])\s*\]?\s*$/;
   // A repeat written after a line with no closing bar, after a space: " x2", " [x2]", " x 4", " (x4)".
   const TRAILING = /\s+([[(]?\s*(?:[xX]\s*\d{1,2}|\d{1,2}\s*[xX])\s*[\])]?)\s*$/;
   // A line that starts as a staff line (a name or a string's number, a bar, a dash after it) but isn't one.
   const TRAILING_MOST = 24;  // the end of a line TRAILING reads: a repeat is a few characters
-  const STAFFLIKE = /^(?:[A-Ga-g][#b]?|[1-8])\|.*-/;
+  const STAFFLIKE = /^(?:[A-Ga-g][#b]?(?:[0-8] *)?|[1-8])\|.*-/;
   const RHYTHM = /^[WHQEST. ]+$/;
   const BRACKET = /^[|0-9 -]+$/;  // with a | digit or - in it (bracket())
   const SECTION = /^\s*\[([^\]]{1,40})\]\s*$/;
@@ -125,10 +138,10 @@
   // ``label``: the length of a string's number written with no bar after it ("1-----"), read as a label.
   const staffLine = (text, label = 0) => {
     if (!text || /^\s/.test(text)) return null;
-    const m = label ? [text, null, text.slice(0, label), "", text.slice(label)] : LINE.exec(text);
+    const m = label ? [text, null, null, text.slice(0, label), "", text.slice(label)] : LINE.exec(text);
     if (!m) return null;
-    const lead = (m[1] || m[2] || "").length + (m[3] || "").length;
-    let body = m[4];
+    const lead = (m[1] || "").length + (m[2] || "").length + (m[3] || "").length + (m[4] || "").length;
+    let body = m[5];
     // trimEnd and slice, never a regex over the whole line: a run of thousands of spaces would backtrack.
     let staff = body.trimEnd();
     let tail = "";
@@ -150,10 +163,12 @@
     const repeat = REPEAT.exec(tail);
     return {
       name: m[1] || null,
+      octave: m[2] ? Number(m[2]) : null,
       start: lead,
       staff,
       end: lead + staff.length,
       repeat: repeat ? Number(repeat[1] || repeat[2]) : 0,
+      bare: !lead && !/[0-9|]/.test(staff),  // dashes alone, with no name and no bar: a rule, or an empty string
     };
   };
 
@@ -166,11 +181,8 @@
     return read.every(Boolean) ? read : null;
   };
 
-  const pitchOf = (name) => {
-    const letter = PITCH[name[0].toLowerCase()];
-    const accidental = name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0;
-    return (letter + accidental + 12) % 12;
-  };
+  const accidentalOf = (name) => (name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0);
+  const pitchOf = (name) => (PITCH[name[0].toLowerCase()] + accidentalOf(name) + 12) % 12;
   const nearest = (pc, ref) => {
     let best = null;
     for (let midi = pc; midi < 128; midi += 12) {
@@ -183,6 +195,12 @@
     const n = lines.length;
     if (!lines.every((line) => line.name)) return STANDARD.slice(0, n);
     const pcs = lines.map((line) => pitchOf(line.name));
+    // Every line named with its octave ("E2|"): those notes.
+    if (lines.every((line) => line.octave !== null)) {
+      return lines.map((line) => PITCH[line.name[0].toLowerCase()] + accidentalOf(line.name) + 12 * (line.octave + 1));
+    }
+    // Four lines named A E C G: a ukulele's.
+    if (pcs.join(" ") === UKULELE.map((note) => note % 12).join(" ")) return UKULELE.slice();
     let best = null;
     for (let offset = 0; offset + n <= Math.max(6, n); offset += 1) {
       const ref = STANDARD.slice(offset, offset + n);
@@ -306,6 +324,21 @@
     return { events, barLines };
   };
 
+  // How many of the bar lines (columns, in order) stand before ``col``: the bar it is in.
+  const barsBefore = (barLines, col) => {
+    let lo = 0;
+    let hi = barLines.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (barLines[mid] < col) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+
+  // An item's bar: its column's, a grace note's its main note's.
+  const barOf = (barLines, item) => barsBefore(barLines, (item.main || item).col);
+
   // Frets whose columns overlap, one beat; ordered by column.
   const beatsOf = (events) => {
     const sorted = events.slice().sort((a, b) => a.from - b.from || a.string - b.string);
@@ -344,10 +377,10 @@
       beats[b].dotted = letters[l].dotted;
       beats[b].tu = letters[l].tu;
     };
-    const barOf = (col) => barLines.filter((line) => line < col).length;
+    const barAt = (col) => barsBefore(barLines, col);
     for (let n = 0; n <= barLines.length; n += 1) {
-      const ls = letters.map((_, l) => l).filter((l) => barOf(letters[l].col) === n);
-      const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barOf(beats[b].col) === n);
+      const ls = letters.map((_, l) => l).filter((l) => barAt(letters[l].col) === n);
+      const bs = beats.map((_, b) => b).filter((b) => !beats[b].grace && barAt(beats[b].col) === n);
       if (ls.length && ls.length === bs.length && ls.every((l, i) => Math.abs(beats[bs[i]].col - letters[l].col) <= 2)) {
         ls.forEach((l, i) => give(l, bs[i]));
       }
@@ -424,7 +457,20 @@
     });
     return signature(bar.reduce((sum, item) => sum + lengthOf(item), 0));
   };
-  // A bar cut where it would be longer than a time signature alphaTab reads (its notes counted whole).
+  // The grace notes that end a piece of a bar a later piece follows: moved on to that piece, before their main note
+  // (a grace note last in its bar has nothing to lean on, and alphaTab plays it as a length past the bar's).
+  const graceOn = (piece) => {
+    const graces = [];
+    while (piece.length > 1 && piece[piece.length - 1].grace) graces.unshift(piece.pop());
+    return graces;
+  };
+  // Pieces in a row, each one's ending grace notes moved on to the next.
+  const gracesOn = (pieces) => {
+    for (let n = 0; n + 1 < pieces.length; n += 1) pieces[n + 1].unshift(...graceOn(pieces[n]));
+    return pieces;
+  };
+  // A bar cut where it would be longer than a time signature alphaTab reads (its notes counted whole), never between
+  // a grace note and its main note.
   const fitted = (bar) => {
     const out = [];
     let piece = [];
@@ -432,8 +478,8 @@
     for (const item of bar) {
       if (piece.length && !signature(length + plainLength(item))) {
         out.push(piece);
-        piece = [];
-        length = 0;
+        piece = graceOn(piece);
+        length = piece.reduce((sum, grace) => sum + plainLength(grace), 0);
       }
       piece.push(item);
       length += plainLength(item);
@@ -455,6 +501,12 @@
   const LATE = 1.75;  // sixteenths a bar's first note stands past the tab's usual start before a rest comes first
   const MISFIT = 0.3;  // the mean distance, in sixteenths, past which a bar's spacing fits no grid
   const THIRTY_SECOND = 0.3;  // what a note on a 32nd between two sixteenths costs, in sixteenths
+  // How much better, in sixteenths, a padded room read to its last note and a gap must fit than its own reading: a
+  // near tie keeps the bar's own spacing. Measured on random bars of known rhythm (1,600 a style): with no margin a
+  // bar typed to its full length is read evenly by a near tie (1 lost of those typed exactly, 7 of those jittered as
+  // Ultimate Guitar's writers do); at 0.2, half the hand-padded bars it mends are lost (341 to 150). A room whose own
+  // reading is within it already can't be beaten by it, so it is never fitted a second time.
+  const EVEN_BETTER = 0.1;
   const median = (values) => {
     const sorted = values.slice().sort((a, b) => a - b);
     const mid = sorted.length >> 1;
@@ -576,9 +628,24 @@
     return { at, tripletBeats: beats, miss };
   };
 
-  const spaced = (beats, graces, us, bars, late) => {
+  // The commonest gap between two places in a row of any of ``rows`` (of two as common, the smaller); 0 for none.
+  const commonestGap = (rows) => {
+    const counts = new Map();
+    for (const at of rows) at.slice(1).forEach((a, i) => counts.set(a - at[i], (counts.get(a - at[i]) || 0) + 1));
+    let gap = 0;
+    for (const [g, count] of counts) if (!gap || count > counts.get(gap) || (count === counts.get(gap) && g < gap)) gap = g;
+    return gap;
+  };
+  // How badly a span's onsets fit (``fitSpan``'s): their mean distance from the grid, and a 32nd's cost for each
+  // put on one between two sixteenths (a triplet's none); Infinity where they can't all fit.
+  const fitCost = (fit, us) => {
+    if (!fit) return Infinity;
+    const thirtySeconds = fit.at.filter((a) => a % SIXTEENTH === SIXTEENTH / 2).length;
+    return fit.miss + (THIRTY_SECOND * thirtySeconds) / us.length;
+  };
+
+  const spaced = (beats, graces, us, bars, late, fit = fitSpan(us, bars, late)) => {
     const total = bars.reduce((sum, l) => sum + l, 0);
-    const fit = fitSpan(us, bars, late);
     if (!fit || fit.miss > MISFIT) return null;
     const { at, tripletBeats } = fit;
     const edges = [];
@@ -616,10 +683,12 @@
     for (const block of blocks) {
       if (block.rhythm || !block.items.length) continue;
       const { barLines, body, end, items } = block;
-      const index = (item) => barLines.filter((col) => col < item.col).length;
       const count = block.inner ? barLines.length + 1 : 1;
+      // Each item's bar found once (a block may be one line of thousands of bars).
+      const byBar = block.inner ? new Array(count).fill(null).map(() => []) : [items];
+      if (block.inner) for (const item of items) byBar[barOf(barLines, item)].push(item);
       for (let n = 0; n < count; n += 1) {
-        const inside = block.inner ? items.filter((item) => index(item) === n) : items;
+        const inside = byBar[n];
         if (!inside.length) continue;
         const left = block.inner && n > 0 ? barLines[n - 1] : body - 1;
         const last = inside[inside.length - 1].col;
@@ -660,22 +729,15 @@
   const timeRooms = (rooms, stated) => {
     const barred = rooms.filter((room) => room.n >= 0);
     const firsts = barred.map((room) => room.at[0]).sort((a, b) => a - b);
-    const pad = Math.min(1, firsts.length ? firsts[Math.floor((firsts.length - 1) / 4)] : 1);
+    const usual = firsts.length ? firsts[Math.floor((firsts.length - 1) / 4)] : 1;
+    const pad = Math.min(1, usual);
     const [num, den] = stated || [4, 4];
     const meter = (16 * num) / den;  // sixteenths
     const scales = barred.map((room) => (room.width - pad) / meter).filter((c) => c > 0);
     const scale = scales.length ? median(scales) : 0;
     const steady = scales.length >= 3 && scales.filter((c) => Math.abs(c - scale) <= 0.15 * scale).length * 2 >=
       scales.length;
-    const counts = new Map();
-    for (const room of rooms) {
-      room.at.slice(1).forEach((a, i) => {
-        const gap = a - room.at[i];
-        counts.set(gap, (counts.get(gap) || 0) + 1);
-      });
-    }
-    let gap = 0;
-    for (const [g, count] of counts) if (!gap || count > counts.get(gap) || (count === counts.get(gap) && g < gap)) gap = g;
+    const gap = commonestGap(rooms.map((room) => room.at));
     const beat = 16 / den;
     for (const room of rooms) {
       const { at, width } = room;
@@ -710,7 +772,30 @@
         bars = new Array(count).fill(meter);
       }
       const total = bars.reduce((sum, l) => sum + l, 0);
-      room.bars = spaced(room.beats, room.graces, at.map((a) => ((a - from) / span) * total), bars, late);
+      let us = at.map((a) => ((a - from) / span) * total);
+      let rest = late;
+      let fit = fitSpan(us, bars, late);
+      // Padding at a bar's end no longer than its gaps (the last note's length left unwritten, "--0---2---3---5--"):
+      // a room of one bar read to its last note plus its commonest gap, where that fits the grid clearly better. A
+      // room of several bars never (its padding a sliver of it, and a long one would be fitted twice); nor one whose
+      // padding is longer than its gaps, whose last note's length is written ("-5-----------3---9---6----------").
+      // It starts where the bar's own reading does: at a rest where the first note is late (a riff entering on beat
+      // 3), but on its first note where that stands where the tab's bars usually start ("---0---2---3---5--" in a tab
+      // of them: late only beside a start of one column at most).
+      const evenGap = bars.length === 1 ? commonestGap([at]) : 0;
+      const last = at[at.length - 1];
+      const cost = fitCost(fit, us);
+      if (evenGap > 0 && width - last - 1 <= evenGap && cost > EVEN_BETTER) {
+        const evenRest = late && at[0] > usual + 1;
+        const evenFrom = evenRest ? pad : at[0];
+        const evenSpan = last + evenGap - evenFrom;
+        const evenUs = at.map((a) => ((a - evenFrom) / evenSpan) * total);
+        const evenFit = evenSpan !== span ? fitSpan(evenUs, bars, evenRest) : null;
+        if (fitCost(evenFit, evenUs) + EVEN_BETTER < cost) {
+          [us, rest, fit] = [evenUs, evenRest, evenFit];
+        }
+      }
+      room.bars = spaced(room.beats, room.graces, us, bars, rest, fit);
       room.sigs = bars.map((length) => signatureOf(length, den));
     }
   };
@@ -723,7 +808,7 @@
     for (const { staff, start } of lines) {
       for (let c = 0; c < staff.length; c += 1) {
         if (staff[c] !== "*") continue;
-        const n = barLines.filter((col) => col < start + c).length;
+        const n = barsBefore(barLines, start + c);
         if (c === 0 || staff[c - 1] === "|") opens.add(n);
         else if (c === staff.length - 1 || staff[c + 1] === "|") closes.add(n);
       }
@@ -773,6 +858,50 @@
   const convert = (text, title = "", options = {}) => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
+    // A rule (a line of dashes alone) is no string where it can't be one: in a run of rules alone, alone at a run's
+    // edge beside four named lines, or six or more named or barred (a block of its own), or between two such blocks of
+    // four lines or more each, with no blank line between. Beside a line as plain as it, beside five such lines (a
+    // guitar's block), or among fewer, it is an empty string whose name or bars were left off (as 1.0.4 read it).
+    const styled = (line) => !line.bare && (line.start > 0 || line.staff.includes("|"));
+    for (let i = 0; i < staves.length;) {
+      if (!staves[i]) {
+        i += 1;
+        continue;
+      }
+      let j = i;
+      while (j < staves.length && staves[j]) j += 1;
+      const run = staves.slice(i, j);
+      if (run.every((line) => line.bare)) {
+        for (let k = i; k < j; k += 1) staves[k] = null;
+      } else if (run.some(styled)) {
+        // Each stretch of bare lines, and the unbroken lines of the run right above and below it.
+        const stretch = (k, step) => {
+          let n = 0;
+          for (let q = k; q >= 0 && q < run.length && !run[q].bare; q += step) n += 1;
+          return n;
+        };
+        for (let k = 0; k < run.length;) {
+          if (!run[k].bare) {
+            k += 1;
+            continue;
+          }
+          let e = k;
+          while (e < run.length && run[e].bare) e += 1;
+          const [up, down] = [stretch(k - 1, -1), stretch(e, 1)];
+          const plainNext = (up && !styled(run[k - 1])) || (down && !styled(run[e]));
+          // A rule between two blocks of four lines or more each, or, one line alone, at a run's edge beside a block
+          // of four named (a ukulele's, a bass's) or of six or more; beside five (a guitar's block with one name left
+          // off), four unnamed or fewer, or two lines or more at an edge, the block's own empty strings.
+          const side = up + down;
+          const four = side === 4 && (up ? run[k - 1] : run[e]).name;
+          const edge = e - k === 1 && (four || side >= 6);
+          const rule = !plainNext && (up && down ? up >= 4 && down >= 4 : edge);
+          if (rule) for (let q = k; q < e; q += 1) staves[i + q] = null;
+          k = e;
+        }
+      }
+      i = j;
+    }
     const out = { beats: 0, blocks: 0, timed: 0, spaced: 0, skipped: 0 };
     // The groups of candidate lines in a row. A staff-like line it can't read on top of one, or between two of its
     // lines, spoils it: read, its strings below would shift.
@@ -875,6 +1004,13 @@
         return true;
       });
       const beats = beatsOf(kept);
+      // A grace note's bar is its main note's (the next beat's by column, never one starting beside it on another
+      // string), past a bar line its own column stands on or before.
+      const byColumn = beats.slice().sort((x, y) => x.col - y.col);
+      for (let b = byColumn.length - 1, main = null; b >= 0; b -= 1) {
+        if (byColumn[b].grace) byColumn[b].main = main;
+        else main = byColumn[b];
+      }
       let items = beats.slice();
       if (rhythm) {
         out.timed += 1;
@@ -900,7 +1036,7 @@
       // Bars: an untimed one's from its spacing (its room's); else by the bar lines, or by eight when none stands
       // between two of its items (a timed block with no inner bar line one bar), each as long as its notes and no
       // longer than a time signature alphaTab reads.
-      const index = (item) => barLines.filter((col) => col < item.col).length;
+      const index = (item) => barOf(barLines, item);
       const read = new Map(rooms.filter((room) => room.block === block && room.bars).map((room) => [room.n, room]));
       let cut = [];
       if (inner) {
@@ -912,7 +1048,9 @@
       } else if (rhythm || read.has(-1)) {
         cut.push({ n: 0, items });  // a timed block with no inner bar line: one bar
       } else {
-        for (let n = 0; n < items.length; n += 8) cut.push({ n: 0, items: items.slice(n, n + 8) });
+        const eights = [];
+        for (let n = 0; n < items.length; n += 8) eights.push(items.slice(n, n + 8));
+        for (const eight of gracesOn(eights)) cut.push({ n: 0, items: eight });
       }
       cut = cut.flatMap(({ n, items: bar }) => {
         const room = read.get(inner ? n : -1);
@@ -921,6 +1059,8 @@
         }
         return fitted(bar).map((piece) => ({ n: inner ? n : -1, items: piece }));
       });
+      // Wherever its bars were cut (by bar lines, by spacing, by length), no grace note ends one a bar follows.
+      gracesOn(cut.map((bar) => bar.items));
       if (read.size) out.spaced += 1;
       cut.forEach(({ n: barNo, items: bar, sig }, n) => {
         let head = "";

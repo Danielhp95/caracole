@@ -590,3 +590,189 @@ def test_the_pages_tempo_is_the_tempo_where_the_text_states_none(page, text, hin
     assert score(page, out["tex"])["tempo"] == tempo
     # The tempo it plays at, for the page's bpm, the song's as much as the tab's; none where it is the converter's 90.
     assert out["tempo"] == (tempo if known else None)
+
+
+# The commonest hand-typed spellings of evenly spaced notes: a dash or a few of padding at each end of a bar, the
+# padding at its end no longer than a gap (the last note's length unwritten). 1.0.4 read each as even notes.
+EVEN_SPELLINGS = ["--0---2---3---5--", "-0---2---3---5---", "--0--2--3--5--", "--0-2-3-5--", "--0-----2-----3-----5----",
+                  "---0---2---3---5--", "--0---2---3---5---", "--0-0-2-2-3-3-5-5--", "--0---2---3---5-", "-0--2--3--5-"]
+
+
+@pytest.mark.parametrize("bar", EVEN_SPELLINGS)
+def test_evenly_spaced_notes_with_padding_at_each_end_are_even_notes(page, bar):
+    out, s = read(page, block("|".join([bar] * 4)), text=True)
+    notes = [ch for ch in bar if ch.isdigit()]
+    even = " ".join(f"{fret}.1:{len(notes)}" for fret in notes)  # four quarters, or eight eighths, in 4/4
+    assert s["bars"] == [even] * 4 and s["ts"] == [[4, 4]] * 4 and all(s["fits"]), out["tex"]
+    assert out["spaced"] == 1
+
+
+def test_a_bar_whose_last_note_is_written_long_keeps_its_length(page):
+    # Dotted quarter, eighth, eighth, dotted quarter, the last note's length written out: no even notes.
+    out, s = read(page, block("|".join(["-5-----------3---9---6----------"] * 4)), text=True)
+    assert s["bars"] == ["5.1:4d 3.1:8 9.1:8 6.1:4d"] * 4 and all(s["fits"]), out["tex"]
+
+
+def test_a_bar_that_starts_on_a_rest_keeps_it_among_bars_a_column_short(page):
+    # Two columns a sixteenth, each bar a column short of its 33 (as typed by hand): quarters, and a half rest then
+    # four eighths, its padding at the end no longer than its gaps.
+    quarters, rest = "-0-------2-------3-------5------", "-----------------0---2---3---5--"
+    out, s = read(page, block("|".join([quarters, rest, quarters, quarters])), text=True)
+    assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4", "r:2 0.1:8 2.1:8 3.1:8 5.1:8"] + ["0.1:4 2.1:4 3.1:4 5.1:4"] * 2
+    assert all(s["fits"]), out["tex"]
+
+
+@pytest.mark.parametrize("bar", ["--0---2---3---5--", "--0-2-3-5--"])
+def test_one_bar_of_evenly_spaced_notes_with_padding_at_each_end_is_even_notes(page, bar):
+    _, s = read(page, block(bar), text=True)
+    notes = [ch for ch in bar if ch.isdigit()]
+    assert s["bars"] == [" ".join(f"{fret}.1:{len(notes)}" for fret in notes)] and all(s["fits"])
+
+
+# A rule: a line of dashes alone, as long as the blocks beside it.
+TWO_BARS = block("--0---2---3---5--|--0---2---3---5--")
+RULE = "-" * 38
+
+
+@pytest.mark.parametrize("text", [TWO_BARS + "\n" + RULE + "\n\n" + TWO_BARS, TWO_BARS + RULE + "\n\n" + TWO_BARS,
+                                  TWO_BARS + "\n" + RULE + "\n" + TWO_BARS],
+                         ids=["between", "right under a block", "right above a block"])
+def test_a_rule_of_dashes_is_no_staff_line_no_string_no_block_and_nothing_left_out(page, text):
+    out, s = read(page, text, text=True)
+    assert (out["beats"], out["blocks"], out["skipped"]) == (16, 2, 0)
+    assert s["tuning"] == STANDARD and len(s["bars"]) == 4
+
+
+def test_a_rule_between_two_named_blocks_with_no_blank_line_keeps_both(page):
+    out, s = read(page, TWO_BARS + RULE + "\n" + TWO_BARS, text=True)
+    assert (out["beats"], out["blocks"], out["skipped"]) == (16, 2, 0) and s["tuning"] == STANDARD
+
+
+def _with_bare(rows, k):
+    return "".join(("-" * len(row.split("|", 1)[1]) if i == k else row) + "\n" for i, row in enumerate(rows))
+
+
+NAMED = [f"{n}|--{f}--|" for n, f in zip("eBGDAE", "010230")]
+BARRED = [f"|--{f}--|" for f in "010230"]
+
+
+@pytest.mark.parametrize("rows", [NAMED, BARRED], ids=["named", "barred"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3, 4, 5])
+def test_an_empty_string_written_as_dashes_alone_inside_a_block_is_its_string(page, rows, k):
+    # Its name or bars left off, any line of six (the first, the second, a middle, the last): still that block's string.
+    out, s = read(page, _with_bare(rows, k), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and s["tuning"] == STANDARD, out["tex"]
+    assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("010230") if i != k)]
+
+
+@pytest.mark.parametrize("rows", [NAMED, BARRED], ids=["named", "barred"])
+@pytest.mark.parametrize("ks", [(0, 1), (4, 5)], ids=["top", "bottom"])
+def test_two_empty_strings_written_as_dashes_alone_at_a_blocks_edge_are_its_strings(page, rows, ks):
+    # A rule is one line: two bare lines at an edge are the block's own strings, its notes where 1.0.4 put them.
+    text = "".join(("-" * len(row.split("|", 1)[1]) if i in ks else row) + "\n" for i, row in enumerate(rows))
+    out, s = read(page, text, text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and s["tuning"] == STANDARD, out["tex"]
+    assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("010230") if i not in ks)]
+
+
+@pytest.mark.parametrize("k", [0, 4])
+def test_a_bare_line_at_the_edge_of_four_barred_unnamed_lines_is_their_fifth_string(page, k):
+    # Four barred lines with no names are no ukulele's block: the bare line beside them is a string, as 1.0.4 read it.
+    rows = [f"|--{f}--|" for f in "01230"]
+    out, s = read(page, _with_bare(rows, k), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and len(s["tuning"]) == 5, out["tex"]
+    assert frets(s) == ["+".join(f"{f}.{i + 1}" for i, f in enumerate("01230") if i != k)]
+
+
+UKE = ["A|--0--2--|", "E|--1-----|", "C|--2-----|", "G|--0-----|"]
+
+
+@pytest.mark.parametrize("lines", [UKE + [RULE[:10]], [RULE[:10]] + UKE], ids=["under", "above"])
+def test_a_rule_beside_a_ukuleles_block_is_no_fifth_string(page, lines):
+    out, s = read(page, "".join(line + "\n" for line in lines), text=True)
+    assert (out["blocks"], out["skipped"]) == (1, 0) and s["tuning"] == [69, 64, 60, 67], out["tex"]
+
+
+def test_a_rule_under_the_title_hides_neither_the_tempo_nor_the_meter(page):
+    out, s = read(page, "My Song\n" + RULE + "\nTempo: 140\nTime signature: 3/4\n\n" + TWO_BARS, text=True)
+    assert s["tempo"] == 140 and out["tempo"] == 140 and s["ts"][0] == [3, 4]
+    assert (out["blocks"], out["skipped"]) == (1, 0)
+
+
+def test_a_block_of_two_thousand_bars_on_one_line_converts_at_once(page):
+    # Each line one system of 2,000 bars, a note in every bar: each note's bar found once, never for every bar.
+    rows = ["".join(("-" + str(j % 10) + "-|") if i == j % 6 else "---|" for j in range(2000)) for i in range(6)]
+    text = "".join(f"{name}|{row}\n" for name, row in zip("eBGDAE", rows))
+    convert(page, "")
+    took = page.js(f"(() => {{ const t = performance.now(); window.caracoleTextab.convert({json.dumps(text)}, ''); "
+                   "return performance.now() - t; })()", said="timed convert")
+    assert took < 1000, took  # 26 s before; tens of ms after, the rest a loaded machine's
+
+
+def test_an_octave_name_with_a_space_before_its_bar_is_the_octave_too(page):
+    bodies = ["-----0-----", "-----1-----", "-----0-----", "-----2-----", "-----3-----", "-----------"]
+    text = "".join(f"{name} |{body}|\n" for name, body in zip("E4 B3 G3 D3 A2 E2".split(), bodies))
+    out, s = read(page, text, text=True)
+    assert s["tuning"] == STANDARD and frets(s) == ["0.1+1.2+0.3+2.4+3.5"] and out["beats"] == 5
+
+
+@pytest.mark.parametrize("names, tuning", [("E4 B3 G3 D3 A2 E2", STANDARD), ("E4 B3 G3 D3 A2 D2", [64, 59, 55, 50, 45, 38]),
+                                           ("G2 D2 A1 E1", [43, 38, 33, 28])])
+def test_strings_named_with_their_octave_are_that_tuning_never_a_chord(page, names, tuning):
+    bodies = ["-----0-----", "-----1-----", "-----0-----", "-----2-----", "-----3-----", "-----------"]
+    text = "".join(f"{name}|{body}|\n" for name, body in zip(names.split(), bodies))
+    out, s = read(page, text, text=True)
+    count = len(tuning)
+    assert s["tuning"] == tuning and (out["blocks"], out["skipped"]) == (1, 0)
+    want = [f"{fret}.{k + 1}" for k, fret in enumerate("01023"[:count]) if k < 5]
+    assert frets(s) == ["+".join(want)] and out["beats"] == len(want)
+
+
+
+@pytest.mark.parametrize("text", ["-------\n-------\n-------\n--3----\n--5----\n-------\n",
+                                  "--0----\n-------\n-------\n-------\n--5----\n-------\n"])
+def test_a_line_of_dashes_in_a_block_as_plain_as_it_is_an_empty_string(page, text):
+    # Unnamed lines with no bar: a line of dashes alone at the top, the bottom or between is the block's own string.
+    out, s = read(page, text, text=True)
+    lines = text.splitlines()
+    want = "+".join(f"{line[2]}.{k + 1}" for k, line in enumerate(lines) if line[2] != "-")
+    assert s["tuning"] == STANDARD and frets(s) == [want] and (out["blocks"], out["skipped"]) == (1, 0)
+
+
+def test_a_grace_note_whose_main_note_is_past_a_bar_line_goes_with_it(page):
+    # The B string has no | where the others do: its 3g5's grace stands on their bar line, its 5 past it.
+    text = ("-------------------------------------------------------|---------\n"
+            "-------------------------------------------------------3g5------\n"
+            "---------------------------------------------------------------\n"
+            "--------------------------------------1----------------|---------\n")
+    out, s = read(page, text, text=True)
+    assert all(s["fits"]), (out["tex"], s)
+    assert "3.2{gr ob}" in out["tex"] and out["tex"].index("3.2{gr") > out["tex"].index("|")
+
+
+def test_a_bar_cut_for_its_length_never_parts_a_grace_note_from_its_main_note(page):
+    # 70 notes fit no grid: eighths, cut after 32, where the grace of 3g5 would end the first piece.
+    out, s = read(page, block("-" + "1-" * 31 + "3g5-" + "1-" * 37 + "|2-------"), text=True)
+    assert all(s["fits"]), (out["tex"], s["bars"])
+    assert "3.1{gr ob}" in out["tex"] and out["beats"] == 71
+
+
+def test_a_grace_note_on_a_bar_lines_column_beside_another_strings_note_goes_with_its_main_note(page):
+    # The G string's 3 and the E string's 23g5's grace both start on the D and A lines' bar line: the grace leans on
+    # its 5, past the bar line, never on the 3 beside it; each bar its time signature's length (as 1.0.4 read it).
+    text = (
+        "H\n"
+        "E---------------------------------------------23g5----------------------------------------------------------\n"
+        "G---------------------------------------------3--------------------------------------------------------------\n"
+        "D---------------------------------------------|------------------------------------------------------------|\n"
+        "A---------------------------------------------|----------------------------------|--------------------------\n")
+    out, s = read(page, text, text=True)
+    assert all(s["fits"]), (out["tex"], s)
+    assert "\\ts 5 8 :2 r :8 3.2 |\n\\ts 1 8 :8 23.1{gr ob} 5.1 |" in out["tex"], out["tex"]
+
+
+def test_a_ukuleles_strings_a_e_c_g_are_its_re_entrant_tuning(page):
+    # A4 E4 C4 and the G above the C (G4), as a ukulele is strung: never a guitar's octaves with the G below the C.
+    text = "".join(f"{name}|--{fret}--|\n" for name, fret in zip("AECG", "0003"))
+    out, s = read(page, text, text=True)
+    assert s["tuning"] == [69, 64, 60, 67] and frets(s) == ["0.1+0.2+0.3+3.4"] and out["blocks"] == 1
