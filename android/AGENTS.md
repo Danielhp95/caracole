@@ -97,14 +97,20 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `PageMessage` offered during the restore is said.
   - The reader's place (`Places`): where a link, Back, the share's Cancel or a page the app opens (`showPage`,
     `showLibrary`, `showSheet`) leaves a page for another document, `leaving` notes the WebView's scroll by history
-    index (a new entry drops the places past it, as the WebView drops that forward history); the next page committed
-    at that index takes it, once, and only the page left there. `place` puts it back where that page was restored or
-    is a `back_forward` load: WebView 133 puts a restored page at its top as it commits it
+    index (a new entry drops the places past it, as the WebView drops that forward history); a place waits for the
+    page left there (another address committed at its index drops it) and is used up once put back, or once the
+    reader or the WebView moved the page first. `place` puts it back where that page was restored, is a
+    `back_forward` load, or is a `reload` of it begun before it was put back (a reload of the page shown notes its
+    place at its start, unless one still waits: a reload from its top is left at its top): WebView 133 puts a restored page at its top as it commits it
     (`AwContents.scrollContainerViewTo` from its own message, just before `onPageCommitVisible`, after the page's
     `pageshow` saw its place), and puts no place back at all on an entry its cache held and let go (a pinch, its
     timeout, memory; with the cache off the same Back kept the place). `place` waits, every 50 ms for 5 s at most,
-    until the page is tall enough, and acts only while the page is where the commit left it: a touch, a key, the
-    page's own scroll or the next load ends it, never fought. A restored page shows its top for about a frame.
+    until the page is tall enough, and acts only while the page is where the commit left it: a touch or any scroll
+    of the page (the reader's, a key's that scrolls, the page's own) ends it, never fought; the next load's start
+    ends it with its place still waiting. A restored page shows its top for about a frame. The places are not
+    saved: after a recreation with its saved state (`restoreState`), Back's library is put at its place by the WebView
+    itself from that state, with the cache on as off (measured, BackForwardCacheTest), and the app, holding none,
+    does nothing; `backCallback` runs once the history is restored, so a Back at once goes back in it.
   - A setting the WebView sees change evicts the page (a pinch's text size: reason `masked`), so `TextPinch.set` sets
     none that is the same; Settings and the background evict nothing. The page's catching up on a restore (its jobs,
     its token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored from a
@@ -112,7 +118,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     a 303 to the file, handed to another app), its `scrollY` kept, the bar ended, a message said, and after Settings,
     the background, a share's page and two quick Backs; a library a pinch evicted drawn whole from the HTTP cache at
     its place, and by two reloads the phone answers 304 (`Content-Length: 0`: the page kept whole); a sheet opened
-    again after Back at its top. PlacesTest (JVM).
+    again after Back at its top, its own place held; the library at its place after a recreation, and when it
+    reloads itself as it is shown again, before or after its place is back (a reader's reload from its top left
+    there). PlacesTest (JVM).
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by

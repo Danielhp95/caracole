@@ -235,16 +235,23 @@ class BackForwardCacheTest {
             val before = leave(main, LAST_SHEET, "sheet")
             val sheet = url(main)
             evaluate(main, "window.scrollTo(0, 400); true")
-            waitUntil("the sheet scrolled down") { (evaluate(main, "scrollY") as Number).toDouble() > 100 }
+            // The page's scroll, and the WebView's view, which follows it a frame later: what the app notes as it goes.
+            waitUntil("the sheet scrolled down") {
+                (evaluate(main, "scrollY") as Number).toDouble() > 100 && scrollOf(main) > 100
+            }
+            val at = historyIndex(main)
             assertAlive(main, watch, "sheet again: back", before)
+            val held = placesHeld(main)
+            record("sheet again: places held after Back", JSONObject(held.mapKeys { it.key.toString() }))
+            assertTrue("the sheet's place noted as it was left, below its top: $held at $at", (held[at] ?: 0) > 100)
             Pages.press(main, LAST_SHEET)
             waitUntil("the same sheet again") {
                 url(main).substringBefore('#') == sheet.substringBefore('#') &&
                     evaluate(main, "document.readyState") == "complete" && load(main).first
             }
-            val at = SystemClock.uptimeMillis()
+            val since = SystemClock.uptimeMillis()
             var y = 0.0
-            while (SystemClock.uptimeMillis() - at < SETTLE_MS) {
+            while (SystemClock.uptimeMillis() - since < SETTLE_MS) {
                 y = maxOf(y, (evaluate(main, "scrollY") as Number).toDouble())
                 Thread.sleep(50)
             }
@@ -311,6 +318,99 @@ class BackForwardCacheTest {
             val after = backAtLibrary(main)
             record("two backs: back", JSONObject().put("after", after).put("callbacks", JSONArray(watch.calls())))
             placeKept(main, "two backs", before)
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /**
+     * The screen recreated with its saved state (as after Android let the process go with a sheet in front), then
+     * Back: the library, a history entry the new WebView never held, at the reader's place. The WebView puts it there
+     * itself, from the state it saved (as it did with the cache off), and the app, holding no place for it, does
+     * nothing.
+     */
+    @Test
+    fun theLibraryComesBackAtItsPlaceAfterTheScreenIsRecreated() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            library(main)
+            val before = leave(main, LAST_SHEET, "sheet")
+            val sheet = url(main)
+            main.recreate()
+            // Back only once the recreated screen can go back, or it would leave the app.
+            waitUntil("the sheet again after the recreation, its history back", 60_000) {
+                url(main).substringBefore('#') == sheet.substringBefore('#') && evaluate(main, "document.readyState") == "complete" &&
+                    canGoBack(main) && hasFocus(main)
+            }
+            record("recreated: places held", JSONObject(placesHeld(main).mapKeys { it.key.toString() }))
+            back()
+            backAtLibrary(main)
+            val settled = placeKept(main, "recreated", before)
+            record("recreated: back", JSONObject().put("settled", settled).put("placed", placed(main)))
+            assertEquals("recreated: the WebView's own place, the app putting none back", null, placedFor(main))
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** The restored library reloads itself as it is shown again, before its place is back: it ends at that place. */
+    @Test
+    fun aLibraryThatReloadsItselfAsItIsShownAgainComesBackAtItsPlace() = reloadsItself("reload at once", null)
+
+    /**
+     * The restored library reloads itself a second after it is shown again, its place back by then: it ends at that
+     * place; and a reload the reader makes later from the top of it is left at the top.
+     */
+    @Test
+    fun aLibraryThatReloadsItselfAfterItsPlaceIsBackStaysThereAndTheReadersReloadFromItsTopIsLeftThere() {
+        reloadsItself("reload after", 1_000) { main ->
+            evaluate(main, "window.scrollTo(0, 0); true")
+            waitUntil("the reader at the library's top") { (evaluate(main, "scrollY") as Number).toDouble() == 0.0 && scrollOf(main) == 0 }
+            evaluate(main, "window.__reloading = 1; true")
+            main.onActivity { it.findViewById<WebView>(R.id.web).reload() }
+            waitUntil("the reader's reload loaded") {
+                evaluate(main, "window.__reloading === undefined && document.readyState === 'complete' && " +
+                    "!!document.querySelector('a.play[data-kind=\"sheet\"]')") == true
+            }
+            val since = SystemClock.uptimeMillis()
+            var y = 0.0
+            while (SystemClock.uptimeMillis() - since < SETTLE_MS) {
+                y = maxOf(y, (evaluate(main, "scrollY") as Number).toDouble(), scrollOf(main).toDouble())
+                Thread.sleep(50)
+            }
+            record("reload after: the reader's reload, highest scrollY", y)
+            assertEquals("the reader's reload from the top left at the top", 0.0, y, 1.0)
+            assertEquals("no place put back on the reader's reload from the top", null, placedFor(main))
+        }
+    }
+
+    /**
+     * The library left for a sheet, with a script that reloads it once as a Back shows it restored ([afterMs] after
+     * its `pageshow`, or in it when null), then Back: the library reloaded once, at the reader's place; then [then].
+     */
+    private fun reloadsItself(what: String, afterMs: Int?, then: (ActivityScenario<MainActivity>) -> Unit = {}) {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val watch = Watch.on(main)
+            library(main)
+            val reload = "sessionStorage.setItem('bfReloads', String(Number(sessionStorage.getItem('bfReloads') || 0) + 1)); location.reload();"
+            val later = if (afterMs == null) reload else "setTimeout(() => { $reload }, $afterMs);"
+            evaluate(main, "sessionStorage.removeItem('bfReloads'); " +
+                "addEventListener('pageshow', (e) => { if (e.persisted) { $later } }, {once: true}); true")
+            val before = leave(main, LAST_SHEET, "sheet")
+            watch.clear()
+            back()
+            waitUntil("the library reloaded", 30_000) {
+                url(main).substringBefore('#') == Pages.address("") &&
+                    evaluate(main, "document.readyState === 'complete' && sessionStorage.getItem('bfReloads') === '1' && " +
+                        "performance.getEntriesByType('navigation')[0].type === 'reload' && " +
+                        "!!document.querySelector('a.play[data-kind=\"sheet\"]')") == true
+            }
+            val settled = try {
+                placeKept(main, what, before)
+            } catch (e: AssertionError) {
+                throw AssertionError("${e.message}; placed: ${placed(main)}; callbacks: ${watch.calls()}", e)
+            }
+            record("$what: back", JSONObject().put("settled", settled).put("placed", placed(main))
+                .put("callbacks", JSONArray(watch.calls())))
+            assertEquals("$what: reloaded once", "1", evaluate(main, "sessionStorage.getItem('bfReloads')"))
+            then(main)
         }
         Log.i(TAG, "RESULT $found")
     }
@@ -473,6 +573,24 @@ class BackForwardCacheTest {
         var placed = ""
         main.onActivity { placed = "${it.placedFor} ${it.placeEnded} held=${it.placesHeld}" }
         return placed
+    }
+
+    private fun placesHeld(main: ActivityScenario<MainActivity>): Map<Int, Int> {
+        var held: Map<Int, Int> = emptyMap()
+        main.onActivity { held = it.placesHeld }
+        return held
+    }
+
+    private fun canGoBack(main: ActivityScenario<MainActivity>): Boolean {
+        var can = false
+        main.onActivity { can = it.findViewById<WebView>(R.id.web).canGoBack() }
+        return can
+    }
+
+    private fun historyIndex(main: ActivityScenario<MainActivity>): Int {
+        var index = -1
+        main.onActivity { index = it.findViewById<WebView>(R.id.web).copyBackForwardList().currentIndex }
+        return index
     }
 
     private fun placedFor(main: ActivityScenario<MainActivity>): String? {

@@ -127,18 +127,21 @@ class MainActivity : Activity() {
     /** The address of the last main-frame request the WebView made (its fragment off), until a page commits: a page
      * committed with none asked for it is one the back/forward cache restored (set on the WebView's threads). */
     private val mainRequested = AtomicReference<String?>(null)
-    /** The put-back under way ([place]), until the page is at its place or it gives up. */
+    /** The put-back under way ([place]), until the page is at its place or it gives up, and its history index. */
     private var placing: Runnable? = null
+    private var placingAt = -1
+    /** The history index of the last page committed: a start there at its own address is its reload. */
+    private var shownIndex = -1
     /** Whether the last page committed was put back at a place, and how it came: "restored", "loaded" (a history
-     * step's load), null for none (a device test's). */
+     * step's load), "reloaded", null for none (a device test's). */
     internal var placedFor: String? = null
         private set
-    /** How the last put-back ended ([place]): "placed", "moved", "given up", "stopped" (a touch, the next page),
+    /** How the last put-back ended ([place]): "placed", "moved", "given up", "touched", "stopped" (the next page),
      * "placed already" (a device test's). */
     internal var placeEnded: String? = null
         private set
-    /** The history indexes holding a reader's place (a device test's). */
-    internal val placesHeld: Set<Int> get() = places.indexes
+    /** The reader's places held, by history index (a device test's). */
+    internal val placesHeld: Map<Int, Int> get() = places.held
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -256,6 +259,7 @@ class MainActivity : Activity() {
         } else if (saved != null && SavedScreen.restores(saved.getString(SavedScreen.ORIGIN), origin) &&
             web.restoreState(saved) != null) {
             shown = true
+            backCallback()  // its history back at once: Back goes back in it, never out of the app
         } else {
             showLibrary()
         }
@@ -379,6 +383,7 @@ class MainActivity : Activity() {
         pageLoad.end()
         cataloguesFlow?.close()
         screen.cancel()
+        stopPlacing()
         web.destroy()
         super.onDestroy()
     }
@@ -705,23 +710,42 @@ class MainActivity : Activity() {
             loaded()
             val asked = mainRequested.getAndSet(null) == url?.substringBefore('#')
             val history = view.copyBackForwardList()
-            val y = places.committed(history.currentIndex, history.currentItem?.url)
+            val index = history.currentIndex
+            val y = places.waiting(index, history.currentItem?.url)
+            shownIndex = index
             val start = pageStarts
             placedFor = null
             view.evaluateJavascript(SHOWN) { answer ->
+                // A load begun since (the page's own reload): the place, still waiting, goes to it.
                 if (start != pageStarts) return@evaluateJavascript
                 val restored = !asked && answer.contains("complete")
                 if (restored && !pageReady) ready(view, url)
-                if (y != null && (restored || answer.contains("back_forward"))) {
-                    placedFor = if (restored) "restored" else "loaded"
-                    place(y)
+                if (y == null) return@evaluateJavascript
+                val how = when {
+                    restored -> "restored"
+                    answer.contains("back_forward") -> "loaded"
+                    answer.contains("reload") -> "reloaded"
+                    else -> null
                 }
+                // A page opened anew is never placed (a new entry dropped the places past the page left already), and
+                // the place waits: a restored page whose own reload asked for it before this answer reads as one.
+                if (how == null) return@evaluateJavascript
+                placedFor = how
+                place(y, index)
             }
         }
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageStarts++
             stopPlacing()
+            // The page shown reloaded (a reader's, or its own script's): the place it is at, unless one still waits
+            // to be put back on it.
+            val history = view.copyBackForwardList()
+            val item = history.currentItem
+            if (url != null && history.currentIndex == shownIndex && item?.url == url &&
+                places.waiting(shownIndex, url) == null) {
+                places.leaving(shownIndex, url, web.scrollY, opensNew = false)
+            }
             pageReady = false
             // A load no start saw begin (a script's history.back(), a form's POST): the bar from here.
             pageLoad.started()
@@ -802,17 +826,19 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The page just committed put at [y], the WebView's scroll it was left at, once it is tall enough for it: tried at
-     * once and every [PLACE_STEP_MS] for [PLACE_MOST_MS] at most, then given up quietly. Only while the page is where
-     * it was at the commit: a reader who scrolled, a key, the page's own scroll or a touch ([stopPlacing]) ends it,
-     * never fought; as does the next page.
+     * The page just committed at history [index] put at [y], the WebView's scroll it was left at, once it is tall
+     * enough for it: tried at once and every [PLACE_STEP_MS] for [PLACE_MOST_MS] at most, then given up quietly. Only
+     * while the page is where it was at the commit: any scroll of it (the reader's, a key's that scrolls, the page's
+     * own) or a touch ([stopPlacing]) ends it, never fought, and uses its place up; the next page's start ends it too,
+     * its place still waiting for a reload of the same page.
      */
-    private fun place(y: Int) {
+    private fun place(y: Int, index: Int) {
         stopPlacing()
         placeEnded = null
         val from = web.scrollY
         if (from != 0) {  // placed already (the WebView, or the reader)
             placeEnded = "placed already"
+            places.used(index)
             return
         }
         val until = SystemClock.uptimeMillis() + PLACE_MOST_MS
@@ -831,14 +857,18 @@ class MainActivity : Activity() {
             }
         }
         placing = step
+        placingAt = index
         step.run()
     }
 
+    /** The put-back ended: its place used up, but by a "stopped" (the next page's start, a reload's among them, which
+     * finds it still waiting). */
     private fun stopPlacing(why: String = "stopped") {
         val was = placing ?: return
         web.removeCallbacks(was)
         placing = null
         placeEnded = why
+        if (why != "stopped") places.used(placingAt)
     }
 
     private fun backCallback() {
@@ -892,7 +922,7 @@ class MainActivity : Activity() {
         detector.isStylusScaleEnabled = false
         web.setOnTouchListener { view, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { stopPlacing(); pullDown(event) }
+                MotionEvent.ACTION_DOWN -> { stopPlacing("touched"); pullDown(event) }
                 MotionEvent.ACTION_UP -> { pullUp(); pageTop() }  // a tap may have changed the page's theme
                 MotionEvent.ACTION_CANCEL -> pullUp()
             }
