@@ -5,8 +5,10 @@
 // (docs/superpowers/specs/2026-11-30-text-tabs-in-alphatab-design.md).
 //
 // Staff lines. A candidate line starts at its first column (an indented line is a triplet's bracket or a mark under the
-// staff, never a string), then an optional string name ([A-Ga-g][#b]?, its octave after it where a | follows, "E2|" or
-// "E2 |", or a string number 1-8 followed by a space or |) and an optional opening |, || or :, then a body of the tab's
+// staff, never a string, but in four or more lines in a row indented alike, each read past its indent, its columns
+// kept: a block whose opening bars were typed as spaces), then an optional string name ([A-Ga-g][#b]?, its octave
+// after it where a | follows, "E2|" or "E2 |", or a string number 1-8 followed by a space or |) and an optional
+// opening |, || or :, then a body of the tab's
 // alphabet alone: - digits | x X h p b r s / \ ~ v ( ) < > . * L g t and spaces, with a - and a digit or a run of four
 // -, and no run of three letters; a line of dashes alone (no name, no opening bar, no digit, no |) is an empty string
 // beside a line as plain as it or among a block's named or barred lines; alone at a run's edge beside a block of four
@@ -44,7 +46,8 @@
 //
 // Bars. A | that half the block's lines have is a bar line (|| one); a block's end is one too. A * at a bar's start
 // (the body's first column, or right after a |) opens a repeat, one at its end (right before a |, or the body's last
-// column) closes it, played twice; a * elsewhere is passed over.
+// column) closes it, played twice; a * elsewhere is passed over. A repeat sign's : beside a bar line (|: :| ||: :||)
+// is such a *.
 //
 // The meter. The tab has one: the first line before any block that states one ("Time signature: 6/8", "4/4 time
 // signature", "Time Signature-4/4", "Measure 3/4", "4/4" alone on its line; never a staff line, where 2/4 is a slide),
@@ -95,8 +98,9 @@
 // Names and the title lose ", \ and control characters.
 //
 // Counts: beats, the notes read (ties and rests none); blocks, those read; timed, those with a rhythm line; spaced,
-// those of the rest with a bar read from its spacing; skipped, groups of candidate lines left out. beats 0: nothing
-// readable, and tex "". And tempo, the tempo it plays at where the tab states one or is given one (30 to 300), or
+// those of the rest with a bar read from its spacing; skipped, groups of candidate lines left out, and runs of four
+// staff-like lines or more (a name or a number, a bar, a dash) none of which it reads. beats 0: nothing readable,
+// and tex "". And tempo, the tempo it plays at where the tab states one or is given one (30 to 300), or
 // null where neither and the converter writes its own 90 (and where beats is 0), for the page's bpm.
 (() => {
   "use strict";
@@ -143,12 +147,16 @@
 
   // A candidate staff line: its name, where its body starts, the body up to its end, and the repeat after it.
   // ``label``: the length of a string's number written with no bar after it ("1-----"), read as a label.
-  const staffLine = (text, label = 0) => {
+  // ``indent``: the spaces before it, where every line of its block has as many (read past, its columns kept).
+  const staffLine = (text, label = 0, indent = 0) => {
+    if (text && indent) text = text.slice(indent);
     if (!text || /^\s/.test(text)) return null;
     const m = label ? [text, null, null, text.slice(0, label), "", text.slice(label)] : LINE.exec(text);
     if (!m) return null;
     const lead = (m[1] || "").length + (m[2] || "").length + (m[3] || "").length + (m[4] || "").length;
-    let body = m[5];
+    // A repeat sign's colon beside a bar line ("|:", ":|", "||:", ":||") is a repeat dot, in its column.
+    let body = m[5].replace(/:(?=\|)|(?<=\|):/g, "*");
+    if (body[0] === ":" && (m[4] === "|" || m[4] === "||")) body = "*" + body.slice(1);
     // trimEnd and slice, never a regex over the whole line: a run of thousands of spaces would backtrack.
     let staff = body.trimEnd();
     let tail = "";
@@ -171,9 +179,9 @@
     return {
       name: m[1] || null,
       octave: m[2] ? Number(m[2]) : null,
-      start: lead,
+      start: indent + lead,
       staff,
-      end: lead + staff.length,
+      end: indent + lead + staff.length,
       repeat: repeat ? Number(repeat[1] || repeat[2]) : 0,
       bare: !lead && !/[0-9|]/.test(staff),  // dashes alone, with no name and no bar: a rule, or an empty string
     };
@@ -887,6 +895,24 @@
   const convert = (text, title = "", options = {}) => {
     const lines = String(text || "").replace(/^\ufeff/, "").replace(/\r/g, "").split("\n");
     const staves = lines.map((line) => staffLine(line));
+    // Four lines or more in a row indented alike (" ----3---|", a block whose opening bars were typed as a space),
+    // each a staff line past its indent: a block, its columns as written. One or two such lines are a triplet's
+    // bracket or a mark under the staff.
+    for (let i = 0; i < lines.length;) {
+      const indent = staves[i] ? 0 : (/^ +(?=\S)/.exec(lines[i]) || [""])[0].length;
+      if (!indent) {
+        i += 1;
+        continue;
+      }
+      const read = [];
+      for (let j = i; j < lines.length && !staves[j] && /^ +(?=\S)/.exec(lines[j])?.[0].length === indent; j += 1) {
+        const line = staffLine(lines[j], 0, indent);
+        if (!line) break;
+        read.push(line);
+      }
+      if (read.length >= 4) read.forEach((line, k) => { staves[i + k] = line; });
+      i += Math.max(1, read.length);
+    }
     // A rule (a line of dashes alone) is no string where it can't be one: in a run of rules alone, alone at a run's
     // edge beside four named lines, or six or more named or barred (a block of its own), or between two such blocks of
     // four lines or more each, with no blank line between. Beside a line as plain as it, beside five such lines (a
@@ -974,6 +1000,17 @@
     for (let i = 0; i < lines.length;) {
       const spoiledAbove = !staves[i] && STAFFLIKE.test(lines[i]) && staves[i + 1];
       if (!staves[i] && !spoiledAbove) {
+        // Four staff-like lines or more in a row (a name or a string's number, a bar, a dash), none a staff line it
+        // reads: a part of the tab it can't read, left out and counted so, never dropped unsaid. The last before a
+        // block is that block's to spoil.
+        let j = i;
+        while (j < lines.length && !staves[j] && STAFFLIKE.test(lines[j].trimStart())) j += 1;
+        if (j < lines.length && staves[j] && STAFFLIKE.test(lines[j - 1])) j -= 1;
+        if (j - i >= 4) {
+          groups.push({ from: i, to: j, at: i, lines: new Array(j - i).fill(null), whole: false });
+          i = j;
+          continue;
+        }
         i += 1;
         continue;
       }

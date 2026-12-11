@@ -815,3 +815,28 @@ def test_six_evenly_spaced_notes_in_a_bar_of_four_four_are_even_quarter_note_tri
     out, s = read(page, block("|".join([bar] * 4)), text=True)
     assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4 7.1:4 8.1:4"] * 4, out["tex"]
     assert out["tex"].count("{tu 3}") == 24 and s["ts"] == [[4, 4]] * 4 and all(s["fits"])
+
+
+def test_a_block_indented_alike_is_read_its_columns_kept(page):
+    # Its opening bars typed as a space: every line indented by one, read past it, its palm mutes still on their notes.
+    out, s = read(page, "indented.txt")
+    assert (out["blocks"], out["skipped"], out["beats"]) == (2, 0, 16), out["tex"]
+    assert s["bars"][2:] == ["3.5:4 3.5:4 5.5:4 8.5:4", "3.5:4 3.5:4 8.5:4 7.5:4"]
+    assert s["repeat_start"] == [2] and s["repeat_count"] == {"3": 2}
+    assert out["tex"].count("3.5{pm}") == 4 and "5.5{pm}" not in out["tex"] and all(s["fits"])
+
+
+@pytest.mark.parametrize("opens, closes", [("|:", ":|"), ("||:", ":||")])
+def test_repeat_signs_beside_bar_lines_are_its_repeat(page, opens, closes):
+    rows = [f"{n}{opens}-{'7---7---7---7' if n == 'e' else '-' * 13}-{closes}" for n in "eBGDAE"]
+    out, s = read(page, block("--0---2---3---5--") + "\n" + "".join(row + "\n" for row in rows), text=True)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (2, 0, 8), out["tex"]
+    assert s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4", "7.1:4 7.1:4 7.1:4 7.1:4"]
+    assert s["repeat_start"] == [1] and s["repeat_count"] == {"1": 2}
+
+
+def test_staff_like_lines_it_cant_read_are_counted_as_left_out(page):
+    # Six named, barred lines with a mark it can't read in every one: never dropped unsaid.
+    unread = "".join(f"{n}|--{'5' if n == 'e' else '-'}--@--|\n" for n in "eBGDAE")
+    out = convert(page, block("--0---2---3---5--") + "\n" + unread)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (1, 1, 4), out["tex"]
