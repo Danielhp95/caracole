@@ -19,8 +19,9 @@ import java.util.concurrent.TimeUnit
  * keys.py's `_memo` on the phone: a sheet's key kept by everything it is read from (MusicKeys' `humanKey` and
  * `autoKey` name it: the sheet's version, sheet.json's, the tab's `tonality_name` and the file's [identity]), so that
  * the library page estimates each sheet once, not on every build. At most [SIZE], the oldest kept dropped first; a
- * null answer is kept too, but never one read from a file that had no identity or couldn't be read whole ([getRead]). A sheet written again, by the phone or a sync, is a new file (Kept.writeAtomic) or one of
- * another size or time, so its name changes and it is read again: the answer is what a fresh reading gives.
+ * null answer is kept too, but never one read from a file that had no identity or couldn't be read whole
+ * ([getRead]). A sheet written again, by the phone or a sync, is a new file (Kept.writeAtomic) or one of another size
+ * or time, so its name changes and it is read again: the answer is what a fresh reading gives.
  *
  * Kept across the app's starts (the page-transitions spec's D2): the phone [load]s `stateDir/cache/page/keys.json`
  * as it starts and [save]s it after a page build that added to it, `{"version": V, "keys": {name: {"key": K,
