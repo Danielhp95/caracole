@@ -326,3 +326,8 @@ def members(b: Browser) -> dict:
     """The address's ``parts``, ``part`` and ``lens``, those it holds."""
     return b.js("Object.fromEntries([...new URLSearchParams(location.hash.slice(1))]"
                 ".filter(([k]) => ['parts', 'part', 'lens'].includes(k)))")
+
+
+def address(b: Browser) -> str:
+    """The address's fragment, as written (no ``#``)."""
+    return b.js("location.hash.slice(1)")

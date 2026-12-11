@@ -15,7 +15,8 @@ from contextlib import contextmanager
 import pytest
 from helpers.browser import in_chromium
 from helpers.version_pages import EVERY_KIND, WONDERWALL, with_versions
-from helpers.viewer_pages import AXIS, HARMONY_TAB, LEAVE_HARMONY, SHOW, found_sections, members, pill, tags, viewer
+from helpers.viewer_pages import (AXIS, HARMONY_TAB, LEAVE_HARMONY, SHOW, address, found_sections, members, pill, tags,
+                                  viewer)
 
 from caracole.viewer import build_viewer
 
@@ -52,10 +53,6 @@ def heading_at_top(b) -> str | None:
 
 def pill_step(b) -> int:
     return int(re.search(r"part (\d+) of", pill(b)).group(1))
-
-
-def address(b) -> str:
-    return b.js("location.hash.slice(1)")
 
 
 def buttons(b) -> dict:
@@ -98,7 +95,7 @@ def test_the_pill_steps_to_the_next_part_and_the_address_follows(tmp_path):
         b.click("#found-next")
         assert pill(b) == "Axis · part 3 of 3"
         assert buttons(b)["found-next"]["disabled"] is True and buttons(b)["found-before"]["disabled"] is False
-        assert members(b) == {"parts": "0,1,3", "part": "3", "lens": "Axis"}
+        assert address(b) == "parts=0,1,3&part=3&lens=Axis"  # commas as the library's links write them
         assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3]"
                       ".querySelector('h2.lbl').getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()")
         b.click("#found-before")
@@ -136,12 +133,25 @@ def test_words_cut_at_forty_code_points_never_halving_a_character(tmp_path):
 
 
 @in_chromium
-def test_a_reload_keeps_the_marks_and_another_versions_link_carries_none(tmp_path):
+def test_a_reload_keeps_the_marks_and_the_part_but_not_the_jump_and_another_versions_link_carries_none(tmp_path):
+    # A reload (as Back into the sheet would) keeps the marks and the part the reader was at, and leaves the page where
+    # the reader had it: only a first opening goes to the part.
     html = with_versions(build_viewer(AXIS), WONDERWALL, "sheet.html", EVERY_KIND)
     with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis&fs=20", html=html) as b:
+        assert b.wait("scrollY > 0")  # opened at Chorus 1, below the window's top
+        b.click("#found-next")
+        assert pill(b) == "Axis · part 3 of 3"
+        b.js("window.scrollTo(0, 0)")  # read on, back at the song's top
+        assert b.wait("scrollY === 0")
+        # The browser restores no scroll by itself (as from the first layer's entry on, layers.js; and a WebView that
+        # keeps no page in its cache): what is seen is the page's own doing.
+        b.js("history.scrollRestoration = 'manual'")
         b.js("location.reload()")
         assert b.wait("document.documentElement.dataset.ready === '1' && document.getElementById('found-pill') !== null")
-        assert found_sections(b) == [0, 1, 3] and pill(b) == "Axis · part 2 of 3"
+        assert found_sections(b) == [0, 1, 3] and pill(b) == "Axis · part 3 of 3"
+        assert members(b) == {"parts": "0,1,3", "part": "3", "lens": "Axis"}
+        b.js("new Promise((done) => setTimeout(done, 300))")
+        assert b.js("scrollY") == 0  # not gone to Chorus 3 again
         links = b.js("[...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))")
         assert any("#fs=20" in h for h in links), links  # links that carry the text size, and none of these
         assert not [h for h in links if re.search(r"[#&?](parts|part|lens)=", h)], links

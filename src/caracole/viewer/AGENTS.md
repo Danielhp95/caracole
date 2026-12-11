@@ -139,7 +139,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   order, `part` the current one's place, else the first, `lens` its words cut at 40 code points; none left, none) and
   changed by `setFound(next, scroll)`. While it is set: each of its parts' `section.sec` is `found` (a wash of the
   accent drawn by a shadow, so no line moves; a chorus's rule stays) and its heading a `span.found-tag` of its words
-  (`textContent`) before `.prog-of`; the page opens with the current part's heading at the window's top, no animation,
+  (`textContent`) before `.prog-of`; the page opens with the current part's heading at the window's top, no animation
+  (a reload or Back/Forward into it, `performance`'s navigation type, keeps the marks and the part but not the jump),
   a step smooth unless `calm`; `#found-pill` (`.pill.found-pill`, made in the script after the scroll's `#pill`,
   `data-controls`): "<words> · part i of n", ‹ and › (`#found-before`, `#found-next`: "The part before: <name>", "The
   next part: <name>", `aria-disabled` and inert at their end, the focus kept there, hidden with one part) and ×
@@ -147,8 +148,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   over the bar, on a docked pane's top edge (`html[data-dock]`), from 1200 px at the window's foot over the song's
   column; the page's foot keeps its room while it shows (`html[data-found]`'s `--pill`); hidden below 1200 px while the
   scroll's pill shows (from 1200 px both show), while the Harmony pane shows (`:has`) and over the whole-screen
-  Instruments sheet. `save()` keeps `parts`, `part` (only past the first) and `lens` (only with words) while it is set and drops
-  them when it isn't; `vAddress` and the export's address never carry them (test_viewer_found.py).
+  Instruments sheet. `save()` keeps `parts` (its commas raw, `parts=0,1,3`), `part` (only past the first) and `lens`
+  (only with words) while it is set and drops them when it isn't; `vAddress` and the export's address never carry them (test_viewer_found.py).
 - **What moved**: viewer.js's `moved()`, how far the chords shown moved from the sheet as written by your hand (the
   shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition
   alone on one that takes none), is the one count the bar's key and the header's Key say: the bar's key says the
@@ -227,7 +228,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     variations agree; one muted line, `.prog-about`, the first part's colours, `.prog-colour` "Axis · often heard as
     …" each, then `.prog-what`, its name, what it contains and how it ends; its parts as chips, `button.part.sm`
     (`data-part`, its place; named by `partName`, the data's `parts`), which `setFound` the row's parts (its words
-    the first colour's name, else the numerals joined by "–"), that one current, "jump", the pane left as it is: a
+    the first colour's name, else the numerals joined by "–", cut at 40 code points as `lens` is: `wordsOf`), that one current, "jump", the pane left as it is: a
     chip of the current part again only goes back there; `drawPartChips` (drawn with the marks) lights, by
     `aria-pressed`, every chip whose part is in the found set, whichever row holds it, and the current one's
     `aria-current` (ringed, not told by colour alone); a songbook's song marks nothing, its chips only go there, with

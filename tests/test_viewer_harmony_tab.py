@@ -21,8 +21,8 @@ import pytest
 from helpers.browser import in_chromium
 from helpers.kazoo import kazoo
 from helpers.targets import small_targets
-from helpers.viewer_pages import (AXIS, LEAVE_HARMONY, found_sections, harmony_tab, members, pill, show, tags, viewer,
-                                  written)
+from helpers.viewer_pages import (AXIS, LEAVE_HARMONY, address, found_sections, harmony_tab, members, pill, show, tags,
+                                  viewer, written)
 
 from caracole.viewer import build_viewer
 
@@ -530,7 +530,7 @@ def test_a_part_chip_marks_its_rows_parts_and_goes_to_it(tmp_path):
         press_part(b, "Chorus 3")
         assert found_sections(b) == [1, 3] and tags(b) == ["Axis", "Axis"]  # its words: the row's first colour
         assert b.js(LIT) == ["Chorus 1", "Chorus 3"] and b.js(CURRENT) == ["Chorus 3"]
-        assert members(b) == {"parts": "1,3", "part": "3", "lens": "Axis"} and pill(b) is None  # hidden while Harmony shows
+        assert address(b) == "parts=1,3&part=3&lens=Axis" and pill(b) is None  # hidden while Harmony shows
         assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
                       ".getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()")
         assert b.js(PANE) == pane  # the pane stays at its height
@@ -548,6 +548,26 @@ def test_a_chip_of_a_row_with_no_colour_says_its_numerals_and_replaces_the_set_s
         assert found_sections(b) == [2] and tags(b) == ["I–IV"]
         assert b.js(LIT) == b.js(CURRENT) == ["Chorus 2"]
         assert members(b) == {"parts": "2", "lens": "I–IV"}
+
+
+# A loop of fourteen chords no colour names, in two parts: a row whose chip's words, its numerals, run past 40 code
+# points.
+LOOP = "[C]a [Dm]b [Em]c [F]d [G]e [Am]f [Bdim]g [G]h [F]i [Em]j [Dm]k [C]l [Am]m [F]n\n"
+LONG = ("{title: T}\n{key: C}\n" + ("{comment: Verse}\n" + LOOP * 2) * 2)
+
+
+@in_chromium
+def test_a_chips_words_are_cut_as_an_addresss_so_a_reload_shows_the_same(tmp_path):
+    with harmony_open(tmp_path, LONG) as b:
+        numerals = b.js("[...document.querySelectorAll('#harmony .prog-nums .pn')].map((n) => n.textContent).join('–')")
+        press_part(b, "Verse 2")
+        pressed = tags(b)
+        b.js(LEAVE_HARMONY)
+        b.js("location.reload()")
+        assert b.wait("document.documentElement.dataset.ready === '1' && document.getElementById('found-pill') !== null")
+        reloaded = tags(b)
+    assert len(numerals) > 40, numerals  # the case this is about
+    assert pressed == reloaded == [numerals[:40]] * 2, (pressed, reloaded)
 
 
 @in_chromium

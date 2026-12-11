@@ -301,6 +301,7 @@
   // order, a place that is no part dropped; ``at``, the current one's index in ``parts`` (``part``'s, else the first).
   // None left, none. Never in the state nor the browser's storage: the address alone keeps it (save). A songbook's
   // song reads none.
+  const wordsOf = (text) => Array.from(String(text || "")).slice(0, 40).join("");  // as the address keeps them
   const foundOf = (params) => {
     const count = Array.isArray(data.parts) ? data.parts.length : 0;
     const parts = [];
@@ -310,7 +311,7 @@
     if (!parts.length) return null;
     parts.sort((a, b) => a - b);
     const part = String(params.get("part") || "");
-    return { words: Array.from(String(params.get("lens") || "")).slice(0, 40).join(""), parts,
+    return { words: wordsOf(params.get("lens")), parts,
       at: Math.max(0, /^\d+$/.test(part) ? parts.indexOf(Number(part)) : 0) };
   };
   let found = data.store ? null : foundOf(hash);
@@ -356,7 +357,8 @@
       keep("part", found ? found.parts[found.at] : "", Boolean(found) && found.at > 0);
       keep("lens", found ? found.words : "", Boolean(found) && found.words !== "");
       screenKit.carry(params);  // the theme while it isn't Auto, the minutes the screen stays on while they aren't 10
-      const fragment = params.toString();
+      // The places' commas as the library's links write them (parts=0,1,3), never %2C; read either way (foundOf).
+      const fragment = params.toString().replace(/(^|&)parts=[^&]*/, (m) => m.replace(/%2C/g, ","));
       if (fragment !== location.hash.slice(1)) {
         history.replaceState(history.state, "", fragment ? "#" + fragment : location.pathname + location.search);
       }
@@ -3183,8 +3185,8 @@
             if (sec) sec.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
             return;
           }
-          setFound({ words: colours.length ? colourOf(colours[0]).name : numerals.join("–"), parts: places.slice(),
-            at: k }, "jump");
+          setFound({ words: wordsOf(colours.length ? colourOf(colours[0]).name : numerals.join("–")),
+            parts: places.slice(), at: k }, "jump");
         });
       });
       const songs = make(li, "a", "link prog-songs", "Songs with this progression");
@@ -3837,6 +3839,14 @@
   render();
   if (hash.get("panel") === "1") open(panel, null);
   if (hash.has("chord")) openCard(String(hash.get("chord")));
-  if (found) setFound(found, "jump");
+  // Opened, the page goes to the current part; reloaded, or come back to (Back, Forward), it keeps the marks and the
+  // part and stays where the reader had it (the browser's own restoring, where it does any).
+  const again = (() => {
+    try {
+      const entry = performance.getEntriesByType("navigation")[0];
+      return Boolean(entry) && (entry.type === "reload" || entry.type === "back_forward");
+    } catch (err) { return false; }
+  })();
+  if (found) setFound(found, again ? null : "jump");
   doc.dataset.ready = "1";
 })();
