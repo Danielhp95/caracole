@@ -3724,7 +3724,8 @@ signature: 6/8", else 4/4); a bar whose spacing fits nothing plays in even eight
 notes is a bar's rest. An ⓘ after
 the file's name says which ("Rhythm guessed from the spacing: this tab gives no rhythm.", or
 "… where this tab gives no rhythm." when some parts give one; hover or tap it). Under the score,
-**The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes). A tab it can't read says "No tab in
+**The tab as written** unfolds the text itself, with what the page left out (words, chord lines, notes); a note held
+from further back than the player looks (three bars before its own) plays as a rest, shorter than written. A tab it can't read says "No tab in
 this file the player can read: it is below, as written." and opens the text, and parts it left out
 are counted under the header ("2 parts of the tab are left out: they are below, as written."), the text
 open. **Text**, in the bar's More, opens the file. A text tab is shown up to 512 KiB. Without alphaTab,
