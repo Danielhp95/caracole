@@ -65,8 +65,14 @@ class PageLoad(
         /** The safety stop: a load that never says it ended hides its bar then. */
         const val LIMIT_MS = 30_000L
 
-        /** Whether [a] and [b] name one document: equal once each loses its fragment (a layer, a search, a tab). */
+        /** Whether [a] and [b] name one document: equal once each loses its fragment (a layer, a search, a tab). Two
+         * history entries are, so going between them loads no page. */
         fun sameDocument(a: String?, b: String?): Boolean =
             a != null && b != null && a.substringBefore('#') == b.substringBefore('#')
+
+        /** Whether a navigation to [to] from the page shown at [from] stays in its document: only to an address with a
+         * fragment (the HTML standard's navigate); to one with none, `/` from `/#q=muse`, the page loads again. */
+        fun fragmentNavigation(to: String?, from: String?): Boolean =
+            to != null && '#' in to && sameDocument(to, from)
     }
 }

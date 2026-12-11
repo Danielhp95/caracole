@@ -142,4 +142,20 @@ class PageLoadTest {
         assertFalse(PageLoad.sameDocument(null, "http://127.0.0.1:8739/"))
         assertFalse(PageLoad.sameDocument("http://127.0.0.1:8739/", null))
     }
+
+    @Test
+    fun aFragmentNavigationIsOneToAnAddressWithAFragment() {
+        val o = "http://127.0.0.1:8739"
+        // To another fragment of the page shown, or to one from none: the document stays.
+        assertTrue(PageLoad.fragmentNavigation("$o/x#b", "$o/x#a"))
+        assertTrue(PageLoad.fragmentNavigation("$o/#sheet=sync", "$o/"))
+        assertTrue(PageLoad.fragmentNavigation("$o/x#a", "$o/x#a"))
+        // To an address with no fragment, the document loads again (the HTML standard's navigate): `/` from `/#q=muse`.
+        assertFalse(PageLoad.fragmentNavigation("$o/", "$o/#q=muse"))
+        assertFalse(PageLoad.fragmentNavigation("$o/x", "$o/x"))
+        // Another document.
+        assertFalse(PageLoad.fragmentNavigation("$o/y#a", "$o/x#a"))
+        assertFalse(PageLoad.fragmentNavigation("$o/#a", null))
+        assertFalse(PageLoad.fragmentNavigation(null, "$o/"))
+    }
 }

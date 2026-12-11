@@ -409,7 +409,7 @@ class MainActivity : Activity() {
         askToNotify()
         val address = LibraryAt.address(links.address(""), name)
         // On the library page already, a change of its fragment alone: no page loads.
-        if (!PageLoad.sameDocument(address, web.url)) pageLoad.start()
+        if (!PageLoad.fragmentNavigation(address, web.url)) pageLoad.start()
         web.loadUrl(address)
         shown = true
     }
@@ -647,7 +647,7 @@ class MainActivity : Activity() {
             val url = request.url.toString()
             if (follow(url, gesture = request.hasGesture())) return true
             // A page the WebView loads: the bar, unless it is the page shown at another fragment.
-            if (!PageLoad.sameDocument(url, view.url)) pageLoad.start()
+            if (!PageLoad.fragmentNavigation(url, view.url)) pageLoad.start()
             return false
         }
 

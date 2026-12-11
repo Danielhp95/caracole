@@ -1,9 +1,18 @@
 package io.github.danielhp95.caracole
 
+import android.animation.ValueAnimator
+import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,6 +31,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * The bar at the top of the page area while a page is on its way (PageLoad, LoadBar), on a device or an emulator,
@@ -29,10 +40,13 @@ import org.junit.runner.RunWith
  *
  *     android/scripts/device-test.sh PageLoadBarTest="$(mktemp -d)"
  *
- * A line's sheet tile pressed (a finger down, then up 50 ms later) starts the bar, shown within 150 ms of the finger's
- * lift unless the sheet painted before [PageLoad.DELAY_MS], and hidden once the sheet painted; Back to the library
- * the same, timed from the key; Back over a layer of the sheet (its settings, one history entry of the same
- * document) starts none, and the page stays; the tab row's Settings (`/app/settings`, answered natively) starts none.
+ * A page held back by the test (`Held`: the screen's own WebViewClient, one main-frame request kept waiting until
+ * released) comes slowly for certain: a link's press to it, Back to it, and a link with no fragment pressed on that very
+ * page at a fragment (a new load, by the HTML standard) each start the bar at once, show it within 150 ms of the
+ * finger's lift or the Back key, drawn on the real view (faded in, its segment sliding), and hide it once the page
+ * painted. A sheet, quick, starts its load at the press, any bar within 150 ms of it, none needed before
+ * [PageLoad.DELAY_MS]. Back over a layer of the sheet (its settings, one history entry of the same document) starts
+ * none, and the page stays; the tab row's Settings (`/app/settings`, answered natively) starts none.
  * What each measured is logged as `RESULT`. Without `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -55,33 +69,82 @@ class PageLoadBarTest {
     }
 
     @Test
-    fun aSheetsPressShowsTheBarWithin150Ms() {
+    fun aPressOfALinkToAHeldPageShowsTheBarWithin150MsAndHidesItOncePainted() {
         ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val held = Held.on(main)
             library(main)
-            val up = Pages.press(main, SHEET)
-            val load = sheet(main)
-            record("sheet: press", load.from(up))
-            load.answered("a sheet's press", up)
+            Pages.press(main, SHEET)
+            sheet(main)
+            link(main, Pages.address(""))
+            held.hold(Pages.address(""))
+            val up = Pages.press(main, "#$LINK")
+            barShown(main, "a link's press", up)
+            held.release()
+            libraryAgain(main)
+            record("link: press", load(main).from(up))
+            load(main).hidden("a link's press")
         }
         Log.i(TAG, "RESULT $found")
     }
 
     @Test
-    fun backShowsTheBar() {
+    fun backToAHeldPageShowsTheBarWithin150MsAndHidesItOncePainted() {
         ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val held = Held.on(main)
             library(main)
             Pages.press(main, SHEET)
             sheet(main)
+            held.hold(Pages.address(""))
             val key = SystemClock.uptimeMillis()
             back()
-            waitUntil("the library page again") {
-                url(main).substringBefore('#') == Pages.address("") &&
-                    evaluate(main, "document.readyState") == "complete" && load(main).done
+            barShown(main, "Back", key)
+            held.release()
+            libraryAgain(main)
+            record("back: key", load(main).from(key))
+            load(main).hidden("Back")
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** A link to the library page with no fragment, pressed on the library page at `#q=…`: the page loads again (no
+     * fragment navigation), with the bar. */
+    @Test
+    fun aLinkWithNoFragmentFromTheSamePageAtAFragmentLoadsItAgainWithTheBar() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val held = Held.on(main)
+            library(main)
+            evaluate(main, "location.hash = 'q=muse'; window.marker = 1")
+            waitUntil("the library at a fragment") { '#' in url(main) }
+            link(main, Pages.address(""))
+            held.hold(Pages.address(""))
+            val up = Pages.press(main, "#$LINK")
+            barShown(main, "a link to / from /#q=muse", up)
+            held.release()
+            libraryAgain(main)
+            record("reload: press", load(main).from(up))
+            load(main).hidden("a link to / from /#q=muse")
+            assertEquals("another document", true, evaluate(main, "window.marker === undefined"))
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** A sheet, which the phone serves quickly: the load starts at the press, and a bar, if any, within 150 ms of it;
+     * a sheet painted before [PageLoad.DELAY_MS] needs none. */
+    @Test
+    fun aQuickSheetsPressStartsTheLoadAtOnce() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            library(main)
+            val up = Pages.press(main, SHEET)
+            val load = sheet(main)
+            record("sheet: press", load.from(up))
+            assertTrue("the press started the load: ${load.from(up)}", load.started in up..up + 150)
+            if (load.shown < 0) {
+                assertTrue("no bar, though the sheet took ${load.ended - load.started} ms: ${load.from(up)}",
+                           load.ended - load.started < PageLoad.DELAY_MS + LATE_MS)
+            } else {
+                assertTrue("the bar ${load.shown - up} ms after the press: ${load.from(up)}", load.shown - up <= 150)
             }
-            val load = load(main)
-            record("back: key", load.from(key))
-            assertTrue("Back started the load: ${load.from(key)}", load.started in key..key + 150)
-            load.answered("Back", key)
+            load.hidden("a sheet's press")
         }
         Log.i(TAG, "RESULT $found")
     }
@@ -164,6 +227,113 @@ class PageLoadBarTest {
         return load(main)
     }
 
+    /**
+     * The bar of a load held back ([Held]) shown, and drawn on the real view: started and shown within 150 ms of [at],
+     * then visible, faded in whole, its segment a third of its width or so and, with animations on, sliding.
+     */
+    private fun barShown(main: ActivityScenario<MainActivity>, what: String, at: Long) {
+        waitUntil("$what: the bar shown", 2_000) { load(main).showing }
+        val load = load(main)
+        record("$what: shown", load.from(at))
+        assertTrue("$what: the load started ${load.started - at} ms after it", load.started in at..at + 150)
+        assertTrue("$what: the bar ${load.shown - at} ms after it", load.shown in at..at + 150)
+        assertEquals("$what: still on its way, held", -1L, load.ended)
+        Thread.sleep(PageLoad.FADE_MS + 100)
+        val first = drawn(main)
+        Thread.sleep(120)
+        val second = drawn(main)
+        record("$what: drawn", JSONObject().put("first", first.toString()).put("second", second.toString()))
+        assertTrue("$what: visible", first.visible && second.visible)
+        assertEquals("$what: faded in whole", 1f, second.alpha, 0.001f)
+        assertTrue("$what: the bar laid out: $first", first.width > 0 && first.height > 0)
+        assertTrue("$what: its segment: $first", first.segment in (first.width / 5)..(first.width / 2))
+        if (first.animated) assertTrue("$what: the segment slides: $first, $second", first.slide != second.slide)
+    }
+
+    /** The bar's view as drawn now. */
+    private data class Drawn(val visible: Boolean, val alpha: Float, val width: Int, val height: Int, val segment: Int,
+                             val slide: Float, val animated: Boolean)
+
+    private fun drawn(main: ActivityScenario<MainActivity>): Drawn {
+        var drawn: Drawn? = null
+        main.onActivity {
+            val bar = it.findViewById<ViewGroup>(R.id.page_load)
+            val segment = bar.getChildAt(0)
+            drawn = Drawn(bar.visibility == View.VISIBLE, bar.alpha, bar.width, bar.height, segment.width,
+                          segment.translationX, ValueAnimator.areAnimatorsEnabled())
+        }
+        return drawn!!
+    }
+
+    /** A link of the test's own to [address], over the whole page ([LINK]), to press. */
+    private fun link(main: ActivityScenario<MainActivity>, address: String) {
+        evaluate(main, """(() => { const a = document.createElement('a'); a.id = '$LINK';
+            a.href = ${JSONObject.quote(address)}; a.textContent = 'go';
+            a.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:block;background:transparent';
+            document.body.appendChild(a); return true; })()""")
+    }
+
+    /** The library page again, painted, its load ended. */
+    private fun libraryAgain(main: ActivityScenario<MainActivity>) = waitUntil("the library page again") {
+        url(main).substringBefore('#') == Pages.address("") &&
+            evaluate(main, "document.readyState") == "complete" && load(main).done
+    }
+
+    /**
+     * The library screen's own WebViewClient, every callback MainActivity overrides passed on to it, but a main-frame
+     * request for the address [hold] names held back (in `shouldInterceptRequest`, on the WebView's own thread) until
+     * [release]: a page that comes slowly for certain, whatever the phone's server keeps.
+     */
+    private class Held(private val inner: WebViewClient) : WebViewClient() {
+        @Volatile private var address: String? = null
+        @Volatile private var gate = CountDownLatch(0)
+
+        fun hold(address: String) {
+            gate = CountDownLatch(1)
+            this.address = address.substringBefore('#')
+        }
+
+        fun release() {
+            address = null
+            gate.countDown()
+        }
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.isForMainFrame && request.url.toString().substringBefore('#') == address) {
+                gate.await(HOLD_MOST_S, TimeUnit.SECONDS)
+            }
+            return inner.shouldInterceptRequest(view, request)
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+            inner.shouldOverrideUrlLoading(view, request)
+        override fun onPageCommitVisible(view: WebView, url: String?) = inner.onPageCommitVisible(view, url)
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = inner.onPageStarted(view, url, favicon)
+        override fun onPageFinished(view: WebView, url: String?) = inner.onPageFinished(view, url)
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) =
+            inner.doUpdateVisitedHistory(view, url, isReload)
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) =
+            inner.onReceivedError(view, request, error)
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) =
+            inner.onReceivedHttpError(view, request, response)
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail) =
+            inner.onRenderProcessGone(view, detail)
+
+        companion object {
+            /** At most this long held, should a test never release it. */
+            const val HOLD_MOST_S = 10L
+
+            fun on(main: ActivityScenario<MainActivity>): Held {
+                var held: Held? = null
+                main.onActivity {
+                    val web = it.findViewById<WebView>(R.id.web)
+                    held = Held(web.webViewClient).also { client -> web.webViewClient = client }
+                }
+                return held!!
+            }
+        }
+    }
+
     /** Whether the bar showed at any point in the next [WATCH_MS]. */
     private fun watched(main: ActivityScenario<MainActivity>): Boolean {
         var activity: MainActivity? = null
@@ -190,17 +360,9 @@ class PageLoadBarTest {
         fun from(at: Long) = JSONObject().put("started", started - at)
             .put("shown", if (shown < 0) JSONObject.NULL else shown - at).put("ended", ended - at)
 
-        /**
-         * The bar drawn within 150 ms of [at], or no bar at all for a page painted before [PageLoad.DELAY_MS] had
-         * passed (the handler's lateness allowed for); hidden once the page painted.
-         */
-        fun answered(what: String, at: Long) {
-            if (shown < 0) {
-                assertTrue("$what: no bar, though the page took ${ended - started} ms: ${from(at)}",
-                           ended - started < PageLoad.DELAY_MS + LATE_MS)
-            } else {
-                assertTrue("$what: the bar ${shown - at} ms after it: ${from(at)}", shown - at <= 150)
-            }
+        /** Ended, the bar hidden once the page painted. */
+        fun hidden(what: String) {
+            assertTrue("$what: the load ended", ended >= 0)
             assertFalse("$what: the bar still shown once the page painted", showing)
         }
     }
@@ -221,6 +383,8 @@ class PageLoadBarTest {
         /** A line's sheet tile on the library page. */
         const val SHEET = "a.play[data-kind=\"sheet\"]"
         const val WATCH_MS = 500L
+        /** The link [link] lays over the page. */
+        const val LINK = "page-load-link"
         /** How late the UI thread may run the bar's posted show. */
         const val LATE_MS = 50L
     }
