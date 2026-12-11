@@ -80,6 +80,7 @@ from __future__ import annotations
 
 import bisect
 import itertools
+import json
 import sqlite3
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
@@ -324,6 +325,48 @@ class IndexView:
         """The (artist key, song key) a tab is indexed under, if it is indexed."""
         row = self.conn.execute("SELECT artist_key, song_key FROM ug_index WHERE tab_id = ?", (tab_id,)).fetchone()
         return (row[0], row[1]) if row else None
+
+    def listed_keys(self, tab_id: int) -> tuple[str, str] | None:
+        """The (artist key, song key) a tab an artist page listed is filed under (``ug_artist_tabs``, its latest read,
+        as ``artist_tabs.listed_tab``), if a page caracole read lists it: a bare-id tab, which the index can't name."""
+        row = self.conn.execute("SELECT artist_key, song_key FROM ug_artist_tabs WHERE tab_id = ? "
+                                "ORDER BY read_at DESC, page LIMIT 1", (tab_id,)).fetchone()
+        return (row[0], row[1]) if row else None
+
+    def page_names(self, song_id: int, tab_id: int) -> tuple[str, str, int | None] | None:
+        """The (artist name, song name, UG's song id) a tab's own UG record gives, as the fetch recorded it among the
+        song's versions (a tab its page or its song's version list showed), if it did: what the pinned page says it
+        is. UG's song id is None where the record has none."""
+        row = self.conn.execute("SELECT raw FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
+                                (song_id, str(tab_id))).fetchone()
+        raw = json.loads(row[0]) if row else None  # json.dumps's, as versions.upsert_version writes it
+        if not isinstance(raw, dict):
+            return None
+        artist, song = raw.get("artist_name"), raw.get("song_name")
+        if not isinstance(artist, str) or not isinstance(song, str):
+            return None
+        ug_song = raw.get("song_id")
+        return artist, song, ug_song if _ug_song_id(ug_song) else None
+
+    def song_ids_of(self, song_id: int, artist_key: str, song_key: str) -> set[int]:
+        """UG's song ids of the song's versions that the index, or an artist page caracole read, files under
+        ``artist_key`` and ``song_key`` (its variants too): the UG song the song is matched to, by UG's own ids."""
+        found = set()
+        for raw, key in self.conn.execute(
+                "SELECT v.raw, i.song_key FROM versions v JOIN ug_index i ON i.tab_id = CAST(v.tab_id AS INTEGER) "
+                "WHERE v.song_id = ? AND v.provider = 'ug' AND i.artist_key = ? "
+                "UNION ALL SELECT v.raw, a.song_key FROM versions v JOIN ug_artist_tabs a "
+                "ON a.tab_id = CAST(v.tab_id AS INTEGER) WHERE v.song_id = ? AND v.provider = 'ug' AND a.artist_key = ?",
+                (song_id, artist_key, song_id, artist_key)):
+            ug_song = json.loads(raw).get("song_id") if split_variant(key)[0] == song_key else None
+            if _ug_song_id(ug_song):
+                found.add(ug_song)
+        return found
+
+
+def _ug_song_id(value: Any) -> bool:
+    """Whether a tab record's ``song_id`` is one of UG's: a whole number above 0 (a 0 names no song)."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 @dataclass(frozen=True)
@@ -697,11 +740,66 @@ def _settled_on_lacuerda(ident: str, hits: list[_Hit], overrides: Overrides) -> 
 
 
 def _pinned_keys(index: IndexView, pins: tuple[int, ...]) -> tuple[str | None, str | None]:
-    for tab_id in pins:
-        keys = index.tab_keys(tab_id)
-        if keys is not None:
-            return keys[0], split_variant(keys[1])[0]
+    """The song of the first pin the index holds, else of the first an artist page caracole read lists."""
+    for keys_of in (index.tab_keys, index.listed_keys):
+        for tab_id in pins:
+            keys = keys_of(tab_id)
+            if keys is not None:
+                return keys[0], split_variant(keys[1])[0]
     return None, None
+
+
+def _names(key: str, name: str) -> bool:
+    """Whether ``name``, as UG writes it, is the one ``key`` is made of: they share a form, hyphens aside."""
+    return compact(key) in {compact(f) for f in name_forms(name)}
+
+
+def _page_keys(song: Song, index: IndexView, overrides: Overrides,
+               pins: tuple[int, ...]) -> tuple[str | None, str | None]:
+    """The UG song the first pinned page caracole recorded names itself (``IndexView.page_names``): the song's own
+    match when that is the page's UG song, by UG's song id (``IndexView.song_ids_of``) or else by its names (and
+    ``[reject]`` doesn't name it), else the page's names' keys. While no pinned page is recorded, the song keeps its
+    match (unless ``[reject]`` names it): the fetch reads the page, and the next match is told."""
+    had = (song.match_artist_key, song.match_song_key)
+    rejected = overrides.reject.get(song.key, frozenset())
+    told = False
+    for tab_id in pins:
+        page = index.page_names(song.id, tab_id)
+        if page is None:
+            continue
+        told = True
+        artist_name, title, ug_song = page[0], clean_title(page[1]), page[2]
+        if had[0] and had[1] and (
+                (ug_song is not None and ug_song in index.song_ids_of(song.id, had[0], had[1]))
+                or (_names(had[0], artist_name) and _names(split_variant(had[1])[0], title))):
+            if had in rejected:
+                continue
+            return had[0], had[1]
+        keys = (slug_key(artist_name), split_variant(slug_key(title))[0])
+        if keys[0] and keys[1] and keys not in rejected:
+            return keys
+    if not told and had[0] and had[1] and had not in rejected:
+        return had[0], had[1]
+    return None, None
+
+
+def _pin_keys(song: Song, index: IndexView, overrides: Overrides, pins: tuple[int, ...]) -> tuple[str | None, str | None]:
+    """The UG song a pinned song is matched to, whose other slot (the text tab beside a chosen sheet, the sheet
+    beside a chosen tab) the fetch fills under it: your ``[match]``, else the song of the first pin the index holds,
+    else of the first an artist page caracole read lists (a bare-id tab), else the song the first pinned page caracole
+    recorded names itself (a version of the song's own UG song keeps its match): choosing a version never costs the
+    song its other slot.
+
+    A pin none of them names (a page caracole never read: a version newer than the song's last fetch, or a
+    correction of a wrong match) can't be told yet: the song keeps the match it has for that run, and the fetch reads
+    the pinned page, so the next match keeps it or moves to the page's song. A pinned page that is gone or never
+    reads is never recorded, so the song keeps its match while the pin stands."""
+    if song.key in overrides.match:
+        return overrides.match[song.key]
+    keys = _pinned_keys(index, pins)
+    if keys != (None, None):
+        return keys
+    return _page_keys(song, index, overrides, pins)
 
 
 def match_song(song: Song, index: IndexView, overrides: Overrides, policy: MatchPolicy) -> MatchResult:
@@ -711,13 +809,18 @@ def match_song(song: Song, index: IndexView, overrides: Overrides, policy: Match
         return MatchResult("ignored", "override", None, None, None)
     if ident in overrides.pin:
         pins = tuple(overrides.pin[ident])
-        artist_key, song_key = overrides.match.get(ident) or _pinned_keys(index, pins)
+        artist_key, song_key = _pin_keys(song, index, overrides, pins)
         return MatchResult("pinned", "pin", None, artist_key, song_key, pinned=pins)
     if ident in overrides.match:
         artist_key, song_key = overrides.match[ident]
         return MatchResult("accept", "override", 100.0, artist_key, song_key,
                            candidates=(MatchCandidate(artist_key, song_key, 100.0, "override"),))
+    return _ladder(song, index, overrides, policy)
 
+
+def _ladder(song: Song, index: IndexView, overrides: Overrides, policy: MatchPolicy) -> MatchResult:
+    """The ladder itself, for a song no override settles."""
+    ident = song.key
     title = _forms(clean_title(song.title))
     if not title.keys:
         return MatchResult("not_found", None, None, None, None)

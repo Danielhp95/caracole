@@ -1,8 +1,11 @@
 package io.github.danielhp95.caracole.core.match
 
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.py.Py
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** match.IndexTitle: one title of an artist in the index, its base key, the song keys filed under it (`creep`,
  * `creep-acoustic`), and how many tabs they list. */
@@ -199,6 +202,46 @@ class IndexView(val db: Db) {
     /** The (artist key, song key) a tab is indexed under, if it is indexed. */
     fun tabKeys(tabId: Long): Pair<String, String>? =
         db.one("SELECT artist_key, song_key FROM ug_index WHERE tab_id = ?", tabId) { it.text(0)!! to it.text(1)!! }
+
+    /** listed_keys: the (artist key, song key) a tab an artist page listed is filed under (`ug_artist_tabs`, its
+     * latest read), if a page caracole read lists it: a bare-id tab, which the index can't name. */
+    fun listedKeys(tabId: Long): Pair<String, String>? =
+        db.one("SELECT artist_key, song_key FROM ug_artist_tabs WHERE tab_id = ? ORDER BY read_at DESC, page LIMIT 1",
+               tabId) { it.text(0)!! to it.text(1)!! }
+
+    /** page_names: the (artist name, song name, UG's song id) a tab's own UG record gives, as the fetch recorded it
+     * among the song's versions (a tab its page or its song's version list showed), if it did: what the pinned page
+     * says it is. UG's song id is null where the record has none. */
+    fun pageNames(songId: Long, tabId: Long): Triple<String, String, Long?>? {
+        val text = db.one("SELECT raw FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
+                          songId, tabId.toString()) { it.text(0) } ?: return null
+        val raw = PyJson.loads(text) as? JsonObject ?: return null  // PyJson.dumps', as Versions.upsert writes it
+        fun name(field: String) = (raw[field] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val artist = name("artist_name") ?: return null
+        val song = name("song_name") ?: return null
+        return Triple(artist, song, ugSongId(raw))
+    }
+
+    /** song_ids_of: UG's song ids of the song's versions that the index, or an artist page caracole read, files under
+     * [artistKey] and [songKey] (its variants too): the UG song the song is matched to, by UG's own ids. */
+    fun songIdsOf(songId: Long, artistKey: String, songKey: String): Set<Long> {
+        val found = HashSet<Long>()
+        db.query("SELECT v.raw, i.song_key FROM versions v JOIN ug_index i ON i.tab_id = CAST(v.tab_id AS INTEGER) " +
+                 "WHERE v.song_id = ? AND v.provider = 'ug' AND i.artist_key = ? " +
+                   "UNION ALL SELECT v.raw, a.song_key FROM versions v JOIN ug_artist_tabs a " +
+                   "ON a.tab_id = CAST(v.tab_id AS INTEGER) WHERE v.song_id = ? AND v.provider = 'ug' AND a.artist_key = ?",
+                 songId, artistKey, songId, artistKey) { it.text(0)!! to it.text(1)!! }
+            .forEach { (raw, key) ->
+                if (Normalize.splitVariant(key).first == songKey) {
+                    (PyJson.loads(raw) as? JsonObject)?.let(::ugSongId)?.let(found::add)
+                }
+            }
+        return found
+    }
+
+    /** match._ug_song_id: UG's song id in a tab's record, a whole number above 0 (a 0 names no song), else null. */
+    private fun ugSongId(raw: JsonObject): Long? =
+        (raw["song_id"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()?.takeIf { it > 0 }
 
     companion object {
         /** U+10FFFF, one code point: a range's upper bound, as Python's `"\U0010ffff"`. */

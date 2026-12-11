@@ -52,7 +52,8 @@ internal object SongFetch {
         val run = SongRun(ctx, given)
         var song = given
         fun unfinished() = SongFetchOutcome(given.id, null, null, ctx.client.requestsMade - start,
-                                            artistPage = run.artistPage)
+                                            artistPage = run.artistPage,
+                                            gonePins = run.gonePins.toList())
 
         if (needsArtistPage(song)) {
             if (!ArtistPages.route(run)) return unfinished()
@@ -118,18 +119,21 @@ internal object SongFetch {
         if (!guitar) {
             // The sheet pass: the song stays dirty until its tab slot is done.
             return SongFetchOutcome(given.id, sheet, null, ctx.client.requestsMade - start, settled = true,
-                                    keptVersions = run.keptVersions, artistPage = run.artistPage)
+                                    keptVersions = run.keptVersions, artistPage = run.artistPage,
+                                    gonePins = run.gonePins.toList())
         }
         if (tabs.isNotEmpty() && "tabs" in unheld && UgFetch.TAB_KINDS !in pinned &&
             !ArtistPages.versions(run, UgFetch.TAB_KINDS, tabs)) {
             // The list cut short by the page cap: the sheet stands, the song stays dirty for the tab.
             return SongFetchOutcome(given.id, sheet, null, ctx.client.requestsMade - start, settled = true,
-                                    keptVersions = run.keptVersions, artistPage = run.artistPage)
+                                    keptVersions = run.keptVersions, artistPage = run.artistPage,
+                                    gonePins = run.gonePins.toList())
         }
         val tab = Slots.tabSlot(run, rated(UgFetch.TAB_KINDS))
         finish(run)
         return SongFetchOutcome(given.id, sheet, tab, ctx.client.requestsMade - start, settled = true,
-                                keptVersions = run.keptVersions, artistPage = run.artistPage)
+                                keptVersions = run.keptVersions, artistPage = run.artistPage,
+                                gonePins = run.gonePins.toList())
     }
 
     /** `_listed_kinds`: the kinds of the tabs an artist page lists for a matched song (`ug_artist_tabs` under its

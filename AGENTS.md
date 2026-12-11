@@ -1291,7 +1291,11 @@ picks one).
   - a line it can't read skipped;
   - the last `jobs.KEEP` (100) requests of `DAYS` (30) read back, the next ids after theirs, one that waited or ran
     then `INTERRUPTED`, as is one the server ends as it stops (`JobQueue.stop`): over, Try again queues it
-    (test_web_history.py).
+    (test_web_history.py);
+  - and, so that its one writer is one server's, the empty file `state_dir/serve.lock`, serve's own flock, never
+    caracole.lock (commands/serve.py `_the_one_server`): held from before the history is read until serve stops, a
+    second `caracole serve` of the same state folder refusing to start in words while it is, gone with a killed
+    process (`test_commands_serve.py::test_a_second_server_on_the_same_state_folder_refuses_to_start_while_the_first_runs`).
 - It also writes, for the phone's sync alone, and nothing else: a push's staging folder (`state_dir/peer/push-<id>/`,
   0700, its files checked by their SHA-256, deleted once `caracole peer take` is over or an hour after, or a push never
   sent at once, dropped by its pusher, `POST /peer/push/drop`, or let go of as its sender opens another); a

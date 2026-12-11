@@ -15,7 +15,11 @@ command module is imported on every start.
 
 from __future__ import annotations
 
+import fcntl
+import os
 import socket
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -27,6 +31,7 @@ if TYPE_CHECKING:
     from caracole.config import Config
 
 DEFAULT_PORT = 8737
+SERVING = "serve.lock"  # in the state folder: held by the one caracole serve of it (never caracole.lock)
 
 
 def register(app: typer.Typer) -> None:
@@ -72,17 +77,39 @@ def _serve(cfg: Config, config_path: Path | None, address: str, port: int, allow
     if label is not None and len(label.strip()) > LABEL_LIMIT:
         fail(f"--label: {LABEL_LIMIT} characters at most", 2)
     badge = scratch_badge(cfg, label=label, config_path=config_path)
-    # Its requests' history, its own file in the state folder, read back from the last server's (history.py); its
-    # lookups in a lane of their own beside the queue, LANE at once, taking turns with the lock
-    queue = JobQueue(CaracoleRunner(config_path, home=config_path is None),
-                     history=History(cfg.state_dir / FILE_NAME), lane=LANE)
-    app = WebApp(cfg, queue, allowed=hosts, badge=badge)
-    typer.echo("It answers to " + ", ".join(sorted(hosts)) + " and any IP address; --allow-host adds a name.")
-    if badge is not None:
-        why = (": it serves a library in a temporary folder; --label sets another badge, --label \"\" none"
-               if label is None and badge == SCRATCH else "")
-        typer.echo(f"Its pages say {badge} beside the library's name, {app.library_name.name}{why}.")
+    with _the_one_server(cfg.state_dir):
+        # Its requests' history, its own file in the state folder, read back from the last server's (history.py);
+        # its lookups in a lane of their own beside the queue, LANE at once, taking turns with the lock
+        queue = JobQueue(CaracoleRunner(config_path, home=config_path is None),
+                         history=History(cfg.state_dir / FILE_NAME), lane=LANE)
+        app = WebApp(cfg, queue, allowed=hosts, badge=badge)
+        typer.echo("It answers to " + ", ".join(sorted(hosts)) + " and any IP address; --allow-host adds a name.")
+        if badge is not None:
+            why = (": it serves a library in a temporary folder; --label sets another badge, --label \"\" none"
+                   if label is None and badge == SCRATCH else "")
+            typer.echo(f"Its pages say {badge} beside the library's name, {app.library_name.name}{why}.")
+        try:
+            server.serve(app, address, port, announce=typer.echo)
+        except OSError as e:
+            fail(f"can't listen on {address}:{port}: {e.strerror or e}")
+
+
+@contextmanager
+def _the_one_server(state_dir: Path) -> Iterator[None]:
+    """An flock of serve's own on ``state_dir/serve.lock`` (``SERVING``) while the block runs, never caracole's lock:
+    the one writer of its request history (history.py) is one server's queue, so a second ``caracole serve`` of the
+    same state folder refuses to start, in words, while the first runs. The lock goes with a killed process."""
     try:
-        server.serve(app, address, port, announce=typer.echo)
+        state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(state_dir / SERVING, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     except OSError as e:
-        fail(f"can't listen on {address}:{port}: {e.strerror or e}")
+        fail(f"can't open {state_dir / SERVING}: {e.strerror or e}")
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            fail(f"another caracole serve runs on this state folder ({state_dir}): its request history has one "
+                 "writer. Stop that one first, or give this one a config with a state folder of its own.")
+        yield
+    finally:
+        os.close(fd)

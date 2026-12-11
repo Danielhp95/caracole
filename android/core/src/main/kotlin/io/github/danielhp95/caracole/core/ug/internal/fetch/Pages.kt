@@ -56,6 +56,9 @@ internal class SongRun(val ctx: FetchContext, var song: SongRow) {
     /** Tab pages read (or tried) to learn the artist's page. */
     var taught: Int = 0
 
+    /** The pinned tabs whose pages UG answered gone (404) this run. */
+    val gonePins = ArrayList<Long>()
+
     val db: Db get() = ctx.db
 
     /** The song's lists read at its fetch's pace and budget. */

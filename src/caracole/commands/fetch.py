@@ -119,7 +119,7 @@ def _fetch(cfg: Config, display: str | None) -> None:
 
         try:
             with ticker:
-                stats = fetch_songs(ctx, songs, on_song=said)
+                stats = fetch_songs(ctx, songs, on_song=said, asked=one)
         except ProviderBlocked as e:
             overrides = _common.overrides_since(cfg, overrides, handed)  # as a lookup let go first left it
             state = record_block(conn, e.provider, now, str(e))

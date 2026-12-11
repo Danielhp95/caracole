@@ -25,6 +25,7 @@ functions = [
     "PassProgress.words", "_say", "_due_rounds", "_queue", "_batch_size", "_between", "_get_many", "_raise_stop",
     "directory_pass", "_listings", "_max_age", "_listing_batch", "_ask", "_read", "_unreadable", "_letter_error",
     "_Miss.__init__", "_Planned.__init__", "_Planned.get", "due_bare", "_bare_pages", "_bare_batch", "_read_whole",
+    "_end_round",
 ]
 
 [[computer_only]]
@@ -117,6 +118,9 @@ _learn_artist_page = { unrun = 1, why = "an artist page's list or unfiltered pag
 _read_list = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 _offered_kinds = { unrun = 1, why = "an artist page's list or unfiltered page (/artist/<...>?filter=<kind>&page=N) and an index tab's slugged page are never where UG's robots.txt closes: only a redirect there is (which records run)" }
 fetch_due = { unrun = 1, why = "a guard: todo.py, its one caller, passes over ignored songs first" }
+
+[unreachable."ug/directory.py"]
+artist_page_for = { unrun = 1, why = "a guard: the query returns only rows that hold the key as a whole form (or under it), keys being lower-case slugs with no % or _, which LIKE could fold or match otherwise" }
 
 [unreachable."ug/link.py"]
 _cached_name = { unrun = 3, why = "a guard: it is asked only once _read_at found a copy of the same lists, in the same order, that parses" }

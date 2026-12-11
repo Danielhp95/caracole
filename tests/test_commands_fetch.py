@@ -282,6 +282,35 @@ def test_song_option_fetches_that_song_even_when_nothing_changed(tmp_path, ug):
     assert get_song(conn, persiana).ug_dirty is True
 
 
+def test_song_option_fetches_the_tab_of_a_clean_song_after_a_lookup_went_first(tmp_path, ug, monkeypatch):
+    # In the pause before its first request, `fetch --song` let a lookup go first: the song asked for is clean, yet
+    # its tab pass runs; the command says what it kept, not that the budget is spent.
+    from caracole.commands import _common
+
+    conn, _, signos = two_songs(tmp_path, ug)
+    update_song(conn, signos, ug_dirty=False)
+    tab_url = f"{TAB}soda-stereo/signos-tabs-401"
+    conn.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) "
+                 "VALUES (401, 'soda-stereo', 'signos', 'tabs', 'last', '2026-10-01T00:00:00Z', ?)",
+                 ("soda-stereo/signos-tabs-401",))
+    tab = version_dict(401, song="Signos", artist="Soda Stereo", tab_url=tab_url, type="Tabs")
+    ug.pages[tab_url] = (200, make_tab_page_html(tab, [], content="[tab]e|---0---|[/tab]"))
+    answer = ug.handler
+
+    def lookup_first(request):
+        if not ug.requests:
+            monkeypatch.setattr(_common, "_handoffs", _common.handoffs() + 1)
+        return answer(request)
+
+    monkeypatch.setattr(ug, "handler", lookup_first)
+
+    result = run(tmp_path, "--song", "Soda Stereo - Signos")
+
+    assert result.exit_code == 0, result.output
+    assert ug.requests == [SIGNOS, tab_url]
+    assert result.output == "Soda Stereo - Signos: sheet 201 · tab 401\n"
+
+
 def test_song_option_says_the_rest_at_v(tmp_path, ug):
     conn, _, _ = two_songs(tmp_path, ug)
 

@@ -165,7 +165,7 @@ its `library`, `music`, `state` and `cache` folders. One you set yourself still 
 | `state_dir` | `$STATE_DIRECTORY` when systemd sets it, else `$XDG_STATE_HOME/caracole`, else `~/.local/state/caracole` |
 | `cache_dir` | `$CACHE_DIRECTORY`, else `$XDG_CACHE_HOME/caracole`, else `~/.cache/caracole` |
 
-The state folder holds `caracole.sqlite`, `caracole.lock`, the `requests.jsonl` of `caracole serve`,
+The state folder holds `caracole.sqlite`, `caracole.lock`, the `requests.jsonl` and `serve.lock` of `caracole serve`,
 in `backups/` the last three copies of the database (see
 [Keeping the database](#keeping-the-database)), and in `audio/` the audio files you give caracole
 (see [caracole audio](#caracole-audio)), which can't be fetched again. Back it up, but don't sync it.
@@ -530,7 +530,7 @@ The options that pick something record the pick in overrides.toml.
 |---|---|
 | `--print` | Prints the sheet as soon as it is kept, and again when a better one replaces it. |
 | `--ug ARTIST-KEY/SONG-KEY` | The Ultimate Guitar song to use, as `caracole search` shows it (`stone-temple-pilots/creep`). It is recorded under `[match]`, so the matcher never asks you about it. |
-| `--tab URL` | The Ultimate Guitar tab to use, by its page's address or its id. It is recorded under `[pin]`, where it replaces the song's pin of the same kind (a chords or ukulele chords sheet, or a text tab) and leaves a pin of the other kind. A page of another type, such as a Guitar Pro file's, is refused before anything is written. |
+| `--tab URL` | The Ultimate Guitar tab to use, by its page's address or its id. It is recorded under `[pin]`, where it replaces the song's pins known to be of the same kind (a chords or ukulele chords sheet, or a text tab) and leaves the others: a pin of the other kind, and one whose kind caracole doesn't know yet. The tab's kind comes from the offline index, the song's versions, an artist page caracole read, or else the address itself (`…/creep-chords-104`). A bare address (`/tab/104`) of a page caracole hasn't read keeps every pin beside it. A page of another type, such as a Guitar Pro file's, is refused before anything is written. A pinned tab that Ultimate Guitar answers is gone (404) pins nothing: the song keeps its match. A lookup whose Ultimate Guitar stage reads the song's pins says "pinned tab N is gone from UG" in that stage (one that a cooldown, the hour's spent lookups or an error skips or cuts short says that instead). The nightly run says it in its log only on the night it fetches the song (for example the night after you add the pin to overrides.toml by hand), not every night after. |
 | `--lacuerda URL` | The LaCuerda sheet to keep, by its song's page (its best Letra y Acordes version) or a version's page. It is recorded under `[lacuerda]` and stays the sheet whatever its language or its coverage of the lyrics, unless a `[pin]` names an Ultimate Guitar sheet. The song still gets Ultimate Guitar's text tab. |
 | `--ireal URL` | The iReal Pro chart to use, by its thread's address, with `#post-N` for one post's. It is recorded under `[ireal]`. |
 | `--harptabs URL` | The harptabs.com tab to keep, by its page's address. It is recorded under `[harptabs]` and kept beside the song's other harmonica tabs, never in place of one. |
@@ -777,7 +777,14 @@ overrides on your whole library. Without it, `caracole match` saves the decision
 
 A song is matched in this order:
 
-1. Your overrides: `[ignore]`, then `[pin]`, then `[match]`.
+1. Your overrides: `[ignore]`, then `[pin]`, then `[match]`. A pinned song is matched to your `[match]`,
+   else to the UG song of the tab you chose: as the index lists it, else as an artist page caracole
+   read lists it, else as that tab's own page names it once caracole has read it (a version of the
+   song's own UG song keeps the match it had). So choosing a version keeps the song's text tab, and
+   choosing a text tab keeps its sheet, with your other pin. A tab none of these names yet (a page
+   caracole hasn't read, or one that is gone) leaves the song matched as it was, with its files, until
+   the fetch reads that page. Then the song moves to the page's song if that is another, so a pin that
+   corrects a wrong match keeps the old one for a run at most once its page answers.
 2. The title under each of the song's artists. An artist is tried as `[alias]` names them, then
    under their own name, also without hyphens (`AC/DC` meets `acdc`), with or without a leading
    Spanish article (Enanitos Verdes meets `los-enanitos-verdes`) and, for a Chinese name, in pinyin
@@ -3538,7 +3545,9 @@ The tab keeps the last 100 requests of the last 30 days, across restarts. caraco
 them to `requests.jsonl` in the state folder, one JSON object per line, keeping each command's
 last 200 lines of output at 1,000 characters each. It rewrites the file whole when it grows past
 three lines per request or 4 MB. No command reads it and it takes no lock. Stop the server and
-delete it to forget them all.
+delete it to forget them all. Being that file's one writer, a caracole serve holds `serve.lock` in
+the state folder while it runs: a second one on the same state folder (another port, the same
+config) refuses to start, "another caracole serve runs on this state folder", until the first stops.
 
 The tab's first line counts the songs wanted and those that need review, "14 wanted · 11 need
 review"; each opens the Library with that Status. It goes when both are zero.

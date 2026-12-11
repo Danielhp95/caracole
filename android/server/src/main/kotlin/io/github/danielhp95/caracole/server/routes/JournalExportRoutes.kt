@@ -30,7 +30,8 @@ import java.time.Instant
  *     POST /journal/export      a file made now (JSON `{"job": N}`, or `{}` for the whole Journal's), kept in memory
  *                               for its one GET: `{"export", "name", "size"}`; 404 a request the Journal doesn't hold,
  *                               400 a `job` that isn't one
- *     GET  /api/journal/export?export=   that file, an attachment by its name, sent once (404 after, and an hour on);
+ *     GET  /api/journal/export?export=   that file, an attachment by its name, sent once (404 after, and an hour on;
+ *                               a HEAD, which would spend its one GET, 405);
  *                               the app hands it to Android's share sheet as the sync's export (Exports)
  *
  * Making one is a read (one read of the database, no request to any site, nothing written); the file holds no secret:
@@ -48,7 +49,8 @@ class JournalExportRoutes(
         Route("POST", "/journal/export", "a debugging file of the Journal or of a request, for its one download",
               body = Route.JSON, document = DocumentAnswer { _, doc -> make(doc) }),
         Route("GET", "/api/journal/export", "a debugging file, sent once", get = GetAnswer { request ->
-            download(params(request.target)["export"].orEmpty())
+            if (request.method == "HEAD") Response(405, Body.Empty, mutableListOf("Allow" to "GET"))
+            else download(params(request.target)["export"].orEmpty())
         }),
     )
 

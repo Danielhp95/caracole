@@ -18,4 +18,4 @@ class FetchContext(val db: Db, val client: Client, val overrides: Overrides, val
  * song needed wasn't read, "" otherwise. */
 data class SongFetchOutcome(val songId: Long, val sheet: Long?, val tab: Long?, val requests: Int,
                             val settled: Boolean = false, val keptVersions: List<String> = emptyList(),
-                            val artistPage: String = "")
+                            val artistPage: String = "", val gonePins: List<Long> = emptyList())

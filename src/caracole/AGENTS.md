@@ -20,11 +20,13 @@ sitemaps list by bare ids alone, and the fetch their page.
     most tabs first, each read by ug/fetch.py's `read_artist_page` with a client that sends nothing (`_Planned`),
     whose misses the workers fetch, then the read again: no rule of the fetch's written twice.
   - A listing never removes an artist; an artist's own page's 404 does (`_gone`). A page cut short, unparseable or a
-    404 is an error, the round going on from it the next time.
+    404 for the first page is an error, the round going on from it the next time; a 404 for a later page ends the
+    round there (`_end_round`: the listing lost pages since the round began).
   - `artist_page_for`: the page the directory names for an artist's keys (ug/fetch.py's `_known_artist_page` and
     `artist_is_known`, after `[artist_url]`, the learned kv and the page the artist's listed tabs name,
     `artist_tabs.artist_page`): the first key that names any, a whole name before a part, the part that is more of
-    the name, the most tabs, the most popular. Its answers are data (vectors/lookup/ug_sheet_stages.jsonl), the
+    the name, the most tabs, the most popular; a key named only as a row's whole form, with no limit that rows
+    holding it inside a longer word could fill. Its answers are data (vectors/lookup/ug_sheet_stages.jsonl), the
     phone's `UgDirectory.artistPageFor`.
   - `index_state` (`DirectoryState`: letters, artists, bare, read, `complete`), `letter_of`, `ensure_current_keys`
     (kv `ug:directory:keys`).
@@ -155,6 +157,22 @@ sitemaps list by bare ids alone, and the fetch their page.
   - The link back as Megalobiz's: `library.LYRICS_PAGES`.
 - Also in `caracole lyrics`, a lookup and a sheet from a YouTube video.
 
+### match
+
+- match.py: the ladder (`match_song`, `match_all`). A `[pin]`'s UG song (`_pin_keys`), whose other slot the fetch
+  fills under it: `[match]`, else the song the index files a pin under, else the one an artist page caracole read
+  files it under (`ug_artist_tabs`, `IndexView.listed_keys`), else the song the pinned page itself names, as the
+  fetch recorded it among the song's versions (`IndexView.page_names`: its raw `artist_name`, `song_name` and
+  `song_id`): the song's own match when the page is a version of that UG song, by UG's song id
+  (`IndexView.song_ids_of`: those of the song's versions the index or an artist page files under its keys) or else
+  by its names, unless `[reject]` names it; else the page's names' slug keys. A pin none of them names yet (a page
+  caracole never read, or one gone or never readable, which is never recorded) keeps the song's match unless
+  `[reject]` names it: the fetch reads the page, and the next match keeps the match or moves to the page's song (a
+  correcting pin keeps the wrong text tab one run more). Choosing a version never costs the song its text tab, nor
+  a text tab its sheet: `get._other_pins` groups a pin by the index's type, else the song's recorded version's kind,
+  else an artist page's type, else the type its slugged address names; it replaces only the pins known to be of the
+  pick's group, and keeps every pin beside a pick whose group nothing knows (a bare address caracole hasn't read).
+
 ### fetch
 
 - ug/fetch.py: UG's chords and text tabs, and its Ukulele Chords as the sheet of a song with no chords there:
@@ -167,6 +185,8 @@ sitemaps list by bare ids alone, and the fetch their page.
     tabs list in the pass that fills the tab slot alone. One the index does hold reads the list of a kind its rows
     count and none of its index tabs is: the tabs list in that pass; the ukulele list beside the chords list when
     neither gives chords.
+  - `fetch_songs`' songs are read again after a handoff, and one nothing makes due left out; `asked` (`caracole
+    fetch --song`) fetches its song whatever a handoff left due.
   - Nothing asked is no check: with no address and no tab page to read, nothing is sent, kv
     `ug:artist_page_checked:` and `ug_checked_at` stay as they were and the song stays dirty
     (`SongFetchOutcome.artist_page` `PAGE_UNKNOWN`; get.py's `UG_PAGE_UNKNOWN`); tab pages read that named none are a

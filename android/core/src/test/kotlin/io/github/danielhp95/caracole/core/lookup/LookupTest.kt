@@ -311,9 +311,9 @@ class LookupTest {
         assertEquals("${LookupWords.ADDED}; noted in overrides.toml: [match] radiohead/creep", result.details["song"])
     }
 
-    @Test fun aTabPickedKeepsThePinsOfTheOtherKindGroupAsWrittenAndReplacesTheRest() = phone { db ->
+    @Test fun aTabPickedReplacesThePinsOfItsKindGroupAndKeepsTheRestAsWritten() = phone { db ->
         // get.py's `_other_pins`: chords and ukulele chords are one group (either is the sheet), text tabs another; a
-        // pin of the pick's group, or of a tab the index doesn't know, is replaced; the others stay as written.
+        // pin of the pick's group is replaced; the others, a tab's whose kind nothing knows among them, stay as written.
         for ((id, type) in listOf(4169L to "chords", 5000L to "tabs", 6000L to "chords", 6500L to "ukulele",
                                   7000L to "tabs")) {
             db.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) " +
@@ -327,13 +327,19 @@ class LookupTest {
         val result = lookup(stages(), LookupRequest("Radiohead", "Creep", tab = ug), overrides = before).run(db)
         assertEquals("${LookupWords.ADDED}; noted in overrides.toml: [pin] tab 4169", result.details["song"])
         val after = Overrides.read(db)
-        assertEquals(listOf(4169L, 5000L, 7000L), after.pin[key])  // the tabs beside the chords picked
-        assertEquals(listOf(ug, pasted, "https://tabs.ultimate-guitar.com/tab/7000"), after.pinUrls[key])
-        // A pick the index doesn't know: nothing of the song's pins stays beside it.
+        assertEquals(listOf(4169L, 5000L, 9999L, 7000L), after.pin[key])  // the tabs, and the unknown, beside the chords
+        assertEquals(listOf(ug, pasted, "https://tabs.ultimate-guitar.com/tab/9999",
+                            "https://tabs.ultimate-guitar.com/tab/7000"), after.pinUrls[key])
+        // A pick the index doesn't know, at a slugged address: the address names it chords, so the sheet's pins go.
         heard.clear()
         val unknown = "https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-8888"
         lookup(stages(), LookupRequest("Radiohead", "Creep", tab = unknown), overrides = before).run(db)
-        assertEquals(listOf(8888L), Overrides.read(db).pin[key])
+        assertEquals(listOf(8888L, 5000L, 9999L, 7000L), Overrides.read(db).pin[key])
+        // A bare pick nothing knows the kind of: every pin stays beside it.
+        heard.clear()
+        lookup(stages(), LookupRequest("Radiohead", "Creep", tab = "https://tabs.ultimate-guitar.com/tab/8889"),
+               overrides = before).run(db)
+        assertEquals(listOf(8889L, 5000L, 6000L, 6500L, 9999L, 7000L), Overrides.read(db).pin[key])
     }
 
     @Test fun aStageWithNothingToAskOutsideTheLyricsIsDoneWithNoWords() = phone { db ->

@@ -108,3 +108,29 @@ def test_its_lookups_run_in_a_lane_of_their_own(tmp_path, started):
     result = invoke(tmp_path)
     assert result.exit_code == 0, result.output
     assert started["app"].queue.lanes == LANE
+
+
+def test_a_second_server_on_the_same_state_folder_refuses_to_start_while_the_first_runs(tmp_path, monkeypatch):
+    # Its request history, requests.jsonl, has one writer: a second server would show the first one's running
+    # request as interrupted, give its next request the same number, and lose one of the two at a restart.
+    from caracole.web.history import FILE_NAME
+
+    seen = []
+
+    def serve(app, address, port, *, announce):
+        seen.append(port)
+        if port == 8737:  # the first, running: the second is started beside it
+            second = invoke(tmp_path, "--port", "9000")
+            seen.append(second)
+
+    monkeypatch.setattr("caracole.web.server.serve", serve)
+    first = invoke(tmp_path)
+    assert first.exit_code == 0, first.output
+    port, second = seen
+    assert port == 8737 and second.exit_code == 1, second.output
+    assert "another caracole serve" in second.output and str(tmp_path / "state") in second.output
+    assert not (tmp_path / "state" / FILE_NAME).exists()  # nothing of the first's history read or written again
+    # The first stopped: the next starts (a killed one's lock goes with its process).
+    again = invoke(tmp_path, "--port", "9000")
+    assert again.exit_code == 0, again.output
+    assert seen[-1] == 9000
