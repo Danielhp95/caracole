@@ -310,7 +310,7 @@ class _Sheet(HearsWords, StagedRun):
             until = stamps.said_soon(state.cooldown_until, COOLING_LATER)
             message = (f"{e}\nNo more yt-dlp runs until {until} (block #{state.strikes}). Nothing was marked "
                        "missing.")
-            alert_block(self.cfg, PROVIDER, message, state=state)
+            alert_block(self.cfg, PROVIDER, message, conn=self.conn, state=state)
             return "skipped", TURNED_BACK.format(until=until)
         finally:
             self.result.requests[PROVIDER] = runner.requests_made
@@ -379,7 +379,7 @@ class _Sheet(HearsWords, StagedRun):
         except ProviderBlocked as e:
             state = record_block(self.conn, provider, self.now, str(e))
             until = stamps.said_soon(state.cooldown_until, "later")
-            alert_block(self.cfg, provider, f"{e}\nNo more requests to it until {until} (block #{state.strikes}).", state=state)
+            alert_block(self.cfg, provider, f"{e}\nNo more requests to it until {until} (block #{state.strikes}).", conn=self.conn, state=state)
             return "skipped", f"{name} turned us back; waiting until {until}"
         except BudgetExhausted:
             return "skipped", f"no asks of {name} left; tonight's run asks"
@@ -471,7 +471,7 @@ class _Sheet(HearsWords, StagedRun):
         except ProviderBlocked as e:
             state = record_block(self.conn, "lrclib", self.now, str(e))
             until = stamps.said_soon(state.cooldown_until, "later")
-            alert_block(self.cfg, "lrclib", f"{e}\nNo more requests to it until {until} (block #{state.strikes}).", state=state)
+            alert_block(self.cfg, "lrclib", f"{e}\nNo more requests to it until {until} (block #{state.strikes}).", conn=self.conn, state=state)
             return "skipped", f"no lyrics yet (LRCLIB turned us back; waiting until {until})"
         finally:
             self.result.requests["lrclib"] = client.requests_made

@@ -780,15 +780,15 @@ def transport_for(provider: str) -> httpx.BaseTransport | None:
     return None
 
 
-def alert_block(cfg: Config, provider: str, message: str, *, state: ProviderState) -> None:
+def alert_block(cfg: Config, provider: str, message: str, *, conn: sqlite3.Connection, state: ProviderState) -> None:
     """The ntfy alert a block sends, titled as the nightly run titles one ("caracole: Ultimate Guitar
     blocked", ``logs.provider_name``) with the command's own message: once for the block, never per
-    song, high priority; nothing without an ntfy URL. Only the first block of a streak sends one, and only
-    from the caller whose block began it (``state``, what ``record_block`` answered: ``health.alerts``).
-    Sending never raises (notify.py)."""
+    song, high priority; nothing without an ntfy URL. Only the first block of a streak sends one, once
+    (``state``, what ``record_block`` answered: ``health.alerts``, which notes it sent). Sending never raises
+    (notify.py)."""
     from caracole.health import alerts
 
-    if not cfg.ntfy.url or not alerts(state):
+    if not cfg.ntfy.url or not alerts(conn, state):
         return
     from caracole.notify import Notifier  # httpx: only when there is an alert to send
 
@@ -1222,7 +1222,7 @@ def _locked_ytdlp() -> type:
         def _pause(self) -> None:
             self._after_a_lookup()  # one had the lock since this runner last looked
             super()._pause()
-            self._after_a_lookup()  # one went first in this very pause, which began again after it
+            self._after_a_lookup()  # one went first in this very pause, which began again after it: its block stops
 
         def _after_a_lookup(self) -> None:
             if self._seen == _handoffs:
@@ -1250,12 +1250,15 @@ def make_youtube(
 ) -> YtDlp:
     """yt-dlp for one run (youtube.py), as ``make_client`` makes a provider's client: it holds
     caracole's lock until it is closed, its first run keeps the pause after the last one any
-    caracole made, and every run is logged to ``events``, and counted on ``ticker`` as
-    ``make_client``'s requests are. Every caller closes it.
+    caracole made, and every run is logged to ``events`` (a run sent moving kv ``http:last_request:youtube``
+    on, as a client's request does), and counted on ``ticker`` as ``make_client``'s requests are. Every caller
+    closes it.
 
     It is bulk work: each pause, its first included, hands the lock to a lookup that waits
     meanwhile (``hand_over``; under a lock taken as asked for now, a YouTube search's, to the
-    lane's lookups alone), then starts again, whole."""
+    lane's lookups alone), then starts again, whole. Once one had the lock, here or in another client's pause,
+    a block it met stops the runner before its next run, and that run keeps the pause after the other's last run
+    (``_LockedYtDlp``)."""
     from caracole.youtube import PROVIDER
 
     lock = _acquire(cfg, "youtube downloads")

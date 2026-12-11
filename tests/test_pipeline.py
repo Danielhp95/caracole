@@ -108,12 +108,11 @@ def test_only_the_first_block_of_a_streak_sends_an_alert_and_the_summary_says_ev
     assert "gametabs.net blocked caracole" in report.summary()
 
 
-def test_one_block_sends_one_alert_though_the_run_meets_the_block_a_command_it_let_go_first_alerted_for(
-        conn, cfg, monkeypatch):
-    # The first block of a streak sends one alert, whoever met it (the run's step or a command; a lookup none). In a
-    # pause of the fetch step the run let `caracole fetch --song` (serve's review page) go first, which UG blocked: the
-    # command recorded the block and alerted. Back with the lock, the run's client refuses to send for it, and the step
-    # records the same block (no strike) and sends no second alert.
+UG_BLOCKED = "caracole: Ultimate Guitar blocked"
+
+
+def alerting(cfg, monkeypatch):
+    """A config with an ntfy URL, and the outbox both the run's notifier and a command's ``alert_block`` send to."""
     import dataclasses
 
     from caracole.commands import _common
@@ -121,17 +120,80 @@ def test_one_block_sends_one_alert_though_the_run_meets_the_block_a_command_it_l
 
     out = Outbox()
     monkeypatch.setattr(_common, "transport_for", lambda provider: out.transport())
-    on = dataclasses.replace(cfg, ntfy=NtfyConfig(url="https://ntfy.sh/t"))
+    return dataclasses.replace(cfg, ntfy=NtfyConfig(url="https://ntfy.sh/t")), out
+
+
+def met_by_whom_it_let_go_first():
+    """What the run's client raises, back with the lock, once a block another caracole met is recorded
+    (``_LockedClient._after_a_lookup``)."""
+    return ProviderBlocked("ug", "https://tabs.ultimate-guitar.com/tab/2", None, "met by a lookup caracole let go first")
+
+
+def test_the_first_block_of_a_streak_sends_one_alert_once_though_the_run_meets_the_block_a_command_it_let_go_first_met(
+        conn, cfg, monkeypatch):
+    # One alert for the first block of a streak, whoever met it (the run's step or a command; a lookup none). In a
+    # pause of the fetch step the run let `caracole fetch --song` (serve's review page) go first, which UG blocked: the
+    # command recorded the block and alerted. Back with the lock, the run's client refuses to send for it, and the step
+    # records the same block (no strike) and sends no second alert.
+    from caracole.commands import _common
+
+    on, out = alerting(cfg, monkeypatch)
 
     def fetch(ctx):
         state = record_block(conn, "ug", NOW + timedelta(minutes=5), "ug: 403: https://tabs.ultimate-guitar.com/tab/9")
-        _common.alert_block(on, "ug", "Ultimate Guitar blocked caracole (HTTP 403).", state=state)  # commands/fetch.py
-        raise ProviderBlocked("ug", "https://tabs.ultimate-guitar.com/tab/2", None,
-                              "met by a lookup caracole let go first")  # _LockedClient._after_a_lookup
+        _common.alert_block(on, "ug", "Ultimate Guitar blocked caracole (HTTP 403).", conn=conn, state=state)
+        raise met_by_whom_it_let_go_first()
 
     run_pipeline(on, conn=conn, services=services(out), steps=[Step("fetch", fetch, provider="ug")], now=NOW)
     assert get_state(conn, "ug").strikes == 1
-    assert [t for t, _ in out.sent if t == "caracole: Ultimate Guitar blocked"] == ["caracole: Ultimate Guitar blocked"]
+    assert [t for t, _ in out.sent if t == UG_BLOCKED] == [UG_BLOCKED]
+
+
+def test_the_first_block_of_a_streak_a_lookup_met_in_the_runs_handoff_is_alerted_by_the_run(conn, cfg, monkeypatch):
+    # A lookup sends no alert (get.py records the block alone). In a pause of the fetch step the run let `caracole get`
+    # go first, which UG blocked: the run's step meets that block, the streak's first, and sends its one alert.
+    on, out = alerting(cfg, monkeypatch)
+
+    def fetch(ctx):
+        record_block(conn, "ug", NOW + timedelta(minutes=5), "ug: 403: https://tabs.ultimate-guitar.com/tab/9")
+        raise met_by_whom_it_let_go_first()
+
+    run_pipeline(on, conn=conn, services=services(out), steps=[Step("fetch", fetch, provider="ug")], now=NOW)
+    assert get_state(conn, "ug").strikes == 1
+    assert [t for t, _ in out.sent if t == UG_BLOCKED] == [UG_BLOCKED]
+
+
+def test_a_streak_a_lookup_began_outside_a_handoff_sends_no_alert_at_its_later_blocks(conn, cfg, monkeypatch):
+    # As it stands (the owner's to decide otherwise): a lookup that begins a streak with no bulk work beside it sends
+    # none, and the run blocked again once the cooldown is over leaves strike 2, which alerts no one.
+    on, out = alerting(cfg, monkeypatch)
+    record_block(conn, "ug", NOW - timedelta(hours=30), "ug: 403: HTTP 403")  # caracole get, alone
+
+    def blocked(ctx):
+        raise ProviderBlocked("ug", "https://tabs.ultimate-guitar.com/tab/2", 403, "HTTP 403")
+
+    run_pipeline(on, conn=conn, services=services(out), steps=[Step("fetch", blocked, provider="ug")], now=NOW)
+    assert get_state(conn, "ug").strikes == 2
+    assert [t for t, _ in out.sent if t == UG_BLOCKED] == []
+
+
+def test_a_new_streak_after_one_a_command_alerted_for_is_alerted_again(conn, cfg, monkeypatch):
+    # A command alerted for a streak's first block; UG answered a run after the cooldown, which ends the streak; the
+    # next block begins a new streak, whose first block alerts again.
+    from caracole.commands import _common
+    from caracole.health import record_ok
+
+    on, out = alerting(cfg, monkeypatch)
+    state = record_block(conn, "ug", NOW - timedelta(days=3), "ug: 403: HTTP 403")
+    _common.alert_block(on, "ug", "Ultimate Guitar blocked caracole (HTTP 403).", conn=conn, state=state)
+    record_ok(conn, "ug", NOW - timedelta(days=1))
+
+    def blocked(ctx):
+        raise ProviderBlocked("ug", "https://tabs.ultimate-guitar.com/tab/2", 403, "HTTP 403")
+
+    run_pipeline(on, conn=conn, services=services(out), steps=[Step("fetch", blocked, provider="ug")], now=NOW)
+    assert get_state(conn, "ug").strikes == 1
+    assert [t for t, _ in out.sent if t == UG_BLOCKED] == [UG_BLOCKED, UG_BLOCKED]
 
 
 def test_later_steps_of_a_blocked_provider_are_skipped(conn, cfg):

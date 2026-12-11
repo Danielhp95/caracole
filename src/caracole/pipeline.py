@@ -906,7 +906,7 @@ def _run_step(ctx: StepContext, step: Step) -> StepResult | str | None:
         state = record_block(conn, e.provider, now, str(e))
         report.blocked.append(e.provider)
         problem = blocked(e, step.name, state.cooldown_until, strikes=state.strikes)
-        if alerts(state):  # the first block of a streak alone, by whoever met it
+        if alerts(conn, state):  # the first block of a streak alone, once
             ctx.services.notifier.send(f"caracole: {provider_name(e.provider)} blocked", problem.text,
                                        priority="high", tags=["warning"])
         return StepResult(problems=[problem], status=f"blocked: {e}")

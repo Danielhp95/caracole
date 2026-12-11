@@ -16,11 +16,11 @@ a switchable one off.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Callable
 
-from caracole.db import kv_get_json, kv_set_json
+from caracole.db import kv_get, kv_get_json, kv_set, kv_set_json
 
 if TYPE_CHECKING:
     from caracole.http import Event
@@ -34,14 +34,24 @@ COOLDOWN_BASE = timedelta(hours=24)
 COOLDOWN_MARGIN = timedelta(hours=2)
 # Blocks in a row from which the Sites tab and the to-do page say a provider keeps blocking caracole.
 STREAK = 3
+# + provider: the end of the cooldown of the streak whose one alert went out (``alerts``); this caracole's own, never
+# synced.
+ALERTED = "health:alerted:"
 
 
-def alerts(state: ProviderState) -> bool:
+def alerts(conn: sqlite3.Connection, state: ProviderState) -> bool:
     """Whether a block ``record_block`` answered with ``state`` sends its ntfy alert: the first of a streak
-    alone, the owner's choice of 2026-11-15 (a site that blocks every try needn't say so at each), and only
-    by the caller whose block began it (``began``): the nightly run meeting the block a command it let go first
-    met, and alerted for, is that one block."""
-    return state.began and state.strikes == 1
+    alone, the owner's choice of 2026-11-15 (a site that blocks every try needn't say so at each), and once: the
+    nightly run meeting the block a command it let go first met, and alerted for, is that one block. True notes
+    the streak's alert as sent (kv ``health:alerted:<provider>``, the end of that streak's first cooldown, so a
+    new streak, with a cooldown of its own, alerts again); the caller then sends it. A lookup never asks."""
+    if state.strikes != 1 or state.cooldown_until is None:
+        return False
+    key, streak = ALERTED + state.provider, _iso(state.cooldown_until)
+    if kv_get(conn, key) == streak:
+        return False
+    kv_set(conn, key, streak)
+    return True
 
 
 def keeps_blocking(state: ProviderState) -> bool:
@@ -57,9 +67,6 @@ class ProviderState:
     last_ok: datetime | None = None
     last_error: str | None = None
     last_error_at: datetime | None = None
-    # Whether the record_block that answered this state began its cooldown (a new strike), never stored: False for a
-    # block met while a cooldown already ran, another caracole's block.
-    began: bool = field(default=False, compare=False)
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -109,10 +116,10 @@ def record_block(conn: sqlite3.Connection, provider: str, now: datetime, message
     if s.cooldown_until is not None and now < s.cooldown_until:
         return s
     strikes = s.strikes + 1
-    return replace(_save(conn, replace(
+    return _save(conn, replace(
         s, strikes=strikes, cooldown_until=now + COOLDOWN_BASE * (2 ** (strikes - 1)) + COOLDOWN_MARGIN,
         last_error=message, last_error_at=now,
-    )), began=True)
+    ))
 
 
 def record_ok(conn: sqlite3.Connection, provider: str, now: datetime) -> ProviderState:
