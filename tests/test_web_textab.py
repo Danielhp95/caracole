@@ -840,3 +840,14 @@ def test_staff_like_lines_it_cant_read_are_counted_as_left_out(page):
     unread = "".join(f"{n}|--{'5' if n == 'e' else '-'}--@--|\n" for n in "eBGDAE")
     out = convert(page, block("--0---2---3---5--") + "\n" + unread)
     assert (out["blocks"], out["skipped"], out["beats"]) == (1, 1, 4), out["tex"]
+
+
+@pytest.mark.parametrize("over, body", [("   E", TWO_BARS), ("   E                 E", TWO_BARS),
+                                        ("       T       T", block("--0---2--12--14--"))],
+                         ids=["a chord", "a chord in each bar", "two taps"])
+def test_a_chord_name_or_a_mark_or_two_above_a_block_is_no_rhythm_line(page, over, body):
+    # A letter of W H Q E S T for one or two beats of four or eight: a chord's name or a mark, never the block's rhythm.
+    plain = convert(page, body)
+    out, s = read(page, over + "\n" + body, text=True)
+    assert out["tex"] == plain["tex"] and (out["timed"], out["spaced"]) == (0, 1), out["tex"]
+    assert {tuple(ts) for ts in s["ts"]} == {(4, 4)} and all(s["fits"])
