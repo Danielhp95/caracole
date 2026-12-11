@@ -1313,6 +1313,11 @@ A symbolic link is never read, and stays too:
 `Inbox: 0 filed, 0 duplicates, 0 left, 1 symbolic link refused`. If `_inbox` is a link itself,
 nothing in the folder it points at is read, filed or deleted.
 
+A file caracole can't read (its permissions), or filed but can't take out of the inbox, stays, is
+named with why, and the rest of the inbox is still filed:
+`Inbox: 1 filed, 0 duplicates, 0 left, 1 unreadable`, then `  A download.gp5: can't read it: Permission denied`.
+The nightly run says it under "Music and inbox", and the to-do page lists it.
+
 ### caracole render
 
     caracole render [--force] [--song "ARTIST - TITLE"]

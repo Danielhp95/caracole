@@ -15,6 +15,10 @@
 {"args":["creep.gpx"],"fn":"caracole.inbox.parse_download_name","out":[null,"creep",null]}
 {"args":["Somebody Else - Unknown Song.gp5"],"fn":"caracole.inbox.parse_download_name","out":["Somebody Else","Unknown Song",null]}
 {"args":["notes.pdf"],"fn":"caracole.inbox.parse_download_name","out":[null,"notes",null]}
+{"args":["A download.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"A download",null]}
+{"args":["Soda Stereo - De Musica Ligera.pdf"],"fn":"caracole.inbox.parse_download_name","out":["Soda Stereo","De Musica Ligera",null]}
+{"args":["Oasis - Wonderwall.mxl"],"fn":"caracole.inbox.parse_download_name","out":["Oasis","Wonderwall",null]}
+{"args":["Oasis - Wonderwall.gp5"],"fn":"caracole.inbox.parse_download_name","out":["Oasis","Wonderwall",null]}
 {"args":["Oasis - Wonderwall.mscz"],"fn":"caracole.inbox.parse_download_name","out":["Oasis","Wonderwall",null]}
 {"args":["score-1.mscz"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-1",null]}
 {"args":["Oasis - Wonderwall.mid"],"fn":"caracole.inbox.parse_download_name","out":["Oasis","Wonderwall",null]}
@@ -33,6 +37,7 @@
 {"args":["宋冬野 - 斑马斑马 (Banma Banma) (ver 2).gp5"],"fn":"caracole.inbox.parse_download_name","out":["宋冬野","斑马斑马",2]}
 {"args":[" two.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"two",null]}
 {"args":["copy.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"copy",null]}
+{"args":["score-1.mxl"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-1",null]}
 {"args":["score-3.pdf"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-3",null]}
 {"args":["guitar-1.ptb"],"fn":"caracole.inbox.parse_download_name","out":[null,"guitar-1",null]}
 {"args":["guitar-2.gpx"],"fn":"caracole.inbox.parse_download_name","out":[null,"guitar-2",null]}
@@ -43,7 +48,6 @@
 {"args":["sheet.pdf"],"fn":"caracole.inbox.parse_download_name","out":[null,"sheet",null]}
 {"args":["score-2.pdf"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-2",null]}
 {"args":["score-1.musicxml"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-1",null]}
-{"args":["score-1.mxl"],"fn":"caracole.inbox.parse_download_name","out":[null,"score-1",null]}
 {"args":["Artist - Title (VER.3).gp5"],"fn":"caracole.inbox.parse_download_name","out":["Artist","Title",3]}
 {"args":["Artist - Title (Ver. 12 by someone) (live).gp5"],"fn":"caracole.inbox.parse_download_name","out":["Artist","Title",12]}
 {"args":["Artist - Title(ver 2).gp5"],"fn":"caracole.inbox.parse_download_name","out":["Artist","Title",2]}

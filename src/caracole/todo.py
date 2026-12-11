@@ -684,12 +684,13 @@ def _inbox(cfg: Config) -> list[str]:
                 "folder of its own."]
     try:
         with os.scandir(fd) as found:
-            entries = sorted((e.name, e.is_symlink(), e.is_file(follow_symlinks=False))
+            entries = sorted((e.name, e.is_symlink(), e.is_file(follow_symlinks=False),
+                              os.access(e.name, os.R_OK, dir_fd=fd, follow_symlinks=False))
                              for e in found if not e.name.startswith("."))
     finally:
         os.close(fd)
     items = []
-    for name, link, regular in entries:
+    for name, link, regular, readable in entries:
         suffix = Path(name).suffix
         shown = _file_name(name)
         if link:
@@ -697,6 +698,9 @@ def _inbox(cfg: Config) -> list[str]:
                          "itself there.")
         elif not regular:
             continue
+        elif not readable:
+            items.append(f"- {shown}: caracole can't read it (its permissions), so it stays there. Let caracole's "
+                         "user read it, or take it out")
         elif suffix.lower() in GP_EXTENSIONS:
             items.append(f"- {shown}: a Guitar Pro file? Rename it \"Artist - Title{suffix}\", the song as "
                          "caracole names it")

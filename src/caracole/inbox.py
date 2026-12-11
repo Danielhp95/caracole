@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import itertools
+import logging
 import os
 import re
 import sqlite3
@@ -37,6 +38,8 @@ from caracole.musicxml import header
 from caracole.normalize import clean_title, compact, has_other_script, identity_key, slug_key
 from caracole.songs import Song, get_song, list_songs, utc_now_iso
 from caracole.versions import upsert_version
+
+log = logging.getLogger(__name__)
 
 GP_EXTENSIONS = (".gp3", ".gp4", ".gp5", ".gpx", ".gp", ".ptb")
 # The kinds of the versions a kept Guitar Pro or Power Tab file has: one you filed from the inbox, or one gtptabs.com
@@ -69,6 +72,9 @@ class InboxStats:
     duplicates: list[Path] = field(default_factory=list)
     unmatched: list[Path] = field(default_factory=list)
     refused: list[Path] = field(default_factory=list)  # symbolic links (_inbox itself, if one), never read
+    # Files caracole couldn't read, or filed and couldn't take out of _inbox (an OSError: no permission, say), each
+    # with why: left where they are, the rest of the folder filed.
+    failed: list[tuple[Path, str]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -361,6 +367,10 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
     The folder is opened without following a link, then listed, read and emptied through that
     descriptor. A link in place of ``_inbox`` is refused (``refused`` holds it): nothing in the
     folder it points at is read, filed or deleted.
+
+    A file caracole can't read, or can't take out of the folder once filed (the OSError of one file:
+    no permission, say), is left there, logged and listed in ``failed`` with why, and the rest of the
+    folder is filed: one file a synced device left never stops the scan.
     """
     stats = InboxStats()
     inbox = library_dir / "_inbox"
@@ -393,6 +403,11 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
             except NotRegularFile:  # swapped for a link since it was listed
                 stats.refused.append(path)
                 continue
+            except FileNotFoundError:  # gone since it was listed
+                continue
+            except OSError as e:
+                _failed(stats, path, f"can't read it: {e.strerror or e}")
+                continue
             found = _download_song(conn, entry, ext, data)
             copies = _copies(conn, hashlib.sha256(data).hexdigest())
             if copies and (found is None or found.id in {c.song_id for c in copies}):
@@ -400,10 +415,10 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
                 mine = [c for c in copies if found is None or c.song_id == found.id]
                 put_back, held = _again(conn, library_dir, mine, data)
                 if put_back or held:
-                    os.unlink(entry, dir_fd=inbox_fd)
                     stats.filed.extend(put_back)
                     if not put_back:
                         stats.duplicates.append(path)
+                    _take_out(stats, entry, path, inbox_fd)
                 else:  # its place holds other bytes now: nothing is replaced, and the download stays
                     stats.unmatched.append(path)
                 continue
@@ -415,7 +430,22 @@ def file_inbox(conn: sqlite3.Connection, library_dir: Path) -> InboxStats:
                 stats.filed.append(song_dir(library_dir, found) / name)
             else:
                 stats.duplicates.append(path)
-            os.unlink(entry, dir_fd=inbox_fd)
+            _take_out(stats, entry, path, inbox_fd)
     finally:
         os.close(inbox_fd)
     return stats
+
+
+def _take_out(stats: InboxStats, entry: str, path: Path, inbox_fd: int) -> None:
+    """A download filed (or a duplicate) taken out of the inbox; one caracole can't delete stays, said."""
+    try:
+        os.unlink(entry, dir_fd=inbox_fd)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        _failed(stats, path, f"filed, but caracole can't take it out of _inbox: {e.strerror or e}")
+
+
+def _failed(stats: InboxStats, path: Path, why: str) -> None:
+    log.warning("_inbox/%s: %s; it stays there", path.name, why)
+    stats.failed.append((path, why))
