@@ -92,19 +92,27 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     with no request, at the reader's place. A restore sends `onPageStarted`, `doUpdateVisitedHistory` and
     `onPageCommitVisible`, never `onPageFinished`: the client's `ready` (the status bar's colours, the focus, the
     message kept for the library page, else a newer catalogues' note) runs at `onPageFinished`, and at
-    `onPageCommitVisible` where the document is complete already (`COMPLETE`, of the same `onPageStarted`:
-    `pageStarts`), so `pageReady` is true again and a `PageMessage` offered during the restore is said. WebView 133
-    puts a restored page at its top as it commits it (`AwContents.scrollContainerViewTo` from its own message, just
-    before `onPageCommitVisible`, after the page's `pageshow` saw its place; no script of the page's or the app's):
-    `leaving` notes the WebView's scroll by history index as a link or Back leaves a page for another document
-    (`leftAt`), and `putBack` scrolls a restored page there where it is at 0, once (a frame or so at the top). A
-    setting the WebView sees change evicts the page (a pinch's text size: reason `masked`), so `TextPinch.set` sets
-    none that is the same; Settings and the background evict nothing. The page's catching up on a restore (its jobs, its
-    token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored from a
+    `onPageCommitVisible` for a restored page (complete already, and no main-frame request for its address since the
+    last commit: `mainRequested`; of the same `onPageStarted`: `pageStarts`), so `pageReady` is true again and a
+    `PageMessage` offered during the restore is said.
+  - The reader's place (`Places`): where a link, Back, the share's Cancel or a page the app opens (`showPage`,
+    `showLibrary`, `showSheet`) leaves a page for another document, `leaving` notes the WebView's scroll by history
+    index (a new entry drops the places past it, as the WebView drops that forward history); the next page committed
+    at that index takes it, once, and only the page left there. `place` puts it back where that page was restored or
+    is a `back_forward` load: WebView 133 puts a restored page at its top as it commits it
+    (`AwContents.scrollContainerViewTo` from its own message, just before `onPageCommitVisible`, after the page's
+    `pageshow` saw its place), and puts no place back at all on an entry its cache held and let go (a pinch, its
+    timeout, memory; with the cache off the same Back kept the place). `place` waits, every 50 ms for 5 s at most,
+    until the page is tall enough, and acts only while the page is where the commit left it: a touch, a key, the
+    page's own scroll or the next load ends it, never fought. A restored page shows its top for about a frame.
+  - A setting the WebView sees change evicts the page (a pinch's text size: reason `masked`), so `TextPinch.set` sets
+    none that is the same; Settings and the background evict nothing. The page's catching up on a restore (its jobs,
+    its token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored from a
     sheet, a harmonica tab and the Guitar Pro page of a file the phone holds (one only the computer's pages list is
-    a 303 to the file, handed to another app), its `scrollY` kept, the bar ended, a message said, and after Settings
-    or the background; and a library a pinch evicted drawn whole from the HTTP cache, and by two reloads the phone
-    answers 304 (`Content-Length: 0`: the page kept whole).
+    a 303 to the file, handed to another app), its `scrollY` kept, the bar ended, a message said, and after Settings,
+    the background, a share's page and two quick Backs; a library a pinch evicted drawn whole from the HTTP cache at
+    its place, and by two reloads the phone answers 304 (`Content-Length: 0`: the page kept whole); a sheet opened
+    again after Back at its top. PlacesTest (JVM).
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by

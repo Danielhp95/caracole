@@ -1,6 +1,8 @@
 package io.github.danielhp95.caracole
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -142,15 +144,13 @@ class BackForwardCacheTest {
             try {
                 Pages.tapLink(main, Pages.origin() + "/app/settings")
                 waitUntil("Settings in front") { resumed().any { it is SettingsActivity } }
-                Thread.sleep(1000)
             } finally {
                 instrumentation.runOnMainSync {
                     ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
                         .filterIsInstance<SettingsActivity>().forEach { it.finish() }
                 }
             }
-            waitUntil("the main screen again") { resumed().any { it is MainActivity } }
-            Thread.sleep(1000)
+            waitUntil("the main screen again") { resumed().any { it is MainActivity } && hasFocus(main) }
             assertEquals("the text size as it was", zoom, textZoom(main))
             assertAlive(main, watch, "settings", before)
         }
@@ -165,10 +165,8 @@ class BackForwardCacheTest {
             library(main)
             val before = leave(main, LAST_SHEET, "sheet")
             main.moveToState(Lifecycle.State.CREATED)
-            Thread.sleep(1000)
             main.moveToState(Lifecycle.State.RESUMED)
-            waitUntil("the main screen again") { resumed().any { it is MainActivity } }
-            Thread.sleep(1000)
+            waitUntil("the main screen again") { resumed().any { it is MainActivity } && hasFocus(main) }
             assertAlive(main, watch, "background", before)
         }
         Log.i(TAG, "RESULT $found")
@@ -176,11 +174,13 @@ class BackForwardCacheTest {
 
     /**
      * A library the cache let go (a pinch on the sheet changed the text size: a settings change, which evicts) comes
-     * back by Back whole, every line of it; then a reload, which the phone answers 304 with `Content-Length: 0`, draws
-     * it whole, and a second one too (the length never taken into the page the WebView keeps).
+     * back by Back whole, every line of it, and at the reader's place (the WebView puts no place back on an entry its
+     * cache held: MainActivity does, once the page is tall enough); then a reload, which the phone answers 304 with
+     * `Content-Length: 0`, draws it whole, and a second one too (the length never taken into the page the WebView
+     * keeps).
      */
     @Test
-    fun aLibraryNotRestoredComesBackWholeAndARevalidatedReloadDrawsItWhole() {
+    fun aLibraryNotRestoredComesBackWholeAtItsPlaceAndARevalidatedReloadDrawsItWhole() {
         val saved = Settings(context).textZoom
         try {
             ActivityScenario.launch(MainActivity::class.java).use { main ->
@@ -188,22 +188,29 @@ class BackForwardCacheTest {
                 library(main)
                 val lines = lines(main)
                 assertTrue("a library of lines: $lines", lines > 0)
-                leave(main, LAST_SHEET, "sheet")
+                val before = leave(main, LAST_SHEET, "sheet")
+                val zoom = textZoom(main)
                 Pages.pinch(main, 0.25f, 0.6f)
-                Thread.sleep(1000)
+                waitUntil("the text size changed") { textZoom(main) != zoom }
                 watch.clear()
                 back()
                 val back = backAtLibrary(main)
-                record("not restored: back", back.put("requests", JSONArray(watch.requests())))
                 assertFalse("evicted by the text size: $back", back.getBoolean("kept"))
                 assertEquals("Back drew the library whole", lines, lines(main))
+                val settled = placeKept(main, "not restored", before)
+                assertEquals("put back as a history step's load", "loaded", placedFor(main))
+                record("not restored: back", back.put("requests", JSONArray(watch.requests())).put("settled", settled)
+                    .put("viewScrolls", JSONArray(watch.viewScrolls())))
                 for (n in 1..2) {
                     watch.clear()
+                    evaluate(main, "window.__reloading = $n; true")
                     main.onActivity { it.findViewById<WebView>(R.id.web).reload() }
-                    Thread.sleep(500)
-                    val again = backAtLibrary(main)
+                    waitUntil("reload $n loaded") {
+                        evaluate(main, "window.__reloading === undefined && document.readyState === 'complete' && " +
+                            "!!document.querySelector('a.play[data-kind=\"sheet\"]')") == true
+                    }
                     val timing = navigation(main)
-                    record("not restored: reload $n", again.put("timing", timing).put("requests", JSONArray(watch.requests())))
+                    record("not restored: reload $n", JSONObject().put("timing", timing).put("requests", JSONArray(watch.requests())))
                     assertEquals("reload $n asked the page", 1, watch.requests().size)
                     assertTrue("reload $n revalidated, a 304 (only headers came): $timing",
                                timing.getLong("transferSize") in 1 until timing.getLong("encodedBodySize"))
@@ -214,6 +221,112 @@ class BackForwardCacheTest {
             Settings(context).textZoom = saved
         }
         Log.i(TAG, "RESULT $found")
+    }
+
+    /**
+     * Back from a sheet scrolled down, then the same sheet opened again from the library: a new page, at its top,
+     * never at the place the reader left the earlier one.
+     */
+    @Test
+    fun aSheetOpenedAgainAfterBackOpensAtItsTop() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val watch = Watch.on(main)
+            library(main)
+            val before = leave(main, LAST_SHEET, "sheet")
+            val sheet = url(main)
+            evaluate(main, "window.scrollTo(0, 400); true")
+            waitUntil("the sheet scrolled down") { (evaluate(main, "scrollY") as Number).toDouble() > 100 }
+            assertAlive(main, watch, "sheet again: back", before)
+            Pages.press(main, LAST_SHEET)
+            waitUntil("the same sheet again") {
+                url(main).substringBefore('#') == sheet.substringBefore('#') &&
+                    evaluate(main, "document.readyState") == "complete" && load(main).first
+            }
+            val at = SystemClock.uptimeMillis()
+            var y = 0.0
+            while (SystemClock.uptimeMillis() - at < SETTLE_MS) {
+                y = maxOf(y, (evaluate(main, "scrollY") as Number).toDouble())
+                Thread.sleep(50)
+            }
+            record("sheet again: highest scrollY", y)
+            assertEquals("the sheet opened again at its top, never at the place left", 0.0, y, 1.0)
+            assertEquals("no place put back on a page loaded anew", null, placedFor(main))
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** A share's page the app opened over the library (`showPage`), then Back: the library restored at its place. */
+    @Test
+    fun theLibraryComesBackAtItsPlaceFromASharePage() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val watch = Watch.on(main)
+            library(main)
+            evaluate(main, "(() => { const all = document.querySelectorAll('a.play[data-kind=\"sheet\"]'); all[all.length - 1].id = '$LAST_SHEET_ID'; return true; })()")
+            evaluate(main, "document.getElementById('$LAST_SHEET_ID').scrollIntoView({block: 'center'}); true")
+            // The page's scroll, and the WebView's view, which follows it a frame later: what the app notes as it goes.
+            waitUntil("the library scrolled down") { (evaluate(main, "scrollY") as Number).toDouble() > 0 && scrollOf(main) > 0 }
+            evaluate(main, WATCH_JS)
+            val before = JSONObject(evaluate(main, "JSON.stringify({scrollY: scrollY, href: location.href})") as String)
+            // The screen's onNewIntent, then showPage, as a share's or a notification's intent reaches it.
+            val intent = Intent(context, MainActivity::class.java)
+                .putExtra("io.github.danielhp95.caracole.PAGE", "/share?text=" + Uri.encode("Greensleeves Traditional"))
+            var launched: Intent? = null
+            main.onActivity { launched = it.intent }
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            waitUntil("the share page", 60_000) {
+                url(main).contains("/share") && evaluate(main, "document.readyState") == "complete" && load(main).first
+            }
+            assertAlive(main, watch, "share", before)
+            // onNewIntent keeps the new intent (setIntent), and the scenario finds its activity by the one it
+            // launched: given back, so that its close finds the screen.
+            main.onActivity { it.intent = launched }
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** Back twice at once from two pages deep (the library, a sheet, a harmonica tab): the library at its place. */
+    @Test
+    fun twoQuickBacksFromTwoPagesDeepFindTheLibraryAtItsPlace() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val watch = Watch.on(main)
+            library(main)
+            val harmonica = evaluate(main, "document.querySelector('a.play[data-kind=\"harmonica\"]').href") as String
+            val before = leave(main, LAST_SHEET, "sheet")
+            Pages.tapLink(main, harmonica)
+            waitUntil("the harmonica tab") {
+                url(main).substringBefore('#') == harmonica.substringBefore('#') &&
+                    evaluate(main, "document.readyState") == "complete" && load(main).first
+            }
+            watch.clear()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            instrumentation.waitForIdleSync()
+            // Where two Backs that quick land is the WebView's: a third goes on to the library if they took one step.
+            try {
+                waitUntil("the library", 5_000) { url(main).substringBefore('#') == Pages.address("") }
+            } catch (e: AssertionError) {
+                record("two backs: landed", url(main))
+                back()
+            }
+            val after = backAtLibrary(main)
+            record("two backs: back", JSONObject().put("after", after).put("callbacks", JSONArray(watch.calls())))
+            placeKept(main, "two backs", before)
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** The library's place [before] reached and kept: still there [SETTLE_MS] after it was. */
+    private fun placeKept(main: ActivityScenario<MainActivity>, what: String, before: JSONObject): JSONObject {
+        val y = before.getDouble("scrollY")
+        try {
+            waitUntil("$what: the reader's place", 5_000) { Math.abs((evaluate(main, "scrollY") as Number).toDouble() - y) <= 1.0 }
+        } catch (e: AssertionError) {
+            throw AssertionError("$what: the reader's place $y never reached: ${state(main)}", e)
+        }
+        Thread.sleep(SETTLE_MS)
+        val settled = state(main)
+        assertEquals("$what: the reader's place, ${SETTLE_MS / 1000} s on: $settled", y, settled.getDouble("scrollY"), 1.0)
+        return settled
     }
 
     /**
@@ -252,7 +365,7 @@ class BackForwardCacheTest {
         val settled = state(main)
         record("$what: back", JSONObject().put("before", before).put("after", after).put("settled", settled)
             .put("seenMs", seen).put("callbacks", JSONArray(watch.calls())).put("requests", JSONArray(watch.requests()))
-            .put("viewScrolls", JSONArray(watch.viewScrolls())))
+            .put("viewScrolls", JSONArray(watch.viewScrolls())).put("placed", placed(main)))
         assertTrue("$what: the library restored, alive: $after", after.getBoolean("kept"))
         assertTrue("$what: pageshow persisted: $after", after.getJSONArray("shows").let {
             it.length() == 1 && it.getJSONObject(0).getBoolean("persisted") })
@@ -262,6 +375,7 @@ class BackForwardCacheTest {
         assertFalse("$what: the bar hidden", load.second)
         assertEquals("$what: the reader's place, ${SETTLE_MS / 1000} s on: $settled; ${settled.opt("scrolls")}",
                      before.getDouble("scrollY"), settled.getDouble("scrollY"), 1.0)
+        assertEquals("$what: put back as a restored page", "restored", placedFor(main))
     }
 
     /** The library page loaded, the opening screen gone and the window focused, the bar hidden. */
@@ -347,6 +461,30 @@ class BackForwardCacheTest {
         var load: Pair<Boolean, Boolean>? = null
         main.onActivity { load = (it.loadEndedAt >= 0) to it.loadBarShowing }
         return load!!
+    }
+
+    private fun scrollOf(main: ActivityScenario<MainActivity>): Int {
+        var y = -1
+        main.onActivity { y = it.findViewById<WebView>(R.id.web).scrollY }
+        return y
+    }
+
+    private fun placed(main: ActivityScenario<MainActivity>): String {
+        var placed = ""
+        main.onActivity { placed = "${it.placedFor} ${it.placeEnded} held=${it.placesHeld}" }
+        return placed
+    }
+
+    private fun placedFor(main: ActivityScenario<MainActivity>): String? {
+        var placed: String? = null
+        main.onActivity { placed = it.placedFor }
+        return placed
+    }
+
+    private fun hasFocus(main: ActivityScenario<MainActivity>): Boolean {
+        var focused = false
+        main.onActivity { focused = it.hasWindowFocus() }
+        return focused
     }
 
     private fun textZoom(main: ActivityScenario<MainActivity>): Int {

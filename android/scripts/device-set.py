@@ -50,7 +50,7 @@ SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "PhoneEndToEndTest": ((COMPUTER,), 197),
     "PullToSyncDeviceTest": ((COMPUTER,), 195),
     "ExportImportTest": ((COMPUTER,), 189),
-    "BackForwardCacheTest": ((COMPUTER,), 169),
+    "BackForwardCacheTest": ((COMPUTER,), 178),
     "PinchTest": ((COMPUTER,), 122),
     "VersionsPageTest": ((COMPUTER,), 121),
     "EndToEndTest": ((COMPUTER,), 109),
