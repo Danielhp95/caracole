@@ -209,6 +209,29 @@ class PageLoadTest {
         assertFalse(t.running)
     }
 
+    /** A page route answered with a redirect the app takes over (a Guitar Pro file only the computer's pages list,
+     * handed to another app; the web, a print): the redirect's navigation is cancelled, so no onPageStarted comes, and
+     * any onPageFinished names another address. The hop taken over ends the load. */
+    @Test
+    fun aRedirectTheAppTakesOverEndsTheLoad() {
+        val t = Timed()
+        t.load.start("$O/guitar?file=a.gp")
+        t.time(150)
+        t.load.takenOver(redirect = true)
+        assertFalse(t.running)
+        assertEquals(listOf("show at 100", "hide at 150"), t.done)
+    }
+
+    /** A link the app takes over at its first hop started no load: one running (a page on its way) goes on. */
+    @Test
+    fun aLinkTheAppTakesOverAtItsFirstHopEndsNoLoad() {
+        val t = Timed()
+        t.load.start("$O/a/sheet.html")
+        t.time(20)
+        t.load.takenOver(redirect = false)
+        assertTrue(t.running, "the sheet still on its way")
+    }
+
     @Test
     fun itSaysWhenItStartedAndShowed() {
         val t = Timed()

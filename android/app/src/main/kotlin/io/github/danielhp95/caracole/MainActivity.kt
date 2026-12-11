@@ -697,7 +697,12 @@ class MainActivity : Activity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame) return false
             val url = request.url.toString()
-            if (follow(url, gesture = request.hasGesture())) return true
+            if (follow(url, gesture = request.hasGesture())) {
+                // A redirect taken over (a Guitar Pro file only the computer's pages list, handed to another app):
+                // its navigation is cancelled, with no onPageStarted, so nothing else ends the bar its first hop began.
+                pageLoad.takenOver(redirect = request.isRedirect)
+                return true
+            }
             // A page the WebView loads: the bar, unless a fragment navigation (to an address with a fragment, of the
             // page shown), which loads no page.
             if (!PageLoad.fragmentNavigation(url, view.url)) {

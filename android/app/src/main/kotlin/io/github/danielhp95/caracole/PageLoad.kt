@@ -78,6 +78,13 @@ class PageLoad(
         if (running && (begun || (url != null && url.substringBefore('#') == to))) end()
     }
 
+    /** A navigation the app took over (MainActivity's `follow`: a file handed to another app, the web, a print), which
+     * the WebView then cancels: a [redirect] hop's ends the load its first hop began, as no `onPageStarted` comes and
+     * any `onPageFinished` names another address; a first hop's began none, and a load running goes on. */
+    fun takenOver(redirect: Boolean) {
+        if (redirect) end()
+    }
+
     fun end() {
         if (!running) return
         running = false

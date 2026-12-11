@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit
  * painted. A sheet, quick, starts its load at the press, any bar within 150 ms of it, none needed before
  * [PageLoad.DELAY_MS]. Back over a layer of the sheet (its settings, one history entry of the same document) starts
  * none, and the page stays; the tab row's Settings (`/app/settings`, answered natively) starts none. A link answered
- * 204 ends its load at once, the page staying.
+ * 204 ends its load at once, the page staying, and so does a Guitar Pro tile whose 303 the app hands to another app.
  * What each measured is logged as `RESULT`. Without `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -164,6 +164,47 @@ class PageLoadBarTest {
             assertTrue("ended ${load.ended - up} ms after the press, never at the 30 s stop", load.ended - up < 2_000)
             assertEquals("the library still shown", Pages.address(""), url(main).substringBefore('#'))
             assertEquals("the same document", 1, (evaluate(main, "window.marker") as Number).toInt())
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /**
+     * A Guitar Pro tile of a file only the computer's pages list (the synced copy's: the phone holds none of its own
+     * here): `/guitar?file=` answers 303 to the file, whose hop the app takes over and hands to another app
+     * (GuitarRoutes, MainActivity's `follow`). The WebView cancels that hop, with no `onPageStarted`, so the load its
+     * first hop began ends at the hop taken over: within a second of it, never at the 30 s stop, the library staying.
+     */
+    @Test
+    fun aRedirectHandedToAnotherAppEndsTheBarWithinASecond() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val held = Held.on(main)
+            library(main)
+            val href = evaluate(main, """(() => { const a = document.querySelector('a.play[data-kind="guitar"]');
+                if (!a) return null; a.id = '$GUITAR'; return a.getAttribute('href'); })()""")
+            record("redirect: tile", href ?: JSONObject.NULL)
+            assertTrue("a Guitar Pro tile opening its page: $href", (href as? String)?.startsWith("guitar?file=") == true)
+            evaluate(main, "document.getElementById('$GUITAR').scrollIntoView({block: 'center'}); true")
+            held.calls.clear()
+            val up = Pages.press(main, "#$GUITAR")
+            waitUntil("the redirect hop taken over", 10_000) { held.redirectAt > 0 }
+            try {
+                waitUntil("the load ended", 5_000) { load(main).done }
+            } finally {
+                record("redirect: callbacks", held.calls.toList().toString())
+                // Whatever the hand-off put in front (a chooser, a viewer, Android's "no app"), gone.
+                instrumentation.runOnMainSync {
+                    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                        .filter { it !is MainActivity }.forEach { it.finish() }
+                }
+                instrumentation.uiAutomation.executeShellCommand(
+                    "am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS").close()
+            }
+            val load = load(main)
+            record("redirect: press", load.from(up).put("redirect", held.redirectAt - up))
+            assertTrue("the press started the load: ${load.from(up)}", load.started in up..up + 150)
+            assertTrue("ended ${load.ended - held.redirectAt} ms after the redirect hop, within a second",
+                       load.ended - held.redirectAt <= 1_000)
+            assertEquals("the library still shown", Pages.address(""), url(main).substringBefore('#'))
         }
         Log.i(TAG, "RESULT $found")
     }
@@ -337,6 +378,8 @@ class PageLoadBarTest {
         @Volatile var asked = false
         /** The page callbacks, each with its address, in order. */
         val calls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+        /** When (SystemClock.uptimeMillis) the last main-frame redirect hop came to `shouldOverrideUrlLoading`. */
+        @Volatile var redirectAt = -1L
 
         /** [address] answered 204 No Content, from now on. */
         fun noContent(address: String) {
@@ -367,8 +410,14 @@ class PageLoadBarTest {
             return inner.shouldInterceptRequest(view, request)
         }
 
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
-            inner.shouldOverrideUrlLoading(view, request)
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val taken = inner.shouldOverrideUrlLoading(view, request)
+            if (request.isForMainFrame) {
+                calls += "override ${request.url} redirect=${request.isRedirect} taken=$taken"
+                if (request.isRedirect) redirectAt = SystemClock.uptimeMillis()
+            }
+            return taken
+        }
         override fun onPageCommitVisible(view: WebView, url: String?) {
             calls += "commitVisible $url"
             inner.onPageCommitVisible(view, url)
@@ -460,6 +509,8 @@ class PageLoadBarTest {
         const val WATCH_MS = 500L
         /** The link [link] lays over the page. */
         const val LINK = "page-load-link"
+        /** The Guitar Pro tile the redirect's test presses. */
+        const val GUITAR = "page-load-guitar"
         /** How late the UI thread may run the bar's posted show. */
         const val LATE_MS = 50L
     }
