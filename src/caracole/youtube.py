@@ -23,7 +23,7 @@ night, on these terms (youtube_fetch.py runs it, AGENTS.md says why):
 yt-dlp runs as a program, its arguments a list and never a shell, and whatever comes from
 a song's name follows ``--``, so it is never read as an option. A run that takes too long,
 or that caracole is interrupted in (Ctrl-C reaches caracole alone), is stopped with its
-whole process group (yt-dlp, ffmpeg, deno), even one interrupted as it starts (``_CtrlCHeld``).
+whole process group (yt-dlp, ffmpeg, deno), even one interrupted or stopped (SIGTERM) as it starts (``_CtrlCHeld``).
 
 YouTube's player needs JavaScript solved, which yt-dlp does with deno. Its JIT dies under
 systemd's MemoryDenyWriteExecute, which caracole's units keep, so deno gets
@@ -781,7 +781,7 @@ class YtDlp:
         self._pause()
         argv = [self.binary, *_BASE_ARGS, "--cache-dir", str(self.cache_dir), *args, "--", target]
         env = ytdlp_env(os.environ)
-        held = _CtrlCHeld()  # until caracole holds the process, which a Ctrl-C then stops with it
+        held = _CtrlCHeld()  # until caracole holds the process, which a Ctrl-C or a stop then stops with it
         try:
             proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     env=env, start_new_session=True)
@@ -867,31 +867,34 @@ def ytdlp_env(environ: Mapping[str, str]) -> dict[str, str]:
 
 
 class _CtrlCHeld:
-    """A Ctrl-C held while yt-dlp starts, and given back once caracole holds its process (``give_back``, where a
-    Ctrl-C stops it): heard as Popen returns, it would leave yt-dlp running in a session of its own, which no Ctrl-C
-    reaches. The main thread alone hears one, its SIGINT handler swapped meanwhile for one that notes it."""
+    """A Ctrl-C, or a stop caracole hears as one (SIGTERM, whose handler cli.py's ``stop_as_ctrl_c`` set: how caracole
+    serve's queue stops a command), held while yt-dlp starts, and given back once caracole holds its process
+    (``give_back``, where either stops it): heard as Popen returns, it would leave yt-dlp running in a session of its
+    own, which neither reaches. The main thread alone hears them, each handler swapped meanwhile for one that notes
+    it; a SIGTERM whose handler is the default (no caracole's) is left as it is."""
 
     def __init__(self) -> None:
-        self.heard = False
-        self._was: Any = None
-        if signal.getsignal(signal.SIGINT) is None:  # a handler Python didn't set: none to give back
-            return
-        try:
-            self._was = signal.signal(signal.SIGINT, self._note)
-        except ValueError:  # not the main thread: nothing to hold
-            self._was = None
+        self.heard: list[int] = []
+        self._was: dict[int, Any] = {}
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            handler = signal.getsignal(sig)
+            if handler is None or (sig == signal.SIGTERM and not callable(handler)):
+                continue  # a handler Python didn't set, or a stop that ends the process as ever: none to hold
+            try:
+                self._was[sig] = signal.signal(sig, self._note)
+            except ValueError:  # not the main thread: nothing to hold
+                return
 
     def _note(self, signum: int, frame: object) -> None:
-        self.heard = True
+        self.heard.append(signum)
 
     def give_back(self) -> None:
-        """The handler as it was, and a Ctrl-C heard meanwhile, now."""
-        if self._was is None:
-            return
-        signal.signal(signal.SIGINT, self._was)
-        self._was = None
-        if self.heard:
-            signal.raise_signal(signal.SIGINT)
+        """The handlers as they were, and what was heard meanwhile, now."""
+        was, self._was = self._was, {}
+        for sig, handler in was.items():
+            signal.signal(sig, handler)
+        for sig in dict.fromkeys(self.heard):
+            signal.raise_signal(sig)
 
 
 def _stop(proc: subprocess.Popen) -> None:

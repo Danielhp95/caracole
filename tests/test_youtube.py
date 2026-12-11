@@ -544,6 +544,32 @@ def test_a_ctrl_c_as_yt_dlp_starts_stops_it_too(fake, tmp_path, monkeypatch):
     assert gone(started[0]), "yt-dlp went on running after caracole was interrupted"
 
 
+@pytest.mark.slow
+def test_a_stop_as_yt_dlp_starts_stops_it_too(fake, tmp_path, monkeypatch):
+    # A stop (SIGTERM, how caracole serve's queue stops a command: cli.stop_as_ctrl_c hears it as Ctrl-C) heard as
+    # Popen returns is held as a Ctrl-C is, until caracole holds the process it then stops.
+    from caracole import cli
+
+    fake.search("slow", sleep=30)
+    started = []
+    real = subprocess.Popen
+
+    def popen(*args, **kwargs):
+        proc = real(*args, **kwargs)
+        started.append(proc.pid)
+        signal.pthread_kill(threading.main_thread().ident, signal.SIGTERM)  # its handler runs here, at once
+        return proc
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    was = cli.stop_as_ctrl_c()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            runner(fake, tmp_path).search("slow")
+    finally:
+        signal.signal(signal.SIGTERM, was if was is not None else signal.SIG_DFL)
+    assert gone(started[0]), "yt-dlp went on running after caracole was stopped"
+
+
 def test_a_missing_yt_dlp_is_an_error_naming_it(tmp_path):
     yt = YtDlp(str(tmp_path / "no-such-yt-dlp"), ProviderPolicy(6, (0, 0)), tmp_path / "cache", sleep=lambda s: None)
     with pytest.raises(ProviderError, match="no-such-yt-dlp"):
