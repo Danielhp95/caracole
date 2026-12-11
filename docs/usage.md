@@ -2171,6 +2171,7 @@ The search box filters your songs as you type and asks no site. [search.md](sear
 tour.
 
 - Case and accents don't matter, and Chinese titles match by their pinyin.
+- A name of no letter or digit is found as it is written: "!!!" lists the band !!!'s songs.
 - A title's initials find it: "wywh" finds "Wish You Were Here".
 - A key finds its songs, however the sheet spells it. "gb minor" also finds F# minor, and "minor"
   finds every minor key. A key typed as a chord, such as "am", also finds names with "am" in them.
@@ -2315,7 +2316,8 @@ while you were away (a request, the nightly run, a sync, another tab), it loads 
 While a request you sent from it is still running as you leave, it waits: it loads again on a later
 return once your requests are over. It waits too while one of its fields holds something you typed
 and haven't sent (the add box, a songbook's name, the Sync or lyrics forms, a YouTube link pasted
-in a song's card): it catches up on a later return. A search box doesn't count: the library's own
+in a song's card; a request the server refused, its words left in the form, counts as unsent): it
+catches up on a later return. A search box doesn't count: the library's own
 search is kept in the address, and the Songbooks tab's Add a song keeps its words.
 Under it, the artist's name links to the library
 page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
@@ -3448,7 +3450,8 @@ artist and title and offers the first five hits to pick. A pick writes `[match]`
 **Remove** in a song's card removes it where it is. The line says "Removing in 5 s · Undo" and
 what goes, as [`caracole remove`](#caracole-remove) works it out: "Deletes caracole's 6 files for
 it, its record and its wanted.txt line; leaves 1 other file; never touches Music/." Undo within
-five seconds stops it. Then the page queues `caracole remove --yes "ARTIST - TITLE"` and the line
+five seconds stops it, and so does leaving the page before they are over (opening a sheet, say): back
+on the page, the line says "Not removed". Then the page queues `caracole remove --yes "ARTIST - TITLE"` and the line
 ends "Removed". The song then counts nowhere on the page. A page older than a change to the
 library removes nothing and asks you to reload. Without JavaScript, Remove opens a page that says
 what goes, with Remove it and Keep.

@@ -195,7 +195,11 @@
       else keys.push(keyId(tonic + " " + mode));
       return before + " ";
     });
-    return { keys, either, words: terms(rest) };
+    const words = terms(rest);
+    // A query whose every word trims to nothing ("!!!", "🎸🎸", a band's whole name) is its text as typed, folded and
+    // trimmed, matched against the names as written (typedMatch); spaces alone are no query.
+    const typed = !words.length && !keys.length && !either.length ? fold(query).trim().replace(/\s+/g, " ") : "";
+    return { keys, either, words, typed };
   };
   // Whether a key alone is typed ("a minor", not "am"): it filters your songs alone, as the sites' indexes know no
   // keys. With other words beside it ("canon in d major") it is a title's words too, and the sites are searched.
@@ -270,9 +274,12 @@
   // A link pasted, a video's or a UG page's: its own panel, served (linkMode), and no search.
   const linked = (text) => Boolean(youtubeVideo(text)) || ugLink(text) !== null;
   const songKeys = songs.map((s) => keyId(s.key));
+  const writtenNames = songs.map((s) => fold(s.artist || "").replace(/\s+/g, " ") + "\n" +
+    fold(s.title || "").replace(/\s+/g, " "));
   // Whether song i matches what is typed: each word in its search text, or its title's initials whole, and
-  // each key typed.
+  // each key typed; a query of no letter or digit (``typed``), in its artist or title as written.
   const typedMatch = (query) => (i) =>
+    (!query.typed || writtenNames[i].indexOf(query.typed) >= 0) &&
     query.keys.every((k) => songKeys[i] === k) &&
     query.either.every((e) => songKeys[i] === e.key || (e.word && hay[i].indexOf(e.word) >= 0)) &&
     query.words.every((w) => hay[i].indexOf(w) >= 0 || (w.length > 1 && inits[i] === w));
@@ -1791,7 +1798,19 @@
     const go = focusBack && from ? inItem(from, "form.remove button") : null;
     if (go && go.checkVisibility()) go.focus();
   };
-  const undoRemoval = (id) => stopRemoval(id, { line: { tone: "kept", text: "Not removed" } }, true);
+  const NOT_REMOVED = { line: { tone: "kept", text: "Not removed" } };
+  const undoRemoval = (id) => stopRemoval(id, NOT_REMOVED, true);
+  // A page left with removals counting down undoes them, each line saying so: no removal is sent minutes later from a
+  // page nobody looks at, nor dropped without a word by a catch-up's reload (reloadOnce). Whether any was.
+  const undoneLeaving = () => {
+    let any = false;
+    for (const [id, r] of [...removals]) {
+      if (r.sent) continue;
+      stopRemoval(id, NOT_REMOVED, false);
+      any = true;
+    }
+    return any;
+  };
   const startRemoval = (s, item) => {
     const id = Number(s.id);
     if (removals.has(id)) return;
@@ -1845,6 +1864,7 @@
     if (card && card.parentNode !== pane) card.hidden = true;
   };
   const sendRemoval = (id, r) => {
+    r.sent = true;  // Undo gone: the page's going no longer undoes it (undoneLeaving)
     for (const item of removalItems(id, r)) {
       const p = progressIn(item);
       const tall = p.getBoundingClientRect().height;
@@ -6778,9 +6798,16 @@
   document.addEventListener("input", (e) => {
     if (e.isTrusted && textField(e.target)) typedIn.add(e.target);
   }, true);
+  const sentFields = new WeakMap();  // a form -> the typed fields its last submit let go of (refusedUnsent)
   document.addEventListener("submit", (e) => {
-    for (const field of typedIn) if (field.form === e.target) typedIn.delete(field);
+    const sent = [...typedIn].filter((field) => field.form === e.target);
+    for (const field of sent) typedIn.delete(field);
+    sentFields.set(e.target, sent);
   }, true);
+  // A form the server refused, its text left in its fields: what was typed there is unsent again.
+  const refusedUnsent = (form) => {
+    for (const field of sentFields.get(form) || []) typedIn.add(field);
+  };
   const unsent = () => {
     for (const field of typedIn) {
       if (!field.isConnected) typedIn.delete(field);
@@ -6788,10 +6815,12 @@
     }
     return false;
   };
-  // Whether the page is loaded again (once: a reload already under way is that one), never over unsent text.
+  // Whether the page is loaded again (once: a reload already under way is that one), never over unsent text, nor
+  // over the "Not removed" of a removal its last going undid (``undidLeaving``): it catches up at a later showing.
+  let undidLeaving = false;
   const reloadOnce = () => {
     if (reloading) return true;
-    if (unsent()) return false;
+    if (unsent() || undidLeaving) return false;
     reloading = true;
     const at = left;
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -6800,6 +6829,7 @@
     return true;
   };
   addEventListener("pagehide", () => {
+    undidLeaving = undoneLeaving();
     left += 1;
     reloading = false;  // a reload not yet begun is let go with the showing that asked it
     catching = false;
@@ -7218,7 +7248,10 @@
         button.disabled = true;
         sendRequest(typed("artist"), typed("title"), () => send(requestForm)).then((view) => {
           button.disabled = false;
-          if (!view) return;
+          if (!view) {
+            refusedUnsent(requestForm);
+            return;
+          }
           for (const name of ["artist", "title", "album", "duration", "youtube"]) {
             if (field(name)) field(name).value = "";  // a YouTube video's field only where a sheet can be made of one
           }
