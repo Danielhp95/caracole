@@ -341,6 +341,95 @@ class BackForwardCacheTest {
         Log.i(TAG, "RESULT $found")
     }
 
+    /**
+     * The device pass's share check: a share's page, its Cancel (the screen back where it was before the share, the
+     * app sent behind the one that shared), then the library opened as a notification's tap opens it (an intent naming
+     * the library alone), then Back: never a dead end, never the share page again (which a Cancel would leave once
+     * more). What shows is recorded.
+     */
+    @Test
+    fun aShareCancelledThenTheLibraryFromANotificationThenBackIsNoDeadEnd() {
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            library(main)
+            var launched: Intent? = null
+            main.onActivity { launched = it.intent }
+            context.startActivity(Intent(context, MainActivity::class.java)
+                .putExtra("io.github.danielhp95.caracole.PAGE", "/share?text=" + Uri.encode("Greensleeves Traditional"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            waitUntil("the share page", 60_000) {
+                url(main).contains("/share") && evaluate(main, "document.readyState") == "complete" && load(main).first
+            }
+            record("share: history at the share page", history(main))
+            Pages.tapLink(main, Pages.origin() + "/share/cancel")
+            waitUntil("the share cancelled: the screen behind", 10_000) { resumed().none { it is MainActivity } }
+            record("share: history after Cancel", history(main))
+            context.startActivity(Intent(context, MainActivity::class.java).putExtra(LibraryAt.EXTRA, "library")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            waitUntil("the library from the notification", 30_000) {
+                resumed().any { it is MainActivity } && hasFocus(main) &&
+                    url(main).substringBefore('#') == Pages.address("") && evaluate(main, "document.readyState") == "complete"
+            }
+            record("share: history at the library", history(main))
+            val could = canGoBack(main)
+            back()
+            Thread.sleep(2_000)
+            val inFront = resumed().any { it is MainActivity }
+            val after = if (inFront) url(main) else "(the app left: Back at its first page)"
+            record("share: after Back", JSONObject().put("canGoBack", could).put("inFront", inFront).put("url", after)
+                .put("history", if (inFront) history(main) else JSONObject.NULL))
+            assertFalse("Back led to the share page again: $after", inFront && SharedLink.isSharePage(after, Pages.origin()))
+            if (inFront) waitUntil("a page shown after Back", 10_000) { evaluate(main, "document.readyState") == "complete" }
+            main.onActivity { it.intent = launched }
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /**
+     * The device pass's removal check: Remove pressed on a song (the phone's own), then the app sent to the background
+     * within the 5 s countdown (stopped: hidden, never left, so no `pagehide`), 8 s there, then brought back: the
+     * removal was sent (the page's two asks of /remove, its question and its confirmation) and no "Not removed" shows.
+     */
+    @Test
+    fun aRemovalCountingDownGoesOnWhileTheAppIsInTheBackground() {
+        guitarFile()  // "Zz Synthetic Etude", a song of the phone's own library
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            val watch = Watch.on(main)
+            library(main)
+            evaluate(main, WATCH_JS)
+            val line = """[...document.querySelectorAll('[data-id]')].find((l) => (l.textContent || '').includes('Zz Synthetic Etude'))"""
+            assertEquals("the phone's song on the library", true, evaluate(main, """(() => { const l = $line;
+                if (!l) return false; l.scrollIntoView({block: 'center'}); l.querySelector('.line-more').click(); return true; })()"""))
+            waitUntil("its Remove", 10_000) { evaluate(main, "!!document.querySelector('form.remove button')") == true }
+            watch.clear()
+            evaluate(main, "document.querySelector('form.remove button').click(); true")
+            waitUntil("the countdown", 5_000) { evaluate(main, "document.body.innerText.includes('Removing in')") == true }
+            main.moveToState(Lifecycle.State.CREATED)
+            Thread.sleep(8_000)
+            main.moveToState(Lifecycle.State.RESUMED)
+            waitUntil("the main screen again") { resumed().any { it is MainActivity } && hasFocus(main) }
+            Thread.sleep(SETTLE_MS)
+            val removes = watch.asked("remove")
+            val text = evaluate(main, "(() => { const l = $line; return l ? l.querySelector('.progress')?.textContent || '' : '(gone)'; })()")
+            val events = evaluate(main, "JSON.stringify((window.__bf || {events: []}).events)")
+            record("removal in the background", JSONObject().put("asks", JSONArray(removes)).put("line", text ?: JSONObject.NULL)
+                .put("events", events ?: JSONObject.NULL))
+            assertFalse("\"Not removed\" said: $text", evaluate(main, "document.body.innerText.includes('Not removed')") == true)
+            assertEquals("the question and the removal sent: $removes", 2, removes.size)
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** The WebView's history now: each entry's address, and the current index. */
+    private fun history(main: ActivityScenario<MainActivity>): JSONObject {
+        val out = JSONObject()
+        main.onActivity {
+            val list = it.findViewById<WebView>(R.id.web).copyBackForwardList()
+            out.put("index", list.currentIndex)
+                .put("entries", JSONArray((0 until list.size).map { i -> list.getItemAtIndex(i)?.url ?: "" }))
+        }
+        return out
+    }
+
     /** Back twice at once from two pages deep (the library, a sheet, a harmonica tab): the library at its place. */
     @Test
     fun twoQuickBacksFromTwoPagesDeepFindTheLibraryAtItsPlace() {
@@ -540,6 +629,34 @@ class BackForwardCacheTest {
         assertEquals("$what: the reader's place, ${SETTLE_MS / 1000} s on: $settled",
                      before.getDouble("scrollY"), settled.getDouble("scrollY"), 1.0)
         assertEquals("$what: put back as a restored page", "restored", placedFor(main))
+        // The first frame painted after the restore is at the reader's place (within a row), never at the top; and
+        // one ask of /jobs.json and of /requests.json for the showing, whichever of visibilitychange and pageshow
+        // came first.
+        val show = after.getJSONArray("shows").getJSONObject(0)
+        val row = before.optJSONObject("mid")?.optInt("h", 0)?.takeIf { it > 0 } ?: 80
+        val jobs = watch.asked("jobs.json")
+        val requests = watch.asked("requests.json")
+        record("$what: first frames", JSONObject().put("pageshow_y", show.opt("y")).put("frame1_y", show.opt("frame"))
+            .put("frame2_y", show.opt("frame2")).put("runs_on_frame1", show.opt("runs")).put("row", row)
+            .put("events", settled.getJSONArray("events")).put("jobs", JSONArray(jobs)).put("requests", JSONArray(requests))
+            .put("placeConfirmed", placeConfirmedOf(main)).put("placeEnded", placeEndedOf(main)))
+        assertEquals("$what: the first frame after the restore at the reader's place (within a row): $show",
+                     before.getDouble("scrollY"), show.getDouble("frame"), row.toDouble())
+        // The showing's ask carries page=1 (library.js's ``again``); a job's own poll would not.
+        assertTrue("$what: one /jobs.json ask for the showing at most: $jobs", jobs.count { "page=1" in it } <= 1)
+        assertTrue("$what: one /requests.json ask for the showing at most: $requests", requests.size <= 1)
+    }
+
+    private fun placeConfirmedOf(main: ActivityScenario<MainActivity>): Any {
+        var v: String? = null
+        main.onActivity { v = it.placeConfirmed }
+        return v ?: JSONObject.NULL
+    }
+
+    private fun placeEndedOf(main: ActivityScenario<MainActivity>): Any {
+        var v: String? = null
+        main.onActivity { v = it.placeEnded }
+        return v ?: JSONObject.NULL
     }
 
     /** The library page loaded, the opening screen gone and the window focused, the bar hidden. */
@@ -601,7 +718,7 @@ class BackForwardCacheTest {
     private fun state(main: ActivityScenario<MainActivity>): JSONObject = JSONObject(evaluate(main, """(() => {
         const n = performance.getEntriesByType('navigation')[0];
         const w = window.__bf;
-        return JSON.stringify({kept: !!w && w.token === '$TOKEN', shows: w ? w.shows : [], scrollY: scrollY,
+        return JSON.stringify({kept: !!w && w.token === '$TOKEN', shows: w ? w.shows : [], events: w ? w.events : [], scrollY: scrollY,
           type: n ? n.type : null, url: location.href});
         })()""") as String)
 
@@ -717,14 +834,17 @@ class BackForwardCacheTest {
      */
     private class Watch(private val inner: WebViewClient) : WebViewClient() {
         private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+        private val asks: MutableList<String> = Collections.synchronizedList(mutableListOf())
         @Volatile var armed: ((String?) -> Unit)? = null
         @Volatile var offered: Boolean? = null
 
-        fun clear() = requests.clear()
+        fun clear() { requests.clear(); asks.clear() }
         fun requests(): List<String> = synchronized(requests) { requests.toList() }
+        /** The page's own asks since [clear] (not the main frame's) whose path ends [name] ("jobs.json"). */
+        fun asked(name: String): List<String> = synchronized(asks) { asks.filter { Uri.parse(it).path?.endsWith("/$name") == true } }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (request.isForMainFrame) requests.add(request.url.toString())
+            if (request.isForMainFrame) requests.add(request.url.toString()) else asks.add(request.url.toString())
             return inner.shouldInterceptRequest(view, request)
         }
 
@@ -781,15 +901,32 @@ class BackForwardCacheTest {
             }
             return null; }"""
 
-
         /** The page's token, which a page loaded again has not, and its `pageshow`s: its scroll then (`y`), and at the
          * first animation frame after it (`frame`: the place, or the top the WebView restored it at, drawn). */
         val WATCH_JS = """(() => {
-            const w = window.__bf = {token: '$TOKEN', shows: []};
+            const w = window.__bf = {token: '$TOKEN', shows: [], events: []};
+            const t0 = performance.now();
+            const event = (e) => w.events.push({e: e, t: Math.round(performance.now() - t0), v: document.visibilityState});
+            // The list's runs on the screen, and of them those held laid out (library.js's kept).
+            const runs = () => {
+              let on = 0, kept = 0;
+              for (const cv of document.querySelectorAll('#list .cv')) {
+                const b = cv.getBoundingClientRect();
+                if (b.bottom > 0 && b.top < innerHeight) { on++; if (cv.classList.contains('kept')) kept++; }
+              }
+              return {on: on, kept: kept};
+            };
+            document.addEventListener('visibilitychange', () => event('visibilitychange'));
+            addEventListener('pagehide', (e) => event(e.persisted ? 'pagehide persisted' : 'pagehide'));
             addEventListener('pageshow', (e) => {
+              event(e.persisted ? 'pageshow persisted' : 'pageshow');
               const show = {persisted: e.persisted, y: scrollY};
               w.shows.push(show);
-              requestAnimationFrame(() => { show.frame = scrollY; });
+              requestAnimationFrame(() => {
+                show.frame = scrollY;
+                show.runs = runs();
+                requestAnimationFrame(() => { show.frame2 = scrollY; });
+              });
             });
             return true; })()"""
     }
