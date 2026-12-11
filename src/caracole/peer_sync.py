@@ -1008,6 +1008,11 @@ class PeerError(Exception):
     """The other caracole couldn't be asked, or answered with something else: what to tell the owner."""
 
 
+class NotAnAddress(PeerError):
+    """The address ``peer_address`` let through can't be asked at all: httpx refuses it (a control character in it, a
+    name IDNA refuses) or its name can't be looked up (a label over 63 characters)."""
+
+
 class OtherKeys(PeerError):
     """The other caracole keys its songs by other rules than this one (its state's ``key_version``, ``other_keys``):
     the two never compare nor take from each other until both are updated to one version (``OTHER_KEYS``)."""
@@ -1069,9 +1074,16 @@ class Peer:
 
         try:
             return self._client.get(self.address + path, params=params, headers={"Accept": "application/json"})
+        except (httpx.InvalidURL, UnicodeError) as e:
+            raise self._not_an_address(e) from None
         except httpx.HTTPError as e:
             raise PeerError(f"No answer at {self.address}: {e}. Is caracole serve running there, on an "
                             "address we can reach (caracole serve --address 0.0.0.0)?") from None
+
+    def _not_an_address(self, e: Exception) -> NotAnAddress:
+        """httpx's ``InvalidURL``, or the ``UnicodeError`` of a name that can't be looked up, in ``peer_address``'s
+        words: neither is an ``httpx.HTTPError``."""
+        return NotAnAddress(f"{self.address!r} isn't an address we can ask: {e}")
 
     def _refused(self, response) -> PeerError:
         try:
@@ -1146,6 +1158,9 @@ class Peer:
                     if written > INDEX_MAX:
                         raise PeerError(f"The caracole at {self.address} sent more than 8 GiB of catalogues.")
                     out.write(chunk)
+        except (httpx.InvalidURL, UnicodeError) as e:
+            Path(to).unlink(missing_ok=True)
+            raise self._not_an_address(e) from None
         except httpx.HTTPError as e:
             Path(to).unlink(missing_ok=True)
             raise PeerError(f"The caracole at {self.address} stopped sending its catalogues: {e}") from None
@@ -1183,6 +1198,8 @@ class Peer:
             response = self._client.post(
                 self.address + PULL_PATH, data={"csrf": token, "from": here, "units": lines},
                 headers={"Origin": self.address, "Sec-Fetch-Site": "same-origin", "Accept": "application/json"})
+        except (httpx.InvalidURL, UnicodeError) as e:
+            raise self._not_an_address(e) from None
         except httpx.HTTPError as e:
             raise PeerError(f"{self.address} stopped answering: {e}") from None
         if response.status_code not in (200, 202):
