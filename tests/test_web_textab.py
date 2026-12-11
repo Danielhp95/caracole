@@ -917,3 +917,13 @@ def test_a_block_as_wide_as_the_page_takes_with_no_inner_bar_line_converts_at_on
         "return JSON.stringify({ took: performance.now() - t, beats: out.beats, timed: out.timed }); })()",
         said="timed convert"))
     assert (got["beats"], got["timed"]) == (n, int(timed)) and got["took"] < 5000, got  # minutes, or no memory, before
+
+
+@pytest.mark.parametrize("above", ["".join(f"{n}|--{m}--| {word}\n" for n, m, word in
+                                           zip("eBGD", "hp/b", ["hammer-on", "pull-off", "slide", "bend"])),
+                                   "".join(f"{n}|-x-x-x-x-|\n" for n in "eBGDAE")], ids=["a legend", "muted strums"])
+def test_a_part_it_cant_read_above_the_header_hides_neither_its_meter_nor_its_tempo(page, above):
+    # Lines it counts as left out are no block: the meter and tempo stated after them, before the first block, hold.
+    out, s = read(page, above + "\nTime signature: 3/4\nTempo: 140\n\n" + block("--0---2---3--"), text=True)
+    assert (out["blocks"], out["skipped"], out["tempo"]) == (1, 1, 140), out["tex"]
+    assert s["tempo"] == 140 and s["ts"] == [[3, 4]] and s["bars"] == ["0.1:4 2.1:4 3.1:4"]

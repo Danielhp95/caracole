@@ -72,7 +72,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     named or barred lines, between two, or alone, is a rule and no staff line, and among a block's lines its empty
     string (right against a plain block, a rule where the block is a line longer than the tab's others, or seven
     lines); it leaves out a block a line it can't read would shift or whose names aren't the tuning's, and counts as left out
-    four staff-like lines or more in a row it reads none of. Its rules in full
+    four staff-like lines or more in a row it reads none of (no block: a header after them still holds). Its rules in full
     are its header's.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted; refused 409 for a song ignored or with audio of its own, never for a human

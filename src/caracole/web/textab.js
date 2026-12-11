@@ -966,11 +966,17 @@
     }
     return { opens, closes };
   };
+  // Where the tab's header ends: its first group of candidate lines (a run of staff-like lines it reads none of, a
+  // legend or a muted intro, ends nothing).
+  const headerEnd = (lines, groups) => {
+    const first = groups.find((g) => !g.unread);
+    return first ? first.from : lines.length;
+  };
   // The tab's tempo: the first line before any block that says it ("BPM- 127", "Tempo: 72", "♩ = 120", "q=120",
   // "120 bpm" alone), 30 to 300; else the hint (``options.tempo``, 30 to 300), else 90. And whether the tab or the
   // hint gave it: { bpm, known } (known false: the converter's own 90).
   const tempoOf = (lines, groups, hint) => {
-    const before = groups.length ? groups[0].from : lines.length;
+    const before = headerEnd(lines, groups);
     const fallback = Number.isInteger(hint) && hint >= 30 && hint <= 300 ? { bpm: hint, known: true }
       : { bpm: 90, known: false };
     for (const line of lines.slice(0, before)) {
@@ -985,7 +991,7 @@
   // The tab's meter: the first line before any block that states one ("Time signature: 6/8", "4/4 time signature",
   // "Time Signature-4/4", "Measure 3/4", "4/4" alone), as [numerator, denominator]; else null.
   const meterOf = (lines, groups) => {
-    const before = groups.length ? groups[0].from : lines.length;
+    const before = headerEnd(lines, groups);
     for (const line of lines.slice(0, before)) {
       const said = METERS.map((form) => form.exec(line)).find(Boolean);
       if (!said) continue;
@@ -1129,7 +1135,7 @@
         while (j < lines.length && !staves[j] && STAFFLIKE.test(lines[j].trimStart())) j += 1;
         if (j < lines.length && staves[j] && STAFFLIKE.test(lines[j - 1])) j -= 1;
         if (j - i >= 4) {
-          groups.push({ from: i, to: j, at: i, lines: new Array(j - i).fill(null), whole: false });
+          groups.push({ from: i, to: j, at: i, lines: new Array(j - i).fill(null), whole: false, unread: true });
           i = j;
           continue;
         }
