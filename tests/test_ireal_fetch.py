@@ -235,6 +235,25 @@ def test_a_song_with_a_human_sheet_is_never_asked_and_one_with_an_auto_sheet_alo
     assert set(kept(conn, auto)) == {"sheet.txt", "sheet.json", "sheet (auto).txt"}  # a chart is no complete sheet
 
 
+@pytest.mark.parametrize("raw,retired", [({}, True), ({"asked": True}, False)])
+def test_a_chart_that_covers_the_lyrics_retires_the_auto_sheet_but_one_the_owner_asked_for(conn, tmp_path, raw,
+                                                                                          retired):
+    from caracole.lyrics import Lyrics
+
+    song = add_song(conn, "Thad Jones", "Groove Merchant")
+    conn.execute("UPDATE songs SET lyrics_status = 'found', lyrics_json = ? WHERE id = ?",
+                 (Lyrics(plain="Thad Jones Medium Swing", synced=None, instrumental=False, duration=None,
+                         lrclib_id=None).to_json(), song.id))
+    avid = upsert_version(conn, provider="auto", tab_id="auto", song_id=song.id, slot="sheet", kind="auto", rating=0,
+                          votes=0, version=1, label=None, url="", raw=raw, now="2026-11-01T00:00:00Z")
+    keep_file(conn, tmp_path / "library", song=song, version_id=avid, name="sheet (auto).txt", data=b"C\n", rank=1)
+
+    assert run(FakeIReal(), conn, tmp_path).kept == 1
+
+    assert ("sheet (auto).txt" in kept(conn, song)) is not retired
+    assert (folder(tmp_path, song) / "sheet (auto).txt").exists() is not retired
+
+
 def test_a_title_no_thread_names_sends_nothing_but_the_sitemaps(conn, tmp_path):
     song = add_song(conn, "Somebody", "A Tune Nobody Charted")
     site = FakeIReal()

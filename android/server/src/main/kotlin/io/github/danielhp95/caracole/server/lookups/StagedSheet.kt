@@ -405,7 +405,7 @@ internal abstract class StagedSheet(
         val s = again(db)
         stillOurs(db, s)
         val (ended, info) = AudioRunner.keepAutoSheet(parts, db, s, heard, stamp, maker(db, s, audio), versionUrl(audio),
-                                                      source(), video())
+                                                      source(), video(), asked = !context.automatic)
         // Kept only now, the song's `autochords_mtime` its audio's (keepAutoSheet's last write): a write before it that
         // fails leaves the checkpoints (the chords stage's `finally`), for Try again, which finds no sheet of this audio
         // yet.

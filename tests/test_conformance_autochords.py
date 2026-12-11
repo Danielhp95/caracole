@@ -1092,13 +1092,15 @@ def _named(heard: sheet.Heard) -> str:
 
 
 def _make(song: Song, heard: sheet.Heard, *, source=None, transcript=None, silent=False, said=False, video=None,
-          maker=None) -> dict:
+          maker=None, asked=False) -> dict:
     made = sheet.make_sheet(song, heard, source=source, transcript=transcript, silent=silent, said=said)
-    raw = sheet.raw_of(song, made, video=Video.from_json(video) if video else None, maker=maker)
+    raw = sheet.raw_of(song, made, video=Video.from_json(video) if video else None, maker=maker, asked=asked)
     kw = {"song": _song_kw(song), "heard": _named(heard), "source": source,
           "transcript": {"lrc": transcript.lrc, "made_at": transcript.made_at} if transcript else None,
           "silent": silent, "said": said, "video": _raw_text(Video.from_json(video).as_json()) if video else None,
           "maker": _maker_kw(maker)}
+    if asked:  # a sheet the owner asked for (versions.ASKED)
+        kw["asked"] = True
     return {"fn": "make_sheet", "kw": kw, "out": {**_made_out(made), "raw": _text(_raw_text(raw), SHEET_WHOLE)}}
 
 
@@ -1128,7 +1130,9 @@ def _make_records() -> list[dict]:
     for kind in ("none", "synced", "synced_far"):
         song = _song(lyrics_status=kinds[kind][0], lyrics_json=kinds[kind][1], audio_path=None)
         out.append(_make(song, four, source=credit, video=SHEET_VIDEO, maker=PHONE_MAKER))
+        out.append(_make(song, four, source=credit, video=SHEET_VIDEO, maker=PHONE_MAKER, asked=True))
     out.append(_make(none, four, source="  ", maker=BARE_MAKER))
+    out.append(_make(none, four, source=PURCHASE, asked=True))
     out.append(_make(none, four, source=f"{credit}\n{PURCHASE}", transcript=_transcript(TRANSCRIPT_FOUR, "x")))
     for n in range(4):
         for kind in ("none", "plain", "synced", "words", "chinese", "astral"):
@@ -1281,6 +1285,10 @@ def _relay_records() -> list[dict]:
     credit = merge.youtube_credit(SHEET_VIDEO["title"], SHEET_VIDEO["channel"], SHEET_VIDEO["id"])
     out.append(_relay_case(song("synced", audio_path=None),
                            raw("none", video=SHEET_VIDEO, source=credit, maker=PHONE_MAKER)))
+    # a sheet the owner asked for: a re-lay keeps that it was (versions.ASKED), a true alone, never a "true"
+    out.append(_relay_case(song("synced", audio_path=None),
+                           {**raw("none", video=SHEET_VIDEO, source=credit, maker=PHONE_MAKER), "asked": True}))
+    out.append(_relay_case(song("plain"), {**raw("none"), "asked": "true"}))
     unnamed = raw("none", maker=PHONE_MAKER)
     unnamed["youtube"] = None  # a kept "youtube": null is no video: no member written, no credit
     out.append(_relay_case(song("synced"), unnamed))

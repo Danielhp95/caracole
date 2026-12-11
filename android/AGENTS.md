@@ -700,7 +700,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     (`_check_links`), its artist's page learned (kv `ug:artist_url:`);
   - `Slots`: the groups rated from the lowest unrated id (a slug naming no part first), the pins and the pinned URL,
     the sheet slot (another site's sheet replaced only as `replaces_sheet` says, LaCuerda's you picked never but by a
-    pin, a complete one retiring the auto sheet) and the tab slot; `Beside`: the versions kept beside the sheet, beside
+    pin, a complete one retiring the auto sheet but one the owner asked for, `Versions.askedFor`, as LaCuerda's
+    `Keeping` and iReal Pro's `Lookups` do) and the tab slot; `Beside`: the versions kept beside the sheet, beside
     a pin from the cache alone, yours, one text under one name (kv `sheet_versions:same:`);
   - `SongFetch`: `_finish` (status, `ug_dirty`, `ug_checked_at`, kv `ug:blocked:`), `_drop_undone`, `keep_version`'s
     answers; info.json is PhoneRender's (`InfoJson`, as the lookup's pdf stage makes the song's pages): the fetch

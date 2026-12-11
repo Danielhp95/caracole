@@ -153,9 +153,11 @@ internal object Slots {
     fun keptVersion(db: Db, songId: Long, name: String): VersionRow? =
         Kept.keptFiles(db, songId).firstOrNull { it.name == name }?.let { Versions.get(db, it.versionId) }
 
-    /** `_retire_auto_sheet`: a complete human sheet is kept, so the auto-chords sheet, which stands in for one, goes. */
+    /** `_retire_auto_sheet`: a complete human sheet is kept, so the auto-chords sheet, which stands in for one, goes;
+     * but for one the owner asked for (Versions.askedFor), which stays beside it. */
     private fun retireAutoSheet(db: Db, lib: LibraryStore, song: SongRow) {
         val auto = keptVersion(db, song.id, UgFetch.AUTO_SHEET) ?: return
+        if (Versions.askedFor(auto)) return
         Kept.dropFile(db, lib, song, UgFetch.AUTO_SHEET)
         Versions.setPicks(db, song.id, listOf(auto.kind), emptyList())
     }

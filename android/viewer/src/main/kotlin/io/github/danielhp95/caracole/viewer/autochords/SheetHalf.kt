@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.viewer.autochords
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.library.SongRow
+import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.lyrics.Lyrics
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyFormat
@@ -169,9 +170,11 @@ object SheetHalf {
      * `lyrics`, `columns`, `tempo` (the song's, null for none), then each that applies: `key`, `lyrics_shift`, `lyrics_source`, `transcript`,
      * `transcript_made_at`, `heard_nothing`, `not_sung_by`, `synced_lyrics`, `lyrics_key`, `youtube` ([video], the
      * video's as_json, or the re-laid raw's), `heard` ([Heard.record]), and who made it: [maker]'s, or a re-lay's
-     * kept as they were. [lyrics] are the song's stored ones, as [make] read them.
+     * kept as they were; last `asked` (Versions.ASKED), where the owner [asked] for it or the re-laid raw says so.
+     * [lyrics] are the song's stored ones, as [make] read them.
      */
-    fun raw(song: SongRow, lyrics: Lyrics?, made: Made, video: JsonObject? = null, maker: Maker? = null): JsonObject {
+    fun raw(song: SongRow, lyrics: Lyrics?, made: Made, video: JsonObject? = null, maker: Maker? = null,
+            asked: Boolean = false): JsonObject {
         val kept = made.kept ?: JsonObject(emptyMap())
         val raw = LinkedHashMap<String, JsonElement>()
         raw["audio"] = kept["audio"] ?: (song.audioPath?.let(::JsonPrimitive) ?: JsonNull)
@@ -206,6 +209,8 @@ object SheetHalf {
             maker.audioName?.let { raw["audio_name"] = JsonPrimitive(it) }
             maker.audioSha16?.let { raw["audio_sha16"] = JsonPrimitive(it) }
         }
+        val keptAsked = (kept[Versions.ASKED] as? JsonPrimitive)?.let { !it.isString && it.content == "true" } == true
+        if (asked || keptAsked) raw[Versions.ASKED] = JsonPrimitive(true)  // `kept.get(ASKED) is True`
         return JsonObject(raw)
     }
 

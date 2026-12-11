@@ -115,6 +115,8 @@ from caracole.ug.page import strip_markup
 from caracole.versions import (
     SHEET_KINDS,
     VersionRow,
+    asked_for,
+    auto_version_of,
     complete,
     get_version,
     set_coverage,
@@ -625,8 +627,8 @@ def _keep(run: _Pass, song: Song, charts: list[Chart]) -> None:
         data = text.encode("utf-8")
         if not kept_already(run.conn, run.library_dir, song=song, version_id=vid, name=name, data=data):
             keep_file(run.conn, run.library_dir, song=song, version_id=vid, name=name, data=data, rank=1)
-    if complete(value, run.rank.coverage_threshold):
-        drop_file(run.conn, run.library_dir, song=song, name=AUTO_SHEET)
+    if complete(value, run.rank.coverage_threshold) and not asked_for(auto_version_of(run.conn, song.id)):
+        drop_file(run.conn, run.library_dir, song=song, name=AUTO_SHEET)  # one the owner asked for stays beside it
     set_picks(run.conn, song.id, SHEET_KINDS, [vid])
     refresh_status(run.conn, song.id, ignored=False)
     write_info(run.conn, run.library_dir, get_song(run.conn, song.id))

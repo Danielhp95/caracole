@@ -492,6 +492,9 @@ def test_a_song_with_a_human_sheet_gets_its_auto_sheet_beside_it_and_nothing_by_
     assert files[-1]["sheet"] == "Nick Cani/Vikingos veganos/sheet (auto).txt"  # the sheet it made, never the other
     assert files[-1]["viewer"] == "Nick Cani/Vikingos veganos/sheet (auto).html"
     assert kept_sheet(conn, get_song(conn, song.id)).name == "sheet.txt"  # still the song's sheet
+    from caracole.versions import asked_for, auto_version_of
+
+    assert asked_for(auto_version_of(conn, song.id))  # the owner's: a complete human sheet never retires it
     # Nothing caracole does by itself is widened: the nightly YouTube step and auto-chords pass leave it alone.
     assert yf.songs_for_youtube(conn, load_overrides(setup.overrides_file), NOW) == []
     stats = autochords_pending(conn, setup, recognizer=Recognizer(), beats_fn=beats, now=NOW)

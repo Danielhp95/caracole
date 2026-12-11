@@ -313,6 +313,9 @@ def test_a_song_with_a_human_sheet_gets_its_auto_sheet_beside_it(setup, conn, si
     files = [e[1] for e in heard.events if e[0] == "files"]
     assert files[-1]["viewer"] == "Nick Cani/Vikingos veganos/sheet (auto).html"
     assert kept_sheet(conn, song).name == "sheet.txt"
+    from caracole.versions import asked_for, auto_version_of
+
+    assert asked_for(auto_version_of(conn, song.id))  # the owner's: a complete human sheet never retires it
     # The nightly auto-chords pass leaves it alone: nothing caracole does by itself is widened.
     assert autochords_pending(conn, setup, recognizer=Recognizer(), beats_fn=beats, now=NOW).generated == 0
 

@@ -60,7 +60,8 @@
    "models",
    "runtime",
    "audio_name",
-   "audio_sha16"
+   "audio_sha16",
+   "asked"
   ],
   "TEMPO_LINE": "Tempo: {} bpm"
  },

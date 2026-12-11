@@ -138,6 +138,7 @@ from caracole.versions import (
     SHEET_KINDS,
     STALE,
     VersionRow,
+    asked_for,
     complete,
     get_version,
     mark_gone,
@@ -820,9 +821,10 @@ def sheet_group(conn: sqlite3.Connection, song_id: int) -> tuple[str, ...]:
 
 
 def _retire_auto_sheet(conn: sqlite3.Connection, library_dir: Path, song: Song) -> None:
-    """A complete human sheet is kept: the auto-chords sheet, which only stands in for one, goes."""
+    """A complete human sheet is kept: the auto-chords sheet, which only stands in for one, goes; but for one the
+    owner asked for (``versions.asked_for``), which stays beside it."""
     auto = _kept_version(conn, song.id, AUTO_SHEET)
-    if auto is not None:
+    if auto is not None and not asked_for(auto):
         drop_file(conn, library_dir, song=song, name=AUTO_SHEET)
         set_picks(conn, song.id, (auto.kind,), [])
 

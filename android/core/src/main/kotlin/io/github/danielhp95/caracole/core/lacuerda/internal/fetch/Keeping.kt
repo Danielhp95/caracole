@@ -80,10 +80,10 @@ internal object Keeping {
         Versions.refreshStatus(db, song.id, ignored = false, now = stamp)
     }
 
-    /** _retire_auto_sheet: the kept sheet is complete, so `sheet (auto).txt` goes and the kept sheet is the only
-     * pick. */
+    /** _retire_auto_sheet: the kept sheet is complete, so `sheet (auto).txt` goes, but for one the owner asked for
+     * (Versions.askedFor), which stays beside it; the kept sheet is the only pick. */
     private fun retireAutoSheet(db: Db, lib: LibraryStore, song: SongRow, versionId: Long) {
-        Kept.dropFile(db, lib, song, AUTO_SHEET)
+        if (!Versions.askedFor(Versions.autoVersionOf(db, song.id))) Kept.dropFile(db, lib, song, AUTO_SHEET)
         Versions.setPicks(db, song.id, Versions.SHEET_KINDS, listOf(versionId))
     }
 }
