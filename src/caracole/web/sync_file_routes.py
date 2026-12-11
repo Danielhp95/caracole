@@ -370,7 +370,7 @@ def _compare_staged(app: WebApp, import_id: str, *, documents: bool) -> _FileFou
     or (400) not whole yet."""
     try:
         folder = peer_import.folder_of(app.cfg.state_dir, import_id)
-        with peer_import.held(folder, wait=False):
+        with peer_import.held(folder, wait=False, reading=True):
             path = peer_import.whole(app.cfg.state_dir, import_id)
             try:
                 return _compared_file(app, folder, path, documents=documents)
@@ -473,7 +473,7 @@ def file_unit(app: WebApp, import_id: str, unit_id: str) -> dict[str, Any] | Non
 
     try:
         folder = peer_import.folder_of(app.cfg.state_dir, import_id)
-        with peer_import.held(folder, wait=False):
+        with peer_import.held(folder, wait=False, reading=True):
             path = peer_import.whole(app.cfg.state_dir, import_id)
             file = peer_file.read_file(path, name=peer_import.opened_name(folder))
             with peer_file.FileSource(file, None, app.cfg.library_dir) as source:

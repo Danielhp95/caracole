@@ -455,6 +455,48 @@ def test_a_file_sent_in_parts_is_compared_as_a_sync_with_it(pair, tmp_path):
     assert gone.status == 409 and json.loads(gone.body)["error"] == sync_file_routes.FILE_GONE
 
 
+def test_two_reads_of_a_file_at_once_wait_for_no_import_and_an_import_still_refuses_them(pair, tmp_path, monkeypatch):
+    # The Sync sheet's next card opened while the last card's documents are still read (or the sheet in two tabs):
+    # both are answered, where the second was refused as if the file were being imported.
+    import threading
+
+    from test_web_app import get_json
+
+    desk, studio = pair
+    two_differences(desk, studio)
+    import_id = sent(studio.app, desk_file(desk, tmp_path))
+    status, found = file_compared(studio.app, import_id)
+    assert status == 200, found
+    reading, go_on = threading.Event(), threading.Event()
+    real = peer_file.read_file
+
+    def slow(path, **kw):  # a large file takes a while to open
+        if threading.current_thread() is not threading.main_thread():
+            reading.set()
+            go_on.wait(10)
+        return real(path, **kw)
+
+    monkeypatch.setattr(peer_file, "read_file", slow)
+    first = {}
+    unit = f"/api/sync/unit?comparison={found['comparison']}&id="
+    t = threading.Thread(target=lambda: first.update(r=get_json(studio.app, unit + CREEP_UNIT)))
+    t.start()
+    try:
+        assert reading.wait(5)
+        second = get_json(studio.app, unit + WONDERWALL_UNIT)
+        again = file_compared(studio.app, import_id)
+    finally:
+        go_on.set()
+        t.join()
+    assert first["r"].status == 200 and second.status == 200, second.body
+    assert again[0] == 200, again
+    # ``caracole peer import`` holding the file: a read is still refused, never waiting for it.
+    with peer_import.held(peer_import.folder_of(studio.cfg.state_dir, import_id)):
+        taking = get_json(studio.app, unit + CREEP_UNIT)
+        assert taking.status == 409 and json.loads(taking.body)["error"] == peer_import.TAKING
+        assert file_compared(studio.app, import_id) == (409, {"error": peer_import.TAKING})
+
+
 def test_a_songbooks_only_file_compares_no_song_it_doesnt_hold(pair, tmp_path):
     desk, studio = pair
     desk.song("Radiohead", "Creep")
