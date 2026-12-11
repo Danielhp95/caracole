@@ -334,6 +334,10 @@ section.artist:not(.folded) .line-by { display: none; }
     grid-template-areas: "title status act key" "plays plays plays ."; }
   section.artist:not(.folded) .line.plays-under:not(.hit):not(.miss) > .line-title > .line-plays {
     margin: 0 0 6px auto; }
+  /* Under a filter, the parts that play it (rows.css .line-parts) right under the title, above the buttons' row. */
+  section.artist:not(.folded) .line.plays-under.lens-line:not(.hit):not(.miss) {
+    grid-template-areas: "title status act key" "parts parts parts ." "plays plays plays ."; }
+  section.artist:not(.folded) .line.plays-under.lens-line:not(.hit):not(.miss) > .line-parts { grid-area: parts; }
   /* A site's line has no key: its status and counts ("chords ×9 · tabs ×2") take most of that room, its marks the
      rest, the rest where yours are (rows.css). */
   section.artist:not(.folded) .line.hit { grid-template-columns: minmax(0, 1fr)

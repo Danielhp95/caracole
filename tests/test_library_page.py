@@ -2118,18 +2118,24 @@ PARTS_GRID = """
       return { name: l.querySelector("h3").textContent, h3: box(l.querySelector("h3")),
         parts: box(l.querySelector(":scope > .line-parts")), line: box(l),
         kind: section.classList.contains("flat") ? "flat" : section.classList.contains("folded") ? "folded" : "band",
-        columns: css.gridTemplateColumns.split(" ").length, named: areas.length };
+        columns: css.gridTemplateColumns.split(" ").length, named: areas.length,
+        plays: l.querySelector(".line-plays") ? box(l.querySelector(".line-plays")) : null,
+        under: l.classList.contains("plays-under") };
     });
   document.body.setAttribute("data-grid", JSON.stringify(seen));
 })();
 """
 
 
-def parts_grid(cfg, tmp_path, html: str, fragment: str, size: str) -> list[dict]:
-    """PARTS_GRID's lines of the page ``html`` opened at ``fragment``, at ``size``."""
+def parts_grid(cfg, tmp_path, html: str, fragment: str, size: str, *, line_height: str | None = None) -> list[dict]:
+    """PARTS_GRID's lines of the page ``html`` opened at ``fragment``, at ``size``; with ``line_height``, read once the
+    page has placed its lines again at that root line height (the Android app's pinch: test_library_card_place.py)."""
     import html as html_module
 
-    path = write_library_page(cfg.library_dir, with_script(html, PARTS_GRID))
+    script = PARTS_GRID if line_height is None else (
+        f"document.documentElement.style.setProperty('line-height', {json.dumps(line_height)});\n"
+        f"setTimeout(() => {PARTS_GRID.strip().rstrip(';')}, 500);")
+    path = write_library_page(cfg.library_dir, with_script(html, script))
     phone = size.startswith("390")
     dom = dump_dom(path, tmp_path, fragment, size=size, touch=phone)
     return json.loads(html_module.unescape(re.search(r'data-grid="([^"]*)"', dom).group(1)))
@@ -2147,6 +2153,31 @@ def test_a_lines_parts_sit_in_a_row_of_their_own_under_its_title_in_every_layout
         assert line["h3"]["bottom"] <= line["parts"]["top"], line  # under the title
         assert abs(line["parts"]["left"] - line["h3"]["left"]) <= 2, line  # left-aligned with it
         assert line["parts"]["right"] <= line["line"]["right"], line
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["760,900", "1000,900"])
+def test_a_bands_line_whose_buttons_go_under_its_title_has_its_parts_between_the_two(conn, cfg, tmp_path, size):
+    # From 720 to 1199 px a band's line whose play buttons don't fit beside its title puts them on a row under it
+    # (.plays-under; here its six buttons, the text pinched to 200 %): its parts under its title still, then the
+    # buttons' row.
+    from test_library_card_place import OTHER_KINDS
+
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    parts_library(conn, cfg)
+    title = "A Title Long Enough That Its Six Buttons Wrap Beside It On A Laptop Of Middling Width"
+    song = add_song(conn, "Part Band", title)
+    kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(PART_SHEETS["Axis Song"], "C major", "chords"))
+    put(cfg, song, "sheet.html", *OTHER_KINDS)
+    seen = {line["name"]: line for line in parts_grid(cfg, tmp_path, page(conn, cfg), "#colour=axis", size,
+                                                      line_height="32px")}
+    line = seen[title]
+    assert line["under"], line  # the case this is about
+    assert line["columns"] == line["named"], line
+    assert line["h3"]["bottom"] <= line["parts"]["top"] and line["parts"]["bottom"] <= line["plays"]["top"], line
+    assert abs(line["parts"]["left"] - line["h3"]["left"]) <= 2, line
 
 
 @in_chromium
