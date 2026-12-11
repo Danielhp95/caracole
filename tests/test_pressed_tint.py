@@ -25,8 +25,17 @@ from urllib.parse import urlencode
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from helpers.guitar import SYNTHETIC, alphatab_dir, keep_guitar
-from test_library_long import _png_rgb
-from test_viewer_back import GUITAR_SONG, LIBRARY_AGAIN, SHEET_SONG, SHOWS, library, link_of, opened_library
+from helpers.png import png_rgb
+from test_viewer_back import (
+    GUITAR_SONG,
+    LIBRARY_AGAIN,
+    NAVIGATION,
+    SHEET_SONG,
+    SHOWS,
+    library,
+    link_of,
+    opened_library,
+)
 
 from caracole.songs import update_song
 from caracole.web.app import WebApp
@@ -131,7 +140,7 @@ def shown(page: Browser, selector: str, spot: dict | None = None) -> tuple[int, 
     answers while a page is on its way, as the page's own script doesn't."""
     spot = spot or box(page, selector)
     data = page.send("Page.captureScreenshot", format="png", clip=spot)["data"]
-    return _png_rgb(base64.b64decode(data))[0][0]
+    return png_rgb(base64.b64decode(data))[0][0]
 
 
 def looks(page: Browser, selector: str) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
