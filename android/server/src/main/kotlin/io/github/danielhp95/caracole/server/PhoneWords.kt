@@ -340,13 +340,18 @@ object PhoneWords {
 
     private const val DATA_BLOCK = "<script type=\"application/json\""
 
+    /** [PAGE_TEXT]'s swaps, as [SWAPS] orders them. */
+    private val PAGE_SWAPS: List<Swap> = SWAPS.filter { it.name in PAGE_TEXT }
+
+    /** [text], the page's own, with [PAGE_TEXT]'s sentences in the phone's words: looked for alone, never every
+     * swap's words (a page's scripts and styles are most of a megabyte, read once a sentence). */
     private fun pageText(text: String, facts: Facts): String {
-        if (!touches(text)) return text
         var said = text
-        for (swap in SWAPS) {
-            if (swap.name !in PAGE_TEXT) continue
+        for (swap in PAGE_SWAPS) {
+            val computer = PyText.escape(swap.computer)
+            if (computer !in said) continue
             val words = swap.words(facts) ?: continue
-            said = said.replace(PyText.escape(swap.computer), PyText.escape(words))
+            said = said.replace(computer, PyText.escape(words))
         }
         return said
     }
