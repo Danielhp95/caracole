@@ -153,21 +153,22 @@ def at_part_3(tmp_path, html=None, **size):
     assert b.wait("scrollY > 0")  # opened at Chorus 1, below the window's top: a first opening jumps
     b.click("#found-next")
     assert pill(b) == "Axis · part 3 of 3"
-    assert b.wait(AT_PART_3), b.js("scrollY")  # the step's own scroll over, before a test scrolls the page itself
-    return cm, b
+    assert b.wait(AT_PART_3), b.js("scrollY")
+    b.scroll_settled()  # the step's smooth scroll over, before a test scrolls the page itself: what is left of it would
+    return cm, b        # go on moving the page after a test's scrollTo, which then reads a place the page leaves
 
 
 def come_back(b, how: str, elsewhere=None) -> None:
     """The page loaded again by ``how``: "reload", or "back" (from another page its link opened)."""
     if how == "reload":
-        b.js("window.before = true; location.reload()")
+        b.leave("location.reload()")
     else:
-        b.js(f"window.before = true; location.href = {json.dumps(elsewhere.as_uri())}")
-        assert b.wait("location.href.endsWith('elsewhere.html')")
-        b.js("history.back()")
-    assert b.wait("!window.before && document.documentElement.dataset.ready === '1'"
-                  " && document.getElementById('found-pill') !== null")
+        b.leave(f"location.href = {json.dumps(elsewhere.as_uri())}")
+        assert b.js("location.href").endswith("elsewhere.html")
+        b.leave("history.back()")
+    assert b.wait("document.documentElement.dataset.ready === '1' && document.getElementById('found-pill') !== null")
     b.js("new Promise((done) => setTimeout(done, 400))")  # the load settled, and anything it would do done
+    b.scroll_settled()
 
 
 def elsewhere_page(tmp_path):
@@ -186,6 +187,7 @@ def test_come_back_to_where_the_browser_restores_the_place_the_page_stays_there(
     try:
         b.js(READ_ON)  # read on, past Chorus 1, before Chorus 3
         assert b.wait("scrollY > 0")
+        b.scroll_settled()
         y = b.js("scrollY")
         assert b.js("history.scrollRestoration") == "auto"  # the browser puts the reader back
         b.send("Page.addScriptToEvaluateOnNewDocument", source=FURTHEST)
@@ -226,11 +228,13 @@ def test_a_reload_at_the_songs_top_goes_to_the_part_but_never_after_the_readers_
     cm, b = at_part_3(tmp_path)
     try:
         b.js("window.scrollTo(0, 0)")
-        assert b.wait("scrollY === 0")
+        b.scroll_settled()
+        assert b.js("scrollY") == 0
         come_back(b, "reload")
         assert b.wait(AT_PART_3), b.js("scrollY")
         b.js("window.scrollTo(0, 0)")
-        assert b.wait("scrollY === 0")
+        b.scroll_settled()
+        assert b.js("scrollY") == 0
         b.send("Page.addScriptToEvaluateOnNewDocument", source=FURTHEST + """
 document.addEventListener("DOMContentLoaded", () => dispatchEvent(new KeyboardEvent("keydown", { key: "j" })));""")
         come_back(b, "reload")
@@ -250,11 +254,10 @@ def test_back_from_a_page_a_layers_link_opened_goes_to_the_part_as_nothing_resto
         assert pill(b) == "Axis · part 3 of 3"
         b.click("#more")
         assert b.wait("!document.getElementById('panel').hidden && history.scrollRestoration === 'manual'")
-        b.js(f"window.before = true; location.href = {json.dumps(elsewhere.as_uri())}")
-        assert b.wait("location.href.endsWith('elsewhere.html')")
-        b.js("history.back()")
-        assert b.wait("!window.before && document.documentElement.dataset.ready === '1'"
-                      " && document.getElementById('found-pill') !== null")
+        b.leave(f"location.href = {json.dumps(elsewhere.as_uri())}")
+        assert b.js("location.href").endswith("elsewhere.html")
+        b.leave("history.back()")
+        assert b.wait("document.documentElement.dataset.ready === '1' && document.getElementById('found-pill') !== null")
         assert pill(b) == "Axis · part 3 of 3"
         assert b.wait(AT_PART_3), b.js("scrollY")
 

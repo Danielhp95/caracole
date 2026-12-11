@@ -563,7 +563,7 @@ def test_a_chips_words_are_cut_as_an_addresss_so_a_reload_shows_the_same(tmp_pat
         press_part(b, "Verse 2")
         pressed = tags(b)
         b.js(LEAVE_HARMONY)
-        b.js("location.reload()")
+        b.leave("location.reload()")
         assert b.wait("document.documentElement.dataset.ready === '1' && document.getElementById('found-pill') !== null")
         reloaded = tags(b)
     assert len(numerals) > 40, numerals  # the case this is about
@@ -575,6 +575,7 @@ def test_the_current_parts_chip_pressed_again_goes_back_to_it_and_keeps_the_set(
     with harmony_open(tmp_path, AXIS) as b:
         press_part(b, "Chorus 3")
         assert b.wait("scrollY > 0")
+        b.scroll_settled()  # its scroll over: what is left of a smooth one would undo the test's own
         b.js("window.scrollTo(0, 0)")
         press_part(b, "Chorus 3")
         assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"

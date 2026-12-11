@@ -62,18 +62,18 @@ def test_a_songbook_song_whose_setting_changed_opens_in_it_after_a_reload(tmp_pa
     assert again[1] == "−2", again
 
 
-READY = "!window.before && document.documentElement?.dataset.ready === '1'"
+READY = "document.documentElement.dataset.ready === '1'"
 
 
 def test_the_instrument_kept_for_every_page_is_the_one_a_sheet_comes_back_on(tmp_path):
     a, other = written(tmp_path, SONG, "A"), written(tmp_path, LONG, "B")
     with open_viewer(tmp_path, a, **DESKTOP) as b:
         sheet_for(b, "ukulele")  # on sheet A: the ukulele, for every page
-        b.js(f"window.before = true; location.href = {json.dumps(other)}")  # on to sheet B
+        b.leave(f"location.href = {json.dumps(other)}")  # on to sheet B
         assert b.wait(READY)
         on_b = b.js("document.getElementById('necks-sheet-for').value")
         sheet_for(b, "guitar")  # on sheet B: the guitar, for every page
-        b.js("window.before = true; history.back()")  # back to sheet A, its address saying the ukulele
+        b.leave("history.back()")  # back to sheet A, its address saying the ukulele
         assert b.wait(READY)
         back = b.js("document.getElementById('necks-sheet-for').value")
     assert on_b == "ukulele"
@@ -84,10 +84,10 @@ def test_the_rail_kept_for_every_page_wins_over_an_address_written_before(tmp_pa
     a, other = written(tmp_path, SONG, "A"), written(tmp_path, LONG, "B")
     with open_viewer(tmp_path, a, **DESKTOP) as b:
         b.click("#necks-toggle")  # hidden, for every page: necks=0 in A's address
-        b.js(f"window.before = true; location.href = {json.dumps(other)}")
+        b.leave(f"location.href = {json.dumps(other)}")
         assert b.wait(READY)
         b.click("#necks-toggle")  # shown again, on B
-        b.js("window.before = true; history.back()")
+        b.leave("history.back()")
         assert b.wait(READY)
         back = b.js("[location.hash, getComputedStyle(document.getElementById('necks')).display !== 'none']")
     assert back == ["", True], back
