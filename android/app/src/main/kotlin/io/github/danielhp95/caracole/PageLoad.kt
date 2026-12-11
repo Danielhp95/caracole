@@ -7,7 +7,8 @@ package io.github.danielhp95.caracole
  * begin). [arrived], a main-frame `onPageCommitVisible` or `onPageFinished`, ends it only once its page began, or when
  * it names the address it went to (a navigation answered 204 or dropped: the WebView's `onPageFinished` of that
  * address, with no `onPageStarted`): the page left, still finishing, ends no load begun after it. A [start] while one
- * runs changes nothing, but after its page began (the page shown still on its way): then it is a new load, the bar as
+ * runs before its page began changes only the address it goes to (the first navigation dropped, its end no longer the
+ * load's); after its page began (the page shown still on its way): then it is a new load, the bar as
  * it was. It is [show]n [DELAY_MS] after its start, so a quick page never flashes it, and [hide]s at its end or
  * [LIMIT_MS] after its start, whatever came of the page; [end] ends it whatever the page (an error, a download). [post]
  * runs a block after a delay; a block of a load that ended does nothing. [clock] is the time in ms ([startedAt],
@@ -38,7 +39,11 @@ class PageLoad(
 
     /** A load toward [address] (a press, Back, a page the app opens). */
     fun start(address: String?) {
-        if (running && !begun) return
+        if (running && !begun) {
+            // A press before the first page began: the first one is dropped, and its onPageFinished must end nothing.
+            to = address?.substringBefore('#')
+            return
+        }
         val again = running
         running = true
         begun = false

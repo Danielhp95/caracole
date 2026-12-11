@@ -182,6 +182,23 @@ class PageLoadTest {
         assertEquals(listOf("show at 100", "hide at 150"), t.done)
     }
 
+    /** A second press before the first page began: the first navigation is dropped, and its onPageFinished ends not
+     * the second's load, which ends at its own page. */
+    @Test
+    fun theEndOfANavigationDroppedForAnotherPressEndsNotTheOther() {
+        val t = Timed()
+        t.load.start("$O/a/sheet.html")
+        t.time(50)
+        t.load.start("$O/")
+        t.load.arrived("$O/a/sheet.html")  // the sheet's navigation, dropped for the library's
+        assertTrue(t.running, "the dropped navigation's end is not the library's")
+        t.time(100)
+        assertEquals(listOf("show at 100"), t.done, "the bar at the first press's time")
+        t.load.began()
+        t.load.arrived("$O/")
+        assertEquals(listOf("show at 100", "hide at 150"), t.done)
+    }
+
     /** A load whose page began ends at any page's arrival: a redirect's, an error page's. */
     @Test
     fun aLoadThatBeganEndsAtTheArrivalOfWhateverCame() {
