@@ -904,22 +904,39 @@ def test_a_rule_above_every_plain_block_is_no_string_of_any(page):
     assert (out["blocks"], out["skipped"]) == (3, 0) and s["tuning"] == STANDARD + [35], out["tex"]
 
 
+WIDE = r"""(() => {
+  const tab = (n) => (__TIMED__ ? "  " + "E ".repeat(n) + "\n" : "") + [`e|${"5-".repeat(n)}|`]
+    .concat([..."BGDAE"].map((name) => `${name}|${"-".repeat(2 * n)}|`)).join("\n") + "\n";
+  const took = (text) => {
+    const t = performance.now();
+    const out = window.caracoleTextab.convert(text, "");
+    return [performance.now() - t, out.beats, out.timed];
+  };
+  took(tab(200));
+  const run = (n) => {
+    const text = tab(n);
+    const all = [0, 1, 2].map(() => took(text));
+    return [Math.min(...all.map((one) => one[0])), all[0][1], all[0][2], new TextEncoder().encode(text).length];
+  };
+  return JSON.stringify({ small: run(Math.floor(__N__ / 4)), big: run(__N__) });
+})()"""
+
+
 @pytest.mark.parametrize("timed", [False, True], ids=["spaced", "timed"])
 def test_a_block_as_wide_as_the_page_takes_with_no_inner_bar_line_converts_at_once(page, timed):
     # The largest text tab the route serves (MAX_TEXT), one block of one bar line, a note every two columns: its
-    # notes fitted near their own places, never every note against every point (a 2 GB heap ran out at 144 KB).
+    # notes fitted near their own places, never every note against every point (a 2 GB heap ran out at 144 KB), and
+    # each letter of a rhythm line paired with its bar's notes alone. Four times the notes take about four times as
+    # long (each the fastest of three runs), never sixteen: a ratio, whatever the machine's speed.
     from caracole.web.guitar_routes import MAX_TEXT
 
     n = (MAX_TEXT // (7 if timed else 6) - 4) // 2
-    rows = [f"e|{'5-' * n}|"] + [f"{name}|{'-' * 2 * n}|" for name in "BGDAE"]
-    text = ("  " + "E " * n + "\n" if timed else "") + "".join(row + "\n" for row in rows)
-    assert len(text.encode()) <= MAX_TEXT
     convert(page, "")
-    got = json.loads(page.js(
-        f"(() => {{ const t = performance.now(); const out = window.caracoleTextab.convert({json.dumps(text)}, ''); "
-        "return JSON.stringify({ took: performance.now() - t, beats: out.beats, timed: out.timed }); })()",
-        said="timed convert"))
-    assert (got["beats"], got["timed"]) == (n, int(timed)) and got["took"] < 5000, got  # minutes, or no memory, before
+    got = json.loads(page.js(WIDE.replace("__TIMED__", json.dumps(timed)).replace("__N__", str(n)),
+                             said="timed convert"))
+    (small, *_), (big, beats, timed_blocks, length) = got["small"], got["big"]
+    assert (beats, timed_blocks) == (n, int(timed)) and length <= MAX_TEXT, got
+    assert big < 8 * max(small, 1), got  # sixteen times, or no memory, before
 
 
 @pytest.mark.parametrize("above", ["".join(f"{n}|--{m}--| {word}\n" for n, m, word in
