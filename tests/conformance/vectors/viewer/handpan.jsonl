@@ -1,2 +1,2 @@
-{"corpus":"viewer/handpan","header":true,"made_by":"tests/test_conformance_viewer_shapes.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"viewer/handpan","header":true,"made_by":"tests/test_conformance_viewer_shapes.py","versions":{"caracole":"1.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":[],"fn":"caracole.viewer.handpan.static_data","out":{"sha256":"3f2e26d943ce65f7d90efdb29b1c15ee62f490c45219092445eec3f1b6c95bfa","value":{"d-kurd-10":{"ding":50,"fields":[[57,180,73],[58,226,73],[60,130,71],[62,270,75],[64,90,79],[65,310,79],[67,56,79],[69,354,80],[72,22,79]],"name":"D Kurd 10"}}}}

@@ -1,4 +1,4 @@
-{"corpus":"inbox/names","header":true,"made_by":"tests/test_conformance_inbox.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"inbox/names","header":true,"made_by":"tests/test_conformance_inbox.py","versions":{"caracole":"1.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["Soda Stereo - De Musica Ligera.gp5"],"fn":"caracole.inbox.parse_download_name","out":["Soda Stereo","De Musica Ligera",null]}
 {"args":["guitar-1.gp5"],"fn":"caracole.inbox.parse_download_name","out":[null,"guitar-1",null]}
 {"args":["Soda Stereo - De Musica Ligera.ptb"],"fn":"caracole.inbox.parse_download_name","out":["Soda Stereo","De Musica Ligera",null]}

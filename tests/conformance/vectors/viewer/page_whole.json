@@ -4,7 +4,7 @@
   "header": true,
   "made_by": "tests/test_conformance_viewer_pages.py",
   "versions": {
-   "caracole": "1.0.5",
+   "caracole": "1.1.0",
    "pypinyin": "0.55.0",
    "python": "3.14.7",
    "rapidfuzz": "3.14.5",

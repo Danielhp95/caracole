@@ -1,4 +1,4 @@
-{"corpus":"ireal/hostile","header":true,"made_by":"tests/test_conformance_ireal.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"ireal/hostile","header":true,"made_by":"tests/test_conformance_ireal.py","versions":{"caracole":"1.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"args":["irealb://"],"case":"fixture link 0 cut at 9","fn":"caracole.ireal.parse_link","out":[]}
 {"args":["irealb://Gro"],"case":"fixture link 0 cut at 12","fn":"caracole.ireal.parse_link","out":[]}
 {"args":["irealb://Groove"],"case":"fixture link 0 cut at 15","fn":"caracole.ireal.parse_link","out":[]}

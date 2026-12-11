@@ -1,4 +1,4 @@
-{"corpus":"health/answered","header":true,"made_by":"tests/test_conformance_health.py","versions":{"caracole":"1.0.5","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
+{"corpus":"health/answered","header":true,"made_by":"tests/test_conformance_health.py","versions":{"caracole":"1.1.0","pypinyin":"0.55.0","python":"3.14.7","rapidfuzz":"3.14.5","sqlite":"3.53.3","unicodedata":"16.0.0"}}
 {"case":"no event, one request","fn":"caracole.health.answered_any","kw":{"events":[],"provider":"ug","requests":1,"run":"lookup:2026-11-03T12:00:00Z"},"out":true}
 {"case":"no event, no request","fn":"caracole.health.answered_any","kw":{"events":[],"provider":"ug","requests":0,"run":"lookup:2026-11-03T12:00:00Z"},"out":false}
 {"case":"one answer","fn":"caracole.health.answered_any","kw":{"events":[["lookup:2026-11-03T12:00:00Z","2026-11-03T12:00:00Z","ug","https://tabs.ultimate-guitar.com/tab/1",200,"ok",null]],"provider":"ug","requests":1,"run":"lookup:2026-11-03T12:00:00Z"},"out":true}
