@@ -40,8 +40,9 @@ the command exits with status 2 and names the key. Write `true`, `false` and num
 quotes, and paths and names as quoted strings. `~` is your home folder, and a relative path is
 relative to the config file's folder.
 
-Before you upgrade from an old caracole, delete `[spotify]`, `guitar_pro_mode`, `keep_guitar_pro`
-under `[rank]` and `token_file` under `[ntfy]`. They are unknown keys now.
+Before you upgrade from an old caracole, delete `[spotify]`, `[providers.musescore]`,
+`guitar_pro_mode`, `keep_guitar_pro` under `[rank]` and `token_file` under `[ntfy]`. They are
+unknown keys now.
 
 Here is every key with its default. The commented-out keys have none.
 
@@ -2092,13 +2093,20 @@ From top to bottom, a card has:
    a mark for which.
 5. Files: the song's other files.
 6. Elsewhere: for a song without a sheet, links to where you can search for it or buy it.
-7. Progressions: click one to see your songs that play it too.
-8. Colours: the song's harmonic colours that are chips (see `caracole search --colour`), such as
-   **Axis**; hover one for how it is often heard, click it to see your songs with it too. A song
-   whose only sheet is an auto one says **heard** on each. A card offers no Similar songs for now:
-   on real libraries a few long sheets were "similar" to most songs. The address `#like=` followed
-   by a song's identity still lists your songs whose chords move in the most of the same rare steps,
-   the key aside, likest first; choosing another sort lists every song again.
+7. Harmony: the song's progressions, as it plays them; click one to see your songs that play it
+   too. A progression with a harmonic colour that is a chip (see `caracole search --colour`) carries
+   it as a tag at its end (`I–V–vi–IV [Axis]`); hover the tag for how the colour is often heard,
+   click it to see your songs with that colour. Four progressions show, those with a colour first,
+   the rest behind `+N`. A song whose only sheet is an auto one says it was heard from the recording
+   in the tag's tooltip. A card offers no Similar songs for now: on real libraries a few long sheets
+   were "similar" to most songs. The address `#like=` followed by a song's identity still lists
+   your songs whose chords move in the most of the same rare steps, the key aside, likest first;
+   choosing another sort lists every song again.
+
+Under `#prog=` or `#colour=`, a card opens with a band at its top: **In this song** (or **Axis in
+this song**), each progression of the song that plays it, and its parts; click a part to open the
+sheet there, with every part of the band marked (`sheet.html#parts=0,1,3&part=1&lens=Axis`). Where
+the song has no sheet page, the parts are named but open nothing. Show all takes the band away.
 
 Click a tile to open what it holds. Tiles are short: Chords, Ukulele, Auto chords, Guitar Pro, Tab,
 Harmonica, Game tab, Lyrics, Score, the marks of the sites they came from at their end (hover one
@@ -2220,6 +2228,13 @@ you left it. You can also write these by hand:
 | `#colour=axis` | Your songs with that harmonic colour. A colour that is no chip shows none, and says why. |
 | `#like=…` | The songs most like one, by its identity (the page's data has it). |
 | `#key=A%20minor`, `#mode=minor`, `#tonic=E` | Your songs in a key, in a mode or on a tonic. |
+
+Under `#prog=` or `#colour=`, each song's line names the parts that play it, under its title
+(`Verse · Chorus 1 · Chorus 3`; more than three: `Verse 1 · Chorus 1 +3`; `Every part`). Its
+sheet button then opens the sheet at the first of them, with each one marked
+(`sheet.html#parts=0,1,3&lens=Axis`). A song whose sheet was drawn before caracole recorded its
+parts names none until its next render, and its button opens the sheet as before. So does the
+button where every part plays it, or where the sheet is a PDF.
 
 For scripts, the page's data is the `<script type="application/json" id="songs">` block. Each song
 there has the `key` and `key_source` of its info.json, and a `source` for its sheet and for each
@@ -2457,15 +2472,17 @@ key's scale on its ten holes and the holes for each chord. Transposing moves eve
 capo doesn't. It opens on the harp of the song's harmonica tab, if the song has one.
 
 **Harmony**, last under Showing, is there when caracole can tell the song's key. It shows the key's scale on a neck,
-then each section's progression in numerals with how often it is played ("I–V–vi–IV ×4"), how the
-section ends (an authentic, plagal, half or deceptive cadence) and its name when it has a common
-one. caracole knows more than twenty named progressions, among them the pop progression
-(I–V–vi–IV), ii–V–I, the 12-bar blues and the Andalusian cadence. A longer progression says which
-of them it holds ("contains the pop progression ×2").
+then each progression once, in numerals, with how often it is played ("I–V–vi–IV ×4") when every part plays it as
+often. A muted line under it says its colours and what each is often heard as, its name when it has a common one,
+and how it ends (an authentic, plagal, half or deceptive cadence). caracole knows more than twenty named
+progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the 12-bar blues and the Andalusian cadence. A
+longer progression says which of them it holds ("contains the pop progression ×2"). The same loop started from
+another chord is another row.
 
-Tap a progression to go to its section. **▶** plays it, one chord per bar, at the tempo above the
-list (80 bpm at first), and **■** stops it. **Songs with this progression** opens the library
-page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
+Under it, a chip for each part that plays it (`Chorus 1`, `Chorus 3`). Tap one to mark those parts in the sheet, as
+a link from the library does, and go to it; its chips light, the one you are at ringed. **▶** plays the first
+part's progression, one chord per bar, at the tempo above the list (80 bpm at first), and **■** stops it. **Songs
+with this progression** opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
 
 #### The version line
 
@@ -2542,8 +2559,18 @@ through a reload.
 | `necks=0`, `py=1`, `trad=1` | The necks hidden, the pinyin shown, Traditional characters. |
 | `theme=dark` | The theme, when it isn't Auto. |
 | `awake=15` | The minutes the screen stays on, when they aren't 10. `awake=0` is Off. |
+| `parts=0,1,3`, `part=1`, `lens=Axis` | The parts marked, by their place from 0; the one it opens at (without it, the first); and the words their tags say. |
 
 An address with `t=`, `mode=`, `capo=`, `alt=` or `at=` plays that version, not the song's own.
+
+A sheet opened from the library under a progression or a colour (`parts=0,1,3`), or a part chip tapped in
+Harmony, tints each part that plays it and tags its heading with what was found (`Axis`, its first 40
+characters). It opens with the part asked for at the top. A pill over the bar says `Axis · part 2 of 3`:
+‹ and › go to the part before and after, and × clears the marks and takes `parts`, `part` and `lens` off
+the address. A reload, or Back or Forward into the sheet, keeps them and the part you were at, but leaves
+the page where you had it; another version's link, a songbook and an export don't keep them. A place that
+is no part of the sheet is dropped, and with none left the sheet opens as before. The pill hides while
+the Harmony tab shows and, below 1200 px, while the scroll's pill shows, paused or not.
 Under `caracole serve`, a sheet opened from the library page starts without the choices that are
 yours, because the library's links don't carry them.
 

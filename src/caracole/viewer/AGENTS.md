@@ -35,7 +35,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     plainly names a kind: a singer's name never does. `fill_from` gives a chordless section of a known kind the
     first earlier one of its kind with chords (number 1 or none), `song_form` the form ("AABA", "ABAC" from the
     letters, an Ending 2 playing again the letter before its Ending 1; "12-bar" from a section's name) and `plays`
-    a loop's repeats across the song; progressions.py writes them into the record. The phone's
+    a loop's repeats across the song; progressions.py writes them into the record. `part_names` names each
+    section, a part, from its heading (its docstring's "A part's name"): as written when alone, numbered where it
+    repeats ("Chorus 1", "chorus 2"), in brackets where the heading ends in a digit or a plain name would meet
+    another part's ("Chorus (1)"), "Section N" with none; one name a part, the library's and the sheet's. The phone's
     `viewer.harmony.Sections` ports it whole (harmony.json's `sections`, `vectors/harmony/sections.jsonl`).
   - colours.py finds a section's harmonic colours (Milestone 4): `COLOURS` is the rules as data, one row each
     (its kind, its patterns as numerals, its mode, what it needs, its name, `heard_as` and `source` copied from the
@@ -129,6 +132,24 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `GLYPH_OF`, card.js's glyph of each kind, which
     `test_viewer_versions.py::test_the_kind_icons_are_the_library_cards_drawings` holds to rows.js and card.js: a
     library lane that redraws a glyph, or draws a kind with another, fails it, and kinds.js follows.
+- **The parts it was opened at** (the spec's 3A, docs/superpowers/specs/2026-12-10-jump-to-parts-design.md): the
+  data's `parts` (page.py `part_names_of`, right after `shapes`; PageData.kt alike) names each section by its place;
+  viewer.js holds one found set, `found` (`{ words, parts, at }`, never in `state` nor the browser's storage), read once
+  from the address outside a songbook (`foundOf`: `parts` places below `data.parts.length`, each once, in the song's
+  order, `part` the current one's place, else the first, `lens` its words cut at 40 code points; none left, none) and
+  changed by `setFound(next, scroll)`. While it is set: each of its parts' `section.sec` is `found` (a wash of the
+  accent drawn by a shadow, so no line moves; a chorus's rule stays) and its heading a `span.found-tag` of its words
+  (`textContent`) before `.prog-of`; the page opens with the current part's heading at the window's top, no animation
+  (a reload or Back/Forward into it, `performance`'s navigation type, keeps the marks and the part but not the jump),
+  a step smooth unless `calm`; `#found-pill` (`.pill.found-pill`, made in the script after the scroll's `#pill`,
+  `data-controls`): "<words> · part i of n", ‹ and › (`#found-before`, `#found-next`: "The part before: <name>", "The
+  next part: <name>", `aria-disabled` and inert at their end, the focus kept there, hidden with one part) and ×
+  (`#found-clear`, "Clear the marks", the focus then on the current part's heading); its words a polite live region;
+  over the bar, on a docked pane's top edge (`html[data-dock]`), from 1200 px at the window's foot over the song's
+  column; the page's foot keeps its room while it shows (`html[data-found]`'s `--pill`); hidden below 1200 px while the
+  scroll's pill shows (from 1200 px both show), while the Harmony pane shows (`:has`) and over the whole-screen
+  Instruments sheet. `save()` keeps `parts` (its commas raw, `parts=0,1,3`), `part` (only past the first) and `lens`
+  (only with words) while it is set and drops them when it isn't; `vAddress` and the export's address never carry them (test_viewer_found.py).
 - **What moved**: viewer.js's `moved()`, how far the chords shown moved from the sheet as written by your hand (the
   shapes' move on an instrument that takes a capo, so a sheet's capo taken off is "no capo · +2"; the transposition
   alone on one that takes none), is the one count the bar's key and the header's Key say: the bar's key says the
@@ -201,9 +222,18 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     panel, no row), is the page's own pane, overlay.js's `page.harmony(pane)`, drawn on each draw while it shows
     (`harmonyPane`: `#harmony-key`, the key's neck, which then leaves the sheet's instrument's pane where the necks are
     the instrument played's, `necksAt().played`, or that pane is an instrument's own drawing (the guitar's neck at its capo,
-    ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`: under each section's progression its
-    colours, `.prog-colours`, "Axis · often heard as …" a line each, and Songs with each one the library offers as a
-    chip, `.prog-col`, `#colour=`), each control with a `data-f` the
+    ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`: a row a progression (the spec's 4B),
+    `li.prog` a group of the mode's rows whose numerals as shown agree, in the order of each group's first part
+    (`data-n`, the part its ▶ plays: `drawPlaying` keys the row by it), "×N" only where every part's repeats and
+    variations agree; one muted line, `.prog-about`, the first part's colours, `.prog-colour` "Axis · often heard as
+    …" each, then `.prog-what`, its name, what it contains and how it ends; its parts as chips, `button.part.sm`
+    (`data-part`, its place; named by `partName`, the data's `parts`), which `setFound` the row's parts (its words
+    the first colour's name, else the numerals joined by "–", cut at 40 code points as `lens` is: `wordsOf`), that one current, "jump", the pane left as it is: a
+    chip of the current part again only goes back there; `drawPartChips` (drawn with the marks) lights, by
+    `aria-pressed`, every chip whose part is in the found set, whichever row holds it, and the current one's
+    `aria-current` (ringed, not told by colour alone); a songbook's song marks nothing, its chips only go there, with
+    no `aria-pressed`; and Songs with each colour the library offers as a chip, `.prog-col`, `#colour=`), each
+    control with a `data-f` the
     focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in
     `calc(… * var(--nk))`); leaving it (`setShowing`, another pane; `close(necksEl)`; `showNecks(false)`; `drawNecks()`
     drawing no Harmony pane while one plays) stops every sound, as the panel's ✕ did (`stopPlaying(true)`), and while

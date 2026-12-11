@@ -109,6 +109,13 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
    that a list's buttons read as one column; a row that wraps ends there too. The buttons' own rules are card.css's. */
 .line-title > .line-plays { flex: none; justify-content: flex-end; margin-left: auto;
   max-width: calc(100% - calc(64 * var(--sp))); }
+/* Under a progression's or a colour's filter, the parts of the song that play it (library.js lensLine), under its
+   title: small capitals in the accent, as the sheet's headings are; no icon. From the title's column, three wide (a
+   short title's column alone would cut them), on a row of its own right after the title's: on a phone above the
+   artist's and the badges' row (its own place in the line's grid, below), from 720 px under the line's one row. */
+.line-parts { grid-column: 1 / span 3; min-width: 0; margin: 0 0 3px; overflow: hidden; color: var(--accent); font-size: .7rem;
+  font-weight: 600; line-height: 1.3; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+  text-overflow: ellipsis; }
 .line-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0;
   color: var(--muted); font-size: .8rem; line-height: 1.3; }
 .line-meta:empty { display: none; }
@@ -158,6 +165,8 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
    from 720 px it stays in the action's column, by the play tiles. */
 @media (max-width: 719px) {
   .line { --key-w: calc(36 * var(--sp)); }
+  .line.lens-line { grid-template-areas: "title act key" "parts parts parts" "meta meta meta"; }
+  .line > .line-parts { grid-area: parts; }
   .line:not(:has(> .line-key)) > .line-action:has(.line-fetch) { grid-area: key; justify-self: center; }
   .line-action .btn.line-fetch { width: var(--key-w); }
 }

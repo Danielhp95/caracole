@@ -159,7 +159,8 @@ class BackupsActivity : Activity() {
         return view
     }
 
-    /** A backup's line: its date, its size (and the files it doesn't hold), then its ⋯. */
+    /** A backup's line: its date, its size (and the files it doesn't hold, its schema where it isn't the phone's),
+     * then its ⋯. */
     private fun line(backup: Backup): View {
         val name = backup.file.name
         val date = BackupRunner.date(backup.at)
@@ -171,7 +172,15 @@ class BackupsActivity : Activity() {
         }
         line.addView(TextView(this).apply {
             val said = getString(R.string.backup_line, date, Syncs.size(this@BackupsActivity, backup.size))
-            text = if (backup.missing == 0) said else getString(R.string.backup_row_missing, said, backup.missing)
+            val files = if (backup.missing == 0) said else getString(R.string.backup_row_missing, said, backup.missing)
+            text = BackupCards.schemaSaid(backup)?.let {
+                val words = when (it.kind) {
+                    BackupCards.Schema.Kind.OLDER -> R.string.backup_row_older
+                    BackupCards.Schema.Kind.NEWER -> R.string.backup_row_newer
+                    BackupCards.Schema.Kind.NONE -> R.string.backup_row_none
+                }
+                getString(words, files, it.version)
+            } ?: files
             setTextColor(getColor(R.color.text))
             textSize = 15f
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -193,10 +202,10 @@ class BackupsActivity : Activity() {
         return value.resourceId
     }
 
-    /** A line's ⋯: Restore, and Save a copy where the backup holds every file. */
+    /** A line's ⋯: Restore where a restore would take it, and Save a copy where the backup holds every file. */
     private fun more(anchor: View, backup: Backup) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, RESTORE, 0, R.string.backup_restore)
+        popup.menu.add(0, RESTORE, 0, R.string.backup_restore).isEnabled = BackupCards.canRestore(backup)
         popup.menu.add(0, SAVE_COPY, 1, R.string.backup_save_copy).isEnabled = BackupCards.canSaveCopy(backup)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {

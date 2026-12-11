@@ -274,6 +274,9 @@ class SharedBrowser:
 profiles: Path | None = None
 _browser: SharedBrowser | None = None
 _profile: Path | None = None
+# The zone (TZ) the shared browser started in: a Chromium reads it once, as it starts, so one started while a module ran
+# in UTC (conftest.py's _in_utc) would say the next module's days in UTC (test_helpers_browser_zone.py).
+_browser_zone: str | None = None
 # Whether the running test is marked @in_chromium: conftest.py's _chromium says so while it runs.
 marked = False
 
@@ -291,13 +294,14 @@ def browser() -> SharedBrowser:
 
     conftest.py's _chromium_profiles closes it when the session ends; a browser whose pipes close
     (its test process killed, say) quits by itself."""
-    global _browser, _profile
+    global _browser, _profile, _browser_zone
     require_in_chromium()
-    if _browser is not None and _browser.process.poll() is None:
+    if _browser is not None and _browser.process.poll() is None and _browser_zone == os.environ.get("TZ"):
         return _browser
     if CHROMIUM is None:
         pytest.skip("chromium not found on PATH")
     _close_shared()
+    _browser_zone = os.environ.get("TZ")
     _profile = Path(tempfile.mkdtemp(prefix="profile-", dir=profiles))
     try:
         _browser = SharedBrowser(CHROMIUM, _profile)
@@ -424,16 +428,19 @@ class _Driven:
         shutil.rmtree(self.profile, ignore_errors=True)
 
 
-_driven: dict[tuple[str, ...], _Driven] = {}
+# By its switches and the zone (TZ) it started in, which a Chromium reads once, as it starts: one for each zone a test
+# ran in (test_helpers_browser_zone.py).
+_driven: dict[tuple[tuple[str, ...], str | None], _Driven] = {}
 
 
 def _driven_chromium(args: tuple[str, ...]) -> _Driven:
-    found = _driven.get(args)
+    key = (args, os.environ.get("TZ"))
+    found = _driven.get(key)
     if found is not None and found.alive():
         return found
     if found is not None:
         found.close()
-    _driven[args] = made = _Driven(args)
+    _driven[key] = made = _Driven(args)
     return made
 
 
@@ -446,8 +453,8 @@ class Browser:
     """A page of its own, ``width`` × ``height`` CSS pixels (``mobile``: a phone's), in a headless Chromium on real time,
     to type, press keys, click and touch; ``args``, more of Chromium's switches (``--blink-settings=minimumFontSize=40``:
     every text drawn at least that large). Its Chromium is shared by every Browser of the process with the same
-    ``args`` (``_Driven``), the page in a browser context of its own: nothing another page kept (localStorage, cookies,
-    the cache) is there. ``profile`` is the folder a Chromium of its own would keep its profile in: the context keeps
+    ``args``, in the same zone (``_Driven``), the page in a browser context of its own: nothing another page kept
+    (localStorage, cookies, the cache) is there. ``profile`` is the folder a Chromium of its own would keep its profile in: the context keeps
     none on disk, so it is left as it is."""
 
     def __init__(self, profile: Path, *, width: int = 1280, height: int = 900, mobile: bool = False,

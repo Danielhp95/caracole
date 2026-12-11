@@ -24,6 +24,7 @@ import io.github.danielhp95.caracole.viewer.theory.Key
 import io.github.danielhp95.caracole.viewer.theory.Theory
 import io.github.danielhp95.caracole.viewer.version.PyRepr
 import io.github.danielhp95.caracole.viewer.version.VersionData
+import java.math.BigInteger
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -132,11 +133,14 @@ object Progressions {
             steps.merge(lift.section to lift.at, lift.steps, Int::plus)
             if (lift.until != null) steps.merge(lift.until to 0, -lift.steps, Int::plus)
         }
+        // Each part's `at` is its section's place on the page (SheetView.sectionPlaces), null for none.
         class Part(val name: String, val chords: List<Chord>, val key: Key?, val lift: Int, val own: Key?,
-                   val filled: Boolean = false)
+                   val at: Int?, val filled: Boolean = false)
 
         // A chordless section of a known kind plays the parts of the section its label names (Sections.fillFrom).
         val fills = Sections.fillFrom(sections.map { (name, played) -> name.ifEmpty { null } to played.isNotEmpty() })
+        val places = SheetView.sectionPlaces(sheet)
+        val names = SheetView.partNames(sheet)
         val parts = ArrayList<Part>()
         val ofSection = ArrayList<List<Part>>()
         var shift = 0
@@ -149,13 +153,15 @@ object Progressions {
                 val change = if (i < played.size) steps[s to i] ?: 0 else 0
                 if (i == played.size || (change != 0 && i > start)) {
                     val lifted = if (shift != 0) Key(Math.floorMod(shapes.tonic + shift, 12), shapes.mode) else null
-                    mine += Part(name, played.subList(start, i).toList(), own ?: lifted, shift, own)
+                    mine += Part(name, played.subList(start, i).toList(), own ?: lifted, shift, own, places[s])
                     start = i
                 }
                 shift += change
             }
             val source = fills[s]
-            if (source != null) mine = ofSection[source].mapTo(ArrayList()) { Part(name, it.chords, it.key, it.lift, it.own, true) }
+            if (source != null) {
+                mine = ofSection[source].mapTo(ArrayList()) { Part(name, it.chords, it.key, it.lift, it.own, places[s], true) }
+            }
             ofSection += mine
             parts += mine
         }
@@ -168,6 +174,12 @@ object Progressions {
                 val (name, p) = named
                 val section = linkedMapOf<String, JsonElement>(
                     "section" to (name.ifEmpty { null }?.let(::JsonPrimitive) ?: JsonNull),
+                )
+                if (part.at != null) {
+                    section["at"] = JsonPrimitive(part.at)
+                    section["part"] = JsonPrimitive(names[part.at])
+                }
+                section += linkedMapOf<String, JsonElement>(
                     "numerals" to strings(p.numerals),
                     "repeats" to JsonPrimitive(p.repeats),
                     "name" to (p.name?.let(::JsonPrimitive) ?: JsonNull),
@@ -341,12 +353,15 @@ object Progressions {
 
     /**
      * library_progressions: what the library page's data gives each song: its progressions, each once, in the order
-     * its sheet plays them, `{"key": "I V vi IV", "plays": "vi–IV–I–V"}` (as its first section that plays it does):
-     * each section's cycle, then those of the catalogue it plays within it, by their name's key, and a section that is
-     * a named progression whole by its name's key too, where its own is none of that name's. `steps` is the
-     * section's ([sectionSteps]), "" for one played within a section, or a record that has none (an older
-     * caracole's), or none that is text; an item first met within a section takes the steps of a later section that
-     * plays it whole (its plays stay the first's).
+     * its sheet plays them, `{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps", "parts", "colours"}` (as its first
+     * section that plays it does): each section's cycle, then those of the catalogue it plays within it, by their
+     * name's key, and a section that is a named progression whole by its name's key too, where its own is none of that
+     * name's. `steps` is the section's ([sectionSteps]), "" for one played within a section, or a record that has none
+     * (an older caracole's), or none that is text; an item first met within a section takes the steps of a later
+     * section that plays it whole (its plays stay the first's). `parts` are the parts that play it ([part]: each
+     * `[at, name]` once, in the song's order), every section that gave the item; `[]` for a record with no part.
+     * `colours`, left out where none, are the chip colours (Colours.CHIPS, base ids, in CHIPS' order) of the sections
+     * that play it whole.
      */
     fun library(db: Db): Map<Long, JsonArray> {
         val names = catalogue()
@@ -355,25 +370,91 @@ object Progressions {
         val found = LinkedHashMap<Long, JsonArray>()
         for ((id, record) in records(db)) {
             val seen = LinkedHashMap<String, Pair<String, String>>()
+            val parts = HashMap<String, java.util.TreeMap<BigInteger, String>>()
+            val bases = HashMap<String, MutableSet<String>>()
+            fun played(key: String, part: Pair<BigInteger, String>?) {
+                if (part != null) parts.getOrPut(key) { java.util.TreeMap() }.putIfAbsent(part.first, part.second)
+            }
             // whole: a section's own loop, or its name's; an item first met within a section takes its steps
-            fun whole(key: String, plays: String, cycle: String) {
+            fun whole(key: String, plays: String, cycle: String, part: Pair<BigInteger, String>?, colours: List<String>) {
                 val had = seen[key]
                 if (had == null) seen[key] = plays to cycle
                 else if (cycle.isNotEmpty() && had.second.isEmpty()) seen[key] = had.first to cycle
+                played(key, part)
+                bases.getOrPut(key) { HashSet() }.addAll(colours.map { it.substringBefore('/') })
             }
             for (s in searchable(record)) {
                 val plays = strings(s["numerals"])!!.joinToString("–")
                 val cycle = text(s["steps"]) ?: ""
                 val own = text(s["key"])!!
-                whole(own, plays, cycle)
+                val part = part(s)
+                val colours = coloured(s)
+                whole(own, plays, cycle, part, colours)
                 val name = text(s["name"])
-                if (name != null && name in keys && names[own] != name) whole(keys.getValue(name), plays, cycle)
-                for (c in contained(s)) seen.putIfAbsent(text(c["key"])!!, strings(c["numerals"])!!.joinToString("–") to "")
+                if (name != null && name in keys && names[own] != name) whole(keys.getValue(name), plays, cycle, part, colours)
+                for (c in contained(s)) {
+                    val key = text(c["key"])!!
+                    seen.putIfAbsent(key, strings(c["numerals"])!!.joinToString("–") to "")
+                    played(key, part)
+                }
             }
             found[id] = JsonArray(seen.map { (key, value) ->
-                JsonObject(linkedMapOf("key" to JsonPrimitive(key), "plays" to JsonPrimitive(value.first),
-                                       "steps" to JsonPrimitive(value.second)))
+                val item = linkedMapOf<String, JsonElement>(
+                    "key" to JsonPrimitive(key), "plays" to JsonPrimitive(value.first),
+                    "steps" to JsonPrimitive(value.second),
+                    "parts" to JsonArray(parts[key].orEmpty().map { (at, n) -> JsonArray(listOf(JsonPrimitive(at), JsonPrimitive(n))) }))
+                val chips = Colours.CHIPS.filter { it in bases[key].orEmpty() }
+                if (chips.isNotEmpty()) item["colours"] = strings(chips)
+                JsonObject(item)
             })
+        }
+        return found
+    }
+
+    /** _part: a record's section's part, (at, name): its place among the page's sections, a whole number (never a
+     * bool, as Python's isinstance(at, int) and not a bool; past a Long too), and its name, a text; null for a section
+     * with none (the notes before the song, or a record an older caracole wrote) or with either of odd types. */
+    private fun part(section: JsonElement?): Pair<BigInteger, String>? {
+        val o = section as? JsonObject ?: return null
+        val at = o["at"] as? JsonPrimitive ?: return null
+        if (at is JsonNull || at.isString) return null
+        val digits = at.content.removePrefix("-")
+        if (digits.isEmpty() || !digits.all { it in '0'..'9' }) return null  // a bool or a float: no part
+        val place = BigInteger(at.content)
+        if (place.signum() < 0) return null  // -0 is 0, as Python reads it
+        val name = text(o["part"]) ?: return null
+        return place to name
+    }
+
+    /**
+     * library_parts: what the library page's data gives each song whose record names any part: `{"colourParts":
+     * {"axis": [[0, "Verse", "I V vi IV"], …]}, "partCount": 4}`. `colourParts` are its colours that are chips
+     * (Colours.CHIPS, base ids, in CHIPS' order), each with the parts whose section has it, `[at, name, key]`, in the
+     * song's order, each part once (a lifted part's first half that has it gives its `key`), `key` that section's own
+     * cycle's; `partCount` how many parts its record has with a progression. Both read the record's progressions alone
+     * ([searchable]: a cycle of two chords or more, as [library] does), each with its part ([part]): a part held on one
+     * chord is none, so a loop every other part plays is played in every part, and a colour's `key` is always an item
+     * of the song's progressions. A song with none is left out.
+     */
+    fun libraryParts(db: Db): Map<Long, JsonObject> {
+        val found = LinkedHashMap<Long, JsonObject>()
+        for ((id, record) in rows(db)) {
+            val places = HashSet<BigInteger>()
+            val byColour = HashMap<String, java.util.TreeMap<BigInteger, JsonArray>>()
+            for (o in searchable(record)) {
+                val (at, name) = part(o) ?: continue
+                val key = text(o["key"])!!
+                places.add(at)
+                for (colour in coloured(o)) {
+                    byColour.getOrPut(colour.substringBefore('/')) { java.util.TreeMap() }
+                        .putIfAbsent(at, JsonArray(listOf(JsonPrimitive(at), JsonPrimitive(name), JsonPrimitive(key))))
+                }
+            }
+            if (places.isEmpty()) continue
+            val colourParts = LinkedHashMap<String, JsonElement>()
+            for (c in Colours.CHIPS) byColour[c]?.let { colourParts[c] = JsonArray(it.values.toList()) }
+            found[id] = JsonObject(linkedMapOf("colourParts" to JsonObject(colourParts),
+                                               "partCount" to JsonPrimitive(places.size)))
         }
         return found
     }

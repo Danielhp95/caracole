@@ -1,8 +1,9 @@
 // A song of yours on index.html: on its line, a button for each thing to play from (``plays``, rows.js puts them right
 // after its title), and opened, what card.css draws as a card under its line (library.js lineFor puts these parts in
 // its panel): what you play from it as tiles, each with a chevron that opens its drawer right under it (its downloads,
-// then a part a source of its versions), which sites have it, its progressions, its colours and similar songs, the
-// links that find it elsewhere, and its foot. Drawn from the song's data alone, with createElement, createElementNS
+// then a part a source of its versions), which sites have it, its harmony (its progressions, their colours, similar
+// songs) and, under a filter, the band of the parts that play it at its top, the links that find it elsewhere, and
+// its foot. Drawn from the song's data alone, with createElement, createElementNS
 // and textContent: a button opens a file of the library's, and opening a drawer asks nothing of anyone. ``icons``: the
 // data's sources (icons.py); ``rows``: caracoleRows', whose marks, glyphs and links it shares.
 const caracoleCard = (icons, rows) => {
@@ -711,6 +712,29 @@ const caracoleCard = (icons, rows) => {
     }
     return box;
   };
+  // The line's sheet button aimed at a place in the sheet (library.js: under a progression's or a colour's filter, the
+  // first part that plays it): ``aim`` ({ address(href), said }) where it opens the sheet's own page, never a PDF or a
+  // site's; null puts it back as plays made it.
+  const aimedFrom = new WeakMap();
+  // Whether ``href`` opens a page of the library's (its path's, never its query's or its fragment's, ".html").
+  const pageOnly = (href) => /[.]html$/.test(String(href).split(/[?#]/)[0]);
+  // The address of the song's sheet's own page, as its line's sheet button opens it; null where it opens anything else
+  // (a PDF, a site's page) or the song has no sheet (``opts``: plays's).
+  const sheetPage = (s, opts) => {
+    const t = things(s, opts).find((x) => x.kind === "sheet");
+    const href = t && t.open ? safeHref(t.open.href, false) : null;  // as the tile's anchor has it
+    return href && pageOnly(href) ? href : null;
+  };
+  const aimSheet = (line, aim) => {
+    const a = line.querySelector(':scope > .line-title > .line-plays > a.play[data-kind="sheet"]');
+    if (!a || (!aim && !aimedFrom.has(a))) return;
+    if (!aimedFrom.has(a)) aimedFrom.set(a, { href: a.getAttribute("href") || "", said: a.getAttribute("aria-label") });
+    const was = aimedFrom.get(a);
+    const page = Boolean(aim) && pageOnly(was.href);
+    a.setAttribute("href", page ? aim.address(was.href) : was.href);
+    a.setAttribute("aria-label", page ? aim.said : was.said);
+    a.title = page ? aim.said : was.said;
+  };
 
   // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks), at the foot's far end, no heading (the
   // owner's card pass of 2026-12-01): every site's mark, in its colours where it has it, grey where it had nothing,
@@ -731,29 +755,55 @@ const caracoleCard = (icons, rows) => {
     return box;
   };
 
-  // The song's progressions (``items``: { text, said, go }): chips that find your songs that play each.
-  // The song's progressions, a chip each: four of them, the rest one press away ("+2"); a long string of numerals is
-  // cut short in its chip (rows.css, ``prog-text``), the whole of it in its tooltip and for a screen reader.
+  // The song's harmony, one box (the spec's 2A), "Harmony": a chip a progression (``progs``: { text, said, go, tags }),
+  // pressed, your songs that play it; each of its colours a tag at its end (``tags``: { text, title, said, go }), a
+  // button of its own beside it (never a button in a button: the two in one ``span.prog-pair``, drawn as one chip),
+  // pressed, your songs with that colour; then a chip a colour no progression carries (``colours``, the same shape); then
+  // Similar songs (``similar``: { said, go }), where the page found any (library.js ``similar``), last. Four
+  // progressions shown, those with a tag first (each group in the song's order) and never hidden, the rest one press
+  // away ("+2"); a long string of numerals is cut short in its chip (card.css, ``prog-text``), the whole of it in its
+  // tooltip and for a screen reader. Nothing in it: null.
   const PROGS_SHOWN = 4;
-  const progressions = (items) => {
-    const found = listOf(items).filter((p) => p && p.text);
-    if (!found.length) return null;
-    const box = el("div", "progressions");
-    const label = el("p", "card-label", "Progressions");
-    label.title = "Find songs that play one";
+  const chip = (cls, text, title, said, go) => {
+    const b = el("button", cls);
+    b.type = "button";
+    b.append(glyph("search"), el("span", "prog-text", String(text)));
+    b.title = String(title || text);
+    b.setAttribute("aria-label", String(said || text));
+    b.addEventListener("click", go);
+    return b;
+  };
+  const harmony = (parts) => {
+    const p = parts || {};
+    const progs = listOf(p.progs).filter((x) => x && x.text);
+    const hues = listOf(p.colours).filter((c) => c && c.text);
+    if (!progs.length && !hues.length && !p.similar) return null;
+    const box = el("div", "harmony");
+    const label = el("p", "card-label", "Harmony");
+    if (progs.length) label.title = "Find songs that play one";
     box.appendChild(label);
     const row = el("div", "progs");
-    const chips = found.map((p) => {
-      const go = el("button", "prog");
-      go.type = "button";
-      go.append(glyph("search"), el("span", "prog-text", String(p.text)));
-      go.title = String(p.said || p.text);
-      go.setAttribute("aria-label", String(p.said || p.text));
-      go.addEventListener("click", p.go);
-      row.appendChild(go);
-      return go;
+    const tagsOf = (x) => listOf(x.tags).filter((t) => t && t.text);
+    const tagged = progs.filter((x) => tagsOf(x).length);
+    const ordered = tagged.concat(progs.filter((x) => !tagsOf(x).length));
+    const chips = ordered.map((x) => {
+      const go = chip("prog", x.text, x.said, x.said, x.go);
+      const tags = tagsOf(x);
+      if (!tags.length) return row.appendChild(go);
+      const pair = el("span", "prog-pair");
+      pair.appendChild(go);
+      for (const t of tags) {
+        const tag = el("button", "ctag");
+        tag.type = "button";
+        tag.appendChild(el("span", "ctag-text", String(t.text)));
+        tag.title = String(t.title || t.text);
+        tag.setAttribute("aria-label", String(t.said || t.text));
+        tag.addEventListener("click", t.go);
+        pair.appendChild(tag);
+      }
+      return row.appendChild(pair);
     });
-    const rest = chips.slice(PROGS_SHOWN);
+    const rest = chips.slice(Math.max(PROGS_SHOWN, tagged.length));
     if (rest.length) {
       for (const c of rest) c.hidden = true;
       const more = el("button", "progs-more", "+" + rest.length);
@@ -766,40 +816,41 @@ const caracoleCard = (icons, rows) => {
       });
       row.appendChild(more);
     }
+    for (const c of hues) row.appendChild(chip("prog colour", c.text, c.title, c.said, c.go));
+    if (p.similar) {
+      row.appendChild(chip("prog similar", "Similar songs", "Your songs whose chord steps are most like this one's",
+        p.similar.said, p.similar.go));
+    }
     box.appendChild(row);
     return box;
   };
-  // The song's colours that are chips (``items``: { text, said, title, go }), each a chip that finds your songs with
-  // that colour, "often heard as …" its tooltip; then Similar songs (``similar``: { said, go }), where the page found
-  // any (library.js ``similar``), under the label "Colours", or "Similar" where it is all the box holds. Neither,
-  // none.
-  const colours = (items, similar) => {
-    const found = listOf(items).filter((c) => c && c.text);
-    if (!found.length && !similar) return null;
-    const box = el("div", "colours");
-    const label = el("p", "card-label", found.length ? "Colours" : "Similar");
-    label.title = found.length ? "Find songs with one" : "Find songs like this one";
-    box.appendChild(label);
-    const row = el("div", "progs");
-    for (const c of found) {
-      const go = el("button", "prog colour");
-      go.type = "button";
-      go.append(glyph("search"), el("span", "prog-text", String(c.text)));
-      go.title = String(c.title || c.text);
-      go.setAttribute("aria-label", String(c.said || c.text));
-      go.addEventListener("click", c.go);
-      row.appendChild(go);
+  // Under a progression's or a colour's filter, the band at the card's top (the spec's 2A): its ``label`` ("Axis in
+  // this song", "In this song"), then a line each (``lines``: { text, parts }), its words (a progression's numerals as
+  // the song plays them, and its catalogue name) and its parts (``parts``: { name, href, said }), each a part chip
+  // that opens the sheet there; one with no ``href`` (the song has no sheet page) its name as text; a long name cut
+  // short, whole in its tooltip. A line with no words has no paragraph for them. None: null.
+  const band = (parts) => {
+    const p = parts || {};
+    const lines = listOf(p.lines).filter((l) => l && listOf(l.parts).length);
+    if (!lines.length) return null;
+    const box = el("div", "band");
+    box.appendChild(el("p", "card-label band-label", p.label));
+    for (const l of lines) {
+      const line = box.appendChild(el("div", "band-line"));
+      if (l.text) line.appendChild(el("p", "band-prog", l.text));
+      const row = line.appendChild(el("div", "band-parts"));
+      for (const part of listOf(l.parts)) {
+        const node = el(part.href ? "a" : "span", "part sm");
+        node.appendChild(el("span", "part-text", part.name));  // cut with an ellipsis (card.css), whole in its title
+        node.title = String(part.name);
+        node.dir = "auto";
+        if (part.href) {
+          node.setAttribute("href", String(part.href));
+          node.setAttribute("aria-label", String(part.said));
+        }
+        row.appendChild(node);
+      }
     }
-    if (similar) {
-      const go = el("button", "prog similar");
-      go.type = "button";
-      go.append(glyph("search"), el("span", "prog-text", "Similar songs"));
-      go.title = "Your songs whose chord steps are most like this one's";
-      go.setAttribute("aria-label", String(similar.said));
-      go.addEventListener("click", similar.go);
-      row.appendChild(go);
-    }
-    box.appendChild(row);
     return box;
   };
   // Where else to find it (``groups``: { heading, links }, those with links alone): links that leave caracole.
@@ -840,5 +891,6 @@ const caracoleCard = (icons, rows) => {
     if (s.versions && s.versions.pinned) return false;
     return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
   };
-  return { plays, opensHere, tiles, sites: sitesOf, progressions, colours, findElsewhere, foot, lacuerdaInDrawer };
+  return { plays, aimSheet, sheetPage, opensHere, tiles, sites: sitesOf, harmony, band, findElsewhere, foot,
+    lacuerdaInDrawer };
 };

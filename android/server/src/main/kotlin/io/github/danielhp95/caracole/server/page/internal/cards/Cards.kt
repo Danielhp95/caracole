@@ -28,6 +28,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.io.IOException
 import java.nio.file.DirectoryIteratorException
@@ -93,6 +94,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
         addSites(songs, made, origins, met)
         val played = Progressions.library(db)
         val coloured = Progressions.colours(db)  // its colours that are chips, from the same record
+        val parts = Progressions.libraryParts(db)  // where each is played, and how many parts: a record that names any
         val chinese = PhoneRender.chineseSongs(db)  // render.chinese_songs, the phone's records (kv render:<id>:phone)
         for ((song, card) in songs.zip(made)) {
             val computer = theirs[song.id]
@@ -100,6 +102,14 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                 ?: JsonArray(emptyList())
             card["colours"] = coloured[song.id] ?: computer?.get("colours")?.takeIf { it is JsonArray }
                 ?: JsonArray(emptyList())
+            // absent, never empty, as library_page leaves them: its own; else the computer's card's, only where its
+            // progressions are the computer's too (their parts and these the same record's), a count an integer alone
+            val theirParts = if (played[song.id] == null) computer?.takeIf { it["progressions"] is JsonArray } else null
+            val own = parts[song.id]
+            (own?.get("colourParts") ?: theirParts?.get("colourParts")?.takeIf { it is JsonObject })
+                ?.let { card["colourParts"] = it }
+            (own?.get("partCount") ?: theirParts?.get("partCount")?.takeIf { it is JsonPrimitive && !it.isString && it.longOrNull != null })
+                ?.let { card["partCount"] = it }
             val heard = computer?.get("autoAudio") as? JsonObject
             val anAuto = card["auto"] == JsonPrimitive(true) || card["autoSheet"].let { it != null && it !is JsonNull }
             if (card["autoAudio"] is JsonNull && anAuto && heard != null) {

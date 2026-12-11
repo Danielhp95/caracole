@@ -367,18 +367,17 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .tip-hear { border-color: var(--accent); color: var(--accent); }
 .tip-hear svg { fill: currentColor; stroke: none; }
 /* The Harmony tab (viewer.js), the overlay's third: the key the numerals are read in, the key's neck, the tempo, and
-   each section's progression, a button to its section, ▶ beside it, its colours and what each is often heard as, and
-   its songs, and those of each named progression it contains and of each colour that is a chip; the numeral playing
-   marked. A section's heading names its progression. Its sizes are --nk times the
+   a row a progression (the spec's 4B): its numerals, ▶ beside them, one muted line of its colours (each with what it
+   is often heard as), its name, what it contains and how it ends, its parts as chips (.part.sm), and its songs, and
+   those of each named progression it contains and of each colour that is a chip; the numeral playing marked. A
+   section's heading names its progression. Its sizes are --nk times the
    page's, as the rest of the rail's are (1 in the phone's sheet): its text in em, its targets and room in
    calc(… * var(--nk)), the shared controls' (.hint, .lab, .row, .stepper, .round, .link) scoped to the pane. */
 .progs { margin: 0; padding: 0; list-style: none; }
 .prog { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 calc(8px * var(--nk));
   padding: calc(6px * var(--nk)) 0; border-top: 1px solid var(--border); }
-.prog-go { display: flex; flex-direction: column; align-items: flex-start; gap: calc(2px * var(--nk));
-  min-height: calc(44px * var(--nk)); padding: calc(4px * var(--nk)) 0; border: 0; border-radius: 8px; background: none;
-  color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.prog-sec { color: var(--muted); font-size: .72em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.prog-head { display: flex; flex-direction: column; align-items: flex-start; gap: calc(2px * var(--nk));
+  min-height: calc(44px * var(--nk)); padding: calc(4px * var(--nk)) 0; justify-content: center; min-width: 0; }
 .prog-nums { font-size: 1.05em; font-weight: 700; overflow-wrap: anywhere; }
 .pn { border-radius: 4px; }
 .pn.on { background: var(--mark); box-shadow: 0 0 0 2px var(--mark); }
@@ -386,10 +385,21 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .prog-var { white-space: nowrap; }
 .prog-about { color: var(--muted); font-size: .82em; }
 .prog-about:empty { display: none; }
-.prog-colours { grid-column: 1 / -1; margin: 0 0 calc(4px * var(--nk)); padding: 0; list-style: none;
-  color: var(--muted); font-size: .82em; }
-.prog-colour + .prog-colour { margin-top: calc(2px * var(--nk)); }
 .pc-name { color: var(--text); font-weight: 600; }
+/* A part chip (the mockups' .part.sm): the sheet's own section heading's small capitals in the accent, on a soft
+   wash with an edge, 32 px drawn (::before) in a finger's 44 px; lit, while its part is in the found set, filled in
+   the accent; the current one ringed besides, in the text's colour, so it is told by more than its colour. */
+.prog-parts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 calc(6px * var(--nk)); }
+.part.sm { position: relative; isolation: isolate; display: inline-flex; align-items: center;
+  min-height: calc(44px * var(--nk)); padding: 0 calc(9px * var(--nk)); border: 0; background: none;
+  color: var(--accent); font: inherit; font-size: .72em; font-weight: 700; letter-spacing: .09em;
+  text-transform: uppercase; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.part.sm::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 50%;
+  height: calc(32px * var(--nk)); transform: translateY(-50%); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--bg));
+  border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+.part.sm[aria-pressed="true"] { color: var(--on-accent); }
+.part.sm[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent); }
+.part.sm[aria-current="true"]::before { outline: 2px solid var(--text); outline-offset: 1px; }
 .prog-songs, .prog-named { grid-column: 1 / -1; justify-self: start; }
 .prog-col { grid-column: 1 / -1; justify-self: start; }
 .prog > .link { font-size: .85em; }  /* over .link's font: inherit: a line under the numerals, smaller than they are */
@@ -404,6 +414,16 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .necks .harmony .round { min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk)); font-size: 1.3em; }
 .necks .harmony .link { min-height: calc(44px * var(--nk)); padding: 0 calc(4px * var(--nk)); }
 .lbl .prog-of { font-weight: 600; letter-spacing: 0; text-transform: none; }
+/* A part the sheet was opened at (the spec's 3A, viewer.js drawFound): a wash of the accent behind its section, past
+   its edges by a shadow so nothing in it moves (a chorus's rule stays, over it), its heading brought under the
+   window's top as it is gone to; and in its heading, after its own text, a tag with what was found ("Axis"), its
+   words as written, filled in the accent. */
+.sec.found { --found: color-mix(in srgb, var(--accent) 9%, var(--bg)); background: var(--found);
+  box-shadow: 0 0 0 .5em var(--found); border-radius: 2px; scroll-margin-top: calc(.5em + 8px); }
+.lbl .found-tag { display: inline-block; max-width: 100%; margin-left: .6em; padding: .15em .55em; border-radius: 6px;
+  background: var(--accent); color: var(--on-accent); letter-spacing: .04em; text-transform: none;
+  overflow-wrap: anywhere; vertical-align: .05em; }
+@media print { .sec.found { background: none; box-shadow: none; } .lbl .found-tag { display: none; } }
 /* With the script, a chord may reach over the words after it (.tight); the script widens
    a column only where two chords would touch. It sits in its column's row, a line in its size
    (.tight .s::before, with .w::before). */
@@ -654,6 +674,19 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .pill[data-along] output { line-height: 1; }
 .pill[data-along] output::after { content: "bpm"; display: block; font-size: .6rem; font-weight: 400;
   color: var(--muted); }
+/* The parts the sheet was opened at, a pill of their own (viewer.js drawFoundPill): the scroll's pill's surface,
+   border and buttons, one line across the window over the bar (on a pane's top edge while one is docked, as the
+   scroll's: html[data-dock]), its words cut short where they must. Not while the scroll's pill shows, nor while the
+   Harmony pane shows (its rows step there), nor while the Instruments sheet covers the song whole. */
+.pill.found-pill { left: max(16px, env(safe-area-inset-left)); max-width: 728px; margin: 0 auto; padding-left: 16px; }
+.found-words { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding-right: 6px; }
+.found-words b { font-weight: 700; }
+.pill .found-step[aria-disabled="true"] { color: var(--muted); opacity: .45; cursor: default; }
+html[data-dock="necks-full"] .found-pill,
+html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { display: none; }
+/* Below 1200 px the scroll's pill takes the same row: the parts' waits for it to go. From 1200 px both show. */
+@media not screen and (min-width: 1200px) { html[data-pill] .found-pill { display: none; } }
 /* The chord sounding (the owner's pick of 2026-12-07, 2.C): a small card just above the pill, its right edge the
    pill's, the pill's surface, border and shadow, its name large in the accent's colour and its shape beside it as the
    card's row draws it (.diagram, by the instrument's kind); out of the pill's row, so the pill never moves as it comes
@@ -709,8 +742,8 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
    from the bottom. From 900 px wide, the settings are a rail beside the song, and the card a popover by its
    chord and the versions list one under its line (below). */
 :root { --foot: calc(63px + env(safe-area-inset-bottom)); --rail: 360px; --pill: 0px; }
-html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
-@media (pointer: coarse) { html[data-pill] { --pill: 68px; } }  /* a finger's 48 px buttons: 56 px and the gap */
+html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the gap under it: the scroll's or the parts' */
+@media (pointer: coarse) { html[data-pill], html[data-found] { --pill: 68px; } }  /* a finger's 48 px buttons: 56 px and the gap */
 .sheet-ui { position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--foot); max-width: 620px; max-height: 45vh;
   max-height: 45dvh; margin: 0 auto; padding: 6px 16px 14px; overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--border); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface);
@@ -738,6 +771,9 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
 @media screen and (min-width: 1200px) {
   :root { --foot: env(safe-area-inset-bottom); --toolbar: 56px; }
   html[data-pill] { --pill: 0px; }  /* under the toolbar: its room the toolbar's at the top (room()), none at the foot */
+  /* The parts' pill stays at the foot, 16 px over it: its room, the scroll's pill shown or not. */
+  html[data-found] { --pill: 60px; }
+  @media (pointer: coarse) { html[data-found] { --pill: 64px; } }
   html:not([data-full]) { scroll-padding-top: calc(var(--toolbar) + 8px); }
   .bar { position: sticky; z-index: 6; top: 0; left: auto; right: auto; bottom: auto; margin-top: 10px; padding: 6px 0;
     border: 0; background: var(--bg); box-shadow: none; transition: none; }
@@ -759,6 +795,12 @@ html[data-pill] { --pill: 64px; }  /* the pill's 52 px and the gap under it */
   .bar .play[aria-pressed="true"] .disc { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
   .sizes { top: calc(100% + 10px); bottom: auto; }
   .pill { top: calc(var(--toolbar-bottom, 0px) + 12px); bottom: auto; }
+  /* The parts' pill at the window's foot, over the song's column (between the rails, the page's own box), as wide as
+     it holds. */
+  .pill.found-pill { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; right: 0; width: fit-content;
+    max-width: min(728px, calc(100% - 32px)); }
+  html[data-necks] .pill.found-pill { left: var(--necks); }
+  html[data-panel] .pill.found-pill { right: var(--rail); }
   @container toolbar (max-width: 37.5rem) {
     .bar .tool { justify-content: center; min-width: 44px; padding: 0 13px; }
     .bar .tool .bw { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;

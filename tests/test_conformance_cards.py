@@ -11,8 +11,9 @@
   card as the page's data holds it (``key``, ``files`` with their sources, guitar and harmonica pages and download
   names, UG's ``versions`` and LaCuerda's, the auto sheet, a review's ``candidates`` with search.index_song,
   ``notFound``, ``sites`` with the misses' kv, ``links`` and ``buy`` by todo.songs_to_buy,
-  ``hanzi``, ``progressions``), and each card's members in their order (``_members``: a line's keys sort, so the
-  order the page's data writes them in is said apart);
+  ``hanzi``, ``progressions`` with their parts and colours, ``colourParts`` and ``partCount``), and each card's
+  members in their order (``_members``: a line's keys sort, so the order the page's data writes them in is said
+  apart);
 - ``{"fn": "caracole.library_page.build_library_page", "library": NAME, "now": STAMP, "out": DATA}``: the page's
   data with no controls (the file's; its ``caracole`` this one's version, which the phone's replay gives its page), but
   its ``sites``, the Sites tab's, which the phone takes from the mirror;
@@ -422,7 +423,10 @@ def test_the_libraries_hold_what_each_card_says_something_of(tmp_path):
     said = {field for c in cards for field, value in c.items() if value not in (None, [], False, 0, "")}
     assert {"key", "transpose", "lyricsFrom", "auto", "instruments", "versions", "autoSheet", "links",
             "buy", "lacuerda", "lacuerdaVersions", "lacuerdaSheet", "candidates", "notFound", "hanzi",
-            "progressions", "colours", "youtubeSheet", "initials", "sites"} <= said
+            "progressions", "colours", "colourParts", "partCount", "youtubeSheet", "initials", "sites"} <= said
+    # each progression's parts, and a colour of one, are said too
+    assert any(p["parts"] for c in cards for p in c["progressions"])
+    assert any(p.get("colours") for c in cards for p in c["progressions"])
     files = [f for c in cards for f in c["files"]]
     assert {"guitarPage", "harmonicaPage", "download", "version"} <= {k for f in files for k in f}
     states = {m["state"] for c in cards for m in c["sites"]}

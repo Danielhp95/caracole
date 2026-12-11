@@ -267,6 +267,16 @@ object VersionReplay : AreaReplay {
                     }
                     misses.check(got == out) { "library_colours: $got, Python's $out" }
                 }
+                "library_parts_of" -> {
+                    val got = withDb { db ->
+                        Fixtures.loadRecords(db, args[0].jsonArray.map { row ->
+                            val (k, v) = row.jsonArray
+                            JsonObject(mapOf("kv" to k, "value" to v))
+                        })
+                        JsonArray(Progressions.libraryParts(db).map { (id, parts) -> JsonArray(listOf(JsonPrimitive(id), parts)) })
+                    }
+                    misses.check(got == out) { "library_parts: $got, Python's $out" }
+                }
                 "songs_with_colour_of" -> {
                     val got = withDb { db ->
                         Fixtures.loadRecords(db, args[0].jsonArray.map { it.jsonObject })
@@ -310,7 +320,7 @@ object VersionReplay : AreaReplay {
         assertTrue("records of every kind: $counts", counts.keys == setOf(
             "sheet_progressions_of", "sheet_progressions_digests", "library_of", "catalogue_of", "label_of",
             "key_words_of", "read_progression_of", "read_progression_digests", "songs_with_of", "library_colours_of",
-            "songs_with_colour_of"))
+            "songs_with_colour_of", "library_parts_of"))
     }
 
     /** The kv text record writes for a sheet `[cho, key, key source]` (or `[cho, key, key source, provider]`, or

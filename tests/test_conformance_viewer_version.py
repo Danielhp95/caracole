@@ -65,8 +65,10 @@ text or a fixture's reference (``{"fixture": "chordpro/ug_sheet.cho"}``), its ke
   catalogue's progressions in sections, repeated, held, varied, with N.C., chord legends, repeat marks, a preamble, a
   tab).
 - ``library_of(records)``: kv rows (``[key, value]``, in order, into a fresh database) → ``library_progressions``,
-  ``[[song id, [{"key", "plays", "steps"}, …]], …]`` in the order SQLite reads kv; ``library_colours_of(records)``: the
-  same rows → ``library_colours``, ``[[song id, [base ids]], …]``.
+  ``[[song id, [{"key", "plays", "steps", "parts", "colours"}, …]], …]`` in the order SQLite reads kv;
+  ``library_colours_of(records)``: the same rows → ``library_colours``, ``[[song id, [base ids]], …]``;
+  ``library_parts_of(records)``: the same rows → ``library_parts``, ``[[song id, {"colourParts", "partCount"}], …]``
+  (the odd records' sections of odd ``at`` and ``part`` among them).
 - ``catalogue_of()``: ``{"count", "sha256"}`` of ``catalogue()``'s ``[[key, name], …]``.
 - ``label_of(keys)``; ``key_words_of(keys)``: every mode's keys on four tonics.
 - ``read_progression_of(texts)``: each → ``[key, keys sorted, name, label]`` or null, whole;
@@ -749,6 +751,10 @@ BLUES = "{title: X}\n{comment: A}\n[C]a [F]b [G]c\n"
 LIFTED = ("{title: X}\n{comment: Chorus}\n[C]a [G]b [Am]c [F]d [C]a [G]b [Am]c [F]d\n"
           "[Db]a [Ab]b [Bbm]c [Gb]d [Db]a [Ab]b [Bbm]c [Gb]d\n")
 _VERSE = "{comment: Verse}\n[C]a [Am]b [F]c [G]d [C]a [Am]b [F]c [G]d\n"
+AXIS = ("{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n"
+        "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n")
+NOTES = "Tabbed by someone\nTuning: standard\nThanks to all\n\n"  # notes page.preamble_section folds
 WITH_BRIDGE = ("{title: X}\n" + _VERSE + "{comment: Bridge}\n[Eb]a [Cm]b [Ab]c [Bb]d [Eb]a [Cm]b [Ab]c [Bb]d [Eb]e\n"
                + _VERSE)
 TWELVE_BARS = "{title: X}\n[C7]a [C7]a [C7]a [C7]a [F7]b [F7]b [C7]a [C7]a [G7]c [F7]b [C7]a [G7]c\n"
@@ -783,6 +789,14 @@ HAND_PROGRESSIONS = (
     (COLOUR_CHORDS, None, None), (COLOUR_CHORDS, None, None, None, True),
     ("{title: X}\n{comment: A}\n[D]a [E]b [D]c [E]d\n{comment: B}\n[Csus4]a [C]b [G5]c [Bb]d [Csus4]a [C]b [G5]c [Bb]d\n",
      "C", None),
+    # Each section's part (``at``, ``part``): headings that repeat; notes before the song that take its first section
+    # whole, or a riff after them; a lift after a Verse, its halves at one part; a filled section at its own.
+    (AXIS, "C major", "chords"), (AXIS.replace("{comment: Verse}\n", NOTES + "{comment: Verse}\n", 1), "C major",
+                                  "chords"),
+    (AXIS.replace("{comment: Verse}\n", NOTES + "{start_of_tab}\ne|--0--|\n{end_of_tab}\n[C]a [G]b\n{comment: Verse}\n",
+                  1), "C major", "chords"),
+    (LIFTED.replace("{comment: Chorus}\n", _VERSE + "{comment: Chorus}\n", 1) + "{comment: Verse 2}\nwords alone\n",
+     None, None),
 )
 SHEETS = 14
 VARIANTS = ([None, None], ["C", "tab"], ["Am", None])
@@ -863,7 +877,39 @@ ODD_RECORDS = ([], "x", {"sections": "x"}, {"sections": [1, {"key": 2}, {"numera
                                                 "steps": "10M 2m"},
                                                {"key": "i iv", "numerals": ["i", "iv"],
                                                 "colours": ["circle", "axis", "flat-seven/mixolydian"]}]},
-               {"sections": {"colours": ["axis"]}})
+               {"sections": {"colours": ["axis"]}},
+               # Parts an older caracole never wrote, or of odd types: none is a part, but the well-formed one.
+               {"key": "C major", "sections": [
+                   {"section": "Verse", "key": "I V vi IV", "numerals": ["I", "V", "vi", "IV"], "colours": ["axis"],
+                    **odd} for odd in ({"at": "1", "part": "Verse"}, {"at": -1, "part": "Verse"},
+                                       {"at": True, "part": "Verse"}, {"at": False, "part": "Verse"},
+                                       {"at": 1.5, "part": "Verse"}, {"at": 1.0, "part": "Verse"},
+                                       {"at": 1, "part": 3}, {"at": 1}, {"part": "Verse"},
+                                       {"at": None, "part": None}, {"at": [1], "part": "Verse"})]},
+               {"key": "C major", "sections": [
+                   {"section": "Verse", "at": 0, "part": "Verse", "key": "I IV", "numerals": ["I", "IV"]},
+                   {"section": "Verse", "at": True, "part": "Verse", "key": "I V", "numerals": ["I", "V"],
+                    "colours": ["axis"]},
+                   {"section": "Chorus", "at": 1, "part": "Chorus", "key": 5, "numerals": ["I", "V"],
+                    "colours": ["axis"]},
+                   {"section": "Chorus", "at": 2, "part": "Chorus", "key": "I V", "numerals": ["I", 5],
+                    "colours": ["axis"]},
+                   {"section": "Chorus", "at": 3, "part": "Chorus", "key": "I V", "numerals": "I V",
+                    "colours": ["axis"]}, 7, {"at": 4, "part": "Outro"}]},
+               # Parts out of the song's order, repeated, past a Long, a lifted part's halves of either key:
+               # each part once, in order of its place, the first of its halves' name and key.
+               {"key": "C major", "sections": [
+                   {"section": "B", "at": 12345678901234567890123, "part": "Far", "key": "I ii", "numerals": ["I", "ii"],
+                    "colours": ["colour-chords"]},
+                   {"section": "C", "at": 2, "part": "Chorus", "key": "I V vi IV", "numerals": ["I", "V", "vi", "IV"],
+                    "colours": ["axis"], "name": "the pop progression"},
+                   {"section": "C", "at": 2, "part": "Chorus again", "key": "I ii", "numerals": ["I", "ii"],
+                    "colours": ["colour-chords", "axis/x"], "lift": 1},
+                   {"section": "A", "at": 0, "part": "Intro", "key": "I V VI IV", "numerals": ["I", "V", "VI", "IV"],
+                    "name": "the pop progression", "colours": ["andalusian", "flat-seven/borrowed"],
+                    "contains": [{"name": "the Creep progression", "key": "I III IV iv",
+                                  "numerals": ["I", "III", "IV", "iv"]}]},
+                   {"section": "D", "at": 0, "part": "Intro", "key": "I", "numerals": ["I"], "colours": ["circle"]}]})
 
 
 # A record of one section that plays I–V, for the ids a record is or isn't kept by.
@@ -872,10 +918,10 @@ SMALL = json.dumps({"key": "C major", "sections": [{"key": "I V", "numerals": ["
 
 def library_inputs() -> list[list[str]]:
     rows = [[f"{progressions.KV}{n + 1}", json.dumps(odd, ensure_ascii=False)] for n, odd in enumerate(ODD_RECORDS)]
-    for n, cho in enumerate((CHO, WITHIN)):
+    for n, cho in enumerate((CHO, WITHIN, AXIS, NOTES + AXIS, LIFTED, COLOUR_CHORDS)):
         rows.append([f"{progressions.KV}{100 + n}", progression_text(cho, None, None)])
     # a loop first met within a longer section, then played whole: its item takes the later section's steps
-    rows.append([f"{progressions.KV}102", json.dumps({"key": "C major", "sections": [
+    rows.append([f"{progressions.KV}110", json.dumps({"key": "C major", "sections": [
         {"key": "I V vi IV ii", "numerals": ["I", "V", "vi", "IV", "ii"], "steps": "2m 5m 7M 7M 7M",
          "contains": [{"name": "the pop progression", "key": "I V vi IV", "numerals": ["I", "V", "vi", "IV"]}]},
         {"key": "I V vi IV", "numerals": ["vi", "IV", "I", "V"], "steps": "2m 8M 7M 7M"}]}, ensure_ascii=False)])
@@ -883,6 +929,10 @@ def library_inputs() -> list[list[str]]:
              [f"{progressions.KV}٣", SMALL], [f"{progressions.KV}007", SMALL.replace('"I V"', '"I IV"').replace('"V"', '"IV"')],
              [f"{progressions.KV}7", SMALL], [f"{progressions.KV}200", "not json"],
              [f"{progressions.KV}201", '{"sections": [NaN]}'], [f"{progressions.KV}202", ""],
+             # a part's place written -0 (Python's 0), 1e0 or 1E2 (floats: no place)
+             [f"{progressions.KV}203", '{"sections": [{"at": -0, "part": "V", "key": "I V", "numerals": ["I", "V"]}, '
+                                       '{"at": 1e0, "part": "W", "key": "I V", "numerals": ["I", "V"]}, '
+                                       '{"at": 1E2, "part": "X", "key": "I V", "numerals": ["I", "V"]}]}'],
              ["render:progressionsx3", SMALL], ["render:3", SMALL]]
     return rows
 
@@ -895,6 +945,11 @@ def library_answer(conn, rows: list[list[str]]) -> list:
 def library_colours_answer(conn, rows: list[list[str]]) -> list:
     replay_fixture(conn, [{"kv": k, "value": v} for k, v in rows])
     return [[song_id, chips] for song_id, chips in progressions.library_colours(conn).items()]
+
+
+def library_parts_answer(conn, rows: list[list[str]]) -> list:
+    replay_fixture(conn, [{"kv": k, "value": v} for k, v in rows])
+    return [[song_id, parts] for song_id, parts in progressions.library_parts(conn).items()]
 
 
 # tests/test_progressions.py's texts, and what read_progression reads at its edges.
@@ -1067,6 +1122,8 @@ def progression_records(tmp_path) -> list[dict]:
     out.append({"fn": HELPER + "library_of", "args": [rows], "out": library_answer(fresh(tmp_path, "library"), rows)})
     out.append({"fn": HELPER + "library_colours_of", "args": [rows],
                 "out": library_colours_answer(fresh(tmp_path, "colours"), rows)})
+    out.append({"fn": HELPER + "library_parts_of", "args": [rows],
+                "out": library_parts_answer(fresh(tmp_path, "parts"), rows)})
     pairs = [list(kv) for kv in progressions.catalogue().items()]
     out.append({"fn": HELPER + "catalogue_of", "args": [], "out": {"count": len(pairs), "sha256": sha256(pairs)}})
     keys = ["I V vi IV", "I", "", "I  V\tvi", " I ", "i ♭VI ♭III ♭VII", "I V"]

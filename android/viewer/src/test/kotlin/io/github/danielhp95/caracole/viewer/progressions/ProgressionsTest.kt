@@ -45,7 +45,8 @@ class ProgressionsTest {
         assertEquals(JsonPrimitive("C major"), found["key"])
         val (verse, chorus, outro) = sections(CHO)
         assertEquals(JsonObject(linkedMapOf(
-            "section" to JsonPrimitive("Verse"), "numerals" to strings(listOf("vi", "IV", "I", "V")),
+            "section" to JsonPrimitive("Verse"), "at" to JsonPrimitive(0), "part" to JsonPrimitive("Verse"),
+            "numerals" to strings(listOf("vi", "IV", "I", "V")),
             "repeats" to JsonPrimitive(2), "name" to JsonPrimitive("the pop progression"),
             "ending" to JsonPrimitive("half"), "key" to JsonPrimitive(POP), "contains" to JsonArray(emptyList()),
             "kind" to JsonPrimitive("verse"), "steps" to JsonPrimitive("2m 8M 7M 7M"),
@@ -53,7 +54,17 @@ class ProgressionsTest {
         assertEquals(JsonPrimitive(POP), chorus["key"])
         assertEquals(JsonPrimitive("I"), outro["key"])
         // its members in Python's order, as kv_set_json writes them
-        assertTrue(PyJson.dumps(found).startsWith("{\"key\": \"C major\", \"sections\": [{\"section\": \"Verse\", \"numerals\""))
+        assertTrue(PyJson.dumps(found).startsWith("{\"key\": \"C major\", \"sections\": [{\"section\": \"Verse\", \"at\": 0, \"part\": \"Verse\", \"numerals\""))
+    }
+
+    @Test fun eachSectionKeepsItsPartAndThatPartsName() {
+        val axis = "{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n" +
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n" +
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n"
+        val found = Progressions.sheetProgressions(axis, "C major", "chords")!!.getValue("sections").jsonArray.map { it.jsonObject }
+        assertEquals(listOf(0 to "Verse", 1 to "Chorus 1", 2 to "Chorus 2", 3 to "Chorus 3"),
+                     found.map { it.getValue("at").jsonPrimitive.content.toInt() to it.getValue("part").jsonPrimitive.content })
+        assertEquals(listOf("section", "at", "part"), found[0].keys.take(3))
     }
 
     @Test fun aChordlessSectionPlaysTheOneItsLabelNamesAndAFormIsKept() {
@@ -158,8 +169,57 @@ class ProgressionsTest {
         val plays = Progressions.library(db)
         assertEquals(setOf(3L), plays.keys)
         assertEquals(JsonArray(listOf(JsonObject(mapOf("key" to JsonPrimitive(POP), "plays" to JsonPrimitive("vi–IV–I–V"),
-                                                        "steps" to JsonPrimitive("2m 8M 7M 7M"))))),
+                                                        "steps" to JsonPrimitive("2m 8M 7M 7M"),
+                                                        "parts" to PyJson.loads("[[0, \"Verse\"], [1, \"Chorus\"]]"),
+                                                        "colours" to strings(listOf("axis")))))),
                      plays[3L])
+    }
+
+    @Test fun eachProgressionSaysThePartsThatPlayItAndTheirColours() = db { db ->
+        db.kvSet("${Progressions.KV}3", PyJson.dumps(Progressions.sheetProgressions(AXIS, "C major", "chords")!!))
+        val items = Progressions.library(db).getValue(3L).associate { it.jsonObject.getValue("key").jsonPrimitive.content to it.jsonObject }
+        assertEquals(listOf(POP, "I IV"), items.keys.toList())
+        assertEquals(PyJson.loads("[[0, \"Verse\"], [1, \"Chorus 1\"], [3, \"Chorus 3\"]]"), items.getValue(POP)["parts"])
+        assertEquals(strings(listOf("axis")), items.getValue(POP)["colours"])
+        assertEquals(listOf("key", "plays", "steps", "parts", "colours"), items.getValue(POP).keys.toList())
+        assertEquals(PyJson.loads("[[2, \"Chorus 2\"]]"), items.getValue("I IV")["parts"])
+        assertNull(items.getValue("I IV")["colours"])
+    }
+
+    @Test fun eachSongSaysWhereEachColourIsAndHowManyPartsItHas() = db { db ->
+        db.kvSet("${Progressions.KV}3", PyJson.dumps(Progressions.sheetProgressions(AXIS, "C major", "chords")!!))
+        assertEquals(mapOf(3L to PyJson.loads("{\"colourParts\": {\"axis\": [[0, \"Verse\", \"I V vi IV\"], " +
+                                              "[1, \"Chorus 1\", \"I V vi IV\"], [3, \"Chorus 3\", \"I V vi IV\"]]}, " +
+                                              "\"partCount\": 4}")),
+                     Progressions.libraryParts(db))
+    }
+
+    @Test fun everyPartWithAProgressionPlaysItWhenAOneChordOutroEndsTheSong() = db { db ->
+        // the verse and chorus on the pop progression, then an outro on one chord: no part with a progression
+        db.kvSet("${Progressions.KV}3", PyJson.dumps(Progressions.sheetProgressions(CHO, null)!!))
+        val pop = Progressions.library(db).getValue(3L).map { it.jsonObject }.single { it["key"] == JsonPrimitive(POP) }
+        assertEquals(PyJson.loads("[[0, \"Verse\"], [1, \"Chorus\"]]"), pop["parts"])
+        assertEquals(JsonPrimitive(2), Progressions.libraryParts(db).getValue(3L)["partCount"])
+        // a song whose parts are all held on one chord: none
+        db.kvSet("${Progressions.KV}4", "{\"sections\": [{\"at\": 0, \"part\": \"Verse\", \"key\": \"I\", " +
+                                        "\"numerals\": [\"I\"], \"colours\": [\"axis\"]}]}")
+        assertEquals(setOf(3L), Progressions.libraryParts(db).keys)
+    }
+
+    @Test fun aRecordWithNoPartsGivesNone() = db { db ->
+        // an older caracole's (no "at") and odd types ("at": "1", -1, true, 1.5; "part": 3)
+        val axis = PyJson.dumps(Progressions.sheetProgressions(AXIS, "C major", "chords")!!)
+        for ((from, to) in listOf("\"at\": 0, " to "", "\"at\": 0," to "\"at\": \"1\",", "\"at\": 0," to "\"at\": -1,",
+                                  "\"at\": 0," to "\"at\": true,", "\"at\": 0," to "\"at\": 1.5,",
+                                  "\"part\": \"Verse\"" to "\"part\": 3")) {
+            val odd = PyJson.dumps(Progressions.sheetProgressions(VERSE, "C major", "chords")!!).replace(from, to)
+            assertTrue(odd != PyJson.dumps(Progressions.sheetProgressions(VERSE, "C major", "chords")!!), from)
+            db.kvSet("${Progressions.KV}5", odd)
+            assertTrue(Progressions.library(db).getValue(5L).all { it.jsonObject["parts"] == JsonArray(emptyList()) }, odd)
+            assertEquals(emptyMap(), Progressions.libraryParts(db), odd)
+        }
+        db.kvSet("${Progressions.KV}3", axis)
+        assertEquals(setOf(3L), Progressions.libraryParts(db).keys)
     }
 
     @Test fun stepsNeedNoKeyAndAreTheSmallestTurnAsTextAndTheLoopIsTurnedToItsTonic() {
@@ -252,6 +312,10 @@ class ProgressionsTest {
         const val POP = "I V vi IV"
         const val POP_MINOR = "i ♭VI ♭III ♭VII"
         const val ANDALUSIAN = "V i ♭VII ♭VI"
+        const val AXIS = "{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n" +
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n" +
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n"
+        const val VERSE = "{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
         const val CHO = "{title: Synthetic Song}\n{artist: Placeholder Band}\n{key: C}\n{comment: Verse}\n" +
             "[Am]Words to [F]sing, [C]only for the [G]test\n[Am]more [F]words, [C]still a [G]test\n" +
             "{comment: Chorus}\n[C]la la [G]la, [Am]la la [F]la\n{comment: Outro}\n[C]end\n"

@@ -157,6 +157,39 @@ a.tile-source:hover { background: var(--raised); }
 .progs-more { min-height: calc(32 * var(--sp)); padding: 0 11px; border: 1px dashed var(--border-strong); border-radius: var(--radius-pill, 999px); background: none; color: var(--muted);
   font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
 .progs-more:hover { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+/* A progression with its colours (the spec's 2A): its chip and a tag a colour at its end, buttons side by side drawn as
+   one chip, its edge in the accent; the tag the colour's name on a wash of the accent (the mockup's .ctag), a press
+   finding your songs with it. */
+.prog-pair { display: inline-flex; align-items: center; min-width: 0; max-width: calc(256 * var(--sp));
+  border: 1px solid var(--accent); border-radius: var(--radius-pill, 999px); background: var(--sunk); }
+.prog-pair > .prog { min-width: 0; padding-right: 6px; border: 0; background: none; }
+.prog-pair > .prog:hover, .ctag:hover .ctag-text { text-decoration: underline; text-underline-offset: 2px; }
+.ctag { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: calc(32 * var(--sp));
+  margin: 0; padding: 0 5px 0 0; border: 0; border-radius: var(--radius-pill, 999px); background: none;
+  color: var(--accent); font: inherit; cursor: pointer; }
+.ctag-text { display: inline-flex; align-items: center; height: calc(22 * var(--sp)); padding: 0 7px;
+  border-radius: var(--radius-m, 8px); background: color-mix(in srgb, var(--accent) 12%, var(--sunk)); font-size: .78rem;
+  font-weight: 700; white-space: nowrap; }
+
+/* Under a progression's or a colour's filter, the band at the card's top (the spec's 2A, the mockup's .band): its label
+   in the accent, a line a progression, then its parts as part chips (.part.sm: small capitals in the accent, as the
+   sheet's headings are, no arrow), each opening the sheet there; a part with no sheet page its name alone. */
+.band { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-l, 12px);
+  background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+.band .band-label { margin: 0; color: var(--accent); }
+.band-line { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }  /* a long part as wide as the card */
+.band-prog { margin: 0; overflow-wrap: anywhere; font-size: .95rem; font-weight: 700; }
+.band-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.part { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--card)); border-radius: var(--radius-m, 8px);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); font-size: .75rem;
+  font-weight: 700; letter-spacing: .09em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
+/* Its name in a box of its own, so a long one is cut with an ellipsis (a flex box's bare text is never), whole in the
+   part's title. */
+.part-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.part.sm { min-height: calc(32 * var(--sp)); padding: 0 9px; }
+a.part:hover { border-color: var(--accent); }
+span.part { border-color: transparent; background: none; padding-left: 0; padding-right: 6px; }
 .find-elsewhere { display: grid; gap: 6px; }
 .find-elsewhere .card-label { margin: 0; }
 .find-elsewhere .subhead { margin: 0 0 4px; }
@@ -226,7 +259,8 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 /* A thumb's targets: every chevron, link, download, button and close of the card, 44 px; a tile 58 px tall (each in the
    text's pixels, --sp). */
 @media (pointer: coarse) {
-  .dl, .prog, .vrow .btn, .inuse, .progs-more, a.tile-source { min-height: calc(44 * var(--sp)); }
+  .dl, .prog, .vrow .btn, .inuse, .progs-more, a.tile-source, .ctag, a.part.sm { min-height: calc(44 * var(--sp)); }
+  .ctag { min-width: calc(44 * var(--sp)); }
   .dl-icon, .inuse { min-width: calc(44 * var(--sp)); }
   .drawer-files .dl { min-height: calc(44 * var(--sp)); }
   .drawer .vrow .note a { display: inline-flex; align-items: center; min-height: calc(44 * var(--sp)); }

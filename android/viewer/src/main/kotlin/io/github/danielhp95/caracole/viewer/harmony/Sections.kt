@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.viewer.harmony
 
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.viewer.ViewerData
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -11,7 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * viewer/sections.py, function for function: a sheet's sections by their labels, what kind of section a label names in
  * every language the owner's library has ([sectionKind]) and its number ([sectionNumber]), the section a chordless
- * one plays ([fillFrom]) and the song's form ([songForm]). Its tables are harmony.json's `sections` (`_FOLDED`, the
+ * one plays ([fillFrom]), the song's form ([songForm]) and each part's name ([partNames]). Its tables are harmony.json's `sections` (`_FOLDED`, the
  * synonyms folded and cut as [words] cuts a label); sections.py's docstring says why each rule is as it is. A label is
  * folded with core's Normalize.fold and cut with ASCII tests alone, so no JDK or ICU text API reads it. Every answer
  * held by vectors/harmony/sections.jsonl (HarmonyReadReplay).
@@ -170,5 +171,37 @@ object Sections {
         val found = LinkedHashMap<String, Int>()
         for ((key, repeats) in loops) found[key] = (found[key] ?: 0) + repeats
         return found
+    }
+
+    /** part_names: each section's name, from its heading [labels] in order: as written when its heading is alone,
+     * numbered where the same heading repeats ("Chorus 1", "Chorus 2"; "Chorus (1)" where its heading ends in an ASCII
+     * digit or a plain name would fold to another part's), "Section N" where it has none. A heading is trimmed as
+     * Python's str.strip trims (PyUnicode's spaces) and compared folded by core's Normalize.fold. Two parts may still
+     * share a name, as in Python: a bracketed name beside a heading written so by hand ("Chorus (1)"), and a heading
+     * written "Section 2" beside an unlabelled second section; a part is opened by its place, never its name. */
+    fun partNames(labels: List<String?>): List<String> {
+        val headings = labels.map { label -> label?.trim { PyUnicode.isSpace(it.code) } ?: "" }
+        val groups = LinkedHashMap<String, MutableList<Int>>()
+        for ((i, heading) in headings.withIndex()) {
+            if (heading.isNotEmpty()) groups.getOrPut(Normalize.fold(heading)) { ArrayList() } += i
+        }
+        val names = headings.mapIndexed { i, heading -> heading.ifEmpty { "Section ${i + 1}" } }.toMutableList()
+        val plain = LinkedHashMap<String, List<String>>()
+        for ((key, places) in groups) {
+            if (places.size > 1) plain[key] = places.mapIndexed { n, i -> "${headings[i]} ${n + 1}" }
+        }
+        val alone = headings.indices
+            .filter { i -> headings[i].isEmpty() || groups.getValue(Normalize.fold(headings[i])).size == 1 }
+            .map { Normalize.fold(names[it]) }.toSet()
+        for ((key, written) in plain) {
+            val others = alone + plain.filterKeys { it != key }.values.flatten().map(Normalize::fold)
+            val places = groups.getValue(key)
+            val brackets = places.any { headings[it].last() in '0'..'9' } ||
+                written.any { Normalize.fold(it) in others }
+            for ((n, i) in places.withIndex()) {
+                names[i] = if (brackets) "${headings[i]} (${n + 1})" else written[n]
+            }
+        }
+        return names
     }
 }

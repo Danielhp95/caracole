@@ -11,7 +11,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   page gated by its unit (`UnitGate`, `Mirror.pageFor`).
 - `:core` (plain JVM): caracole's rules, each package the port of a Python module:
   - `db/`: db.py, its migrations from `caracole/schema/migrations.json` in the bundled SQLite (sqlite-bundled 3.50.1,
-    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`);
+    FTS5), and the phone's own tables (`phone.sql`: `phone_overrides`, `phone_songbooks`); unlike db.py, no
+    `caracole.sqlite.v<N>.bak` before a migration (each version is one transaction, rolled back whole on a failure; a
+    whole copy, about 400 MB with the catalogues, is one Android never lets an older APK use; the phone's own backups,
+    core.backup, are its way back), and each such copy an earlier update left beside the database deleted as it opens
+    (`Database.isLeftCopy`: that exact name, or one cut short, `.v<N>.bak.<12 hex>.part`, a regular file in that folder
+    alone);
   - `py/`: Python's Unicode and string semantics (unicodedata 16.0.0's tables, `re`'s classes); `keys/`:
     normalize.py and library.safe_name; `pinyin/`: pypinyin; `fuzz/`: rapidfuzz-cpp;
   - `json/`: canonical.py (canonical JSON, digests) and `json.dumps`'s kv text;
@@ -1448,10 +1453,18 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     text, written only when what json.loads reads there changed), `forget`, `library`, `read`, `songsWith` (the
     library's keys as they are: it re-keys none), `catalogue`, `label`, `keyWords`, which /api/search's `progression`
     reads (Found.kt).
+  - Each section's part, to the byte: `at` (`SheetView.sectionPlaces`, page.section_places: its place among the
+    page's sections, none for the notes before the song) and `part` (`SheetView.partNames`, from `Sections.partNames`),
+    read from the text the page is drawn from (SongPass's `pages()` and `facts()` alike: an auto sheet's from a video
+    without its credit's line), as render.py reads it.
   - The lean record, to the byte: a section's `steps` (`sectionSteps`), `tonic` (`sectionTonic`) and `colours`
     (`Colours.of`), and the record's `heard` for an auto sheet (`record(…, auto)`, SongPass's primary sheet when it is
-    the auto one); `library`'s items `{key, plays, steps}`; `colours` (library_colours: a card's chips, Cards.kt, the
-    computer's card's whenever the phone's record holds no chip: no record, or one with none) and `songsWithColour` (any colour recorded, its `uncertain`). A
+    the auto one); `library`'s items `{key, plays, steps, parts, colours}`; `colours` (library_colours: a card's chips,
+    Cards.kt, the computer's card's whenever the phone's record holds no chip: no record, or one with none);
+    `libraryParts` (library_parts, from the record's progressions alone, `searchable`: a card's `colourParts` and
+    `partCount`, Cards.kt; the computer's card's only where the card's `progressions` are the computer's too, its
+    `partCount` an integer alone, else absent; a part's `at` read as Python's whole number, past a Long and `-0` as 0)
+    and `songsWithColour` (any colour recorded, its `uncertain`). A
     record Milestone 3's or 4's code wrote, with none of them or odd types in them, reads as no steps and no colours
     and gains them at the next `record`. The page's `colours` and `noChip` tables are the app's own
     (data/caracole/page/empty_library.json, from colours_table and colours_not_chips: PhonePageData puts them after
@@ -2171,6 +2184,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
     while it holds its row's bytes, each song's lyrics files as its row has them (`Restored`: written, removed);
+  - a backup of an older schema (an earlier release's) restored from a copy of it brought through the pending
+    migrations first (`BackupTables.migratedCopy`: migrations.json's, as the database runs them, `.part` beside it,
+    deleted after; the backup itself untouched; a migration that fails changes nothing); one of a newer schema, or of
+    none, refused ("is no backup of this caracole's (schema N, not M)"); `Backup.schema` its `user_version`, which
+    the Backups screen's line names where it isn't the phone's (`BackupCards.schemaSaid`: older, newer, or none),
+    its Restore offered only where `Backups.restorable` (the restore's own rule) takes it (`BackupCards.canRestore`);
+    a backup made next sweeps what a killed copy left, a `.part` and its `-journal`, `-wal`, `-shm`;
   - refused whole, nothing changed, unless every kept file the backup names is held by its file now or by its blob,
     checked by its SHA-256 (`NotRestorable`), and every path of the rows is a place in the library (no link); a write
     that fails after the tables came back is `PartlyRestored` ("restore it again"), so no restore leaves a row naming

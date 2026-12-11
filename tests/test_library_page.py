@@ -2,6 +2,7 @@ import base64
 import hashlib
 import json
 import re
+from collections.abc import Collection
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -222,9 +223,12 @@ def test_each_song_carries_its_progressions_and_the_page_the_catalogues_names(co
     plain = add_song(conn, "Radiohead", "Creep")
     data = data_of(page(conn, cfg))
     songs = {s["display"]: s for s in data["songs"]}
-    # Each once, as its first section plays it; a section held on one chord is none.
-    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M"},
-                                                  {"key": "I IV V", "plays": "IV–V–I", "steps": "2M 5M 5M"}]
+    # Each once, as its first section plays it, with the parts that play it and their colours; a section held on one
+    # chord is none.
+    assert songs[pop.display]["progressions"] == [{"key": "I V vi IV", "plays": "vi–IV–I–V", "steps": "2m 8M 7M 7M",
+                                                   "parts": [[0, "Verse"]], "colours": ["axis"]},
+                                                  {"key": "I IV V", "plays": "IV–V–I", "steps": "2M 5M 5M",
+                                                   "parts": [[1, "Bridge"]]}]
     assert songs[plain.display]["progressions"] == []
     assert data["catalogue"]["I V vi IV"] == data["catalogue"]["i ♭VI ♭III ♭VII"] == "the pop progression"
 
@@ -247,6 +251,29 @@ def test_each_song_carries_its_colours_that_are_chips_and_the_page_names_them(co
     assert [p["steps"] for p in songs[pop.display]["progressions"]] == ["2m 8M 7M 7M", "2M 5M 5M"]
     assert songs[struck.display]["colours"] == songs[plain.display]["colours"] == []  # a struck colour is no chip
     assert data["colours"] == colours_table() and list(data["colours"]) == list(CHIPS)
+
+
+def test_each_song_says_the_parts_of_its_colours_and_how_many_parts_it_has(conn, cfg):
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    axis = ("{title: T}\n{key: C}\n{comment: Verse}\n[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+            "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n")
+    pop = add_song(conn, "Placeholder Band", "Synthetic Song")
+    kv_set_json(conn, f"{KV}{pop.id}", sheet_progressions(axis, "C major", "chords"))
+    old = add_song(conn, "Another Band", "Older Record")  # a record an older caracole wrote: no part in it
+    kv_set_json(conn, f"{KV}{old.id}", {"key": "C major", "sections": [
+        {"section": "Verse", "key": "I V vi IV", "numerals": ["I", "V", "vi", "IV"], "colours": ["axis"]}]})
+    plain = add_song(conn, "Radiohead", "Creep")  # no record at all
+    songs = {s["display"]: s for s in data_of(page(conn, cfg))["songs"]}
+    card = songs[pop.display]
+    assert card["colourParts"] == {"axis": [[0, "Verse", "I V vi IV"], [1, "Chorus 1", "I V vi IV"]]}
+    assert card["partCount"] == 3
+    assert list(card)[list(card).index("colours"):][:3] == ["colours", "colourParts", "partCount"]
+    assert [p["parts"] for p in card["progressions"]] == [[[0, "Verse"], [1, "Chorus 1"]], [[2, "Chorus 2"]]]
+    for song in (old, plain):  # absent, not empty: the page reads it as none
+        assert "colourParts" not in songs[song.display] and "partCount" not in songs[song.display]
+    assert songs[old.display]["progressions"][0]["parts"] == []
 
 
 def test_the_page_says_why_a_colour_is_no_chip():
@@ -1896,14 +1923,303 @@ def test_the_address_shows_the_songs_with_a_colour_and_says_why_a_colour_is_no_c
     assert len(titles_in(listing(dom))) == 4 and prog_line(dom) == ""
 
 
+# Under a progression's or a colour's filter, each line names the parts that play it and its sheet tile opens there.
+AXIS_LOOP = "[Am]a [F]b [C]c [G]d\n[Am]a [F]b [C]c [G]d\n"
+PART_SHEETS = {
+    # Verse, Chorus 1, Chorus 3 the axis loop (the pop progression); Chorus 2 I–IV.
+    "Axis Song": ("{title: T}\n{key: C}\n{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n[C]a [G]b [Am]c [F]d\n"
+                  "[C]a [G]b [Am]c [F]d\n{comment: Chorus}\n[C]a [F]b [C]c [F]d\n{comment: Chorus}\n"
+                  "[C]a [G]b [Am]c [F]d\n[C]a [G]b [Am]c [F]d\n"),
+    # Five parts of six on the axis loop, the Bridge on I–IV.
+    "Five Parts": ("{title: T}\n{key: C}\n{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n" + AXIS_LOOP +
+                   "{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n" + AXIS_LOOP +
+                   "{comment: Bridge}\n[C]a [F]b [C]c [F]d\n{comment: Chorus}\n" + AXIS_LOOP),
+    # Every part on it.
+    "Every Part": "{title: T}\n{key: C}\n{comment: Verse}\n" + AXIS_LOOP + "{comment: Chorus}\n" + AXIS_LOOP,
+    # A Verse on I–IV, the Chorus on the loop; the song has no sheet tile (no file).
+    "No Tile": "{title: T}\n{key: C}\n{comment: Verse}\n[C]a [F]b [C]c [F]d\n{comment: Chorus}\n" + AXIS_LOOP,
+}
+
+
+def parts_library(conn, cfg, *, apart: Collection[str] = ()):
+    """The songs of PART_SHEETS, each recorded as a render records it and with its sheet's page but No Tile; and one
+    whose record an older caracole made (no ``at``); and the page. All by Part Band, or with ``apart`` each by an
+    artist of its own those named in ``apart`` (a folded artist's line)."""
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    made = {}
+    for title, sheet in PART_SHEETS.items():
+        song = made[title] = add_song(conn, f"{title} Band" if title in apart else "Part Band", title)
+        kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(sheet, "C major", "chords"))
+        if title != "No Tile":
+            put(cfg, song, "sheet.html")
+    old = made["Older Record"] = add_song(conn, "Older Band" if "Older Record" in apart else "Part Band", "Older Record")
+    record = sheet_progressions(PART_SHEETS["Axis Song"], "C major", "chords")
+    kv_set_json(conn, f"{KV}{old.id}", {**record, "sections": [
+        {k: v for k, v in s.items() if k not in ("at", "part")} for s in record["sections"]]})
+    put(cfg, old, "sheet.html")
+    return made
+
+
+def parts_on_line(dom: str, title: str) -> str | None:
+    """The parts the line headed ``title`` names (its ``p.line-parts``), or None."""
+    import html as html_module
+
+    found = re.search(r'<p class="line-parts"[^>]*>(.*?)</p>', line_of(listing(dom), title), re.S)
+    return html_module.unescape(found.group(1)) if found else None
+
+
+def sheet_button(dom: str, title: str) -> dict[str, str]:
+    """The attributes of the line's sheet button (card.js plays' ``a.play[data-kind="sheet"]``)."""
+    import html as html_module
+
+    line = line_of(listing(dom), title)
+    tag = re.search(r'<a [^>]*data-kind="sheet"[^>]*>', line)
+    assert tag, line
+    return {k: html_module.unescape(v) for k, v in re.findall(r'([\w-]+)="([^"]*)"', tag.group(0))}
+
+
+@in_chromium
+def test_under_a_colour_each_line_names_the_parts_that_play_it(conn, cfg, tmp_path):
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    assert parts_on_line(dom, "Axis Song") == "Verse · Chorus 1 · Chorus 3"
+    assert parts_on_line(dom, "Five Parts") == "Verse 1 · Chorus 1 +3"
+    assert parts_on_line(dom, "Older Record") is None  # Review Focus 1: a record with no parts names none
+    assert parts_on_line(dom, "No Tile") == "Chorus"  # Review Focus 5: no tile, its parts named all the same
+    # A line that names parts is a lens-line (its parts' row on a phone, rows.css); one that names none is not.
+    assert "lens-line" in line_of(listing(dom), "Axis Song").split(">", 1)[0]
+    assert "lens-line" not in line_of(listing(dom), "Older Record").split(">", 1)[0]
+    # The older record's tile opens as today.
+    assert sheet_button(dom, "Older Record")["href"].endswith("sheet.html")
+    assert sheet_button(dom, "Older Record")["aria-label"] == "Open the chords of Older Record"
+
+
+@in_chromium
+def test_the_lines_sheet_tile_opens_the_sheet_at_the_first_part_named(conn, cfg, tmp_path):
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    button = sheet_button(dom, "Axis Song")
+    assert button["href"].endswith("sheet.html#parts=0,1,3&lens=Axis")
+    assert button["aria-label"] == button["title"] == "Open the sheet at Verse"
+    assert sheet_button(dom, "Five Parts")["href"].endswith("sheet.html#parts=0,1,2,3,5&lens=Axis")
+    # Under a progression, every item of the song that plays it, and the filter's own numerals as the lens.
+    dom = dump_dom(path, tmp_path, "#prog=" + quote("I IV"))
+    assert parts_on_line(dom, "Axis Song") == "Chorus 2"
+    assert sheet_button(dom, "Axis Song")["href"].endswith("sheet.html#parts=2&lens=I%E2%80%93IV")
+    assert sheet_button(dom, "Axis Song")["aria-label"] == "Open the sheet at Chorus 2"
+    assert parts_on_line(dom, "No Tile") == "Verse"
+    dom = dump_dom(path, tmp_path, "#prog=" + quote("I V vi IV"))
+    assert parts_on_line(dom, "Axis Song") == "Verse · Chorus 1 · Chorus 3"
+    assert sheet_button(dom, "Axis Song")["href"].endswith(
+        "sheet.html#parts=0,1,3&lens=I%E2%80%93V%E2%80%93vi%E2%80%93IV")
+
+
+@in_chromium
+def test_every_part_says_so_and_a_like_or_no_filter_names_none(conn, cfg, tmp_path):
+    made = parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, page(conn, cfg))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    assert parts_on_line(dom, "Every Part") == "Every part"
+    # Every part marked is no mark: its tile opens the sheet as today.
+    button = sheet_button(dom, "Every Part")
+    assert button["href"].endswith("sheet.html") and button["aria-label"] == "Open the chords of Every Part"
+    for fragment in ("", "#like=" + quote(made["Axis Song"].key)):
+        dom = dump_dom(path, tmp_path, fragment)
+        assert 'class="line-parts"' not in listing(dom), fragment
+        assert sheet_button(dom, "Five Parts")["href"].endswith("sheet.html"), fragment
+
+
+# Under #colour=axis: the Axis Song's line and tile, then the same after the line's Show all.
+SHOW_ALL_PARTS = """
+(() => {
+  const line = () => Array.from(document.querySelectorAll("#list article")).find((a) =>
+    a.querySelector("h3").textContent === "Axis Song");
+  const seen = () => {
+    const a = line().querySelector('a.play[data-kind="sheet"]');
+    const p = line().querySelector(".line-parts");
+    return {parts: p ? p.textContent : null, href: a.getAttribute("href"), label: a.getAttribute("aria-label"),
+            title: a.title};
+  };
+  const before = seen();
+  document.querySelector("#prog button").click();
+  document.body.setAttribute("data-after", JSON.stringify({before, after: seen()}));
+})();
+"""
+
+
+@in_chromium
+def test_show_all_takes_the_parts_off_the_lines_and_the_tiles_address(conn, cfg, tmp_path):
+    import html as html_module
+
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), SHOW_ALL_PARTS))
+    dom = dump_dom(path, tmp_path, "#colour=axis")
+    seen = json.loads(html_module.unescape(re.search(r'data-after="([^"]*)"', dom).group(1)))
+    assert seen["before"]["parts"] == "Verse · Chorus 1 · Chorus 3"
+    assert seen["before"]["href"].endswith("sheet.html#parts=0,1,3&lens=Axis")
+    assert seen["after"]["parts"] is None
+    assert seen["after"]["href"].endswith("sheet.html") and "#" not in seen["after"]["href"]
+    assert seen["after"]["label"] == seen["after"]["title"] == "Open the chords of Axis Song"
+
+
+# Each line under #colour=axis that names its parts: the tops and bottoms of its title's row, its parts and its meta row
+# (null where it takes no box of its own: empty, or from 720 px its cells in the line's one row), and its parts' dir.
+PARTS_PLACE = """
+(() => {
+  const box = (n) => { const b = n.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; };
+  const seen = Array.from(document.querySelectorAll("#list article.line")).filter((l) =>
+    l.querySelector(":scope > .line-parts")).map((l) => {
+      const meta = l.querySelector(":scope > .line-meta");
+      return { name: l.querySelector("h3").textContent, title: box(l.querySelector(":scope > .line-title")),
+        parts: box(l.querySelector(":scope > .line-parts")),
+        meta: meta && meta.checkVisibility() && getComputedStyle(meta).display !== "contents" ? box(meta) : null,
+        dir: l.querySelector(":scope > .line-parts").dir };
+    });
+  document.body.setAttribute("data-place", JSON.stringify(seen));
+})();
+"""
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["390,844", "1280,900"])
+def test_a_lines_parts_sit_right_under_its_title_above_its_meta_row(conn, cfg, tmp_path, size):
+    import html as html_module
+
+    parts_library(conn, cfg)
+    path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), PARTS_PLACE))
+    phone = size.startswith("390")
+    dom = dump_dom(path, tmp_path, "#colour=axis", size=size, touch=phone)
+    seen = json.loads(html_module.unescape(re.search(r'data-place="([^"]*)"', dom).group(1)))
+    assert len(seen) == 4, seen  # Axis Song, Five Parts, Every Part, No Tile
+    if phone:  # a wanted song's badge makes a meta row on a phone: the parts above it
+        assert any(line["meta"] for line in seen), seen
+    for line in seen:
+        assert line["dir"] == "auto", line  # a right-to-left heading reads right beside " · "
+        assert line["title"][1] <= line["parts"][0], line  # the title's row, then its parts
+        if line["meta"]:
+            assert line["parts"][1] <= line["meta"][0], line  # then the artist and badges' row
+
+
+# Each line under the filter that names its parts: its title's (h3) box, its parts' box, the line's box, the section
+# it is in (band, folded or flat), and its grid: the columns it has against those its template names (an area a
+# template lacks makes columns of its own).
+PARTS_GRID = """
+(() => {
+  const box = (n) => { const b = n.getBoundingClientRect();
+    return {left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom)}; };
+  const seen = Array.from(document.querySelectorAll("#list article.line")).filter((l) =>
+    l.querySelector(":scope > .line-parts") && l.checkVisibility()).map((l) => {
+      const css = getComputedStyle(l), section = l.closest("section");
+      const areas = (css.gridTemplateAreas.match(/"[^"]*"/) || ['""'])[0].replace(/"/g, "").trim().split(/\\s+/);
+      return { name: l.querySelector("h3").textContent, h3: box(l.querySelector("h3")),
+        parts: box(l.querySelector(":scope > .line-parts")), line: box(l),
+        kind: section.classList.contains("flat") ? "flat" : section.classList.contains("folded") ? "folded" : "band",
+        columns: css.gridTemplateColumns.split(" ").length, named: areas.length,
+        plays: l.querySelector(".line-plays") ? box(l.querySelector(".line-plays")) : null,
+        under: l.classList.contains("plays-under") };
+    });
+  document.body.setAttribute("data-grid", JSON.stringify(seen));
+})();
+"""
+
+
+def parts_grid(cfg, tmp_path, html: str, fragment: str, size: str, *, line_height: str | None = None) -> list[dict]:
+    """PARTS_GRID's lines of the page ``html`` opened at ``fragment``, at ``size``; with ``line_height``, read once the
+    page has placed its lines again at that root line height (the Android app's pinch: test_library_card_place.py)."""
+    import html as html_module
+
+    script = PARTS_GRID if line_height is None else (
+        f"document.documentElement.style.setProperty('line-height', {json.dumps(line_height)});\n"
+        f"setTimeout(() => {PARTS_GRID.strip().rstrip(';')}, 500);")
+    path = write_library_page(cfg.library_dir, with_script(html, script))
+    phone = size.startswith("390")
+    dom = dump_dom(path, tmp_path, fragment, size=size, touch=phone)
+    return json.loads(html_module.unescape(re.search(r'data-grid="([^"]*)"', dom).group(1)))
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["390,844", "800,900", "1280,900"])
+@pytest.mark.parametrize("layout", ["band", "folded", "flat"])
+def test_a_lines_parts_sit_in_a_row_of_their_own_under_its_title_in_every_layout(conn, cfg, tmp_path, layout, size):
+    parts_library(conn, cfg, apart=PART_SHEETS if layout == "folded" else ())
+    seen = parts_grid(cfg, tmp_path, page(conn, cfg), "#colour=axis" + ("&sort=title" if layout == "flat" else ""), size)
+    assert len(seen) == 4 and {line["kind"] for line in seen} == {layout}, seen
+    for line in seen:
+        assert line["columns"] == line["named"], line  # no column the template doesn't name: the title keeps its width
+        assert line["h3"]["bottom"] <= line["parts"]["top"], line  # under the title
+        assert abs(line["parts"]["left"] - line["h3"]["left"]) <= 2, line  # left-aligned with it
+        assert line["parts"]["right"] <= line["line"]["right"], line
+
+
+@in_chromium
+@pytest.mark.parametrize("size", ["760,900", "1000,900"])
+def test_a_bands_line_whose_buttons_go_under_its_title_has_its_parts_between_the_two(conn, cfg, tmp_path, size):
+    # From 720 to 1199 px a band's line whose play buttons don't fit beside its title puts them on a row under it
+    # (.plays-under; here its six buttons, the text pinched to 200 %): its parts under its title still, then the
+    # buttons' row.
+    from test_library_card_place import OTHER_KINDS
+
+    from caracole.db import kv_set_json
+    from caracole.progressions import KV, sheet_progressions
+
+    parts_library(conn, cfg)
+    title = "A Title Long Enough That Its Six Buttons Wrap Beside It On A Laptop Of Middling Width"
+    song = add_song(conn, "Part Band", title)
+    kv_set_json(conn, f"{KV}{song.id}", sheet_progressions(PART_SHEETS["Axis Song"], "C major", "chords"))
+    put(cfg, song, "sheet.html", *OTHER_KINDS)
+    seen = {line["name"]: line for line in parts_grid(cfg, tmp_path, page(conn, cfg), "#colour=axis", size,
+                                                      line_height="32px")}
+    line = seen[title]
+    assert line["under"], line  # the case this is about
+    assert line["columns"] == line["named"], line
+    assert line["h3"]["bottom"] <= line["parts"]["top"] and line["parts"]["bottom"] <= line["plays"]["top"], line
+    assert abs(line["parts"]["left"] - line["h3"]["left"]) <= 2, line
+
+
+@in_chromium
+def test_on_a_phone_a_folded_lens_line_is_no_taller_than_a_bands(conn, cfg, tmp_path):
+    # Axis Song by an artist of its own (folded: its artist, its title, then its parts), the rest in the band (its
+    # title, its parts, and No Tile's wanted badge on a meta row). A band's line grows by its parts' row (62 to 80 px);
+    # a folded line's least height on a touch screen (--fold-h, 64 px) already holds its three rows.
+    parts_library(conn, cfg, apart={"Axis Song"})
+    seen = {line["name"]: line for line in parts_grid(cfg, tmp_path, page(conn, cfg), "#colour=axis", "390,844")}
+    folded, band = seen["Axis Song"], seen["No Tile"]
+    assert (folded["kind"], band["kind"]) == ("folded", "band"), seen
+    tall = {k: v["line"]["bottom"] - v["line"]["top"] for k, v in (("folded", folded), ("band", band))}
+    assert 64 <= tall["folded"] <= tall["band"], tall
+    assert folded["parts"]["bottom"] <= folded["line"]["bottom"], folded  # its parts inside it, on a row of their own
+
+
+@in_chromium
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_cards_band_fits_a_touch_phone(conn, cfg, tmp_path, dark):
+    from helpers.targets import ARTIST_NAMES, UNFOLD, noted, noting, small_targets, weak_edges
+
+    parts_library(conn, cfg)
+    script = (UNFOLD + noting("data-short", small_targets(ARTIST_NAMES)) + noting("data-weak", weak_edges("#q"))
+              + noting("data-wide", "[document.documentElement.scrollWidth, innerWidth]"))
+    path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), script))
+    media = {"prefers-color-scheme": "dark"} if dark else None
+    dom = dump_dom(path, tmp_path, "#colour=axis", size="390,844", touch=True, media=media)
+    assert 'class="band"' in listing(dom) and 'class="part sm"' in listing(dom)  # unfolded, its chips measured
+    short, weak = noted(dom, "data-short"), noted(dom, "data-weak")
+    assert short == [] and weak == [], (short, weak)
+    wide, page_width = noted(dom, "data-wide")
+    assert wide <= page_width
+
+
 # Shows a progression from a song's "⋯", then every song again with the line's Show all.
 PROG_CLICK = """
 (() => {""" + cards.KIT + """
   const line = Array.from(document.querySelectorAll("#list article")).find((a) =>
     a.querySelector("h3").textContent === "Synthetic Song");
   const card = openCardOf(line);
-  const go = Array.from(card.querySelectorAll(".progressions button")).map((b) => b.textContent);
-  card.querySelector(".progressions button").click();
+  const go = Array.from(card.querySelectorAll(".harmony button.prog")).map((b) => b.textContent);
+  card.querySelector(".harmony button.prog").click();
   const titles = () => Array.from(document.querySelectorAll("#list article h3")).map((h) => h.textContent).sort();
   const after = {buttons: go, titles: titles(), hash: location.hash, line: document.getElementById("prog").textContent};
   document.querySelector("#prog button").click();
@@ -1942,7 +2258,7 @@ def test_the_progression_line_and_a_songs_progressions_fit_a_touch_phone(conn, c
     media = {"prefers-color-scheme": "dark"} if dark else None
     dom = dump_dom(path, tmp_path, "#prog=" + quote("I V vi IV"), size="390,844", touch=True, media=media)
     assert prog_line(dom).startswith("Songs with I–V–vi–IV")
-    assert 'class="progressions"' in listing(dom)  # a line's card, unfolded, is measured too
+    assert 'class="harmony"' in listing(dom)  # a line's card, unfolded, is measured too
     short, weak = noted(dom, "data-short"), noted(dom, "data-weak")
     assert short == [] and weak == [], (short, weak)
     wide, page_width = noted(dom, "data-wide")
