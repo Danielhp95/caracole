@@ -139,6 +139,10 @@ class MainActivity : Activity() {
     /** What the last commit was ([Places.Commit]'s name; a device test's). */
     internal var committedAs: String? = null
         private set
+    /** For a restored page placed at its commit, what SHOWN's answer found: "held" (the place stood), "again" (put
+     * back once more, the WebView's reset to the top having come after it), null for none (a device test's). */
+    internal var placeConfirmed: String? = null
+        private set
     /** How the last put-back ended ([place]): "placed", "moved", "given up", "touched", "stopped" (the next page),
      * "placed already" (a device test's). */
     internal var placeEnded: String? = null
@@ -721,11 +725,32 @@ class MainActivity : Activity() {
             shownIndex = index
             val start = pageStarts
             placedFor = null
+            placeConfirmed = null
+            // A restored page is placed here, at its commit, with no round trip to the page first: a frame drawn at the
+            // top the WebView put it at would mark the list's runs at the place as skipped (content-visibility), and
+            // they would paint blank a frame or two after the scroll.
+            val early = y != null && commit == Places.Commit.RESTORED
+            if (early) {
+                placedFor = places.committed(index, commit, null)
+                place(y!!, index)
+            }
             view.evaluateJavascript(SHOWN) { answer ->
                 // A load begun since (the page's own reload): the place, still waiting, goes to it.
                 if (start != pageStarts) return@evaluateJavascript
                 if (commit == Places.Commit.RESTORED && answer.contains("complete") && !pageReady) ready(view, url)
                 if (y == null) return@evaluateJavascript
+                if (early) {
+                    // Confirmed: put back again only if the WebView's own move to the top came after the put-back
+                    // (in a pageshow, a restored page still reads its old place: the reset comes later), never if the
+                    // reader or the page moved it since.
+                    if (placing == null && web.scrollY == 0 && placeEnded in PLACED) {
+                        placeConfirmed = "again"
+                        place(y, index)
+                    } else {
+                        placeConfirmed = "held"
+                    }
+                    return@evaluateJavascript
+                }
                 val type = answer.trim('"').substringAfter(' ', "")  // SHOWN's: "complete back_forward"
                 // A page opened anew over the one shown is never placed, and uses its place up (a new entry dropped the
                 // places past the page left already); a restored page reloading itself keeps it for that reload
@@ -1019,6 +1044,8 @@ class MainActivity : Activity() {
             "document.readyState + ' ' + ((performance.getEntriesByType('navigation')[0] || {}).type || '')"
         /** How often, and how long at most, a page brought back is tried at its place ([place]). */
         private const val PLACE_STEP_MS = 50L
+        /** How a put-back ended with the page at its place. */
+        private val PLACED = setOf("placed", "placed already")
         private const val PLACE_MOST_MS = 5_000L
         private const val FADE_MS = 250L
         /** How long after its end an unattended sync's outcome is still said on the page ([show]). */

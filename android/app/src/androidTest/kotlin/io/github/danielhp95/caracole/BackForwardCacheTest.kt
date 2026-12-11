@@ -606,7 +606,7 @@ class BackForwardCacheTest {
 
     private fun placed(main: ActivityScenario<MainActivity>): String {
         var placed = ""
-        main.onActivity { placed = "${it.placedFor} ${it.placeEnded} held=${it.placesHeld} commit=${it.committedAs}" }
+        main.onActivity { placed = "${it.placedFor} ${it.placeEnded} held=${it.placesHeld} commit=${it.committedAs} confirmed=${it.placeConfirmed}" }
         return placed
     }
 
