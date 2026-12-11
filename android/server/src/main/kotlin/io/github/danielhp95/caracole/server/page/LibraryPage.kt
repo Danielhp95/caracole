@@ -61,7 +61,12 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
     /** The page for [data] (the page's data, which its script reads: [PageData]'s, with the server's part), served
      * with [controls], for the library [libraryName] (AppConfig's: the computer's, else none), named as every page
      * the phone writes names it (library_name.py's LibraryName, server.http's). */
-    fun served(data: JsonObject, controls: ServerControls, libraryName: String): String {
+    fun served(data: JsonObject, controls: ServerControls, libraryName: String): String =
+        served(Inline.jsonText(data), controls, libraryName)
+
+    /** [served] of the page's data written already ([payload]: Inline.jsonText's, or KeptPage.payload's, the kept
+     * data with this request's `server`). */
+    fun served(payload: String, controls: ServerControls, libraryName: String): String {
         val shown = LibraryName(libraryName, controls.badge)
         val sync = controls.sync
         return assets.template("head.html").replace("__CSP__", csp).replace("__ICON__", shown.icon())
@@ -73,7 +78,7 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
                 .replace("__SYNC__", if (sync) assets.template("sync-sheet.html") else "")
                 .replace("__REQUESTS__", requests.panel)
                 .replace("__REQUEST__", requestForm(controls)).replace("__REQUESTED__", assets.template("requested.html")) +
-            Inline.jsonBlock("songs", data) +
+            Inline.jsonTextBlock("songs", payload) +
             "<script>${assets.scripts}</script>\n</body>\n</html>\n"
     }
 
@@ -88,8 +93,23 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
      * `fetchable`, false for a song a review must come first for ([ServerControls.held]) and for a card of a song the
      * phone hasn't got (a negative id, [MirrorPageData]).
      */
-    fun withServer(data: JsonObject, controls: ServerControls): JsonObject {
-        val server = JsonObject(buildMap {
+    fun withServer(data: JsonObject, controls: ServerControls): JsonObject =
+        withMember(withFetchable(data, controls.held), serverMember(controls))
+
+    /** [data] with each song's `fetchable` ([withServer]'s): false for a song a review must come first for ([held])
+     * and for a card of a song the phone hasn't got (a negative id). A function of the data and [held] alone, so the
+     * kept page (KeptPage) holds it. */
+    fun withFetchable(data: JsonObject, held: Set<Long>): JsonObject {
+        if ("songs" !in data) return data
+        return JsonObject(data.mapValues { (name, value) ->
+            if (name == "songs") JsonArray((value as? JsonArray).orEmpty().map { song -> fetchable(song, held) }) else value
+        })
+    }
+
+    /** The page's `server` member for [controls] ([withServer]'s): the requests of now, the form token, the routes
+     * this phone offers. */
+    fun serverMember(controls: ServerControls): JsonObject =
+        JsonObject(buildMap {
             put("csrf", JsonPrimitive(controls.csrf))
             put("busy", JsonArray(controls.busy.sorted().map { JsonPrimitive(it) }))
             put("active", JsonPrimitive(controls.active))
@@ -120,16 +140,11 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
                 put("behind", JsonObject(linkedMapOf("said" to JsonPrimitive(it.said), "named" to JsonPrimitive(it.named))))
             }
         })
+
+    /** [data] with [server] where the page has it: in place of the data's own, else before the songbooks, else last. */
+    private fun withMember(data: JsonObject, server: JsonObject): JsonObject {
         val out = LinkedHashMap<String, JsonElement>()
-        for ((name, value) in data) {
-            if (name == "songbooks" && "server" !in data) out["server"] = server
-            out[name] = when (name) {
-                "server" -> server
-                "songs" -> JsonArray((value as? JsonArray).orEmpty().map { song -> fetchable(song, controls) })
-                else -> value
-            }
-        }
-        out.putIfAbsent("server", server)
+        for (name in serverOrder(data.keys)) out[name] = if (name == SERVER) server else data.getValue(name)
         return JsonObject(out)
     }
 
@@ -144,10 +159,10 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
                                "too_big" to JsonPrimitive(AudioStore.WORDS.getValue("too_big"))))
     }
 
-    private fun fetchable(song: JsonElement, controls: ServerControls): JsonElement {
+    private fun fetchable(song: JsonElement, held: Set<Long>): JsonElement {
         if (song !is JsonObject) return song
         val id = (song["id"] as? JsonPrimitive)?.longOrNull
-        return JsonObject(LinkedHashMap(song).apply { put("fetchable", JsonPrimitive(id != null && id > 0 && id !in controls.held)) })
+        return JsonObject(LinkedHashMap(song).apply { put("fetchable", JsonPrimitive(id != null && id > 0 && id !in held)) })
     }
 
     /** library_page._request_form: request.html with the form's token and its YouTube video field where the phone
@@ -161,6 +176,21 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
     }
 
     companion object {
+        /** The page's own member, which the server writes for each request. */
+        const val SERVER = "server"
+
+        /** The names of a page's data of these members ([names], in their order) with [SERVER] where [withServer]
+         * puts it: where the data has it, else just before `songbooks`, else last. */
+        fun serverOrder(names: Collection<String>): List<String> {
+            val out = ArrayList<String>(names.size + 1)
+            for (name in names) {
+                if (name == "songbooks" && SERVER !in names) out.add(SERVER)
+                out.add(name)
+            }
+            if (SERVER !in out) out.add(SERVER)
+            return out
+        }
+
         /** Why the phone makes no sheet from a YouTube video, as youtube_fetch.route_reason says why a caracole makes
          * none: the request form's line, and the server member's `youtube.why`. */
         const val YOUTUBE_PROBLEM = "YouTube isn't on the phone"

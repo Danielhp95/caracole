@@ -1309,6 +1309,20 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     Each card's key comes through viewer.sheet's `KeyMemo`; PageRoutes' `afterBuild`, after each page built (a refused
     one calls nothing), is the Phone's `KeyMemo.save` to `stateDir/cache/page/keys.json` (`Phone.KEY_MEMO`), which the
     next start's Phone loads, so the first page after a start estimates no sheet it estimated before.
+  - The page's data but its `server` member is kept between requests (server/page's `KeptPage`, web/library_kept.py's
+    twin: member by member as JSON text, `Inline.jsonText` and `jsonMembers`, the request's own `server` member put
+    in where `LibraryPage.withServer` puts it, byte for byte the page built afresh; each song's `fetchable` kept with
+    it, read through the Phone's `held`, as `controls()` reads it), built again once the Phone's fingerprint moves
+    (`Phone.pageFingerprint`, taken before the build): `Database.writeCount` (one more as each write block ends,
+    committed or not: every job's, the sync's take, a restore, the catalogues' merge, a WorkManager pass, the
+    overrides and the settings), caracole.sqlite's and its `-wal`'s identity, `JobQueue.ended` (a request that ran
+    ended, never one queued or started: the page's `busy` and `jobs` are each request's), the mirror's list as read
+    and its file's identity, its layers' (a sync's or an import's pages), and every folder two deep in the library
+    (each song's, each `_songbooks/<folder>`); after `KeptPage.KEPT_MILLIS` (five minutes) whatever it says. One build
+    at a time: a page asked during a build waits for it and takes its data. A page answered from the kept data builds
+    nothing and calls no `afterBuild`. `Phone.forgetPages()` drops the kept data and reads the key memo again from its
+    file, as a new process starts (the acceptance's measure of a first page). `JobQueue.changes` counts every save,
+    for the page's token.
   - The page's Sites tab is the phone's own, with a mirror or none (server/page's `SitesTab`, sites.py's `sites_data`
     ported: vectors/web/sites_tab.jsonl, `SitesReplay`, run with `Side.COMPUTER`, sites.py's words; each site's words
     that are no record's from data/caracole/page/sites.json): each catalogue as the phone's tables hold it, its kept

@@ -29,7 +29,12 @@ import kotlin.test.assertEquals
  * (`python -m tests.helpers.big_library build DIR`, then `python -m tests.helpers.e2e_library serve DIR PORT`), and its
  * library page built again and again, each part timed apart through the public calls the page is made of:
  *
- * - `build_cold_ms`, `build_ms`: `PageRoutes.library()`, its first in a phone opened afresh, then the median of 3;
+ * - `build_cold_ms`, `build_ms`: `PageRoutes.library()`, its first in a phone opened afresh, then the median of 3,
+ *   each built afresh (`PageRoutes.forget()` before it: the kept data dropped, the key memo kept);
+ * - `again_ms`: `PageRoutes.library()` asked again with nothing changed, the page's data kept (Task S5's KeptPage),
+ *   the median of 3, and `again_builds` the builds those made (0: kept);
+ * - `fingerprint_ms`: the Phone's fingerprint of what the page reads (every folder of the library listed), the
+ *   median of 3;
  * - `data_ms`: `PhonePageData.data`, the page's data (the cards, the mirror's data, the Sites tab), the median of 3;
  * - `keys_ms`: `MusicKeys.songKey` over every song (what Cards asks for each card), and `keys_share` its part of
  *   `data_ms`, the gate of the key memo (Task S3: built at 0.40 or more);
@@ -79,7 +84,12 @@ class PageBuildBench {
         val database = phone.database
 
         val buildCold = millis { routes.library() }
-        val build = median { routes.library() }
+        val build = median { routes.forget(); routes.library() }
+        routes.library()
+        val builtBefore = routes.kept.builds
+        val again = median { routes.library() }
+        val againBuilds = routes.kept.builds - builtBefore
+        val fingerprint = median { database.read { db -> routes.fingerprint!!(db) } }
         val songs = database.read { db -> Songs.list(db) }
         val dataMs = median { database.read { db -> data.data(db, now) } }
         val keys = median { database.read { db -> songs.forEach { MusicKeys.songKey(db, phone.libraryDir, it.id) } } }
@@ -100,6 +110,9 @@ class PageBuildBench {
             put("sync_s", round(syncSeconds))
             put("build_cold_ms", round(buildCold))
             put("build_ms", round(build))
+            put("again_ms", round(again))
+            put("again_builds", againBuilds)
+            put("fingerprint_ms", round(fingerprint))
             put("data_ms", round(dataMs))
             put("keys_ms", round(keys))
             put("keys_share", round(keys / dataMs, 3))

@@ -701,9 +701,27 @@ home, the first with no keys.json yet, the next two reading the one it saved:
 | the first page after a start | 1,657 to 2,453 | 3,383 with no keys.json; 1,600 to 1,765 with it |
 
 The keys are now about a tenth of the data (`keys_share` 0.103 to 0.106); what remains of `keys_ms` is each song's
-rows and the stat of its sheet. The first page after a start with the saved memo took about half of the same day's
-first page without it. These are JVM numbers; the spec's target for the app's first page (server time at most
+rows and the stat of its sheet. The first page after a start with the saved memo, 1,600 to 1,765 ms, is about the
+same as the first pages measured before the memo (1,657 to 2,453) or a little better; the 3,383 ms with no keys.json was
+a run on a loaded machine, and is no fair "before". These are JVM numbers; the spec's target for the app's first page (server time at most
 5,823 ms) is the emulator's to measure.
+
+**Kept between requests** (2026-12-11, the same bench after `KeptPage`: the page's data but its `server` member kept
+as JSON text until anything it reads changes, `PageRoutes.forget()` before each `build_ms`). Two runs, the saved memo
+read:
+
+| Part | ms with the memo | ms kept |
+|---|---|---|
+| `PageRoutes.library()` asked again, nothing changed | 652 to 676 (a build each time) | 36 to 41, no build |
+| `PageRoutes.library()`, built afresh | 652 to 676 | 712 to 720 |
+| the Phone's fingerprint (every folder of the library listed) | | 8 to 10 |
+| the first page after a start | 1,600 to 1,765 | 1,599 to 2,082 |
+
+A page asked again is now the fingerprint, the server's controls and the page written around the kept text: about
+a twentieth of a build. A build, the first after a start or after a change, costs what it did (the run-to-run noise
+of a shared machine). If the emulator is about ten times slower than the JVM, as above, a return to the library
+with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference, which the
+acceptance probe on the emulator is to measure.
 
 ## Pages built on the phone
 

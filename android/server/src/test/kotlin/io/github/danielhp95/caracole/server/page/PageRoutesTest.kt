@@ -248,6 +248,217 @@ class PageRoutesTest {
         }
     }
 
+    /** A Phone as the app assembles it, over a mirror of the computer's page of [cards], with one song of its own
+     * whose folder is there; its page's routes. */
+    private inner class Started(cards: List<kotlinx.serialization.json.JsonObject> = emptyList()) : AutoCloseable {
+        val library: File = tmp.newFolder()
+        val state: File = tmp.newFolder()
+        val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(cards)))
+        val scope = CoroutineScope(SupervisorJob())
+        val database = TestDb.fresh(tmp.newFolder())
+        val song: Long = database.writeBlocking { db ->
+            LibraryStore(library).add(db, "Eagles", "Hotel California", now = "2026-11-04T00:00:00Z").id
+        }
+        val folder = File(library, "Eagles/Hotel California").apply { mkdirs() }
+        val phone = Phone(PhoneDeps(database, library, state, mirror, scope, NoAddress, secret = "s".repeat(64),
+                                    csrf = "tok", transport = { RefusingTransport }))
+        val routes = phone.modules.filterIsInstance<PageRoutes>().single()
+
+        init {
+            // Every folder written long ago: a write now moves its time, whatever the clock's grain.
+            for (dir in listOf(folder, folder.parentFile)) java.nio.file.Files.setLastModifiedTime(
+                dir.toPath(), java.nio.file.attribute.FileTime.fromMillis(1_000_000_000_000L))
+        }
+
+        fun get(): kotlinx.serialization.json.JsonObject {
+            val response = routes.library()
+            assertEquals(200, response.status)
+            return MirrorPageData.dataBlock(response.bytes)!!
+        }
+
+        fun titles(page: kotlinx.serialization.json.JsonObject): List<String> =
+            page.getValue("songs").jsonArray.map { it.jsonObject.getValue("title").jsonPrimitive.content }
+
+        override fun close() {
+            scope.cancel()
+            database.close()
+        }
+    }
+
+    @Test
+    fun nothingChangedBuildsNothing() {
+        KeyMemo.clear()
+        Started().use { phone ->
+            val first = phone.get()
+            val second = phone.get()
+            assertEquals(1L, phone.routes.kept.builds, "the second page is the first's data")
+            assertEquals(first, second)
+            val writes = phone.database.writeCount
+            phone.get()
+            assertEquals(writes, phone.database.writeCount, "a page served writes nothing")
+            assertEquals(1L, phone.routes.kept.builds)
+        }
+        KeyMemo.clear()
+    }
+
+    @Test
+    fun `a page answered from the kept data builds nothing, and saves nothing after it`() {
+        var saves = 0
+        var writes = 0
+        var made: PageRoutes? = null
+        val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
+        val test = TestApp(tmp.newFolder(), modules = { database ->
+            listOf(PageRoutes(database, page, MirrorPageData(mirror), { ServerControls(TestApp.CSRF) },
+                              fingerprint = { _ -> listOf(writes) }, afterBuild = { saves++ }).also { made = it })
+        }).also { opened.add(it) }
+        val routes = made!!
+        assertEquals(200, test.get("/").status)
+        assertEquals(200, test.get("/index.html").status)
+        assertEquals(1, saves)
+        assertEquals(1L, routes.kept.builds)
+        writes++
+        assertEquals(200, test.get("/").status)
+        assertEquals(2, saves)
+        routes.forget()
+        assertEquals(200, test.get("/").status)
+        assertEquals(3, saves, "forgotten: built again")
+    }
+
+    @Test
+    fun eachKindOfWriteBuildsItAgain() {
+        KeyMemo.clear()
+        Started().use { phone ->
+            var builds = 1L
+            fun builtAgain(what: String, check: (kotlinx.serialization.json.JsonObject) -> Unit = {}) {
+                val page = phone.get()
+                builds++
+                assertEquals(builds, phone.routes.kept.builds, "$what: built again")
+                check(page)
+                phone.get()
+                assertEquals(builds, phone.routes.kept.builds, "$what: then kept again")
+            }
+            phone.get()
+            assertEquals(1L, phone.routes.kept.builds)
+
+            // A database write: any job's, the sync's take, a restore, the catalogues' merge, a WorkManager pass.
+            phone.database.writeBlocking { db -> LibraryStore(phone.library).add(db, "Muse", "Hysteria", now = "2026-11-04T00:00:00Z") }
+            builtAgain("a database write") { assertTrue("Hysteria" in phone.titles(it)) }
+
+            // A file in a song's folder (what a job, a sync or a page made writes there).
+            File(phone.folder, "lyrics.txt").writeText("la la\n")
+            builtAgain("a file in a song's folder")
+
+            // The mirror's list changed: a sync's pages, read again as its take ends (Phone.afterSync).
+            val page = libraryPage(mirroredData(listOf(mirroredCard(11, "oasis/wonderwall", "Oasis", "Wonderwall"))))
+            File(phone.mirror.blobs, sha256(page)).writeBytes(page)
+            phone.mirror.manifestFile.writeText(
+                """{"format": 1, "start": "index.html", "files": [{"path": "index.html", "url": "/offline/index.html", """ +
+                    """"size": ${page.size}, "sha256": "${sha256(page)}", "type": "text/html; charset=utf-8", "headers": {}}]}""")
+            phone.mirror.reload()
+            builtAgain("the mirror's list") { assertTrue("Wonderwall" in phone.titles(it), phone.titles(it).toString()) }
+
+            // A layer taken (an import's pages).
+            val start = "<!doctype html><title>its library</title>".toByteArray()
+            val layerList = """{"format": 1, "start": "index.html", "files": [{"path": "index.html", "url": "/offline/file-0", """ +
+                """"size": ${start.size}, "sha256": "${sha256(start)}", "type": "text/html; charset=utf-8", "headers": {}}]}"""
+            phone.mirror.takeLayer("0123456789abcdef", layerList.toByteArray(), emptySet()) { start.inputStream() }
+            builtAgain("a layer taken")
+
+            // A request ended (a job that wrote nothing the database or a folder shows: a download's files, say).
+            val writes = phone.database.writeCount
+            val job = phone.phone.queue.submit(io.github.danielhp95.caracole.server.jobs.JobSpec(
+                title = "Nothing", key = "nothing", kind = "nothing", stages = emptyList(), run = { })).first
+            kotlinx.coroutines.runBlocking { phone.phone.queue.await(job.id) }
+            assertEquals(writes, phone.database.writeCount, "the job wrote nothing")
+            builtAgain("a request ended")
+        }
+        KeyMemo.clear()
+    }
+
+    @Test
+    fun `the clock, five minutes at most`() {
+        var now = 0L
+        var made: PageRoutes? = null
+        val mirror = mirrorOf(tmp.newFolder(), libraryPage(mirroredData(emptyList())))
+        val test = TestApp(tmp.newFolder(), modules = { database ->
+            listOf(PageRoutes(database, page, MirrorPageData(mirror), { ServerControls(TestApp.CSRF) },
+                              fingerprint = { _ -> listOf(1) }, kept = KeptPage(clock = { now })).also { made = it })
+        }).also { opened.add(it) }
+        val routes = made!!
+        test.get("/")
+        now += KeptPage.KEPT_MILLIS
+        test.get("/")
+        assertEquals(1L, routes.kept.builds)
+        now += 1
+        test.get("/")
+        assertEquals(2L, routes.kept.builds)
+    }
+
+    @Test
+    fun aKeptPageSaysTheRequestsOfNow() {
+        KeyMemo.clear()
+        Started().use { phone ->
+            fun server(page: kotlinx.serialization.json.JsonObject) = page.getValue("server").jsonObject
+            fun busy(page: kotlinx.serialization.json.JsonObject) = server(page).getValue("busy").jsonArray.map { it.jsonPrimitive.long }
+            fun jobs(page: kotlinx.serialization.json.JsonObject) = server(page).getValue("jobs").jsonArray.size
+            val before = phone.get()
+            assertEquals(emptyList(), busy(before))
+            assertEquals(0, jobs(before))
+            val release = java.util.concurrent.CountDownLatch(1)
+            val job = phone.phone.queue.submit(io.github.danielhp95.caracole.server.jobs.JobSpec(
+                title = "Hold", key = "hold", kind = "hold", stages = emptyList(), songId = phone.song,
+                run = { release.await() })).first
+            val during = phone.get()
+            assertEquals(1L, phone.routes.kept.builds, "a request queued or running builds nothing")
+            assertEquals(listOf(phone.song), busy(during), "its song busy: the requests of now")
+            assertEquals(1, jobs(during))
+            assertEquals(1, server(during).getValue("active").jsonPrimitive.int)
+            release.countDown()
+            kotlinx.coroutines.runBlocking { phone.phone.queue.await(job.id) }
+            val after = phone.get()
+            assertEquals(2L, phone.routes.kept.builds, "it ended: built again")
+            assertEquals(emptyList(), busy(after))
+            assertEquals(0, jobs(after))
+        }
+        KeyMemo.clear()
+    }
+
+    @Test
+    fun `two pages asked at once build once, both whole`() {
+        val building = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        var builds = 0
+        var made: PageRoutes? = null
+        val inner = MirrorPageData(mirrorOf(tmp.newFolder(), libraryPage(mirroredData(listOf(
+            mirroredCard(10, "estopa/tu-calorro", "Estopa", "Tu Calorro"))))))
+        val slow = object : PageData {
+            override fun data(db: io.github.danielhp95.caracole.core.db.Db, now: String): kotlinx.serialization.json.JsonObject {
+                builds++
+                building.countDown()
+                release.await()
+                return inner.data(db, now)
+            }
+        }
+        TestApp(tmp.newFolder(), modules = { database ->
+            listOf(PageRoutes(database, page, slow, { ServerControls(TestApp.CSRF) }, fingerprint = { _ -> listOf(1) })
+                       .also { made = it })
+        }).also { opened.add(it) }
+        val routes = made!!
+        val bodies = arrayOfNulls<String>(2)
+        val first = Thread { bodies[0] = routes.library().text }.apply { start() }
+        building.await()
+        val second = Thread { bodies[1] = routes.library().text }.apply { start() }
+        val deadline = System.nanoTime() + 10_000_000_000L
+        while (!routes.kept.waiting() && System.nanoTime() < deadline) Thread.sleep(5)
+        assertTrue(routes.kept.waiting(), "the second waits for the first's build")
+        release.countDown()
+        first.join(10_000)
+        second.join(10_000)
+        assertEquals(1, builds)
+        assertEquals(bodies[0], bodies[1])
+        assertTrue(bodies[0]!!.endsWith("</html>\n") && "Tu Calorro" in bodies[0]!!)
+    }
+
     @Test
     fun `the icon is caracole serve's, an SVG that may load and run nothing`() {
         val response = app().get("/favicon.ico")
