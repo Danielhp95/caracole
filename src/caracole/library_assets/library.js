@@ -195,7 +195,11 @@
       else keys.push(keyId(tonic + " " + mode));
       return before + " ";
     });
-    return { keys, either, words: terms(rest) };
+    const words = terms(rest);
+    // A query whose every word trims to nothing ("!!!", "🎸🎸", a band's whole name) is its text as typed, folded and
+    // trimmed, matched against the names as written (typedMatch); spaces alone are no query.
+    const typed = !words.length && !keys.length && !either.length ? fold(query).trim().replace(/\s+/g, " ") : "";
+    return { keys, either, words, typed };
   };
   // Whether a key alone is typed ("a minor", not "am"): it filters your songs alone, as the sites' indexes know no
   // keys. With other words beside it ("canon in d major") it is a title's words too, and the sites are searched.
@@ -270,9 +274,12 @@
   // A link pasted, a video's or a UG page's: its own panel, served (linkMode), and no search.
   const linked = (text) => Boolean(youtubeVideo(text)) || ugLink(text) !== null;
   const songKeys = songs.map((s) => keyId(s.key));
+  const writtenNames = songs.map((s) => fold(s.artist || "").replace(/\s+/g, " ") + "\n" +
+    fold(s.title || "").replace(/\s+/g, " "));
   // Whether song i matches what is typed: each word in its search text, or its title's initials whole, and
-  // each key typed.
+  // each key typed; a query of no letter or digit (``typed``), in its artist or title as written.
   const typedMatch = (query) => (i) =>
+    (!query.typed || writtenNames[i].indexOf(query.typed) >= 0) &&
     query.keys.every((k) => songKeys[i] === k) &&
     query.either.every((e) => songKeys[i] === e.key || (e.word && hay[i].indexOf(e.word) >= 0)) &&
     query.words.every((w) => hay[i].indexOf(w) >= 0 || (w.length > 1 && inits[i] === w));

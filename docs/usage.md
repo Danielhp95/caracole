@@ -2164,6 +2164,7 @@ The search box filters your songs as you type and asks no site. [search.md](sear
 tour.
 
 - Case and accents don't matter, and Chinese titles match by their pinyin.
+- A name of no letter or digit is found as it is written: "!!!" lists the band !!!'s songs.
 - A title's initials find it: "wywh" finds "Wish You Were Here".
 - A key finds its songs, however the sheet spells it. "gb minor" also finds F# minor, and "minor"
   finds every minor key. A key typed as a chord, such as "am", also finds names with "am" in them.
