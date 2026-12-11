@@ -43,6 +43,7 @@ which the phone's runner says as ``YtDlp`` does.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -52,7 +53,7 @@ import signal
 import subprocess
 import time
 import unicodedata
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -901,19 +902,22 @@ class _CtrlCHeld:
     serve's queue stops a command), held while yt-dlp starts, and given back once caracole holds its process
     (``give_back``, where either stops it): heard as Popen returns, it would leave yt-dlp running in a session of its
     own, which neither reaches. The main thread alone hears them, each handler swapped meanwhile for one that notes
-    it; a SIGTERM whose handler is the default (no caracole's) is left as it is."""
+    it; a SIGTERM whose handler is the default (no caracole's) is left as it is. Both are blocked while the handlers
+    are swapped, each way (``_HELD``, ``_unheard``): one heard between two swaps would run a handler of the other
+    side and leave the other one swapped for good."""
 
     def __init__(self) -> None:
         self.heard: list[int] = []
         self._was: dict[int, Any] = {}
-        for sig in (signal.SIGINT, signal.SIGTERM):
-            handler = signal.getsignal(sig)
-            if handler is None or (sig == signal.SIGTERM and not callable(handler)):
-                continue  # a handler Python didn't set, or a stop that ends the process as ever: none to hold
-            try:
-                self._was[sig] = signal.signal(sig, self._note)
-            except ValueError:  # not the main thread: nothing to hold
-                return
+        with _unheard():
+            for sig in _HELD:
+                handler = signal.getsignal(sig)
+                if handler is None or (sig == signal.SIGTERM and not callable(handler)):
+                    continue  # a handler Python didn't set, or a stop that ends the process as ever: none to hold
+                try:
+                    self._was[sig] = signal.signal(sig, self._note)
+                except ValueError:  # not the main thread: nothing to hold
+                    return
 
     def _note(self, signum: int, frame: object) -> None:
         self.heard.append(signum)
@@ -921,10 +925,26 @@ class _CtrlCHeld:
     def give_back(self) -> None:
         """The handlers as they were, and what was heard meanwhile, now."""
         was, self._was = self._was, {}
-        for sig, handler in was.items():
-            signal.signal(sig, handler)
+        with _unheard():
+            for sig, handler in was.items():
+                signal.signal(sig, handler)
         for sig in dict.fromkeys(self.heard):
             signal.raise_signal(sig)
+
+
+_HELD = (signal.SIGINT, signal.SIGTERM)
+
+
+@contextlib.contextmanager
+def _unheard() -> Iterator[None]:
+    """``_HELD`` blocked meanwhile, then as they were: one sent meanwhile waits, and is heard as they are unblocked,
+    by the handler set then. ``pthread_sigmask`` runs the handler of one Python noted before it blocked them, before
+    it returns, so none runs inside."""
+    was = signal.pthread_sigmask(signal.SIG_BLOCK, _HELD)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, was)
 
 
 def _stop(proc: subprocess.Popen) -> None:

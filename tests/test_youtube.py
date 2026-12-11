@@ -620,6 +620,41 @@ def test_a_stop_as_yt_dlp_starts_stops_it_too(fake, tmp_path, monkeypatch):
     assert gone(started[0]), "yt-dlp went on running after caracole was stopped"
 
 
+@pytest.mark.parametrize("between", ["holding", "giving back"])
+def test_a_stop_between_two_handler_swaps_leaves_neither_swapped(monkeypatch, between):
+    # SIGINT's handler is swapped, then SIGTERM's (each way): a stop heard between the two as they are held, or a
+    # Ctrl-C as they are given back, is heard once both are swapped or both are back, never leaving one handler as
+    # the one that notes it.
+    from caracole import cli
+    from caracole.youtube import _CtrlCHeld
+
+    real = signal.signal
+    sent = []
+
+    def swap(sig, handler):
+        old = real(sig, handler)
+        if sig == signal.SIGINT and not sent and (between == "holding") == (handler != signal.default_int_handler):
+            sent.append(stop := signal.SIGTERM if between == "holding" else signal.SIGINT)
+            signal.pthread_kill(threading.main_thread().ident, stop)  # unblocked, its handler runs here, at once
+        return old
+
+    was_int = signal.getsignal(signal.SIGINT)
+    was = cli.stop_as_ctrl_c()
+    try:
+        monkeypatch.setattr(signal, "signal", swap)
+        with pytest.raises(KeyboardInterrupt):
+            held = _CtrlCHeld()
+            held.give_back()
+        monkeypatch.undo()
+        assert len(sent) == 1
+        assert signal.getsignal(signal.SIGINT) is was_int  # never left as the one that notes a Ctrl-C
+        # caracole's stop: it heard the SIGTERM, once (and set the default back, as it does), or it is back as it was
+        assert signal.getsignal(signal.SIGTERM) == (signal.SIG_DFL if between == "holding" else cli._stopped)
+    finally:
+        real(signal.SIGINT, was_int)
+        real(signal.SIGTERM, was if was is not None else signal.SIG_DFL)
+
+
 def test_a_missing_yt_dlp_is_an_error_naming_it(tmp_path):
     yt = YtDlp(str(tmp_path / "no-such-yt-dlp"), ProviderPolicy(6, (0, 0)), tmp_path / "cache", sleep=lambda s: None)
     with pytest.raises(ProviderError, match="no-such-yt-dlp"):
