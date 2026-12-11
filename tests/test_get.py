@@ -418,6 +418,24 @@ def test_a_picked_version_replaces_only_the_pins_of_its_kind(cfg, conn, sites):
     assert sorted(load_overrides(cfg.overrides_file).pin["radiohead/creep"]) == [103, 401]  # chords for chords
 
 
+def test_a_pick_the_index_doesnt_know_keeps_the_other_kinds_pin_by_its_address_or_keeps_every_pin(cfg, conn, sites):
+    # A chords tab picked at its slugged address, newer than the index: the address names its kind, so your text
+    # tab's pin stays and only your chords pin goes. A bare address nothing knows the kind of keeps every pin beside
+    # the pick: an owner's choice is never dropped on a guess.
+    from caracole.overrides import add_pin
+
+    serve_creep(sites, conn)
+    upsert_rows(conn, [(401, "radiohead", "creep", "tabs", "radiohead/creep-tabs-401")], "1", NOW)
+    add_pin(cfg.overrides_file, "Radiohead - Creep",
+            [f"{TAB}radiohead/creep-tabs-401", f"{TAB}radiohead/creep-chords-102"])
+
+    look_up(cfg, sites=sites, artist="Radiohead", title="Creep", tab=f"{TAB}radiohead/creep-chords-104")
+    assert load_overrides(cfg.overrides_file).pin["radiohead/creep"] == (104, 401)
+
+    look_up(cfg, sites=sites, artist="Radiohead", title="Creep", tab=f"{TAB}9999")
+    assert load_overrides(cfg.overrides_file).pin["radiohead/creep"] == (9999, 104, 401)
+
+
 def test_a_lookup_reads_overrides_once_it_holds_the_lock_so_a_pin_written_while_it_waited_stays(cfg, conn, sites,
                                                                                                   monkeypatch):
     # While the lookup waits for caracole's lock, the caracole holding it pins the song's text tab: the lookup, which

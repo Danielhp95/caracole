@@ -577,7 +577,7 @@ class _Lookup:
                 picked.append(f"[match] {req.ug}")
             if req.tab:
                 tab_id = tab_id_from_url(req.tab)
-                add_pin(self.cfg.overrides_file, song.display, [req.tab, *self._other_pins(song, tab_id)])
+                add_pin(self.cfg.overrides_file, song.display, [req.tab, *self._other_pins(song, tab_id, req.tab)])
                 picked.append(f"[pin] tab {tab_id}")
             if req.lacuerda:
                 pick = lacuerda_pick_from_url(req.lacuerda)
@@ -621,15 +621,18 @@ class _Lookup:
         if isinstance(kind, str) and kind not in (BARE, UNRECOGNIZED):
             raise _Stop(f"tab {tab_id} isn't chords, a tab or ukulele chords")
 
-    def _other_pins(self, song, tab_id: int) -> list[str]:
-        """The song's pins that stay beside a tab you pick, as written: those of another kind group (a
-        text tab beside a chords sheet you pick), by the offline index's types, else the kind the song's own
-        version of it was recorded as, else the type an artist page caracole read gives it (a bare-id tab). A pin of
-        the pick's group, or of a tab none of them knows on either side, is replaced; the pick goes first anyway.
+    def _other_pins(self, song, tab_id: int, url: str) -> list[str]:
+        """The song's pins that stay beside a tab you pick (``url``), as written: all but those of the pick's kind
+        group, which it replaces (the pick goes first anyway). A tab's group is the offline index's type, else the
+        kind the song's own version of it was recorded as, else the type an artist page caracole read gives it (a
+        bare-id tab), else the type its address names (a slugged URL). A pin whose group none of them knows is kept,
+        and every pin is kept beside a pick whose group none knows: an owner's choice is never dropped on a guess.
         Chords and ukulele chords are one group here: either is the sheet (ug/fetch.py)."""
+        from caracole.overrides import pin_url
         from caracole.ug.fetch import CHORDS_KINDS, TAB_KINDS, UKULELE_KINDS
+        from caracole.ug.sitemap import IndexRow, classify_tab_url
 
-        def kind(tab: int) -> str | None:
+        def kind(tab: int, address: str | None) -> str | None:
             for sql, args in (("SELECT type FROM ug_index WHERE tab_id = ?", (tab,)),
                               ("SELECT kind FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
                                (song.id, str(tab))),
@@ -638,20 +641,22 @@ class _Lookup:
                 row = self.conn.execute(sql, args).fetchone()
                 if row is not None:
                     return row[0]
-            return None
+            named = classify_tab_url(pin_url(address)) if address else None
+            return named.type if isinstance(named, IndexRow) else None
 
-        def group(tab: int) -> tuple[str, ...] | None:
-            known = kind(tab)
+        def group(tab: int, address: str | None) -> tuple[str, ...] | None:
+            known = kind(tab, address)
             kinds = (CHORDS_KINDS + UKULELE_KINDS, TAB_KINDS)  # the groups a pin replaces (ug/fetch.py)
             return next((g for g in kinds if known in g), None)
 
-        mine = group(tab_id)
-        if mine is None:
-            return []
+        mine = group(tab_id, url)
         pasted = self.overrides.pin_urls.get(song.key, ())
-        return [pasted[i] if i < len(pasted) else str(pin)
-                for i, pin in enumerate(self.overrides.pin.get(song.key, ()))
-                if group(pin) not in (None, mine)]
+        kept = []
+        for i, pin in enumerate(self.overrides.pin.get(song.key, ())):
+            written = pasted[i] if i < len(pasted) else None
+            if pin != tab_id and (mine is None or group(pin, written) != mine):
+                kept.append(pasted[i] if i < len(pasted) else str(pin))
+        return kept
 
     def match(self) -> tuple[str, str] | str:
         from caracole.http import CachedAnswers

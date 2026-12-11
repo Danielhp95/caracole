@@ -280,7 +280,7 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
             }
             request.tab?.takeIf { it.isNotEmpty() }?.let { tab ->
                 val tabId = OverrideUrls.tabIdFromUrl(tab)
-                OverrideWriters.addPin(db, song.display, listOf(tab) + otherPins(song, tabId))
+                OverrideWriters.addPin(db, song.display, listOf(tab) + otherPins(song, tabId, tab))
                 picked += "[pin] tab $tabId"
             }
             request.lacuerda?.takeIf { it.isNotEmpty() }?.let { url ->
@@ -330,26 +330,27 @@ internal class LookupRun(private val lookup: Lookup, private val db: Db, private
         }
     }
 
-    /** get.py's `_other_pins`: the song's pins that stay beside a tab you pick, as written: those of another kind
-     * group (a text tab beside a chords sheet you pick), by the offline index's types, else the kind the song's own
-     * version of it was recorded as, else the type an artist page caracole read gives it (a bare-id tab); chords and
-     * ukulele chords are one group. A pin of the pick's group, or of a tab none of them knows on either side, is
-     * replaced. */
-    private fun otherPins(song: SongRow, tabId: Long): List<String> {
-        fun kind(tab: Long): String? =
+    /** get.py's `_other_pins`: the song's pins that stay beside a tab you pick ([url]), as written: all but those of
+     * the pick's kind group, which it replaces. A tab's group is the offline index's type, else the kind the song's
+     * own version of it was recorded as, else the type an artist page caracole read gives it (a bare-id tab), else
+     * the type its address names (a slugged URL); chords and ukulele chords are one group. A pin whose group none of
+     * them knows is kept, and every pin is kept beside a pick whose group none knows. */
+    private fun otherPins(song: SongRow, tabId: Long, url: String): List<String> {
+        fun kind(tab: Long, address: String?): String? =
             db.one("SELECT type FROM ug_index WHERE tab_id = ?", tab) { it.text(0) }
                 ?: db.one("SELECT kind FROM versions WHERE song_id = ? AND provider = 'ug' AND tab_id = ?",
                           song.id, tab.toString()) { it.text(0) }
                 ?: db.one("SELECT type FROM ug_artist_tabs WHERE tab_id = ? ORDER BY read_at DESC, page LIMIT 1",
                           tab) { it.text(0) }
-        fun group(tab: Long): Int? {
-            val type = kind(tab)
+                ?: address?.takeIf { it.isNotEmpty() }?.let { OverrideUrls.parseTabUrl(OverrideUrls.pinUrl(it))?.type }
+        fun group(tab: Long, address: String?): Int? {
+            val type = kind(tab, address)
             return PIN_GROUPS.indexOfFirst { type in it }.takeIf { it >= 0 }
         }
-        val mine = group(tabId) ?: return emptyList()
+        val mine = group(tabId, url)
         val pasted = overrides.pinUrls[song.key].orEmpty()
         return overrides.pin[song.key].orEmpty().withIndex()
-            .filter { (_, pin) -> group(pin).let { it != null && it != mine } }
+            .filter { (i, pin) -> pin != tabId && (mine == null || group(pin, pasted.getOrNull(i)) != mine) }
             .map { (i, pin) -> if (i < pasted.size) pasted[i] else pin.toString() }
     }
 

@@ -165,7 +165,8 @@ sitemaps list by bare ids alone, and the fetch their page.
   `[reject]` names it: the fetch reads the page, and the next match keeps the match or moves to the page's song (a
   correcting pin keeps the wrong text tab one run more). Choosing a version never costs the song its text tab, nor
   a text tab its sheet: `get._other_pins` groups a pin by the index's type, else the song's recorded version's kind,
-  else an artist page's type.
+  else an artist page's type, else the type its slugged address names; it replaces only the pins known to be of the
+  pick's group, and keeps every pin beside a pick whose group nothing knows (a bare address caracole hasn't read).
 
 ### fetch
 

@@ -1020,8 +1020,9 @@ def ireal_pick_alone(tmp: Path) -> dict[str, Any]:
 def found_and_picked(tmp: Path) -> list[dict[str, Any]]:
     """The song stage's rarer ends (``find_song``): a name wanted.txt can't hold; a song the library records as ignored
     that overrides.toml doesn't name; a pick that is no address of its site, refused before anything is noted; a tab
-    picked that the offline index doesn't know, which replaces every pin; a chords tab picked beside your pin of a text
-    tab, which stays."""
+    picked at a bare address nothing knows the kind of, beside which every pin stays; one the index doesn't know at a
+    slugged address, whose kind the address names, beside which your text tab's pin stays; a chords tab picked beside
+    your pin of a text tab, which stays."""
     from caracole.overrides import add_pin
 
     made = []
@@ -1052,8 +1053,19 @@ def found_and_picked(tmp: Path) -> list[dict[str, Any]]:
         lone = Version(777, "chords", 4.0, 3, 3, sheet_markup("version 777", LINES), f"{TAB}777")
         sites = river_sites()
         sites.ug[lone.url] = ok(tab_page({777: lone}, 777))
-        made.append(w.record("a tab picked that the offline index doesn't know: it replaces every pin",
+        made.append(w.record("a tab picked at a bare address nothing knows the kind of: every pin stays beside it",
                              _request_of(tab=lone.url), sites))
+    finally:
+        w.close()
+    w = World(tmp, "pick-slugged-not-indexed")
+    try:
+        w.song()
+        w.overrides(lambda path: add_pin(path, DISPLAY, [RIVER[201].url]))
+        newer = Version(778, "chords", 4.0, 3, 3, sheet_markup("version 778", LINES), slugged(778))
+        sites = river_sites()
+        sites.ug[newer.url] = ok(tab_page({778: newer}, 778))
+        made.append(w.record("a chords tab the index doesn't know picked at its slugged address: your text tab's pin "
+                             "stays", _request_of(tab=newer.url), sites))
     finally:
         w.close()
     w = World(tmp, "pick-beside-a-pin")
