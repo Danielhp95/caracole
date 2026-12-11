@@ -572,10 +572,11 @@ def test_bulk_work_after_a_lookup_keeps_the_long_pause(cfg, conn, site, pauses):
     assert 2 <= sum(pauses) <= 5
 
 
-def a_lookup_in_a_pause(conn, monkeypatch, *, blocked: bool = False, asked: str | None = None) -> list[int]:
+def a_lookup_in_a_pause(conn, monkeypatch, *, blocked: bool = False, asked: str | None = None,
+                       site: str = "ug") -> list[int]:
     """``_common.hand_over``, handing caracole's lock to one lookup at the first look of a pause: it asked
-    ``asked`` (a provider) for a page, or was ``blocked`` by UG (get.py records the block). Once each pause
-    is done, how many handoffs the process had made."""
+    ``asked`` (a provider) for a page, or was ``blocked`` by ``site`` (get.py, or the job, records the block). Once
+    each pause is done, how many handoffs the process had made."""
     import time
 
     from caracole.health import record_block
@@ -588,7 +589,7 @@ def a_lookup_in_a_pause(conn, monkeypatch, *, blocked: bool = False, asked: str 
         if asked is not None:
             db.kv_set(conn, f"http:last_request:{asked}", f"{time.time():.3f}")
         if blocked:
-            record_block(conn, "ug", _common.utcnow(), "ug: 403: https://tabs.ultimate-guitar.com/tab/9: HTTP 403")
+            record_block(conn, site, _common.utcnow(), f"{site}: 403: blocked a lookup caracole let go first")
         monkeypatch.setattr(_common, "_handoffs", _common.handoffs() + 1)
         turns.append(_common.handoffs())
         return True
@@ -874,6 +875,57 @@ def test_the_youtube_steps_pauses_hand_the_lock_to_a_waiting_lookup_too(cfg, con
     assert handed and handed[0] is True  # asked, with the run's connection, during the pause
     assert sum(naps) >= on.provider("youtube").delay[0]  # then a whole pause again
     assert len(fake.calls()) == 2
+
+
+def test_yt_dlp_runs_nothing_more_once_a_job_it_let_go_first_was_blocked_by_youtube(cfg, conn, tmp_path, pauses,
+                                                                                      monkeypatch):
+    # In the pause between two of the nightly run's yt-dlp runs, a `youtube --search` serve queued went first, and
+    # YouTube blocked it: the run's runner starts no other yt-dlp run, as after a block of its own.
+    import dataclasses
+
+    from helpers.fake_ytdlp import FakeYtDlp
+
+    from caracole.http import ProviderBlocked
+
+    fake = FakeYtDlp(tmp_path / "bin")
+    on = dataclasses.replace(cfg, ytdlp_bin=fake.bin)
+    runs = _common.make_youtube(on, conn, "2026-10-19T03:30:00Z")
+    try:
+        runs.search("Radiohead Creep")
+        turns = a_lookup_in_a_pause(conn, monkeypatch, blocked=True, site="youtube")
+        with pytest.raises(ProviderBlocked):
+            runs.search("Oasis Wonderwall")  # the job went first in the pause before it
+        with pytest.raises(ProviderBlocked):
+            runs.search("Blur Song 2")
+    finally:
+        runs.close()
+    assert turns and len(fake.calls()) == 1
+
+
+def test_yt_dlp_keeps_youtubes_pause_after_a_run_another_caracole_made_in_a_handoff(cfg, conn, tmp_path, site,
+                                                                                    pauses, monkeypatch):
+    # The nightly run makes its yt-dlp runner at its start. In a pause of its LRCLIB client it let a `youtube
+    # --search` go first, which ran yt-dlp just now: the youtube step's first run waits YouTube's whole pause after it.
+    import dataclasses
+
+    from helpers.fake_ytdlp import FakeYtDlp
+
+    fake = FakeYtDlp(tmp_path / "bin")
+    on = dataclasses.replace(cfg, ytdlp_bin=fake.bin)
+    runs = _common.make_youtube(on, conn, "2026-10-19T03:30:00Z")
+    lrclib = make_client(on, conn, "lrclib", "2026-10-19T03:30:00Z")
+    try:
+        lrclib.get("https://lrclib.net/api/get?a=1")
+        a_lookup_in_a_pause(conn, monkeypatch, asked="youtube")
+        lrclib.get("https://lrclib.net/api/get?a=2")  # in the pause before it, the job went first
+        pauses.clear()
+        runs.search("Radiohead Creep")
+    finally:
+        lrclib.close()
+        runs.close()
+    low, high = on.provider("youtube").delay
+    assert low - 0.5 <= sum(pauses) <= high
+    assert db.kv_get(conn, "http:last_request:youtube") is not None  # its own run, for the next caracole's pause
 
 
 def test_a_clients_ticker_counts_its_requests_against_the_budget_it_was_given(cfg, conn, site, monkeypatch):

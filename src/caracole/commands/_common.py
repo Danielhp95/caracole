@@ -1190,6 +1190,45 @@ def directory_client(cfg: Config, conn: sqlite3.Connection, run_id: str, *, budg
     return make_parallel_client(cfg, conn, "ug", run_id, policy=policy, workers=d.concurrency)
 
 
+@functools.cache
+def _locked_ytdlp() -> type:
+    """The class of ``make_youtube``'s runners, made the first time a command makes one (youtube.py's ``YtDlp``)."""
+    from caracole.http import ProviderBlocked
+    from caracole.youtube import YtDlp
+
+    class _LockedYtDlp(YtDlp):
+        """A ``YtDlp`` of bulk work, which hands caracole's lock to a waiting lookup in its pauses (``make_youtube``).
+        Once a lookup or a job has had the lock, in its pause or another client's of the process, it does what
+        ``_LockedClient._after_a_lookup`` does before its next run: a block the other met (health.py, as it recorded
+        it) is this runner's too, and nothing more is run; else the pause runs from the last run any caracole made
+        (kv ``http:last_request:youtube``), when that is later than its own."""
+
+        def __init__(self, *args, conn: sqlite3.Connection, seen: int, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._conn = conn
+            self._seen = seen  # the handoffs this runner has looked at
+
+        def _pause(self) -> None:
+            self._after_a_lookup()  # one had the lock since this runner last looked
+            super()._pause()
+            self._after_a_lookup()  # one went first in this very pause, which began again after it
+
+        def _after_a_lookup(self) -> None:
+            if self._seen == _handoffs:
+                return
+            self._seen = _handoffs
+            if is_cooling(self._conn, self.provider, datetime.now(UTC)):
+                self._blocked = ProviderBlocked(self.provider, None, None, "met by a lookup caracole let go first")
+                raise self._blocked
+            last = _last_request(self._conn, self.provider)
+            if last is not None:
+                at = self._clock() - max(0.0, time.time() - last)
+                if self._last is None or at > self._last:
+                    self._last = at
+
+    return _LockedYtDlp
+
+
 def make_youtube(
     cfg: Config,
     conn: sqlite3.Connection,
@@ -1206,25 +1245,28 @@ def make_youtube(
     It is bulk work: each pause, its first included, hands the lock to a lookup that waits
     meanwhile (``hand_over``; under a lock taken as asked for now, a YouTube search's, to the
     lane's lookups alone), then starts again, whole."""
-    from caracole.youtube import PROVIDER, YtDlp
+    from caracole.youtube import PROVIDER
 
     lock = _acquire(cfg, "youtube downloads")
     try:
         policy = cfg.provider(PROVIDER)
+        seen = _handoffs  # a lookup let go first in the pause before its first run counts too
         _pause_after_last_request(conn, PROVIDER, policy.delay, cfg=cfg)
         log = EventLog(conn, run_id)
         heard = _heard(on_event, ticker, PROVIDER, policy, noun="yt-dlp run", estimate=False)  # a run: minutes
 
         def logged(event: Event) -> None:
             log(event)
+            if event.decision in _SENT:
+                db.kv_set(conn, _LAST_SENT + PROVIDER, f"{time.time():.3f}")
             if heard is not None:
                 heard(event)
 
         def pause(seconds: float) -> None:
             _patient_sleep(cfg, conn, seconds, lambda: random.uniform(*policy.delay), lambda s: sleep(s))
 
-        return YtDlp(cfg.ytdlp_bin, policy, cfg.cache_dir, on_event=logged, sleep=pause,
-                     on_close=lambda: _release(lock))
+        return _locked_ytdlp()(cfg.ytdlp_bin, policy, cfg.cache_dir, on_event=logged, sleep=pause,
+                               on_close=lambda: _release(lock), conn=conn, seen=seen)
     except BaseException:
         _release(lock)
         raise
