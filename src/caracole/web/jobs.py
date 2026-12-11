@@ -832,6 +832,11 @@ class JobQueue:
         self._next_id = 1
         self._stopping = False
         self._threads: list[threading.Thread] = []
+        # How many times the queue changed (``_save``: a request queued or joined, started, ended or cancelled), and
+        # how many of its requests ended (``_run``): the library page's kept data is built again after one ends, as
+        # its command may have written what the page reads (web/library_kept.py), never as one is queued or starts.
+        self.changes = 0
+        self.ended = 0
         self.history = history
         if history is not None:
             self._jobs, self._next_id = history.load()
@@ -1107,13 +1112,15 @@ class JobQueue:
                     stage.state = INTERRUPTED if interrupted else "failed" if job.state == "failed" else "done"
                 elif stage.state == "waiting":
                     stage.state = "skipped"
+            self.ended += 1
             self._save(job.id)
             self._forget()
             self._wake.notify_all()  # its song free, the lane maybe empty: another worker may start a job
 
     def _save(self, job_id: int) -> None:
         """Save the job as it is now to the history, if there is one; under the queue's lock, so saves are in
-        order."""
+        order. Each save is one change more (``changes``)."""
+        self.changes += 1
         if self.history is not None:
             job = next((j for j in self._jobs if j.id == job_id), None)
             if job is not None:

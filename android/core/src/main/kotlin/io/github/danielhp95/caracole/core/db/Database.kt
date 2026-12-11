@@ -163,6 +163,13 @@ class Database(val path: File, driver: SQLiteDriver = BundledSQLiteDriver(), rea
     /** caracole's lock on the phone: the writer connection is used under it alone. */
     val writes: Mutex = Mutex()
 
+    /** How many write blocks ([write], [writeBlocking]) have ended in this process, committed or rolled back: one
+     * more as each ends, after its commit, so that whatever reads it after a write sees that write (the library page
+     * kept while it stays: server.page's KeptPage). It starts again at 0 with the process. */
+    val writeCount: Long get() = ended.get()
+
+    private val ended = java.util.concurrent.atomic.AtomicLong()
+
     private val writer: SQLiteConnection
     private val pool: ArrayBlockingQueue<SQLiteConnection>
     private val readerCount = readers
@@ -332,6 +339,7 @@ class Database(val path: File, driver: SQLiteDriver = BundledSQLiteDriver(), rea
             return result
         } finally {
             writing.set(false)
+            ended.incrementAndGet()
         }
     }
 

@@ -71,6 +71,30 @@ class JobQueueTest {
         assertEquals(listOf("add" to "skipped", "pages" to "done"), queue.await(more.id).stages.map { it.name to it.state })
     }
 
+    /** `changes` moves at each save (queued, started, ended, cancelled), `ended` only as a job that ran ends: the
+     * library page's kept data is built again after a request ends, never as one is queued or starts. */
+    @Test fun changesCountEverySaveAndEndedEveryJobThatRanAndEnded() = runTest {
+        val queue = queue()
+        val gate = CompletableDeferred<Unit>()
+        val first = queue.submit(spec("a") { gate.await() }).first
+        assertEquals(1L, queue.changes)
+        assertEquals(0L, queue.ended)
+        runCurrent()
+        assertEquals(2L, queue.changes, "started")
+        val second = queue.submit(spec("b")).first
+        assertEquals(3L, queue.changes)
+        queue.cancel(second.id)
+        assertEquals(4L, queue.changes, "cancelled")
+        assertEquals(0L, queue.ended, "nothing ran and ended yet: a cancelled job ran nothing")
+        gate.complete(Unit)
+        queue.await(first.id)
+        assertEquals(1L, queue.ended)
+        assertEquals(5L, queue.changes)
+        val failed = queue.submit(spec("c") { error("broke") }).first
+        assertEquals(Job.FAILED, queue.await(failed.id).state)
+        assertEquals(2L, queue.ended, "a failed job ended too")
+    }
+
     @Test fun theOneWorkerRunsOneJobAtATimeInTheOrderQueued() = runTest {
         val queue = queue()
         val gate = CompletableDeferred<Unit>()

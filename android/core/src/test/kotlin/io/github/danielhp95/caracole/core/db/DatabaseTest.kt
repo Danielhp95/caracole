@@ -496,4 +496,24 @@ class DatabaseTest {
             assertFalse(database.read { it.raw.inTransaction() })
         }
     }
+    /** Each write block ends one more on [Database.writeCount], committed or rolled back; a read moves nothing. The
+     * phone's library page is kept while the count stays (server.page's KeptPage). */
+    @Test fun eachWriteCountsOne() {
+        TestDb.fresh(tmp.root).use { database ->
+            val start = database.writeCount
+            database.writeBlocking { db -> db.kvSet("a", "1") }
+            assertEquals(start + 1, database.writeCount)
+            kotlinx.coroutines.runBlocking { database.write { db -> db.kvSet("b", "2") } }
+            assertEquals(start + 2, database.writeCount)
+            assertFailsWith<IllegalStateException> {
+                database.writeBlocking { db -> db.savepoint("undone") { db.kvSet("c", "3"); error("undone") } }
+            }
+            assertEquals(start + 3, database.writeCount, "a write rolled back counts too")
+            assertNull(database.read { db -> db.kvGet("c") })
+            database.writeBlocking { }
+            assertEquals(start + 4, database.writeCount, "a block that wrote nothing ends all the same")
+            database.read { db -> db.kvGet("a") }
+            assertEquals(start + 4, database.writeCount, "a read is no write")
+        }
+    }
 }

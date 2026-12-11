@@ -3,7 +3,9 @@
     GET  /requests.json   every request, as the library page's Requests tab draws it (feed.py), for the
                           page's script (?open=N,M: those requests' output with what each command printed)
     GET  /jobs.json       the requests, a line each, for the page's script (?jobs=N,M: only those
-                          jobs, each with its song's card once it is over)
+                          jobs, each with its song's card once it is over; ?page=1: and ``page``, the library
+                          page's token as it is now, library_kept.page_token, which a library page shown from the
+                          browser's cache compares with its own ``server.page``: library_routes.py)
     GET  /api/jobs[/<id>] the requests as data: each step with its state (Job.as_json)
     POST /jobs/cancel     a request that hasn't started (``job``), taken out of the queue: never one that
                           runs, nor one that is over; an add's wanted.txt line stays
@@ -185,13 +187,24 @@ def _form_job(form: dict[str, str]) -> int:
 def jobs_json(app: WebApp, asked: dict[str, list[str]]) -> Response:
     """The requests for the page's script."""
     ids = _job_ids(asked.get("jobs"))
+    # The library page's token of now, taken as the page takes its own (library_routes.library: the queue's changes,
+    # then the fingerprint), before the requests are read
+    page = None
+    if asked.get("page") == ["1"]:
+        from caracole.web.library_kept import fingerprint, page_token
+
+        changes = app.queue.changes
+        page = page_token(fingerprint(app.cfg, app.queue.ended), changes)
     overrides = app.overrides(" Fix it, then reload this page.")
     jobs = app.queue.snapshot()
     only = None if ids is None else [job for job in jobs if job.id in ids]
     with app.db() as conn:
         forget_ended(app, jobs)
         shown = views(app, conn, overrides, jobs, only=only, cards=ids or frozenset())
-    return json_response(200, {"active": sum(j.active for j in jobs), "jobs": shown})
+    answer: dict[str, Any] = {"active": sum(j.active for j in jobs), "jobs": shown}
+    if page is not None:
+        answer["page"] = page
+    return json_response(200, answer)
 
 
 def api_jobs(app: WebApp) -> Response:

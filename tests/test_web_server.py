@@ -70,6 +70,26 @@ def test_the_page_answers_on_the_socket(served):
     assert status == 200 and body == b"" and int(headers["Content-Length"]) > 0
 
 
+def test_the_library_page_asked_again_unchanged_is_a_304_with_no_length_and_no_body(served):
+    # Its length would have to be the page's (RFC 9110 8.6), so none is said; the connection then serves the next
+    # request, as a browser revalidating the page goes on with it. (The first page makes the database: the second is
+    # the page of a library that stays as it is.)
+    ask(served, "GET", "/")
+    _, headers, body = ask(served, "GET", "/")
+    conn = http.client.HTTPConnection("127.0.0.1", served.server_address[1], timeout=10)
+    try:
+        conn.request("GET", "/", headers={"If-None-Match": headers["ETag"]})
+        again = conn.getresponse()
+        assert again.status == 304 and again.read() == b""
+        assert again.getheader("Content-Length") is None and again.getheader("ETag") == headers["ETag"]
+        assert again.getheader("Cache-Control") == "private, no-cache"
+        conn.request("GET", "/")
+        whole = conn.getresponse()
+        assert whole.status == 200 and whole.read() == body
+    finally:
+        conn.close()
+
+
 def test_another_host_name_is_refused_on_the_socket(served):
     status, _, _ = ask(served, "GET", "/", headers={"Host": "evil.example"})
     assert status == 421

@@ -1094,6 +1094,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - The library page's line in the log, one a build (`PageBuild`: caracole serve's at `/`, library_routes.py, with the
   host; `todo.write_pages`'s `index.html`): its songs found, wanted, ignored and in review, its songbooks, the
   database's path, size and time, how long it took.
+- A page caracole serve served from the data it kept (web/library_kept.py): the kept build's songs and songbooks, this
+  request's time, ending "(kept)" (`PageBuild.reused`).
 - A page with no songs, or a database that can't be opened or read: a warning that says what tells why, the page
   answered as ever:
   - the database before and after the build opened it, its owner, WAL, schema version and `songs` rows read straight
@@ -1137,6 +1139,12 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - keys.py reads sheet.json's capo, page.py's `_song_key` a sheet's `{key}` by `theory.named_key` and trusts a
     keys.py source's key as given.
 - Hotel California's `A`, capo 2, is A minor, sounding B minor (test_keys.py, test_viewer_theory.py).
+- A sheet's key is kept in memory by everything it is read from (`_memo`, `MEMO_SIZE` 8,192): the versions, the
+  `tonality_name`, the file's identity (`_identity`: inode, size, mtime in ns, no link followed), so caracole serve's
+  library page estimates each sheet once (test_keys_memo.py). A key that comes to read anything else puts it in the
+  memo's name. A key read from a file that had no identity (missing as it was asked) or couldn't be read whole (an
+  I/O error) is never kept: the next asking reads again (a link or bytes that aren't JSON or UTF-8 are what the file
+  is, kept). A song with no sheet asks no file; a human sheet with no sheet.json, none either.
 - `estimate_key` reads through `viewer.keyread.read_flat`, the one key reader's reading of chords with no sections
   (theory.estimate_key reads through it too, a chord weighing 1): a name weighs 1000, a heard chord its milliseconds (`floor(seconds * 1000 + 0.5)`, as the phone counts
   them); Ionian, Lydian and Mixolydian say major, the other modes minor; a reading whose mode holds less than

@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.server.http
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.py.PyUrl
+import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.server.files.LibraryFiles
 import kotlinx.serialization.json.JsonElement
@@ -42,6 +43,10 @@ data class AppConfig(val csrf: String, val secret: String, val allowed: Set<Stri
  *   its view to the script, as 200.
  * - Every answer gets [finish]'s headers. A HEAD is answered as its GET, body and all: the socket sends none
  *   (LocalServer, as server.py).
+ * - An answer a route sends [LIBRARY_CACHE] (the library page alone: PageRoutes) gets its `ETag`, of its bytes as
+ *   sent (after [AppConfig.words]: the phone's words are part of what the browser keeps), and a GET or HEAD whose
+ *   `If-None-Match` names it is answered 304 with those two headers and no body ([keptByBrowser]:
+ *   library_routes.kept_by_browser).
  *
  * Two modules answering one method and path refuse to construct, as two route modules do in caracole serve.
  */
@@ -126,7 +131,23 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
         val data = response.data
         if (data != null && wantsJson(request)) response = json(data, if (response.status == 303) 200 else response.status)
         if (response !== lastFile.get()) said(response)
-        return finish(response)
+        return finish(keptByBrowser(request, response))
+    }
+
+    /** An answer sent [LIBRARY_CACHE] with its `ETag`, the first 32 hex digits of its bytes' SHA-256, quoted; or, to a
+     * GET or HEAD whose `If-None-Match` names it, a 304 with those two headers and no body. Every other answer as it
+     * is. */
+    private fun keptByBrowser(request: Request, response: Response): Response {
+        if (response.status != 200 || response.headers.none { it.first == "Cache-Control" && it.second == LIBRARY_CACHE }) {
+            return response
+        }
+        val bytes = (response.body as? Body.Bytes)?.bytes ?: return response
+        val tag = "\"${Canonical.sha256Hex(bytes).substring(0, 32)}\""
+        if ((request.method == "GET" || request.method == "HEAD") && matches(request.headers["if-none-match"], tag)) {
+            return Response(304, Body.Empty, mutableListOf("Cache-Control" to LIBRARY_CACHE, "ETag" to tag))
+        }
+        response.headers.add("ETag" to tag)
+        return response
     }
 
     /** The library file this thread's request is answered with, whose bytes are never changed ([said]). */
@@ -304,6 +325,18 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
         const val FRAMES = "frame-ancestors 'none'"
         const val JSON = "application/json; charset=utf-8"
         const val TEXT = "text/plain; charset=utf-8"
+
+        /** The library page's Cache-Control (library_routes.LIBRARY_CACHE): the browser may keep it, and asks again
+         * before it shows it; every other answer is COMMON_HEADERS' `no-store`. */
+        const val LIBRARY_CACHE = "private, no-cache"
+
+        /** Whether an `If-None-Match` names [tag] (library_routes.matches): `*`, or one of its comma-separated tags,
+         * weak or strong (a GET's comparison is the weak one). */
+        fun matches(ifNoneMatch: String?, tag: String): Boolean {
+            if (ifNoneMatch.isNullOrEmpty()) return false
+            val named = ifNoneMatch.split(",").map { PyText.strip(it) }
+            return "*" in named || named.any { it.removePrefix("W/") == tag }
+        }
         private const val ANOTHER_SITE = "Another site sent this. Refused."
         private const val MISDIRECTED = "This server doesn't answer to this host name. " +
             "Start it with --allow-host NAME to add it.\n"
