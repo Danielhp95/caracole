@@ -394,6 +394,23 @@ def test_a_file_saved_with_a_byte_order_mark_is_read_and_written_keeping_it(tmp_
     assert remove_pin(p, "A - B") is False and p.read_text(encoding="utf-8") == text
 
 
+def test_a_file_that_is_a_byte_order_mark_alone_is_empty_and_a_writer_keeps_the_mark(tmp_path):
+    p = write(tmp_path, "\ufeff")
+    assert load_overrides(p) == Overrides()
+    add_ignore(p, "C - D")
+    assert p.read_text(encoding="utf-8").startswith("\ufeff") and load_overrides(p).ignore == frozenset({"c/d"})
+
+
+def test_a_file_with_a_byte_order_mark_and_crlf_lines_is_read_and_written_keeping_both(tmp_path):
+    p = tmp_path / "overrides.toml"
+    p.write_bytes("\ufeff# my decisions\r\n[ignore]\r\nsongs = [\"A - B\"]\r\n".encode())
+    assert load_overrides(p).ignore == frozenset({"a/b"})
+    add_ignore(p, "C - D")
+    data = p.read_bytes()
+    assert data.startswith("\ufeff# my decisions\r\n".encode()) and data.count("\ufeff".encode()) == 1
+    assert load_overrides(p).ignore == frozenset({"a/b", "c/d"})
+
+
 def test_remove_pin_takes_the_songs_pins_out_and_keeps_the_rest_of_the_file(tmp_path):
     p = write(tmp_path, """# my decisions
 [pin]  # always these
