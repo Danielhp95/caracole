@@ -1058,6 +1058,7 @@ class Peer:
         import httpx
 
         self.address = address
+        self._checked = False  # the address checked once (``_askable``)
         self._client = httpx.Client(transport=transport, timeout=PEER_TIMEOUT, follow_redirects=False)
 
     def close(self) -> None:
@@ -1072,18 +1073,36 @@ class Peer:
     def _get(self, path: str, params: Mapping[str, str] | None = None):
         import httpx
 
+        self._askable()
         try:
             return self._client.get(self.address + path, params=params, headers={"Accept": "application/json"})
         except (httpx.InvalidURL, UnicodeError) as e:
-            raise self._not_an_address(e) from None
+            raise self._unaskable(path, e) from None
         except httpx.HTTPError as e:
             raise PeerError(f"No answer at {self.address}: {e}. Is caracole serve running there, on an "
                             "address we can reach (caracole serve --address 0.0.0.0)?") from None
 
-    def _not_an_address(self, e: Exception) -> NotAnAddress:
-        """httpx's ``InvalidURL``, or the ``UnicodeError`` of a name that can't be looked up, in ``peer_address``'s
-        words: neither is an ``httpx.HTTPError``."""
-        return NotAnAddress(f"{self.address!r} isn't an address we can ask: {e}")
+    def _askable(self) -> None:
+        """NotAnAddress, in ``peer_address``'s words, for an address httpx can't ask at all, checked on the address
+        alone before any path or parameter is joined to it: httpx refuses it (``InvalidURL``: a control character in
+        it, a name IDNA refuses), or its name can't be looked up (the ``UnicodeError`` of a label over 63
+        characters). Neither is an ``httpx.HTTPError``."""
+        import httpx
+
+        if self._checked:
+            return
+        try:
+            host = httpx.URL(self.address).host
+            if host.isascii():
+                host.encode("idna")  # as socket.getaddrinfo encodes it: an empty label or one over 63 refused
+        except (httpx.InvalidURL, UnicodeError) as e:
+            raise NotAnAddress(f"{self.address!r} isn't an address we can ask: {e}") from None
+        self._checked = True
+
+    def _unaskable(self, path: str, e: Exception) -> PeerError:
+        """What a request whose address passed ``_askable`` couldn't be sent for: its path or a parameter (a unit id
+        holding a lone surrogate) httpx can't put in a URL, never the address's fault."""
+        return PeerError(f"Couldn't ask {self.address} for {path}: what it would ask for can't be sent ({e}).")
 
     def _refused(self, response) -> PeerError:
         try:
@@ -1144,6 +1163,7 @@ class Peer:
         import httpx
 
         params = {"sites": ",".join(sites)} if sites else None
+        self._askable()
         fd = os.open(to, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         try:
             with open(fd, "wb") as out, self._client.stream(
@@ -1160,7 +1180,7 @@ class Peer:
                     out.write(chunk)
         except (httpx.InvalidURL, UnicodeError) as e:
             Path(to).unlink(missing_ok=True)
-            raise self._not_an_address(e) from None
+            raise self._unaskable(INDEX_PATH, e) from None
         except httpx.HTTPError as e:
             Path(to).unlink(missing_ok=True)
             raise PeerError(f"The caracole at {self.address} stopped sending its catalogues: {e}") from None
@@ -1194,12 +1214,13 @@ class Peer:
         import httpx
 
         lines = "\n".join(pull_line(unit, mine, theirs) for unit, mine, theirs in units)
+        self._askable()
         try:
             response = self._client.post(
                 self.address + PULL_PATH, data={"csrf": token, "from": here, "units": lines},
                 headers={"Origin": self.address, "Sec-Fetch-Site": "same-origin", "Accept": "application/json"})
         except (httpx.InvalidURL, UnicodeError) as e:
-            raise self._not_an_address(e) from None
+            raise self._unaskable(PULL_PATH, e) from None
         except httpx.HTTPError as e:
             raise PeerError(f"{self.address} stopped answering: {e}") from None
         if response.status_code not in (200, 202):

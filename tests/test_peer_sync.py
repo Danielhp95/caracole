@@ -272,6 +272,23 @@ def test_an_address_httpx_cant_ask_is_refused_in_words_never_a_bug(typed):
         peer.ask_to_pull("http://desk:8737", [("song/a", None, None)], "tok")
 
 
+def test_a_unit_id_httpx_cant_send_is_said_as_the_units_never_the_addresss():
+    # A unit id holding a lone surrogate (what the other side's state named) can't go into the URL: a PeerError of
+    # its own naming what couldn't be asked, never a traceback and never "isn't an address we can ask".
+    asked = []
+
+    def answer(request):
+        asked.append(request.url)
+        return httpx.Response(404)
+
+    with sync.Peer("http://phone:8737", transport=httpx.MockTransport(answer)) as peer:
+        with pytest.raises(sync.PeerError, match="Couldn't ask http://phone:8737 for /api/peer/unit") as e:
+            peer.unit("song/\ud800x")
+        assert not isinstance(e.value, sync.NotAnAddress) and "address" not in str(e.value)
+        assert peer.unit("song/a") is None  # the address itself asks well
+    assert len(asked) == 1
+
+
 def test_a_peer_whose_songs_are_keyed_by_other_rules_is_refused_as_its_state_is_read_and_one_saying_none_is_not():
     from caracole import normalize
 
