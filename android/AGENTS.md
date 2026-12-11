@@ -72,6 +72,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     amber icon and a DEBUG mark (src/debug/res), its own data and port, its tests
     `io.github.danielhp95.caracole.debug.test`; the classes stay in `io.github.danielhp95.caracole` (the namespace).
     `android/scripts/phone-install.sh` builds a checkout's and installs it on a real phone (tests/test_phone_install.py).
+  - A page on its way: a 3 dp bar in `@color/accent` at the top of the page area (activity_main's `page_load`, over the
+    WebView, under the opening screen, `importantForAccessibility="no"`; `LoadBar`: a sliding segment as OpeningScreen's
+    shine, still with animations off). `PageLoad` says when: started at `shouldOverrideUrlLoading` where `follow` loads
+    the page and the address isn't the shown one's at another fragment (`PageLoad.sameDocument`), at Back where
+    `copyBackForwardList()`'s entry behind is another document (never over a layer, a search or a tab: one document),
+    at `showLibrary`, `showSheet` (unless only its fragment changes), `showPage` and `leaveShare`, and at a main-frame
+    `onPageStarted` no start saw begin (a script's `history.back()`, a form's POST); shown `DELAY_MS` (100) after its
+    start, faded in over `FADE_MS` (100); ended at `onPageCommitVisible`, `onPageFinished` (a restore may send no
+    commit), a main-frame error, the renderer gone, a download, or `LIMIT_MS` (30 s). `/app/` links, files, prints and
+    the web start none (`follow` answers them). PageLoadTest (JVM), PageLoadBarTest (a computer: the bar within 150 ms
+    of a press or Back, none for Back over a layer or Settings).
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by

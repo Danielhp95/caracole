@@ -320,6 +320,14 @@ The sheet viewer keeps each chord over its syllable at any text size. Pages writ
 chords over the lyrics when the text is much larger. Once caracole is upgraded, its next render writes the pages
 again, and the next sync brings them to the phone.
 
+## Moving between pages
+
+A press that opens another page, or Back to one, shows a thin bar in caracole's copper at the top of the screen
+until the new page appears. It shows only for a page that takes longer than a tenth of a second, so a quick sheet
+rarely flashes it, and fades in. With Android's "Remove animations" on, it stands still. Back that only closes
+something open on the page (a sheet's settings, a chord's card, a search) shows none, nor does a tap that opens
+Settings or a file in another app. Screen readers don't announce it.
+
 ## Search with the computer off
 
 The app runs caracole's own rules (android/core and android/server) on the phone. Its server listens on

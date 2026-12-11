@@ -53,6 +53,7 @@ SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "PinchTest": ((COMPUTER,), 122),
     "VersionsPageTest": ((COMPUTER,), 121),
     "EndToEndTest": ((COMPUTER,), 109),
+    "PageLoadBarTest": ((COMPUTER,), 21),
     "PagesOnDeviceTest": ((COMPUTER, SITES), 107),
     "ColdSearchTest": ((), 57),
     "AlertsTest": ((), 55),

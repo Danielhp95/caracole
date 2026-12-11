@@ -24,6 +24,22 @@
                 android:layout_height="match_parent" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
+        <!-- A page on its way (PageLoad, LoadBar): a thin accent segment sliding at the top of the page area, under
+             the status bar (the root's padding), over the page and under the opening screen; never announced. -->
+        <FrameLayout
+            android:id="@+id/page_load"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_gravity="top"
+            android:importantForAccessibility="no"
+            android:visibility="invisible">
+
+            <View
+                android:layout_width="96dp"
+                android:layout_height="match_parent"
+                android:background="@color/accent" />
+        </FrameLayout>
+
         <!-- caracole's logo while the app opens, over the page until the WebView draws its first one
              (MainActivity.loaded): no blank screen between Android's own splash and the library. Not clickable, so
              nothing waits on it. -->
