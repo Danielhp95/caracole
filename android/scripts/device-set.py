@@ -98,6 +98,9 @@ LEFT_OUT: dict[str, str] = {
                           "device-test.sh --models --sites chords ChordsEndToEndTest",
     "YouTubeEndToEndTest": "the ml shell's build, the models and the chords' sites: "
                            "device-test.sh --models --sites chords YouTubeEndToEndTest",
+    "TransitionsTest": "the page-transitions acceptance: a 2,000-song computer synced first (about 7 minutes), then "
+                       "five timed runs of each move: device-test.sh TransitionsTest=DIR, DIR from python -m "
+                       "tests.helpers.big_library build DIR",
 }
 
 

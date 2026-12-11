@@ -121,6 +121,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     again after Back at its top, its own place held; the library at its place after a recreation, and when it
     reloads itself as it is shown again, before or after its place is back (a reader's reload from its top left
     there). PlacesTest (JVM).
+  - TransitionsTest, the page-transitions acceptance (left out of the device set: `device-test.sh TransitionsTest=DIR`,
+    DIR a `big_library build`; the copy synced in full, then the phone's queue idle): each move five times by a real
+    press or Back, the cache on and off by its setting, the library's place read by a document-start script of the
+    test's (`WebViewCompat.addDocumentStartJavaScript`: `scrollY`, the height, the song line at the screen's middle,
+    at `pageshow` and 100 ms, 500 ms and 2 s on, and the first frames); the first page after `Phone.forgetPages()`;
+    the build's parts timed in the app's process through PageBuildBench's calls; the memory of the app and its
+    renderer. One line, `TransitionsTest: {json}`, then the spec's targets asserted. Its ‹ cases are asserted only
+    once the sheet's page is of `ARROW_GOES_BACK_FROM` (11, the pages lane's ‹ by history) or later.
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by
