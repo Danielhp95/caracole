@@ -75,6 +75,7 @@ bump it to make every PDF again even so.
 
 from __future__ import annotations
 
+import bisect
 import json
 import re
 import unicodedata
@@ -530,7 +531,7 @@ _HELVETICA_BOLD = _Widths(zip(map(chr, range(32, 127)), map(int, """
 667 667 611 333 278 333 584 556 278 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556
 333 611 556 778 556 556 500 389 280 389 584""".split()), strict=True), **{"\u00b7": 278})
 _TOKEN = re.compile(r"\[([^\]]*)\]")
-_BREAKS = re.compile(r"(.+)([-_,.:;\s])(.+)", re.DOTALL)  # where chordpro may wrap a line, its last place
+_BREAK = re.compile(r"[-_,.:;\s]")  # where chordpro may wrap a line
 _STRINGS = 6  # a guitar's, for the width of a chord diagram
 _DISPLAY = re.compile(r'\bdisplay\s+"([^"]*)"')  # what a {define} has chordpro print for its chord
 _BOX = frozenset({"comment_box", "cb"})
@@ -725,17 +726,44 @@ def _width(text: str, size: float, widths: _Widths) -> float:
 
 def _fit(text: str, room: float, size: float, widths: _Widths) -> tuple[str, str]:
     """chordpro's Writer::wrap: as much of ``text`` as fits in ``room``, broken after its last break
-    that lets it fit (a space there goes), and the rest."""
-    rest = space = ""
-    while _width(text, size, widths) > room:
-        found = _BREAKS.fullmatch(text)
-        if found is None:
-            return text, rest
-        head, mark, tail = found.groups()
-        if mark.strip():
-            head, mark = head + mark, ""
-        text, rest, space = head, tail + space + rest, mark
-    return text, rest
+    that lets it fit (a space there goes), and the rest.
+
+    chordpro drops the text's last break (``_BREAK``) while it doesn't fit, a space there going, a dash or a comma
+    staying, and stops where none is left but at its first or last letter. Each start it tries is shorter than the
+    one before, so the first that fits is the first no longer than the longest start that fits (``_fitting``),
+    measured once: never the whole line again for each word (one line of lyrics with no breaks in it, thousands of
+    letters long, took minutes so)."""
+    fitting = _fitting(text, room, size, widths)
+    breaks = [m.start() for m in _BREAK.finditer(text)]
+    end, space = len(text), ""
+    while end > fitting:
+        at = bisect.bisect_right(breaks, end - 2) - 1  # a letter before it and after it
+        if at < 0 or breaks[at] < 1:
+            break
+        mark = text[breaks[at]]
+        end, space = (breaks[at], mark) if not mark.strip() else (breaks[at] + 1, "")
+    return text[:end], text[end + len(space):]
+
+
+def _fitting(text: str, room: float, size: float, widths: _Widths) -> int:
+    """How long the longest start of ``text`` that fits in ``room`` is, -1 for none (a room below nothing): found
+    by doubling, then halving, each start measured as ``_fit`` measures it, so that its work grows with what fits."""
+    def fits(n: int) -> bool:
+        return _width(text[:n], size, widths) <= room
+
+    if not fits(0):
+        return -1
+    low, high = 0, 1
+    while high < len(text) and fits(high):
+        low, high = high, high * 2
+    if high >= len(text):
+        if fits(len(text)):
+            return len(text)
+        high = len(text)
+    while high - low > 1:  # fits(low), not fits(high)
+        middle = (low + high) // 2
+        low, high = (middle, high) if fits(middle) else (low, middle)
+    return low
 
 
 def _wrapped(text: str, size: float, shape: Layout, widths: _Widths) -> int:
