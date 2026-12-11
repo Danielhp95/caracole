@@ -526,11 +526,12 @@ def test_a_page_shown_again_whose_server_restarted_much_later_says_so_in_the_req
 ARTIST = "#sync-address"  # the Sync tab's computer's address, a form's field
 
 
-@pytest.mark.parametrize(("how", "waits"), [("typed", True), ("focused", True), ("search", False)])
+@pytest.mark.parametrize(("how", "waits"), [("typed", True), ("focused", False), ("search", False), ("query", False)])
 def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, serving, tmp_path, how, waits):
     """A page shown again whose library changed is not loaded again while a text field of it holds what the reader
-    typed and hasn't sent (the Sync tab's address), or has the focus: it catches up at its next showing once neither
-    holds. The search box doesn't count: its words are in the page's address, which a reload keeps."""
+    typed and hasn't sent (the Sync tab's address): it catches up at its next showing once none does. A field that only
+    has the focus doesn't count, nor does a query box (type search): the library's own, whose words are in the page's
+    address, which a reload keeps, or one like the Songbooks tab's Add a song, which keeps its query."""
     served = serving()
     with browser(tmp_path) as page:
         opened_library(page, served.url)
@@ -539,6 +540,12 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
         if how == "search":
             page.js("document.getElementById('q').focus()")
             page.type("Pine")
+            page.js("document.activeElement.blur()")
+        elif how == "query":  # a query box of its own, as songbooks.js's #add-q: type search, in no form
+            page.js("""(() => { const box = document.body.insertBefore(document.createElement('input'),
+              document.body.firstChild); box.type = 'search'; box.id = 'test-query'; box.focus(); })()""")
+            page.type("Muse")
+            assert page.js("document.getElementById('test-query').value") == "Muse"
             page.js("document.activeElement.blur()")
         else:
             page.js("location.hash = '#tab=sync'")

@@ -706,10 +706,11 @@ It is rows.js's, shared by both pages:
   showing once its requests are over, when the token (its own requests moved it too) differs and it loads again; a
   page whose requests were over before it left loads again on a moved token, its own requests' or another's. Nor does
   it load again while it holds unsent text (`unsent()`): a text field of the page (an `input` of a text kind, a
-  `textarea`) other than the search box `#q` (whose words are in the address, which a reload keeps) that has the
-  focus, or that the reader typed in (a trusted `input` event) and still holds text, until its form is submitted (the
-  add box, a songbook's name, the Sync and lyrics forms, a pasted YouTube or UG link, the card's fields): such a page
-  is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
+  `textarea`) that the reader typed in (a trusted `input` event) and that still holds text, until its form is
+  submitted (the add box, a songbook's name, the Sync and lyrics forms, a YouTube link pasted in a card, the card's
+  fields). A query box (`type=search`: `#q`, whose words are in the address, which a reload keeps, and songbooks.js's
+  `#add-q`, in no form, which keeps its query) never counts, nor does the focus alone (a showing comes when nobody is
+  mid-word). Such a page is shown as it is, a 403 then said in its words, and catches up at a later showing. One reload a showing: a flag of
   the page's, and the page loaded again (`reload`) asks nothing, so a server whose token moved at every answer reloads
   it once. An answer, or a reload not yet begun, that comes once the page was left again (`left`, counted at each
   `pagehide`) is let go: the next showing asks for itself. An ask that fails (no answer, a 5xx) is a poll's miss: no

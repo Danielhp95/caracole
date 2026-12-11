@@ -6765,13 +6765,15 @@
       return false;
     }
   })();
-  // Unsent text (the page-transitions spec's D4, a page shown again): a text field of the page other than the search
-  // box (whose words are in the address, which a reload keeps) that has the focus, or that the reader typed in and
-  // that still holds text, until its form is sent: the add box, a songbook's name, the Sync and lyrics forms, a link
-  // pasted. A page holding any isn't loaded again by itself; it catches up at a later showing.
-  const TEXT_KINDS = new Set(["text", "search", "url", "email", "tel", "number", "password"]);
-  const textField = (node) => (node instanceof HTMLTextAreaElement ||
-    (node instanceof HTMLInputElement && TEXT_KINDS.has(node.type))) && node.id !== "q";
+  // Unsent text (the page-transitions spec's D4, a page shown again): a text field of the page that the reader typed
+  // in and that still holds text, until its form is sent: the add box, a songbook's name, the Sync and lyrics forms, a
+  // YouTube link pasted in a song's card. A query box (type search: the library's own box, whose words are in the
+  // address, which a reload keeps, and the Songbooks tab's Add a song, which keeps its query) never counts, nor does
+  // the focus alone (a showing comes when nobody is mid-word). A page holding any isn't loaded again by itself; it
+  // catches up at a later showing.
+  const TEXT_KINDS = new Set(["text", "url", "email", "tel", "number", "password"]);
+  const textField = (node) => node instanceof HTMLTextAreaElement ||
+    (node instanceof HTMLInputElement && TEXT_KINDS.has(node.type));
   const typedIn = new Set();
   document.addEventListener("input", (e) => {
     if (e.isTrusted && textField(e.target)) typedIn.add(e.target);
@@ -6780,7 +6782,6 @@
     for (const field of typedIn) if (field.form === e.target) typedIn.delete(field);
   }, true);
   const unsent = () => {
-    if (textField(document.activeElement)) return true;
     for (const field of typedIn) {
       if (!field.isConnected) typedIn.delete(field);
       else if (field.value) return true;
