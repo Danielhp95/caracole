@@ -886,3 +886,16 @@ def test_a_tie_whose_strings_note_is_out_of_alphatabs_reach_is_a_rest_never_an_o
     tied = "1.2T:4" if between < 4 else "r:4"
     assert s["bars"][-1] == f"{tied} 3.1:4 3.1:4 3.1:4", out["tex"]
     assert "0.2" not in " ".join(s["bars"]) and all(s["fits"]) and out["beats"] == 1 + 4 * between + 3
+
+
+def test_a_rule_above_every_plain_block_is_no_string_of_any(page):
+    # Each block of six plain lines under its rule, longer than its lines: three blocks read, never one left out.
+    plain = ["--0---2---3---5---"] + ["-" * 18] * 5
+    ruled = "".join(line + "\n" for line in ["-" * 40] + plain)
+    out, s = read(page, "Intro\n" + ruled + "\nVerse\n" + ruled + "\nChorus\n" + ruled, text=True)
+    assert (out["blocks"], out["skipped"], out["beats"]) == (3, 0, 12), out["tex"]
+    assert s["tuning"] == STANDARD and s["bars"] == ["0.1:4 2.1:4 3.1:4 5.1:4"] * 3
+    # As long as its lines, a bare top line of seven is the block's own empty string, every block a seven-string's.
+    seven = "".join(line + "\n" for line in ["-" * 18] + plain)
+    out, s = read(page, seven + "\n" + seven + "\n" + seven, text=True)
+    assert (out["blocks"], out["skipped"]) == (3, 0) and s["tuning"] == STANDARD + [35], out["tex"]

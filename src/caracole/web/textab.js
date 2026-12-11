@@ -15,8 +15,9 @@
 // named, or six or more, such lines, between two such blocks of four or more, or in a run of its kind alone, it is a
 // rule and none, so it adds no string, spoils no block and hides no header above it. Right against a block that names
 // and bars nothing (or four barred lines), one at the run's edge is a rule where the run is a line longer than the
-// tab's other runs mostly are, or, none to go by, where the run is seven plain lines; at both edges, the one whose
-// length is further from the block's lines (a tie, neither).
+// tab's other runs mostly are, or, none to go by, where the run is seven plain lines, or, the tab's runs mostly seven
+// plain lines too, where its length is unlike the block's lines'; at both edges, the one whose length is further from
+// the block's lines (a tie, neither).
 // Its body stops at its last | (what follows is never notes; "x2" or "[x2]" there repeats the block); a line with no |
 // after its body is read to its end, less a repeat after a space (" x2", " [x2]", " x 4", " (x4)"). Lines that begin 1,
 // 2, 3… in order with no bar after the number are read with the numbers as labels. A block is 4 to 8 candidate lines in
@@ -981,7 +982,8 @@
     // A rule right against a block that names and bars nothing (or four barred lines), which the pass above can't
     // tell from the block's own empty string: a bare line at the run's edge is a rule where the run is one line
     // longer than the tab's other runs mostly are, or, with none to go by, a run of seven plain lines (six strings and
-    // a rule, far commoner than a seven-string's empty top or bottom string). Bare lines at both edges: the rule is
+    // a rule, far commoner than a seven-string's empty top or bottom string), or, where the tab's runs are mostly
+    // seven plain lines too (each block with its rule), one whose length is unlike its block's other lines'. Bare lines at both edges: the rule is
     // the one whose length is further from the block's other lines (a tie, neither).
     const runs = [];
     for (let i = 0; i < staves.length;) {
@@ -1004,7 +1006,14 @@
       let usual = 0;
       for (const [size, count] of counts) if (!usual || count > counts.get(usual)) usual = size;
       const run = staves.slice(i, j);
-      if (!(usual ? n - 1 === usual : n === 7 && !run.some(styled))) return;
+      const seven = n === 7 && !run.some(styled);
+      // Every run of the tab seven plain lines with its rule: the rule where its length is unlike its block's lines'.
+      const unlike = (line) => {
+        const ends = run.filter((other) => other !== line).map((other) => other.end);
+        return Math.abs(line.end - median(ends)) > 0.25 * Math.max(...ends);
+      };
+      const ruled = seven && usual === 7 && [staves[i], staves[j - 1]].some((line) => line.bare && unlike(line));
+      if (!(usual ? n - 1 === usual || ruled : seven)) return;
       let at = staves[i].bare ? i : j - 1;
       if (staves[i].bare && staves[j - 1].bare) {
         const ends = run.filter((line) => !line.bare).map((line) => line.end);
