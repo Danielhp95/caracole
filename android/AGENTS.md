@@ -1964,7 +1964,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   here: …", exit 1; the upload read as the command reads it (its staged record, or the kept file its marker names),
   the store's refusal exit 2 (400) or 1, the disk's "can't read the upload: …" exit 1. `--song` is required: the
   routes always give it.
-- song (found or `LibraryStore.add` with the file's album and length, get.py's `ADDED`; refused ignored, a human
+- song (found or `LibraryStore.add` with the file's album and length, that length in whole seconds as the computer's
+  song holds it, its wanted.txt line's (`StagedSheet.findSong`; audio_sheet.jsonl's file not of whole seconds), get.py's `ADDED`; refused ignored, a human
   sheet no refusal since the owner's choice of 2026-12-04: the auto sheet made beside it, `AudioRunner.notOurs`'
   `beside`, the readable files the auto sheet's), audio (`AudioStore.keep`, `adopt` by the marker, "has this file's audio already" once done), lyrics
   (core.lookup's `Lookup.lyrics`: the lookup's three stages alone, LRCLIB and Megalobiz asked with the audio's length,
