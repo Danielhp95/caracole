@@ -757,6 +757,20 @@ def test_a_bar_cut_for_its_length_never_parts_a_grace_note_from_its_main_note(pa
     assert "3.1{gr ob}" in out["tex"] and out["beats"] == 71
 
 
+def test_a_grace_note_on_a_bar_lines_column_beside_another_strings_note_goes_with_its_main_note(page):
+    # The G string's 3 and the E string's 23g5's grace both start on the D and A lines' bar line: the grace leans on
+    # its 5, past the bar line, never on the 3 beside it; each bar its time signature's length (as 1.0.4 read it).
+    text = (
+        "H\n"
+        "E---------------------------------------------23g5----------------------------------------------------------\n"
+        "G---------------------------------------------3--------------------------------------------------------------\n"
+        "D---------------------------------------------|------------------------------------------------------------|\n"
+        "A---------------------------------------------|----------------------------------|--------------------------\n")
+    out, s = read(page, text, text=True)
+    assert all(s["fits"]), (out["tex"], s)
+    assert "\\ts 5 8 :2 r :8 3.2 |\n\\ts 1 8 :8 23.1{gr ob} 5.1 |" in out["tex"], out["tex"]
+
+
 def test_a_ukuleles_strings_a_e_c_g_are_its_re_entrant_tuning(page):
     # A4 E4 C4 and the G above the C (G4), as a ukulele is strung: never a guitar's octaves with the G below the C.
     text = "".join(f"{name}|--{fret}--|\n" for name, fret in zip("AECG", "0003"))

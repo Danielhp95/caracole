@@ -464,6 +464,11 @@
     while (piece.length > 1 && piece[piece.length - 1].grace) graces.unshift(piece.pop());
     return graces;
   };
+  // Pieces in a row, each one's ending grace notes moved on to the next.
+  const gracesOn = (pieces) => {
+    for (let n = 0; n + 1 < pieces.length; n += 1) pieces[n + 1].unshift(...graceOn(pieces[n]));
+    return pieces;
+  };
   // A bar cut where it would be longer than a time signature alphaTab reads (its notes counted whole), never between
   // a grace note and its main note.
   const fitted = (bar) => {
@@ -999,10 +1004,12 @@
         return true;
       });
       const beats = beatsOf(kept);
-      // A grace note's bar is its main note's (the next beat's), past a bar line its own column stands on or before.
-      for (let b = beats.length - 1, main = null; b >= 0; b -= 1) {
-        if (beats[b].grace) beats[b].main = main;
-        else main = beats[b];
+      // A grace note's bar is its main note's (the next beat's by column, never one starting beside it on another
+      // string), past a bar line its own column stands on or before.
+      const byColumn = beats.slice().sort((x, y) => x.col - y.col);
+      for (let b = byColumn.length - 1, main = null; b >= 0; b -= 1) {
+        if (byColumn[b].grace) byColumn[b].main = main;
+        else main = byColumn[b];
       }
       let items = beats.slice();
       if (rhythm) {
@@ -1043,8 +1050,7 @@
       } else {
         const eights = [];
         for (let n = 0; n < items.length; n += 8) eights.push(items.slice(n, n + 8));
-        eights.forEach((eight, k) => { if (k + 1 < eights.length) eights[k + 1].unshift(...graceOn(eight)); });
-        for (const eight of eights) cut.push({ n: 0, items: eight });
+        for (const eight of gracesOn(eights)) cut.push({ n: 0, items: eight });
       }
       cut = cut.flatMap(({ n, items: bar }) => {
         const room = read.get(inner ? n : -1);
@@ -1053,6 +1059,8 @@
         }
         return fitted(bar).map((piece) => ({ n: inner ? n : -1, items: piece }));
       });
+      // Wherever its bars were cut (by bar lines, by spacing, by length), no grace note ends one a bar follows.
+      gracesOn(cut.map((bar) => bar.items));
       if (read.size) out.spaced += 1;
       cut.forEach(({ n: barNo, items: bar, sig }, n) => {
         let head = "";
