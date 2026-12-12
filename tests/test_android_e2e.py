@@ -209,20 +209,22 @@ def _serve_command(dir: Path, port: int, log: Path) -> subprocess.Popen:
 @pytest.fixture(scope="module")
 def served(tmp_path_factory):
     """``python -m tests.helpers.e2e_library serve DIR PORT`` on a DIR that holds nothing: the library built, its
-    index exported, caracole serve answering; its Computer and its port."""
+    index exported, caracole serve answering; its Computer, its port, its log and the server's processes (the one
+    running last), a test that serves the folder again stopping the one before (one caracole serve a state folder)."""
     dir = tmp_path_factory.mktemp("served") / "e2e"
     port = free_port()
     log = dir.parent / "serve.log"
-    server = _serve_command(dir, port, log)
+    servers = [_serve_command(dir, port, log)]
     try:
-        wait_until_answering(f"http://127.0.0.1:{port}", server, log, timeout=600)
-        yield Computer(dir), port, log
+        wait_until_answering(f"http://127.0.0.1:{port}", servers[0], log, timeout=600)
+        yield Computer(dir), port, log, servers
     finally:
-        stop(server)
+        for server in servers:
+            stop(server)
 
 
 def test_serve_builds_the_library_exports_its_index_and_serves_it_on_every_address(served):
-    computer, port, log = served
+    computer, port, log, _ = served
     state = read(f"http://127.0.0.1:{port}/api/peer/state")
     assert state["format"] == 3 and state["name"] == "Computer"
     assert sum(unit.startswith("song/") for unit in state["units"]) == len(SONGS) == 20
@@ -239,16 +241,14 @@ def test_serve_builds_the_library_exports_its_index_and_serves_it_on_every_addre
 
 
 def test_serve_serves_a_library_built_before_as_it_is(served, tmp_path):
-    computer, port, _ = served
-    other = free_port()
-    log = tmp_path / "again.log"
-    server = _serve_command(computer.dir, other, log)
-    try:
-        wait_until_answering(f"http://127.0.0.1:{other}", server, log, timeout=120)
-        again = read(f"http://127.0.0.1:{other}/api/peer/state")
-    finally:
-        stop(server)
+    computer, port, _, servers = served
     first = read(f"http://127.0.0.1:{port}/api/peer/state")
+    # One caracole serve a state folder: the first stopped, the folder served again on its port, for the tests after.
+    stop(servers[-1])
+    log = tmp_path / "again.log"
+    servers.append(_serve_command(computer.dir, port, log))
+    wait_until_answering(f"http://127.0.0.1:{port}", servers[-1], log, timeout=120)
+    again = read(f"http://127.0.0.1:{port}/api/peer/state")
     assert (again["server"], again["units"]) == (first["server"], first["units"])  # the same database, not built
     assert "as built before" in log.read_text()
 
