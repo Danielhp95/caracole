@@ -13,7 +13,9 @@
 #                   folder, on the host's loopback alone)
 #   CLASS[=DIR]     a class of app/src/androidTest (NoSitesTest, LocalServerTest..., or in full:
 #                   io.github.danielhp95.caracole.NoSitesTest), with DIR its computer's folder
-#   --computer DIR  one computer for every class that names none
+#   --computer DIR  one computer for every class that names none: started once, each of them syncing with it (and
+#                   finding what the classes before it changed there); one folder a class names twice, or names as
+#                   --computer, is that one computer too (caracole serve serves a state folder once)
 #   --sites S       the fake sites server of scenario S (tests/helpers/fake_sites.py serve S PORT, on the host, a
 #                   free port never 8737) for every class run, named to each as -e sites http://10.0.2.2:PORT
 #   --ml            :ml's ModelParityTest, DecoderTest and PipelineTest (its own test APK,
@@ -214,6 +216,9 @@ emulator_serial() { adb_cmd devices 2>/dev/null | awk -v s="emulator-$port" '$1 
 started_sid=""      # the session of the emulator it started (setsid's pid: the emulator and its children)
 adb_started=0
 running_in() { [ -n "$1" ] && pgrep -s "$1" >/dev/null 2>&1; }
+# A server start_server started, still up: its first process (before its setsid, the session isn't one yet) or any
+# process of its session.
+server_running() { [ -n "$1" ] && { kill -0 "$1" 2>/dev/null || running_in "$1"; }; }
 # adb in the stop, bounded (a hung console or a wedged server answers nothing): KILL, as the stop ignores TERM and so
 # does what it runs.
 adb_bounded() { timeout -s KILL "${CARACOLE_ADB_TIMEOUT:-10}" "$adb_bin" "$@" 9>&-; }
@@ -398,26 +403,45 @@ fi
 free_port() { python3 -c 'import socket; s = socket.socket(); s.bind(("", 0)); print(s.getsockname()[1]); s.close()'; }
 
 # A computer for DIR (made if it holds none) on a free port, never 8737 (the owner's caracole-web): its address as
-# the emulator reaches it in computer_url. Called in this shell, never inside $(...), so servers holds it.
+# the emulator reaches it in computer_url. One computer a folder: caracole serve refuses a second server on a state
+# folder another serves, so a class whose folder (by its real path) has a computer this run started, still running,
+# gets that one's address; --computer DIR is one computer for every class that names none. A computer that exits
+# before it answers fails at once, in its log's last words. Called in this shell, never inside $(...), so servers and
+# the folders' computers hold it.
+declare -A computer_urls=() computer_sids=()
 computer_url=""
 start_computer() {
-    local dir="$1" port
+    local dir="$1" port key sid log
     computer_url=""
+    mkdir -p "$dir"
+    key="$(cd "$dir" && pwd -P)"
+    if [ -n "${computer_urls[$key]-}" ] && server_running "${computer_sids[$key]}"; then
+        computer_url="${computer_urls[$key]}"
+        echo "device-test.sh: the computer in $dir again, at $computer_url" >&2
+        return
+    fi
     port="$(free_port)"
     while [ "$port" = 8737 ]; do port="$(free_port)"; done
-    mkdir -p "$dir"
+    log="$logs/computer-$port.log"
     # On the host's loopback alone (the emulator's 10.0.2.2): caracole serve has no sign-in, never on the LAN.
-    start_server "$logs/computer-$port.log" nix develop -c python -m tests.helpers.e2e_library serve "$dir" "$port" \
-        --address 127.0.0.1
+    start_server "$log" nix develop -c python -m tests.helpers.e2e_library serve "$dir" "$port" --address 127.0.0.1
+    sid="${servers[${#servers[@]}-1]}"
     for _ in $(seq 1 900); do
         if python3 -c 'import socket, sys; socket.create_connection(("127.0.0.1", int(sys.argv[1])), 1).close()' \
             "$port" 2>/dev/null; then
             computer_url="http://10.0.2.2:$port"
+            computer_urls[$key]="$computer_url"
+            computer_sids[$key]="$sid"
             return
+        fi
+        if ! server_running "$sid"; then
+            echo "device-test.sh: the computer in $dir exited before it answered (its log: $log):" >&2
+            tail -n 5 "$log" | sed 's/^/  /' >&2
+            return 1
         fi
         sleep 1
     done
-    echo "device-test.sh: the computer in $dir didn't answer (its log: $logs/computer-$port.log)" >&2
+    echo "device-test.sh: the computer in $dir didn't answer (its log: $log)" >&2
     return 1
 }
 
