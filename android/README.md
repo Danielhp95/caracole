@@ -561,7 +561,12 @@ can still be killed.
     android/scripts/device-test.sh --app                  # EndToEndTest, PinchTest, SyncSheetTest, ExportImportTest,
                                                           # PhoneEndToEndTest, each against a computer of its own
     android/scripts/device-test.sh LocalServerTest NoSitesTest SyncSheetTest=/tmp/lib   # classes, one a computer
+    android/scripts/device-test.sh --computer /tmp/lib PinchTest NoSitesTest  # one computer for both, started once
     android/scripts/device-test.sh --ml --tcpdump /tmp/ml.pcap NoTelemetryTest   # the chord models (below), captured
+
+A folder is one computer: `caracole serve` serves a state folder once, so `--computer DIR`, or a folder two classes
+name, starts one computer that each of those classes syncs with in turn (finding what the classes before it changed),
+and a computer that exits before it answers fails its class at once, its log's last lines quoted.
 
 A release's device tests are one command, `android/scripts/device-set.py`: every class of `app/src/androidTest` the
 default build runs (its `SET`, with what each needs: a computer of its own, the fake sites of `lookups`; the others

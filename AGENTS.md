@@ -219,7 +219,8 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
   `ANDROID_AVD_HOME` that folder), `emulator -avd caracole -gpu host` with `LD_LIBRARY_PATH=/run/opengl-driver/lib`
   (and `QT_QPA_PLATFORM=xcb` on Wayland), a computer of its own for each test that changes the phone's library
   (`nix develop -c python -m tests.helpers.e2e_library serve DIR PORT --address 127.0.0.1`, the emulator's
-  `http://10.0.2.2:PORT`), `adb shell pm clear io.github.danielhp95.caracole.debug` between them, and each class alone
+  `http://10.0.2.2:PORT`; one server a folder, as caracole serve refuses a second on a state folder, so device-test.sh
+  starts one computer a folder and gives every class naming it that one), `adb shell pm clear io.github.danielhp95.caracole.debug` between them, and each class alone
   with `adb -s emulator-5554 shell am instrument -w -e class io.github.danielhp95.caracole.CLASS [-e server …]
   io.github.danielhp95.caracole.debug.test/io.github.danielhp95.caracole.CaracoleTestRunner`.
 

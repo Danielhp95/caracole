@@ -169,13 +169,18 @@ for line in os.environ.get("FAKE_PS_EXTRA", "").splitlines():
 
 # python, for device-test.sh's start_computer (`nix develop -c python -m tests.helpers.e2e_library serve DIR PORT
 # ...`): a parent that waits for a child listening on 127.0.0.1:PORT, as nix develop waits for caracole serve; its argv
-# and both pids kept in computers/<port>.json. With FAKE_COMPUTER_DEAF the child ignores SIGTERM.
+# and both pids kept in computers/<port>.json. With FAKE_COMPUTER_DEAF the child ignores SIGTERM; with
+# FAKE_COMPUTER_REFUSES it says those words and exits 1 at once, as caracole serve refusing a state folder another
+# serves.
 COMPUTER = r'''
 import json, os, signal, socket, sys
 from pathlib import Path
 here = Path(__file__).resolve().parent
 argv = sys.argv[1:]
 port = int(argv[argv.index("serve") + 2])
+if os.environ.get("FAKE_COMPUTER_REFUSES"):
+    print("the library in DIR, as built before", flush=True)
+    sys.exit(f"error: {os.environ['FAKE_COMPUTER_REFUSES']}")
 (here / "computers").mkdir(exist_ok=True)
 child = os.fork()
 if child:
@@ -629,6 +634,57 @@ def test_a_computer_deaf_to_term_is_killed(computer_rig, tmp_path):
     assert len(started) == 1, done.stderr
     assert left_running(started) == {}, done.stderr
     assert "didn't stop on TERM: killed it" in done.stderr
+
+
+def servers_named(rig: Rig) -> dict[str, str]:
+    """Each class run, by its short name: the -e server it was given ("" for none)."""
+    out = {}
+    for argv in rig.calls("adb"):
+        if argv[2:5] == ["shell", "am", "instrument"]:
+            name = argv[argv.index("class") + 1].rsplit(".", 1)[1]
+            out[name] = argv[argv.index("server") + 1] if "server" in argv else ""
+    return out
+
+
+def test_computer_dir_is_one_computer_for_every_class_that_names_none(computer_rig, tmp_path):
+    """--computer DIR promises one computer: the second class reads the library the first one's computer serves,
+    never a second caracole serve on DIR (one server a state folder)."""
+    rig = computer_rig
+    rig.server_up()
+    done = rig.run("device-test.sh", "--computer", str(tmp_path / "computer"), "NoSitesTest", "PinchTest")
+    assert done.returncode == 0, done.stderr
+    started = computers(rig)
+    assert len(started) == 1, (started, done.stderr)
+    port = next(iter(started))
+    assert servers_named(rig) == {"NoSitesTest": f"http://10.0.2.2:{port}", "PinchTest": f"http://10.0.2.2:{port}"}
+    assert left_running(started) == {}, done.stderr
+
+
+def test_one_folder_named_twice_by_its_classes_is_one_computer(computer_rig, tmp_path):
+    rig = computer_rig
+    rig.server_up()
+    (tmp_path / "computer").mkdir()
+    done = rig.run("device-test.sh", f"NoSitesTest={tmp_path / 'computer'}", f"PinchTest={tmp_path}/./computer/",
+                   f"SyncSheetTest={tmp_path / 'other'}")
+    assert done.returncode == 0, done.stderr
+    started = computers(rig)
+    assert len(started) == 2, (started, done.stderr)
+    named = servers_named(rig)
+    assert named["NoSitesTest"] == named["PinchTest"] != named["SyncSheetTest"]
+    assert {u.rsplit(":", 1)[1] for u in named.values()} == set(started)
+
+
+def test_a_computer_that_exits_fails_its_class_at_once_in_its_own_words(computer_rig, tmp_path):
+    rig = computer_rig
+    rig.server_up()
+    start = time.monotonic()
+    done = rig.run("device-test.sh", f"NoSitesTest={tmp_path / 'computer'}",
+                   FAKE_COMPUTER_REFUSES="another caracole serve runs on this state folder")
+    assert time.monotonic() - start < 60, "noticed only by its port's wait"
+    assert done.returncode != 0
+    assert "error: another caracole serve runs on this state folder" in done.stderr
+    assert "FAIL NoSitesTest (no computer)" in done.stdout + done.stderr
+    assert servers_named(rig) == {}
 
 
 # device-test.sh: the chords lane's --data, --models, --ml and --tcpdump
