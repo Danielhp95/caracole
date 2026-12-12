@@ -1,0 +1,8 @@
+- Back from a sheet shows your library at once, at the place you left it
+- The line you press lights up straight away, and a thin bar shows a page is on its way
+- The ‹ on a sheet goes back to your library where you were
+- The library page opens faster
+- After pinching a sheet's text, Back keeps your song in the middle of the screen
+- Leave the page while a removal counts down and it is undone, and says so
+- Artists named with symbols alone ("!!!") can be searched
+- Many fixes from a bug hunt
