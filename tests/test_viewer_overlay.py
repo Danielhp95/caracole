@@ -1,111 +1,188 @@
-"""The sheets' design 14 (the owner's asks of 2026-12-18), as the reader meets it:
-
-- from 1200 px the toolbar is an overlay: it keeps the song no room, and stuck over the song it rests out of the way
-  until the reader scrolls, moves the pointer or touches, never while it is used (layers.js ``toolbar``);
-- a sung line a little too long for its column stays on one row, drawn a little closer; one far too long wraps, its
-  next rows hung in under its first, and a row of it with no chord takes no chord row (viewer.js ``fit``).
-"""
+"""The overlay (overlay.js): from 1200 px, the rail on the left, headed by two menus, Sheet for (the instrument the
+sheet is drawn for) and Showing (the pane open: every instrument, then Harmony), on a chord sheet (viewer.js) and a
+songbook's song. A neck's pane is the rail of necks (test_viewer_necks.py's tests); Harmony,
+the key's neck and each section's progression (test_viewer_harmony_tab.py's); Harmonica, the circle
+of fifths that picks the harp, the key on that harp, each chord's holes on it, and the slim bar once the circle has
+scrolled out of the rail. A harmonica tab's page has it too (test_viewer_harptab_browser.py); narrower, the phone's
+sheet holds it (test_viewer_overlay_sheet.py)."""
 
 from __future__ import annotations
 
-from helpers.browser import CHROMIUM_MARKS
-from helpers.viewer_pages import viewer, written
-from test_viewer_bar import LONG
+import json
+import re
 
-pytestmark = CHROMIUM_MARKS  # every test here opens a page in Chromium
+from caracole.viewer import build_viewer
 
-DESKTOP = {"width": 1280, "height": 800, "mobile": False}
+from helpers.browser import in_chromium
+from helpers.viewer_pages import show, viewer as open_viewer, written
 
+SHAPES = ["Am", "E7", "G", "D", "F", "C", "Dm", "E"]
+SOUNDS = ["Bm", "F#7", "A", "E", "G", "D", "Em", "F#"]  # the capo on 2
+SONG = ("{title: Synthetic Song}\n{artist: Placeholder Band}\n{key: Am}\n{capo: 2}\n{comment: Verse}\n"
+        "[Am]Made up [E7]words to [G]sing a[D]long\n[F]more made [C]up words [Dm]here and [E]there\n")
+IN_C = "{title: In C}\n{artist: Placeholder Band}\n{key: C}\n{comment: Verse}\n[C]Made up [G]words to [Am]sing a[F]long\n"
+DESKTOP = {"width": 1400, "height": 1000, "mobile": False}
 
-def test_from_1200_px_the_toolbar_keeps_the_columns_no_room(tmp_path):
-    # A window that holds the song in two columns, with no room for a toolbar besides, takes two columns.
-    middling = "{title: Middling Song}\n{artist: Synthetic}\n" + "".join(
-        f"{{comment: Verse {n}}}\n[G]Tiny [D]words\n[C]Sing it [G]out\n\n" for n in range(1, 8))
-    two = """(() => { const root = document.documentElement, shown = root.dataset.columns;
-      root.dataset.columns = '2';
-      const h = document.getElementById('sheet').getBoundingClientRect().height;
-      root.dataset.columns = shown; return h; })()"""
-    with viewer(tmp_path, written(tmp_path, middling), width=1600, height=800, mobile=False) as b:
-        height = b.js(two)
-        foot = b.js("parseFloat(getComputedStyle(document.querySelector('.page')).paddingBottom)")
-        tight = round(height + foot + 8)
-        b.send("Emulation.setDeviceMetricsOverride", width=1600, height=tight, deviceScaleFactor=1, mobile=False)
-        assert b.wait(f"innerHeight === {tight}")
-        assert b.wait("document.documentElement.dataset.columns === '2'"), b.js("document.documentElement.dataset")
-
-
-def test_stuck_over_the_song_the_toolbar_rests_until_a_move_and_never_while_it_is_used(tmp_path):
-    # Resting: out of the way, a click where its More is goes to the song beneath.
-    resting = """(() => { const r = document.getElementById('more').getBoundingClientRect();
-      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return !document.getElementById('bar').contains(hit); })()"""
-    wait = 4  # s: past its idle time
-    with viewer(tmp_path, written(tmp_path, LONG), **DESKTOP) as b:
-        top_rests = b.wait(resting, wait)  # in its place under the title
-        b.js("window.scrollTo(0, 1500)")
-        rested = b.wait(resting, wait)
-        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
-        woke = b.wait(f"!{resting}", 2)
-        rested_again = b.wait(resting, wait)
-        bar = b.js("document.getElementById('bar').getBoundingClientRect().toJSON()")
-        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=round(bar["left"]) + 4, y=round(bar["top"] + 20))
-        under_pointer = b.wait(resting, wait)
-        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
-        b.click("#more")  # its menu open
-        assert b.wait("document.getElementById('more').getAttribute('aria-expanded') === 'true'"
-                      " || document.documentElement.dataset.panel !== undefined")
-        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
-        menu_open = b.wait(resting, wait)
-        b.press("Escape")
-        b.js("document.activeElement && document.activeElement.blur()")
-        b.press("Tab")  # the keyboard's focus in it
-        b.js("document.getElementById('t-up').focus()")
-        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
-        focused = b.wait(resting, wait)
-    assert not top_rests
-    assert rested and woke and rested_again
-    assert not under_pointer and not menu_open and not focused
-
-
-# A sung line a little too long for its column, one far too long, and one far too long whose middle has no chord.
-LINES = ("{title: Wraps}\n{artist: Synthetic}\n{comment: Verse}\n"
-         "[G]Made up words that run on [D]a little\n"
-         "[G]Made up words for a line far too long to fit on one row of a phone, it [D]goes on and on and "
-         "on, and [Em]further on still, past [C]any width\n"
-         "[G]Made up words and then a long stretch of them with no chord at all over it, running on past a whole "
-         "row of the column and on again past another one before [D]the end\n")
-# Each sung line's rows (its columns grouped by their bottoms): each row's left, height, and whether a chord is in it.
-LINE_ROWS = """[...document.querySelectorAll('#sheet .sec > .l')].map((l) => {
-  const rows = new Map();
-  for (const k of l.querySelectorAll('.s, .w')) {
-    const r = k.getBoundingClientRect(), at = Math.round(r.bottom);
-    const row = rows.get(at) || {left: r.left, top: r.top, bottom: r.bottom, chord: false};
-    row.left = Math.min(row.left, r.left); row.top = Math.min(row.top, r.top);
-    row.chord = row.chord || [...k.querySelectorAll('.c')].some((c) => c.textContent.trim() !== '');
-    rows.set(at, row);
-  }
-  return [...rows.values()].map((r) => ({left: r.left, height: r.bottom - r.top, chord: r.chord}));
-})"""
-# The sheet narrowed to 97 % of the first line's own width, and laid out again as at a resize.
-NARROWED = """(async () => {
-  const sheet = document.getElementById('sheet'), line = sheet.querySelector('.sec > .l');
-  sheet.classList.add('measure');
-  const own = line.getBoundingClientRect().width;
-  sheet.classList.remove('measure');
-  sheet.style.width = Math.floor(own * 0.97) + 'px';
-  window.dispatchEvent(new Event('resize'));
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+# What the overlay shows: its tabs, the tab shown, and on Harmonica, the circle, the harp beside it, the key card,
+# each chord's card and the slim bar.
+OVERLAY = """(() => {
+  const rail = document.getElementById('necks'), q = (s) => rail.querySelector(s), all = (s) => [...rail.querySelectorAll(s)];
+  const text = (s) => (q(s) ? q(s).textContent : null);
+  const notes = (card, row) => [...card.querySelectorAll('.hx[data-row="' + row + '"]')].map((g) => [g.dataset.note, g.dataset.role]);
+  const slim = q('.ov-slim'), head = q('.nk-head');
+  return {
+    shown: !rail.hidden,
+    tabs: all('[role=tab]').map((t) => [t.textContent, t.getAttribute('aria-selected')]),  // none: two menus
+    menus: all('.ov-menu').map((m) => [...m.childNodes].filter((n) => n.nodeName !== 'SELECT')
+      .map((n) => n.textContent).join('').replace(/\\s+/g, ' ').trim()),
+    pane: q('.ov-pane') && q('.ov-pane').dataset.tab,
+    necks: all('.nk-name').map((n) => n.textContent),
+    centre: text('.hw-key'),
+    chosen: all('.hw-harp[aria-checked=true]').map((g) => g.getAttribute('aria-label')),
+    shaded: all('.hw-harp.good .hw-kn').map((t) => t.textContent),
+    ordinals: all('.hw-ord').map((t) => t.textContent),
+    ring: all('.hw-harp .hw-kn').map((t) => t.textContent),
+    name: text('.hw-name'), position: text('.hw-pos'), tag: text('.hw-tag'), plays: text('.hw-plays'),
+    hint: text('.hw-hint'), none: text('.hw-none'),
+    card: text('.hk-name'), chips: all('.hk-switch .chip').map((c) => [c.textContent, c.getAttribute('aria-pressed')]),
+    blow: q('.hk') ? notes(q('.hk'), 'blow') : [], draw: q('.hk') ? notes(q('.hk'), 'draw') : [],
+    bends: q('.hk') ? notes(q('.hk'), 'bend') : [],
+    legend: text('.hk-legend'), outside: text('.hk-out'),
+    chords: all('.hc').map((c) => ({name: c.querySelector('.hc-name').firstChild.textContent,
+      shape: c.querySelector('.hc-name small') ? c.querySelector('.hc-name small').textContent : '',
+      run: c.querySelector('.hc-run').textContent, blow: notes(c, 'blow'), draw: notes(c, 'draw')})),
+    slim: slim ? {on: slim.classList.contains('on'), text: slim.querySelector('.ov-harp').textContent,
+      below: Math.round(slim.getBoundingClientRect().top - head.getBoundingClientRect().bottom)} : null,
+    top: rail.scrollTop, focus: document.activeElement && (document.activeElement.getAttribute('aria-label')
+      || document.activeElement.textContent),
+  };
 })()"""
 
 
-def test_a_line_a_little_too_long_stays_on_one_row_and_one_far_too_long_hangs_its_next_rows(tmp_path):
-    with viewer(tmp_path, written(tmp_path, LINES)) as b:  # a phone, 390 px
-        b.js(NARROWED)
-        near, far, bare = b.js(LINE_ROWS)
-    assert len(near) == 1, near
-    for line in (far, bare):
-        assert len(line) >= 2 and all(r["left"] > line[0]["left"] + 4 for r in line[1:]), line
-    # a row with no chord takes no chord row: lower than one with a chord
-    chorded = [r["height"] for r in bare if r["chord"]]
-    plain = [r["height"] for r in bare[1:] if not r["chord"]]
-    assert chorded and plain and max(plain) < min(chorded) - 4, bare
+# The slim bar slid all the way in, under the head (its slide takes a moment).
+SLID_IN = """Math.abs(document.querySelector('#necks .ov-slim').getBoundingClientRect().top
+  - document.querySelector('#necks .nk-head').getBoundingClientRect().bottom) < 1"""
+
+
+def seen(b) -> dict:
+    return b.js(OVERLAY)
+
+
+def harmonica(b) -> None:
+    show(b, "harmonica")
+
+
+def harp(b, name: str) -> None:
+    """The harp ``name`` ("D") tapped on the circle."""
+    b.click(f"#necks .hw-harp[aria-label^='{name} harp,']")
+    assert b.wait(f"document.querySelector('#necks .hw-name').textContent === '{name} harp'")
+
+
+# --- the two menus ------------------------------------------------------------------------------------------------
+
+SHEET = """({chords: [...document.querySelectorAll('#sheet .c')].map((c) => c.textContent),
+  facts: document.getElementById('facts').textContent,
+  kept: (() => { try { return localStorage.getItem('caracole-viewer-instrument'); } catch (e) { return 'none'; } })(),
+  hash: location.hash})"""
+
+
+@in_chromium
+def test_showing_another_instrument_never_changes_the_sheet(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        before = b.js(SHEET)
+        show(b, "ukulele")
+        uke = seen(b)
+        strings = b.js("[...document.querySelectorAll('#necks .nk svg.neck')].map((n) => n.querySelectorAll('.nk-string').length)")
+        during = b.js(SHEET)
+        show(b, "piano")
+        piano = seen(b)
+        after = b.js(SHEET)
+    assert before == during == after and before["kept"] is None and "inst=" not in before["hash"]
+    assert uke["menus"] == ["Sheet for: Guitar ▾", "Showing: Ukulele ▾"] and uke["pane"] == "ukulele"
+    assert strings and set(strings) == {4}
+    assert piano["menus"] == ["Sheet for: Guitar ▾", "Showing: Piano ▾"] and piano["pane"] == "piano"
+
+
+# --- the circle, and the harp chosen --------------------------------------------------------------------------
+
+
+@in_chromium
+def test_the_harmonica_tab_starts_on_the_first_harp_for_the_song_as_it_sounds(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        harmonica(b)
+        now = seen(b)
+    # The 12 harps round Bm, the 1st (B) at the top, a fifth down at each step (counted ↺)
+    assert now["centre"] == "Bm" and now["ring"] == ["B", "E", "A", "D", "G", "C", "F", "Bb", "Eb", "Ab", "Db", "F#"]
+    # harp.py's choices for B minor and these chords: the A harp (3rd), then the D (4th) and the G (5th)
+    assert now["chosen"] == ["A harp, 3rd position, dorian"] and sorted(now["shaded"]) == ["D", "G"]
+    assert sorted(now["ordinals"]) == ["3rd", "4th", "5th"]
+    assert (now["name"], now["position"], now["tag"]) == ("A harp", "3rd position, dorian", None)
+    assert now["plays"] == "Plays Bm, A and E."
+    assert now["hint"] == "Tap a harp. Shaded: harps that play the song's chords."
+    assert now["card"] == "Bm on an A harp3rd position, dorian"
+    assert now["chips"] == [["Scale", "true"], ["Minor pentatonic", "false"], ["Blues", "false"]]
+    assert now["outside"] == "Outside B minor: G#."
+    assert [c["name"] for c in now["chords"]] == SOUNDS
+    assert [c["shape"] for c in now["chords"]] == [s + " shape" for s in SHAPES]
+    assert now["chords"][0]["run"] == "draw 4–6" and now["chords"][2]["run"] == "blow 1–3"
+
+
+@in_chromium
+def test_a_transposition_moves_every_harp_and_a_capo_none(tmp_path):
+    url = written(tmp_path, SONG)
+    with open_viewer(tmp_path, url, **DESKTOP) as b:
+        harmonica(b)
+        harp(b, "D")
+        b.click("#t-up")
+        b.click("#t-up")
+        assert b.wait("document.querySelector('#necks .hw-key').textContent === 'C#m'")
+        up = seen(b)
+    with open_viewer(tmp_path, url + "#capo=0", **DESKTOP) as b:  # Bm shapes, no capo: the song sounds the same
+        harmonica(b)
+        capo = seen(b)
+    # The harp chosen goes with the song: D is the 4th position in B minor, E in C# minor
+    assert up["name"] == "E harp" and up["position"] == "4th position, aeolian"
+    assert up["plays"] == "Plays B, E and F#m; F# as F#m." and up["chords"][0]["name"] == "C#m"
+    assert up["chords"][0]["shape"] == "Bm shape"  # +2 on Am shapes: Bm shapes, capo 2
+    assert capo["centre"] == "Bm" and capo["name"] == "A harp" and capo["chords"][0]["name"] == "Bm"
+    assert capo["chords"][0]["shape"] == ""  # Bm shapes sound Bm: no other shape to name
+
+
+# --- the harp's rows: draw above the comb, blow below, as the owner holds a harp -----------------------------------
+
+# Each harp diagram the overlay draws: the middle (on the screen) of each note of its draw row and of its blow row, of
+# its comb of hole numbers and of its row labels; each bent note's breath, hole, depth and middle; the run's band.
+ROWS = """(() => [...document.querySelectorAll('#necks svg.harp')].map((svg) => {
+  const mid = (el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+  const label = (word) => { const t = [...svg.querySelectorAll('.hx-lab')].find((l) => l.textContent === word);
+    return t ? mid(t) : null; };
+  const run = svg.querySelector('.hx-run');
+  return {draw: [...svg.querySelectorAll('.hx[data-row=draw]')].map(mid),
+    blow: [...svg.querySelectorAll('.hx[data-row=blow]')].map(mid), comb: mid(svg.querySelector('.hx-comb')),
+    labels: [label('draw'), label('blow')],
+    bends: [...svg.querySelectorAll('.hx[data-row=bend]')].map((g) => [g.classList.contains('draw') ? 'draw' : 'blow',
+      Number(g.dataset.hole), Number(g.dataset.depth), mid(g)]),
+    run: run && [run.classList.contains('draw') ? 'draw' : 'blow', mid(run)]};
+}))()"""
+
+
+# --- the slim bar -----------------------------------------------------------------------------------------------
+
+
+# --- the rail's look --------------------------------------------------------------------------------------------
+
+
+# --- a songbook's song, and a sheet with a harmonica tab --------------------------------------------------------
+
+
+def song_data(html: str) -> dict:
+    return json.loads(re.search(r'<script type="application/json" id="song">(.*?)</script>', html, re.S).group(1))
+
+
+def test_the_harps_a_songs_tabs_play_on_are_its_overlays_by_the_key_it_sounds_in():
+    tabs = [{"name": "harmonica-1.txt", "href": "harmonica-1.txt", "page": "harmonica-1.html", "harp": 2},
+            {"name": "harmonica-2.txt", "href": "harmonica-2.txt", "page": "harmonica-2.html"}]
+    data = song_data(build_viewer(SONG, key="Am", key_source="tab", harmonica=tabs))
+    assert data["harpTabs"] == [3]  # a D harp, three above B, the key Am shapes sound in with the capo on 2
+    assert [t for t in data["harmonicaTabs"] if "harp" in t] == []  # the links' list keeps its own fields
+    assert "harpTabs" not in song_data(build_viewer(SONG, key="Am", key_source="tab", harmonica=tabs[1:]))

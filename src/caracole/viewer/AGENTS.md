@@ -401,7 +401,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `pageshow` (a page the browser kept comes back with its classes) and `PRESSED_MS` (3,000 ms) on (a link the app
   answers natively leaves the page where it is). library.js and guitar.js keep the same rule on theirs. The tap
   highlight stays transparent (the owner's ask of 2026-11-23).
-- **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_overlay.py), for viewer.js and
+- **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_toolbar_overlay.py), for viewer.js and
   harptab.js alike through layers.js's `toolbar(bar, head, busy)` (`{ wide, place(), edge(), room(pill, docked), wake() }`, neither
   script holding a copy):
   - `place()` puts `#bar` right after `head()` (`.page > header.head`; a songbook's shown song's own, `#sheet`'s
