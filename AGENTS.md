@@ -141,13 +141,17 @@ fails when another test file calls `check`).
 - What the Kotlin side ports, Python states as data in the conformance corpus
   (docs/superpowers/specs/2026-11-03-conformance-corpus.md): each `tests/test_conformance_<area>.py` builds its file
   and `helpers.corpus.check`s it against the committed one. Never edit one by hand; regenerate:
-  `CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py tests/test_corpus_helpers.py tests/test_scenario_helper.py` (one process: two generators read a file another writes, so it stays off
-  the workers; and as they run before its writer, a change to `vectors/search/fixtures/` or `data/caracole/page/icon.json`
-  needs the command twice).
-- A change to normalize, search, peer_sync, the schema, library_assets, status.py or outcome.py regenerates the corpus
-  in the same commit, and `nix develop ./android -c gradle -p android test` passes before it merges. When a Kotlin
-  test breaks on it, the change doesn't merge: it is conformance drift, the Kotlin side's to follow first (the drift
-  protocol, in the spec).
+  `CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_search.py tests/test_conformance_web.py tests/test_conformance_*.py tests/test_corpus_helpers.py tests/test_scenario_helper.py`
+  (`helpers.corpus.REGENERATE`: one process and one pass, the two writers other generators read first).
+- A page's vectors hold it masked: each stylesheet or script it inlines its mark and each policy hash a mark
+  (`helpers.corpus.masked`, `core.testing.Masked`), so a CSS or JS change moves no vector and leaves Gradle's tests up
+  to date (each module's test task takes only the areas it reads). No header names caracole's version, the literals
+  the generators read from Python tests are frozen in `tests/conformance/inputs/`, and generators draw by each case's
+  name, so a case added adds its records and changes at most the batch it joins.
+- A change to normalize, search, peer_sync, the schema, library_assets' data or templates, status.py or outcome.py
+  regenerates the corpus in the same commit, and `nix develop ./android -c gradle -p android test` passes before it
+  merges. When a Kotlin test breaks on it, the change doesn't merge: it is conformance drift, the Kotlin side's to
+  follow first (the drift protocol, in the spec).
 - A `SCHEMA_VERSION` or `KEY_VERSION` bump moves the phone in lockstep: migrations.json regenerated,
   `Database.SCHEMA_VERSION` and `Normalize.KEY_VERSION` bumped, `LibraryStore.ensureCurrentKeys` re-keying as
   `songs.ensure_current_keys` does, and `phone_overrides` from each entry's written name, as overrides.py keys it
