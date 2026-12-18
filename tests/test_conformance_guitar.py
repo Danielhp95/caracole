@@ -17,10 +17,11 @@ the bundle they make. A record a line:
 - ``{"fn": "caracole.web.alphatab.load", "case": "nix/alphatab.nix", "files": {name: sha256}, "licenses": {name:
   sha256}, "out": {...}}``: alphaTab 1.8.4's own bundle, the same members less the body, and the licences beside the
   files (``licenses/``), which the APK carries beside the bundle;
-- ``{"fn": "caracole.web.guitar_page.style" | ".script" | ".textab", "out": {"sha256_source", "length"}}`` and
-  ``{"fn": "caracole.web.guitar_page.policy", "out": text}`` (the stand-ins' bundle);
+- ``{"fn": "caracole.web.guitar_page.policy", "out": text}`` (the stand-ins' bundle; its hashes masked,
+  ``helpers.corpus.masked``);
 - ``{"fn": "caracole.web.guitar_page.build_page", "kw": {title, artist, song_id, path, label, data, sheet,
-  library_name, kind, tempo}, "out": {"sha256", "length"}}``: the page of the stand-ins' bundle, ``data`` a fixture
+  library_name, kind, tempo}, "out": {"masked"}}``: the page of the stand-ins' bundle (its SHA-256 masked:
+  each of ``page_assets()`` it inlines as ``\\0asset:NAME\\0``, its policy's hashes masked), ``data`` a fixture
   reference or ``{"base64": …}``, ``library_name`` ``[name, badge]`` or null, ``kind`` "gp" or "text" (a text tab's
   page), ``tempo`` the song's tempo or null; one Guitar Pro page and two text tabs' ``"page"`` whole too (one with a
   tempo);
@@ -35,8 +36,8 @@ the bundle they make. A record a line:
 - ``{"fn": "caracole.inbox.text_tab_files", "kw": {song_id?, path?}, "out": [[song_id, name, path, number, label],
   ...]}`` (``number`` null for ``tab.txt``);
 - ``{"fn": "GET", "target", "alphatab": true | false, "out": {"status", "headers", "sha256", "length", "title"?,
-  "message"?}}``: caracole serve's answer to a GET of ``target`` (``WebApp.handle``, its headers whole, its body by
-  digest), with the stand-ins' bundle or with none, and a refusal's title and message
+  "message"?}}``: caracole serve's answer to a GET of ``target`` (``WebApp.handle``, its headers whole, a policy's
+  hashes masked, its body by digest; an HTML body by ``masked`` in place of ``sha256`` and ``length``, as a page's), with the stand-ins' bundle or with none, and a refusal's title and message
   (``guitar_routes.guitar`` and ``asset``'s ``Refused``); without alphaTab a text tab's is a 303 to its text.
 
 Regenerate with ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_guitar.py``.
@@ -54,12 +55,11 @@ from typing import Any
 from urllib.parse import quote, urlencode
 
 import pytest
-from helpers.corpus import FIXTURES, VECTORS, check, dump_fixture, fixture_ref, jsonl
+from helpers.corpus import FIXTURES, VECTORS, check, dump_fixture, fixture_ref, jsonl, masked, masked_digest
 from helpers.guitar import SYNTHETIC, alphatab_dir, keep_guitar
 from helpers.textab import FIXTURES as TEXTAB
 
 from caracole import db
-from caracole.inline import sha256_source
 from caracole.library import song_dir
 from caracole.library_name import LibraryName
 from caracole.web import alphatab, guitar_page, guitar_routes
@@ -151,16 +151,18 @@ def bundle_records(tmp: Path) -> list[dict[str, Any]]:
 # --- the page --------------------------------------------------------------------------------------------------------
 
 
+def page_assets() -> list[tuple[str, str]]:
+    """What a page caracole serve answers inlines of library_assets/ and web/, as ``helpers.corpus.masked`` takes
+    them: the Guitar Pro page's style (base.css, then guitar.css), its scripts, and a message page's stylesheets."""
+    from caracole.library_assets import BASE_STYLE, PICKER_STYLE
+
+    return [("base.css", BASE_STYLE), ("picker.css", PICKER_STYLE),
+            ("guitar.css", guitar_page.style()[len(BASE_STYLE):]), ("guitar.js", guitar_page.script()),
+            ("textab.js", guitar_page.textab())]
+
+
 def page_records(at: alphatab.AlphaTab) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = [
-        {"fn": "caracole.web.guitar_page.style",
-         "out": {"sha256_source": sha256_source(guitar_page.style()), "length": len(guitar_page.style())}},
-        {"fn": "caracole.web.guitar_page.script",
-         "out": {"sha256_source": sha256_source(guitar_page.script()), "length": len(guitar_page.script())}},
-        {"fn": "caracole.web.guitar_page.textab",
-         "out": {"sha256_source": sha256_source(guitar_page.textab()), "length": len(guitar_page.textab())}},
-        {"fn": "caracole.web.guitar_page.policy", "out": guitar_page.policy(at)},
-    ]
+    out: list[dict[str, Any]] = [{"fn": "caracole.web.guitar_page.policy", "out": masked(guitar_page.policy(at), ())}]
     synthetic = fixture_ref(SYNTHETIC)
     small = {"base64": b64(b"FICHIER GUITAR PRO v5.00\x00\xff")}
     tab = {"base64": b64(TAB_BYTES)}
@@ -195,16 +197,15 @@ def page_records(at: alphatab.AlphaTab) -> list[dict[str, Any]]:
         raw = SYNTHETIC_BYTES if "fixture" in data else base64.b64decode(data["base64"])
         page = guitar_page.build_page(title=title, artist=artist, song_id=song_id, path=path, label=label, data=raw,
                                       at=at, sheet=sheet, library_name=name, kind=kind, tempo=tempo)
-        encoded = page.encode("utf-8")
         record: dict[str, Any] = {
             "fn": "caracole.web.guitar_page.build_page",
             "kw": {"title": title, "artist": artist, "song_id": song_id, "path": path, "label": label, "data": data,
                    "sheet": sheet, "library_name": None if name is None else [name.name, name.badge], "kind": kind,
                    "tempo": tempo},
-            "out": {"sha256": sha(encoded), "length": len(encoded)},
+            "out": {"masked": masked_digest(page, page_assets(), any_of=True)},
         }
         if n in (2, 6, 9):
-            record["page"] = page
+            record["page"] = masked(page, page_assets(), any_of=True)
         out.append(record)
     return out
 
@@ -486,8 +487,12 @@ def route_records(cfg, paths: dict[str, str], tmp: Path) -> list[dict[str, Any]]
                        "/assets/alphatab/alphaTab.min.js", "/assets/alphatab/"]
         for target in targets:
             response = app.handle(Request("GET", target, {"host": "localhost", "sec-fetch-site": "same-origin"}))
-            answer: dict[str, Any] = {"status": response.status, "headers": [list(h) for h in response.headers],
-                                      "sha256": sha(response.body), "length": len(response.body)}
+            answer: dict[str, Any] = {"status": response.status,
+                                      "headers": [[n, masked(v, ())] for n, v in response.headers]}
+            if dict(response.headers).get("Content-Type", "").startswith("text/html"):
+                answer["masked"] = masked_digest(response.body.decode("utf-8"), page_assets(), any_of=True)
+            else:
+                answer |= {"sha256": sha(response.body), "length": len(response.body)}
             refused = _refusal(app, target)
             if refused is not None:
                 assert refused.status == response.status, target
@@ -565,7 +570,7 @@ def test_the_cases_meet_what_they_name(made):
     real = next(r for r in made if r.get("case") == "nix/alphatab.nix")
     assert set(real["files"]) == set(alphatab.FILES) and real["licenses"]
     whole = [r for r in made if "page" in r]
-    assert len(whole) == 3 and all(hashlib.sha256(w["page"].encode()).hexdigest() == w["out"]["sha256"] for w in whole)
+    assert len(whole) == 3 and all(hashlib.sha256(w["page"].encode()).hexdigest() == w["out"]["masked"] for w in whole)
     assert [w["kw"]["kind"] for w in whole] == ["gp", "text", "text"] and 'data-kind="text"' in whole[1]["page"]
     assert 'id="gp" data-kind="text" data-tempo="96">' in whole[2]["page"]
     assert 'id="gp" data-kind="text">' in whole[1]["page"]

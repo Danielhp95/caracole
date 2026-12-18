@@ -46,7 +46,7 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
   each (``key`` null for a sheet with none, ``tuning`` null for one whose notes name none, one of ``TUNINGS``;
   ``tempo`` and ``model`` null for a sheet that says none, ``model`` one of ``MODELS``);
 - ``_footer(links)``, ``_page(title, body, styles, scripts, names, head_scripts)``: their HTML;
-- ``viewer_csp(page)``: ``page`` as ``{"base64": …}``, the header;
+- ``viewer_csp(page)``: ``page`` as ``{"base64": …}`` (a page's head, its hashes one stand-in), the header;
 - ``shown_html(chords, pre, sections)`` (this module's): ``_preamble_html(pre, chords)`` (null for no ``pre``) and
   ``_section_html(section, chords)`` of each section, as ``page._sheet_html`` joins them: the sheet as
   ``page._shown`` shows it, for ``SHOWN_PER_TAG`` sheets of each tag of ``viewer_corpus.sheets()`` (``SHOWN_FIXTURES``
@@ -63,7 +63,9 @@ sheet's name on a stream of its own, ``_heard``, which ``_call`` reads with ``re
 ``EXTRA`` pages (every option at once, names to escape, a title that would end a script, an empty sheet) and auto
 sheets laid out from their own hearing (``_laid``: their chart rows timed bar by bar). ``kw`` holds
 what isn't build_viewer's default; ``sheet`` names the corpus sheet. A page is 200–650 KB, so a record holds its digests
-(the corpus plan's page records): ``out`` is ``{"sha256", "size"}`` of the page's UTF-8, ``body`` (the first ``PART``
+(the corpus plan's page records): ``out`` is ``masked``, the SHA-256 of the page's UTF-8 with the viewer/ files it
+inlines and its policy's hashes masked (``viewer_corpus.page_digest``: a stylesheet or script edited moves no record),
+``body`` (the first ``PART``
 hex digits of the SHA-256 of the markup between ``<body>\\n`` and the ``song`` block: ``_body``'s), ``data`` (each
 member of the ``song`` block in its order as ``name=digest``, space-separated, the digest the first ``DIGEST`` hex
 digits of the SHA-256 of ``json.dumps(value, ensure_ascii=False, separators=(",", ":"))``, so a mismatch names the
@@ -72,9 +74,9 @@ member at fault), ``names`` (the ``song-names`` block's JSON text's, as ``body``
 
 ``vectors/viewer/page_whole.json``: ``WHOLE``, one small page kept whole (a sheet with no chords, with a PDF, Guitar
 Pro files, versions, its other kinds, a video and a start): ``pages``, each ``{"fn", "args", "kw", "pieces"}``, the
-page as its pieces in order, each a text or ``{"asset": name}`` where it inlines viewer/'s file ``name`` whole
-(ViewerAssets.text): the page is their concatenation, byte for byte, without a copy of the 316 kB of scripts and styles
-every page inlines.
+page masked as its pieces in order, each a text or ``{"asset": name}`` where it inlines viewer/'s file ``name`` whole
+(ViewerAssets.text), its policy's hashes masked too (``helpers.corpus.masked``): the masked page is their
+concatenation, byte for byte, with no byte of the scripts and styles every page inlines.
 
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_viewer_pages.py``, then
 ``nix develop ./android -c gradle -p android :viewer:test``.
@@ -263,11 +265,16 @@ def _lyric_texts() -> list[str]:
     return list(dict.fromkeys([*EDGE_WORDS, *texts]))
 
 
+_HASH = re.compile(rb"'sha256-[A-Za-z0-9+/]+={0,2}'")
+STAND_IN = b"'sha256-" + b"A" * 43 + b"='"
+
+
 def _csp_inputs() -> list[bytes]:
     heads = []
     for cho in ("{title: A}\n", viewer_corpus.EDGE_SHEETS[6]):
         built = page.build_viewer(cho).encode("utf-8")
-        heads.append(built[:built.index(b"<title")])
+        # its policy's hashes as one stand-in, so that a stylesheet or script edited moves no record
+        heads.append(_HASH.sub(STAND_IN, built[:built.index(b"<title")]))
     meta = b'<meta http-equiv="Content-Security-Policy" content="%s">'
     return heads + [
         meta % b"default-src &#39;none&#39;; script-src &amp; &lt;x&gt;",
@@ -773,7 +780,7 @@ def page_out(html: str, cho: str) -> dict[str, Any]:
         names = _sha(html[at:html.index("</script>", at)])
     members = " ".join(f"{name}={_sha(json.dumps(value, ensure_ascii=False, separators=(',', ':')))[:DIGEST]}"
                        for name, value in data.items())
-    return {"sha256": _sha(html), "size": len(html.encode("utf-8")), "body": _sha(html[start:song])[:PART],
+    return {"masked": viewer_corpus.page_digest(html), "body": _sha(html[start:song])[:PART],
             "data": members, "names": names and names[:PART], "written_script": page.written_script(cho),
             "is_chinese": page.is_chinese(cho)}
 
@@ -846,29 +853,10 @@ WHOLE = (
 )
 
 
-def pieces(html: str) -> list[Any]:
-    """``html`` as its texts and the viewer/ files it inlines whole (``{"asset": name}``), in order."""
-    style, script = page._assets()
-    assets = [("viewer.css", style), ("screen.js", page._screen()), ("strum.js", page._sound()),
-              ("overlay.js", page._overlay()), ("instruments.js", page._instruments()), ("winds.js", page._winds()),
-              ("handpan.js", page._handpan()),
-              ("layers.js", page._layers()), ("kinds.js", page._kinds()), ("viewer.js", script)]
-    out: list[Any] = []
-    at = 0
-    for name, text in assets:
-        found = html.index(text, at)
-        out += [html[at:found], {"asset": name}]
-        at = found + len(text)
-    out.append(html[at:])
-    joined = "".join(p if isinstance(p, str) else dict(assets)[p["asset"]] for p in out)
-    assert joined == html
-    return out
-
-
 def whole_json() -> str:
     cho, kw = WHOLE
     return json_document({"pages": [{"fn": P + "build_viewer", "args": [cho], "kw": kw,
-                                     "pieces": pieces(_call(cho, kw))}]},
+                                     "pieces": viewer_corpus.pieces(_call(cho, kw))}]},
                          corpus="viewer/page_whole", made_by=MADE_BY)
 
 

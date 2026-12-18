@@ -1,6 +1,8 @@
 package io.github.danielhp95.caracole.server.page
 
 import io.github.danielhp95.caracole.core.testing.Corpus
+import io.github.danielhp95.caracole.core.testing.Masked
+import io.github.danielhp95.caracole.core.web.Inline
 import io.github.danielhp95.caracole.core.sync.Behind
 import io.github.danielhp95.caracole.core.sync.KnownComputer
 import kotlinx.serialization.json.JsonElement
@@ -14,13 +16,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.junit.Test
-import java.security.MessageDigest
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The phone's library page is caracole serve's for the same data and controls, its Requests tab counted and its
- * sync the sheet alone (the vector's "sheet" cases; its "tab" cases are caracole serve's alone), byte for byte
+ * sync the sheet alone (the vector's "sheet" cases; its "tab" cases are caracole serve's alone), byte for byte but for
+ * the files it inlines and its policy's hashes, which the corpus masks (core.testing.Masked)
  * (tests/conformance/vectors/web/library_page.json, vectors/web/requests.jsonl's tabs). */
 class LibraryPageTest {
     private val vector = Corpus.json("web/library_page.json")
@@ -42,9 +44,6 @@ class LibraryPageTest {
         youtube = if ("youtube" in of) of.getValue("youtube").let { if (it is JsonNull) null else it.jsonPrimitive.content }
                   else LibraryPage.YOUTUBE_PROBLEM,
     )
-
-    private fun sha256(text: String) =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private val cases get() = vector.getValue("cases").jsonArray.map { it.jsonObject }
 
@@ -193,30 +192,41 @@ class LibraryPageTest {
         assertEquals("server", noBooks.keys.last(), "last, with nothing for it to go before")
     }
 
+    /** The files the page inlines, its stylesheets then its scripts, as the corpus masks them. */
+    private val inlined get() = (page.assets.styleNames + page.assets.scriptNames).map { it to LibraryAssets.file(it) }
+
     @Test
     fun `the page's policy is caracole serve's served page's`() {
-        assertEquals(vector.getValue("csp").jsonPrimitive.content, page.csp)
+        assertEquals(vector.getValue("csp").jsonPrimitive.content, Masked.hashes(page.csp))
+    }
+
+    @Test
+    fun `the policy allows the very style and script the page inlines, by their hashes`() {
+        val made = page.served(cases.first().getValue("data").jsonObject, ServerControls("tok"), name)
+        assertTrue("<style>${page.assets.styles}</style>" in made && page.assets.scripts in made)
+        assertTrue(Inline.sha256Source(page.assets.styles) in page.csp, "the style's hash")
+        assertTrue(Inline.sha256Source(page.assets.scripts) in page.csp, "the script's hash")
     }
 
     @Test
     fun `the phone's page is the sheet case byte for byte`() {
         val case = cases.first()
         assertEquals(JsonPrimitive("sheet"), case.getValue("controls").jsonObject.getValue("sync"))
-        val made = page.served(case.getValue("data").jsonObject, controls(case.getValue("controls").jsonObject), name)
+        val made = Masked.page(page.served(case.getValue("data").jsonObject, controls(case.getValue("controls").jsonObject), name), inlined)
         val expected = case.getValue("page").jsonPrimitive.content
         if (made != expected) {
             val at = made.indices.firstOrNull { it >= expected.length || made[it] != expected[it] } ?: expected.length
             throw AssertionError("the page differs from Python's at $at: …${made.substring(maxOf(0, at - 80), minOf(made.length, at + 80))}…")
         }
-        assertEquals(case.getValue("sha256").jsonPrimitive.content, sha256(made))
+        assertEquals(case.getValue("masked").jsonPrimitive.content, Masked.sha256(made))
     }
 
     @Test
-    fun `every case the phone serves has Python's SHA-256`() {
+    fun `every case the phone serves has Python's masked SHA-256`() {
         assertTrue(phones.size >= 4 && phones.size < cases.size, "caracole serve's Sync tab is a case of its own")
         for (case in phones) {
             val made = page.served(case.getValue("data").jsonObject, controls(case.getValue("controls").jsonObject), name)
-            assertEquals(case.getValue("sha256").jsonPrimitive.content, sha256(made), case.getValue("name").jsonPrimitive.content)
+            assertEquals(case.getValue("masked").jsonPrimitive.content, Masked.digest(made, inlined), case.getValue("name").jsonPrimitive.content)
         }
     }
 

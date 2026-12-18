@@ -14,6 +14,10 @@
   ``Fixtures.load`` replays them.
 - ``frozen(generator, names)``: the inputs a generator once took from the string literals of other test files,
   frozen in tests/conformance/inputs/<generator>.json, so that editing or deleting a test never moves a vector.
+- ``masked(page, assets)``: a page with each inlined asset's text, ``(name, text)``, as ``\\0asset:NAME\\0`` and each
+  policy hash ``'sha256-…'`` as ``'sha256-\\0hash\\0'``; ``masked_digest`` its SHA-256. A page vector holds a page so
+  masked, so that a stylesheet or script edited moves no vector (the phone copies those files byte for byte; Kotlin's
+  ``core.testing.Masked`` masks its own pages alike).
 - ``fixture_ref(path)``: a record's reference to a file of tests/fixtures/ in place of its bytes,
   ``{"fixture": "lacuerda/artist.html"}``, which Kotlin's ``Corpus.fixture(path)`` reads (the corpus spec's "Fixture
   references"); ``fixture_bytes(ref)`` reads one back.
@@ -32,8 +36,10 @@ import ast
 import base64
 import dataclasses
 import fnmatch
+import hashlib
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any, Iterable
@@ -92,6 +98,30 @@ def frozen(generator: str, names: Iterable[str]) -> list[str]:
     if key not in table:
         raise KeyError(f"tests/conformance/inputs/{generator}.json has no list {key!r}")
     return list(table[key])
+
+
+ASSET_MARK = "\x00asset:{}\x00"
+HASH_MARK = "'sha256-\x00hash\x00'"
+_HASH = re.compile(r"'sha256-[A-Za-z0-9+/]+={0,2}'")
+
+
+def masked(page: str, assets: Iterable[tuple[str, str]], *, any_of: bool = False) -> str:
+    """``page`` with the first occurrence of each asset's text replaced by its mark, then every policy hash by
+    ``HASH_MARK``. An asset the page doesn't inline is an error (the list is the page's), unless ``any_of``: then the
+    assets are those it may inline, and one it doesn't is passed over."""
+    for name, text in assets:
+        at = page.find(text) if text else -1
+        if at < 0:
+            if any_of:
+                continue
+            raise ValueError(f"the page inlines no {name}")
+        page = page[:at] + ASSET_MARK.format(name) + page[at + len(text):]
+    return _HASH.sub(HASH_MARK, page)
+
+
+def masked_digest(page: str, assets: Iterable[tuple[str, str]], *, any_of: bool = False) -> str:
+    """The SHA-256 (hex) of ``masked(page, assets, any_of=any_of)``'s UTF-8."""
+    return hashlib.sha256(masked(page, assets, any_of=any_of).encode("utf-8")).hexdigest()
 
 
 def plain(obj: Any) -> Any:

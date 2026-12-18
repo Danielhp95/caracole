@@ -13,7 +13,7 @@
   ``WebApp.finish`` sets, in order. The body is what ``handle`` answers, a HEAD's too: the socket drops it
   (server.py, the phone's LocalServer). A message page's style, ``pages.PAGE_STYLE`` (13 KB), is written once, in
   message.json: a body holds the first record's ``style_mark`` in its place, which the Kotlin test puts it back for
-  (its policy's hash, in the headers, is compared as it is). No request names a page caracole writes into the
+  (each policy's hashes, in the headers, masked: ``helpers.corpus.HASH_MARK``). No request names a page caracole writes into the
   library (sheet.html, index.html…): the computer serves those as written (``WebApp._written_page``), the phone the
   mirror's copies.
   After the requests, what every page's data and every JSON answer are written by: ``json_response``'s body and
@@ -22,8 +22,9 @@
   among them.
 - ``vectors/web/downloads.jsonl``: web/files.py's ``TYPES`` (its pairs, in order), ``DOWNLOADS`` and ``MAX_BYTES``, and
   download_names.py's ``download_name`` and ``content_disposition``.
-- ``data/caracole/page/message.json``: ``{"style": pages.PAGE_STYLE, "csp": pages.PAGE_CSP}``, the message page's
-  style and policy, which the phone's MessagePage writes its pages with.
+- ``data/caracole/page/message.json``: ``{"stylesheets", "own", "csp"}``, the message page's style (library_assets/'
+  stylesheets it begins with, by name, then its own rules) and policy (its style's hash as ``__STYLE__``), which the
+  phone's MessagePage writes its pages with.
 - ``vectors/web/job_views_kinds.jsonl`` and ``vectors/web/outcome.jsonl``: every job's view, line, chips and outcome
   (jobs_routes.view, status.job_line with no to-do page, outcome.py), lane job-views': the section below says their
   shape. vectors/web/job_views.jsonl, the phone's own jobs' views, is test_conformance_sync_routes.py's.
@@ -61,7 +62,7 @@ from caracole.web import status as _status
 from caracole.web.jobs import Job as _Job
 from caracole.web.jobs import JobQueue
 from caracole.web.pages import Refused
-from helpers.corpus import DATA, VECTORS, check, jsonl
+from helpers.corpus import DATA, VECTORS, check, jsonl, masked
 
 MADE_BY = "tests/test_conformance_web.py"
 WEB = VECTORS / "web"
@@ -368,7 +369,8 @@ def routing_records(app: WebApp) -> list[dict]:
         out.append({"fn": "caracole.web.app.WebApp.handle", "note": note,
                     "args": [_body(body, {"method": method, "target": target, "headers": headers})],
                     "out": _body(response.body, {"status": response.status,
-                                                 "headers": [list(h) for h in response.headers]}, style=True)})
+                                                 "headers": [[n, masked(v, ())] for n, v in response.headers]},
+                                 style=True)})
     return out
 
 
@@ -477,8 +479,25 @@ def _data(obj: dict) -> str:
     return json.dumps(obj, ensure_ascii=False, indent=1) + "\n"
 
 
+MESSAGE_STYLESHEETS = ("base.css", "picker.css")
+
+
+def message_json() -> dict:
+    """pages.PAGE_STYLE as library_assets/' stylesheets it begins with and its own rules after them, and PAGE_CSP with
+    its style's hash as ``__STYLE__``: the phone reads the stylesheets from its copy of library_assets/, so an edit to
+    them moves nothing here."""
+    from caracole import library_assets
+
+    lead = "".join(library_assets.read(name) for name in MESSAGE_STYLESHEETS)
+    assert pages.PAGE_STYLE.startswith(lead)
+    hashed = inline.sha256_source(pages.PAGE_STYLE)
+    assert pages.PAGE_CSP.count(hashed) == 1
+    return {"stylesheets": list(MESSAGE_STYLESHEETS), "own": pages.PAGE_STYLE[len(lead):],
+            "csp": pages.PAGE_CSP.replace(hashed, "__STYLE__")}
+
+
 def test_message_json_is_the_message_pages_style_and_policy():
-    check(DATA / "page" / "message.json", _data({"style": pages.PAGE_STYLE, "csp": pages.PAGE_CSP}))
+    check(DATA / "page" / "message.json", _data(message_json()))
 
 
 def test_icon_json_is_page_icons_marks():

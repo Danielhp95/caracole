@@ -42,13 +42,14 @@ say something (``{"key": "G", "capo": 0}``).
   - ``book_songs`` (this module's): each songbook's ``viewer.book.BookSong``s as ``render_songbooks`` makes them of
     its entries (``_song_id``, ``_start``), ``[title, artist, cho's SHA-256 or null, key, key_source, transpose,
     missing, id, start]``, and the phone's page of them (``build_songbook`` with no PDF and no .cho beside it):
-    ``{sha256, size}``.
+    ``{masked}``, the SHA-256 of its UTF-8 with the viewer/ files it inlines and its policy's hashes masked
+    (``viewer_corpus.page_digest``).
 - viewer/songbook_pages.jsonl: ``build_songbook(name, songs, pdf=, cho=, pdf_traditional=)`` over the viewer corpus's
   sheets (``helpers.viewer_corpus``), songbooks drawn by ``SEED`` and edges (a songbook of none, of one, of missing
   songs alone, starts that name a ``t`` and starts that don't, names to escape, Chinese songs, a song whose notes name
   its tuning); each song
-  ``{title, artist, cho, key, key_source, transpose, missing, id, start}``. ``out``: the page's ``sha256`` and
-  ``size``, and its ``pieces``, the page cut at each JSON block: ``[name, digest]``, the text between two blocks
+  ``{title, artist, cho, key, key_source, transpose, missing, id, start}``. ``out``: the page's ``masked`` digest (as
+  ``book_songs``'), and its ``pieces``, the page masked (``viewer_corpus.masked_page``) cut at each JSON block: ``[name, digest]``, the text between two blocks
   named ``text`` and each block by its id, its digest the first ``PART`` hex digits of its text's SHA-256, a song's
   data block (``data-N``) its members' as viewer/pages_*.jsonl write a page's (``name=digest`` …), so a mismatch names
   the piece, and the member, at fault.
@@ -499,7 +500,7 @@ def tab_records(lib: _Library) -> list[dict[str, Any]]:
         out.append({"fn": HELPER + "book_songs", "book": book.name,
                     "out": {"songs": [[s.title, s.artist, _sha(s.cho), s.key, s.key_source, s.transpose, s.missing,
                                        s.id, s.start] for s in songs],
-                            "page": {"sha256": _sha(html), "size": len(html.encode("utf-8"))}}})
+                            "page": {"masked": viewer_corpus.page_digest(html)}}})
     return out
 
 
@@ -608,7 +609,8 @@ def page_records() -> list[dict[str, Any]]:
     for name, songs, kw in _songbooks():
         html = build_songbook(name, [BookSong(**s) for s in songs], **kw)
         out.append({"fn": "caracole.viewer.book.build_songbook", "args": [name, songs], "kw": kw,
-                    "out": {"sha256": _sha(html), "size": len(html.encode("utf-8")), "pieces": pieces(html)}})
+                    "out": {"masked": viewer_corpus.page_digest(html),
+                            "pieces": pieces(viewer_corpus.masked_page(html))}})
     return out
 
 

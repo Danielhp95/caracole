@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.viewer.testing.replays
 
+import io.github.danielhp95.caracole.viewer.testing.ViewerMasked
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.json.Canonical
@@ -173,7 +174,10 @@ object RenderReplay : AreaReplay {
                       out: JsonObject) {
         val want = out.getValue("failed").jsonArray.map { it.jsonPrimitive.content }
         misses.check(failed.sorted() == want.sorted()) { "$case: failed $failed, Python's $want" }
-        val files = filesOf(library)
+        val real = filesOf(library)
+        val files = real.map { f ->
+            if (f.first.endsWith(".html")) Triple(f.first, ViewerMasked.digest(File(library, f.first).readText()), 0L) else f
+        }
         val wantFiles = out.getValue("files").jsonArray
             .map { it.jsonArray.let { (p, s, n) -> Triple(p.jsonPrimitive.content, s.jsonPrimitive.content, n.jsonPrimitive.long) } }
             .sortedWith { a, b -> Py.CODE_POINT_ORDER.compare(a.first, b.first) } // Python sorted them as paths
@@ -187,7 +191,8 @@ object RenderReplay : AreaReplay {
         }
         database.read { db ->
             val kv = db.query("SELECT key, value FROM kv ORDER BY key") { it.text(0)!! to it.text(1)!! }
-                .filter { (key, _) -> RECORDED.matches(key) }.toMap()
+                .filter { (key, _) -> RECORDED.matches(key) }
+                .mapValues { (_, text) -> masked(text, real, files) }
             val wantKv = out.getValue("kv").jsonObject.mapValues { it.value.jsonPrimitive.content }
             misses.check(kv.keys == wantKv.keys) { "$case: kv ${kv.keys}, Python's ${wantKv.keys}" }
             for ((key, text) in wantKv) {
@@ -227,6 +232,13 @@ object RenderReplay : AreaReplay {
             }
         }
     }
+
+    /** A kv text with each viewer page's `"sha256": "<sha>", "size": <n>` as its masked digest and 0
+     * (viewer_corpus.masked_files). */
+    private fun masked(text: String, real: List<Triple<String, String, Long>>, files: List<Triple<String, String, Long>>): String =
+        real.zip(files).filter { (r, _) -> r.first.endsWith(".html") }.fold(text) { out, (r, m) ->
+            out.replace("\"sha256\": \"${r.second}\", \"size\": ${r.third}", "\"sha256\": \"${m.second}\", \"size\": 0")
+        }
 
     /** render.py's records and the phone's, as the generator lists them. */
     private val RECORDED = Regex("""render:(files:\d+|progressions:\d+|\d+:phone)|keys:own_versions""")
