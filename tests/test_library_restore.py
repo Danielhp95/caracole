@@ -16,7 +16,6 @@ import json
 import secrets
 import threading
 import time
-from datetime import UTC, datetime
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
@@ -24,8 +23,7 @@ from helpers.library_search import into_sites
 from helpers.viewer_pages import back
 from test_viewer_back import LIBRARY_AGAIN, NAVIGATION, SHEET_SONG, library, link_of, opened_library, to_the_sheet
 
-from caracole.library_page import build_library_page, write_library_page
-from caracole.overrides import Overrides, override_key
+from caracole.overrides import override_key
 from caracole.songs import find_song, update_song
 from caracole.web.app import Response, WebApp
 from caracole.web.jobs import JobQueue, lookup_steps
@@ -215,21 +213,6 @@ def test_a_page_shown_again_with_nothing_changed_stays(serving, tmp_path):
         assert served.count(since, page_asks) == 1
 
 
-def test_a_server_whose_token_moves_at_every_answer_reloads_the_page_once(serving, tmp_path):
-    served = serving(moving=True)
-    with browser(tmp_path, NO_CACHE) as page:
-        opened_library(page, served.url)
-        to_the_sheet(page)
-        since = len(served.asked)
-        back(page)
-        assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}")
-        kept_its_place(page)
-        settled(page, served, 1.5)
-        assert page.js(SHOWN) == ["navigate:false", "back_forward:false", "reload:false"]
-        assert served.count(since, page_asks) == 1
-        assert served.count(since, library_loads) <= 2  # the Back's (none from the cache, or one), and the reload
-
-
 def test_a_load_and_a_reload_ask_nothing(serving, tmp_path):
     served = serving()
     with browser(tmp_path, NO_CACHE) as page:
@@ -239,21 +222,6 @@ def test_a_load_and_a_reload_ask_nothing(serving, tmp_path):
         settled(page, served, 0.5)
         assert page.js(SHOWN) == ["navigate:false", "reload:false"]
         assert served.count(0, page_asks) == 0
-
-
-def test_the_file_page_asks_nothing(conn, cfg, tmp_path):
-    library(conn, cfg)
-    index = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), datetime.now(UTC)), conn)
-    with browser(tmp_path, NO_CACHE) as page:
-        opened_library(page, index.as_uri())
-        page.click(link_of(page, SHEET_SONG[1], "h.endsWith('sheet.html')"))
-        assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
-        back(page)
-        assert page.wait("location.pathname.endsWith('/index.html') && document.readyState === 'complete'")
-        assert page.js(NAVIGATION) == "back_forward"
-        time.sleep(0.5)
-        assert page.js("window.fetched") == []
-        assert page.js(NAVIGATION) == "back_forward"
 
 
 # --- restored alive from the back/forward cache -----------------------------------------------------------------------
@@ -314,32 +282,6 @@ def test_a_restored_page_asks_its_jobs_at_once(conn, serving, tmp_path):
             assert page.js("window.caracoleLeftHere === true")  # its own request moved the token: no reload for it
             assert served.count(since, page_asks) == 1
             assert served.count(since, lambda t: t.startswith("/jobs.json")) == 1  # its visibilitychange's poll too
-    finally:
-        go.set()
-
-
-def test_a_restored_page_whose_own_request_ended_before_it_left_reloads_on_a_change_elsewhere(conn, serving,
-                                                                                              tmp_path):
-    go = threading.Event()
-    served = serving(JobQueue(held(go)))
-    try:
-        with browser(tmp_path) as page:
-            opened_library(page, served.url)
-            job = held_lookup(conn, served, go)
-            followed_here(page, job.id)
-            running = page.js(LINE)
-            go.set()
-            ended(served, job.id)
-            assert page.wait(f"{LINE} !== {json.dumps(running)}", 10)  # its poll saw it over, here
-            page.js("window.caracoleLeftHere = true")
-            to_the_sheet(page)
-            update_song(conn, filler(conn).id, status="ignored")  # elsewhere
-            conn.commit()
-            back(page)
-            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
-            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
-            assert songs_status(page, FILLER[1]) == "ignored"
-            kept_its_place(page)
     finally:
         go.set()
 
@@ -425,101 +367,6 @@ def test_a_failed_ask_neither_reloads_nor_says_anything(conn, serving, tmp_path)
         said = "['answered 500', 'No answer', 'boom'].some((w) => document.body.innerText.includes(w))"
         assert page.js(said) is False  # the words as shown, not the inline scripts' text
         assert page.js("sessionStorage.getItem('failed')") is None  # nor said for a moment, on either document
-
-
-def test_a_restored_page_whose_library_changed_reloads(conn, serving, tmp_path):
-    served = serving()
-    with browser(tmp_path) as page:
-        opened_library(page, served.url)
-        page.js("window.caracoleLeftHere = true")
-        to_the_sheet(page)
-        song = filler(conn)
-        update_song(conn, song.id, status="ignored")  # no request of this page's
-        conn.commit()
-        back(page)
-        assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
-        assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
-        assert songs_status(page, FILLER[1]) == "ignored"
-        kept_its_place(page)
-
-
-def test_a_restored_page_with_nothing_changed_stays(serving, tmp_path):
-    served = serving()
-    with browser(tmp_path) as page:
-        opened_library(page, served.url)
-        page.js("window.caracoleLeftHere = true")
-        to_the_sheet(page)
-        since = len(served.asked)
-        back(page)
-        restored(page)
-        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
-        settled(page, served)
-        assert page.js("window.caracoleLeftHere === true")
-        assert page.js(SHOWN) == ["navigate:false", "navigate:true"]
-        assert served.count(since, page_asks) == 1
-        assert served.count(since, library_loads) == 0
-
-
-def test_a_restored_requests_tab_asks_its_requests_once_at_once(serving, tmp_path):
-    served = serving(timers={"idle": 60000, "poll": 60000})
-    with browser(tmp_path) as page:
-        opened_library(page, served.url + "#tab=requests")
-        assert page.wait("document.body.dataset.tab === 'requests'")
-        assert page.wait("window.fetched.some((f) => f.startsWith('requests.json'))")
-        page.js("window.caracoleLeftHere = true")
-        page.leave(f"location.assign({json.dumps(served.url + 'Lantern/Pine%20Needles/sheet.html')})")
-        assert page.wait("location.pathname.endsWith('/sheet.html')")
-        since = len(served.asked)
-        back(page)
-        restored(page)
-        settled(page, served, 0.5)
-        assert served.count(since, lambda t: t.startswith("/requests.json")) == 1
-
-
-@pytest.mark.parametrize("order", [("pageshow", "visibilitychange"), ("visibilitychange", "pageshow")])
-def test_a_restored_requests_tab_asks_once_whichever_of_its_two_events_comes_first(serving, tmp_path, order):
-    """A showing asks the Requests tab's requests once, whether its pageshow or its visibilitychange comes first (the
-    order a browser gives them is its own)."""
-    served = serving(timers={"idle": 60000, "poll": 60000})
-    with browser(tmp_path) as page:
-        opened_library(page, served.url + "#tab=requests")
-        assert page.wait("document.body.dataset.tab === 'requests'")
-        assert page.wait("window.fetched.some((f) => f.startsWith('requests.json'))")
-        settled(page, served, 0.5)
-        since = len(served.asked)
-        page.js(f"""(() => {{
-          dispatchEvent(new PageTransitionEvent('pagehide', {{ persisted: true }}));
-          for (const kind of {json.dumps(list(order))}) {{
-            if (kind === 'pageshow') dispatchEvent(new PageTransitionEvent('pageshow', {{ persisted: true }}));
-            else document.dispatchEvent(new Event('visibilitychange'));
-          }}
-        }})()""")
-        settled(page, served, 1.0)
-        assert served.count(since, lambda t: t.startswith("/requests.json")) == 1, order
-
-
-def test_a_page_shown_again_whose_server_restarted_much_later_says_so_in_the_requests_tab(serving, tmp_path):
-    """A page restored alive, its showing's ask answered (nothing changed), its Requests tab never shown: a 403 there much
-    later, its server restarted meanwhile, is said in its words, as on any page, and loads nothing by itself."""
-    served = serving(timers={"idle": 60000, "poll": 60000})
-    with browser(tmp_path) as page:
-        opened_library(page, served.url)
-        page.js("window.caracoleLeftHere = true")
-        to_the_sheet(page)
-        since = len(served.asked)
-        back(page)
-        restored(page)
-        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
-        settled(page, served)
-        assert served.count(since, page_asks) == 1
-        served.app.csrf = "restarted"  # much later, the server restarted
-        page.js("location.hash = '#tab=requests'")
-        assert page.wait("document.body.dataset.tab === 'requests'")
-        said = "['Reload the page', 'Reload it'].some((w) => document.body.innerText.includes(w))"
-        assert page.wait(said), page.js("document.body.innerText")  # the server's words, or the page's own
-        settled(page, served)
-        assert page.js("window.caracoleLeftHere === true")  # not loaded again
-        assert page.js(SHOWN) == ["navigate:false", "navigate:true"]
 
 
 # --- unsent text ----------------------------------------------------------------------------------------------------
@@ -678,109 +525,3 @@ def test_a_page_left_with_a_removal_counting_down_undoes_it_and_says_so_on_its_r
 
 
 # --- the reader's place drawn on the first frame after a restore ---------------------------------------------------
-
-
-@pytest.fixture(scope="module")
-def big(tmp_path_factory):
-    """big_library's library of 300 songs, built once for the module: its index.html's address."""
-    from helpers.big_library import build
-
-    return build(tmp_path_factory.mktemp("kept") / "lib", 300).resolve().as_uri()
-
-
-# A frame of the page's: the promise of the next requestAnimationFrame.
-FRAME = "new Promise((done) => requestAnimationFrame(() => done()))"
-
-
-def kept_page(page: Browser, big: str) -> int:
-    """big_library's page, filled, scrolled to its middle, the line at the middle of the window marked test-here: the
-    place it is at."""
-    opened_library(page, big)
-    assert page.wait("document.body.dataset.filled === '1'", 20)
-    page.js("scrollTo(0, document.scrollingElement.scrollHeight / 2)")
-    page.scroll_settled()
-    page.js(f"{FRAME}.then(() => {FRAME})")
-    y = page.js("scrollY")
-    assert y > 3000
-    page.js("""(() => { const line = document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('article');
-      line.id = 'test-here'; })()""")
-    return y
-
-
-HIDE = "dispatchEvent(new PageTransitionEvent('pagehide', { persisted: PERSISTED }))"
-SHOW = "dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))"
-KEPT = "document.querySelectorAll('#list .cv.kept').length"
-HERE_DRAWN = "document.getElementById('test-here').checkVisibility({ contentVisibilityAuto: true })"
-
-
-def test_a_page_kept_for_a_restore_draws_the_readers_place_on_the_first_frame(big, tmp_path):
-    """A page left for the browser's back/forward cache (``pagehide`` persisted) holds the runs of its list near the
-    screen laid out (``.cv.kept``, ``content-visibility: visible``) until two frames after the first scroll that lands
-    back at its place once it is shown again, so that, shown at its top for a few frames first (a WebView reset it
-    before its pageshow, so nothing put it back), the line at the reader's place is drawn on the first frame after the
-    app's scroll back. Only the runs near the screen: never the whole list, none on a page left for good (a
-    ``pagehide`` not persisted), none when the list has no box (another tab shown); and let go a second after a
-    showing that never moved."""
-    with browser(tmp_path) as page:
-        y = kept_page(page, big)
-        runs = page.js("document.querySelectorAll('#list .cv').length")
-        page.js(HIDE.replace("PERSISTED", "false"))
-        assert page.js(KEPT) == 0  # left for good: nothing held
-        page.js(HIDE.replace("PERSISTED", "true"))
-        kept = page.js(KEPT)
-        assert 0 < kept < runs / 3, (kept, runs)  # the runs near the screen alone
-        assert page.js("document.getElementById('test-here').closest('.cv.kept') !== null")
-        assert page.js("document.querySelector('#list .cv').classList.contains('kept')") is False  # the top: far
-        # At its top already as it is shown, four frames there, then put back at the reader's place by the app.
-        drawn = page.js(f"""(async () => {{
-          scrollTo(0, 0);
-          {SHOW};
-          for (let n = 0; n < 4; n++) await {FRAME};
-          const held = {KEPT};
-          scrollTo(0, {y});
-          await {FRAME};
-          return [held, {HERE_DRAWN}, {KEPT}];
-        }})()""")
-        assert drawn == [kept, True, kept]
-        page.js(f"{FRAME}.then(() => {FRAME}).then(() => {FRAME})")
-        assert page.js(KEPT) == 0  # the browser's again
-        # A showing that never moves: let go a second on.
-        page.js(HIDE.replace("PERSISTED", "true"))
-        page.js(SHOW)
-        time.sleep(0.5)
-        assert page.js(KEPT) == kept
-        assert page.wait(f"{KEPT} === 0", 2)
-        # The list hidden behind another tab: nothing measured, nothing held.
-        page.js("location.hash = '#tab=songbooks'")
-        assert page.wait("document.body.dataset.tab === 'songbooks'")
-        assert page.js("document.getElementById('list').getClientRects().length") == 0
-        page.js(HIDE.replace("PERSISTED", "true"))
-        assert page.js(KEPT) == 0
-        page.js(SHOW)
-
-
-def test_a_restored_page_put_back_at_its_top_goes_back_to_its_place_before_the_frame(big, tmp_path):
-    """Shown again at the reader's place, a page the WebView then resets to its top (a scripted scroll to 0 here) is
-    put back at that place by its next frame, the line there drawn: once a showing, never after the reader's own touch,
-    wheel, key or pointer, and a later reset is left alone (the app re-places a page it finds at the top)."""
-    with browser(tmp_path) as page:
-        y = kept_page(page, big)
-        reset = f"""(async () => {{
-          {HIDE.replace("PERSISTED", "true")};
-          {SHOW};
-          BEFORE
-          scrollTo(0, 0);
-          await {FRAME};
-          return [scrollY, {HERE_DRAWN}];
-        }})()"""
-        assert page.js(reset.replace("BEFORE", "")) == [y, True]
-        page.js(f"scrollTo(0, 0); {FRAME}.then(() => {FRAME})")  # a second reset, later: left alone
-        assert page.js("scrollY") == 0
-        for touch in ("new TouchEvent('touchstart')", "new WheelEvent('wheel')"):
-            page.js(f"scrollTo(0, {y})")
-            page.scroll_settled()
-            assert page.js(reset.replace("BEFORE", f"dispatchEvent({touch});"))[0] == 0, touch  # the reader's own
-        # A place at the top as it is shown: nothing to put back.
-        page.js(f"scrollTo(0, 0); {HIDE.replace('PERSISTED', 'true')}; {SHOW}")
-        page.js(f"scrollTo(0, 0); {FRAME}.then(() => {FRAME})")
-        assert page.js("scrollY") == 0

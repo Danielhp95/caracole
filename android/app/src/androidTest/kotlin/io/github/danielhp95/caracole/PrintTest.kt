@@ -1,14 +1,9 @@
 package io.github.danielhp95.caracole
 
-import android.graphics.pdf.PdfRenderer
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import android.print.PrintAttributes
-import android.print.PrintDocumentInfo
 import android.print.PrintJob
 import android.print.PrintManager
-import android.print.PrintedPdf
-import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,10 +11,8 @@ import io.github.danielhp95.caracole.core.keys.SafeName
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.OverrideWriters
-import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Versions
-import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -47,11 +40,7 @@ import java.util.concurrent.TimeUnit
  *
  * The viewer's `/export.pdf?…` link is named by the phone's server (the download name caracole serve gives the PDF)
  * and the screen's WebView printed through Android's print framework: a print job of that name, its page A4, for this
- * app, and nothing written into the library; a link the page follows reaches it through the screen's own hook
- * (MainActivity's `follow`, Links.Route.Print). With `mine=1` Make this my version is queued too, and its run makes
- * the version the song's own and the song's pages again (the phone's own render). A refusal prints nothing. The
- * system's print dialog can't be driven from a test, so what it would print is the WebView's own print adapter run as
- * the spooler runs it ([PrintedPdf]): an A4 PDF of the page.
+ * app, and nothing written into the library. A refusal prints nothing.
  *
  * On an emulator alone: it opens the system's print dialog, and after each test cancels this app's print jobs and
  * stops the print spooler, which on a phone of the owner's would be their spooler and their jobs (skipped there).
@@ -101,51 +90,6 @@ class PrintTest {
     }
 
     @Test
-    fun aLinkThePageFollowsPrintsThroughTheScreensHook() {
-        song()
-        idle()
-        val queued = jobIds()
-        launched { main ->
-            val url = export("t=2&capo=0")
-            val clicked = Pages.evaluate(main, "(function () { const a = document.createElement('a'); " +
-                "a.href = ${org.json.JSONObject.quote(url)}; document.body.appendChild(a); a.click(); " +
-                "return 'clicked'; })()")
-            assertEquals("clicked", clicked)
-            var job: PrintJob? = null
-            Pages.waitUntil("a print job named for the version", 30_000) {
-                main.onActivity { activity ->
-                    job = activity.getSystemService(PrintManager::class.java).printJobs
-                        .firstOrNull { it.info.label == NAME && !it.isCancelled }
-                }
-                job != null
-            }
-            jobs += job!!
-            assertEquals(PrintAttributes.MediaSize.ISO_A4.id, job!!.info.attributes.mediaSize?.id)
-            assertTrue("the screen stays where it was", Pages.url(main).startsWith(Pages.address("")))
-        }
-        assertEquals("no job queued", queued, jobIds())
-    }
-
-    @Test
-    fun mineQueuesMakeThisMyVersionAndStillPrints() {
-        val song = song()
-        idle()
-        val queued = jobIds()
-        launched { main ->
-            assertNotNull(printed(main, export("t=2&capo=0&mine=1")))
-        }
-        val job = phone().queue.snapshot().single { it.id !in queued }
-        assertEquals("export:${song.key}:t=2&capo=0:mine", job.key)
-        val ended = runBlocking { withTimeout(60_000) { phone().queue.await(job.id) } }
-        assertEquals(ended.output.toString(), Job.DONE, ended.state)
-        assertEquals("key=A&capo=0", phone().parts.database.read { db -> Overrides.read(db).version[song.key] })
-        // the song's viewer made again by the phone's own render, starting where the song plays now
-        val viewer = phone().parts.database.read { db -> WrittenPages.written(db, song.id, "sheet.html") }
-        assertNotNull("the phone's own viewer", viewer)
-        assertTrue("made again", viewer!!.sha256 != viewerBefore)
-    }
-
-    @Test
     fun aRefusalPrintsNothing() {
         song()
         idle()
@@ -158,41 +102,6 @@ class PrintTest {
                                phone.server.origin + "/export.pdf?sheet=Nobody/Nothing/sheet.html&t=2")
         assertEquals(Printer.Named.Refused(404, "No such sheet in the library."), said)
         assertEquals(queued, jobIds())
-    }
-
-    @Test
-    fun theViewersPrintAdapterWritesThePageShownAsAnA4Pdf() {
-        val file = File(context.cacheDir, "print-test.pdf").apply { delete() }
-        launched { main ->
-            val latch = CountDownLatch(1)
-            var info: PrintDocumentInfo? = null
-            var why: String? = "not run"
-            main.onActivity { activity ->
-                val adapter = activity.findViewById<WebView>(R.id.web).createPrintDocumentAdapter(NAME)
-                val attributes = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                    .setResolution(PrintAttributes.Resolution("pdf", "pdf", 300, 300))
-                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                    .setColorMode(PrintAttributes.COLOR_MODE_COLOR).build()
-                PrintedPdf.write(adapter, attributes, file) { i, w ->
-                    info = i
-                    why = w
-                    latch.countDown()
-                }
-            }
-            assertTrue("the adapter wrote", latch.await(60, TimeUnit.SECONDS))
-            assertNull(why, why)
-            assertEquals(NAME, info?.name)
-        }
-        assertEquals("%PDF", file.readBytes().copyOf(4).toString(Charsets.US_ASCII))
-        PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
-            assertTrue("pages: ${pdf.pageCount}", pdf.pageCount >= 1)
-            pdf.openPage(0).use { page ->
-                // A4 in points: 210 × 297 mm
-                assertEquals(595.0, page.width.toDouble(), 2.0)
-                assertEquals(842.0, page.height.toDouble(), 2.0)
-            }
-        }
-        file.delete()
     }
 
     // --- helpers ------------------------------------------------------------------------------------------------

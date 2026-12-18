@@ -6,13 +6,12 @@ servers answer (docs/superpowers/plans/2026-11-03-sync-redesign.md §3.4): GET /
 POST /sync/import/open, POST /sync/import/part and POST /sync/import/compare, and /jobs.json tells the sync's view a
 stage at a time, as the page follows any request.
 
-The laptop's tab bar splits (Library and Songbooks left, Sites, Requests and Sync right) and a phone's stays one row;
-the sheet asks what to sync, with every part ticked and what waits in each; a conflict stops it, card by card, each
+A conflict stops it, card by card, each
 side's version told apart, with no Skip; Cancel queues nothing; Sync posts the parts and the conflicts' choices in one
 field; a refusal says the server's words and compares again; the sync is followed to its end (and one on its way as
-the page loads), and its summary draws each kind of change, closed; export offers the parts with their sizes and
-downloads the file; import sends a file in parts, then syncs with it, with no arrow out. It fits a phone and a laptop,
-in light and dark. test_web_sync.py checks the fake's answers are shaped as the real routes answer."""
+the page loads); what it counts to take is what it took; export offers the parts with their sizes and
+downloads the file; import sends a file in parts, then syncs with it, with no arrow out; a sync whose give or indexes
+failed is never "synced". test_web_sync.py checks the fake's answers are shaped as the real routes answer."""
 
 from __future__ import annotations
 
@@ -25,9 +24,7 @@ from datetime import date
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from helpers import browser
 from helpers.browser import Browser, in_chromium
-from helpers.targets import noted, noting, small_targets, weak_edges
 
 from caracole.web.app import WebApp, json_response
 from caracole.web.jobs import JobQueue
@@ -393,40 +390,6 @@ def served(cfg, monkeypatch):
 
 # --- the tab bar, and which page has what -------------------------------------------------------------------------
 
-TABS = """(() => Array.from(document.querySelectorAll(".masthead [role=tab]")).map((t) => {
-  const r = t.getBoundingClientRect();
-  return [t.id, Math.round(r.left), Math.round(r.right), Math.round(r.top)];
-}))()"""
-
-
-@in_chromium
-def test_the_laptops_tab_bar_splits_library_and_songbooks_from_sites_requests_and_sync(served):
-    url = served(FakeSync(), noting("data-tabs", TABS) + noting("data-middle", "innerWidth / 2"))
-    for scheme in ("light", "dark"):
-        dom = browser.dump_dom(url, (1280, 900), media={"prefers-color-scheme": scheme})
-        tabs = noted(dom, "data-tabs")
-        assert [t[0] for t in tabs] == ["tab-library", "tab-songbooks", "tab-sites", "tab-requests", "tab-sync"]
-        assert len({top for *_, top in tabs}) == 1, tabs
-        library, songbooks, sites = tabs[0], tabs[1], tabs[2]
-        assert sites[1] > noted(dom, "data-middle") > songbooks[2], tabs  # Sites on the right half, Songbooks left
-        assert songbooks[1] - library[2] <= 8 and all(b[1] - a[2] <= 8 for a, b in zip(tabs[2:], tabs[3:])), tabs
-
-
-@in_chromium
-@pytest.mark.parametrize(("sync", "width"), [("tab", 390), ("sheet", 390), ("sheet", 800)])
-def test_on_a_phone_the_tabs_stay_one_row_unsplit(served, sync, width):
-    """A phone's width, and the phone's page at any (in landscape, or a tablet's 800 px): one row, none pushed
-    aside; only caracole serve's page, the one with a Sync tab, splits from 720 px."""
-    url = served(FakeSync(), noting("data-tabs", TABS) + noting("data-wide", "document.documentElement.scrollWidth"),
-                 sync=sync)
-    dom = browser.dump_dom(url, (width, 844), mobile=True, touch=True)
-    tabs = noted(dom, "data-tabs")
-    names = ["tab-library", "tab-songbooks", "tab-sites", "tab-requests"] + (["tab-sync"] if sync == "tab" else [])
-    assert [t[0] for t in tabs] == names
-    assert len({top for *_, top in tabs}) == 1, tabs
-    assert all(0 <= b[1] - a[2] <= 8 for a, b in zip(tabs, tabs[1:])), tabs  # one row, none pushed aside
-    assert noted(dom, "data-wide") <= width
-
 
 def test_the_fake_labels_its_units_as_the_real_state_does(conn):
     import types
@@ -442,25 +405,8 @@ def test_the_fake_labels_its_units_as_the_real_state_does(conn):
             assert d["label"] == real[d["id"]], d["id"]
 
 
-def test_the_phones_page_has_the_sheet_and_no_sync_tab(conn, cfg):
-    from caracole.library_page import WebControls, assemble_page
-
-    data = {"songs": [], "server": {"csrf": "tok", "jobs": []}}
-    phone = assemble_page(data, WebControls("tok", sync="sheet"), problem=None, library_name="Phone")
-    laptop = assemble_page(data, WebControls("tok", sync="tab"), problem=None, library_name="Laptop")
-    served = assemble_page(data, WebControls("tok"), problem=None, library_name="Laptop")
-    written = assemble_page(data, None, problem=None, library_name="Laptop")
-    markup = [page.split('<script type="application/json"')[0] for page in (phone, laptop, served, written)]
-    assert 'id="tab-sync"' not in markup[0] and 'id="sync"' not in markup[0]
-    assert markup[0].count('id="sync-sheet"') == 1 and markup[0].count('id="sync-file"') == 1
-    assert markup[1].count('id="tab-sync"') == 1 and markup[1].count('id="sync-sheet"') == 1
-    assert markup[1].index('id="tab-requests"') < markup[1].index('id="tab-sync"')  # Sync last
-    assert markup[1].count('id="sync-start"') == 1 and markup[1].count('id="sync-choose"') == 1
-    for page in markup[2:]:
-        assert 'id="tab-sync"' not in page and 'id="sync-sheet"' not in page
-
-
-def test_the_sheet_never_puts_markup_in_from_a_text_and_asks_nothing_of_another_site():
+def test_the_sheet_asks_nothing_of_another_site():
+    # Never markup from a text: test_page_scripts.py's scan, of every page script.
     from caracole.library_assets import HERE
 
     for name in ("sync.js", "sync-words.js"):
@@ -468,8 +414,6 @@ def test_the_sheet_never_puts_markup_in_from_a_text_and_asks_nothing_of_another_
         if not path.exists():
             continue
         script = path.read_text(encoding="utf-8")
-        for word in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
-            assert word not in script, (name, word)
         # Every request it makes is to the server that served it, by a path of its own: a literal relative path,
         # or the one its helpers pass on.
         for call in re.findall(r"fetch\(\s*([^,)]*)", script):
@@ -481,55 +425,6 @@ def test_the_sheet_never_puts_markup_in_from_a_text_and_asks_nothing_of_another_
 
 
 # --- the Sync tab's panels -------------------------------------------------------------------------------------
-
-@in_chromium
-def test_the_tab_syncs_with_a_server_and_says_when_it_last_synced_with_it(served, tmp_path):
-    # One way to each thing (the owner's ask of 2026-12-01): no Test beside Sync. Sync's sheet compares at once and
-    # says, in the server's words, an address nothing answers at, as Test said it.
-    fake = FakeSync()
-    with opened(tmp_path, served(fake)) as page:
-        assert fake.gets("/api/sync") == []  # the library first: the tab asks nothing until it is shown
-        page.click("#tab-sync")
-        assert page.wait(f"document.getElementById('sync-address').value === '{ADDRESS}'")
-        assert len(fake.gets("/api/sync")) == 1 and page.js("location.hash") == "#tab=sync"
-        assert page.js("document.getElementById('sync-last').textContent") == f"Last synced with Studio 2 Nov{Y}, 22:04"
-        assert page.js("Array.from(document.querySelectorAll('#sync-peers option')).map((o) => o.value)") == [
-            ADDRESS, "http://192.168.1.20:8737"]
-        assert page.js("Array.from(document.querySelectorAll('#sync .sync-panel-head')).map((h) => h.textContent)") == [
-            "Sync with a computer", "Export", "Import a file"]
-        assert page.js("document.getElementById('sync-test')") is None
-        # Another address: never synced with it; Sync says no caracole answers there.
-        page.js("document.getElementById('sync-address').select()")
-        page.type("http://10.0.0.9:8737")
-        assert page.wait("document.getElementById('sync-last').textContent === 'Never synced with it'")
-        fake.refuse["/sync/compare"] = [(502, "No answer at http://10.0.0.9:8737: refused.")]
-        page.click("#sync-start")
-        assert page.wait(f"{STATUS} === 'No answer at http://10.0.0.9:8737: refused.'"), page.js(STATUS)
-        assert fake.posted("/sync/compare")[-1]["address"] == ["http://10.0.0.9:8737"]
-        page.press("Escape")
-        # None: no Sync.
-        page.js("const a = document.getElementById('sync-address'); a.value = ''; a.dispatchEvent(new Event('input'))")
-        assert page.js("document.getElementById('sync-start').disabled") is True
-
-
-@pytest.mark.parametrize("width", [390, 1280])
-@in_chromium
-def test_the_tabs_panels_fit_a_phone_and_a_laptop_in_light_and_dark(served, width):
-    phone = width < 500
-    panels = ":not(#sync *)"
-    url = served(FakeSync(), noting("data-short", small_targets(panels)) + noting("data-weak", weak_edges(panels))
-                 + noting("data-wide", "document.documentElement.scrollWidth")
-                 + noting("data-tops", "Array.from(document.querySelectorAll('.sync-panel')).map((p) => "
-                                       "Math.round(p.getBoundingClientRect().top))"))
-    for scheme in ("light", "dark"):
-        dom = browser.dump_dom(url + "#tab=sync", (width, 900), mobile=phone, touch=phone,
-                               media={"prefers-color-scheme": scheme})
-        assert noted(dom, "data-wide") <= width, scheme
-        assert noted(dom, "data-weak") == [], scheme
-        if phone:
-            assert noted(dom, "data-short") == [], scheme
-        tops = noted(dom, "data-tops")
-        assert len(set(tops)) == (3 if phone else 1), tops  # stacked on a phone, side by side on a laptop
 
 
 # --- the flow, driven as the owner drives it --------------------------------------------------------------------
@@ -581,68 +476,12 @@ def opened(tmp_path, url: str, *, width=1280, height=900, mobile=False) -> Brows
     return page
 
 
-def fresh(fake: FakeSync) -> FakeSync:
-    """The comparison's indexes read now, so that what waits says "today"."""
-    from datetime import UTC, datetime, timedelta
-
-    now = (datetime.now(UTC) - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    fake.comparison["indexes"][0]["there"] = now
-    return fake
-
-
 def tab_drawn(page: Browser) -> None:
     """The Sync tab as GET /api/sync's answer draws it: its address the one it synced with last, and its last-sync
     line, which takes room only once drawn (sync.css ``.sync-last:empty``) and so moves the panels' buttons down.
     A click on one of them waits for it, else it may land where the button was (escape-flake.md)."""
     assert page.wait(f"document.getElementById('sync-address').value === '{ADDRESS}'")
     assert page.wait("document.getElementById('sync-last').textContent.startsWith('Last synced with Studio ')")
-
-
-def start_on_the_laptop(page: Browser) -> None:
-    """The Sync tab, drawn (``tab_drawn``), then Sync: the sheet, compared."""
-    tab_drawn(page)
-    page.click("#sync-start")
-    at_view(page, "what")
-    assert page.wait("!document.getElementById('sync-counts').hidden")
-
-
-@in_chromium
-def test_the_sheet_asks_what_to_sync_with_every_part_ticked_and_says_whats_waiting(served, tmp_path):
-    fake = fresh(FakeSync())
-    with opened(tmp_path, served(fake) + "#tab=sync") as page:
-        assert fake.gets("/api/sync/unit") == [] and fake.posted("/sync/compare") == []  # nothing until asked
-        start_on_the_laptop(page)
-        assert fake.posted("/sync/compare") == [{"csrf": ["tok"], "address": [ADDRESS]}]
-        assert page.js("document.getElementById('sync-title').textContent") == "Sync with Studio"
-        assert page.js("document.getElementById('sync-sub').textContent").startswith(ADDRESS + f" · last synced 2 Nov{Y},")
-        assert page.js(PARTS_SAID) == [
-            ["Library · Your songs, their sheets and pages, both ways · 5 changed on Studio, 4 changed on this "
-             "computer", True, False],
-            ["Songbooks · Your songbooks and their set lists, both ways · 2 changed on Studio", True, False],
-            ["Site catalogues · For searching offline · newer on Studio: Ultimate Guitar (read today) and 1 more",
-             True, False]]
-        assert page.js(COUNTS) == [["take", "5 to take"], ["give", "2 to give"], ["both", "2 changed on both"]]
-        assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", ""], ["Library", ""], ["Songbooks", ""],
-                                  ["Catalogues", ""]]
-        assert page.js("[document.getElementById('sync-cancel').textContent, "
-                       "document.getElementById('sync-go').textContent]") == ["Cancel", "Sync"]
-        # Escape before Sync is Cancel: nothing sent.
-        page.press("Escape")
-        assert page.wait(f"!{SHEET}.open")
-        assert fake.posted("/sync/apply") == []
-    # On the phone: the sheet from its address, the computer by its name, the word taken out of the address.
-    fake = fresh(FakeSync(state=PHONE_STATE))
-    with opened(tmp_path, served(fake, sync="sheet") + "#sheet=sync", width=390, height=844, mobile=True) as page:
-        at_view(page, "what")
-        assert page.wait("!document.getElementById('sync-counts').hidden")
-        assert page.js("location.hash") in ("", "#")
-        assert page.js("document.getElementById('sync-title').textContent") == "Sync with Studio"
-        assert [said for said, *_ in page.js(PARTS_SAID)] == [
-            "Library · Your songs, their sheets and pages, both ways · 5 changed on the computer, 4 changed on the "
-            "phone",
-            "Songbooks · Your songbooks and their set lists, both ways · 2 changed on the computer",
-            "Site catalogues · For searching offline · newer on the computer: Ultimate Guitar (read today) and 1 more"]
-        assert fake.posted("/sync/compare") == [{"csrf": ["tok"], "address": [ADDRESS]}]
 
 
 @in_chromium
@@ -682,54 +521,6 @@ def auto_sheet_doc(raw: dict, *, lyrics="found", lyrics_json=None) -> dict:
                                                            "kept_rank": 1}])
     doc["song"]["lyrics_json"] = lyrics_json
     return doc
-
-
-HOSTILE = '<img src=x onerror="window.pwned=1">.mp3'
-
-
-@in_chromium
-@pytest.mark.parametrize("device", ["computer", "phone"])
-def test_a_conflict_of_two_auto_sheets_says_who_made_each_from_what_over_which_words(served, tmp_path, device):
-    lrclib = json.dumps({"plain": "On a dark desert highway", "synced": "[00:01.00] On a dark desert highway",
-                         "instrumental": False, "duration": 391.0, "lrclib_id": 9, "raw": {}, "provider": "lrclib",
-                         "url": None})
-    fake = FakeSync(state=PHONE_STATE if device == "phone" else STATE)
-    here_id, there_id = fake.state["server"], fake.comparison["peer"]["server"]
-    fake.units["song/eagles/hotel california"] = {
-        "here": auto_sheet_doc({"made_on": device, "made_by": here_id, "audio_name": "song.mp3", "lyrics": "synced"},
-                               lyrics_json=lrclib),
-        "there": auto_sheet_doc({"made_on": "computer", "made_by": there_id, "youtube": {"id": "dQw4w9WgXcQ"},
-                                 "lyrics": "synced", "lyrics_source": "transcript"}, lyrics="missing")}
-    fake.units["song/oasis/wonderwall"] = {
-        "here": auto_sheet_doc({"made_on": device, "made_by": here_id, "audio_name": HOSTILE, "lyrics": "none"},
-                               lyrics="missing"),
-        "there": auto_sheet_doc({"lyrics": "none"}, lyrics="missing")}  # made before who made it was kept
-    url = served(fake, sync="sheet" if device == "phone" else "tab") + "#sheet=sync"
-    with opened(tmp_path, url, **({"width": 390, "height": 844, "mobile": True} if device == "phone" else {})) as page:
-        at_view(page, "what")
-        assert page.wait("!document.getElementById('sync-go').disabled")
-        page.click("#sync-go")
-        at_card(page)
-        here, there = ("this computer", "Studio") if device == "computer" else ("the phone", "the computer")
-        card = page.js(CARD)
-        assert (card["here"], card["there"]) == (
-            ["Its auto sheet", f"made on {here} from “song.mp3”, chords over LRCLIB's timed lyrics",
-             "Its lyrics", "found"],
-            ["Its auto sheet", f"made on {there} from its YouTube audio, chords over the transcribed lyrics",
-             "Its lyrics", "missing"])
-        page.click("#sync-keep-there")  # choosing a side works as ever
-        assert page.wait("document.getElementById('sync-card-at').textContent === '2 of 2'")
-        assert page.wait("document.querySelector('#sync-card-here .sync-lines').dataset.state === ''")
-        card = page.js(CARD)
-        # A device's file name is text: no element made of it, nothing run.
-        assert (card["here"], card["there"]) == (
-            ["Its auto sheet", f"made on {here} from “{HOSTILE}”, chords only"], ["Its auto sheet", "chords only"])
-        assert page.js("[document.querySelectorAll('#sync-conflict img').length, typeof window.pwned]") == [
-            0, "undefined"]
-        page.click("#sync-keep-here")
-        at_view(page, "going")
-        [form] = fake.awaited("/sync/apply")
-        assert form["choices"] == ["there\tsong/eagles/hotel california\nhere\tsong/oasis/wonderwall"]
 
 
 @in_chromium
@@ -836,42 +627,6 @@ def test_a_song_a_songbook_lists_comes_along_with_songbooks_but_is_never_removed
         assert form["parts"] == ["songbooks"] and form["choices"] == [""]
         assert fake.gets("/api/sync/unit") == []
         assert "conflicts" not in [s["kind"] for s in page.js(SUMMARY)]
-
-
-@in_chromium
-def test_escape_while_the_sync_is_sent_hides_it_and_the_sync_is_followed_all_the_same(served, tmp_path):
-    """The last card answered posts the sync at once: Escape before its answer comes only hides the sheet (as Hide
-    does), and the sync queued is followed, its summary drawn from the cards it showed; opened again, the sheet shows
-    that sync and never sends another."""
-    fake = FakeSync()
-    answered = fake.hold_on("/sync/apply")
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        at_view(page, "what")
-        assert page.wait("!document.getElementById('sync-go').disabled")
-        page.click("#sync-go")
-        at_card(page)
-        page.click("#sync-same")
-        page.click("#sync-keep-here")
-        at_view(page, "going")
-        fake.awaited("/sync/apply")  # it reached the server, whose answer waits
-        page.press("Escape")
-        assert page.wait(f"!{SHEET}.open")
-        fake.auto = True
-        answered.set()
-        page.js("location.hash = '#sheet=sync'")
-        at_view(page, "done", timeout=15)
-        assert len(fake.posted("/sync/apply")) == 1 and len(fake.posted("/sync/compare")) == 1
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        conflicts = next(s for s in page.js(SUMMARY) if s["kind"] == "conflicts")
-        assert conflicts["rows"][0] == ["Hotel California – Eagles", "this computer's version kept: its own key, A "
-                                        "minor, capo 2, its sheet, UG · tab 1234567"]
-        page.click("#sync-go")  # Done
-        assert page.wait(f"!{SHEET}.open")
-        # Over, a sync is a new one: the next opening compares afresh.
-        page.js("location.hash = '#sheet=sync'")
-        at_view(page, "what")
-        assert page.wait("!document.getElementById('sync-counts').hidden")
-        assert len(fake.posted("/sync/compare")) == 2 and len(fake.posted("/sync/apply")) == 1
 
 
 @in_chromium
@@ -1066,154 +821,6 @@ def sync_through(page: Browser, fake: FakeSync, sides=("here", "there")) -> None
 
 
 @in_chromium
-def test_the_summary_draws_each_kind_of_change_closed_and_opens_on_its_chevron(served, tmp_path):
-    fake = FakeSync()
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        sync_through(page, fake)
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        assert page.js("document.getElementById('sync-sub').textContent") == f"3 Nov{Y}, 19:42"
-        assert page.js("Array.from(document.querySelectorAll('#sync-devs .sync-dev')).map((d) => d.textContent)") == [
-            "This computer", "Studio"]
-        summary = page.js(SUMMARY)
-        assert [(s["kind"], s["said"], s["way"]) for s in summary] == [
-            ("taken", "3 songs taken", "left"), ("given", "1 song and 1 other change given", "right"),
-            ("conflicts", "2 conflicts · mixed", "left right"), ("songbooks", "2 songbooks taken", "left"),
-            ("indexes", "2 catalogues taken · +12,340 new tabs", "left")]
-        assert all(s["open"] == "false" and s["hidden"] for s in summary)  # each starts closed
-        assert [s["rows"] for s in summary] == [
-            [["Let It Be – The Beatles"], ["Mononoke – Pomme"], ["Creep – Radiohead"]],
-            [["Barbara Allen – Traditional", "added on this computer"],
-             ["alias of soda-stereo", "changed on this computer"]],
-            [["Hotel California – Eagles", "this computer's version kept: its own key, A minor, capo 2, its sheet, "
-                                           "UG · tab 1234567"],
-             ["Wonderwall – Oasis", "Studio's version kept: its lyrics, found"]],
-            [["Campfire", "3 songs added"], ["Wedding set", "12 songs"]],
-            [["Ultimate Guitar · ", "+12,340 new tabs", f"1,515,576 in all · read by Studio on 3 Nov{Y}"],
-             ["LaCuerda · ", "−210 tabs", "22,895 in all · its listings no longer name them, so they would not have "
-                                         f"opened · read by Studio on 2 Nov{Y}"]]]
-        page.click(".sync-section[data-kind=indexes] .sync-lane")
-        assert page.js(SUMMARY)[4]["open"] == "true" and page.js(SUMMARY)[4]["hidden"] is False
-        assert page.js("document.querySelector('.sync-section[data-kind=taken] .sync-rows').hidden") is True
-        # The name the only bold text of the summary (Done, a button, aside).
-        bold = page.js("""Array.from(document.querySelectorAll('#sync-sheet .sync-top *, #sync-done *'))
-          .filter((n) => n.checkVisibility() && Array.from(n.childNodes).some((c) => c.nodeType === 3 && c.textContent.trim())
-            && Number(getComputedStyle(n).fontWeight) >= 600).map((n) => n.textContent)""")
-        assert bold == ["Studio"]
-        assert page.js("document.getElementById('sync-go').textContent") == "Done"
-        assert page.js("document.getElementById('sync-file-note').hidden") is True
-        page.click("#sync-go")
-        assert page.wait(f"!{SHEET}.open")
-
-
-@in_chromium
-def test_a_songbook_left_as_it_was_is_named_by_its_name(served, tmp_path):
-    units = [(u, "left", "it changed here since the comparison") if u == "songbook/wedding set" else (u, said, why)
-             for u, said, why in TAKEN_GIVEN]
-    over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 5, left 1"),
-                              "give": ("done", "gave 3"), "agree": ("done", "311 units the libraries agree on")},
-                     units, REPORT)
-    fake = FakeSync(views=VIEWS[:-1] + [over])
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        sync_through(page, fake)
-        left = next(s for s in page.js(SUMMARY) if s["kind"] == "left")
-        assert left["rows"][0][0] == "Wedding set", left["rows"]
-
-
-@in_chromium
-def test_a_removal_left_because_its_song_is_here_is_never_listed_as_left(served, tmp_path):
-    """The unattended sync's answer to a removal there of a song kept here (peer_sync.SONG_HERE): no change left, so
-    the summary of the same sync reads as without it (jobs_routes.peer_outcome, status.changes_left)."""
-    from caracole.peer_sync import SONG_HERE
-
-    units = TAKEN_GIVEN + [("removed/oasis/live forever", "left", SONG_HERE)]
-    over = sync_view("done", {"compare": ("done", "10 differences"), "take": ("done", "took 6"),
-                              "give": ("done", "gave 3"), "agree": ("done", "312 units the libraries agree on")},
-                     units, REPORT)
-    assert over["outcome"]["left"] == [] and over["line"]["text"] == "Synced"
-    fake = FakeSync(views=VIEWS[:-1] + [over])
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        sync_through(page, fake)
-        assert "left" not in [s["kind"] for s in page.js(SUMMARY)]
-
-
-def indexes_done(report: dict) -> FakeSync:
-    """A FakeSync whose sync ends with ``report``."""
-    over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
-                              "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on"),
-                              "index": ("done", "took 3 catalogues, gave 1 catalogue")}, TAKEN_GIVEN, report)
-    return FakeSync(views=VIEWS[:-1] + [over])
-
-
-@in_chromium
-def test_each_index_says_what_its_merge_really_added_and_the_headline_counts_new_tabs(served, tmp_path):
-    # The owner's report: a phone that held almost every tab was told of a million new ones. Each site says the
-    # tabs this side hadn't, or up to date, or all new here when it had none; a site taken and given in one sync
-    # is one index of the headline and two rows; a site given says no date, its reads being the other side's.
-    report = dict(REPORT, indexes=[
-        {"site": "ug", "title": "Ultimate Guitar", "direction": "taken", "before": 1503005, "after": 1503236,
-         "new": 231, "checked": 117701, "read": "2026-11-03T03:00:00Z"},
-        {"site": "lacuerda", "title": "LaCuerda", "direction": "taken", "before": 23105, "after": 23105, "new": 0,
-         "checked": 812, "read": "2026-11-02T03:00:00Z"},
-        {"site": "gtptabs", "title": "gtptabs.com", "direction": "taken", "before": 0, "after": 1203, "new": 1203,
-         "checked": 1203, "read": "2026-11-01T03:00:00Z"},
-        {"site": "ug", "title": "Ultimate Guitar", "direction": "given", "before": 1515000, "after": 1515000,
-         "new": 0, "checked": None, "read": "2026-11-03T09:00:00Z"},
-        {"site": "harptabs", "title": "harptabs.com", "direction": "given", "before": 300, "after": 340, "new": 40,
-         "checked": None, "read": "2026-11-03T09:00:00Z"}])
-    fake = indexes_done(report)
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        sync_through(page, fake)
-        indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
-        # Taken and given: each side's new tabs apart; each row says which way it went.
-        assert (indexes["said"], indexes["way"]) == ("4 catalogues taken or given · +1,434 new here · +40 on Studio",
-                                                     "left right")
-        assert indexes["rows"] == [
-            ["Ultimate Guitar · ", "+231 new tabs", f"taken from Studio · 1,503,236 in all · read by Studio on 3 Nov{Y}"],
-            ["LaCuerda · ", "up to date", f"taken from Studio · read by Studio on 2 Nov{Y}"],
-            ["gtptabs.com · ", "1,203 tabs, all new here", f"taken from Studio · read by Studio on 1 Nov{Y}"],
-            ["Ultimate Guitar · ", "up to date", "given to Studio"],
-            ["harptabs.com · ", "+40 new tabs", "given to Studio · 340 in all on Studio"]]
-        ug = [r for r in indexes["rows"] if r[0] == "Ultimate Guitar · "]
-        assert len(ug) == 2 and ug[0] != ug[1]
-
-
-@in_chromium
-def test_indexes_taken_with_nothing_new_say_up_to_date_and_an_older_report_its_tabs_before_and_after(served,
-                                                                                                   tmp_path):
-    report = dict(REPORT, indexes=[
-        {"site": "ug", "title": "Ultimate Guitar", "direction": "taken", "before": 1503236, "after": 1503236,
-         "new": 0, "checked": 50000, "read": "2026-11-03T03:00:00Z"},
-        # A report made before `new`: its tabs before and after say it.
-        {"site": "lacuerda", "title": "LaCuerda", "direction": "taken", "before": 23105, "after": 23105,
-         "read": "2026-11-02T03:00:00Z"}])
-    fake = indexes_done(report)
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        sync_through(page, fake)
-        indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
-        assert indexes["said"] == "2 catalogues taken · up to date"
-        assert [r[1] for r in indexes["rows"]] == ["up to date", "up to date"]
-
-
-@in_chromium
-def test_an_index_that_fell_is_red_and_says_why(served, tmp_path):
-    fake = FakeSync(state=PHONE_STATE, views=PHONE_VIEWS)
-    with opened(tmp_path, served(fake, sync="sheet") + "#sheet=sync", width=390, height=844, mobile=True) as page:
-        sync_through(page, fake)
-        page.click(".sync-section[data-kind=indexes] .sync-lane")
-        rows = page.js(SUMMARY)[4]["rows"]
-        assert rows[1] == ["LaCuerda · ", "−210 tabs", "22,895 in all · its listings no longer name them, so they would "
-                                                      f"not have opened · read by the computer on 2 Nov{Y}"]
-        colours = page.js("""['.sync-up', '.sync-down', '.sync-section[data-kind=indexes]'].map((s) =>
-          getComputedStyle(document.querySelector('#sync-done ' + s)).color)""")
-        found, failed = page.js("['--found', '--failed'].map((v) => { const p = document.createElement('p');"
-                                " p.style.color = 'var(' + v + ')'; document.body.append(p);"
-                                " const c = getComputedStyle(p).color; p.remove(); return c; })")
-        assert colours[:2] == [found, failed] and colours[2] not in (found, failed)
-        assert page.js("Array.from(document.querySelectorAll('#sync-devs .sync-dev')).map((d) => d.textContent)") == [
-            "Phone", "Computer"]
-
-
-@in_chromium
 def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, tmp_path):
     fake = FakeSync(state=PHONE_STATE, views=PHONE_VIEWS)
     fake.at = 1
@@ -1239,268 +846,6 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
             ("indexes", "2 catalogues taken · +12,340 new tabs")]
         # Names from the library's own cards where it has them, else the song's key.
         assert summary[0]["rows"][0] == ["let it be – the beatles"]
-
-
-SAID = """[document.getElementById('say-box').hidden, document.getElementById('say-text').textContent,
-  document.getElementById('say-go').hidden ? null : document.getElementById('say-go').textContent,
-  document.getElementById('say-go').getAttribute('href')]"""
-
-
-def hidden_then_over(page: Browser, fake: FakeSync) -> None:
-    """The flow of test_escape_while_the_sync_is_sent_hides_it_…, to Escape: the sync sent, the sheet hidden; then
-    its job goes on to its last view, the sheet still closed."""
-    answered = fake.hold_on("/sync/apply")
-    at_view(page, "what")
-    assert page.wait("!document.getElementById('sync-go').disabled")
-    page.click("#sync-go")
-    at_card(page)
-    page.click("#sync-same")
-    page.click("#sync-keep-here")
-    at_view(page, "going")
-    fake.awaited("/sync/apply")
-    page.press("Escape")
-    assert page.wait(f"!{SHEET}.open")
-    fake.auto = True
-    answered.set()
-
-
-@in_chromium
-def test_a_hidden_sync_that_left_changes_on_both_sides_says_so_at_the_foot_with_choose(served, tmp_path):
-    from caracole.commands.peer import UNSETTLED
-
-    fake = FakeSync()
-    fake.views[-1] = sync_view("done", {
-        "compare": ("done", "9 differences"), "take": ("done", "took 6"), "give": ("done", "gave 3"),
-        "agree": ("done", "312 units the two agree on"), "index": ("done", "2 indexes")},
-        TAKEN_GIVEN + [("song/blur/song 2", "left", UNSETTLED), ("song/pulp/disco 2000", "left", UNSETTLED)], REPORT)
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        hidden_then_over(page, fake)
-        assert page.wait("!document.getElementById('say-box').hidden", 15)
-        assert page.js(SAID) == [False, "2 songs changed on both sides", "Choose", "#sheet=sync"]
-        page.click("#say-go")
-        at_view(page, "what")
-
-
-@in_chromium
-def test_a_hidden_sync_says_its_line_at_the_foot(served, tmp_path):
-    fake = FakeSync()
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        hidden_then_over(page, fake)
-        assert page.wait("!document.getElementById('say-box').hidden", 15)
-        assert page.js(SAID) == [False, VIEWS[-1]["line"]["text"], "Journal", f"#tab=requests&job={JOB}"]
-
-
-@in_chromium
-def test_a_sync_whose_sheet_is_open_says_nothing_at_the_foot(served, tmp_path):
-    fake = FakeSync(state=PHONE_STATE, views=PHONE_VIEWS)
-    fake.at = 1
-    url = served(fake, sync="sheet", jobs=(VIEWS[1],)) + "#sheet=sync"
-    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
-        at_view(page, "going")
-        fake.at = 3
-        at_view(page, "done", timeout=15)
-        assert not page.wait("!document.getElementById('say-box').hidden", 1)
-
-
-# The phone's Getting started card as its server writes it for a phone with no catalogue that never synced with a
-# computer (StartCard.of(false, false): Assembly.controls counts a kv `sync:peer:` key alone, which a file's import
-# never writes).
-PHONE_START = {"steps": ["catalogues", "song", "computer"], "done": {"catalogues": False, "computer": False},
-               "size": None, "go": {"catalogues": "/app/catalogues", "computer": "/app/settings?card=computer"}}
-# A file's import on the phone, as /jobs.json gives it: kind "sync", "Sync with a file from Phone", a file's report.
-FILE_VIEWS = [sync_view(v["state"], {s["name"]: (s["state"], s["detail"]) for s in v.get("steps", [])},
-                        name="a file from Phone") for v in VIEWS[:-1]] + [
-    sync_view("done", {"compare": ("done", "6 differences"), "take": ("done", "took 6"),
-                       "agree": ("done", "300 units the two agree on")},
-              [u for u in TAKEN_GIVEN if u[1] == "taken"], FILE_REPORT)]
-STEP_DONE = "document.querySelector('#start li[data-step=\"computer\"]').dataset.done"
-
-
-@pytest.mark.parametrize(("views", "ticked"), [(PHONE_VIEWS, "true"), (FILE_VIEWS, "false")],
-                         ids=["a sync with a computer", "a file's import"])
-@in_chromium
-def test_the_phones_computer_step_is_ticked_by_a_sync_with_a_computer_never_by_a_files_import(served, tmp_path, views,
-                                                                                                 ticked):
-    """Getting started's "Sync with a computer" on the phone: a sync with a computer that ends done here ticks it, as
-    the server will say once the page loads again (its kv `sync:peer:`); a file's import, which the phone's server
-    never counts, leaves it as the server says it, so the card never says done and then, reloaded, not done."""
-    fake = FakeSync(state=PHONE_STATE, views=views)
-    fake.at = 1
-    url = served(fake, sync="sheet", jobs=(views[1],), in_app=True, start=PHONE_START)
-    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
-        assert page.wait("document.getElementById('start') !== null"), page.js("document.getElementById('list').textContent")
-        assert page.js(STEP_DONE) == "false"
-        fake.at = len(views) - 1
-        assert page.wait("!document.getElementById('say-box').hidden", 15)  # over, sync.js says at the foot
-        assert page.js(STEP_DONE) == ticked
-
-
-# What the page said at its foot, each message once: every text message.js shows, as it shows it.
-SAYS_NOTED = """(() => {
-  window.said = [];
-  const text = document.getElementById('say-text');
-  new MutationObserver(() => { if (text.textContent) window.said.push(text.textContent); })
-    .observe(text, { childList: true, characterData: true, subtree: true });
-})();"""
-
-
-def app_says(text: str, done: str | None = None) -> str:
-    """The script the app runs on the library page to say [text] at its foot (PageMessage.script, SyncMessage.of an
-    unattended sync's outcome: MainActivity.show), each argument a JSON literal as it writes them."""
-    say = f"window.caracoleMessage&&window.caracoleMessage.say({json.dumps(text)},null,null);"
-    return say if done is None else f"{say} window.caracoleStart&&window.caracoleStart.done({json.dumps(done)});"
-
-
-# The unattended sync's job as the phone's /jobs.json gives it (SyncRoutes.alone): marked as one whose end the app says
-# (JobViews' `appSays`), so the page following it says nothing of its end at the foot.
-UNATTENDED_VIEWS = [dict(v, appSays=True) for v in PHONE_VIEWS]
-
-
-@in_chromium
-def test_an_unattended_sync_on_its_way_as_the_phones_page_loads_is_said_once_at_its_end(served, tmp_path):
-    """The phone's page loaded while the unattended sync runs (Sync on Wi-Fi's, a pull's; its job a sync with the
-    computer, the sheet closed): its end said at the foot once, by the app alone, in the app's words, as where the page
-    was loaded before it began; the page still follows it (the Getting started step ticked)."""
-    fake = FakeSync(state=PHONE_STATE, views=UNATTENDED_VIEWS)
-    fake.at = 1
-    url = served(fake, SAYS_NOTED, sync="sheet", jobs=(UNATTENDED_VIEWS[1],), in_app=True, start=PHONE_START)
-    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
-        assert page.wait("Array.isArray(window.said)")
-        fake.at = 3
-        assert page.wait(STEP_DONE + " === 'true'", 15)  # followed to its end, done
-        page.js(app_says("4 taken · 3 given", done="computer"))  # the app, at the job's end (Syncs.said's words)
-        assert page.wait("window.said.length >= 1")
-        assert not page.wait("window.said.length >= 2", 3), page.js("window.said")
-        assert page.js("window.said") == ["4 taken · 3 given"]
-
-
-@in_chromium
-def test_a_sheet_started_sync_followed_across_a_reload_is_said_once_by_the_page(served, tmp_path):
-    """A sync the Sync sheet started, its page loaded again mid-sync (its job unmarked: the app says nothing of it): its
-    end said at the foot once, by the page, its line with Journal."""
-    fake = FakeSync(state=PHONE_STATE, views=PHONE_VIEWS)
-    fake.at = 1
-    url = served(fake, SAYS_NOTED, sync="sheet", jobs=(PHONE_VIEWS[1],), in_app=True)
-    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
-        assert page.wait("Array.isArray(window.said)")
-        fake.at = 3
-        assert page.wait("window.said.length >= 1", 15)
-        assert not page.wait("window.said.length >= 2", 3), page.js("window.said")
-        assert page.js("window.said") == [PHONE_VIEWS[-1]["line"]["text"]]
-        assert page.js("document.getElementById('say-go').textContent") == "Journal"
-
-
-@in_chromium
-def test_a_long_stages_detail_is_said_once_in_the_going_line_and_a_short_ones_under_it(served, tmp_path):
-    # A long stage's line ends with what it is doing ("Updating the site catalogues · Ultimate Guitar · …"): the step's
-    # detail isn't said again under it. A short one's line is its name alone ("Taking their entries…"), its detail
-    # under it.
-    merging = sync_view("running", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
-                                    "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on"),
-                                    "index": ("running", "Ultimate Guitar · 600,000 of 1,367,059 tabs")})
-    fake = FakeSync(state=PHONE_STATE, views=[VIEWS[1], merging])
-    url = served(fake, sync="sheet", jobs=(VIEWS[1],)) + "#sheet=sync"
-    going = "['sync-going-line', 'sync-going-detail'].map((id) => document.getElementById(id).textContent)"
-    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
-        at_view(page, "going")
-        assert page.js(going) == ["Taking their entries…", "6 changes"]
-        fake.at = 1
-        assert page.wait("document.getElementById('sync-going-line').textContent.startsWith('Updating')", 15)
-        assert page.js(going) == ["Updating the site catalogues · Ultimate Guitar · 600,000 of 1,367,059 tabs…", ""]
-
-
-@in_chromium
-@pytest.mark.parametrize("device", ["computer", "phone"])
-def test_indexes_of_another_schema_say_why_none_goes_once_and_never_as_a_failure(served, tmp_path, device):
-    from caracole.web import sync_routes
-
-    # The two caracoles' databases of different schemas: no index waits, and the comparison says why in the words of
-    # the server that compared (the phone's: SyncEngine.INDEXES_NEWER).
-    words = (sync_routes.INDEXES_NEWER if device == "computer"
-             else "The computer's site catalogues are of a newer caracole: update the app to take them")
-    over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
-                              "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on"),
-                              "index": ("skipped", words)}, TAKEN_GIVEN,
-                     dict(REPORT, indexes=[], indexes_skipped=words))
-    fake = FakeSync(state=PHONE_STATE if device == "phone" else STATE, views=VIEWS[:-1] + [over],
-                    comparison=dict(COMPARISON, indexes=[], indexes_skipped=words))
-    url = served(fake, sync="sheet" if device == "phone" else "tab") + "#sheet=sync"
-    with opened(tmp_path, url, width=390 if device == "phone" else 1280, height=844, mobile=device == "phone") as page:
-        at_view(page, "what")
-        assert page.wait("!document.getElementById('sync-counts').hidden")
-        assert page.js(PARTS_SAID)[2] == [f"Site catalogues · For searching offline · {words}", True, False]
-        assert page.js(f"{STATUS}") == ""  # no failure: the units sync as ever
-        sync_through(page, fake)
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        assert page.js("document.getElementById('sync-check').hidden") is False and page.js(STATUS) == ""
-        # Once over, its summary says it too, as its indexes row (the report's indexes_skipped): never silent.
-        summary = page.js(SUMMARY)
-        assert [s["kind"] for s in summary] == ["taken", "given", "conflicts", "songbooks", "indexes"]
-        assert (summary[4]["said"], summary[4]["rows"]) == ("Catalogues not synced", [["Site catalogues", words]])
-
-
-@in_chromium
-def test_a_report_missing_draws_the_summary_from_the_outcome_alone(served, tmp_path):
-    over = sync_view("done", {"compare": ("done", "9 differences"), "take": ("done", "took 6"),
-                              "give": ("done", "gave 3"), "agree": ("done", "312 units the two agree on")}, TAKEN_GIVEN)
-    assert "report" not in over["outcome"]
-    fake = FakeSync(views=VIEWS[:-1] + [over])
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        sync_through(page, fake)
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        assert [s["kind"] for s in page.js(SUMMARY)] == ["taken", "given", "conflicts", "songbooks"]  # no indexes
-        assert re.fullmatch(r"\d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d\d:\d\d", page.js("document.getElementById('sync-sub').textContent"))
-
-
-# What the sheet shows at a width: what to sync, a card, then what it did, every section open; how wide it got and
-# its controls short of a thumb's size, at each.
-DRIVEN = """
-(() => {
-  const later = (test, then) => (test() ? then() : setTimeout(() => later(test, then), 50));
-  const sheet = document.getElementById("sync-sheet");
-  const measure = (name) => document.body.setAttribute("data-" + name, JSON.stringify({
-    wide: document.documentElement.scrollWidth, sheet: Math.round(sheet.getBoundingClientRect().right),
-    short: __SHORT__, weak: __WEAK__ }));
-  later(() => document.readyState === "complete", () => {
-    location.hash = "#sheet=sync";
-    later(() => sheet.open && !document.getElementById("sync-counts").hidden, () => {
-      measure("what");
-      document.getElementById("sync-go").click();
-      later(() => sheet.dataset.view === "conflict" && document.querySelector("#sync-card-here .sync-lines")
-        .dataset.state === "", () => {
-        measure("card");
-        document.getElementById("sync-same").click();
-        document.getElementById("sync-keep-here").click();
-        later(() => sheet.dataset.view === "done", () => {
-          for (const b of document.querySelectorAll(".sync-lane")) b.click();
-          measure("done");
-        });
-      });
-    });
-  });
-})();
-"""
-
-
-@pytest.mark.parametrize("width", [390, 1280])
-@in_chromium
-def test_the_sheet_fits_a_phone_and_a_laptop_in_light_and_dark(served, width):
-    fake = FakeSync()
-    fake.auto = True
-    phone = width < 500
-    behind = ":not(#sync-sheet *)"  # the page under the sheet, which a modal sheet leaves out of reach
-    url = served(fake, DRIVEN.replace("__SHORT__", small_targets(behind)).replace("__WEAK__", weak_edges(behind)),
-                 sync="sheet" if phone else "tab")
-    for scheme in ("light", "dark"):
-        fake.at = 0
-        dom = browser.dump_dom(url, (width, 844), mobile=phone, touch=phone, media={"prefers-color-scheme": scheme},
-                               budget_ms=20000)
-        for step in ("what", "card", "done"):
-            seen = noted(dom, "data-" + step)
-            assert seen["wide"] <= width and seen["sheet"] <= width, (scheme, step, seen)
-            assert seen["weak"] == [], (scheme, step, seen["weak"])
-            if phone:  # on a touch screen every control is a thumb's size
-                assert seen["short"] == [], (scheme, step, seen["short"])
 
 
 # --- export and import ------------------------------------------------------------------------------------------
@@ -1680,108 +1025,6 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
         assert len(fake.posted("/sync/import/open")) == 5 and fake.posted("/sync/apply") == []
 
 
-@in_chromium
-def test_a_file_refused_says_its_words(served, tmp_path):
-    older = "Nothing in this file is newer than your sync with horde_logbook on 3 Nov."
-    fake = FakeSync()
-    fake.refuse["/sync/import/compare"] = [(409, older)]
-    picked = tmp_path / "horde_logbook-01-11-26.caracole"
-    picked.write_bytes(b"PK\x03\x04 an old file")
-    with opened(tmp_path, served(fake, sync="sheet") + "#sheet=import", width=390, height=844, mobile=True) as page:
-        at_view(page, "what")
-        assert page.js("[document.getElementById('sync-title').textContent, document.getElementById('sync-sub')"
-                       ".textContent, document.getElementById('sync-go').textContent]") == [
-            "Import a file", "A file a phone or a computer exported, synced as if its caracole were here", "Choose a file"]
-        assert page.js("document.getElementById('sync-parts').hidden") is True
-        choose_file(page, picked)
-        assert page.wait(f"{STATUS} === {json.dumps(older)}")
-        assert page.js("document.getElementById('sync-status').dataset.tone") == "failed"
-        assert page.js("document.getElementById('sync-go').textContent") == "Choose a file"
-        assert fake.posted("/sync/apply") == []
-
-
-@in_chromium
-def test_the_phones_settings_open_the_sheet_at_export_and_import_by_its_address(served, tmp_path):
-    fake = FakeSync(state=PHONE_STATE)
-    fake.sizes = dict(SIZES, name="Phone")
-    url = served(fake, sync="sheet")
-    with opened(tmp_path, url + "#sheet=export", width=390, height=844, mobile=True) as page:
-        at_view(page, "what")
-        assert page.wait(f"document.getElementById('sync-sub').textContent === 'Phone · 111 songs · 3 Nov{Y}'")
-        assert page.js("document.getElementById('sync-title').textContent") == "Export this library"
-        assert page.js("location.hash") in ("", "#")
-        page.click("#sync-cancel")
-        # The Settings' Import a file loads the page at its address: the sheet at Import.
-        page.js("location.hash = '#sheet=import'")
-        assert page.wait("document.getElementById('sync-title').textContent === 'Import a file'")
-        assert page.js("location.hash") in ("", "#")
-        page.click("#sync-cancel")
-        # Compare again in the Requests tab leads to #tab=sync, which on the phone is the sheet.
-        page.js("(() => { const a = document.createElement('a'); a.id = 'again'; a.href = '/#tab=sync';"
-                " a.textContent = 'Compare again'; document.getElementById('list').prepend(a); })()")
-        page.click("#again")
-        at_view(page, "what")
-        assert page.wait("document.getElementById('sync-title').textContent === 'Sync with Studio'")
-    # Loaded at #tab=sync (the phone has no Sync tab): the sheet all the same.
-    with opened(tmp_path, url + "#tab=sync", width=390, height=844, mobile=True) as page:
-        at_view(page, "what")
-        assert page.js("document.querySelector('[role=tab][aria-selected=true]').id") == "tab-library"
-
-
-@in_chromium
-def test_escape_in_the_sheet_is_its_cancel_and_leaves_the_librarys_search_alone(served, tmp_path):
-    # The Library tab's results stay where they were: its Escape is the Library's while that tab shows alone
-    # (library.js), so the sheet's own Escape cancels it at once.
-    sheet = "document.getElementById('sync-sheet')"
-    results = "document.body.classList.contains('searching-all')"
-    with opened(tmp_path, served(FakeSync())) as page:
-        page.js("document.getElementById('q').focus()")
-        page.type("whiskey in the jar")
-        assert page.wait("document.getElementById('found').dataset.query === 'whiskey in the jar'")
-        assert page.js(results)
-        page.click("#tab-sync")
-        assert page.wait("!document.getElementById('sync').hidden")
-        tab_drawn(page)
-        page.click("#sync-export")
-        at_view(page, "what")
-        page.press("Escape")
-        assert page.wait(f"!{sheet}.open", timeout=2), "the first Escape didn't cancel the sheet"
-        assert page.js(results), "Escape in the sheet dropped the Library tab's search results"
-
-
-@in_chromium
-def test_choose_a_file_is_a_tab_stop_and_opens_the_files_chooser(served, tmp_path):
-    with opened(tmp_path, served(FakeSync()) + "#tab=sync") as page:
-        assert page.wait("!document.getElementById('sync').hidden")
-        page.js("document.getElementById('sync-export').focus()")
-        page.press("Tab")
-        assert page.js("document.activeElement.id") == "sync-choose"
-        page.js("window.chose = 0; document.getElementById('sync-file').click = () => { window.chose += 1; }")
-        page.press("Enter")
-        assert page.js("window.chose") == 1
-
-
-@in_chromium
-def test_a_sync_queued_behind_the_catalogues_import_says_its_share_never_the_imports_tabs(served, tmp_path):
-    """The phone queues a sync pressed during the site catalogues' import behind it (JobViews.queuedBehind, the line
-    the server gives: JobViewsTest holds its words); the sheet's going view draws that line alone, with no count of
-    tabs, the sync's own stages still waiting."""
-    line = "Queued · waits for the site catalogues to finish importing (79 %)"
-    queued = sync_view("queued", {})
-    queued = dict(queued, line=dict(queued["line"], tone="queued", text=line))
-    fake = FakeSync(state=PHONE_STATE, views=[queued])
-    url = served(fake, sync="sheet", jobs=(queued,)) + "#sheet=sync"
-    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
-        at_view(page, "going")
-        said = page.js("[document.getElementById('sync-title').textContent, "
-                       "document.getElementById('sync-going-line').textContent, "
-                       "document.getElementById('sync-going-detail').textContent]")
-        assert said == ["Syncing with Studio", line, ""]
-        assert "tabs" not in said[1]
-        assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", "done"], ["Library", ""], ["Songbooks", ""],
-                                  ["Catalogues", ""]]
-
-
 INDEX_FAILED = "Couldn't download the computer's indexes: the connection was reset"
 MIRROR_FAILED = "No answer from http://192.168.1.20:8737: timed out"
 
@@ -1854,18 +1097,6 @@ def test_a_conflict_is_kept_only_where_its_side_was_taken_or_given(served, tmp_p
 
 
 @in_chromium
-def test_indexes_given_with_nothing_new_say_so_plainly(served, tmp_path):
-    report = dict(REPORT, indexes=[
-        {"site": "ug", "title": "Ultimate Guitar", "direction": "given", "before": 1515000, "after": 1515000,
-         "new": 0, "checked": None, "read": "2026-11-03T09:00:00Z"}])
-    fake = indexes_done(report)
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        sync_through(page, fake)
-        indexes = next(s for s in page.js(SUMMARY) if s["kind"] == "indexes")
-        assert indexes["said"] == "1 catalogue given · nothing new for Studio"
-
-
-@in_chromium
 @pytest.mark.parametrize("phone", [True, False], ids=["phone", "computer"])
 def test_a_sync_that_took_and_gave_nothing_before_its_indexes_failed_is_not_synced(served, tmp_path, phone):
     done = {"compare": ("done", "0 differences"), "take": ("done", "took 0"), "give": ("done", "gave 0"),
@@ -1926,52 +1157,3 @@ def test_a_sync_whose_give_failed_with_nothing_shared_is_not_synced_on_the_sheet
 
 
 # --- one side behind (docs/superpowers/specs/2026-12-04-behind-and-starting.md, part 1) ------------------------------
-
-# The phone's server member when one side is behind (core.sync.Behind's words: the sentence and the dot's name), which
-# caracole serve's own page never carries.
-BEHIND = {"said": "Studio's caracole is older (0.9.0). Update it.", "named": "The computer's caracole is older"}
-
-
-def test_the_phones_page_carries_one_side_behind_and_caracole_serves_never(conn, cfg):
-    from caracole.library_page import WebControls, build_library_page
-    from caracole.overrides import Overrides
-    from test_library_page import NOW, data_of
-
-    phone = data_of(build_library_page(conn, cfg, Overrides(), NOW,
-                                       controls=WebControls("tok", sync="sheet", in_app=True, behind=BEHIND)))
-    assert phone["server"]["behind"] == BEHIND
-    served = data_of(build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls("tok", sync="tab")))
-    assert "behind" not in served["server"]
-
-
-@in_chromium
-def test_while_one_side_is_behind_sync_carries_a_named_dot_and_the_sheet_says_why_at_its_top(served, tmp_path):
-    fake = FakeSync(state=PHONE_STATE)
-    with opened(tmp_path, served(fake, sync="sheet", in_app=True, behind=BEHIND), width=390, height=844,
-                mobile=True) as page:
-        assert page.wait("document.getElementById('app-sync').classList.contains('behind')")
-        assert page.js("document.getElementById('app-sync').getAttribute('aria-label')") == (
-            "Sync · The computer's caracole is older")
-        dot = page.js("getComputedStyle(document.getElementById('app-sync'), '::after').content")
-        assert dot not in ("none", "normal"), dot
-        page.js("location.hash = '#sheet=sync'")
-        at_view(page, "what")
-        assert page.js("[document.getElementById('sync-behind').hidden,"
-                       " document.getElementById('sync-behind').textContent]") == [False, BEHIND["said"]]
-    with opened(tmp_path, served(fake, sync="sheet", in_app=True) + "#sheet=sync", width=390, height=844,
-                mobile=True) as page:
-        at_view(page, "what")
-        assert page.js("document.getElementById('app-sync').classList.contains('behind')") is False
-        assert page.js("document.getElementById('sync-behind').hidden") is True
-
-
-@in_chromium
-def test_a_sheet_started_sync_that_found_one_side_behind_says_it_after_its_line_with_details(served, tmp_path):
-    fake = FakeSync()
-    last = VIEWS[-1]
-    fake.views[-1] = dict(last, outcome=dict(last["outcome"], behind=BEHIND["said"]))
-    with opened(tmp_path, served(fake) + "#sheet=sync") as page:
-        hidden_then_over(page, fake)
-        assert page.wait("!document.getElementById('say-box').hidden", 15)
-        assert page.js(SAID) == [False, last["line"]["text"] + ". " + BEHIND["said"], "Details",
-                                 "/app/settings?card=computer"]

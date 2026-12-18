@@ -108,6 +108,7 @@ dependencies {
     testImplementation(kotlin("test-junit"))
 }
 
+// The areas :autochords' tests read: autochords/ and web/audio_routes.jsonl.
 val conformance: File = file("../../tests/conformance/vectors")
 tasks.withType<Test>().configureEach {
     dependsOn(hostSoxr, arm64SoxrDriver)
@@ -117,6 +118,7 @@ tasks.withType<Test>().configureEach {
         systemProperty("caracole.soxr.arm64",
                        arm64SoxrDriver.get().build.get().file("caracole_soxr_driver").asFile.relativeTo(projectDir).path)
     }
-    inputs.dir(conformance).withPropertyName("conformance").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(conformance) { include("autochords/**", "web/audio_routes.jsonl") }).withPropertyName("conformance")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }

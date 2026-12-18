@@ -76,7 +76,7 @@ text]``, ``["Tab", [line, …]]`` or ``["B"]`` (Blank); a section ``[label, chor
   the key, same_key(the key, KEY_TO)]`` (null where the text is no key).
 - ``chord_of(names)``: for a batch of ``viewer_corpus.chord_names()`` and the literals, ``keys._chord(name)``:
   ``[root, spelling, triad, [[interval, share], …]]`` or null.
-- ``markup_of(markup)``: for the corpus's fixture sheets with markup and ``CORPUS_MARKUPS`` seeded others, every
+- ``markup_of(markup)``: for the corpus's fixture sheets with markup and ``MARKUP_SHARE`` of the others (chosen by their hash), every
   literal of test_keys.py and ``EDGE_TEXTS``, and ``KEY_SHEETS``: ``{"stated": keys._stated(markup) ([key, bare] or
   null), "chords": chords_in_sheet(markup), "estimate": estimate_key(those chords), "sheet_key": [[raw, capo,
   sheet_key(raw, markup, capo)], …] for ``({}, None)`` and ``SHEET_KEYS`` seeded of ``RAWS`` by the capos 0, 2 and
@@ -93,7 +93,6 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 
 from __future__ import annotations
 
-import ast
 import functools
 import hashlib
 import json
@@ -113,12 +112,11 @@ from caracole.viewer import page, sheet
 from caracole.viewer.sheet import Blank, ChordRow, Lyrics, Section, Tab, Text, parse_sheet
 from caracole.viewer.theory import parse_chord
 from helpers import viewer_corpus
-from helpers.corpus import check, dump_fixture, jsonl
+from helpers.corpus import batched, check, chosen, draws, dump_fixture, frozen, jsonl
 from test_conformance_viewer_theory import chord_row, key_row
 
 MADE_BY = "tests/test_conformance_viewer_sheet.py"
 HELPER = "test_conformance_viewer_sheet."
-TESTS = Path(__file__).resolve().parent
 SEED = viewer_corpus.SEED + 200
 BATCH = 60
 SHEET_LITERALS = ("test_viewer_sheet.py", "test_viewer_preamble.py")
@@ -133,7 +131,7 @@ SONG_KEYS = (("A", "chords"), ("Am", "tab"), ("C", None), ("Bb", "MusicBrainz  L
 OTHER_KEYS = 3  # of SONG_KEYS, seeded, for each sheet besides its own
 CONVERSIONS = (("Do#m", 2), (" Bb ", "3"), ("", "0"), (None, " 0 "), ("Gm", "x"), ("Sol", None))
 KEY_TO = "F# minor"
-CORPUS_MARKUPS = 50  # of the corpus's sheets with markup, seeded, besides its fixtures'
+MARKUP_SHARE = 0.2  # of the corpus's sheets with markup, each chosen by its own hash, besides its fixtures'
 SHEET_KEYS = 4  # of RAWS by the capos 0, 2 and 9, seeded, for each markup besides ({}, None)
 RAWS = ({}, {"tonality_name": ""}, {"tonality_name": "A"}, {"tonality_name": "Am"}, {"tonality_name": "Standard"},
         {"tonality_name": 7}, {"tonality_name": "C major"})
@@ -301,19 +299,9 @@ def test_the_data_reads_back_as_the_modules_hold_it():
 
 @functools.cache
 def literals(names: tuple[str, ...]) -> tuple[str, ...]:
-    """Every string literal of the tests ``names`` (no f-string's parts, no lone surrogate), each once, in order."""
-    found: dict[str, None] = {}
-    for name in names:
-        tree = ast.parse((TESTS / name).read_text("utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.JoinedStr):
-                for part in node.values:
-                    setattr(part, "_in_fstring", True)
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) \
-                    and not getattr(node, "_in_fstring", False) and len(node.value) <= 4000:
-                found[node.value] = None
-    return tuple(s for s in found if not any(0xD800 <= ord(c) <= 0xDFFF for c in s))
+    """The string literals of the tests ``names`` (no f-string's parts, no lone surrogate), each once, in order, as
+    frozen in tests/conformance/inputs/ (``helpers.corpus.frozen``)."""
+    return tuple(frozen("test_conformance_viewer_sheet", names))
 
 
 def _texts(names: tuple[str, ...]) -> list[str]:
@@ -427,9 +415,8 @@ def sheet_lines_of(text: str) -> dict:
 
 
 def sheet_records() -> list[dict]:
-    rng = random.Random(SEED + 4)
     out = [{"fn": HELPER + "read_of", "args": [s.cho, s.key, s.key_source],
-            "out": read_of(s.cho, s.key, s.key_source, rng)} for s in viewer_corpus.sheets()]
+            "out": read_of(s.cho, s.key, s.key_source, draws(SEED + 4, s.name))} for s in viewer_corpus.sheets()]
     out += [{"fn": HELPER + "lines_of", "args": [t], "out": sheet_lines_of(t)} for t in _texts(SHEET_LITERALS)]
     return out
 
@@ -477,8 +464,9 @@ def chordpro_records() -> list[dict]:
     for s in viewer_corpus.sheets():
         if s.markup is not None:
             out.append(_converted(s, s.markup, s.key, s.capo))
+    firsts = viewer_corpus.sheets()[:40]  # the modes' sheets, which no sheet added moves
     for key, capo in CONVERSIONS:  # the header alone: the body is the same whatever the key and the capo
-        s = rng.choice(viewer_corpus.sheets())
+        s = rng.choice(firsts)
         out.append(_converted(s._replace(auto=rng.random() < 0.3), "", key, capo))
     texts = _texts(CHORDPRO_LITERALS)
     for i, text in enumerate(texts):
@@ -498,7 +486,7 @@ def test_chordpro_vectors_are_the_converters_answers():
 
 
 def _batches(items: list) -> list[list]:
-    return [items[i:i + BATCH] for i in range(0, len(items), BATCH)]
+    return batched(items, BATCH)
 
 
 def named_of(text: str) -> list | None:
@@ -534,9 +522,9 @@ def markup_of(markup: str, rng: random.Random) -> dict:
 
 
 def _estimates() -> list[dict]:
-    rng = random.Random(SEED + 2)
     out = []
     for p in viewer_corpus.progressions():
+        rng = draws(SEED + 2, p.name, p.row)
         items: list = list(p.chords)
         out.append({"fn": "caracole.keys.estimate_key", "args": [items], "out": keys.estimate_key(items)})
         if rng.random() < 0.25:
@@ -664,12 +652,11 @@ def musickeys_records(conn, library_dir: Path) -> list[dict]:
     names = list(dict.fromkeys(viewer_corpus.chord_names() + _texts(KEYS_LITERALS)))
     out += [{"fn": HELPER + "chord_of", "args": [batch], "out": [chord_of(n) for n in batch]}
             for batch in _batches(names)]
-    rng = random.Random(SEED + 5)
     marked = [s.markup for s in viewer_corpus.sheets() if s.markup is not None]
     fixtures = [s.markup for s in viewer_corpus.sheets() if s.markup is not None and s.name.startswith("fixture:")]
-    markups = list(dict.fromkeys(fixtures + rng.sample(marked, CORPUS_MARKUPS) + list(KEY_SHEETS)
+    markups = list(dict.fromkeys(fixtures + chosen(marked, MARKUP_SHARE, SEED, "markups") + list(KEY_SHEETS)
                                  + _texts(KEYS_LITERALS)))
-    out += [{"fn": HELPER + "markup_of", "args": [m], "out": markup_of(m, rng)} for m in markups]
+    out += [{"fn": HELPER + "markup_of", "args": [m], "out": markup_of(m, draws(SEED + 5, m))} for m in markups]
     out += _estimates()
     out += [{"fn": "caracole.keys.sheet_capo", "args": [meta], "out": keys.sheet_capo(meta)} for meta in METAS]
     out.append(song_keys_record(conn, library_dir))

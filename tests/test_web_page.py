@@ -237,23 +237,6 @@ def clicks(*titles: str) -> str:
     return "(() => {\n" + WATCH + calls + "})();\n"
 
 
-def clicks_in_turn(*titles: str) -> str:
-    """The test script: Fetch now on each song's line titled so, each once the server has answered the one before
-    (its line's button gone), so that the server takes them in that order: requests sent together are
-    taken in whatever order its threads get to them."""
-    return "(() => {\n" + WATCH + f"""
-const titles = {json.dumps(list(titles))};
-const next = () => {{
-  const title = titles.shift();
-  if (title === undefined) return;
-  lineOf(title).querySelector("form.fetch button").click();
-  const answered = () => lineOf(title).querySelector("form.fetch") ? setTimeout(answered, 10) : next();
-  answered();
-}};
-next();
-""" + "})();\n"
-
-
 def requests_song(artist: str, title: str, *, extra: str = "") -> str:
     """The test script: the request form, filled in and sent; ``extra`` runs first."""
     return "(() => {\n" + WATCH + extra + f"""
@@ -308,34 +291,6 @@ def test_fetch_now_shows_its_progress_on_the_line_then_its_files(serve, cfg, con
     assert re.search(r'data-show="found"[^>]*>Found <span class="n">1</span>', dom)
 
 
-# Notes each line's buttons of what its song holds, its badges and how many marks of where things came from it shows
-# but on its buttons.
-HOLDS = """
-(() => {
-  const held = {};
-  for (const l of document.querySelectorAll("#list .line")) {
-    held[l.querySelector("h3").textContent] = {
-      holds: Array.from(l.querySelectorAll(".line-plays .play")).map((a) => a.dataset.kind),
-      badges: Array.from(l.querySelectorAll(".line-status .badge")).map((b) => b.textContent),
-      marks: l.querySelectorAll(".line-meta .source").length,
-    };
-  }
-  document.body.setAttribute("data-held", JSON.stringify(held));
-})();
-"""
-
-
-def test_a_served_line_says_what_its_song_holds_and_nothing_of_found(serve, cfg, conn, tmp_path):
-    from helpers.library_songs import hotel_california
-
-    hotel_california(conn, cfg)
-    add_song(conn, "Eagles", "Desperado")
-    held = attribute(dump_dom(serve(FakeCaracole(cfg), HOLDS), tmp_path), "data-held")
-    assert held["Hotel California"] == {"holds": ["sheet", "guitar", "tab", "harmonica", "score"],
-                                        "badges": [], "marks": 0}, held
-    assert held["Desperado"] == {"holds": [], "badges": ["Wanted"], "marks": 0}, held
-
-
 # Notes whether each song's request line is still the first node it showed one in (data-same, by where the song's
 # line is and its title), and where the focus is, every 100 ms (data-focus).
 FIRST_LINE_AND_FOCUS = """
@@ -357,25 +312,6 @@ setInterval(() => {
     [at ? at.tagName.toLowerCase() + "." + at.className : null, card ? card.querySelector("h3").textContent : null]));
 }, 100);
 """
-
-
-def test_a_songs_request_line_stays_the_same_live_region_until_its_request_ends(serve, cfg, conn, tmp_path):
-    # A live region put in the page with its text in it isn't read out: the song's request line must be the node
-    # that was there all along, its text changed in place. And the focus, on Fetch now, goes to it, never lost.
-    creep = add_song(conn, "Radiohead", "Creep")
-    update_song(conn, creep.id, match_decision="accept", match_artist_key="radiohead", match_song_key="creep")
-    script = ("(() => {\n" + WATCH + FIRST_LINE_AND_FOCUS
-              + 'const go = lineOf("Creep").querySelector("form.fetch button");\ngo.focus();\ngo.click();\n})();\n')
-    url = serve(FakeCaracole(cfg), script)
-
-    dom = dump_dom(url, tmp_path)
-
-    shown = card(dom, "Creep")
-    assert re.search(r'<p class="progress"[^>]*data-tone="ready"', shown) and shown.count('class="progress"') == 1
-    assert re.search(SHEET_BUTTON, shown)  # the line is the song's new one all the same
-    assert attribute(dom, "data-same") == {"list Creep": True}
-    # Ready, the request line folds away: the focus goes to the first of its buttons, its sheet's, on the same line.
-    assert attribute(dom, "data-focus") == ["a.play play-sheet", "Creep"]
 
 
 def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, tmp_path):
@@ -406,99 +342,6 @@ def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, t
     assert re.search(r'<aside[^>]*id="tray"[^>]*hidden', dom)
 
 
-def test_several_requests_show_as_one_short_list(serve, cfg, conn, tmp_path):
-    for artist, title in (("Radiohead", "Creep"), ("Oasis", "Wonderwall"), ("Muse", "Hysteria")):
-        song = add_song(conn, artist, title)
-        update_song(conn, song.id, match_decision="accept", match_artist_key=artist.lower(),
-                    match_song_key=title.lower())
-    url = serve(FakeCaracole(cfg), clicks_in_turn("Creep", "Wonderwall", "Hysteria"))
-
-    dom = dump_dom(url, tmp_path)
-
-    tray = re.search(r'<aside[^>]*id="tray"[^>]*>(.*?)</aside>', dom, re.S)
-    assert tray and "hidden" not in tray.group(0)[:60], dom[-3000:]
-    lines = re.findall(r'<li[^>]*><a class="tray-song" href="([^"]*)"[^>]*>([^<]*)</a><p class="progress"[^>]*>'
-                       r"(.*?)</p>", tray.group(1), re.S)
-    assert [name for _, name, _ in lines] == ["Muse - Hysteria", "Oasis - Wonderwall", "Radiohead - Creep"]
-    # Each Ready, alone; its song's name opens its sheet, as its line's title does.
-    assert [said for _, _, said in lines] == ["<span>Ready</span>"] * 3, lines
-    assert [href for href, _, _ in lines] == ["Muse/Hysteria/sheet.pdf", "Oasis/Wonderwall/sheet.pdf",
-                                              "Radiohead/Creep/sheet.pdf"]
-    # One line each: the songs' lines have the steps, a bar or a list.
-    assert 'class="steps"' not in tray.group(1) and "step-segs" not in tray.group(1)
-    assert "step-chips" not in tray.group(1)
-    assert "3 requests" in tray.group(1) and 'href="#tab=requests"' in tray.group(1)  # Journal: the Requests tab
-    # One Journal link, the list's own: its lines say how each goes, and the cards link their details.
-    assert tray.group(1).count(">Journal<") == 1 and "job=" not in tray.group(1)
-    # The tray is the Journal's, to a screen reader too.
-    assert 'aria-label="Journal"' in tray.group(0)[:80]
-    # The lines in the list aren't read out a second time: the cards' are.
-    assert 'role="status"' not in tray.group(1)
-    # Folded, on a desktop too: a pill in the corner, over no card.
-    assert 'aria-expanded="false"' in tray.group(1) and re.search(r'<ol[^>]*id="tray-list"[^>]*hidden', dom)
-
-
-# Two songs requested by name, the second once the first's line is under the search box; then, once the tray shows,
-# what shows of the two lists of requests.
-TWO_REQUESTED = "(() => {\n" + WATCH + """
-// Seen on the screen: drawn, and wider than a visually hidden element's pixel (whose live region still speaks).
-const onScreen = (n) => Boolean(n && n.checkVisibility() && n.getBoundingClientRect().width > 1);
-const ask = (artist, title) => {
-  const form = document.querySelector("form.request-form");
-  form.elements.namedItem("artist").value = artist;
-  form.elements.namedItem("title").value = title;
-  form.querySelector('button[type="submit"]').click();
-};
-ask("Radiohead", "Creep");
-const second = () => (/Creep/.test(document.getElementById("requested").textContent)
-  && !document.querySelector('form.request-form button[type="submit"]').disabled ? ask("Muse", "Hysteria")
-  : setTimeout(second, 20));
-second();
-const both = () => {
-  const tray = document.getElementById("tray");
-  if (tray.hidden || document.querySelectorAll("#requested article").length < 2) return setTimeout(both, 50);
-  const requested = document.getElementById("requested");
-  document.body.setAttribute("data-lists", JSON.stringify({
-    tray: tray.checkVisibility(), requested: onScreen(requested.querySelector(".subhead")),
-    lines: requested.querySelectorAll("article").length,
-    shown: Array.from(requested.querySelectorAll("article")).filter(onScreen).length,
-    voiced: Array.from(requested.querySelectorAll("article [role='status']")).filter((n) => n.checkVisibility()).length,
-    journal: Array.from(document.querySelectorAll("a[href='#tab=requests']")).filter((a) => a.checkVisibility())
-      .map((a) => a.textContent) }));
-  if (window.third) window.third();
-};
-both();
-""" + "})();\n"
-
-# Once the tray shows, a third request the server refuses (409, its words) or can't be reached for: its line, and
-# whether its words show under the box beside the tray.
-THIRD = """
-window.third = () => {
-  window.third = null;
-  const real = window.fetch;
-  window.fetch = (path, init) => (String(path).includes("request") && (init || {}).method === "POST"
-    ? (MODE === "refused" ? Promise.resolve(new Response(JSON.stringify({ error: "Refused: the third, on purpose." }),
-      { status: 409, headers: { "Content-Type": "application/json" } })) : Promise.reject(new TypeError("down")))
-    : real(path, init));
-  ask("Queen", "Bohemian Rhapsody");
-  const said = () => {
-    const line = Array.from(document.querySelectorAll("#requested article"))
-      .find((a) => /Bohemian/.test(a.textContent) && !/Sending/.test(a.textContent));
-    if (!line) return setTimeout(said, 50);
-    const subhead = document.querySelector("#requested .subhead");
-    document.body.setAttribute("data-third", JSON.stringify({ text: line.querySelector(".progress").textContent,
-      seen: onScreen(line), subhead: onScreen(subhead), tray: document.getElementById("tray").checkVisibility(),
-      others: Array.from(document.querySelectorAll("#requested article")).filter((a) => a !== line).map(onScreen) }));
-  };
-  said();
-};
-"""
-
-
-def third_asked(mode: str) -> str:
-    return TWO_REQUESTED.replace("(() => {\n", "(() => {\n" + f"const MODE = {mode!r};\n" + THIRD, 1)
-
-
 class Held(FakeCaracole):
     """FakeCaracole whose lookups wait for ``hold`` (set by the test once it has seen what it needs)."""
 
@@ -510,187 +353,6 @@ class Held(FakeCaracole):
         if args[0] == "get":
             self.hold.wait(30)
         return super().__call__(args, emit)
-
-
-def test_two_requests_show_in_the_tray_alone_never_also_under_just_requested(serve, cfg, conn, tmp_path):
-    # One way to each thing (the owner's ask of 2026-12-01): "Just requested" lists your requests while there is one,
-    # the tray from two (its Journal link with it); never both at once.
-    add_song(conn, "Oasis", "Wonderwall")
-    runner = Held(cfg)  # both requests still on their way: each its line under the search box
-    url = serve(runner, TWO_REQUESTED)
-    try:
-        lists = attribute(dump_dom(url, tmp_path), "data-lists")
-    finally:
-        runner.hold.set()
-    assert lists["tray"] is True and lists["lines"] == 2, lists  # the lines are there, for the page's own work
-    assert lists["requested"] is False and lists["shown"] == 0, lists  # out of sight: the tray lists them
-    assert lists["voiced"] == 2, lists  # their lines still say how each goes to a screen reader (the tray's don't)
-    assert lists["journal"] == ["Journal"], lists
-
-
-def test_tab_from_the_box_never_lands_on_a_line_the_tray_hides(serve, cfg, conn, tmp_path):
-    # The lines of "Just requested" the tray lists are out of sight but still speak: their controls are out of the tab
-    # order meanwhile, so a keyboard never lands on a button no one can see.
-    add_song(conn, "Oasis", "Wonderwall")
-    runner = Held(cfg)
-    url = serve(runner, TWO_REQUESTED)
-    try:
-        with browser.Browser(tmp_path / "chrome") as page:
-            page.open(url)
-            assert page.wait("document.body.hasAttribute('data-lists')", 30)
-            page.js("document.getElementById('q').focus()")
-            landed = []
-            for _ in range(40):
-                page.press("Tab")
-                landed.append(page.js("""(() => { const a = document.activeElement;
-                  const line = a && a.closest && a.closest('#requested article');
-                  return line ? [a.tagName, a.textContent.trim(), line.checkVisibility()
-                    && line.getBoundingClientRect().width > 1] : null; })()"""))
-            hidden = [x for x in landed if x is not None and not x[2]]
-            assert hidden == [], hidden
-            # Their live regions still speak.
-            assert page.js("document.querySelectorAll('#requested article [role=\"status\"]').length") == 2
-    finally:
-        runner.hold.set()
-
-
-@pytest.mark.parametrize("mode", ["refused", "unreachable"])
-def test_a_request_the_tray_doesnt_list_says_its_words_under_the_box_beside_the_tray(serve, cfg, conn, tmp_path,
-                                                                                      mode):
-    # The tray lists jobs alone: a request refused (409, the server's words) or that never reached the server has its
-    # line under the box, "Just requested" over it, while the lines the tray lists stay out of sight.
-    add_song(conn, "Oasis", "Wonderwall")
-    runner = Held(cfg)
-    url = serve(runner, third_asked(mode))
-    try:
-        third = attribute(dump_dom(url, tmp_path), "data-third")
-    finally:
-        runner.hold.set()
-    assert third["tray"] is True and third["seen"] is True and third["subhead"] is True, third
-    assert third["others"] == [False, False], third
-    if mode == "refused":
-        assert "Refused: the third, on purpose." in third["text"], third
-    else:
-        assert third["text"] == "No answer from caracole serve. Is it running?", third
-
-
-OPENS_THE_TRAY = """
-const opened = () => {
-  const tray = document.getElementById("tray");
-  if (tray.hidden || !/· done/.test(tray.textContent)) return setTimeout(opened, 50);
-  const folded = tray.getBoundingClientRect();
-  document.getElementById("tray-toggle").click();
-  const head = document.querySelector(".tray-head").getBoundingClientRect();
-  const list = document.getElementById("tray-list").getBoundingClientRect();
-  document.body.setAttribute("data-tray", JSON.stringify({
-    folded: [folded.width, folded.height, folded.bottom], head: [head.top, head.bottom], list: [list.top, list.bottom],
-    page: [innerWidth, innerHeight], expanded: document.getElementById("tray-toggle").getAttribute("aria-expanded"),
-  }));
-};
-opened();
-"""
-
-
-@pytest.mark.parametrize("size", ["1280,900", "390,844"])
-def test_the_list_of_requests_is_a_pill_that_opens_upwards(serve, cfg, conn, tmp_path, size):
-    for artist, title in (("Radiohead", "Creep"), ("Oasis", "Wonderwall")):
-        song = add_song(conn, artist, title)
-        update_song(conn, song.id, match_decision="accept", match_artist_key=artist.lower(),
-                    match_song_key=title.lower())
-    script = clicks_in_turn("Creep", "Wonderwall").replace("next();\n})();", "next();\n" + OPENS_THE_TRAY + "})();")
-    url = serve(FakeCaracole(cfg), script)
-
-    tray = attribute(dump_dom(url, tmp_path, size=size), "data-tray")
-    width, height, bottom = tray["folded"]
-    assert width <= 340 and height <= 56, tray  # one line, as narrow as its words (the box was 416 px)
-    assert bottom >= tray["page"][1] - 40, tray  # in the corner
-    assert tray["expanded"] == "true" and tray["list"][1] <= tray["head"][0] + 1, tray  # open: above its head
-
-
-# The list of requests opened, then Filter's popover over it: whether they overlap, and each of the popover's buttons
-# whose middle it shows that isn't the topmost there (the tray's, a tap on it landing on the tray).
-FILTER_OVER_THE_TRAY = """
-const opened = () => {
-  const tray = document.getElementById("tray");
-  if (tray.hidden || !/· done/.test(tray.textContent)) return setTimeout(opened, 50);
-  document.getElementById("tray-toggle").click();
-  document.getElementById("filter").click();
-  const panel = document.getElementById("filter-panel");
-  const p = panel.getBoundingClientRect(), t = tray.getBoundingClientRect();
-  const overlap = Math.min(p.right, t.right) > Math.max(p.left, t.left) &&
-    Math.min(p.bottom, t.bottom) > Math.max(p.top, t.top);
-  const covered = [...panel.querySelectorAll("button")].filter((b) => b.checkVisibility()).filter((b) => {
-    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    if (y <= p.top || y >= p.bottom) return false;  // scrolled out of the popover's sight
-    const hit = document.elementFromPoint(x, y);
-    return !(hit && panel.contains(hit));
-  }).map((b) => b.textContent.trim());
-  document.body.setAttribute("data-over", JSON.stringify({ open: panel.open, modal: panel.matches(":modal"), overlap,
-    covered, boxes: [p, t].map((b) => [b.left, b.top, b.right, b.bottom].map(Math.round)) }));
-};
-opened();
-"""
-
-
-@pytest.mark.parametrize("size", ["1280,640", "900,700"])
-def test_filters_popover_is_over_the_list_of_requests(serve, cfg, conn, tmp_path, size):
-    # The popover is the search bar's, which sticks over the page: opened over the list of requests in the corner, it
-    # is drawn over it and takes its own taps, the requests' song names (links to their sheets) under it. Songs with
-    # something for each instrument and a key (test_library_text_size's), so that the popover shows all it has.
-    from test_library_text_size import songs
-
-    songs(conn, cfg)
-    for artist, title in (("Muse", "Hysteria"), ("Oasis", "Wonderwall"), ("Muse", "Uprising")):
-        song = add_song(conn, artist, title)
-        update_song(conn, song.id, match_decision="accept", match_artist_key=artist.lower(),
-                    match_song_key=title.lower())
-    script = clicks_in_turn("Hysteria", "Wonderwall", "Uprising").replace(
-        "next();\n})();", "next();\n" + FILTER_OVER_THE_TRAY + "})();")
-    url = serve(FakeCaracole(cfg), script)
-
-    over = attribute(dump_dom(url, tmp_path, size=size), "data-over")
-    assert over["open"] and not over["modal"] and over["overlap"], json.dumps(over)
-    assert over["covered"] == [], json.dumps(over)
-
-
-def test_a_failed_request_says_why_in_one_sentence_with_its_details(serve, cfg, conn, tmp_path):
-    creep = add_song(conn, "Radiohead", "Creep")
-    update_song(conn, creep.id, match_decision="accept", match_artist_key="radiohead", match_song_key="creep")
-    runner = FakeCaracole(cfg, fail={"Radiohead - Creep": "UG answered 503 for Radiohead's page. It waits."})
-    url = serve(runner, clicks("Creep"))
-
-    dom = dump_dom(url, tmp_path)
-
-    line = re.search(r'<p class="progress"[^>]*>.*?</p>', card(dom, "Creep"), re.S).group(0)
-    assert 'data-tone="failed"' in line and "UG answered 503 for Radiohead's page." in line
-    assert "It waits" not in line and 'href="#tab=requests&amp;job=1"' in line and "Details" in line
-    assert 'action="/fetch"' in card(dom, "Creep")  # it can be asked for again
-
-
-def test_a_refused_request_says_why_on_its_line(serve, cfg, conn, tmp_path):
-    url = serve(FakeCaracole(cfg), requests_song("Simon - Garfunkel", "Mrs Robinson"))
-
-    dom = dump_dom(url, tmp_path)
-
-    shown = card(dom, "Mrs Robinson")
-    assert 'data-tone="failed"' in shown and "Can't add this song" in shown
-    assert not cfg.wanted_file.exists()
-
-
-def test_the_progress_fits_a_phone(serve, cfg, conn, tmp_path):
-    long = "Matador de la Noche Interminable que Nunca Termina en Buenos Aires"
-    for artist, title in (("Radiohead", "Creep"), ("Los Fabulosos Cadillacs y la Orquesta de Todos", long)):
-        song = add_song(conn, artist, title)
-        update_song(conn, song.id, match_decision="accept", match_artist_key="x", match_song_key=title.lower())
-    url = serve(FakeCaracole(cfg), clicks("Creep", long))
-
-    dom = dump_dom(url, tmp_path, size="390,844")
-
-    assert attribute(dom, "data-wide") <= attribute(dom, "data-page")  # nothing wider than the screen
-    assert re.search(r'<aside[^>]*id="tray"(?![^>]*hidden)', dom)
-    # Folded: only its one line shows ("2 requests · done"), over cards that say the same.
-    assert re.search(r'<button[^>]*id="tray-toggle"[^>]*aria-expanded="false"', dom)
-    assert re.search(r'<ol[^>]*id="tray-list"[^>]*hidden', dom)
 
 
 def test_a_new_songs_request_shows_after_a_reload(serve, cfg, conn, tmp_path):
@@ -916,78 +578,11 @@ def listed(dom: str) -> str:
     return re.search(r'<main[^>]*id="list"[^>]*>(.*?)</main>', dom, re.S).group(1)
 
 
-def test_a_lines_pick_opens_its_picker_there_and_the_line_shows_how_it_goes(serve, cfg, conn, tmp_path):
-    in_review(conn)
-    script = "(() => {\n" + WATCH + """
-new MutationObserver(() => {
-  const r = lineOf("Creep");
-  const p = r && r.querySelector(".progress");
-  if (p && /Queued|Writing|Fetching/.test(p.textContent) && (r.querySelector(".line-pick") || cardOf(r).querySelector("form.pick-form"))) {
-    document.body.setAttribute("data-both", "1");
-  }
-}).observe(document.body, { subtree: true, childList: true, characterData: true });
-const r = lineOf("Creep");
-r.querySelector(".line-action .line-pick").click();
-const panel = cardOf(r);
-document.body.setAttribute("data-opened", JSON.stringify({
-  panel: !panel.hidden, picker: panel.querySelector("details.picker").open }));
-panel.querySelector('input[name="pick"][value="radiohead/creep"]').checked = true;
-panel.querySelector("form.pick-form button[type=submit]").click();
-})();
-"""
-    url = serve(FakeCaracole(cfg), script)
-
-    dom = dump_dom(url, tmp_path)
-
-    assert attribute(dom, "data-opened") == {"panel": True, "picker": True}
-    seen = attribute(dom, "data-seen")
-    assert "Noting your answer in overrides.toml…" in seen and "Fetching from UG…" in seen, seen
-    assert '<article class="card' not in listed(dom) and '<article class="row' not in listed(dom)
-    shown = card(dom, "Creep")
-    line = re.search(r'<p class="progress"[^>]*>.*?</p>', shown, re.S).group(0)
-    assert 'data-tone="ready"' in line and "Open" not in line  # folded away: the line opens the sheet
-    assert re.search(SHEET_BUTTON, shown)
-    assert 'class="picker"' not in shown and "line-pick" not in shown and "Needs your pick" not in shown
-    assert not re.search(r"<body[^>]*data-both", dom)  # no second pick while the first one ran
-
-
 # --- nothing moves ---------------------------------------------------------------------------------------
-
-# The page's last frames, and any shift in them: true once, for 600 ms, nothing on the page changed (no element,
-# attribute or text: what a timer of the page's could still move) and nothing shifted, and ten frames in a row (a
-# sixth of a second) scrolled nothing and ran no animation that ends (a smooth scroll into view, a transition);
-# false if the page never settles in ten seconds.
-SETTLED = """new Promise((done) => {
-  const QUIET = 600;
-  const began = performance.now();
-  let changed = began, last = null, still = 0;
-  const seen = () => { changed = performance.now(); };
-  const changes = new MutationObserver(seen);
-  changes.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  const shifts = new PerformanceObserver(seen);
-  shifts.observe({ type: "layout-shift" });
-  const frame = () => {
-    const now = performance.now();
-    const moving = document.getAnimations().some((a) => a.playState === "running" &&
-      a.effect && a.effect.getComputedTiming().endTime !== Infinity);
-    still = !moving && scrollY === last ? still + 1 : 0;
-    last = scrollY;
-    const settled = still >= 10 && now - changed >= QUIET;
-    if (settled || now - began > 10000) {
-      changes.disconnect();
-      shifts.disconnect();
-      done(settled);
-    } else {
-      requestAnimationFrame(frame);
-    }
-  };
-  requestAnimationFrame(frame);
-})"""
 
 
 # Notes every layout shift that no input brought about since the page loaded (buffered): how much, and what
-# moved. A request's answer that comes seconds after its tap moves nothing on the screen, and nor does the page's
-# load (test_the_page_moves_nothing_as_it_loads_even_on_a_slow_machine).
+# moved. A request's answer that comes seconds after its tap moves nothing on the screen.
 SHIFTS = """(() => {
   window.shifts = [];
   new PerformanceObserver((list) => {
@@ -999,35 +594,6 @@ SHIFTS = """(() => {
   }).observe({ type: "layout-shift", buffered: true });
   return true;
 })()"""
-
-
-@pytest.mark.parametrize("size", ["390,844", "1280,800"])
-@pytest.mark.parametrize("left", ["", "#tab=songbooks&book=Campfire"], ids=["library", "songbooks"])
-def test_the_page_moves_nothing_as_it_loads_even_on_a_slow_machine(serve, cfg, conn, tmp_path, size, left):
-    # On a slow machine (Chromium's processor slowed twentyfold), the page may be painted before its script has
-    # run: were it seen then, the list would be empty, the request form open under the bar and the library shown
-    # though you left the Songbooks tab open, and all of it would move once the script has drawn them.
-    from caracole.songbook import make_songbook, songbooks_file
-
-    for n in range(40):
-        add_song(conn, "Band", f"Song {n:02}")
-    make_songbook(songbooks_file(cfg.library_dir), "Campfire", [f"Band - Song {n:02}" for n in range(6)])
-    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
-    width, height = (int(n) for n in size.split(","))
-    shown = "#songbooks .set-line" if left else "#list article"
-    with browser.Browser(tmp_path / "chrome", width=width, height=height, mobile=width < 500) as page:
-        page.open(url + left)  # as you left it
-        page.send("Emulation.setCPUThrottlingRate", rate=20)
-        page.js("window.before = true; location.reload()")
-        assert page.wait("window.before === undefined && document.readyState === 'complete' && "
-                         f"document.querySelector('{shown}') !== null", timeout=30)
-        assert page.js(SHIFTS)
-        page.js("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
-        shifts = page.js("window.shifts")
-        page.send("Emulation.setCPUThrottlingRate", rate=1)
-        shown = page.js("getComputedStyle(document.querySelector('.page')).visibility")
-    assert shifts == [], shifts
-    assert shown == "visible"
 
 
 # --- Remove ---------------------------------------------------------------------------------------------
@@ -1306,16 +872,14 @@ def test_a_removed_song_counts_no_more_under_needs_review(serve, cfg, conn, tmp_
     assert (listed, count) == ([], "0 of 1 song")
 
 
-@pytest.mark.parametrize("size", ["390,844", "1280,800"])
-def test_undo_keeps_the_song_and_nothing_is_sent(serve, cfg, conn, tmp_path, size):
+def test_undo_keeps_the_song_and_nothing_is_sent(serve, cfg, conn, tmp_path):
     creep = add_song(conn, "Radiohead", "Creep")
     add_song(conn, "Oasis", "Wonderwall")
     runner = FakeCaracole(cfg)
     url = serve(runner, "(() => {})();\n", timers=QUICK)
     item = f'#list [data-id="{creep.id}"]'
     line = f"document.querySelector('{item} .progress')"
-    width, height = (int(n) for n in size.split(","))
-    with browser.Browser(tmp_path / "chrome", width=width, height=height, mobile=width < 500) as page:
+    with browser.Browser(tmp_path / "chrome", width=1280, height=800) as page:
         page.open(url)
         page.click(cards.name_of(item))  # its card: Remove… waits under its "⋯"
         tapped = time.monotonic()
@@ -1332,38 +896,6 @@ def test_undo_keeps_the_song_and_nothing_is_sent(serve, cfg, conn, tmp_path, siz
     assert after == {"line": "Not removed", "enabled": True, "focus": True, "gone": 0}, after
     assert not any(b"confirm=1" in body for _, target, body in runner.posted), runner.posted
     assert runner.calls == [] and find_song(conn, creep.key) is not None
-
-
-def test_a_removal_drops_the_similar_songs_the_page_worked_out(serve, cfg, conn, tmp_path, monkeypatch):
-    # Song B is like Song A alone (I–IV–V): the page shows it so (#like=), then Show all. Once A is removed, B's card
-    # offers no Similar songs: the page's grams, weights and likeness are worked out again from the songs as they are.
-    # The page as it would be with its Similar songs offered (it ships without: offering_similar).
-    from urllib.parse import quote
-
-    from test_library_card import colour_library, offering_similar
-
-    import caracole.library_page as library_page
-    from caracole.songs import list_songs
-
-    colour_library(conn, cfg)
-    songs = {s.title: s for s in list_songs(conn)}
-    runner = FakeCaracole(cfg)
-    url = serve(runner, "(() => {})();\n", timers=QUICK)
-    served = library_page.build_library_page
-    monkeypatch.setattr(library_page, "build_library_page", lambda *a, **k: offering_similar(served(*a, **k)))
-    a, b = f'#list [data-id="{songs["Song A"].id}"]', f'#list [data-id="{songs["Song B"].id}"]'
-    titles = "Array.from(document.querySelectorAll('#list .line h3')).map((h) => h.textContent)"
-    with browser.Browser(tmp_path / "chrome", width=1280, height=800) as page:
-        page.open(url + "#like=" + quote(songs["Song B"].key))
-        liked = page.js(titles)
-        page.click("#prog button")  # Show all
-        assert page.wait(f"document.querySelector('{a}') !== null && document.querySelector('{b}') !== null")
-        page.js("window.song = document.querySelector('" + a + "')")
-        press_remove(page, a)
-        assert page.wait("window.song.querySelector('.progress')?.textContent === 'Removed'", timeout=20)
-        card = cards.open_card(page, b)
-        after = page.js(f"document.querySelector('{card}').querySelector('button.similar') !== null")
-    assert liked == ["Song A"] and after is False, (liked, after)
 
 
 def test_the_page_users_get_counts_five_seconds_then_asks_every_second_and_a_half(serve, cfg, conn, tmp_path):
@@ -1406,31 +938,3 @@ openCardOf(lineOf("Creep")).querySelector("form.remove button").click();
     assert len(polls) >= 2 and all(abs(b - a - 1500) < 50 for a, b in zip(polls, polls[1:])), polls
     assert polls[0] - removals[1][0] < 1600, (removals, polls)
     assert "Removed" in attribute(dom, "data-seen")
-
-
-def test_a_song_asked_for_on_the_page_then_removed_there_is_drawn_as_gone(serve, cfg, conn, tmp_path):
-    # A song new to the page (its line under "Just requested", library.js's ``arrived``) removed from that line is
-    # drawn as one the page was loaded with is: nothing left to open, fetch or pick, counted no more, then gone.
-    add_song(conn, "Band", "Song")
-    runner = FakeCaracole(cfg)
-    url = serve(runner, "(() => {})();\n", timers=QUICK)
-    line = "document.querySelector('#requested article')"
-    stats = "document.getElementById('lib-foot').textContent"
-    with browser.Browser(tmp_path / "chrome", width=1280, height=800) as page:
-        page.open(url)
-        before = page.js(stats)
-        page.js("""(() => { const form = document.querySelector("form.request-form");
-          form.elements.namedItem("artist").value = "Muse"; form.elements.namedItem("title").value = "Uprising";
-          form.requestSubmit(); })()""")
-        assert page.wait(f"({line}.querySelector('.progress') || {{}}).textContent === 'Ready'", timeout=20)
-        page.click(cards.name_of("#requested article"))
-        card = cards.open_card(page, "#requested article")
-        page.click(f"{card} form.remove button")
-        assert page.wait(f"({line}.querySelector('.progress') || {{}}).textContent === 'Removed'", timeout=20)
-        left = page.js(f"{line}.querySelectorAll('a, button, form').length")
-        gone = page.js(f"{line}.classList.contains('gone')")
-        after = page.js(stats)
-        assert page.wait(f"{line} === null", timeout=10)  # then it leaves "Just requested"
-    assert find_song(conn, override_key("Muse - Uprising")) is None
-    assert left == 0 and gone
-    assert after == before

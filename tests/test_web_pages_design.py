@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import closing
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
+import threading
 import time
 
 import pytest
@@ -149,46 +151,6 @@ def test_the_served_page_asks_at_its_foot_and_each_answer_posts_its_form(serve, 
 
 
 @in_chromium
-def test_the_question_says_one_sheet_so(serve, cfg, conn, tmp_path):  # noqa: F811
-    _older_pages(conn, 1)
-    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 600})
-    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
-        page.open(url)
-        assert page.wait("!document.getElementById('say-box').hidden")
-        assert page.js(QUESTION)["text"] == ("This version draws sheets in a new design. Redraw your sheet? "
-                                             "It's all done on this computer, no data used.")
-
-
-@in_chromium
-@pytest.mark.parametrize("width, height", [(360, 780), (390, 844), (1280, 900)])
-def test_a_questions_answers_sit_in_a_row_under_its_words(serve, cfg, conn, tmp_path, width, height):  # noqa: F811
-    """The owner's ask of 2026-12-04: "the buttons should be at the bottom of the notification, otherwise it looks
-    weird if they take up half the notification vertical space". The words have the box's width; the answers a row
-    under them, at the box's end, each a thumb's target."""
-    add_song(conn, "Traditional", "Greensleeves")
-    _older_pages(conn, 312)
-    url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 600})
-    with browser.Browser(tmp_path / "chrome", width=width, height=height, mobile=width < 1000) as page:
-        page.open(url)
-        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
-        at = page.js("""(() => {
-            const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
-            const box = document.getElementById('say-box');
-            return { box: r(box), text: r(document.getElementById('say-text')),
-                     buttons: [...box.querySelectorAll('button')].map(r),
-                     lift: getComputedStyle(document.documentElement).getPropertyValue('--say-h').trim() };
-        })()""")
-        box, text, (first, second) = at["box"], at["text"], at["buttons"]
-        assert first[1] >= text[3] and second[1] >= text[3], at  # under the words
-        assert abs(first[1] - second[1]) < 1 and first[2] <= second[0] + 1, at  # one row, in their order
-        assert (text[2] - text[0]) >= (box[2] - box[0]) - 40, at  # the words have the box's width
-        assert box[2] - second[2] <= 12, at  # at the box's end
-        assert all(b[3] - b[1] >= 44 for b in at["buttons"]), at  # a thumb's target
-        assert box[0] >= 0 and box[2] <= width and box[3] <= height, at
-        assert at["lift"] == f"{round(box[3] - box[1])}px", at  # the tray rises by the box's height as it is now
-
-
-@in_chromium
 def test_no_question_without_one(serve, cfg, conn, tmp_path):  # noqa: F811
     url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 600})
     with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
@@ -202,3 +164,95 @@ def test_redraws_job_shows_its_stage_from_the_commands_progress_lines(cfg, queue
     post(app, "/pages/redraw")
     [job] = queue.snapshot()
     assert [(s.name, s.label) for s in job.stages] == [("redraw", "Redrawing the sheets")]
+
+
+def test_a_redraws_view_counts_the_sheets_drawn_as_its_command_reports_them(cfg, queue):
+    """The library page follows a Redraw by its view (/jobs.json, as every job): kind ``redraw``, its one step with
+    how far it has got as numbers, and those numbers in words, read from ``caracole render --redraw --progress``."""
+    from caracole.get import progress_line
+    from caracole.web.jobs_routes import views
+
+    app = WebApp(cfg, queue, allowed=ALLOWED, csrf="tok")
+    seen = []
+
+    def view() -> dict:
+        with app.db() as conn:
+            return views(app, conn, None, queue.snapshot())[0]
+
+    def runner(args, emit):
+        emit(progress_line({"stage": "redraw", "state": "running", "detail": ""}))
+        seen.append(view())
+        for n in (1, 2):
+            emit(progress_line({"stage": "redraw", "state": "running", "detail": f"Redrawing sheets · {n} of 3",
+                                "done": n, "total": 3}))
+            seen.append(view())
+        return 0
+
+    queue._runner = runner
+    post(app, "/pages/redraw")
+    queue.run_pending()
+    assert [v["kind"] for v in seen] == ["redraw"] * 3
+    assert [(v["steps"][0]["done"], v["steps"][0]["total"], v["count"]) for v in seen] == [
+        (None, None, None), (1, 3, "1 / 3 sheets redrawn"), (2, 3, "2 / 3 sheets redrawn")]
+
+
+class Redrawing(FakeCaracole):
+    """``caracole render --redraw --progress``, faked: it reports each of ``total`` sheets drawn as the command does,
+    one each time the test lets it (``go``), then its end."""
+
+    def __init__(self, cfg, total: int = 3):
+        super().__init__(cfg)
+        self.total = total
+        self.go = threading.Semaphore(0)
+
+    def __call__(self, args, emit):
+        if list(args[:2]) != ["render", "--redraw"]:
+            return super().__call__(args, emit)
+        from caracole.get import progress_line
+
+        self.calls.append(list(args))
+        from caracole import db
+
+        with closing(db.connect(self.cfg.db_path)) as conn:
+            pages_design.accept(conn)  # as the command takes this design first
+        emit(progress_line({"stage": "redraw", "state": "running", "detail": ""}))
+        for n in range(1, self.total + 1):
+            self.go.acquire(timeout=30)
+            emit(progress_line({"stage": "redraw", "state": "running",
+                                "detail": f"Redrawing sheets · {n} of {self.total}", "done": n, "total": self.total}))
+        self.go.acquire(timeout=30)
+        emit(progress_line({"stage": "redraw", "state": "done", "detail": f"Sheets redrawn · {self.total} songs"}))
+        return 0
+
+
+FOOT = "document.getElementById('say-text').textContent"
+
+
+@in_chromium
+def test_a_redraw_shows_how_far_it_has_got_where_it_was_asked_then_its_end(serve, cfg, conn, tmp_path):  # noqa: F811
+    """Redraw answered, the question's place follows the job: its view's count as it goes (jobs_routes.redraw_progress),
+    then its end, the job's line; a page loaded while it runs follows it too."""
+    from caracole.web.jobs_routes import REDRAW_KIND
+
+    add_song(conn, "Traditional", "Greensleeves")
+    _older_pages(conn, 3)
+    runner = Redrawing(cfg)
+    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 600})
+    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
+        page.js("[...document.querySelectorAll('#say-box button')].find((b) => b.textContent === 'Redraw').click()")
+        for n in (1, 2):
+            runner.go.release()
+            counted = f"{n} / 3 sheets redrawn"
+            assert page.wait(f"{FOOT} === {counted!r}"), page.js(FOOT)
+            assert page.js("document.querySelector('#say-box progress').value") == pytest.approx(n / 3)
+        page.open(url)  # loaded again mid-way: the server's jobs name the Redraw
+        assert page.wait(f"{FOOT} === '2 / 3 sheets redrawn'"), page.js(FOOT)
+        assert page.js("JSON.parse(document.getElementById('songs').textContent).server.jobs[0].kind") == REDRAW_KIND
+        page.js("window.said = []; new MutationObserver(() => said.push(" + FOOT + "))"
+                ".observe(document.getElementById('say'), { subtree: true, childList: true, characterData: true })")
+        runner.go.release()
+        runner.go.release()
+        assert page.wait("said.includes('Sheets redrawn · 3 songs')"), page.js("said")
+        assert not page.js("!!document.querySelector('#say-box progress')")

@@ -61,6 +61,9 @@ class LibraryAssets private constructor(
             )
         }
 
+        /** library_assets/' file [name] ("base.css"), as [load] reads it. */
+        fun file(name: String): String = text(FOLDER + name)
+
         private fun text(name: String): String {
             val stream = LibraryAssets::class.java.classLoader?.getResourceAsStream(name)
                 ?: throw IllegalStateException("$name isn't on the classpath")

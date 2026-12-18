@@ -205,6 +205,7 @@ def _export(lib: Library, path: Path, parts: tuple[str, ...], pages: dict[str, A
         given = (pages["manifest"], data.__getitem__)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(index_transfer, "_db_path", lambda conn: None)  # the export's "source": no path of this run
+        patch.setattr(index_transfer, "__version__", "0.1.0")  # the caracole the export names: never a release's
         return peer_file.export_file(lib.conn, lib.cfg, lib.overrides(), lib.books(), path, list(parts), now=NOW,
                                      version="0.1.0", name="Desk", pages=given)
 

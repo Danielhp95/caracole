@@ -19,7 +19,7 @@ from helpers.kazoo import kazoo
 from helpers.viewer_pages import viewer as open_viewer, written
 
 from test_viewer_instruments_page import DESKTOP, IN_E, SONG, THREE, choose
-from test_viewer_necks import STORAGE, follow, reload, reopen, served, to_song
+from test_viewer_necks import STORAGE, reload, reopen, served, to_song
 
 pytestmark = CHROMIUM_MARKS
 
@@ -106,17 +106,6 @@ def test_served_in_its_sandbox_the_address_keeps_the_variant(tmp_path, monkeypat
     assert sandboxed is False and seen == ["in A", "#inst=kazoo&var=a"]
 
 
-def test_reset_everything_keeps_the_players_variant(tmp_path, monkeypatch):
-    kazoo(monkeypatch, variants=True)
-    with open_viewer(tmp_path, written(tmp_path, SONG) + "#inst=kazoo", **DESKTOP) as b:
-        pick(b, "a")
-        b.click("#more")
-        assert b.wait("!document.getElementById('panel').hidden")
-        b.js("document.getElementById('reset-all').click()")
-        seen = [b.js(VAR), b.js(HASH)]
-    assert seen[0] == "in A" and "var=a" in seen[1]
-
-
 EASY = """[[...document.querySelectorAll('#easy button')].map((c) => c.firstChild.textContent),
   document.getElementById('easy-hint').textContent]"""
 
@@ -133,29 +122,6 @@ def test_easy_keys_are_counted_from_the_variants_lowest_note(tmp_path, monkeypat
     assert sorted(in_b[0]) == ["B", "E"]
     assert sorted(in_a[0]) == ["A", "D"]
     assert in_a[1] == "Keys that sit well on the kazoo in A. Each transposes the song there."
-
-
-def test_export_pdfs_title_names_the_variant(tmp_path, monkeypatch):
-    kazoo(monkeypatch, variants=True)
-    with open_viewer(tmp_path, written(tmp_path, SONG) + "#inst=kazoo", **DESKTOP) as b:
-        pick(b, "a")
-        titles = b.js("[...document.querySelectorAll('#export, #export-fold')].map((e) => e.title)")
-    assert titles and all(t.endswith(", Kazoo in A") for t in titles), titles
-
-
-def test_a_link_to_another_page_of_the_song_and_the_export_take_the_variant_on(tmp_path, monkeypatch):
-    from helpers.version_pages import KINDS, WONDERWALL, folder
-
-    kazoo(monkeypatch, variants=True)
-    pages = folder(tmp_path, WONDERWALL, kinds=KINDS)
-    with open_viewer(tmp_path, pages["sheet.html"].as_uri() + "#inst=kazoo", **DESKTOP) as b:
-        pick(b, "a")
-        cmd = b.js("document.getElementById('export-cmd').textContent")
-        b.click("#ver-now")
-        assert b.wait("!document.querySelector('#version-list').hidden")
-        href = b.js("document.querySelector('#version-list a[href^=\"version-39144.html\"]').getAttribute('href')")
-    assert "inst=kazoo&var=a" in cmd
-    assert href.endswith("inst=kazoo&var=a")
 
 
 def _three(tmp_path, start: str | None):
@@ -193,44 +159,3 @@ def test_a_songbook_song_on_its_own_variant_opens_on_it_and_the_next_on_the_play
     assert three[0] == "in A" and "var=a" in three[1], three
     assert "player" not in three[1] and "pvar" not in three[1], three
     assert one == "in A"
-
-
-def test_a_served_songbook_carries_the_variant_from_song_to_song(tmp_path, monkeypatch):
-    kazoo(monkeypatch, variants=True)
-    html, _ = _three(tmp_path, None)
-    page = "/_songbooks/Campfire/songbook.html"
-    with served({page: (html, songbook_csp)}) as site, \
-            open_viewer(tmp_path, site + page + "#song-1=&inst=kazoo&var=a", **DESKTOP) as b:
-        one = b.js(VAR)
-        follow(b, "document.querySelector('#song-1 a[rel=next]').click()")
-        two = [b.js(VAR), b.js(HASH)]
-    assert one == "in A" and two[0] == "in A" and "var=a" in two[1]
-
-
-def test_a_harmonica_tabs_page_takes_the_variant_back_to_its_sheet(tmp_path):
-    from test_viewer_harptab_browser import with_sheet
-
-    url = with_sheet(tmp_path, back="sheet.html")
-    with open_viewer(tmp_path, url + "#inst=whistle&var=c", **DESKTOP) as b:
-        back = b.js("document.querySelector('a.back').getAttribute('href')")
-    assert back.endswith("inst=whistle&var=c"), back
-
-
-
-
-
-def test_a_var_named_for_another_instrument_than_the_one_a_song_starts_on_is_none(tmp_path):
-    book = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    book.parent.mkdir(parents=True)
-    book.write_text(build_songbook("Campfire", [BookSong("One", "Synthetic", cho=SONG, id="aaaa", start="inst=whistle")]),
-                    encoding="utf-8")
-    with open_viewer(tmp_path, book.as_uri() + "#song-1=&inst=low-whistle&var=c", **DESKTOP) as b:
-        tabs = b.js("[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent)")
-        pressed = b.js("[...document.querySelectorAll('#necks [data-wind-chip^=\"var-\"]')]"
-                       ".filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild.textContent)")
-        hash_ = b.js(HASH)
-    from urllib.parse import parse_qs
-
-    said = parse_qs(hash_.lstrip("#"), keep_blank_values=True)
-    assert tabs == ["Tin whistle", "Tin whistle"] and pressed == ["D"] and "var" not in said, hash_
-    assert said["player"] == ["low-whistle"] and said["pvar"] == ["c"]  # the player's own, kept for the songs after

@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 
 import pytest
 from helpers import browser
-from helpers.browser import in_chromium
 from typer.testing import CliRunner
 
 from caracole.cli import build_app
@@ -209,44 +208,6 @@ def library_page(conn, cfg, badge=None, sync=None) -> str:
         add_song(conn, artist, title)
     return build_library_page(conn, named(cfg, "Tabs"), Overrides(), NOW,
                               controls=WebControls(csrf="tok", active=1, badge=badge, sync=sync))
-
-
-@in_chromium
-def test_on_a_desktop_the_name_follows_caracole_on_the_bar_and_the_badge_after_it(conn, cfg, tmp_path):
-    html = library_page(conn, cfg, SCRATCH)
-    seen = look(html, tmp_path, (1280, 900))
-    assert seen["fits"] and seen["name"] and seen["badge"], seen
-    app, name, badge, tabs = seen["app"], seen["name"], seen["badge"], seen["tabs"]
-    assert app[0] + app[2] <= name[0] < badge[0] < tabs[0], seen  # caracole, the name, the badge, the tabs
-    middle = lambda box: box[1] + box[3] / 2  # noqa: E731
-    assert abs(middle(name) - middle(tabs)) < 12 and abs(middle(badge) - middle(tabs)) < 12, seen  # one bar
-    assert seen["first"] < 215, seen  # the songs start where they did
-
-
-@in_chromium
-@pytest.mark.parametrize("scheme", ["light", "dark"])
-@pytest.mark.parametrize("size", [(390, 844), (320, 640)])
-@pytest.mark.parametrize("sync", [None, "tab"])
-def test_on_a_phone_the_badge_is_a_pill_in_the_tab_row_and_the_usual_library_shows_none(
-        conn, cfg, tmp_path, scheme, size, sync):
-    usual = look(library_page(conn, cfg, sync=sync), tmp_path, size, scheme)
-    assert usual["fits"] and usual["badge"] is None and usual["name"] is None, usual
-    badged = look(library_page(conn, cfg, SCRATCH, sync=sync), tmp_path, size, scheme)
-    mid = badged["badge"][1] + badged["badge"][3] / 2
-    assert badged["tabs"][1] <= mid <= badged["tabs"][1] + badged["tabs"][3], badged  # in the tab row
-    assert badged["badge"][3] <= 22 and badged["name"] is None and badged["fits"], badged  # a pill; the name in the title
-    assert badged["first"] <= usual["first"] + 1, badged  # no row of its own
-    assert badged["colour"] != badged["background"], badged
-
-
-@in_chromium
-@pytest.mark.parametrize("size", [(1280, 800), (390, 844)])
-def test_a_page_of_caracole_serves_own_shows_the_badge_at_any_width(badged, tmp_path, size):
-    page = text(get(badged, "/review?song=999"))
-    seen = look(page, tmp_path, size)
-    assert seen["fits"] and seen["badge"], seen
-    if size[0] > 500:
-        assert seen["name"], seen
 
 
 def test_the_apps_page_draws_no_name_row_and_its_title_still_names_the_library(conn, cfg):

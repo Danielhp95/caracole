@@ -24,7 +24,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     made in place, with no step).
   - A card has no ⋯ menu since the owner's card pass of 2026-12-01 (docs/superpowers/specs/2026-12-01-card-pass.md),
     and with it went card.js's `caracoleMenus` and its history entries.
-- **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): base.css
+- **A pressed link is tinted until its page shows** (the page-transitions spec's D1): base.css
   `a[href]:active, a[href].pressed`, the accent at `--press` (16 % light, 24 % dark, so that a pressed tile stands 40
   or more apart in RGB from the others in either theme) laid over the link's own background as a `background-image`,
   never in its place (`[href]` so that a tile's tint outranks card.css's `.play:hover`; a lit tile, all accent, keeps
@@ -257,8 +257,7 @@ It is rows.js's, shared by both pages:
     `.line-plays` a direct child, card.css's seam: test_library_assets.py), the title's column keeping rows.css's
     4rem; from 720 px the flat line's columns, the title, then the overline in `by` right after it, then the status,
     its buttons, the action and the key, at its end (the owner's order; no chevron after it since 2026-11-22: below);
-    Select mode's are songbooks.css's
-    (test_library_bands.py); the same rules are `section.flat .line`'s, a list sorted by title or by when they came
+    Select mode's are songbooks.css's; the same rules are `section.flat .line`'s, a list sorted by title or by when they came
     folding every line;
   - where a line's buttons go, `plays-under` (library.js `placePlays`: measured in the one row, where its last button
     wraps below its first, once a line, by the list's width, the root's font size and line height (`textSize`: the
@@ -272,8 +271,7 @@ It is rows.js's, shared by both pages:
       its buttons fit, else `plays-under`;
     - a band's line from 720 px, its title's column keeping 64 of the text's pixels: its buttons beside its title where
       they fit on one row, else `plays-under` (where they wrap in their column, and from 1200 px also where its title
-      is cut), never one a row beside the title (test_library_card_place.py, test_library_bands.py,
-      test_library_text_size.py);
+      is cut), never one a row beside the title;
     - either kind's line under a progression's or a colour's filter (`lens-line`) has its parts (`.line-parts`) on a
       row of their own between its title's row and its buttons', `parts` in each template (test_library_page.py).
 - **The card's place**: from 1200 px a song's card is in the laptop's pane, `#card-pane` (body.html's `.lib-cols`, the
@@ -421,7 +419,7 @@ It is rows.js's, shared by both pages:
 - **The page's last line** (`#updated`, library.js `summarize`): which caracole wrote the page and when, "Updated by
   caracole 0.9.9 · 4 Dec, 10:43." (the data's `caracole`, build_library_page's `__version__`, beside its `generated`;
   the phone's page the app's version, PhonePageData's, never the mirror's computer's); a page an older caracole wrote
-  names none: "Updated by caracole 4 Dec, 10:43." (test_library_dates.py).
+  names none: "Updated by caracole 4 Dec, 10:43.".
 - **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
   one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
   after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
@@ -435,6 +433,12 @@ It is rows.js's, shared by both pages:
     sheets' design (`server.redraw`: `{sheets, version, here}`, pages_design.py, the phone's PagesDesign), Redraw or
     Not now, each posted to `/pages/redraw` or `/pages/not-now` with the form token, its words naming `here` ("this
     phone" adds "You can also do it later in Settings."); the file never asks (test_web_pages_design.py).
+  - `window.caracoleMessage.going(text, bar)`: a job on its way, its words and a bar under them (`.going`), no timer,
+    changed in place, until a say or an ask takes its place. Redraw answered (or a Redraw waiting or running as the
+    page loads: `server.jobs`, kind `redraw`, which then asks nothing), library.js follows its job on `/jobs.json`
+    (`followRedraw`, tracked quiet), saying its view's `count` ("120 / 312 sheets redrawn": `jobs_routes.redraw_progress`,
+    the phone's `JobViews.redrawProgress`, from its stage's `done` and `total`) over `fillOf`'s bar of its one step,
+    then its line once over ("Sheets redrawn · 312 songs") with the Journal.
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
     another song's identity under its id (the view's `identity`, `jobs_routes.view`);
@@ -458,8 +462,7 @@ It is rows.js's, shared by both pages:
   `library_page._app_tools`, `LibraryPage.served`), 44 px each, in a grid column of their own after the tabs', so the
   row's scroll and its fade stay the tabs' alone: links to `/app/sync` and `/app/settings` ("Settings" to a screen
   reader), which the app answers itself on a tap and the server never sees (android/AGENTS.md, `AppLinks`). The
-  computer's page and the file never have them (test_library_tabs.py
-  `test_the_phones_page_ends_its_tab_row_in_sync_and_settings`).
+  computer's page and the file never have them.
 - **Back** returns to Library from any other tab: leaving Library is one entry of tabs.js's own, `{ tab: 1 }` (with
   `search: (Number(history.state && history.state.search) || 0) + 1` beside it while `body.search-mode` is on),
   remembered as `fromLibrary` (popstate sets it again from that marker, so Forward to the step makes Library Back
@@ -628,16 +631,7 @@ It is rows.js's, shared by both pages:
   byte in the order of `library_page.STYLESHEETS`, `SCRIPTS` and `TEMPLATES`, where a new file is listed
   (test_library_assets.py).
 - **Four corner radii** (stage 1f; base.css `:root`): `--radius-s` 4 px, `--radius-m` 8 px, `--radius-l` 12 px and
-  `--radius-pill` 999 px, besides square and 50 %; every stylesheet takes its radii from them. test_page_calm.py lists
-  the elements shown with another (`helpers.targets.odd_radii`), every one of the page, in each tab, a song's card (its
-  tiles, a tile's drawer, the ⋯ menu), the Filter panel, a search, the Sync sheet and the tray, at 390 and 1280 px,
-  light and dark. steps.css and requests.css (lane 2's) were already on the tokens, with fallbacks
-  (`var(--radius-m, 8px)`), which stage 1f dropped as a named crossing; songbooks.css (the Songbooks tab's) it brought
-  to them. The test serves the page with a lookup running and one queued, a songbook and each tab, and asserts each
-  state drew what it names (it measures elements, never pseudo-elements). caracole serve's own pages, base.css inlined
-  first (a pick, a removal, a message, the lookup page, the Guitar Pro page: pages.py, lookup_page.py, guitar.css),
-  take theirs from the same tokens (`test_caracole_serves_own_pages_have_the_same_four_radii`, alphaTab's drawing
-  inside `#score` left out, its box measured).
+  `--radius-pill` 999 px, besides square and 50 %; every stylesheet takes its radii from them, caracole serve's own pages' too (base.css inlined first).
 - **The text's pixel** (base.css `--sp`, the owner's ask of 2026-11-22: on the phone a pinch that grew the text alone
   left the tiles and the chevrons as they were): the Android app's pinch sets the WebView's text zoom, which sizes the
   text and its line heights, never a length in px or rem (WebView 133, measured: `1rem` stays 16px at 200 %), so what
@@ -651,16 +645,13 @@ It is rows.js's, shared by both pages:
   songbooks.css), and 1px at least from that room; never in a
   `font-size` or a `line-height`, which the zoom sizes already (a line height in it grows twice), nor where a box's height is a line height (a count's
   digits centred by the grid). The tiles' container queries are in `rlh` (24.9375rlh is 399px at the pages' own
-  size). test_library_text_size.py (the root's line height grown, Chromium having no text zoom), PinchTest on a
-  device.
+  size). PinchTest on a device.
 - **No outline around the list** (stage 1f; library.css, rows.css): a list of lines or rows (`.groups`, `.lines`,
   `.rows`: index.html's list and a search's results, the lookup page's rows) has no border, shadow or fill of its own,
   the page's background under it: the bands (`--raised`) and the 1 px dividers between lines, rows and groups are its
   shape, the first band as square as the others. A line's key (`.line-key`, `.row-key`) is plain text, muted and bold,
   in no box; every song's title is semi-bold (600; a search's results' too, one weight for all), a band's name bold
-  (700) in `--artist`, its count muted. test_page_calm.py's `test_no_outline_around_the_list_or_the_key` measures them
-  on the page opened as a file (by artist and by title), a served search's results and the lookup page, at 390 and
-  1280 px, light and dark, and that each state drew what it names.
+  (700) in `--artist`, its count muted.
 - **A long list** (stage 1e; library.js `render`, library.css `#list .cv`): what is off the screen isn't laid out.
   Each band group of `BIG_GROUP` (50) lines or fewer is a `.cv`, a larger one's lines in runs of `RUN` (40) inside its
   `.lines`, under its band; folded artists in a row, and a flat list's lines, in runs of 40 too (`div.run`, each a

@@ -87,7 +87,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   (padding and a negative `text-indent`, reset inside its columns), and a next row with no chord keeps no chords' row
   (`.w.bare`, not on a line with readings): the line reads as one (test_viewer_lines.py).
 - **Bars** (the owner's pick of 2026-12-18, the design canvas's option D, and their words on its first draft, "off by
-  one"; test_viewer_lines.py's bar tests, test_viewer_layout.py's `BARS` tests):
+  one"; test_viewer_lines.py's bar tests):
   - a cell's children are its beats (a chord, a mark or a dot each: `_bars_html` writes nothing else in one, and
     viewer.js adds nothing), which viewer.css lays as a grid, a track a child, each the bar's width over its beats
     (`1fr`), every mark at the start of its slot, a chord as a dot: from a chord to its first dot is as far as from a
@@ -135,8 +135,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   parts `span.fact`, " · " before each but the first in a `span.sep`, HarmonicaPage.kt `harpLines`): each fact whole on
   its line, wrapping between them; a dot only between two on one line, never at a line's start or end (viewer.css:
   each fact's dot in a `--sep` of room before it, the box starting that room left of the head's edge and clipping it,
-  so a line's first dot is cut away; test_viewer_header.py
-  `test_a_separator_shows_only_between_two_facts_on_one_line`, the sheet, a songbook's song and a harmonica tab).
+  so a line's first dot is cut away; the sheet, a songbook's song and a harmonica tab).
 - **What a sheet says of itself, in the head's facts** (page.py `facts_html` and `sheet_facts`, PageHtml.kt
   `factsHtml`; test_viewer_sheet_facts.py, test_viewer_credit.py). The owner's asks of 2026-12-18: three lines under
   the head (a notice's band, the video's credit, "Tempo: 136 bpm" as the sheet's first line) made "1 line, instead of
@@ -199,9 +198,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     from the kept `guitar` and `guitarDownload` data) is: one way, never two and never none (the owner's ask of
     2026-12-01).
   - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
-    `GLYPH_OF`, card.js's glyph of each kind, which
-    `test_viewer_versions.py::test_the_kind_icons_are_the_library_cards_drawings` holds to rows.js and card.js: a
-    library lane that redraws a glyph, or draws a kind with another, fails it, and kinds.js follows.
+    `GLYPH_OF`, card.js's glyph of each kind: a library lane that redraws a glyph, or draws a kind with another,
+    changes kinds.js too.
 - **The parts it was opened at** (the spec's 3A, docs/superpowers/specs/2026-12-10-jump-to-parts-design.md): the
   data's `parts` (page.py `part_names_of`, right after `shapes`; PageData.kt alike) names each section by its place;
   viewer.js holds one found set, `found` (`{ words, parts, at }`, never in `state` nor the browser's storage), read once
@@ -364,8 +362,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     box with the Text line (no settings panel); its bar's harp says the harp over its position alone (`#harp-why`,
     "1st position": why the harp, "with the record", is the header's), whole from 360 px ("12th position", the
     name's box reaching over − and +'s empty sides, a touch let through to them), below 340 px its short form
-    ("12th pos.", aria-hidden, the long one a screen reader's; test_viewer_harptab_browser.py
-    `test_the_harps_position_is_never_cut_short`), and a line's ▶ shares a `span.word` with the
+    ("12th pos.", aria-hidden, the long one a screen reader's), and a line's ▶ shares a `span.word` with the
     line's last column (harptab_page.py `_row_html`, HarmonicaPage.kt `rowHtml`), so it never wraps alone;
   - `history.scrollRestoration` is `manual` from a layer's entry on, so a step down leaves the song scrolled where it
     is, and `auto` again once the page is back at its own entry, for a reload;
@@ -392,7 +389,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     heard (or at `pagehide`), so the page left keeps none, which would keep it out of Firefox's back/forward cache. A served page in its sandbox keeps its referrer
     (`Referrer-Policy: same-origin`). The harmonica tab's ‹ to its chord sheet (`data-sheet`) stays a link: it carries
     the reader's choices in its address.
-- **A pressed link is tinted until its page shows** (the page-transitions spec's D1; test_pressed_tint.py): viewer.css
+- **A pressed link is tinted until its page shows** (the page-transitions spec's D1): viewer.css
   `a[href]:active, a[href].pressed`, the accent at `--press` (16 % light, 24 % dark, a token in each palette's copy)
   laid over the link's own background as a `background-image` (`[href]` so that it outranks a hover); a filled
   `a.btn.primary` (kinds.js's "Make this the one") takes `--accent-hover` instead, its label readable; the ‹ takes the
@@ -404,7 +401,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `pageshow` (a page the browser kept comes back with its classes) and `PRESSED_MS` (3,000 ms) on (a link the app
   answers natively leaves the page where it is). library.js and guitar.js keep the same rule on theirs. The tap
   highlight stays transparent (the owner's ask of 2026-11-23).
-- **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_toolbar.py), for viewer.js and
+- **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_overlay.py), for viewer.js and
   harptab.js alike through layers.js's `toolbar(bar, head, busy)` (`{ wide, place(), edge(), room(pill, docked), wake() }`, neither
   script holding a copy):
   - `place()` puts `#bar` right after `head()` (`.page > header.head`; a songbook's shown song's own, `#sheet`'s
@@ -444,7 +441,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
 - **The song's end**: `.page`'s padding is the bar's room (`--foot`), which `layout()` measures columns against (from
   1200 px the toolbar, an overlay, keeps none), and the pill's while it shows (`--pill`) below 1200 px alone: from 1200 px
   the pill sits under the toolbar, its room the toolbar's at the top (`room()`), and `html[data-pill]`'s `--pill` is
-  0 there, so a song laid out again while it shows keeps its columns (test_viewer_layout.py); the half screen of
+  0 there, so a song laid out again while it shows keeps its columns; the half screen of
   over-scroll is `.page::after`, never in it, and print drops it.
 - **The line being sung** (viewer.js `lightSung`, viewer.css `.l.sung`; test_viewer_sung_browser.py): while autoscroll
   is on, the line of `songLines` (the lines `pinyin` reads) that the data's `sung` names at the lyrics' clock:
@@ -509,7 +506,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `mousedown` prevented, the click as ever), so that no button the bar hides holds the next key; `#scroll` gives the
   pill's `#go` the focus only when it had it as it was pressed (the keyboard's own press). A songbook goes from song to
   song by its pagers' and its contents' links and a swipe; no key changes the version.
-- **Columns** (from 1100 px, on the screen alone, viewer.css; test_viewer_layout.py) only where the whole song shows
+- **Columns** (from 1100 px, on the screen alone, viewer.css) only where the whole song shows
   that way, its end in the last column (`layout()`): the fewest that do, two to five (`MOST_COLUMNS`), each at least
   the song's widest line (`widest()`: each `.sec > .l` and `.tab` as wide as its content, `.sheet.measure`, after
   `fit()`) within `COLUMN_EM`, 16 em at least and 18 em asked at most (a song of long lines wrapping, the owner's
@@ -524,8 +521,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   row at the columns' size, within `MOST_COLUMNS` windows, read from the one column as it stands; then `never(n)`:
   its height in one column at that size within `n` windows), each on the safe side (`TALL_SURE`, `BREAK_EM`): a
   browser lays columns out slowly (Firefox: 60 to 80 ms a count for 150 lines) and `layout()` runs at every render,
-  so a long song never leaves one column, and the page is in columns only while a count is measured
-  (test_viewer_layout.py's two tests of the states it passes through).
+  so a long song never leaves one column, and the page is in columns only while a count is measured.
   - Autoscroll reads a song in columns in place (viewer.js `columnsEnd`, test_viewer_scroll.py's columns tests): each
     frame goes no further than brings `#sheet`'s top to the top of `toolbar.room()` (the key map's cap in columns),
     never back up, nor past the page's end; there it pauses "Paused · end of song", as one column does at the page's
@@ -631,7 +627,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
 The instruments design (docs/superpowers/specs/2026-12-01-instruments-in-the-rail-design.md) and its plan: every
 instrument's own picture is in the rail (and the phone's sheet), never in Settings; an instrument may come in
 variants through one mechanism (the whistles' keys); the guitar, the ukuleles, the piano and the harmonica draw as
-they did, held by the guard (test_viewer_instruments_guard.py, tests/AGENTS.md).
+they did.
 
 - **The owner's picks of 2026-12-04** ("5A. 6A.", docs/superpowers/specs/2026-12-04-handpan-harmonica-drag.md), each
   look in one place to change: the handpan's pane lists its chords in `div.pan-grid`, two a row, each its name in bold,
@@ -661,4 +657,3 @@ they did, held by the guard (test_viewer_instruments_guard.py, tests/AGENTS.md).
 - The scripts compute no music theory: every note, fingering and name is the page's data, but for a variant's
   `bottom` added to a relative table's pitch class and a pan's note lit by pitch class (ruling R5), and a pan's
   drawing from its rows.
-- viewer.css: additions only, every rule of before kept verbatim (the guard's `test_viewer_css_keeps_every_rule_it_had`).

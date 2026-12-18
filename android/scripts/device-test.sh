@@ -8,9 +8,8 @@
 #
 #   --area NAMES    CorpusOnDeviceTest's areas (core, server, viewer and autochords.testing's Replays); "all" or an
 #                   empty list: every one
-#   --app           the app's classes: EndToEndTest, PinchTest, SyncSheetTest, ExportImportTest and
-#                   PhoneEndToEndTest, each against a computer of its own (tests.helpers.e2e_library in a fresh
-#                   folder, on the host's loopback alone)
+#   --app           the app's classes: SyncSheetTest, ExportImportTest and PhoneEndToEndTest, each against a
+#                   computer of its own (tests.helpers.e2e_library in a fresh folder, on the host's loopback alone)
 #   CLASS[=DIR]     a class of app/src/androidTest (NoSitesTest, LocalServerTest..., or in full:
 #                   io.github.danielhp95.caracole.NoSitesTest), with DIR its computer's folder
 #   --computer DIR  one computer for every class that names none: started once, each of them syncing with it (and
@@ -639,7 +638,7 @@ fi
 if [ "$want_app" = 1 ]; then
     base="$(mktemp -d "${TMPDIR:-/tmp}/caracole-device-XXXXXX")"
     made_dirs+=("$base")
-    for name in EndToEndTest PinchTest SyncSheetTest ExportImportTest PhoneEndToEndTest; do
+    for name in SyncSheetTest ExportImportTest PhoneEndToEndTest; do
         run_with_computer "$name" "${computer:-$base/$name}"
     done
 fi

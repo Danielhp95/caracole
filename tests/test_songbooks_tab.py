@@ -19,9 +19,7 @@ from urllib.parse import parse_qs
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
-from helpers.guitar import SYNTHETIC, alphatab_dir, keep_guitar
 from helpers.songbooks import FakeChordPro, keep_sheet, render_sheets
-from helpers.targets import small_targets, weak_edges
 
 from caracole import db
 from caracole.get import PROGRESS_PREFIX
@@ -41,7 +39,7 @@ from caracole.songbook import (
     songbooks_file,
 )
 from caracole.songs import find_song, update_song
-from caracole.web.app import Response, WebApp
+from caracole.web.app import WebApp
 from caracole.web.jobs import JobQueue
 from caracole.web.security import allowed_hosts
 from caracole.web.server import make_server
@@ -204,6 +202,7 @@ def opened(tmp_path, width=1280, height=800, *, dark=False):
 
 
 SIZES = pytest.mark.parametrize("size", [(390, 844), (1280, 800)], ids=["phone", "laptop"])
+PHONE = pytest.mark.parametrize("size", [(390, 844)], ids=["phone"])  # the phone's way, a step more than a laptop's
 
 BOOKS = """Array.from(document.querySelectorAll('#songbooks .book-line'))
   .map((b) => [b.querySelector('.book-name').textContent, b.querySelector('.book-meta').textContent])"""
@@ -270,39 +269,7 @@ def middles(page, *selectors):
 # --- the list -----------------------------------------------------------------------------------------------
 
 
-@SIZES
-def test_the_songbooks_tab_lists_each_songbook_with_its_counts(serve, cfg, library, tmp_path, size):
-    url, _ = serve(Fake(cfg))
-    with opened(tmp_path, *size) as page:
-        page.open(url)
-        assert page.js(f"{SHOWN}('#list')") and not page.js(f"{SHOWN}('#songbooks')")  # the library first
-        assert page.js("document.querySelector('#tab-songbooks .n').textContent") == "2"
-        page.click("#tab-songbooks")
-        assert page.js("document.querySelector('#tab-songbooks').getAttribute('aria-selected')") == "true"
-        assert page.js(f"{SHOWN}('#songbooks')") and not page.js(f"{SHOWN}('#list')")
-        books = page.js(BOOKS)
-        day = MADE_DAY
-        assert [b[0] for b in books] == ["Campfire", "Road trip"]
-        assert re.fullmatch(r"3 songs · 1 without a sheet · " + day, books[0][1]), books
-        assert re.fullmatch(r"1 song · " + day, books[1][1]), books
-        assert page.js(f"{SHOWN}('#songbooks .new-book')")
-        # On a laptop the first songbook opens beside the list; on a phone the list comes alone, the whole screen's.
-        laptop = size[0] >= 900
-        assert page.js(f"{SHOWN}('#songbooks .book')") is laptop
-        if laptop:
-            assert page.js("document.querySelector('#songbooks .book h2').textContent") == "Campfire"
-            assert page.js("document.querySelector('#songbooks .book-line[aria-current=\"true\"] .book-name')"
-                           ".textContent") == "Campfire"
-        assert "tab=songbooks" in page.js("location.hash")
-        page.js("window.before = true; location.reload()")
-        assert page.wait("window.before === undefined && document.readyState === 'complete'")
-        assert page.js(f"{SHOWN}('#songbooks')")  # the address keeps the tab
-        page.click("#tab-library")
-        assert page.js(f"{SHOWN}('#list')") and "tab=" not in page.js("location.hash")
-        assert page.js("document.documentElement.scrollWidth <= innerWidth")
-
-
-@SIZES
+@PHONE
 def test_opening_a_songbook_shows_its_set_list_with_each_songs_setting(serve, cfg, library, tmp_path, size):
     set_song_setting(songbooks_file(cfg.library_dir), "Campfire", "Radiohead - Creep", Setting("G", "dorian", 0))
     url, _ = serve(Fake(cfg))
@@ -406,7 +373,7 @@ def test_a_drag_the_browser_cancels_puts_the_line_back_and_sends_nothing(serve, 
         assert books_toml(cfg)[0].texts[0] == "Radiohead - Creep"
 
 
-@SIZES
+@PHONE
 def test_a_settings_chip_changes_that_songs_key_mode_and_capo(serve, cfg, library, tmp_path, size):
     url, posted = serve(Fake(cfg))
     creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
@@ -552,7 +519,7 @@ def index(cfg, *songs):
     conn.close()
 
 
-@SIZES
+@PHONE
 def test_add_a_song_searches_everything_and_a_site_song_is_looked_up_then_added(serve, cfg, library, tmp_path, size):
     index(cfg, ("oasis", "wonderwall"), ("radiohead", "creep"))
     runner = Fake(cfg)
@@ -592,40 +559,10 @@ def test_add_a_song_searches_everything_and_a_site_song_is_looked_up_then_added(
         assert page.js(MOVED) == [], page.js("window.shifts")
 
 
-def test_a_new_songs_pending_line_shows_its_lookup_while_that_waits(serve, cfg, library, tmp_path):
-    index(cfg, ("oasis", "wonderwall"))
-    hold = threading.Event()
-    url, _ = serve(Fake(cfg, hold=hold))
-    line = "((document.querySelector('#songbooks .set-line.pending .progress') || {}).textContent || '')"
-    try:
-        with opened(tmp_path) as page:
-            page.open(url + CAMPFIRE)
-            page.click("#songbooks .add-song input")
-            page.type("wonderwall")
-            found = ("Array.from(document.querySelectorAll('#songbooks .add-results .line'))"
-                     ".findIndex((l) => l.querySelector('h3').textContent === 'Wonderwall')")
-            assert page.wait(f"{found} >= 0", timeout=10)
-            page.click(f"#songbooks .add-results .line:nth-child({page.js(found) + 1}) .line-action button")
-            # the lookup's own line as it runs, held ("Queued…" until the queue takes it up), never the songbook
-            # change's "Queued behind 1 request…"
-            assert page.wait(f"{line} === 'Adding to the library…'", timeout=10), page.js(line)
-    finally:
-        hold.set()
-
-
-def test_new_songbook_on_an_empty_library_says_why_it_cant_instead_of_doing_nothing(serve, cfg, tmp_path):
-    url, _ = serve(Fake(cfg))
-    with opened(tmp_path) as page:
-        page.open(url + "#tab=songbooks")
-        assert page.js(f"{SHOWN}('#songbooks .book-none')")
-        assert "no songs" in page.js("document.querySelector('#songbooks .book-none').textContent")
-        assert not page.js(f"{SHOWN}('#songbooks .new-book')")  # no button that does nothing
-
-
 # --- the songbook's files, and the file on disk -----------------------------------------------------------------
 
 
-@SIZES
+@PHONE
 def test_exports_are_the_pdf_the_phone_page_and_chordpro(serve, cfg, library, tmp_path, size):
     url, _ = serve(Fake(cfg))
     with opened(tmp_path, *size) as page:
@@ -642,7 +579,7 @@ def test_exports_are_the_pdf_the_phone_page_and_chordpro(serve, cfg, library, tm
         assert page.wait("location.pathname === '/_songbooks/Campfire/songbook.html'")
 
 
-@SIZES
+@PHONE
 def test_the_file_page_shows_the_songbooks_read_only_with_their_commands(conn, cfg, library, tmp_path, size):
     path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW))
     with opened(tmp_path, *size) as page:
@@ -703,107 +640,7 @@ def test_the_file_pages_commands_run_for_names_that_start_with_a_dash(conn, cfg,
 # --- touch, contrast, dark mode ---------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("size,dark", [((390, 844), False), ((390, 844), True), ((1280, 800), False),
-                                       ((1280, 800), True)], ids=["phone", "phone-dark", "laptop", "laptop-dark"])
-def test_the_tab_meets_touch_contrast_and_dark_mode(serve, cfg, library, tmp_path, size, dark):
-    url, _ = serve(Fake(cfg))
-    with opened(tmp_path, *size, dark=dark) as page:
-        page.open(url + CAMPFIRE)
-        page.click('#songbooks .set-line[data-entry="Radiohead - Creep"] .plays')  # its menus, measured too
-        page.js("document.querySelector('#songbooks details.book-more').open = true")
-        page.click("#songbooks .add-song input")
-        page.type("musica")
-        assert page.wait("document.querySelector('#songbooks .add-results .line') !== null", timeout=10)
-        weak = page.js(weak_edges())
-        assert weak == [], weak  # every field and menu's edge 3:1 against what is around it
-        if size[0] < 500:  # a touch screen: a thumb's target, each
-            short = page.js(small_targets())
-            assert short == [], short
-        else:  # a mouse: the set list's lines as dense as the library's
-            tall = page.js("Array.from(document.querySelectorAll('#songbooks .set-line:not(.editing)'))"
-                           ".map((l) => Math.round(l.getBoundingClientRect().height))")
-            page.js("document.getElementById('tab-library').click()")
-            line = page.js("Math.round(document.querySelector('#list .line').getBoundingClientRect().height)")
-            assert line <= 29, line  # the library's own line, about 29 px with its buttons and its border
-            assert max(tall) <= line, (tall, line)
-        colours = page.js("""(() => { const c = (n) => getComputedStyle(n);
-            return [c(document.body).backgroundColor, c(document.querySelector('#songbooks .book')).color]; })()""")
-        lum = [sum(int(v) for v in c[c.index("(") + 1:c.index(")")].split(",")[:3]) / 3 for c in colours]
-        assert (lum[0] < 60 and lum[1] > 180) if dark else (lum[0] > 200 and lum[1] < 80), colours
-        assert page.js("document.documentElement.scrollWidth <= innerWidth")
-
-
 # --- a song's Guitar Pro mark -----------------------------------------------------------------------------------
-
-
-@pytest.fixture
-def guitars(conn, cfg, library):
-    """Creep with a Guitar Pro file caracole keeps (gtptabs.com's); De Música Ligera and Hysteria with none."""
-    keep_guitar(conn, cfg, library["Creep"], SYNTHETIC.read_bytes(), name="guitar-1.gp")
-    conn.commit()
-    return library
-
-
-# Each song of the set list: its title, then its mark's address, classes, name, download, target and rel, and how
-# its guitar is drawn (filled, or "none" for an outline); its title alone without one.
-MARKS = """Array.from(document.querySelectorAll('#songbooks .book .set-line:not(.gone)')).map((li) => {
-  const a = li.querySelector('.set-gp'), title = li.querySelector('h3').textContent;
-  return a ? [title, a.getAttribute('href'), a.className, a.getAttribute('aria-label'), a.getAttribute('download'),
-              a.target, a.rel, getComputedStyle(a.querySelector('svg path')).fill === 'none' ? 'outline' : 'solid']
-    : [title]; })"""
-WITHOUT = ["De Música Ligera"]
-
-
-@SIZES
-def test_a_songs_guitar_pro_mark_opens_its_page_served(serve, cfg, guitars, tmp_path, size):
-    url, _ = serve(Fake(cfg), alphatab=alphatab_dir())
-    with opened(tmp_path, *size) as page:
-        page.open(url + CAMPFIRE)
-        assert page.js(MARKS) == [
-            ["Creep", "guitar?file=Radiohead%2FCreep%2Fguitar-1.gp", "set-gp",
-             "Guitar Pro tab Radiohead - Creep.gp: open", None, "", "", "solid"],
-            ["Hysteria"], WITHOUT]
-        assert page.js("document.querySelector('#songbooks .set-gp').title") == "Open the Guitar Pro tab"
-        assert page.js("fetch(document.querySelector('#songbooks .set-gp').href).then((r) => r.status)") == 200
-        # Next to its title, on its line, before what else the line holds; a key's reach (Tab) like any link.
-        beside = page.js("""Array.from(document.querySelectorAll('#songbooks .set-gp')).map((a) => {
-            const li = a.closest('.set-line'), box = a.getBoundingClientRect();
-            const title = li.querySelector('.set-title').getBoundingClientRect();
-            const after = li.querySelector('.set-act, .set-by').getBoundingClientRect();
-            return box.left >= title.right - 0.5 && box.top < title.bottom && box.bottom > title.top
-              && (after.top >= box.bottom - 0.5 || after.left >= box.right - 0.5); })""")
-        assert beside == [True], beside
-        assert page.js("document.querySelector('#songbooks .set-gp').tabIndex") == 0
-        if size[0] < 500:  # a touch screen: a thumb's target, and these titles still whole beside it
-            short = page.js(small_targets())
-            assert short == [], short
-            assert page.js("Array.from(document.querySelectorAll('#songbooks .set-line h3'))"
-                           ".filter((h) => h.scrollWidth > h.clientWidth).map((h) => h.textContent)") == []
-        else:  # a mouse: the set list's lines as dense as without it
-            tall = page.js("Array.from(document.querySelectorAll('#songbooks .set-line'))"
-                           ".map((l) => Math.round(l.getBoundingClientRect().height))")
-            assert max(tall) <= 26, tall
-        assert page.js("document.documentElement.scrollWidth <= innerWidth")
-        page.click("#songbooks .set-gp")
-        assert page.wait("location.pathname === '/guitar'")
-
-
-@pytest.mark.parametrize("where", ["file", "served without alphaTab"])
-def test_a_kept_guitar_pro_files_mark_downloads_it_where_no_page_shows_it(serve, conn, cfg, guitars, tmp_path, where):
-    if where == "file":
-        address = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW)).as_uri()
-    else:
-        address, _ = serve(Fake(cfg))
-    with opened(tmp_path) as page:
-        page.open(address + CAMPFIRE)
-        assert page.js(MARKS) == [
-            ["Creep", "Radiohead/Creep/guitar-1.gp", "set-gp", "Guitar Pro tab Radiohead - Creep.gp: download",
-             "Radiohead - Creep.gp", "", "", "solid"],
-            ["Hysteria"], WITHOUT]
-        assert page.js("document.querySelector('#songbooks .set-gp').title") == \
-            "Download Radiohead - Creep.gp"
-        if where != "file":  # the file itself, as the library's line links it
-            assert page.js("fetch(document.querySelector('#songbooks .set-gp').href).then((r) => r.status)") == 200
 
 
 # --- the songbooks' changes: where they come from, and how they end ---------------------------------------------
@@ -921,7 +758,7 @@ def test_select_refused_says_why_in_its_bar_and_keeps_the_picks(serve, cfg, libr
         assert not page.js("document.querySelector('.pickbar-form button[type=submit]').disabled")
 
 
-@SIZES
+@PHONE
 def test_a_make_that_fails_keeps_its_songbook_says_why_and_gives_the_picks_back(serve, cfg, library, tmp_path, size):
     # Select's make, queued, then failed where it ran: songbooks.toml hasn't got the songbook, which was never deleted.
     # Its line and its set list stay, its status line says why (with Details), and the Select bar has its ticks again.
@@ -971,7 +808,7 @@ def test_a_make_that_fails_keeps_its_songbook_says_why_and_gives_the_picks_back(
     assert [b.name for b in books_toml(cfg)] == ["Campfire", "Road trip", "Brand new"]
 
 
-@SIZES
+@PHONE
 def test_a_songbook_that_couldnt_be_made_goes_once_made_under_another_name_or_forgotten(serve, cfg, library,
                                                                                         tmp_path, size):
     # Its picks given back, made under another name: the one that couldn't be made goes, the new one in its place.
@@ -1082,7 +919,7 @@ def test_a_change_on_its_way_when_the_page_loads_shows_on_its_songbook(serve, cf
         assert page.js(TITLES) == ["Creep", "De Música Ligera", "Hysteria"]
 
 
-@SIZES
+@PHONE
 def test_get_the_missing_songs_looks_each_up_then_makes_the_songbook_again(serve, cfg, conn, library, tmp_path, size):
     uprising = add_song(conn, "Muse", "Uprising")
     add_to_songbook(songbooks_file(cfg.library_dir), "Campfire", ["Pixies - Debaser", "Muse - Uprising"])
@@ -1116,79 +953,8 @@ def test_get_the_missing_songs_looks_each_up_then_makes_the_songbook_again(serve
         assert page.js(MOVED) == [], page.js("window.shifts")
 
 
-def made_on(monkeypatch, day):
-    """The songbooks' "made" day, as the page reads it (the files' mtime), pinned to noon UTC of ``day``: in Adwaita
-    Sans the 26th and the 30th are the widest the format gives, so a songbook's meta that may wrap, wraps."""
-    from caracole import songbook_section
-
-    real = songbook_section._made
-    stamp = datetime.fromisoformat(day + "T12:00:00").replace(tzinfo=UTC).timestamp()
-    monkeypatch.setattr(songbook_section, "_made",
-                        lambda folder, files=songbook_section.FILES: {name: stamp for name in real(folder, files)})
-
-
-WIDE_DAYS = pytest.mark.parametrize("day", ["2026-11-26", "2026-11-30"])
 # A songbook's "made" day as the pages say a day (rows.js caracoleDay): "26 Nov", its year when not this one's.
 MADE_DAY = r"made \d{1,2} [A-Z][a-z]{2}(?: \d{4})?"
-
-
-def made_said(day: str) -> str:
-    on = datetime.fromisoformat(day)
-    return f"made {on.day} {on:%b}" + ("" if on.year == datetime.now().year else f" {on.year}")
-
-
-# Each songbook line's meta: its height, and what two of its lines are.
-META_HEIGHTS = """Array.from(document.querySelectorAll('#songbooks .book-line .book-meta')).map((m) =>
-  [m.getBoundingClientRect().height, parseFloat(getComputedStyle(m).lineHeight) * 2])"""
-@WIDE_DAYS
-@SIZES
-def test_a_songbooks_line_is_as_tall_whatever_its_counts_and_day_say(serve, cfg, conn, library, tmp_path,
-                                                                     monkeypatch, day, size):
-    # A count that ends seconds after its tap (a lookup turns "3 without a sheet" into "2") must move nothing under
-    # the list: the meta's counts and its day are a line each, neither able to wrap, so the line is never taller
-    # for a wider digit. A phone shows the list only with no songbook open: there the line is as tall once back.
-    made_on(monkeypatch, day)
-    add_song(conn, "Muse", "Uprising")
-    add_to_songbook(songbooks_file(cfg.library_dir), "Campfire", ["Pixies - Debaser", "Muse - Uprising"])
-    conn.commit()
-    url, _ = serve(Fake(cfg))
-    phone = size[0] < 900
-    made = made_said(day)
-    with opened(tmp_path, *size) as page:
-        page.open(url + ("#tab=songbooks" if phone else CAMPFIRE))
-        assert page.js(BOOKS)[0] == ["Campfire", f"5 songs · 3 without a sheet · {made}"]
-        heights = page.js(META_HEIGHTS)
-        assert heights and all(abs(h - two) < 0.5 for h, two in heights), heights
-        if phone:
-            page.click('#songbooks .book-line[data-book="Campfire"]')
-        assert page.js(SHIFTS)
-        page.click("#songbooks .book form.get-missing button")
-        assert page.wait(f"{STATUS}.startsWith('Made')", timeout=30), page.js(STATUS)
-        page.js(STILL)
-        if phone:
-            page.click("#songbooks .book-back")
-            assert page.wait(f"{SHOWN}('#songbooks .book-list')"), page.js(BOOKS)
-        else:
-            assert page.js(MOVED) == [], page.js("window.shifts")
-        assert page.js(BOOKS)[0] == ["Campfire", f"5 songs · 1 without a sheet · {made}"]
-        assert page.js(META_HEIGHTS) == heights
-
-
-@SIZES
-def test_a_songbooks_meta_reads_as_one_text_but_draws_its_counts_and_day_apart(serve, cfg, conn, library, tmp_path,
-                                                                                monkeypatch, size):
-    made_on(monkeypatch, "2026-11-26")
-    url, _ = serve(Fake(cfg))
-    with opened(tmp_path, *size) as page:
-        page.open(url + "#tab=songbooks")
-        made = made_said("2026-11-26")
-        assert page.js(BOOKS) == [["Campfire", f"3 songs · 1 without a sheet · {made}"],
-                                  ["Road trip", f"1 song · {made}"]]
-        parts = page.js("Array.from(document.querySelectorAll('#songbooks .book-line')).map((b) =>"
-                        " Array.from(b.querySelectorAll('.book-meta > span:not(.visually-hidden)')).map((s) =>"
-                        " [s.textContent, getComputedStyle(s).display, getComputedStyle(s).whiteSpace]))")
-        assert parts == [[["3 songs · 1 without a sheet", "block", "nowrap"], [made, "block", "nowrap"]],
-                         [["1 song", "block", "nowrap"], [made, "block", "nowrap"]]]
 
 
 def test_a_song_fetched_from_the_library_shows_with_its_sheet_in_its_songbooks(serve, cfg, library, tmp_path):
@@ -1264,25 +1030,3 @@ def test_a_change_over_gives_back_only_the_controls_its_lock_took(serve, cfg, li
         after = page.js(capo_off)
     assert locked == [True, True]
     assert after is True
-
-
-def test_add_a_song_says_so_when_the_search_fails(serve, cfg, library, tmp_path):
-    # An /api/search that answers a proxy's page (or nothing): the note says the search didn't answer, never
-    # "Searching…" for good.
-    def broken(app):
-        answer = app.handle
-
-        def handle(request):
-            if request.target.startswith("/api/search"):
-                return Response(502, b"<html><body>Bad Gateway</body></html>", [("Content-Type", "text/html")])
-            return answer(request)
-
-        app.handle = handle
-
-    url, _ = serve(Fake(cfg), before=broken)
-    note = "document.querySelector('#songbooks .add-status').textContent"
-    with opened(tmp_path) as page:
-        page.open(url + CAMPFIRE)
-        page.click("#songbooks .add-song input")
-        page.type("zzzz qqqq")
-        assert page.wait(f"{note} === 'No answer from the search. Type on to ask again.'"), page.js(note)

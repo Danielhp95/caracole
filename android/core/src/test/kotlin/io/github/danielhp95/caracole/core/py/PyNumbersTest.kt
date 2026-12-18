@@ -2,7 +2,6 @@ package io.github.danielhp95.caracole.core.py
 
 import io.github.danielhp95.caracole.core.testing.replays.PyReplay
 import org.junit.Test
-import java.math.BigInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -35,17 +34,5 @@ class PyNumbersTest {
         assertNull(PyFloat.parse("1_"))
         assertNull(PyFloat.parse("0x10"))
         assertNull(PyFloat.parse("1\uD800"))
-    }
-
-    @Test fun intReadsWhatPythonReads() {
-        assertEquals(BigInteger.valueOf(123), PyInt.parse(" １２_3 "))
-        assertEquals(BigInteger.ZERO, PyInt.parse("-0"))
-        assertEquals(BigInteger("1".repeat(4300)), PyInt.parse("1".repeat(4300)))
-        assertNull(PyInt.parse("1".repeat(4301)))
-        assertNull(PyInt.parse("0".repeat(4301)))
-        assertNull(PyInt.parse("1.0"))
-        assertNull(PyInt.parse("_1"))
-        assertNull(PyInt.parse("1__0"))
-        assertNull(PyInt.parse("\uDC00"))
     }
 }

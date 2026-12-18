@@ -48,14 +48,14 @@ harptabs/'s three tab pages, ``page:<name>``; ``arrows``, a notation no preset r
 - ``_overlay_data(choice, sheet, key, key_source)``: ``{"guitar", "harp"}``, each member of each as ``name=digest``,
   space-separated (``-`` for null).
 - ``build_harmonica_viewer(text, **kw)`` (``kw`` its keywords but the defaults; ``cho`` a text): ``out`` is the page's
-  ``{"sha256", "size"}`` of its UTF-8, ``head``, ``article``, ``foot`` and ``bar`` (the digests of the header, the
+  ``masked``, the SHA-256 of its UTF-8 masked (``viewer_corpus.page_digest``), ``head``, ``article``, ``foot`` and ``bar`` (the digests of the header, the
   tab, the footer and what follows it up to the data block), ``data`` (each member of the ``harp-data`` block in its
   order as ``name=digest``, space-separated), ``overlay`` (its ``overlay``'s ``guitar`` and ``harp`` the same way)
   and ``names`` (the ``song-names`` block's digest, or null).
 
 ``vectors/viewer/harmonica_pages_whole.jsonl``: ``WHOLE``, one small page kept whole: ``pieces``, its texts and
 ``{"asset": name}`` where it inlines viewer/'s file ``name`` whole (ViewerAssets.text), whose concatenation is the
-page.
+page masked (``viewer_corpus.pieces``).
 
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_viewer_harmonica.py``, then
 ``nix develop ./android -c gradle -p android :viewer:test``.
@@ -529,7 +529,7 @@ def page_out(html: str) -> dict[str, Any]:
     if _NAMES in html:
         n = html.index(_NAMES) + len(_NAMES)
         names = _sha(html[n:html.index("</script>", n)])[:PART]
-    return {"sha256": _sha(html), "size": len(html.encode("utf-8")), "head": _sha(head)[:PART],
+    return {"masked": viewer_corpus.page_digest(html), "head": _sha(head)[:PART],
             "article": _sha(article)[:PART], "foot": _sha(foot)[:PART], "bar": _sha(html[at:block])[:PART],
             "data": _members(data), "overlay": _members(data["overlay"]), "names": names}
 
@@ -653,27 +653,9 @@ WHOLE = (named("tiny"), {"title": "Whole Page", "artist": "The Placeholders", "t
                          "page_key": "C"})
 
 
-def pieces(html: str) -> list[Any]:
-    """``html`` as its texts and the viewer/ files it inlines whole (``{"asset": name}``), in order."""
-    style, _ = page._assets()
-    own_style, script = harptab_page._own_assets()
-    assets = [("viewer.css", style), ("harptab.css", own_style), ("screen.js", page._screen()),
-              ("strum.js", page._sound()), ("overlay.js", page._overlay()), ("layers.js", page._layers()),
-              ("kinds.js", page._kinds()), ("harptab.js", script)]
-    out: list[Any] = []
-    at = 0
-    for name, text in assets:
-        found = html.index(text, at)
-        out += [html[at:found], {"asset": name}]
-        at = found + len(text)
-    out.append(html[at:])
-    assert "".join(p if isinstance(p, str) else dict(assets)[p["asset"]] for p in out) == html
-    return out
-
-
 def whole_records() -> list[dict[str, Any]]:
     ref, kw = WHOLE
-    return [{"fn": P + "build_harmonica_viewer", "args": [ref], "kw": kw, "pieces": pieces(_call(ref, kw))}]
+    return [{"fn": P + "build_harmonica_viewer", "args": [ref], "kw": kw, "pieces": viewer_corpus.pieces(_call(ref, kw))}]
 
 
 def test_a_small_page_is_kept_whole():

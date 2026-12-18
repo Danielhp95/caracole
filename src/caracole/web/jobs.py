@@ -154,13 +154,17 @@ class Step:
 class Stage:
     """A stage of a lookup (get.py's ``STAGES``), as its ``caracole get --progress`` reports it: ``detail``, what it
     says now; ``running_detail``, what it said last while it ran (a sheet stage, the site it asks: get.SHEET_FROM),
-    kept once it ends, so a sheet that failed names the site it asked (outcome.py)."""
+    kept once it ends, so a sheet that failed names the site it asked (outcome.py); ``done`` and ``total``, how far a
+    stage that counts has got as numbers (a Redraw's sheets, its progress lines' ``done`` and ``total``: the phone's
+    Stage.done and .total), None while it counts nothing; in memory alone, never in the history."""
 
     name: str
     label: str
     state: str = "waiting"  # waiting, running, done, skipped, failed, interrupted
     detail: str = ""
     running_detail: str = ""
+    done: int | None = None
+    total: int | None = None
 
 
 @dataclass
@@ -287,6 +291,9 @@ class Job:
             stage.detail = str(event.get("detail") or "")
             if stage.state == "running":
                 stage.running_detail = stage.detail
+            done, total = event.get("done"), event.get("total")
+            if (type(done) is int and type(total) is int and 0 <= done <= total):  # how far it has got, as numbers
+                stage.done, stage.total = done, total
         song = event.get("song")
         if isinstance(song, Mapping) and isinstance(song.get("id"), int):
             self.song_id, self.song_display = song["id"], str(song.get("display") or "")

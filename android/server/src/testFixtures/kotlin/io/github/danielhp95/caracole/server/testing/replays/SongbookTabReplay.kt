@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.testing.replays
 
+import io.github.danielhp95.caracole.viewer.testing.ViewerMasked
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.inbox.GuitarFile
 import io.github.danielhp95.caracole.core.json.Canonical
@@ -51,7 +52,7 @@ import java.nio.file.attribute.FileTime
  *   record's `before` (its setting checked by Versions.settingProblem, a refusal in its words);
  * - songbook/tab.jsonl: SongbookSection.data with the phone's files, the songbooks' files dated as the record says,
  *   whole; and each songbook's BookSongs as SongbookPagesImpl makes them of its entries, with the page of them;
- * - viewer/songbook_pages.jsonl: SongbookPage.build, page by page, by its pieces;
+ * - viewer/songbook_pages.jsonl: SongbookPage.build, page by page, masked (ViewerMasked), by its pieces;
  * - songbook/routes.jsonl and routes_runner.jsonl: the Songbooks tab's forms and the commands they queue
  *   (SongbookRoutesReplay, lane songbook-routes).
  */
@@ -161,7 +162,7 @@ object SongbookTabReplay : AreaReplay {
                 misses.check(false) { "build_songbook($name): threw $e" }
                 continue
             }
-            val got = JsonObject(digests(html).jsonObject + ("pieces" to pieces(html)))
+            val got = JsonObject(digests(html).jsonObject + ("pieces" to pieces(ViewerMasked.page(html))))
             misses.check(got == want) { "build_songbook($name, ${songs.size} songs, ${r.kw}): ${differences(got, want)}" }
         }
     }
@@ -218,8 +219,8 @@ object SongbookTabReplay : AreaReplay {
                         missing = string("missing"), id = string("id") ?: "", start = string("start"))
     }
 
-    private fun digests(html: String): JsonObject = JsonObject(linkedMapOf(
-        "sha256" to JsonPrimitive(sha(html)), "size" to JsonPrimitive(html.toByteArray().size)))
+    /** A page's digest, masked as the corpus holds it (ViewerMasked). */
+    private fun digests(html: String): JsonObject = JsonObject(linkedMapOf("masked" to JsonPrimitive(ViewerMasked.digest(html))))
 
     private const val BLOCK = "<script type=\"application/json\" id=\""
 
@@ -251,7 +252,7 @@ object SongbookTabReplay : AreaReplay {
         val g = got["pieces"] as? JsonArray ?: return "no pieces"
         val w = want["pieces"] as? JsonArray ?: return "no pieces"
         if (g.size != w.size) return "${g.size} pieces, Python's ${w.size}"
-        val i = g.indices.firstOrNull { g[it] != w[it] } ?: return "sha256 ${got["sha256"]}, Python's ${want["sha256"]}"
+        val i = g.indices.firstOrNull { g[it] != w[it] } ?: return "masked ${got["masked"]}, Python's ${want["masked"]}"
         return "piece $i: ${g[i]}, Python's ${w[i]}"
     }
 

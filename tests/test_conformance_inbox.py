@@ -37,7 +37,6 @@ The answers are the same on every run (``test_the_vectors_are_the_same_on_anothe
 
 from __future__ import annotations
 
-import ast
 import base64
 import hashlib
 import json
@@ -52,7 +51,7 @@ from unittest import mock
 
 import pytest
 
-from helpers.corpus import VECTORS, check, dump_fixture, jsonl, read_fixture, replay_fixture
+from helpers.corpus import VECTORS, check, dump_fixture, frozen, jsonl, read_fixture, replay_fixture
 from helpers.peer_libraries import NOW, Library
 
 MADE_BY = "tests/test_conformance_inbox.py"
@@ -61,7 +60,6 @@ NAMES_FILE = INBOX / "names.jsonl"
 MATCH_FILE = INBOX / "match.jsonl"
 FILE_FILE = INBOX / "file.jsonl"
 FIXTURE_FILE = INBOX / "file_fixture_library.jsonl"
-TEST_INBOX = Path(__file__).with_name("test_inbox.py")
 TOP_FILES = ("wanted.txt", "overrides.toml", "songbooks.toml")  # the computer's: the phone has none
 TABLES = ("songs", "versions", "files")
 LATER = "2026-11-03T12:00:00Z"  # a filing's now: after every stamp of the fixture
@@ -141,15 +139,7 @@ def unb64(value: dict[str, str]) -> bytes:
 
 def inbox_test_names() -> list[str]:
     """Every download name tests/test_inbox.py writes: each string literal with an extension inbox.py files."""
-    from caracole.inbox import GP_EXTENSIONS, SCORE_EXTENSIONS
-
-    kept = (*GP_EXTENSIONS, *SCORE_EXTENSIONS)
-    found: list[str] = []
-    for node in ast.walk(ast.parse(TEST_INBOX.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value not in found:
-            if Path(node.value).suffix.lower() in kept and "\n" not in node.value:
-                found.append(node.value)
-    return found
+    return frozen("test_conformance_inbox", ("test_inbox.py",))
 
 
 def names_records() -> list[dict[str, Any]]:

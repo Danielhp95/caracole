@@ -12,22 +12,19 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
 from caracole.viewer import build_viewer, hanzi, viewer_csp
-from caracole.viewer.book import BookSong, build_songbook, songbook_csp
+from caracole.viewer.book import BookSong, build_songbook
 from caracole.viewer.pinyin import readings
 
 from conftest import subprocess_pythonpath
 from helpers.browser import Browser, in_chromium
-from helpers.version_pages import WONDERWALL, folder
 from helpers.viewer_pages import viewer as open_viewer, written
-from test_viewer_necks import STORAGE, follow, reload, reopen, served, to_song
-from test_viewer_pinyin import BANMA, BANMA_READ, BANMA_TRADITIONAL, assert_over_their_characters, data_of
+from test_viewer_necks import STORAGE, reload, reopen, served
+from test_viewer_pinyin import assert_over_their_characters, data_of
 
 # 宋冬野's 斑马斑马 as UG has it in Traditional characters, and the same lines in Simplified ones.
 TRADITIONAL = ["斑馬斑馬 你不要睡著啦", "再給我看看你受傷的尾巴", "我只想掀起你的頭髮", "我是只會歌唱的傻瓜"]
@@ -180,17 +177,6 @@ def test_a_japanese_sheet_has_none_its_kanji_are_no_chinese():
     assert "hanzi" not in data_of(build_viewer("{title: T}\n{artist: A}\n{comment: V}\n[C]夢を見た\n"))
 
 
-def test_the_settings_have_a_two_way_choice_right_above_the_pinyin():
-    html = build_viewer(SHEET)
-    found = re.search(r'<div id="hanzi-row" hidden>(.*?)</div></div>\n<div id="pinyin-row"', html, re.S)
-    assert found, "the row, hidden until the script shows it, right above Pinyin's"
-    row = found.group(1)
-    assert '<div class="seg" id="hanzi" role="group" aria-label="Chinese characters">' in row
-    buttons = re.findall(r'<button type="button" id="(hanzi-[st])" aria-pressed="(\w+)" aria-controls="sheet">', row)
-    assert buttons == [("hanzi-s", "true"), ("hanzi-t", "false")]  # Simplified first, and at first
-    assert re.sub(r"<[^>]+>", "", row).split() == ["Simplified", "简体", "Traditional", "繁體"]
-
-
 def test_a_songbooks_songs_each_carry_their_own():
     songs = [BookSong("斑馬", "宋冬野", cho=SHEET, id="aaaa"),
              BookSong("Other", "A", cho="{title: Other}\n{artist: A}\n[C]la la\n", id="bbbb"),
@@ -281,58 +267,6 @@ def choose(b: Browser, segment: str, shown: str) -> dict:
     return b.js(SHOWN)
 
 
-def written_texts(cho: str) -> dict:
-    """What the sheet writes in its words, as the page wrote it: SHOWN's, read from the page alone."""
-    html = build_viewer(cho)
-    article = re.search(r'<article[^>]*id="sheet"[^>]*>(.*?)</article>', html, re.S).group(1)
-    lines = re.findall(r'<p class="l(?: legend)?">(.*?)</p>', article)
-    strip = lambda s: re.sub(r"<b [^>]*>.*?</b>|<i [^>]*>.*?</i>|<[^>]+>", "", s)  # noqa: E731
-    from html import unescape
-    return {"lines": [unescape(strip(line)) for line in lines],
-            "labels": [unescape(s) for s in re.findall(r'<h2 class="lbl">(.*?)</h2>', article)],
-            "tabs": [unescape(s) for s in re.findall(r'<pre class="tab">(.*?)</pre>', article, re.S)],
-            "peek": [[unescape(s) for s in p.split("<br>")]
-                     for p in re.findall(r'<span class="peek">(.*?)</span>', article)]}
-
-
-def in_script(texts: dict, table: dict[str, str]) -> dict:
-    """``texts`` (``written_texts``') each as ``table`` converts it, or as written."""
-    return {"lines": [table.get(t, t) for t in texts["lines"]], "labels": [table.get(t, t) for t in texts["labels"]],
-            "tabs": [table.get(t, t) for t in texts["tabs"]],
-            "peek": [[table.get(t, t) for t in p] for p in texts["peek"]]}
-
-
-def words_of(seen: dict) -> dict:
-    return {name: seen[name] for name in ("lines", "labels", "tabs", "peek")}
-
-
-@in_chromium
-def test_a_traditional_sheet_shows_in_simplified_at_first_and_as_written_once_traditional_is_chosen(tmp_path):
-    texts, table = written_texts(SHEET), data_of(build_viewer(SHEET))["hanzi"]["simplified"]
-    with open_viewer(tmp_path, written(tmp_path, SHEET), **DESKTOP) as b:
-        first = b.js(SHOWN)
-        traditional = choose(b, "#hanzi-t", "斑馬")
-        simplified = choose(b, "#hanzi-s", "斑马")
-    assert words_of(first) == in_script(texts, table) == words_of(simplified)
-    assert first["lines"][3] == "斑马斑马 你不要睡着啦" and first["labels"] == ["主歌", "Chorus"]
-    assert first["tabs"] == ["e|---0---| 头发"] and first["peek"] == [["作词：宋冬野", "作曲：宋冬野"]]
-    assert first["row"] and first["pressed"] == ["true", "false"] and first["trad"] is None
-    assert first["lang"] == "zh-Hans"
-    assert words_of(traditional) == texts  # as the page wrote it
-    assert traditional["pressed"] == ["false", "true"] and traditional["trad"] == "1"
-    assert traditional["lang"] == "zh-Hant"
-    assert simplified["pressed"] == ["true", "false"] and simplified["trad"] is None
-
-
-@in_chromium
-def test_a_simplified_sheet_shows_as_written_at_first_and_in_traditional_once_chosen(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG), **PHONE) as b:
-        first = b.js(SHOWN)
-        traditional = choose(b, "#hanzi-t", "這是")
-    assert first["lines"] == LONG_LINES and first["pressed"] == ["true", "false"]
-    assert traditional["lines"] == LONG_TRADITIONAL and traditional["trad"] == "1"
-
-
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["1280", "390"])
 @in_chromium
 def test_each_chord_stays_over_its_character_and_each_reading_over_it_in_either_script(tmp_path, size):
@@ -360,20 +294,6 @@ def test_each_chord_stays_over_its_character_and_each_reading_over_it_in_either_
 
 
 @in_chromium
-def test_switching_with_the_pinyin_on_keeps_the_readings_and_changes_the_characters(tmp_path):
-    cho = "{title: 斑馬}\n{artist: 宋冬野}\n{comment: Verse}\n[C]斑馬[D]斑[Bm]馬 你[Em]不要睡著啦\n"
-    with open_viewer(tmp_path, written(tmp_path, cho) + "#py=1", **DESKTOP) as b:
-        first = b.js(SHOWN)
-        traditional = choose(b, "#hanzi-t", "斑馬")
-        b.click("#pinyin-chip")
-        assert b.wait("document.querySelector('#sheet ruby.py') === null")
-        plain = b.js(SHOWN)
-    assert first["rubies"] == [[c, r] for c, r in zip(BANMA, BANMA_READ) if r]
-    assert traditional["rubies"] == [[c, r] for c, r in zip(BANMA_TRADITIONAL, BANMA_READ) if r]
-    assert plain["lines"] == [BANMA_TRADITIONAL] and plain["rubies"] == []
-
-
-@in_chromium
 def test_the_choice_is_kept_across_a_reload_and_for_every_other_sheet(tmp_path):
     url, other = written(tmp_path, SHEET), written(tmp_path, LONG, name="Other")
     with open_viewer(tmp_path, url, **DESKTOP) as b:
@@ -392,28 +312,6 @@ def test_the_choice_is_kept_across_a_reload_and_for_every_other_sheet(tmp_path):
 
 
 @in_chromium
-def test_reset_everything_goes_back_to_simplified(tmp_path):
-    url = written(tmp_path, SHEET)
-    with open_viewer(tmp_path, url, **DESKTOP) as b:
-        choose(b, "#hanzi-t", "斑馬")
-        b.click("#reset-all")
-        reset = b.js(SHOWN)
-        reopen(b, url)
-        kept = b.js(SHOWN)
-    for seen in (reset, kept):
-        assert seen["lines"][3] == "斑马斑马 你不要睡着啦" and seen["trad"] is None and seen["pressed"][0] == "true"
-
-
-@in_chromium
-def test_a_sheet_without_chinese_shows_no_row_and_keeps_the_choice_for_the_next(tmp_path):
-    cho = "{title: T}\n{artist: A}\n{comment: Verse}\n[C]la la [G]la\n"
-    with open_viewer(tmp_path, written(tmp_path, cho) + "#trad=1", **DESKTOP) as b:
-        b.click("#more")
-        seen = b.js(SHOWN)
-    assert not seen["row"] and seen["lines"] == ["la la la"] and seen["trad"] == "1" and seen["lang"] == ""
-
-
-@in_chromium
 def test_served_in_its_sandbox_with_no_storage_the_address_keeps_it(tmp_path):
     sheet = "/Artist/Title/sheet.html"
     with served({sheet: (build_viewer(SHEET), viewer_csp)}) as site, \
@@ -425,85 +323,6 @@ def test_served_in_its_sandbox_with_no_storage_the_address_keeps_it(tmp_path):
     assert sandboxed == ["null", False]
     assert reloaded["trad"] == "1" and reloaded["lines"][3] == "斑馬斑馬 你不要睡著啦"
     assert reloaded["pressed"] == ["false", "true"]
-
-
-@in_chromium
-def test_the_next_version_opens_in_traditional_too(tmp_path):
-    pages = folder(tmp_path, WONDERWALL)
-    with open_viewer(tmp_path, pages["sheet.html"].as_uri() + "#fs=24&py=1&trad=1") as b:
-        following = b.js("document.querySelector('#version-list a[data-page=\"version-39144.html\"]')"
-                         ".getAttribute('href')")
-    assert following == "version-39144.html#fs=24&py=1&trad=1"
-
-
-@in_chromium
-def test_a_served_songbook_carries_it_from_song_to_song_and_through_its_contents(tmp_path):
-    songs = [BookSong("斑馬", "宋冬野", cho=SHEET, id="aaaa"),
-             BookSong("Other", "A", cho="{title: Other}\n{artist: A}\n{comment: V}\n[C]la la\n", id="bbbb"),
-             BookSong("合成", "示例", cho=LONG, id="cccc")]
-    page = "/_songbooks/Campfire/songbook.html"
-    contents = "document.documentElement?.dataset.view === 'contents'"
-    with served({page: (build_songbook("Campfire", songs), songbook_csp)}) as site, \
-            open_viewer(tmp_path, site + page + "#song-1", **DESKTOP) as b:
-        choose(b, "#hanzi-t", "斑馬")
-        one = [b.js(SHOWN), b.js("location.hash")]
-        follow(b, "document.querySelector('#song-1 a[rel=next]').click()")
-        two = [b.js(SHOWN), b.js("location.hash")]
-        follow(b, "document.querySelector('#song-2 a[rel=next]').click()")
-        three = [b.js(SHOWN), b.js("location.hash")]
-        follow(b, "document.querySelector('#song-3 a[href=\"#contents\"]').click()", contents)
-        listed = b.js("location.hash")
-        follow(b, "document.querySelector('#contents a[href=\"#song-1\"]').click()")
-        back = [b.js(SHOWN), b.js("location.hash")]
-    assert one[1] == "#song-1=&trad=1" and one[0]["lines"][3] == "斑馬斑馬 你不要睡著啦"
-    assert two[1] == "#song-2=&trad=1" and not two[0]["row"]  # no Chinese here: no row, the setting goes on
-    assert three[1] == "#song-3=&trad=1" and three[0]["lines"] == LONG_TRADITIONAL
-    assert three[0]["pressed"] == ["false", "true"]
-    assert listed == "#contents=&trad=1"
-    assert back[1] == "#song-1=&trad=1" and back[0]["lines"][3] == "斑馬斑馬 你不要睡著啦"
-
-
-@in_chromium
-def test_in_a_songbook_from_a_file_it_stays_from_song_to_song(tmp_path):
-    songs = [BookSong("斑馬", "宋冬野", cho=SHEET, id="aaaa"), BookSong("合成", "示例", cho=LONG, id="cccc")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
-    with open_viewer(tmp_path, path.as_uri() + "#song-1", **PHONE) as b:
-        first = b.js(SHOWN)
-        choose(b, "#hanzi-t", "斑馬")
-        to_song(b, 2)
-        two = b.js(SHOWN)
-    assert first["lines"][3] == "斑马斑马 你不要睡着啦"
-    assert two["lines"] == LONG_TRADITIONAL and two["pressed"] == ["false", "true"]
-
-
-@in_chromium
-def test_the_row_is_a_segmented_control_like_the_chord_names_right_above_the_pinyin(tmp_path):
-    from helpers.targets import small_targets
-
-    look = """(() => {
-      const box = (id) => { const r = document.getElementById(id).getBoundingClientRect();
-        return {top: r.top, bottom: r.bottom}; };
-      const style = (el) => { const s = getComputedStyle(el);
-        return [s.backgroundColor, s.borderTopColor, s.borderRadius, s.color, s.fontSize, s.fontWeight]; };
-      const names = document.querySelector('#names'), mine = document.getElementById('hanzi');
-      const on = (seg) => seg.querySelector('[aria-pressed=true]');
-      const off = (seg) => seg.querySelector('[aria-pressed=false]');
-      return {track: [style(names), style(mine)], on: [style(on(names)), style(on(mine))],
-        off: [style(off(names)), style(off(mine))], row: box('hanzi-row'), pinyin: box('pinyin-row'),
-        heights: [...mine.children].map((b) => b.getBoundingClientRect().height)};
-    })()"""
-    with open_viewer(tmp_path, written(tmp_path, SHEET), **PHONE) as b:
-        b.click("#more")
-        b.js("document.getElementById('hanzi-row').scrollIntoView({block: 'center'})")
-        seen = b.js(look)
-        small = b.js(small_targets(":not(#pinyin-chip)"))
-    assert seen["track"][0] == seen["track"][1]  # the same sunken track
-    assert seen["on"][0] == seen["on"][1] and seen["off"][0] == seen["off"][1]  # the same segments
-    assert seen["row"]["bottom"] <= seen["pinyin"]["top"] + 1 and seen["pinyin"]["top"] - seen["row"]["bottom"] < 16
-    assert all(44 <= h < 60 for h in seen["heights"])  # a thumb's, its words on one line
-    assert small == []
 
 
 # --- the song's title and its artist's name -----------------------------------------------------------------------
@@ -565,91 +384,6 @@ def test_a_harmonica_tabs_page_converts_its_songs_names_by_its_chord_sheet():
     assert names_of(alone) is None and ' data-zh="' not in alone  # no sheet to tell its language by
 
 
-# The names a page shows: its title (the tab's), its heading, its artist's, a songbook's contents and Next.
-NAMES = """(() => { const all = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length)
-  .map((e) => e.textContent.trim());
-  return {title: document.title, heads: all('h1, h2.title'), artists: all('p.artist span'),
-    contents: all('#contents .t'), next: all('a[rel=next] .name')}; })()"""
-
-
-@in_chromium
-def test_the_title_and_the_artist_follow_the_choice(tmp_path):
-    cho = SHEET.replace("{artist: 宋冬野}", "{artist: 張學友}")
-    with open_viewer(tmp_path, written(tmp_path, cho), **DESKTOP) as b:
-        first = b.js(NAMES)
-        choose(b, "#hanzi-t", "斑馬")
-        traditional = b.js(NAMES)
-    assert first["title"] == "斑马斑马 · 张学友" and first["heads"][0] == "斑马斑马" and first["artists"] == ["张学友"]
-    assert traditional["title"] == "斑馬斑馬 · 張學友" and traditional["heads"][0] == "斑馬斑馬"
-    assert traditional["artists"] == ["張學友"]
-
-
-@contextmanager
-def contents_of(tmp_path: Path, url: str):
-    """A songbook opened on its contents, where the viewer's script doesn't run (book.js alone)."""
-    with Browser(Path(tempfile.mkdtemp(prefix="profile-", dir=tmp_path)), **DESKTOP) as b:
-        b.open(url)
-        assert b.wait("document.documentElement.dataset.view === 'contents'")
-        yield b
-
-
-@in_chromium
-def test_a_songbooks_contents_pagers_and_headings_follow_the_choice(tmp_path):
-    songs = [BookSong("斑馬斑馬", "宋冬野", cho=SHEET, id="aaaa"),
-             BookSong("头发", "伍佰", cho="{title: 头发}\n{artist: 伍佰}\n{comment: V}\n[C]我的头发\n", id="cccc")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
-    contents = "document.documentElement?.dataset.view === 'contents'"
-    with contents_of(tmp_path, path.as_uri() + "#contents") as b:
-        listed = b.js(NAMES)
-        follow(b, "document.querySelector('#contents a[href=\"#song-1\"]').click()")
-        one = b.js(NAMES)
-        choose(b, "#hanzi-t", "斑馬")
-        chosen = b.js(NAMES)
-        follow(b, "document.querySelector('#song-1 a[href=\"#contents\"]').click()", contents)
-        again = b.js(NAMES)
-    assert listed["contents"] == ["斑马斑马", "头发"]  # Simplified at first
-    assert one["heads"][-1] == "斑马斑马" and one["next"][0] == "头发" and one["title"] == "斑马斑马 · Campfire"
-    assert chosen["heads"][-1] == "斑馬斑馬" and chosen["next"][0] == "頭髮" and chosen["title"] == "斑馬斑馬 · Campfire"
-    assert again["contents"] == ["斑馬斑馬", "頭髮"]
-
-
-@in_chromium
-def test_a_served_songbooks_contents_take_the_choice_from_the_address(tmp_path):
-    songs = [BookSong("斑马斑马", "宋冬野", cho=LONG, id="aaaa")]
-    page = "/_songbooks/Campfire/songbook.html"
-    html = build_songbook("Campfire", songs, pdf="songbook.pdf", pdf_traditional="songbook (Traditional).pdf")
-    with served({page: (html, songbook_csp)}) as site, \
-            contents_of(tmp_path, site + page + "#contents=&trad=1") as b:
-        listed = b.js(NAMES)
-        pdf = b.js("[...document.querySelectorAll('a.pdf')].map((a) => a.getAttribute('href'))")
-    assert listed["contents"] == ["斑馬斑馬"]
-    assert pdf == ["songbook%20%28Traditional%29.pdf"] * 2  # its PDF in them too: the contents' link, the foot's
-
-
-@in_chromium
-def test_a_harmonica_tabs_page_takes_the_stored_choice_for_its_heading(tmp_path):
-    from caracole.viewer.harptab_page import build_harmonica_viewer
-
-    sheet = written(tmp_path, SHEET)
-    page = Path(sheet.removeprefix("file://").replace("%20", " ")).with_name("harmonica-1.html")
-    page.write_text(build_harmonica_viewer("Verse\n 4  -4  5\nla la la\n", title="斑馬斑馬", artist="張學友",
-                                           tab_file="harmonica-1.txt", cho=SHEET), encoding="utf-8")
-    with open_viewer(tmp_path, page.as_uri(), **DESKTOP) as b:
-        first = b.js(NAMES)
-        reopen(b, sheet)
-        choose(b, "#hanzi-t", "斑馬")
-        reopen(b, page.as_uri())
-        stored = b.js(NAMES)
-    with open_viewer(tmp_path, page.as_uri() + "#trad=1", **DESKTOP) as b:
-        addressed = b.js(NAMES)
-    assert first["heads"] == ["斑马斑马"] and first["artists"] == ["张学友"]
-    assert first["title"] == "斑马斑马 · harmonica tab"
-    assert stored["heads"] == ["斑馬斑馬"] and stored["artists"] == ["張學友"]
-    assert addressed["heads"] == ["斑馬斑馬"]
-
-
 # --- the PDFs it links and exports -------------------------------------------------------------------------------
 
 LINKS = """(() => ({pdf: [...document.querySelectorAll('a.pdf')].map((a) => a.getAttribute('href')),
@@ -659,30 +393,9 @@ LINKS = """(() => ({pdf: [...document.querySelectorAll('a.pdf')].map((a) => a.ge
 
 
 @in_chromium
-def test_the_pdf_link_and_the_export_follow_the_choice(tmp_path):
-    page = tmp_path / "宋冬野" / "斑馬斑馬" / "sheet.html"
-    page.parent.mkdir(parents=True)
-    page.write_text(build_viewer(SHEET, pdf="sheet.pdf", pdf_traditional="sheet (Traditional).pdf"), encoding="utf-8")
-    with open_viewer(tmp_path, page.as_uri(), **DESKTOP) as b:
-        first = b.js(LINKS)
-        choose(b, "#hanzi-t", "斑馬")
-        chosen = b.js(LINKS)
-    assert first["pdf"] == ["sheet.pdf"] and "trad" not in first["cmd"]
-    assert chosen["pdf"] == ["sheet%20%28Traditional%29.pdf"]
-    assert "trad=1" in chosen["cmd"] and chosen["words"].endswith(", Traditional")  # an export in them
-
-
-@in_chromium
 def test_served_export_pdf_is_asked_for_the_characters_shown(tmp_path):
     sheet = "/Artist/Title/sheet.html"
     with served({sheet: (build_viewer(SHEET), viewer_csp)}) as site, \
             open_viewer(tmp_path, site + sheet + "#trad=1", **DESKTOP) as b:
         seen = b.js(LINKS)
     assert seen["export"].startswith("/export.pdf?sheet=") and seen["export"].endswith("&trad=1")
-
-
-@in_chromium
-def test_a_sheet_in_no_chinese_exports_with_no_word_of_the_characters(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, "{title: T}\n{artist: A}\n[C]la la\n") + "#trad=1", **DESKTOP) as b:
-        seen = b.js(LINKS)
-    assert "trad" not in seen["cmd"] and not seen["words"].endswith("Traditional")

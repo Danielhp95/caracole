@@ -33,13 +33,14 @@ from helpers import debug_world as world
 from helpers.corpus import VECTORS, check, dump_fixture, jsonl
 from helpers.zones import local_zone
 
-from caracole import __version__
 from caracole.web import debug_export as export
 from caracole.web.feed import feed
 from caracole.web.history import _job
 from caracole.web.outcome import outcome
 from caracole.web.status import job_line
 
+# The caracole the files name: a fixed one, so that a release rewrites no vector.
+VERSION = "1.1.0"
 MADE_BY = "tests/test_conformance_debug_export.py"
 DEBUG_EXPORT = VECTORS / "web" / "debug_export.jsonl"
 APP = "1.0.1 (12)"  # the phone app's whole versionName, as its head says it
@@ -62,7 +63,7 @@ def built(conn, fn: str, *, side: str, job: int | None, secrets: list[str]) -> d
     drawn = entries_of(lines)
     jobs = [_job(line) for line in lines]
     on = {name: name not in ("gametabs", "tidal") for name in export.PROVIDERS}
-    top = export.head(conn, made=world.NOW, side=side, caracole=__version__, app=APP if side == "phone" else None)
+    top = export.head(conn, made=world.NOW, side=side, caracole=VERSION, app=APP if side == "phone" else None)
     sites = export.sites(conn, on.__getitem__, world.NOW)
     books = export.library(conn)
     if job is None:
@@ -74,7 +75,7 @@ def built(conn, fn: str, *, side: str, job: int | None, secrets: list[str]) -> d
                                   export.song(conn, row, world.OVERRIDES),
                                   export.known(conn, row, world.ARTIST_URLS))
     return {"fn": fn, "case": f"{fn} on the {side}", "fixture": dump_fixture(conn), "made": "2026-12-05T17:40:00Z",
-            "side": side, "caracole": __version__, "app": APP if side == "phone" else None, "on": on,
+            "side": side, "caracole": VERSION, "app": APP if side == "phone" else None, "on": on,
             "jobs": [json.dumps(line, ensure_ascii=False, separators=(",", ":")) for line in lines],
             "entries": {str(k): json.dumps(v, ensure_ascii=False) for k, v in drawn.items()}, "job": job,
             "overrides": json.dumps(world.OVERRIDES, ensure_ascii=False), "artist_urls": world.ARTIST_URLS,

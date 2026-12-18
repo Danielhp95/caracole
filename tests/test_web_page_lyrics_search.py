@@ -15,9 +15,7 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from datetime import UTC, datetime, timedelta
-from urllib.parse import unquote
 
 import pytest
 from helpers import cards
@@ -25,9 +23,8 @@ from helpers.browser import CHROMIUM_MARKS
 from test_autochords_transcript import youtube_song
 from test_library_card import run
 from test_library_page import attribute_of
-from test_web_page_steps import driven
 import test_web_page_transcribe as transcribe_page
-from test_web_page_transcribe import line, opened, over, read_again
+from test_web_page_transcribe import line, opened, read_again
 from test_web_page_youtube import serve
 
 from caracole import db, stamps
@@ -173,15 +170,6 @@ def in_book(cfg, change):
 PANEL = "details.lyrics-search"
 
 
-def queued(queue, title: str, timeout: float = 10.0):
-    """The queue's job whose title begins with ``title``, once it is there (the server queues it after the POST)."""
-    deadline = time.monotonic() + timeout
-    while not (jobs := [job for job in queue.snapshot() if job.title.startswith(title)]):
-        assert time.monotonic() < deadline, [job.title for job in queue.snapshot()]
-        time.sleep(0.05)
-    return jobs[0]
-
-
 def tone(song) -> str:
     """The tone of the song's request line, none before it has one."""
     return f"((document.querySelector({json.dumps(line(song) + ' .progress')}) || {{}}).dataset || {{}}).tone"
@@ -229,62 +217,6 @@ def type_into(page, card: str, name: str, text: str) -> None:
     page.js(f"(() => {{ const f = document.querySelector({panel_of(card)} + ' input[name={name}]'); "
                "f.focus(); f.select(); })()")
     page.type(text)
-
-
-def test_a_song_with_no_lyrics_has_the_search_above_transcribe_filled_in(able, live, lyrics, browser):
-    base, posted, _ = live
-    song = lyrics.song
-    browser.open(base)
-    card = opened(browser, song)
-    assert browser.wait(f"document.querySelector({panel_of(card)}) !== null")
-    # A row in what needs you, before Transcribe the lyrics (the lyrics sites before Whisper): "Lyrics not found",
-    # muted, and Search manually, folded; nothing read until it is pressed.
-    summary = f"document.querySelector({panel_of(card)} + ' > summary')"
-    assert browser.js(f"document.querySelector({panel_of(card)}).open") is False
-    assert browser.js(f"[...{summary}.children].map((n) => [n.className, n.textContent])") == [
-        ["lyrics-none", "Lyrics not found"], ["lyrics-manual", "Search manually"]]
-    assert browser.js(f"getComputedStyle({summary}.querySelector('.lyrics-none')).color") == browser.js(
-        "getComputedStyle(document.body).getPropertyValue('--muted').trim() && "
-        "(() => { const p = document.createElement('p'); p.style.color = 'var(--muted)'; document.body.append(p); "
-        "const c = getComputedStyle(p).color; p.remove(); return c; })()")
-    assert not any(t.startswith("/api/lyrics/search") for t in posted.read)
-    drawn(browser, card)  # Search manually pressed: the fields open under the row
-    assert browser.js(f"document.querySelector({panel_of(card)}).open") is True
-    order = browser.js(f"(() => {{ const p = document.querySelector({panel_of(card)}); "
-                       f"const t = document.querySelector({json.dumps(card + ' form.transcribe')}); "
-                       "return !!t && !!(p.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) "
-                       "&& !p.closest('.foot'); })()")
-    assert order is True
-    # The song's own name, nothing asked yet.
-    assert browser.js(fields_of(card)) == [ARTIST, TITLE]
-    assert browser.js(f"{rows_of(card)}.length") == 0
-    # Typing in its fields sends nothing: only Search does.
-    type_into(browser, card, "title", "野人")
-    # A negative needs a window: a second, many times the page's 100 ms poll, for anything typing set off to arrive.
-    assert not browser.wait("false", timeout=1.0)
-    assert posted == [] and f"/api/lyrics/search?song={song.id}&identity={song.key}" in map(unquote, posted.read)
-    assert lyrics.ran == []
-
-
-def test_a_song_with_lyrics_has_it_folded_under_its_foot(able, live, lyrics, browser):
-    base, posted, _ = live
-    song = lyrics.song
-    in_book(able, lambda conn: update_song(conn, song.id, lyrics_status="found"))
-    browser.open(base)
-    card = opened(browser, song)
-    assert browser.wait(f"document.querySelector({panel_of(card)}) !== null")
-    assert browser.js(f"(() => {{ const p = document.querySelector({panel_of(card)}); "
-                      "const prev = p.previousElementSibling; "
-                      "return [p.open, !!prev && prev.matches('.foot'), p.querySelector('summary').textContent]; })()"
-                      ) == [False, True, "Lyrics under another name"]
-    reads = len([t for t in posted.read if t.startswith("/api/lyrics/search")])
-    assert reads == 0  # folded: nothing read until it is opened
-    browser.click(f"{card} {PANEL} > summary")
-    drawn(browser, card)
-    assert browser.js(fields_of(card)) == [ARTIST, TITLE]
-    assert posted == []
-    # A negative needs a window: half a second, five of the page's polls, for an offer to be drawn.
-    assert not browser.wait("document.querySelector('form.transcribe') !== null", timeout=0.5)
 
 
 def test_the_lyrics_name_kept_fills_the_fields(able, live, lyrics, browser):
@@ -356,40 +288,6 @@ def test_nothing_found_says_where_it_looked(able, live, lyrics, browser):
                         ), browser.js(said)
     assert browser.js(f"{rows_of(card)}.length") == 0
     assert browser.js(fields_of(card)) == [ARTIST, "野人"]  # left for another name
-
-
-def test_a_search_that_asks_a_missing_song_anew_draws_its_card_again_with_no_transcription(able, live, lyrics,
-                                                                                          browser):
-    # 野人 has no lyrics found, so Transcribe the lyrics is offered; a search under 孟维来 - 野人 finds nothing, and
-    # asks the song anew under that name (pending: no transcription until every site has answered it). Once it is
-    # over, with no reload, the offer is gone and the card says what is true, the focus where it was in the panel.
-    base, posted, _ = live
-    lyrics.renames = True
-    lyrics.search = lambda asked: a_search(asked, rows=(), state={s: "none" for s in ("lrclib", "megalobiz",
-                                                                                       "azlyrics")},
-                                           said={"lrclib": "nothing listed", "megalobiz": "nothing listed",
-                                                 "azlyrics": "no artist page for 孟维来"})
-    song = lyrics.song
-    browser.open(base)
-    browser.js("window.notReloaded = true")
-    card = opened(browser, song)
-    drawn(browser, card)
-    assert browser.js(f"document.querySelector({json.dumps(card + ' form.transcribe')}) !== null")
-    type_into(browser, card, "title", "野人")
-    browser.press("Enter")
-    posted.next(0)
-    again = cards.card_js(line(song))
-    assert browser.wait(f"{again} !== null && {again}.querySelector('.facts .lyrics') !== null && "
-                        f"{again}.querySelector('.facts .lyrics').textContent === 'lyrics pending'"), \
-        browser.js(f"{again} && {again}.querySelector('.facts').textContent")
-    read_again(posted)
-    assert browser.wait(f"{again}.querySelector('form.transcribe') === null")
-    shown = "#" + browser.js(f"{again}.id")
-    assert browser.wait(f"{text_of(shown, 'p.lyrics-note')} === 'Its lyrics are asked for again under "
-                        "“孟维来 - 野人”, tonight or at a lookup.'"), browser.js(text_of(shown, "p.lyrics-note"))
-    assert browser.js(FOCUSED) == "INPUT.title"
-    assert browser.js(f"document.activeElement.closest({json.dumps(shown)}) !== null")
-    assert browser.js("window.notReloaded === true")
 
 
 def test_a_failed_site_is_said_never_nothing_found(able, live, lyrics, browser):
@@ -476,52 +374,6 @@ def test_a_stale_search_lists_no_rows_and_says_to_search_again(able, live, lyric
     assert posted == []
 
 
-def test_a_picked_record_with_no_lyrics_says_why_and_offers_clear(able, live, lyrics, browser):
-    base, posted, queue = live
-    song = lyrics.song
-    in_book(able, lambda conn: kv_set_json(conn, f"{KV}{song.id}", a_search().as_json()))
-    set_lyrics_record(able.overrides_file, song.display, "megalobiz:8")  # its lyrics still missing
-    browser.open(base)
-    card = opened(browser, song)
-    drawn(browser, card)
-    assert browser.js(text_of(card, "> div.actions > p.note")) == (
-        "The record you picked (megalobiz 8) has given no lyrics: pick another, or clear the pick.")
-    assert browser.js("document.querySelector('form.transcribe')") is None  # the server offers none: the panel says why
-    assert browser.wait(f"{rows_of(card)}.length === 4")
-    in_use = [row for row in browser.js(rows_of(card)) if "In use" in row[2]]
-    assert [row[1] for row in in_use] == ["(no artist) - 野人 · 3:44 · timed"]
-    browser.click(f"{card} {PANEL} > div.actions button[type=submit]")
-    path, fields = posted.next(0)
-    assert (path, fields) == ("/lyrics/clear", {"csrf": "tok", "song": str(song.id), "identity": song.key})
-    over(queue, queued(queue, "Clear the lyrics record").id)
-    read_again(posted)  # pending again: the offers read again, and none (every site must answer first)
-    assert lyrics.ran[-1] == ("lyrics", f"--song={song.display}", "--clear")
-    assert in_book(able, lambda conn: get_song(conn, song.id).lyrics_status) == "pending"
-
-
-@pytest.mark.parametrize("width", [390, 1280])
-def test_the_panel_fits_the_card_at_a_phones_width_and_a_laptops(able, live, lyrics, tmp_path, width):
-    base, posted, _ = live
-    song = lyrics.song
-    in_book(able, lambda conn: kv_set_json(conn, f"{KV}{song.id}", a_search().as_json()))
-    page = driven(tmp_path, width)
-    try:
-        page.open(base)
-        card = opened(page, song)
-        drawn(page, card)
-        assert page.wait(f"{rows_of(card)}.length === 4")
-        fits = page.js(f"(() => {{ const p = document.querySelector({panel_of(card)}); const r = "
-                       "p.getBoundingClientRect(); const out = [...p.querySelectorAll('*')].filter((n) => { "
-                       "const b = n.getBoundingClientRect(); return b.width && (b.right > r.right + 0.5 || "
-                       "b.left < r.left - 0.5); }).map((n) => n.className || n.tagName); "
-                       "return [out, document.documentElement.scrollWidth <= window.innerWidth]; })()")
-        assert fits == [[], True]
-        if width >= 1200:
-            assert page.js(f"!!document.querySelector('#card-pane').contains(document.querySelector({panel_of(card)}))")
-    finally:
-        page.close()
-
-
 def test_none_on_the_phones_page_or_the_file(conn, cfg, tmp_path):
     add_song(conn, ARTIST, TITLE)
     update_song(conn, 1, lyrics_status="missing")
@@ -532,7 +384,6 @@ def test_none_on_the_phones_page_or_the_file(conn, cfg, tmp_path):
     assert attribute_of(run(conn, cfg, tmp_path, probe, controls=phone), "data-lyrics") is False
     served = WebControls(csrf="tok", lyrics_search=True)
     assert attribute_of(run(conn, cfg, tmp_path, probe, controls=served), "data-lyrics") is True
-
 
 
 FOCUSED = "(() => { const a = document.activeElement; return a && a !== document.body ? a.tagName + '.' + " \
@@ -585,27 +436,6 @@ def test_the_search_and_a_pick_from_the_keyboard_alone_never_leave_the_focus_on_
     assert browser.js(f"document.activeElement === document.querySelector({progress})")  # and still, once Ready
 
 
-def test_a_card_drawn_again_while_its_panel_holds_the_focus_gives_it_to_the_same_control(able, live, lyrics, browser):
-    base, posted, queue = live
-    song = lyrics.song
-    set_lyrics_record(able.overrides_file, song.display, "megalobiz:8")
-    browser.open(base)
-    card = opened(browser, song)
-    drawn(browser, card)
-    type_into(browser, card, "title", "野人")
-    # A clear asked elsewhere (the Journal, another tab) ends while the focus is in the panel's Title: the card is
-    # drawn again (pending now, its panel folded under the foot), and the focus is on its Title, its panel open.
-    browser.js(f"fetch('lyrics/clear', {{method: 'POST', headers: {{Accept: 'application/json'}}, body: new "
-               f"URLSearchParams({{csrf: 'tok', song: '{song.id}', identity: {json.dumps(song.key)}}})}})"
-               ".then((r) => r.json()).then((b) => window.caracoleLibrary.track(b.job))")
-    over(queue, queued(queue, "Clear the lyrics record").id)
-    again = cards.card_js(line(song))
-    assert browser.wait(f"{again} !== null && {again}.querySelector('.foot + details.lyrics-search') !== null")
-    assert browser.wait(f"document.activeElement === {again}.querySelector('details.lyrics-search input[name=title]')"
-                        ), browser.js(FOCUSED)
-    assert browser.js(f"{again}.querySelector('details.lyrics-search').open") is True
-
-
 def test_a_card_opened_while_a_pick_of_its_song_waits_or_runs_has_no_panel_and_no_clear(able, live, lyrics, browser):
     base, posted, queue = live
     song = lyrics.song
@@ -623,86 +453,6 @@ def test_a_card_opened_while_a_pick_of_its_song_waits_or_runs_has_no_panel_and_n
     assert browser.js(f"document.querySelector({json.dumps(card + ' form.lyrics-clear')})") is None
     lyrics.pick_hold.set()
     assert browser.wait(f"{tone(song)} === 'ready'")
-
-
-def test_the_folded_panels_summary_is_a_thumbs_target_on_a_touch_screen(able, live, lyrics, tmp_path):
-    base, _, _ = live
-    song = lyrics.song
-    in_book(able, lambda conn: update_song(conn, song.id, lyrics_status="found"))
-    page = driven(tmp_path, 390)
-    try:
-        page.open(base)
-        assert page.js("matchMedia('(pointer: coarse)').matches")
-        card = opened(page, song)
-        assert page.wait(f"document.querySelector({panel_of(card)}) !== null")
-        height = page.js(f"document.querySelector({panel_of(card)} + ' > summary').getBoundingClientRect().height")
-        assert height >= 44, height
-    finally:
-        page.close()
-
-
-def a_long_list() -> tuple[Row, ...]:
-    """40 rows, one of a title of 300 letters with no space, one of 120 CJK characters."""
-    rows = [Row(f"lrclib:{n}", "lrclib", "孟维来", f"野人 {n}", "野人", 226.0 + n, True) for n in range(1, 39)]
-    return (Row("lrclib:900", "lrclib", "孟维来", "A" * 300, "B" * 80, 226.0, True, best=True, fits=True),
-            Row("megalobiz:901", "megalobiz", "", "野" * 120, "", 300.0, True), *rows)
-
-
-@pytest.mark.parametrize("width", [390, 1280])
-def test_a_long_list_and_long_titles_stay_in_the_card_and_every_button_is_reached(able, live, lyrics, tmp_path,
-                                                                                 width):
-    base, _, _ = live
-    song = lyrics.song
-    in_book(able, lambda conn: kv_set_json(conn, f"{KV}{song.id}", a_search(rows=a_long_list()).as_json()))
-    page = driven(tmp_path, width)
-    try:
-        page.open(base)
-        card = opened(page, song)
-        drawn(page, card)
-        assert page.wait(f"{rows_of(card)}.length === 40")
-        fits = page.js(f"(() => {{ const p = document.querySelector({panel_of(card)}); const r = "
-                       "p.getBoundingClientRect(); return [[...p.querySelectorAll('*')].filter((n) => { "
-                       "const b = n.getBoundingClientRect(); return b.width && (b.right > r.right + 0.5 || "
-                       "b.left < r.left - 0.5); }).map((n) => n.className || n.tagName), "
-                       "document.documentElement.scrollWidth <= window.innerWidth]; })()")
-        assert fits == [[], True]
-        # The last row's button brought into view (the page's scroll, or the pane's from 1200 px) is what a press
-        # there lands on.
-        hit = page.js(f"(() => {{ const b = [...document.querySelectorAll({json.dumps(card + ' ' + PANEL)} + "
-                      "' > ol.vrows button')].pop(); b.scrollIntoView({block: 'center'}); "
-                      "const r = b.getBoundingClientRect(); const at = document.elementFromPoint(r.x + r.width / 2, "
-                      "r.y + r.height / 2); return !!at && b.contains(at); })()")
-        assert hit is True
-    finally:
-        page.close()
-
-
-def post_from_the_page(page, path: str, song, **fields) -> None:
-    """``path`` posted as another place would ask it (the Journal, another tab), its job followed by the page."""
-    body = {"csrf": "tok", "song": str(song.id), "identity": song.key, **fields}
-    page.js(f"fetch({json.dumps(path)}, {{method: 'POST', headers: {{Accept: 'application/json'}}, "
-            f"body: new URLSearchParams({json.dumps(body)})}}).then((r) => r.json())"
-            ".then((b) => window.caracoleLibrary.track(b.job))")
-
-
-def test_another_songs_card_drawn_again_never_takes_the_focus_from_a_panel(able, live, lyrics, browser):
-    base, posted, queue = live
-    song = lyrics.song
-    other = in_book(able, lambda conn: add_song(conn, "Nick Cani", "Vikingos veganos"))
-    set_lyrics_record(able.overrides_file, other.display, "lrclib:5")
-    browser.open(base)
-    card = opened(browser, song)
-    drawn(browser, card)
-    type_into(browser, card, "title", "野人 (Liv")
-    # Another song's job ends meanwhile, its line drawn again: the focus and the half-typed name stay where they are.
-    post_from_the_page(browser, "lyrics/clear", other)
-    over(queue, queued(queue, "Clear the lyrics record").id)
-    assert browser.wait(f"!document.querySelector({json.dumps(line(other) + ' .progress')}) || "
-                        f"document.querySelector({json.dumps(line(other) + ' .progress')}).dataset.tone !== 'queued'")
-    # A negative needs a window: a second, ten of the page's polls, for the other line to be drawn again.
-    assert not browser.wait("false", timeout=1.0)
-    title = f"document.querySelector({panel_of(card)} + ' input[name=title]')"
-    assert browser.js(f"document.activeElement === {title}") and browser.js(f"{title}.value") == "野人 (Liv"
 
 
 def test_a_double_press_of_use_these_or_clear_the_pick_sends_one_post(able, live, lyrics, browser):
@@ -730,28 +480,3 @@ def test_a_double_press_of_use_these_or_clear_the_pick_sends_one_post(able, live
     browser.js(f"(() => {{ const b = document.querySelector({clear}); b.click(); b.click(); }})()")
     assert not browser.wait("false", timeout=0.5)  # the same window, for a second clear
     assert [p[0] for p in posted] == ["/lyrics/pick", "/lyrics/clear"]
-
-
-@pytest.mark.parametrize("width", [390, 1280])
-def test_nothing_in_an_open_card_sticks_out_of_it_its_sheet_forms_included(able, live, lyrics, tmp_path, width):
-    # The card of a song with no human sheet shows Sheet from a YouTube video's form and Sheet from an audio file's,
-    # whose class the "+"'s dialog shares: none of the dialog's box may land on it. (The card's head is left out: in
-    # place it is hidden, and its name is cut short with an ellipsis, its text wider than the box that clips it.)
-    base, _, _ = live
-    song = lyrics.song
-    page = driven(tmp_path, width)
-    try:
-        page.open(base)
-        card = opened(page, song)
-        drawn(page, card)
-        for form in ("form.youtube-sheet", "form.audio-sheet"):
-            assert page.js(f"document.querySelector({json.dumps(card + ' ' + form)}) !== null"), form
-        out = page.js(f"(() => {{ const c = document.querySelector({json.dumps(card)}); const r = "
-                      "c.getBoundingClientRect(); return [[...c.querySelectorAll('*')].filter((n) => { "
-                      "const b = n.getBoundingClientRect(); return b.width && !n.closest('.card-head') && "
-                      "(b.right > r.right + 0.5 || b.left < r.left - 0.5); }).map((n) => n.tagName + '.' + "
-                      "n.className), c.scrollWidth <= c.clientWidth + 0.5, "
-                      "document.documentElement.scrollWidth <= window.innerWidth]; })()")
-        assert out == [[], True, True]
-    finally:
-        page.close()

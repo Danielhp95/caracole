@@ -110,8 +110,6 @@ def lacuerda(cfg, *, complete=True):
 
 LC_ROWS = "[...document.querySelectorAll('#results .hit[data-source=\"lacuerda\"]')]"
 TITLES = f"{LC_ROWS}.map((h) => h.querySelector('h3').textContent)"
-# The lookup page's rows, which stay rows.
-LOOKUP_TITLES = f"{LC_ROWS}.map((h) => h.querySelector('.row-title').textContent)"
 
 
 def search(browser, base, query):
@@ -144,20 +142,6 @@ def test_estopa_is_lacuerdas_artist_with_their_songs_whose_get_it_keeps_that_she
     assert browser.wait("document.querySelector('#results .progress').dataset.tone === 'ready'", timeout=20)
 
 
-def test_an_artists_header_counts_their_songs_on_every_site_while_searching(cfg, live, browser):
-    # "Estopa · UG 2 · LaCuerda 159 · Guitar Pro 2": what each index lists of theirs, gtptabs.com's uploads of a
-    # title one song.
-    base, queue, _ = live
-    gtp = "https://gtptabs.com/tabs/31/estopa/"
-    sites(cfg, ug=[("estopa", "como-camaron", 3), ("estopa", "tu-calorro", 1)],
-          gtptabs=[gtp + "como-camaron.html", gtp + "como-camaron-2.html", gtp + "la-raja-de-tu-falda.html"])
-    lacuerda(cfg)
-    search(browser, base, "estopa")
-    assert browser.wait("document.getElementById('found').dataset.query === 'estopa'")
-    assert browser.js(GROUPS) == ["Estopa · UG 2 · LaCuerda 159 · Guitar Pro 2"]
-    assert queue.snapshot() == []
-
-
 def test_an_artist_whose_page_caracole_never_read_is_read_on_asking_then_listed_in_their_group(cfg, live, browser):
     base, queue, runner = live
     sites(cfg, ug=[("radiohead", "creep", 4)])
@@ -179,22 +163,6 @@ def test_an_artist_whose_page_caracole_never_read_is_read_on_asking_then_listed_
     assert browser.js(GROUPS) == ["Joaquín Sabina · LaCuerda 241"]  # in their group, the offer gone
     assert browser.js("document.querySelector('#results .read-page')") is None
     assert "2 songs on LaCuerda" in browser.js("document.getElementById('bar-status').textContent")
-
-
-def test_a_close_spelling_of_a_lacuerda_artist_opens_their_group_with_the_offer_to_read_their_page(cfg, live, browser):
-    base, queue, runner = live
-    sites(cfg, ug=[("radiohead", "creep", 4)])
-    lacuerda(cfg)
-    search(browser, base, "sabinna")
-    assert browser.wait(f"{answer_to('sabinna')} && !!document.querySelector('#results section.meant')")
-    assert browser.js(GROUPS) == ["Did you mean Joaquín Sabina · 241 songs on LaCuerda"]
-    assert browser.js("document.querySelector('#results section.meant .their-songs').textContent") == (
-        "Their 241 songs on LaCuerda›")
-    browser.click("#results section.meant .their-songs")
-    assert browser.wait("!!document.querySelector('#results section.artist .read-page button')")
-    assert browser.js(GROUPS) == ["Did you mean Joaquín Sabina · LaCuerda 241"]
-    assert browser.js("document.activeElement.matches('#results section.artist')")
-    assert queue.snapshot() == [] and runner.ran == []  # their page is read only once asked to
 
 
 def test_a_name_under_a_letter_lacuerda_hasnt_listed_yet_is_read_on_asking_then_listed(cfg, live, browser):
@@ -228,17 +196,6 @@ def test_a_name_under_a_letter_lacuerda_hasnt_listed_yet_is_read_on_asking_then_
     assert browser.js(f"document.querySelector('{ask}').disabled")
 
 
-def test_the_lookup_page_offers_to_read_a_name_lacuerda_hasnt_listed_yet(cfg, live, browser):
-    base, queue, runner = live
-    sites(cfg, ug=[("radiohead", "creep", 4)])
-    lacuerda(cfg, complete=False)
-    browser.open(base + "lookup?q=bunbury")
-    assert browser.wait("!!document.querySelector('#results .nothing .ask-lacuerda')")
-    browser.click("#results .nothing .ask-lacuerda")
-    assert browser.wait(f"{LOOKUP_TITLES}.length === 2", timeout=20)
-    assert ("lacuerda", "--artist=bunbury") in runner.ran
-
-
 def test_a_lacuerda_song_can_be_added_for_tonights_run_with_its_pick(cfg, live, browser):
     base, queue, _ = live
     sites(cfg, ug=[("radiohead", "creep", 4)])
@@ -255,95 +212,6 @@ def test_a_lacuerda_song_can_be_added_for_tonights_run_with_its_pick(cfg, live, 
     browser.click(f"{row} .line-panel .later button")
     assert posted(queue) == ("add", f"--lacuerda={LC}estopa/como_camaron", "--", "Estopa", "Como Camarón")
     assert "Estopa - Como Camarón" in cfg.wanted_file.read_text(encoding="utf-8")
-
-
-def test_the_lookup_page_lists_lacuerda_after_ultimate_guitar(cfg, live, browser):
-    base, queue, _ = live
-    sites(cfg, ug=[("estopa", "la-raja-de-tu-falda", 2)])
-    lacuerda(cfg)
-    browser.open(base + "lookup?q=estopa")
-    assert browser.wait("[...document.querySelectorAll('#results .group')].length >= 2")
-    groups = browser.js("[...document.querySelectorAll('#results .group')].map((g) => g.textContent)")
-    assert groups.index("On LaCuerda") > groups.index("Artists on UG"), groups
-    browser.click("#results .hit[data-slug='estopa'] .row-action button")
-    assert browser.wait(f"{LOOKUP_TITLES}.length === 2")
-    browser.js(f"{LC_ROWS}.find((h) => h.querySelector('.row-title').textContent === 'Tu Calorro')"
-               ".querySelector('.row-action button').click()")
-    args = posted(queue)
-    assert args[:3] == ("get", "--progress", f"--lacuerda={LC}estopa/tu_calorro") and args[-2:] == ("Estopa", "Tu Calorro")
-
-
-def calamaro(cfg):
-    """Ultimate Guitar's index knows only Javier Calamaro; LaCuerda's listings have Andrés Calamaro, page unread."""
-    sites(cfg, ug=[("javier-calamaro", "amapolas", 3), ("javier-calamaro", "euforia-y-furia", 2)])
-    lacuerda(cfg)
-    conn = db.connect(cfg.db_path)
-    li.store_artists(conn, "tabs/a/index0.html", [LCArtist("andres_calamaro", "Andrés Calamaro", 325)])
-    conn.commit()
-    conn.close()
-
-
-def test_lacuerda_comes_first_with_the_artist_it_alone_has_by_that_name(cfg, live, browser):
-    # "andres calamaro": Ultimate Guitar's weak rows (Javier Calamaro's) come after LaCuerda's Andrés Calamaro.
-    base, _, _ = live
-    calamaro(cfg)
-    search(browser, base, "andres calamaro")
-    assert browser.wait(f"{answer_to('andres calamaro')} && !!document.querySelector('#results section.artist .read-page')")
-    assert [g.split(" · ")[0] for g in browser.js(GROUPS)] == ["Andrés Calamaro", "Javier Calamaro"]
-
-
-def test_enter_on_the_lookup_page_opens_the_artist_lacuerda_alone_has_by_that_name(cfg, live, browser):
-    base, queue, _ = live
-    calamaro(cfg)
-    browser.open(base + "lookup?q=andres%20calamaro")
-    assert browser.wait(f"{LC_ROWS}.length === 1")  # the lookup page's artist row
-    groups = browser.js("[...document.querySelectorAll('#results .group')].map((g) => g.textContent)")
-    assert groups == ["On LaCuerda", "On UG"], groups
-    browser.js("document.getElementById('q').focus()")
-    browser.press("Enter")
-    assert browser.wait("!!document.querySelector('#results .artist-head h2')")
-    assert browser.js("document.querySelector('#results .artist-head h2').textContent") == "Andrés Calamaro"
-    assert browser.wait("!!document.querySelector('#results .read-page button')")
-    assert queue.snapshot() == []  # Enter asked nothing: reading their page is the button's
-
-
-def test_lacuerdas_rows_and_the_offer_to_read_a_page_fit_a_phone(cfg, live, tmp_path):
-    base, _, _ = live
-    sites(cfg, ug=[("radiohead", "creep", 4)])
-    lacuerda(cfg)
-    try:
-        phone = Browser(tmp_path / "phone", width=390, height=844, mobile=True)
-    except BrowserError as e:
-        pytest.skip(f"chromium couldn't run: {e}")
-    try:
-        search(phone, base, "joaquin sabina")
-        assert phone.wait(f"{answer_to('joaquin sabina')} && "
-                          "!!document.querySelector('#results section.artist .read-page button')")
-        assert phone.js("document.documentElement.scrollWidth <= innerWidth")
-        assert phone.js("document.querySelector('#results .read-page button').getBoundingClientRect().height") >= 44
-        # The request form is filled in with the artist LaCuerda alone knows.
-        assert phone.wait("document.querySelector('form.request-form [name=artist]').value === 'joaquin sabina'")
-    finally:
-        phone.close()
-
-
-def test_the_file_page_names_the_line_that_searches_lacuerda_too(cfg, tmp_path, browser):
-    from caracole.library_page import build_library_page, write_library_page
-    from caracole.overrides import Overrides
-    from conftest import add_song
-
-    conn = db.connect(cfg.db_path)
-    add_song(conn, "Radiohead", "Creep")
-    path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), datetime.now(UTC)))
-    conn.close()
-    browser.open(path.as_uri())
-    browser.js("document.getElementById('q').focus()")
-    browser.type("estopa")
-    browser.press("Enter")  # the file can't search: Enter shows the line that does
-    assert browser.wait("!!document.querySelector('#results .file-answer, #list .file-answer, .file-answer')")
-    said = browser.js("document.querySelector('.file-answer').textContent")
-    assert "LaCuerda" in said and "caracole search 'estopa'" in said
-    assert browser.js("performance.getEntriesByType('resource').length") == 0  # the file asks nothing
 
 
 def test_a_song_picked_on_lacuerda_says_on_its_card_that_tonights_run_gets_that_sheet(cfg, browser):

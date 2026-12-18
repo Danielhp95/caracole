@@ -277,6 +277,7 @@ def test_render_redraw_with_progress_says_how_far_as_caracole_serve_reads_it(con
     events = [e for e in map(read_progress_line, result.output.splitlines()) if e is not None]
     assert events[0] == {"stage": "redraw", "state": "running", "detail": ""}
     assert [e["detail"] for e in events[1:-1]] == ["Redrawing sheets · 1 of 2", "Redrawing sheets · 2 of 2"]
+    assert [(e["done"], e["total"]) for e in events[1:-1]] == [(1, 2), (2, 2)]  # the page's "1 / 2 sheets redrawn"
     assert events[-1] == {"stage": "redraw", "state": "done", "detail": "Sheets redrawn · 2 songs"}
 
 

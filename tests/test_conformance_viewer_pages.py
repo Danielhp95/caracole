@@ -2,7 +2,7 @@
 
 The logic is Kotlin's; what page.py states as data is written here from the module itself, and what it answers is
 recorded, so a change to the page regenerates what the phone reads and compares. Every page here is built after the
-print rules (viewer.css's light palette on paper and its ``@page`` margins, tests/test_viewer_print.py), so the pages'
+print rules (viewer.css's light palette on paper and its ``@page`` margins), so the pages'
 bytes are the stylesheet's as it is.
 
 The data, ``tests/conformance/data/caracole/viewer/page.json`` (caracole/viewer/page.json on the phone's classpath,
@@ -46,15 +46,15 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
   each (``key`` null for a sheet with none, ``tuning`` null for one whose notes name none, one of ``TUNINGS``;
   ``tempo`` and ``model`` null for a sheet that says none, ``model`` one of ``MODELS``);
 - ``_footer(links)``, ``_page(title, body, styles, scripts, names, head_scripts)``: their HTML;
-- ``viewer_csp(page)``: ``page`` as ``{"base64": …}``, the header;
+- ``viewer_csp(page)``: ``page`` as ``{"base64": …}`` (a page's head, its hashes one stand-in), the header;
 - ``shown_html(chords, pre, sections)`` (this module's): ``_preamble_html(pre, chords)`` (null for no ``pre``) and
   ``_section_html(section, chords)`` of each section, as ``page._sheet_html`` joins them: the sheet as
   ``page._shown`` shows it, for ``SHOWN_PER_TAG`` sheets of each tag of ``viewer_corpus.sheets()`` (``SHOWN_FIXTURES``
   fixtures', none of ``SHOWN_SKIPPED``'s) and every edge sheet.
 
-``vectors/viewer/pages-1.jsonl`` to ``pages-<PAGE_FILES>.jsonl``, the pages in that many runs, in order (each file a
-test of its own, a few seconds each): ``build_viewer(cho, **kw)`` for every sheet of ``viewer_corpus.sheets()`` (its
-``key`` and ``key_source``, and options drawn by ``SEED``: ``transpose``, ``start``, ``pdf`` and ``pdf_traditional``,
+``vectors/viewer/pages-1.jsonl`` to ``pages-<PAGE_FILES>.jsonl``, the pages shared out by their sheet's name's hash,
+in order (each file a test of its own, a few seconds each): ``build_viewer(cho, **kw)`` for every sheet of ``viewer_corpus.sheets()`` (its
+``key`` and ``key_source``, and options drawn by ``SEED`` and the sheet's name: ``transpose``, ``start``, ``pdf`` and ``pdf_traditional``,
 ``export``, ``versions``, ``kinds``, ``guitar``, ``harmonica`` with or without a ``harp``, ``video``, and for a third of
 them ``timed``, the song's timed lyrics, ``[[seconds, text], …]``, drawn by the sheet's name, ``_timed``; and for
 most auto sheets ``heard``, what the models heard, as an auto sheet's raw keeps it (``heard_record``'s, drawn by the
@@ -63,7 +63,9 @@ sheet's name on a stream of its own, ``_heard``, which ``_call`` reads with ``re
 ``EXTRA`` pages (every option at once, names to escape, a title that would end a script, an empty sheet) and auto
 sheets laid out from their own hearing (``_laid``: their chart rows timed bar by bar). ``kw`` holds
 what isn't build_viewer's default; ``sheet`` names the corpus sheet. A page is 200–650 KB, so a record holds its digests
-(the corpus plan's page records): ``out`` is ``{"sha256", "size"}`` of the page's UTF-8, ``body`` (the first ``PART``
+(the corpus plan's page records): ``out`` is ``masked``, the SHA-256 of the page's UTF-8 with the viewer/ files it
+inlines and its policy's hashes masked (``viewer_corpus.page_digest``: a stylesheet or script edited moves no record),
+``body`` (the first ``PART``
 hex digits of the SHA-256 of the markup between ``<body>\\n`` and the ``song`` block: ``_body``'s), ``data`` (each
 member of the ``song`` block in its order as ``name=digest``, space-separated, the digest the first ``DIGEST`` hex
 digits of the SHA-256 of ``json.dumps(value, ensure_ascii=False, separators=(",", ":"))``, so a mismatch names the
@@ -72,9 +74,9 @@ member at fault), ``names`` (the ``song-names`` block's JSON text's, as ``body``
 
 ``vectors/viewer/page_whole.json``: ``WHOLE``, one small page kept whole (a sheet with no chords, with a PDF, Guitar
 Pro files, versions, its other kinds, a video and a start): ``pages``, each ``{"fn", "args", "kw", "pieces"}``, the
-page as its pieces in order, each a text or ``{"asset": name}`` where it inlines viewer/'s file ``name`` whole
-(ViewerAssets.text): the page is their concatenation, byte for byte, without a copy of the 316 kB of scripts and styles
-every page inlines.
+page masked as its pieces in order, each a text or ``{"asset": name}`` where it inlines viewer/'s file ``name`` whole
+(ViewerAssets.text), its policy's hashes masked too (``helpers.corpus.masked``): the masked page is their
+concatenation, byte for byte, with no byte of the scripts and styles every page inlines.
 
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_viewer_pages.py``, then
 ``nix develop ./android -c gradle -p android :viewer:test``.
@@ -101,7 +103,7 @@ from caracole.viewer import page, sung
 from caracole.viewer.sheet import Blank, ChordRow, Lyrics, Section, Tab, Text, parse_sheet
 from caracole.viewer.theory import Key
 from helpers import viewer_corpus
-from helpers.corpus import DATA, check, json_document, jsonl
+from helpers.corpus import DATA, batched, bucket_of, check, draws, json_document, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_pages.py"
 HELPER = "test_conformance_viewer_pages."
@@ -263,11 +265,16 @@ def _lyric_texts() -> list[str]:
     return list(dict.fromkeys([*EDGE_WORDS, *texts]))
 
 
+_HASH = re.compile(rb"'sha256-[A-Za-z0-9+/]+={0,2}'")
+STAND_IN = b"'sha256-" + b"A" * 43 + b"='"
+
+
 def _csp_inputs() -> list[bytes]:
     heads = []
     for cho in ("{title: A}\n", viewer_corpus.EDGE_SHEETS[6]):
         built = page.build_viewer(cho).encode("utf-8")
-        heads.append(built[:built.index(b"<title")])
+        # its policy's hashes as one stand-in, so that a stylesheet or script edited moves no record
+        heads.append(_HASH.sub(STAND_IN, built[:built.index(b"<title")]))
     meta = b'<meta http-equiv="Content-Security-Policy" content="%s">'
     return heads + [
         meta % b"default-src &#39;none&#39;; script-src &amp; &lt;x&gt;",
@@ -474,7 +481,7 @@ def parts_records() -> list[dict[str, Any]]:
     named = [names for _, _, names in tables if names] + [None]
     artists = list(dict.fromkeys([s.artist for s in viewer_corpus.sheets()] + list(EDGE_ARTISTS)))
     for artist in artists:
-        names = rng.choice(named)
+        names = draws(SEED, "artist_line", artist).choice(named)
         records.append({"fn": P + "artist_line", "args": [artist, names], "out": page.artist_line(artist, names)})
     for _, texts, names in tables:
         if names is not None:
@@ -487,12 +494,10 @@ def parts_records() -> list[dict[str, Any]]:
                   [("ünï/cødé #1?.pdf", "<b>PDF</b>", "x%20y.pdf")]):
         records.append({"fn": P + "pdf_line", "args": [[list(f) for f in files]], "out": page.pdf_line(files)})
     texts = _lyric_texts()
-    for start in range(0, len(texts), WORDS_BATCH):
-        batch = texts[start:start + WORDS_BATCH]
+    for batch in batched(texts, WORDS_BATCH):
         records.append({"fn": P + "_words", "args": [batch], "out": [page._words(t) for t in batch]})
     keys = list(dict.fromkeys([*texts, *SUNG_KEYS]))
-    for start in range(0, len(keys), WORDS_BATCH):
-        batch = keys[start:start + WORDS_BATCH]
+    for batch in batched(keys, WORDS_BATCH):
         records.append({"fn": S + "line_key", "args": [batch], "out": [sung.line_key(t) for t in batch]})
     for name, drawn, timed in _sung_inputs():
         records.append({"fn": S + "sung_lines", **({"sheet": name} if name else {}), "args": [drawn, timed],
@@ -773,7 +778,7 @@ def page_out(html: str, cho: str) -> dict[str, Any]:
         names = _sha(html[at:html.index("</script>", at)])
     members = " ".join(f"{name}={_sha(json.dumps(value, ensure_ascii=False, separators=(',', ':')))[:DIGEST]}"
                        for name, value in data.items())
-    return {"sha256": _sha(html), "size": len(html.encode("utf-8")), "body": _sha(html[start:song])[:PART],
+    return {"masked": viewer_corpus.page_digest(html), "body": _sha(html[start:song])[:PART],
             "data": members, "names": names and names[:PART], "written_script": page.written_script(cho),
             "is_chinese": page.is_chinese(cho)}
 
@@ -781,18 +786,16 @@ def page_out(html: str, cho: str) -> dict[str, Any]:
 @functools.cache
 def _pages() -> tuple[tuple[str, str, dict[str, Any]], ...]:
     """Every page's (sheet's name, cho, kw), in order: the corpus's sheets', then the extra ones."""
-    rng = random.Random(SEED + 1)
-    pages = [(sheet.name, sheet.cho, _options(rng, sheet)) for sheet in viewer_corpus.sheets()]
-    return tuple(pages + _extra(rng))
+    pages = [(sheet.name, sheet.cho, _options(draws(SEED + 1, sheet.name), sheet)) for sheet in viewer_corpus.sheets()]
+    return tuple(pages + _extra(draws(SEED + 1, "extra")))
 
 
 def page_records(part: int) -> list[dict[str, Any]]:
-    """The records of ``pages-<part>.jsonl``: the ``part``-th of PAGE_FILES runs of the pages, in order."""
-    pages = _pages()
-    size = -(-len(pages) // PAGE_FILES)
+    """The records of ``pages-<part>.jsonl``: the pages whose sheet's name falls to ``part`` of PAGE_FILES by its
+    hash, in order (a sheet added adds its page to one file alone)."""
     return [{"fn": P + "build_viewer", "sheet": name, "args": [cho], "kw": copy.deepcopy(kw),
              "out": page_out(_call(cho, kw), cho)}
-            for name, cho, kw in pages[(part - 1) * size:part * size]]
+            for name, cho, kw in _pages() if bucket_of(name, PAGE_FILES) == part - 1]
 
 
 @pytest.mark.parametrize("part", range(1, PAGE_FILES + 1))
@@ -803,7 +806,7 @@ def test_every_page_is_page_pys(part):
 
 def test_the_pages_cover_every_option():
     pages = _pages()
-    assert -(-len(pages) // PAGE_FILES) * (PAGE_FILES - 1) < len(pages)  # no file is left empty
+    assert {bucket_of(name, PAGE_FILES) for name, _, _ in pages} == set(range(PAGE_FILES))  # no file left empty
     used = {k for _, _, kw in pages for k in kw}
     assert used == set(DEFAULTS), set(DEFAULTS) - used
     scripts = {page.written_script(cho) for _, cho, _ in pages}
@@ -846,29 +849,10 @@ WHOLE = (
 )
 
 
-def pieces(html: str) -> list[Any]:
-    """``html`` as its texts and the viewer/ files it inlines whole (``{"asset": name}``), in order."""
-    style, script = page._assets()
-    assets = [("viewer.css", style), ("screen.js", page._screen()), ("strum.js", page._sound()),
-              ("overlay.js", page._overlay()), ("instruments.js", page._instruments()), ("winds.js", page._winds()),
-              ("handpan.js", page._handpan()),
-              ("layers.js", page._layers()), ("kinds.js", page._kinds()), ("viewer.js", script)]
-    out: list[Any] = []
-    at = 0
-    for name, text in assets:
-        found = html.index(text, at)
-        out += [html[at:found], {"asset": name}]
-        at = found + len(text)
-    out.append(html[at:])
-    joined = "".join(p if isinstance(p, str) else dict(assets)[p["asset"]] for p in out)
-    assert joined == html
-    return out
-
-
 def whole_json() -> str:
     cho, kw = WHOLE
     return json_document({"pages": [{"fn": P + "build_viewer", "args": [cho], "kw": kw,
-                                     "pieces": pieces(_call(cho, kw))}]},
+                                     "pieces": viewer_corpus.pieces(_call(cho, kw))}]},
                          corpus="viewer/page_whole", made_by=MADE_BY)
 
 

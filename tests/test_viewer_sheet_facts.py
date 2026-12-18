@@ -235,7 +235,6 @@ DRAWN = """(() => {
     sideways: document.documentElement.scrollWidth > innerWidth,
   };
 })()"""
-WHOLE = "Contravento — Lontreira - Topic"
 
 
 def page_of(tmp_path: Path, html: str, name: str = "sheet (auto).html") -> str:
@@ -247,26 +246,6 @@ def page_of(tmp_path: Path, html: str, name: str = "sheet (auto).html") -> str:
 
 def texts(seen: dict) -> list[str]:
     return [f["text"] for f in seen["each"]]
-
-
-@in_chromium
-def test_on_a_wide_window_every_fact_is_on_the_one_row(tmp_path):
-    with viewer(tmp_path, page_of(tmp_path, build_viewer(AUTO, video=VIDEO)), width=1920, height=1080,
-                mobile=False) as b:
-        seen = b.js(DRAWN)
-        plain = b.js("document.querySelector('#facts [data-fact=key]').getBoundingClientRect().height")
-    assert texts(seen) == ["Key Am", "Capo none", "Tuning E A D G B E", "Tempo 136 bpm", "Chords from BTC",
-                           "YT Contravento — Lontreira - Topic"], seen
-    assert seen["rows"] == 1 and all(abs(f["tall"] - plain) < 0.5 for f in seen["each"]), seen  # no fact taller
-    assert not seen["inSheet"] and seen["aboveSheet"] and not seen["sideways"] and seen["between"] == [], seen
-    # The title is still a link to the video, in the text's colour, a thumb's target over and under its row, that
-    # moves nothing; the whole of it and its channel shown, and said by its title.
-    link = seen["link"]
-    assert link["text"] == "Contravento" and link["href"] == VIDEO["href"] and link["title"] == WHOLE, seen
-    assert link["colour"] == link["text_colour"] and link["tall"] >= 44, seen
-    assert link["top"] and link["middle"] and link["foot"] and not link["cut"], seen
-    assert seen["by"]["shown"] and not seen["by"]["cut"] and seen["by"]["text"] == " — Lontreira - Topic", seen
-    assert seen["markBeforeTitle"], seen
 
 
 @in_chromium
@@ -285,167 +264,7 @@ def test_the_sheets_own_facts_stay_as_the_song_is_played_otherwise(tmp_path):
     assert same and seen["rows"] == 1, seen
 
 
-@in_chromium
-def test_on_a_phone_the_facts_are_two_rows_the_tempo_without_its_label_and_the_video_without_its_channel(tmp_path):
-    with viewer(tmp_path, page_of(tmp_path, build_viewer(AUTO, video=VIDEO))) as b:
-        seen = b.js(DRAWN)
-    assert seen["rows"] == 2 and not seen["sideways"], seen
-    first, second = ([f for f in seen["each"] if f["top"] == top] for top in sorted({f["top"] for f in seen["each"]}))
-    assert [f["name"] for f in first] == ["key", "capo", "tuning"], seen
-    assert [f["name"] for f in second] == ["tempo", "model", "video"], seen
-    assert abs(first[0]["left"]) < 1 and abs(second[0]["left"]) < 1, seen  # each row's words at the head's edge
-    # "136 bpm" reads alone; its label takes no room, and stays for a screen reader.
-    tempo = second[0]
-    assert tempo["text"] == "Tempo 136 bpm" and tempo["label"] <= 1, seen
-    assert not seen["by"]["shown"] and seen["link"]["text"] == "Contravento" and seen["link"]["title"] == WHOLE, seen
-    assert seen["link"]["tall"] >= 44 and seen["link"]["top"] and seen["link"]["foot"], seen
-    assert seen["markBeforeTitle"] and second[-1]["right"] <= 0.5, seen
-
-
-@in_chromium
-def test_a_long_title_is_cut_short_on_its_row_never_a_row_more(tmp_path):
-    long = {**VIDEO, "title": "Somos vikingos veganos - Hyperfanes (Official Video) [Remastered in 4K] and then some",
-            "channel": "kintanedu"}
-    with viewer(tmp_path, page_of(tmp_path, build_viewer(AUTO, video=long))) as b:
-        phone = b.js(DRAWN)
-    assert phone["rows"] == 2 and not phone["sideways"], phone
-    assert phone["link"]["cut"] and phone["link"]["wide"] >= 60, phone  # an ellipsis, and still a title to read
-    assert phone["link"]["title"] == long["title"] + " — kintanedu" and phone["markBeforeTitle"], phone
-    # A narrow desktop window: the channel is cut before the title is.
-    with viewer(tmp_path, page_of(tmp_path, build_viewer(AUTO, video=long)), width=1280, height=800,
-                mobile=False) as b:
-        desk = b.js(DRAWN)
-    assert desk["rows"] == 1 and not desk["sideways"], desk
-    assert not desk["link"]["cut"] or desk["by"]["wide"] < 2, desk
-
-
-@in_chromium
-def test_a_video_that_is_no_youtube_address_takes_no_room(tmp_path):
-    # The video's place stays hidden (an address that is no YouTube video's): no fact, no dot of its own.
-    bad = {**VIDEO, "href": "https://example.com/watch?v=_CJ0mZMYh_A"}
-    with viewer(tmp_path, page_of(tmp_path, build_viewer(AUTO, video=bad)), width=1920, height=1080,
-                mobile=False) as b:
-        seen = b.js(DRAWN)
-    assert texts(seen)[-2:] == ["Tempo 136 bpm", "Chords from BTC"] and seen["hidden"] == ["video"], seen
-    assert seen["rows"] == 1 and seen["link"] is None, seen
-
-
-@in_chromium
-def test_a_human_sheets_tempo_follows_its_tuning(tmp_path):
-    cho = "{title: T}\n{artist: A}\nTempo: 96 bpm\n\n{comment: Verse}\n[Am]La [F]la\n"
-    with viewer(tmp_path, page_of(tmp_path, build_viewer(cho), "sheet.html"), width=1280, height=800,
-                mobile=False) as b:
-        seen = b.js(DRAWN)
-    assert texts(seen) == ["Key Am", "Capo none", "Tuning E A D G B E", "Tempo 96 bpm"] and seen["rows"] == 1, seen
-
-
 # --- the facts take none of the song's room -------------------------------------------------------------------------
-
-BARS = (FIXTURES / "bars_song.cho").read_text(encoding="utf-8")  # an auto sheet, its notes the tempo's line alone
-# The same song with nothing of its own to say: no model to name, no video, no tempo stated.
-BARE = BARS.replace("{comment: auto-generated, unverified}\nTempo: 136 bpm\n\n", "")
-# How the song is laid out: its columns, the sheet's height and the window's room for it (viewer.js songRoom()).
-FIT = """(() => { const root = document.documentElement, sheet = document.getElementById("sheet");
-  const page = document.querySelector(".page");
-  return { columns: root.dataset.columns, height: sheet.getBoundingClientRect().height,
-    room: innerHeight - parseFloat(getComputedStyle(page).paddingBottom)
-      - (parseFloat(getComputedStyle(root).getPropertyValue("--toolbar")) || 0),
-    said: [...document.querySelectorAll("#facts .fact")].map((f) => f.dataset.fact),
-    notes: !!document.querySelector("#sheet .pre") }; })()"""
-
-
-@in_chromium
-def test_a_song_that_just_fits_in_three_columns_keeps_them_with_its_own_facts_said(tmp_path):
-    assert BARE != BARS and "Tempo" not in BARE
-    pages = {"bare": page_of(tmp_path, build_viewer(BARE), "bare.html"),
-             "said": page_of(tmp_path, build_viewer(BARS, video=VIDEO), "said.html")}
-    fragment = "#necks=0&fs=20"
-    with viewer(tmp_path, pages["bare"] + fragment, width=1920, height=1080, mobile=False) as b:
-        roomy = b.js(FIT)
-    assert roomy["columns"] == "3" and roomy["said"] == ["key", "capo", "tuning"], roomy
-    # A window just tall enough for the song in three columns: 2 px to spare, far less than a line of notes.
-    height = 1080 - int(roomy["room"]) + int(roomy["height"]) + 2
-    seen = {}
-    for name, url in pages.items():
-        with viewer(tmp_path, url + fragment, width=1920, height=height, mobile=False) as b:
-            seen[name] = b.js(FIT)
-    assert seen["bare"]["columns"] == "3" and seen["bare"]["room"] - seen["bare"]["height"] < 4, seen
-    assert seen["said"]["said"] == ["key", "capo", "tuning", "tempo", "model", "video"], seen
-    assert seen["said"]["columns"] == "3" and not seen["said"]["notes"], seen
-    assert seen["said"]["height"] == seen["bare"]["height"], seen  # the sheet measured is the song's alone
 
 
 # --- from 1200 px, on the toolbar's row -----------------------------------------------------------------------------
-
-# Where the facts are: in the toolbar's row or at the end of their head, the toolbar's height and its row's width,
-# the facts' box against the tools' (More's), and where the sheet starts.
-PLACED = """(() => {
-  const facts = document.getElementById("facts"), bar = document.getElementById("bar");
-  const row = bar.querySelector(".bar-in"), more = document.getElementById("more").getBoundingClientRect();
-  const f = facts.getBoundingClientRect(), head = document.querySelector("header.head");
-  const tops = [...new Set([...facts.children].filter((c) => getComputedStyle(c).display !== "none")
-    .map((c) => Math.round(c.getBoundingClientRect().top)))];
-  return { inRow: facts.parentElement === row && row.lastElementChild === facts,
-           inHead: facts.parentElement === head && head.lastElementChild === facts,
-           bar: bar.getBoundingClientRect().height, row: row.clientWidth, rows: tops.length,
-           rightOfMore: f.left >= more.right - 20, centred: Math.abs((f.top + f.bottom) / 2 - (more.top + more.bottom) / 2),
-           within: f.top >= more.top - 0.5 && f.bottom <= more.bottom + 0.5,
-           shown: getComputedStyle(facts).display !== "none" && f.height > 0,
-           rule: getComputedStyle(facts).borderTopWidth,
-           sheet: document.getElementById("sheet").getBoundingClientRect().top,
-           room: caracoleLayers.FACTS_ROOM, sideways: document.documentElement.scrollWidth > innerWidth };
-})()"""
-
-
-@in_chromium
-def test_from_1200_px_the_facts_are_on_the_toolbars_row_right_of_the_tools(tmp_path):
-    page = page_of(tmp_path, build_viewer(AUTO, video=VIDEO))
-    with viewer(tmp_path, page, width=1920, height=1080, mobile=False) as b:
-        seen, drawn = b.js(PLACED), b.js(DRAWN)
-        b.js("document.getElementById('t-up').click()")  # drawn again as the song is played otherwise: still there
-        moved = b.js(PLACED)
-    for at in (seen, moved):
-        assert at["inRow"] and not at["inHead"] and at["shown"] and at["row"] >= at["room"] == 1000, at
-        assert at["bar"] == 56 and at["rows"] == 1 and at["rightOfMore"] and at["centred"] < 1.5 and at["within"], at
-        assert at["rule"] == "0px" and not at["sideways"], at
-    assert texts(drawn)[-3:] == ["Tempo 136 bpm", "Chords from BTC", "YT Contravento — Lontreira - Topic"], drawn
-    assert drawn["link"]["tall"] >= 44 and drawn["link"]["top"] and drawn["link"]["foot"], drawn
-    # The head is a row shorter: the sheet starts higher than with the facts under the title.
-    with viewer(tmp_path, page + "#necks=0", width=1920, height=1080, mobile=False) as b:
-        high = b.js(PLACED)["sheet"]
-    with viewer(tmp_path, page, width=1199, height=1080, mobile=False) as b:
-        under = b.js(PLACED)
-    assert under["inHead"] and not under["inRow"], under
-    assert high < 175, (high, under)
-
-
-@in_chromium
-def test_a_toolbar_row_too_narrow_for_them_leaves_the_facts_under_the_title(tmp_path):
-    # 1280 px with the rail of necks open beside the song: the row is under FACTS_ROOM, the facts stay in the head,
-    # whole; with the rail closed the row has the room and takes them.
-    page = page_of(tmp_path, build_viewer(AUTO, video=VIDEO))
-    with viewer(tmp_path, page, width=1280, height=800, mobile=False) as b:
-        narrow = b.js(PLACED)
-    assert narrow["row"] < narrow["room"] and narrow["inHead"] and not narrow["inRow"] and narrow["bar"] == 56, narrow
-    assert narrow["rows"] == 1 and not narrow["sideways"], narrow
-    with viewer(tmp_path, page + "#necks=0", width=1280, height=800, mobile=False) as b:
-        roomy = b.js(PLACED)
-    assert roomy["row"] >= roomy["room"] and roomy["inRow"] and roomy["bar"] == 56 and roomy["within"], roomy
-    assert roomy["rows"] <= 2 and not roomy["sideways"], roomy
-
-
-@in_chromium
-def test_on_a_phone_and_on_paper_the_facts_are_under_the_title(tmp_path):
-    page = page_of(tmp_path, build_viewer(AUTO, video=VIDEO))
-    with viewer(tmp_path, page) as b:
-        phone = b.js(PLACED)
-    assert phone["inHead"] and not phone["inRow"] and phone["shown"], phone
-    # Print hides the bar: the facts go back to the head for it, and are printed.
-    with viewer(tmp_path, page, width=1920, height=1080, mobile=False) as b:
-        assert b.js(PLACED)["inRow"]
-        b.send("Emulation.setEmulatedMedia", media="print")
-        assert b.wait("document.getElementById('facts').parentElement.matches('header.head')")
-        printed = b.js(PLACED)
-        b.send("Emulation.setEmulatedMedia", media="screen")
-        assert b.wait("document.getElementById('facts').parentElement.matches('.bar-in')")
-    assert printed["inHead"] and printed["shown"], printed

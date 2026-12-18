@@ -101,7 +101,6 @@ from typing import Any
 import pytest
 
 from caracole import (
-    __version__,
     db,
     gametabs_fetch,
     gtptabs_fetch,
@@ -115,6 +114,8 @@ from caracole import (
 )
 from helpers.corpus import DATA, VECTORS, check, dump_fixture, jsonl, read_fixture, replay_fixture
 
+# The caracole an export names: a fixed one, so that a release rewrites no vector.
+VERSION = "1.1.0"
 MADE_BY = "tests/test_conformance_index.py"
 FRESH_KV = DATA / "schema" / "fresh_kv.json"
 INDEX = VECTORS / "index"
@@ -783,7 +784,7 @@ class Corpus:
                 pages = noted_since(conn, peer)
             record: dict[str, Any] = {"fn": "caracole.index_transfer.export", "note": note,
                                       "kw": {"peer": peer, "pages": pages, "now": _stamp(NOW),
-                                             "caracole": __version__}}
+                                             "caracole": VERSION}}
             try:
                 exported = index_transfer.export(conn, path, now=NOW, pages=pages)
             except index_transfer.TransferError:
@@ -818,6 +819,7 @@ class Corpus:
 @pytest.fixture(scope="module")
 def corpus(tmp_path_factory) -> Corpus:
     with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(index_transfer, "__version__", VERSION)
         made = Corpus(tmp_path_factory.mktemp("index-corpus"), monkeypatch)
         made.make()
         yield made

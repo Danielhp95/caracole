@@ -119,7 +119,7 @@ def register(app: typer.Typer) -> None:
 
                 def counted(n: int, total: int, one) -> None:
                     on_song(n, total, one)
-                    stage("running", f"Redrawing sheets · {n:,} of {total:,}")
+                    stage("running", f"Redrawing sheets · {n:,} of {total:,}", done=n, total=total)
 
                 stats = render_all(conn, cfg, overrides, force=force, between=lambda: _common.hand_over(cfg, conn),
                                    song_ids=song_ids, on_song=counted)
@@ -147,12 +147,13 @@ REDRAWN = "Sheets drawn in this version's design."
 
 def _redraw_stage(on: bool):
     """A Redraw's one stage, ``redraw``, as get.py's JSON lines when caracole serve asked for them (``--progress``):
-    its running detail how far it has got, in the phone's words (PhoneKinds.REDRAW), then done or failed."""
-    def stage(state: str, detail: str = "") -> None:
+    its running detail how far it has got, in the phone's words (PhoneKinds.REDRAW), and as numbers, ``done`` of
+    ``total`` (the library page's "120 / 312 sheets redrawn", jobs_routes.view), then done or failed."""
+    def stage(state: str, detail: str = "", **counted: int) -> None:
         if on:
             from caracole.get import progress_line
 
-            typer.echo(progress_line({"stage": "redraw", "state": state, "detail": detail}))
+            typer.echo(progress_line({"stage": "redraw", "state": state, "detail": detail} | counted))
 
     stage("running")
     return stage

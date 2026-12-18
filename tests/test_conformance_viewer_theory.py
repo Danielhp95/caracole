@@ -63,10 +63,8 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 
 from __future__ import annotations
 
-import ast
 import functools
 import json
-import random
 import re
 from pathlib import Path
 
@@ -74,12 +72,11 @@ from caracole.inline import sha256_source
 from caracole.viewer import book, harptab_page, page, theory
 from caracole.viewer.theory import MODES, Chord, Key
 from helpers import viewer_corpus
-from helpers.corpus import check, jsonl
+from helpers.corpus import batched, check, draws, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_theory.py"
 HELPER = "test_conformance_viewer_theory."
 T = "caracole.viewer.theory."
-TESTS = Path(__file__).resolve().parent
 VIEWER = Path(theory.__file__).resolve().parent
 LITERALS_FROM = ("test_viewer_theory.py",)
 SEED = viewer_corpus.SEED + 100
@@ -164,15 +161,7 @@ def test_the_data_reads_back_as_theory_holds_it():
 
 @functools.cache
 def literals() -> tuple[str, ...]:
-    found: dict[str, None] = {}
-    for name in LITERALS_FROM:
-        tree = ast.parse((TESTS / name).read_text("utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 24:
-                text = node.value
-                if text[:1] in "ABCDEFG" or text.strip()[:1] in "ABCDEFGabcdefg":
-                    found[text] = None
-    return tuple(sorted(s for s in found if not any(0xD800 <= ord(c) <= 0xDFFF for c in s)))
+    return tuple(frozen("test_conformance_viewer_theory", LITERALS_FROM))
 
 
 def chord_row(chord: Chord | None) -> list | None:
@@ -259,7 +248,7 @@ def played_of(names: list[str], capos: list[int], texts: list[str]) -> dict:
 
 
 def _batches(items: list) -> list[list]:
-    return [items[i:i + BATCH] for i in range(0, len(items), BATCH)]
+    return batched(items, BATCH)
 
 
 def _shape(chord: Chord) -> tuple:
@@ -269,7 +258,6 @@ def _shape(chord: Chord) -> tuple:
 def chord_records() -> list[dict]:
     names = list(dict.fromkeys(viewer_corpus.chord_names() + list(literals())))
     out = [{"fn": HELPER + "parsed_of", "args": [batch], "out": [parsed(n) for n in batch]} for batch in _batches(names)]
-    rng = random.Random(SEED)
     keys = viewer_corpus.keys()
     shapes: dict[tuple, int] = {}
     for name in names:
@@ -281,6 +269,7 @@ def chord_records() -> list[dict]:
         if shapes.get(shape, 0) >= wanted:
             continue
         shapes[shape] = shapes.get(shape, 0) + 1
+        rng = draws(SEED, "chord_in", name)
         key = rng.choice(keys)
         limit = rng.choice(LIMITS) if rng.random() < 0.2 else None
         out.append({"fn": HELPER + "chord_in", "args": [name, key_row(key), limit], "out": chord_in(name, key, limit)})
@@ -298,11 +287,11 @@ def key_records() -> list[dict]:
 
 
 def played_records() -> list[dict]:
-    rng = random.Random(SEED + 1)
     out = []
     inputs = [(list(s.played), s.capo, s.key) for s in viewer_corpus.sheets()]
     inputs += [(list(p.chords), None, theory.key_name(p.key)) for p in viewer_corpus.progressions()]
     for names, capo, named in inputs:
+        rng = draws(SEED + 1, names, capo, named)
         capos = [0, capo or rng.choice(CAPOS)]
         texts = [named or rng.choice(theory.SHARPS + theory.FLATS), rng.choice(theory.SHARPS + theory.FLATS) + "m",
                  f"{rng.choice(theory.FLATS)} {rng.choice(MODES)}"]

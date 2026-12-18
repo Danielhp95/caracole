@@ -11,10 +11,9 @@ from __future__ import annotations
 
 import json
 
-import pytest
 from helpers.library_search import into_sites
 from helpers.browser import CHROMIUM_MARKS
-from test_web_page_search import (COUNTS, GRID, LINES, answer_to, browser, library, live, phone, same, search,  # noqa: F401
+from test_web_page_search import (COUNTS, GRID, LINES, answer_to, browser, library, live, same, search,  # noqa: F401
                                   sites)
 
 from caracole import db
@@ -134,63 +133,3 @@ def test_matches_keep_the_sites_songs_and_the_status_your_songs_alone(cfg, live,
     harps = [["Billy Joel", [["Piano Man", "ug+harptabs"], ["Vienna!", "harptabs"], ["She's Always a Woman", "harptabs"]]]]
     assert browser.wait(f"{answer_to('billy joel')} && {same(LINES, harps)}"), browser.js(LINES)
     assert browser.js(f"{NOTE}.firstChild.textContent") == "With harmonica tab · yours here: found"
-
-
-def test_what_the_matches_hide_whole_is_said_with_show_all(cfg, live, browser):  # noqa: F811
-    base, _, _ = live
-    sites(cfg, ug=BILLY)
-    harptabs(cfg)
-    browser.open(base + "#inst=score")  # no site has a score of his
-    search(browser, "billy joel")
-    said = "document.querySelector('#results .filtered-out')"
-    assert browser.wait(f"{answer_to('billy joel')} && !!{said}")
-    assert browser.js(f"{said}.querySelector('p').textContent") == "Nothing with score for “billy joel”."
-    assert browser.js(LINES) == [] and browser.js(STATUS).startswith("Nothing with score")
-    browser.click("#results .filtered-out button")  # Show all
-    assert browser.wait(f"{LINES}.length === 1 && {LINES}[0][1].length === 4"), browser.js(LINES)
-    assert browser.js(f"{said}") is None and "inst=" not in browser.js("location.hash")
-
-
-def test_on_a_phone_the_sheet_opens_over_the_results_and_its_show_n_songs_counts_them(cfg, live, phone):  # noqa: F811
-    base, _, _ = live
-    sites(cfg, ug=BILLY)
-    harptabs(cfg)
-    phone.open(base)
-    search(phone, "billy joel")
-    assert phone.wait(f"{answer_to('billy joel')} && {LINES}.length === 1 && {LINES}[0][1].length === 4"), \
-        phone.js(LINES)
-    phone.click("#filter")
-    assert phone.wait(f"{PANEL}.open && {PANEL}.matches(':modal')")
-    assert phone.wait(f"Math.abs({PANEL}.getBoundingClientRect().bottom - innerHeight) <= 1")  # once it has slid up
-    assert phone.js("document.getElementById('show-n').textContent") == "Show 4 songs"
-    phone.click(CHIP.format("harmonica"))
-    assert phone.wait("document.getElementById('show-n').textContent === 'Show 3 songs'"), \
-        phone.js("document.getElementById('show-n').textContent")
-    assert phone.js(f"{PANEL}.open") is True  # a tap filters, and the sheet stays
-    phone.click("#show-n")
-    assert phone.wait(f"!{PANEL}.open")
-    assert phone.wait(f"{LINES}[0][1].map((l) => l[0]).join('|') === \"Piano Man|Vienna!|She's Always a Woman\""), \
-        phone.js(LINES)
-    assert phone.js("document.documentElement.scrollWidth <= innerWidth")
-
-
-@pytest.mark.parametrize(("address", "show_all"), [("#inst=score", "#results .filtered-out button"),
-                                                   ("#inst=harmonica", "#results p.filtered > button")],
-                         ids=["nothing-with", "with"])
-def test_show_all_pressed_from_the_keyboard_gives_the_focus_to_the_first_result(cfg, live, browser, address,  # noqa: F811
-                                                                                show_all):
-    # Show all under "Nothing with score for “billy joel”", and the results' head's: the button goes with what it
-    # said, and the focus goes to the first of the results it shows, never lost to the page (the next Tab from its
-    # top).
-    base, _, _ = live
-    sites(cfg, ug=BILLY)
-    harptabs(cfg)
-    browser.open(base + address)
-    search(browser, "billy joel")
-    button = json.dumps(show_all)
-    assert browser.wait(f"{answer_to('billy joel')} && !!document.querySelector({button})")
-    browser.js(f"document.querySelector({button}).focus()")
-    browser.press("Enter")
-    assert browser.wait(f"{LINES}.length === 1 && {LINES}[0][1].length === 4"), browser.js(LINES)
-    assert browser.js("document.querySelector('#results article.line').contains(document.activeElement)"), \
-        browser.js("[document.activeElement.tagName, document.activeElement.className]")

@@ -8,6 +8,9 @@
 // status, so each message is read once; no <dialog>, which the app's pull to sync would read as a layer open.
 // window.caracoleMessage.ask(text, [{label, act}, …]): a question, a button an answer, that waits for one with no
 // timer (library.js asks Redraw or Not now after an upgrade that draws sheets in a new design: server.redraw).
+// window.caracoleMessage.going(words, bar): a job on its way, its words and its bar under them (a node of the caller's,
+// library.js's progress.step-fill), with no timer, changed in place as it goes, until a say or an ask takes its place
+// (library.js follows a Redraw so: "120 / 312 sheets redrawn", then its end said).
 (() => {
   "use strict";
   const region = document.getElementById("say");
@@ -20,6 +23,7 @@
   let pointed = false;
   let focused = false;
   let answers = [];  // a question's buttons (ask), while it waits for one
+  let bar = null;  // a job's bar (going), while it is on its way
   const stop = () => {
     clearTimeout(timer);
     timer = 0;
@@ -28,6 +32,9 @@
     for (const b of answers) b.remove();
     answers = [];
     box.classList.remove("asking");
+    if (bar) bar.remove();
+    bar = null;
+    box.classList.remove("going");
   };
   const leave = () => {
     stop();
@@ -42,7 +49,7 @@
   };
   const count = () => {
     stop();
-    if (!box.hidden && !pointed && !focused && !answers.length) timer = setTimeout(leave, sayFor);
+    if (!box.hidden && !pointed && !focused && !answers.length && !bar) timer = setTimeout(leave, sayFor);
   };
   // An action this page or the app answers: an address of this page's (#…), or the app's (/app/…).
   const ours = (href) => typeof href === "string" && (href.startsWith("#") || href.startsWith("/app/"));
@@ -85,6 +92,21 @@
     document.documentElement.style.setProperty("--say-h", box.offsetHeight + "px");
     count();
   };
+  // A job on its way: its words, and its bar under them, the box's width (message.css .going); shown again, both
+  // changed in place, the words only where they changed (the region reads each change).
+  const going = (words, node) => {
+    const said = String(words == null ? "" : words);
+    if (box.hidden || !bar) say(said, null, null);
+    else if (text.textContent !== said) text.textContent = said;
+    box.classList.add("going");
+    if (node instanceof Node && node !== bar) {
+      if (bar) bar.replaceWith(node);
+      else box.appendChild(node);
+      bar = node;
+    }
+    stop();
+    document.documentElement.style.setProperty("--say-h", box.offsetHeight + "px");
+  };
   const leaveAfter = (ms) => {
     if (ms > 0 && ms < Infinity) sayFor = ms;
   };
@@ -119,5 +141,5 @@
     // as they read it, and the message leaves once they have.
     setTimeout(leave, 0);
   });
-  window.caracoleMessage = Object.freeze({ say, ask, leaveAfter });
+  window.caracoleMessage = Object.freeze({ say, ask, going, leaveAfter });
 })();

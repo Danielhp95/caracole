@@ -137,12 +137,14 @@
           );
         };
 
+      # The packages build untested (nix/package.nix's runTests), so that nixos-rebuild takes a change in seconds;
+      # their checks here are the same packages with the suite.
       checks.${system} = {
-        package = self.packages.${system}.default;
+        package = caracole.override { runTests = true; };
         # The auto-chords tests with torch importable (the whole suite is the default
         # package's), and a `caracole autochords` run on the wrapped program with its
         # packaged model files.
-        autochords = self.packages.${system}.autochords;
+        autochords = caracoleAutochords.override { runTests = true; };
         module = pkgs.callPackage ./nix/module-check.nix {
           module = self.nixosModules.default;
           defaultPackage = self.packages.${system}.default;

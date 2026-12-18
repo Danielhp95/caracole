@@ -43,7 +43,6 @@ The answers are the same on every run (``test_the_vectors_are_the_same_on_anothe
 
 from __future__ import annotations
 
-import ast
 import dataclasses
 import json
 import re
@@ -55,14 +54,13 @@ from typing import Any, Callable, Iterator
 import pytest
 import tomlkit
 
-from helpers.corpus import VECTORS, check, jsonl
+from helpers.corpus import VECTORS, check, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_overrides.py"
 LIBRARY = VECTORS / "library"
 READ = LIBRARY / "overrides_read.jsonl"
 WRITES = LIBRARY / "overrides_writes.jsonl"
 URLS = LIBRARY / "override_urls.jsonl"
-TESTS = Path(__file__).resolve().parent
 HARVESTED = ("test_overrides.py", "test_get.py", "test_sitemap.py")
 
 
@@ -842,28 +840,7 @@ URL_FNS = (
 def harvested() -> list[str]:
     """The texts of the tests that read addresses and songs' names: each string constant of one line that looks like
     an address or names a song ("Artist - Title"), ``TAB + "…"`` and ``WWW + "…"`` joined; in a sorted order."""
-    found: set[str] = set()
-    for name in HARVESTED:
-        tree = ast.parse((TESTS / name).read_text(encoding="utf-8"))
-        constants = {node.targets[0].id: node.value.value for node in tree.body
-                     if isinstance(node, ast.Assign) and len(node.targets) == 1
-                     and isinstance(node.targets[0], ast.Name) and isinstance(node.value, ast.Constant)
-                     and isinstance(node.value.value, str)}
-        for node in ast.walk(tree):
-            text = None
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                text = node.value
-            elif (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add) and isinstance(node.left, ast.Name)
-                  and node.left.id in constants and isinstance(node.right, ast.Constant)
-                  and isinstance(node.right.value, str)):
-                text = constants[node.left.id] + node.right.value
-            if text is None or "\n" in text or len(text) > 200:
-                continue
-            if _LOOKS.search(text) or (" - " in text and len(text) < 80 and "=" not in text):
-                found.add(text)
-            if name == "test_sitemap.py" and re.fullmatch(r"[^\s/:]*/[^\s:]+", text):
-                found.add(constants["TAB"] + text)
-    return sorted(found)
+    return frozen("test_conformance_overrides", HARVESTED)
 
 
 def _pick(pick: Any) -> dict[str, Any]:

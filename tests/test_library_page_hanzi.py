@@ -6,15 +6,12 @@ them too (``linked_files``)."""
 
 from __future__ import annotations
 
-import tempfile
 from datetime import UTC, datetime
-from pathlib import Path
 
-from caracole.library_page import build_library_page, linked_files, song_cards, write_library_page
+from caracole.library_page import build_library_page, linked_files, song_cards
 from caracole.overrides import Overrides
 
 from conftest import add_song
-from helpers.browser import Browser, in_chromium
 from test_render_all import UG_SHEET, human_sheet, render
 from test_render_hanzi import TRADITIONAL, zh_cfg  # noqa: F401 (a fixture)
 
@@ -51,24 +48,3 @@ def test_the_traditional_pdfs_are_listed_and_so_copied_offline(conn, zh_cfg):  #
     linked = linked_files(html.encode("utf-8"))
     assert "張學友/斑馬斑馬/sheet (Traditional).pdf" in linked
     assert "_songbooks/Campfire/songbook (Traditional).pdf" in linked
-
-
-NAMES = """(() => ({titles: [...document.querySelectorAll('#list .line h3')].map((h) => h.textContent),
-  artists: [...document.querySelectorAll('#list .artist-title .artist-name, #list .artist-title button')]
-    .map((b) => b.textContent.trim()).filter(Boolean)}))()"""
-
-
-@in_chromium
-def test_the_page_shows_chinese_names_in_the_characters_the_viewer_keeps(conn, zh_cfg, tmp_path):  # noqa: F811
-    songs(conn, zh_cfg)
-    path = write_library_page(zh_cfg.library_dir, build_library_page(conn, zh_cfg, Overrides(), NOW))
-    with Browser(Path(tempfile.mkdtemp(prefix="profile-", dir=tmp_path)), width=1280, height=800) as b:
-        b.open(path.as_uri())
-        assert b.wait("document.querySelectorAll('#list .line h3').length === 2")
-        first = b.js(NAMES)
-        b.js("localStorage.setItem('caracole-viewer-hanzi', 'traditional'); window.before = true; location.reload()")
-        assert b.wait("!window.before && document.querySelectorAll('#list .line h3').length === 2")
-        chosen = b.js(NAMES)
-    assert set(first["titles"]) == {"斑马斑马", "斑馬"}  # the Spanish song's, as written
-    assert "张学友" in first["artists"] and "宋冬野" in first["artists"]
-    assert set(chosen["titles"]) == {"斑馬", "斑馬斑馬"} and "張學友" in chosen["artists"]

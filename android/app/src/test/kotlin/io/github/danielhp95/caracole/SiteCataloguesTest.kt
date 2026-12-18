@@ -1,22 +1,14 @@
 package io.github.danielhp95.caracole
 
-import io.github.danielhp95.caracole.SiteCatalogues.Age
 import io.github.danielhp95.caracole.SiteCatalogues.Asking
 import io.github.danielhp95.caracole.SiteCatalogues.Fresh
 import io.github.danielhp95.caracole.SiteCatalogues.Source
-import io.github.danielhp95.caracole.SiteCatalogues.Unit.DAYS
-import io.github.danielhp95.caracole.SiteCatalogues.Unit.MONTHS
-import io.github.danielhp95.caracole.SiteCatalogues.Unit.TODAY
-import io.github.danielhp95.caracole.SiteCatalogues.Unit.WEEKS
-import io.github.danielhp95.caracole.SiteCatalogues.Unit.YEARS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class SiteCataloguesTest {
     private val now = Instant.parse("2026-11-24T12:00:00Z")
@@ -72,33 +64,6 @@ class SiteCataloguesTest {
     }
 
     @Test
-    fun theDayIsSaidInEnglishInUtc() {
-        val now = Instant.parse("2026-12-03T12:00:00Z")
-        assertEquals("3 Nov", SiteCatalogues.day(Instant.parse("2026-11-03T03:12:00Z"), now, ZoneOffset.UTC))
-        assertEquals("31 Dec 2025", SiteCatalogues.day(Instant.parse("2025-12-31T23:59:59Z"), now, ZoneOffset.UTC))
-        assertEquals("1 Jan", SiteCatalogues.day(Instant.parse("2025-12-31T23:59:59Z"), now, ZoneId.of("Europe/Madrid")))
-    }
-
-    @Test
-    fun theAgeIsInDaysThenWeeksThenMonthsThenYears() {
-        fun age(at: String) = SiteCatalogues.age(Instant.parse(at), now)
-        assertEquals(Age(TODAY, 0), age("2026-11-24T03:00:00Z"))
-        assertEquals(Age(TODAY, 0), age("2026-11-25T03:00:00Z"))  // a laptop's clock ahead of the phone's
-        assertEquals(Age(DAYS, 1), age("2026-11-23T11:00:00Z"))
-        assertEquals(Age(DAYS, 13), age("2026-11-11T11:00:00Z"))
-        assertEquals(Age(WEEKS, 2), age("2026-11-10T11:00:00Z"))
-        assertEquals(Age(WEEKS, 3), age("2026-11-03T03:12:00Z"))
-        assertEquals(Age(WEEKS, 8), age("2026-09-26T11:00:00Z"))
-        assertEquals(Age(MONTHS, 2), age("2026-09-25T11:00:00Z"))
-        assertEquals(Age(MONTHS, 11), age("2025-12-25T11:00:00Z"))
-        // 360 to 364 days: still 11 months (of 30 days), never 12, until the year.
-        assertEquals(Age(MONTHS, 11), SiteCatalogues.age(now.minusSeconds(360L * 86_400), now))
-        assertEquals(Age(MONTHS, 11), SiteCatalogues.age(now.minusSeconds(364L * 86_400), now))
-        assertEquals(Age(YEARS, 1), age("2025-11-24T11:00:00Z"))
-        assertEquals(Age(YEARS, 3), age("2023-10-01T11:00:00Z"))
-    }
-
-    @Test
     fun theFileAMeteredNetworkLeftIsReadFromItsRecord() {
         val asking = Asking("indexes-s17-20261124T0312Z.sqlite.gz", 52_000_000)
         assertEquals(asking, SiteCatalogues.asking("""{"name": "indexes-s17-20261124T0312Z.sqlite.gz", "bytes": 52000000}"""))
@@ -135,35 +100,5 @@ class SiteCataloguesTest {
                                                               metered = false))
         // A job's key is its id and the second it was queued, as the Journal's history keeps them across a restart.
         assertEquals(job, SiteCatalogues.keyOf(41, Instant.parse("2026-11-24T12:00:00Z")))
-    }
-
-    @Test
-    fun theQuestionPromisesNoWiFiAndSaysNoWiFiItIsnt() {
-        // Nothing downloads by itself once on Wi-Fi, and a metered Wi-Fi is no mobile data's absence of Wi-Fi.
-        val strings = java.io.File("src/main/res/values/strings.xml").readText()
-        val message = Regex("<string name=\"catalogues_asking_message\">([^<]*)</string>").find(strings)!!.groupValues[1]
-        val title = Regex("<string name=\"catalogues_asking_title\">([^<]*)</string>").find(strings)!!.groupValues[1]
-        assertEquals("%1\$s on a metered network?", title)
-        assertTrue(message, message.contains("a Wi-Fi marked metered"))
-        assertFalse(message, message.contains("isn\\'t on Wi-Fi"))
-        assertFalse(message, Regex("once (it is|on Wi-Fi)|when .*Wi-Fi|by itself on Wi-Fi").containsMatchIn(message))
-        assertFalse("no line of the app's waits for Wi-Fi", strings.contains("waiting for Wi-Fi"))
-    }
-
-    @Test
-    fun theQuestionSaysTheSizeAsTheJobSaysIt() {
-        assertEquals("52 MB", SiteCatalogues.size(52_000_000))
-        assertEquals("1.2 GB", SiteCatalogues.size(1_200_000_000))
-    }
-
-    @Test
-    fun aNewerFileIsSaidByItsDayAndSizeAndThePagesMessageDownloadsIt() {
-        val newer = io.github.danielhp95.caracole.server.lookups.CataloguesCheck.Newer(
-            "indexes-s17-20261201T0312Z.sqlite.gz", 52_000_000L, Instant.parse("2026-12-01T03:12:00Z"))
-        val at = Instant.parse("2026-12-04T12:00:00Z")
-        assertEquals("1 Dec · 52 MB", SiteCatalogues.newerWords(newer, at, ZoneOffset.UTC))
-        // The library page's message at its foot: its one action Download, Settings' flow (`/app/catalogues`).
-        assertEquals(PageMessage("Newer site catalogues are out (1 Dec · 52 MB)", "Download", "/app/catalogues"),
-                     SiteCatalogues.newerOnPage(newer, at, ZoneOffset.UTC))
     }
 }

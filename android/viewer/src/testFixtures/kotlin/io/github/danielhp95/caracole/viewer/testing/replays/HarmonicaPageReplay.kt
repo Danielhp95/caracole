@@ -6,7 +6,7 @@ import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.core.testing.Record
-import io.github.danielhp95.caracole.viewer.ViewerAssets
+import io.github.danielhp95.caracole.viewer.testing.ViewerMasked
 import io.github.danielhp95.caracole.viewer.ViewerData
 import io.github.danielhp95.caracole.viewer.harp.Harp
 import io.github.danielhp95.caracole.viewer.harpfit.Choice
@@ -176,12 +176,10 @@ object HarmonicaPageReplay : AreaReplay {
         }
     }
 
-    /** A page kept whole: its pieces, the assets read as ViewerAssets reads them, are the page. */
+    /** A page kept whole: its pieces, each asset its mark, are the page masked (ViewerMasked). */
     fun whole() = replay("viewer/harmonica_pages_whole.jsonl", 1) { record, misses ->
-        val want = record.extra.getValue("pieces").jsonArray.joinToString("") { piece ->
-            if (piece is JsonObject) ViewerAssets.text(piece.getValue("asset").jsonPrimitive.content) else piece.jsonPrimitive.content
-        }
-        val got = build(record)
+        val want = ViewerMasked.joined(record.extra.getValue("pieces").jsonArray)
+        val got = ViewerMasked.page(build(record))
         val at = got.zip(want).indexOfFirst { (a, b) -> a != b }.let { if (it < 0) minOf(got.length, want.length) else it }
         misses.check(got == want) {
             "the whole page differs from Python's at character $at: …${got.substring(maxOf(0, at - 80), minOf(got.length, at + 80))}…, " +
@@ -227,7 +225,7 @@ object HarmonicaPageReplay : AreaReplay {
             JsonPrimitive(sha(html.substring(at, html.indexOf("</script>", at))).take(16))
         } ?: JsonNull
         return JsonObject(linkedMapOf(
-            "sha256" to JsonPrimitive(sha(html)), "size" to JsonPrimitive(html.toByteArray(Charsets.UTF_8).size),
+            "masked" to JsonPrimitive(ViewerMasked.digest(html)),
             "head" to JsonPrimitive(sha(head).take(16)), "article" to JsonPrimitive(sha(article).take(16)),
             "foot" to JsonPrimitive(sha(foot).take(16)), "bar" to JsonPrimitive(sha(html.substring(c, block)).take(16)),
             "data" to JsonPrimitive(members(data)), "overlay" to JsonPrimitive(members(data.getValue("overlay"))),

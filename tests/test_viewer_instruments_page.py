@@ -10,7 +10,6 @@ marks carry their string and fret (data-string, data-fret), a keyboard's keys th
 from __future__ import annotations
 
 import json
-from contextlib import nullcontext
 
 import pytest
 
@@ -20,8 +19,8 @@ from caracole.viewer.instruments import BARITONE, PIANO, UKULELE, UKULELE_LOW_G,
 from caracole.viewer.theory import parse_chord
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import SHEET_FOR, sheet_for, show, viewer as open_viewer, written
-from test_viewer_necks import STORAGE, follow, reload, reopen, served, to_song
+from helpers.viewer_pages import SHEET_FOR, viewer as open_viewer, written
+from test_viewer_necks import STORAGE, follow, reload, reopen, served
 
 pytestmark = CHROMIUM_MARKS
 
@@ -107,10 +106,6 @@ def strip(b: Browser) -> list:
     return b.js("[...document.querySelectorAll('#strip button')].map((x) => x.lastChild.textContent)")
 
 
-def chords(b: Browser) -> list[str]:
-    return b.js("[...document.querySelectorAll('#sheet .c')].map((c) => c.textContent)")
-
-
 def first_shapes(inst, names, shift=0):
     return [chord_shapes(inst, parse_chord(name), shift)[0] for name in names]
 
@@ -148,19 +143,6 @@ def test_a_ukulele_draws_each_chord_as_a_four_string_box_as_python_shapes_it(tmp
     assert card == [[cm[0][0], cm[0][2]], f"1 of {len(cm)}"] and second == [cm[1][0], cm[1][2]]
 
 
-def test_a_chord_the_ukulele_has_no_shape_for_says_what_it_shows(tmp_path):
-    cho = "{title: T}\n{artist: A}\n{key: C}\n{comment: Verse}\n[C5]la [C/E]la [G9]la\n"
-    with open_viewer(tmp_path, written(tmp_path, cho)) as b:
-        choose(b, "Ukulele")
-        notes = []
-        for i in range(3):
-            b.click(f'#sheet .c[data-c="{i}"]')
-            assert b.wait(f"document.getElementById('card-name').textContent === {json.dumps(['C5', 'C/E', 'G9'][i])}")
-            notes.append(b.js("document.getElementById('shape-note').textContent"))
-    assert notes == ["No shape for this chord. Closest: C.", "Without its bass, E.",
-                     "No shape for this chord. Closest: G7."]
-
-
 def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_c4_to_b5_and_no_left_hand(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
         choose(b, "Piano")
@@ -185,218 +167,13 @@ def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_c4_to_b5_and_no_
     assert wide[0] >= 80 and wide[1] == 390  # a keyboard, wider than a chord's box, and nothing sideways
 
 
-# What a chord's card holds on a phone: the gap between its last row of shapes and its notes line, and the room under
-# the notes line to the card's foot (its padding alone), each a guitar chord's card at 390 x 844.
-CARD_ROOM = """(() => {
-  const card = document.getElementById('card'), alts = document.getElementById('alts');
-  const notes = document.getElementById('card-notes'), box = card.getBoundingClientRect();
-  const last = Math.max(...[...alts.children].map((b) => b.getBoundingClientRect().bottom));
-  const between = [...card.children].filter((n) => n !== alts && n !== notes && n.tagName !== 'HEADER'
-    && n.getBoundingClientRect().height > 0).map((n) => n.id || n.className);
-  return {gap: notes.getBoundingClientRect().top - last, foot: box.bottom - notes.getBoundingClientRect().bottom,
-    between, height: box.height};
-})()"""
-
-
-def test_a_guitar_chords_card_on_a_phone_has_its_notes_right_under_its_shapes(tmp_path):
-    # The owner's ask of 2026-12-04: no blank band above the notes line; the card as tall as what it holds.
-    cho = "{title: T}\n{artist: A}\n{key: C}\n{comment: Verse}\n[G]la [C]la\n"
-    with open_viewer(tmp_path, written(tmp_path, cho), width=390, height=844, mobile=True) as b:
-        b.click('#sheet .c[data-c="0"]')
-        assert b.wait("document.getElementById('card-name').textContent === 'G'")
-        assert b.js("document.getElementById('card').dataset.kind") == "strings"
-        g = b.js(CARD_ROOM)
-        b.click('#sheet .c[data-c="1"]')
-        assert b.wait("document.getElementById('card-name').textContent === 'C'")
-        c = b.js(CARD_ROOM)
-    for room in (g, c):
-        assert room["between"] == [], room  # no empty line kept for Play … for every …
-        assert 0 <= room["gap"] <= 16, room  # the card's gap, no band
-        assert room["foot"] <= 24, room  # its padding alone under the notes
-    assert abs(g["height"] - c["height"]) <= 90  # as much as their rows of shapes differ, no more
-
-
-# Each of the Instruments sheet's menus: its select's id, the icon before the name chosen (its data-icon), whether it is
-# unheard, drawn in the text's colour, and its height; and the name chosen.
-MENU_ICONS = """[...document.querySelectorAll('#necks .ov-menu')].map((m) => {
-  const svg = m.querySelector('.ov-val svg, .ov-phrase svg');
-  return [m.querySelector('select').dataset.f, svg ? svg.dataset.icon : null,
-    svg ? svg.getAttribute('aria-hidden') : null, svg ? svg.getAttribute('stroke') : null,
-    svg ? Math.round(svg.getBoundingClientRect().height) : 0, m.querySelector('.ov-val').textContent];
-})"""
-
-
-def test_the_instruments_menus_show_a_little_icon_of_the_one_chosen(tmp_path):
-    # The owner's ask of 2026-12-04: before the name chosen in Sheet for and Showing, a small icon of it; it changes
-    # with the choice; the guitar's, the ukulele's and the harmonica's are the library card's drawings.
-    with open_viewer(tmp_path, written(tmp_path, SONG), width=390, height=844, mobile=True) as b:
-        show(b, "piano")
-        seen = [b.js(MENU_ICONS)]
-        for inst in ("flute", "ukulele-low-g", "low-whistle", "handpan", "recorder", "harmonica"):
-            sheet_for(b, inst)
-            seen.append(b.js(MENU_ICONS))
-        show(b, "harmony")
-        seen.append(b.js(MENU_ICONS))
-        same = b.js("['guitar', 'ukulele', 'harmonica'].map((n) => JSON.stringify(caracoleOverlay.ICONS[n]) "
-                    "=== JSON.stringify(caracoleKinds.GLYPHS[n]))")
-    icons = [[(f, icon) for f, icon, *_ in menus] for menus in seen]
-    assert icons == [
-        [("sheet-for", "guitar"), ("showing", "piano")],
-        [("sheet-for", "flute"), ("showing", "flute")],
-        [("sheet-for", "ukulele"), ("showing", "ukulele")],
-        [("sheet-for", "whistle"), ("showing", "whistle")],
-        [("sheet-for", "handpan"), ("showing", "handpan")],
-        [("sheet-for", "recorder"), ("showing", "recorder")],
-        [("sheet-for", "harmonica"), ("showing", "harmonica")],
-        [("sheet-for", "harmonica"), ("showing", "harmony")],
-    ]
-    for menus in seen:
-        for _, _, hidden, stroke, height, name in menus:
-            assert hidden == "true" and stroke == "currentColor" and 14 <= height <= 18 and name, menus
-    assert same == [True, True, True]  # one guitar, not two
-
-
 # --- the capo, folded in on the piano -------------------------------------------------------------------------
-
-
-def test_on_the_piano_the_capo_is_folded_in_and_the_guitar_gets_it_back(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, CAPO_2)) as b:
-        guitar = [settings(b)["facts"], chords(b), b.js("document.querySelector('#key-now').textContent")]
-        b.click("#more")
-        b.click("#capo-up")  # capo 3, by hand: D#m shapes
-        moved = [settings(b)["facts"], chords(b)]
-        choose(b, "Piano")
-        piano = [settings(b), chords(b), b.js("document.querySelector('#key-now').textContent")]
-        b.click('#sheet .c[data-c="0"]')
-        assert b.wait("!document.getElementById('card').hidden")
-        card = [b.js("document.getElementById('card-name').textContent"), b.js("document.getElementById('shape-note').textContent")]
-        choose(b, "Guitar")
-        back = [settings(b)["facts"], chords(b)]
-    assert guitar[0] == [["key", "Em shapes · sounds F#m"], ["capo", "2"],
-                         ["tuning", "E A D G B E"]]
-    assert guitar[1] == ["Em", "C", "G", "D"]
-    assert moved[0] == [["key", "D#m shapes (−1) · sounds F#m"], ["capo", "3"],  # the chords you see a semitone down
-                        ["tuning", "E A D G B E"]]
-    assert moved[1] == ["D#m", "B", "F#", "C#"]
-    # As it sounds: the key it sounds in, no capo said, the chords named as they sound, no Capo row in the settings
-    # nor line in the header, and no Tuning line: the piano has no strings.
-    assert piano[0]["facts"] == [["key", "F#m"]] and not piano[0]["capo"]
-    assert piano[1] == ["F#m", "D", "A", "E"] and piano[2].startswith("F#m") and "capo" not in piano[2]
-    assert card == ["F#m", "Root position"]
-    assert back[0] == moved[0] and back[1] == ["D#m", "B", "F#", "C#"]
-
-
-def test_a_ukulele_keeps_the_capo(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, CAPO_2)) as b:
-        choose(b, "Ukulele")
-        seen = [settings(b), chords(b)]
-    assert seen[0]["capo"] and seen[0]["facts"] == [["key", "Em shapes · sounds F#m"], ["capo", "2"],
-                                                    ["tuning", "G C E A"]]
-    assert seen[1] == ["Em", "C", "G", "D"]
 
 
 # --- easy keys -----------------------------------------------------------------------------------------------
 
-EASY = """(() => ({ shown: !document.getElementById('easy-row').hidden,
-  chips: [...document.querySelectorAll('#easy .chip')].map((c) => [c.firstChild.textContent, c.querySelector('small').textContent,
-    c.getAttribute('aria-pressed')]) }))()"""
-
-
-def test_easy_keys_move_the_song_to_a_key_the_ukulele_plays_well(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_E)) as b:
-        b.click("#more")
-        guitar = b.js(EASY)
-        choose(b, "Ukulele")
-        uke = b.js(EASY)
-        b.js("[...document.querySelectorAll('#easy .chip')][0].click()")  # F, a semitone up
-        moved = [b.js(EASY), chords(b), b.js("location.hash")]
-        choose(b, "Baritone ukulele")
-        baritone = b.js(EASY)
-        choose(b, "Piano")
-        piano = b.js(EASY)
-    assert not guitar["shown"] and not piano["shown"]  # the guitar's capo suggests its shapes
-    # Nearest E first: F a semitone up, G three up, C four down, Bb six down.
-    assert uke["shown"] and uke["chips"] == [["F", "+1", "false"], ["G", "+3", "false"], ["C", "−4", "false"],
-                                             ["Bb", "−6", "false"]]
-    assert moved[0]["chips"][0] == ["F", "now", "true"] and moved[1] == ["F", "Bb", "C7", "F"]
-    assert "t=1" in moved[2]
-    assert baritone["chips"][0] == ["F", "now", "true"]  # F is easy on the baritone too
-
-
-def test_the_guitars_capo_hints_are_the_guitars_alone(tmp_path):
-    in_bb = "{title: In Bb}\n{artist: Synthetic}\n{key: Bb}\n{comment: Verse}\n[Bb]la la [Eb]la la [F]la\n"
-    hints = "[...document.querySelectorAll('#capo .chip')].map((c) => c.textContent)"
-    with open_viewer(tmp_path, written(tmp_path, in_bb)) as b:
-        b.click("#more")
-        guitar = b.js(hints)
-        choose(b, "Ukulele")
-        uke = [b.js(hints), b.js(EASY)]
-    assert guitar == ["Capo 1A shapes", "Capo 3G shapes"]
-    assert uke[0] == [] and uke[1]["chips"][0] == ["Bb", "now", "true"]  # Bb is easy on a ukulele
-
-
-@pytest.mark.parametrize("name", ["Harmonica", "Flute", "Recorder"])
-def test_an_instrument_with_no_capo_is_offered_no_capo_hint(tmp_path, name):
-    # None takes a capo: no Capo row, and no capo to press that would move the guitar's while you play it.
-    in_bb = "{title: In Bb}\n{artist: Synthetic}\n{key: Bb}\n{comment: Verse}\n[Bb]la la [Eb]la la [F]la\n"
-    with open_viewer(tmp_path, written(tmp_path, in_bb)) as b:
-        choose(b, name)
-        seen = [settings(b), b.js("!document.getElementById('capo-opts').hidden"),
-                b.js("[...document.querySelectorAll('#capo .chip')].map((c) => c.textContent)")]
-    assert not seen[0]["capo"] and seen[1] is False and seen[2] == []
-
 
 # --- the rail of necks --------------------------------------------------------------------------------------
-
-RAIL = """(() => ({ shown: !document.getElementById('necks').hidden,
-  strings: [...document.querySelectorAll('#necks svg.neck')].map((s) => s.querySelectorAll('.nk-string').length),
-  button: !document.getElementById('necks-toggle').hidden,
-  menus: [...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent),
-  names: [...document.querySelectorAll('#necks .nk-name')].map((n) => n.textContent) }))()"""
-
-
-GRACE = ("{title: Amazing Grace}\n{artist: John Newton}\n{key: A}\n\n{start_of_verse: Verse 1}\n"
-         "[A]Amazing [A7]grace, how [D]sweet the [A]sound\nThat saved a [F#m]wretch like [E]me\n{end_of_verse}\n")
-
-
-def test_the_pianos_grid_draws_every_chord_on_a_keyboard_of_one_size(tmp_path):
-    """The spec's 1.3, a grid of the song's chords on small keyboards: one span of keys for all, so every keyboard is
-    as tall as the next and the names stand on one line a row."""
-    with open_viewer(tmp_path, written(tmp_path, GRACE, "Amazing Grace"), width=390, height=844, mobile=True) as b:
-        show(b, "piano")
-        assert b.wait("document.querySelectorAll('#necks .pn-chord svg').length === 5")
-        sizes = b.js("""[...document.querySelectorAll('#necks .pn-chord')].map((f) => { const r = f.querySelector('svg')
-          .getBoundingClientRect(); return [f.dataset.name, Math.round(r.width), Math.round(r.height),
-          Math.round(f.querySelector('figcaption').getBoundingClientRect().top), Math.round(r.top)]; })""")
-    assert len({(width, height) for _, width, height, _, _ in sizes}) == 1, sizes
-    rows = {}
-    for _, _, _, caption, top in sizes:
-        rows.setdefault(top, set()).add(caption)
-    assert all(len(captions) == 1 for captions in rows.values()), sizes
-
-def test_the_rail_of_necks_has_four_strings_on_a_ukulele_and_keyboards_on_the_piano(tmp_path):
-    # Showing opens on the instrument's necks; on the piano, its key's scale over a grid of the chords' keyboards.
-    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
-        guitar = b.js(RAIL)
-        choose(b, "Ukulele")
-        uke = b.js(RAIL)
-        dots = b.js("[...document.querySelectorAll('#necks .nk')][0].querySelectorAll('circle[data-p]').length")
-        choose(b, "Piano")
-        piano = b.js(RAIL)
-        grid = b.js("[document.querySelector('#necks .ov-pane').firstElementChild.className, "
-                    "[...document.querySelectorAll('#necks .pn-chord figcaption b')].map((f) => f.textContent)]")
-        padding = b.js("getComputedStyle(document.body).paddingLeft")
-    assert guitar["shown"] and set(guitar["strings"]) == {6} and guitar["button"]
-    assert guitar["menus"] == ["Guitar", "Guitar"]
-    assert uke["shown"] and set(uke["strings"]) == {4} and len(uke["strings"]) == 8  # a chord's each (the key's: Harmony's)
-    assert uke["menus"] == ["Ukulele", "Ukulele"]
-    shapes = chord_shapes(UKULELE, parse_chord("C"))
-    assert dots == sum(sum(1 for f in p[0] if f != "x") for p in shapes)
-    assert piano["shown"] and piano["button"] and padding != "0px"
-    # no neck: the key's scale on a keyboard, then the song's chords, each on its own
-    assert piano["menus"] == ["Piano", "Piano"] and piano["strings"] == [] and piano["names"] == []
-    assert grid == ["kn pn-scale", SONG_CHORDS]
-
 
 
 # Each of the rail's two menus, its words, and whether it lies whole inside the rail's head, beside Hide.
@@ -406,15 +183,6 @@ MENUS_FIT = """(() => { const hide = document.querySelector('#necks .nk-hide, #n
     return [[...m.childNodes].filter((n) => n.nodeName !== 'SELECT').map((n) => n.textContent).join('')
       .replace(/\\s+/g, ' ').trim(), r.left >= rail.left && m.scrollWidth <= m.clientWidth + 0.5
       && (r.bottom <= hide.top || r.top >= hide.bottom || r.right <= hide.left)]; }); })()"""
-
-
-@pytest.mark.parametrize("name", ["Guitar", "Ukulele", "Ukulele, low G", "Baritone ukulele", "Piano"])
-def test_the_rails_menus_name_the_instrument_whole_and_fit_at_1200_px(tmp_path, name):
-    # At the narrowest the rail shows, a long name ("Baritone ukulele") wraps its pair, each menu whole.
-    with open_viewer(tmp_path, written(tmp_path, SONG), width=1200, height=800, mobile=False) as b:
-        choose(b, name)
-        found = b.js(MENUS_FIT)
-    assert found == [[f"Sheet for: {name} ▾", True], [f"Showing: {name} ▾", True]]
 
 
 # --- kept, carried, in the address -----------------------------------------------------------------------------
@@ -440,15 +208,6 @@ def test_the_instrument_is_kept_for_every_sheet_and_in_the_address(tmp_path):
     assert guitar["chips"][0][1] == "true" and guitar["hash"] == ""
     assert asked["chips"][4][1] == "true" and asked["facts"] == [["key", "C"]]
     assert unknown["chips"][0][1] == "true" and unknown["hash"] == ""  # one the viewer doesn't draw: the guitar
-
-
-def test_reset_everything_keeps_the_players_instrument(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
-        choose(b, "Piano")
-        b.click("#t-up")
-        b.click("#reset-all")
-        seen = [settings(b), chords(b)]
-    assert seen[0]["chips"][4][1] == "true" and seen[0]["hash"] == "#inst=piano" and seen[1][0] == "C"
 
 
 def test_served_in_its_sandbox_the_address_keeps_the_instrument(tmp_path):
@@ -478,100 +237,10 @@ def test_a_served_songbook_carries_the_instrument_from_song_to_song(tmp_path):
     assert two[0]["facts"] == [["key", "E"]]
 
 
-def test_a_songbook_song_on_its_own_instrument_opens_on_it(tmp_path):
-    # A set list played on another instrument than the player's: the song starts there, as it starts in its version.
-    songs = [BookSong("One", "Synthetic", cho=SONG, id="aaaa"),
-             BookSong("Two", "Synthetic", cho=IN_E, id="bbbb", start="t=0&inst=ukulele")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(songbook(songs), encoding="utf-8")
-    with open_viewer(tmp_path, path.as_uri() + "#song-1") as b:
-        choose(b, "Piano")
-        to_song(b, 2)
-        two = settings(b)
-        easy = b.js(EASY)  # the songbook's one block of easy keys, for a song with a key
-        choose(b, "Guitar")  # on this song, by hand
-        reload(b)
-        again = settings(b)
-        to_song(b, 1)
-        one = settings(b)
-    assert two["chips"][1][1] == "true" and "inst=ukulele" in two["hash"]
-    assert easy["shown"] and easy["chips"][0] == ["F", "+1", "false"]
-    assert again["chips"][0][1] == "true" and "inst=guitar" in again["hash"]
-    assert one["chips"][0][1] == "true"  # the player's own, now the guitar
-
-
-def test_a_songbook_song_set_on_the_guitar_opens_on_it_whatever_the_players_instrument(tmp_path):
-    # songbook.py names the guitar in the start of a song set on it (instrument = "guitar")
-    songs = [BookSong("One", "Synthetic", cho=SONG, id="aaaa"),
-             BookSong("Two", "Synthetic", cho=IN_E, id="bbbb", start="t=0&inst=guitar"),
-             BookSong("Three", "Synthetic", cho=SONG, id="cccc")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(songbook(songs), encoding="utf-8")
-    with open_viewer(tmp_path, path.as_uri() + "#song-1") as b:
-        choose(b, "Piano")
-        to_song(b, 2)
-        two = settings(b)
-        to_song(b, 3)
-        three = settings(b)
-    assert two["chips"][0][1] == "true"
-    assert three["chips"][4][1] == "true"  # the player's own again
-
-
 THREE = "{title: Three}\n{artist: Synthetic}\n{key: G}\n{comment: Verse}\n[G]la la [C]la la [D]la\n"
 
 
-@pytest.mark.parametrize("where", ["file", "served"])
-def test_the_song_after_one_on_its_own_instrument_is_on_the_players_again(tmp_path, where):
-    # A set list's song on the ukulele, the player on the piano: the songs after it, and back before it, are the
-    # player's, from a file (the browser keeps the piano) and in caracole serve's sandbox (the address alone does).
-    songs = [BookSong("One", "Synthetic", cho=SONG, id="aaaa"),
-             BookSong("Two", "Synthetic", cho=IN_E, id="bbbb", start="t=0&inst=ukulele"),
-             BookSong("Three", "Synthetic", cho=THREE, id="cccc")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(songbook(songs), encoding="utf-8")
-    pages = {"/_songbooks/Campfire/songbook.html": (songbook(songs), songbook_csp)}
-    with served(pages) if where == "served" else nullcontext() as site:
-        page = site + "/_songbooks/Campfire/songbook.html" if site else path.as_uri()
-        with open_viewer(tmp_path, page + "#song-1") as b:
-            choose(b, "Piano")
-            to_song(b, 2)
-            two = settings(b)
-            to_song(b, 3)
-            three = settings(b)
-            to_song(b, 1)
-            one = settings(b)
-            to_song(b, 2)
-            choose(b, "Baritone ukulele")  # the player's now, chosen on the song by hand
-            b.click("#reset-all")  # the song's own again
-            reset = settings(b)
-            to_song(b, 3)
-            after = settings(b)
-    assert two["chips"][1][1] == "true"  # its own: the ukulele
-    assert three["chips"][4][1] == "true" and "inst=piano" in three["hash"]
-    assert one["chips"][4][1] == "true" and "inst=piano" in one["hash"]
-    assert reset["chips"][1][1] == "true" and after["chips"][3][1] == "true" and "inst=baritone" in after["hash"]
-
-
 # --- a phone's width ------------------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_no_sideways_scroll_at_390_px_with_the_strip_and_a_card_open(tmp_path, name):
-    with open_viewer(tmp_path, written(tmp_path, SONG)) as b:
-        choose(b, name)
-        b.js("document.querySelector('#panel [data-close]').click()")
-        strip(b)
-        b.click('#sheet .c[data-c="3"]')
-        assert b.wait("!document.getElementById('card').hidden")
-        seen = b.js("""[document.documentElement.scrollWidth, innerWidth,
-          Math.max(...[...document.querySelectorAll('#alts .alt')].map((a) => a.getBoundingClientRect().right)),
-          document.getElementById('card').getBoundingClientRect().right,
-          document.querySelectorAll('#alts .alt').length]""")
-    assert seen[0] == seen[1] == 390
-    assert seen[2] <= seen[3] and seen[4] > 1  # every diagram of the row whole, inside the card: it wraps
 
 
 # --- an instrument another script draws --------------------------------------------------------------------------

@@ -70,18 +70,15 @@ it is used: its dictionaries take a quarter of a second to load, which collectin
 
 from __future__ import annotations
 
-import ast
 import bisect
 import functools
 import random
-from pathlib import Path
 
 import pytest
-from helpers.corpus import DATA, VECTORS, check, jsonl
+from helpers.corpus import DATA, VECTORS, check, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_pinyin.py"
 PINYIN_DATA = DATA / "pinyin"
-TESTS = Path(__file__).resolve().parent
 LITERALS_FROM = ("test_normalize.py", "test_search.py")
 
 SEED = 20261103
@@ -332,13 +329,7 @@ def _mmseg_stops() -> list[str]:
 
 
 def _literals() -> list[str]:
-    found: set[str] = set()
-    for name in LITERALS_FROM:
-        tree = ast.parse((TESTS / name).read_text("utf-8"))
-        found |= {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant)
-                  and isinstance(node.value, str) and not node.value.isascii()
-                  and not any(0xD800 <= ord(c) <= 0xDFFF for c in node.value)}
-    return sorted(found)
+    return frozen("test_conformance_pinyin", LITERALS_FROM)
 
 
 def _edges() -> list[str]:
