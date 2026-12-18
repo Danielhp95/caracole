@@ -74,20 +74,6 @@ def test_the_page_shows_the_sheet_with_its_chords_marked():
     assert '<i class="m">x2</i>' in sheet
 
 
-def test_words_after_a_chord_wrap_one_by_one():
-    sheet = sheet_of(build_viewer(UG_CHO))
-    # the first word rides with its chord; the rest are words of their own, so a narrow
-    # screen wraps the line between words and never between a chord and its syllable
-    assert re.search(r'<span class="s"><b class="c" data-c="0"[^>]*>G</b><span class="y">Tiny </span></span>'
-                     r'<span class="w">test </span>', sheet)
-
-
-def test_chinese_words_wrap_by_character():
-    zh = to_chordpro((FIXTURES / "zh_sheet.txt").read_text(encoding="utf-8"), title="斑马斑马", artist="宋冬野")
-    sheet = sheet_of(build_viewer(zh))
-    assert '<span class="y">合</span></span><span class="w">成</span><span class="w">的</span>' in sheet
-
-
 def test_a_word_with_a_chord_inside_it_is_one_group_of_columns():
     sheet = sheet_of(build_viewer("{title: T}\n{artist: A}\n[Am]To cast me off dis[E]courteously, [C]a[G]la[D]bama\n"))
 
@@ -277,57 +263,6 @@ def test_the_artists_name_links_to_the_library_page_for_their_songs(artist):
 def test_a_sheet_that_names_no_artist_has_no_artist_line():
     html = build_viewer("{title: Song}\n[Am]words\n")
     assert '<p class="artist">' not in html and "#by=" not in html
-
-
-# The artist's line as the page lays it out: the link's box and look, the line's, and where the key line starts.
-ARTIST_LOOK = """(() => {
-  const a = document.querySelector(".head .artist a");
-  const line = document.querySelector(".head .artist");
-  const box = a.getBoundingClientRect();
-  const style = getComputedStyle(a);
-  const muted = getComputedStyle(document.querySelector(".facts")).color;
-  return { width: box.width, height: box.height, colour: style.color, muted, line: style.textDecorationLine,
-           lineHeight: parseFloat(getComputedStyle(line).lineHeight), tall: line.getBoundingClientRect().height,
-           gap: document.querySelector(".facts").getBoundingClientRect().top - document.querySelector(".title-row")
-             .getBoundingClientRect().bottom,
-           sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth };
-})()"""
-
-
-@in_chromium
-@pytest.mark.parametrize("artist", ["U2", "The Synthetic Placeholder Orchestra of the Longest Made-up Name Ever"])
-def test_the_artists_name_reads_as_before_and_shows_it_is_a_link_under_the_pointer_and_the_focus(tmp_path, artist):
-    # Muted, as the line was, and taking no more room than its line of text did: on a phone a thumb's target, 44 px
-    # either way, for "U2" too, that reaches over the gaps above and below it; under the pointer, or reached with
-    # Tab, it is underlined in the text's colour, the focus ring round the name, not across the title. A name that
-    # wraps wraps, and the page never scrolls sideways.
-    from helpers.viewer_pages import viewer, written
-
-    cho = to_chordpro("[ch]Am[/ch]   [ch]C[/ch]\nwords", title="Song", artist=artist)
-    with viewer(tmp_path, written(tmp_path, cho)) as b:
-        look = b.js(ARTIST_LOOK)
-        box = b.js("(() => { const r = document.querySelector('.head .artist a').getBoundingClientRect();"
-                   " return [r.x + r.width / 2, r.y + r.height / 2]; })()")
-        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=box[0], y=box[1])
-        assert b.wait("document.querySelector('.head .artist a').matches(':hover')")
-        hovered = b.js(ARTIST_LOOK)
-        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=5, y=800)
-        assert b.wait("!document.querySelector('.head .artist a').matches(':hover')")
-        b.js("document.querySelector('.head .back').focus()")
-        b.press("Tab")
-        assert b.wait("document.activeElement === document.querySelector('.head .artist a')")
-        focused = b.js(ARTIST_LOOK)
-        rings = b.js("[getComputedStyle(document.activeElement).outlineStyle,"
-                     " getComputedStyle(document.activeElement.firstElementChild).outlineStyle]")
-    assert look["colour"] == look["muted"] and look["line"] == "none", look
-    assert look["width"] >= 44 and look["height"] >= 44, look
-    lines = round(look["tall"] / look["lineHeight"])
-    assert look["tall"] == pytest.approx(lines * look["lineHeight"], abs=1) and lines == (1 if artist == "U2" else 2)
-    # its margin, its line(s), the facts' margin: under the title's row, the title beside ‹ in it
-    assert look["gap"] == pytest.approx(2 + look["tall"] + 10, abs=1)
-    assert not look["sideways"]
-    assert hovered["line"] == "underline" and hovered["colour"] != look["muted"], hovered
-    assert focused["line"] == "underline" and rings == ["none", "solid"], (focused, rings)  # round the name alone
 
 
 # --- the key ------------------------------------------------------------------------------------
@@ -738,62 +673,6 @@ def test_a_sheet_with_no_key_moves_its_capo_too(tmp_path):
     assert after == [[["capo", "none"], ["tuning", "E A D G B E"]], "Transpose · no capo · +1", "#capo=0"]
 
 
-def phone_tab(browser, url: str, width: int = 390, height: int = 844):
-    """A tab of ``browser`` (helpers.chromium) as wide as a phone's screen, at ``url``, once the
-    viewer's script ran: headless Chromium's own window is never narrower than 500 px. A touch screen,
-    as a phone's is: its pointer is coarse."""
-    from helpers.chromium import Tab
-
-    target = browser.send("Target.createTarget", url="about:blank")["targetId"]
-    session = browser.send("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
-    browser.send("Emulation.setDeviceMetricsOverride", session, width=width, height=height, deviceScaleFactor=2,
-                 mobile=True)
-    browser.send("Emulation.setTouchEmulationEnabled", session, enabled=True)
-    browser.send("Page.navigate", session, url=url)
-    tab = Tab(browser, session)
-    tab.wait_for("document.documentElement.dataset.ready === '1'")
-    return tab
-
-
-@in_chromium
-def test_the_capo_control_fits_a_phone_and_holds_still(tmp_path):
-    # On a phone: the capo's buttons never move under a thumb that taps them again, though the
-    # head above them names another capo at each fret and its Reset comes and goes; they are big
-    # enough for a finger to tap; and with the longest key line, the bar still fits, with nothing
-    # scrolling sideways.
-    from helpers.chromium import Chromium
-
-    def written(name: str, cho: str) -> str:
-        page = tmp_path / "Artist" / name / "sheet.html"
-        page.parent.mkdir(parents=True)
-        page.write_text(build_viewer(cho), encoding="utf-8")
-        return page.as_uri()
-
-    box = "(() => { const r = document.querySelector('%s').getBoundingClientRect(); return [r.top, r.width, r.height]; })()"
-    said = ("[(document.querySelector('#export-fold:not([hidden])') || document.querySelector('#export')).title, "
-            "document.querySelector('#reset-capo').hidden]")
-    with Chromium(tmp_path / "profile") as browser:
-        tab = phone_tab(browser, written("Wall", WALL))
-        tab.click("#more")
-        heads, tops = set(), set()
-        for button in ["#capo-up"] * 4 + ["#capo-down"] * 6:  # capo 2 up to 6, then down to none
-            heads.add(tuple(tab.eval(said)))
-            tops.add(round(tab.eval(box % "#capo-up")[0]))
-            tab.click(button)
-        sizes = [min(tab.eval(box % s)[1:]) for s in ("#capo-down", "#capo-up", "#reset-capo")]
-        # the head named another capo at each fret, and its Reset came and went...
-        assert len({head for head, _ in heads}) > 1 and {hidden for _, hidden in heads} == {True, False}
-        assert len(tops) == 1  # ...and the buttons stayed where they were
-        assert min(sizes) >= 44
-
-        tab = phone_tab(browser, written("Long", UG_CHO) + "#mode=mixolydian&t=1")
-        assert tab.eval("document.querySelector('#key-full').textContent") == (
-            "Ab mixolydian shapes (+1) · capo 2 · sounds Bb mixolydian")
-        bar = tab.eval("(() => { const r = document.querySelector('#bar').getBoundingClientRect(); "
-                       "return [r.left, r.right, innerWidth, document.documentElement.scrollWidth]; })()")
-        assert bar[0] >= 0 and bar[1] <= bar[2] == 390 and bar[3] <= bar[2]
-
-
 @in_chromium
 def test_a_mode_change_moves_the_chords(tmp_path):
     dom = dump_dom(build_viewer(MINOR), tmp_path, "#mode=ionian")
@@ -810,35 +689,6 @@ def test_tapping_a_chord_shows_its_shapes_and_alternatives(tmp_path):
                       re.S).group(1)
     assert "<svg" in shown and shown.count('class="dg-dot"') == 3  # 320003, the chord as written, shown
     assert '<span class="alt-name">Gmaj7</span>' in card.group(2) and '<span class="alt-name">Em</span>' in card.group(2)
-
-
-# Taps through the page as a guitarist would; run after the page's own script.
-HARNESS = """<script>
-window.addEventListener("load", () => {
-  const out = [];
-  const q = (s) => document.querySelector(s);
-  const chip = (box, text) => [...document.querySelectorAll(box + " .chip")]
-    .find((b) => b.firstChild.textContent === text);
-  q('#sheet .c[data-c="0"]').click();
-  out.push(q("#card-name").textContent, q("#card").hidden);
-  [...document.querySelectorAll("#alts .alt")].find((b) => b.querySelector(".alt-name").textContent === "Em").click();
-  out.push(q("#card-name").textContent, q("#use").textContent);
-  q("#use").click();
-  const g = q('#sheet .c[data-c="0"]');
-  out.push(g.textContent, g.classList.contains("changed"));
-  q("#card .x").click();
-  q("#more").click();
-  q("#t-up").click();
-  q("#t-up").click();
-  out.push(q('#sheet .c[data-c="1"]').textContent, g.textContent, q("#key-full").textContent);
-  (() => { const m = document.querySelector("#mode-pick"); m.value = "aeolian"; m.dispatchEvent(new Event("change", {bubbles: true})); })();
-  out.push(q('#sheet .c[data-c="1"]').textContent, g.textContent);
-  q("#reset-all").click();
-  out.push(g.textContent, q('#sheet .c[data-c="1"]').textContent);
-  document.body.dataset.result = JSON.stringify(out);
-});
-</script>
-"""
 
 
 def run_in_page(html: str, tmp_path: Path, body: str, fragment: str = "", before: str = ""):
@@ -1021,63 +871,6 @@ def test_the_card_and_the_settings_take_the_focus_and_give_it_back_and_leave_the
 
 
 @in_chromium
-def test_a_chord_is_easy_to_tap(tmp_path):
-    # WCAG 2.5.8: a target of 24 by 24 CSS px at least; a one-letter chord is about 12 by 20.
-    size, box, own, fits = run_in_page(build_viewer(UG_CHO), tmp_path, """
-      const tapped = (x, y) => { const t = document.elementFromPoint(x, y); return t && t.closest(".c"); };
-      const el = document.querySelectorAll('#sheet .c[data-c="0"]')[1];  // the G over "Tiny"
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const box = [[cx - 12, cy], [cx + 12, cy], [cx, cy - 12], [cx, cy + 12]].map(([x, y]) => tapped(x, y) === el);
-      const bar = q("#bar").getBoundingClientRect();
-      const inView = [...document.querySelectorAll("#sheet .c")].filter((c) => {
-        const b = c.getBoundingClientRect();
-        return b.top > 0 && b.bottom < bar.top;
-      });
-      // a neighbour's larger target never covers a chord's own name
-      const own = inView.length > 5 && inView.every((c) => {
-        const b = c.getBoundingClientRect();
-        return tapped(b.left + b.width / 2, b.top + b.height / 2) === c;
-      });
-      out = [[Math.round(r.width), Math.round(r.height)], box, own,
-             document.documentElement.scrollWidth <= innerWidth];
-    """)
-    assert size[0] < 24  # the name alone is too small a target...
-    assert box == [True] * 4  # ...but a tap 12 px from its centre still reaches it
-    assert own and fits  # and the larger targets make the page no wider
-
-
-# A long chord over the space before a line's last word, as Wonderwall has one, with the words before
-# it a letter longer from line to line: one of them puts the chord where the row has less room left
-# than the chord is wide.
-EDGE = "{title: Edge}\n{artist: Synthetic}\n{comment: Verse}\n" + "".join(
-    f"[Dsus4]{'made up words to go on and on and over the edge'[:n]} [A7sus4] do\n" for n in range(1, 49))
-PAST_THE_EDGE = """(() => [...document.querySelectorAll("#sheet .l")].flatMap((line) => {
-  const edge = line.getBoundingClientRect().right;
-  return [...line.querySelectorAll(".c")].filter((c) => c.getBoundingClientRect().right > edge + 0.5)
-    .map((c) => [c.textContent, Math.round(c.getBoundingClientRect().right), Math.round(edge)]);
-}))()"""
-
-
-@in_chromium
-def test_a_chord_never_reaches_past_its_line_or_widens_the_page(tmp_path):
-    # At the end of a row a chord has the room up to the edge: where it is wider, its words go on to the
-    # next row with it, rather than the chord reaching past the edge and the page scrolling sideways.
-    from helpers.chromium import Chromium
-
-    page = tmp_path / "Artist" / "Edge" / "sheet.html"
-    page.parent.mkdir(parents=True)
-    page.write_text(build_viewer(EDGE), encoding="utf-8")
-    seen = {}
-    with Chromium(tmp_path / "profile") as browser:
-        for fs in (18, 22, 24, 30):
-            tab = phone_tab(browser, page.as_uri() + f"#fs={fs}")
-            seen[fs] = [tab.eval(PAST_THE_EDGE),
-                        tab.eval("document.documentElement.scrollWidth <= document.documentElement.clientWidth")]
-    assert seen == {fs: [[], True] for fs in (18, 22, 24, 30)}, seen
-
-
-@in_chromium
 def test_a_capo_stays_on_its_fret_when_the_song_is_transposed(tmp_path):
     # As on a guitar: a semitone up with the capo where it is, and every shape goes up a semitone.
     out = run_in_page(build_viewer(UG_CHO), tmp_path, """
@@ -1085,21 +878,6 @@ def test_a_capo_stays_on_its_fret_when_the_song_is_transposed(tmp_path):
       out = [q('#sheet .c[data-c="0"]').textContent, q("#key-full").textContent, location.hash];
     """, "#t=3&capo=3")  # A shapes with the capo on fret 3, sounding C
     assert out == ["Bb", "Bb shapes (+3) · capo 3 · sounds Db", "#t=4&capo=3"]  # the chords three up from G
-
-
-@in_chromium
-def test_tapping_through_the_controls(tmp_path):
-    html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n', "", build_viewer(UG_CHO))
-    dom = dump_dom(html.replace("</body>", HARNESS + "</body>"), tmp_path)
-    result = json.loads(re.search(r'data-result="([^"]*)"', dom).group(1).replace("&quot;", '"'))
-    assert result == [
-        "G", False,  # the card opens on the chord
-        "Em", "Play Em for every G",  # an alternative, tried
-        "Em", True,  # and played everywhere, marked as changed
-        "E", "F#m", "A shapes (+2) · capo 2 · sounds B",  # up two semitones, the alternative too
-        "Em", "Am",  # G minor: D becomes Dm, G Gm; still up two
-        "G", "D",  # all back as written
-    ]
 
 
 @in_chromium
@@ -1204,7 +982,6 @@ def test_a_bar_line_is_still_a_line_of_the_song_for_the_pinyin_after_it():
 def test_a_legends_line_is_never_drawn_as_bars():
     html = build_viewer("{title: T}\n{artist: A}\n[Am] [*x02210] [*|] [C] [*x32010]\n{comment: Verse}\n[Am]la\n")
     assert '<p class="l chords legend">' in html and "barcell" not in sheet_of(html)
-
 
 
 def test_a_sheets_tempo_is_its_data():

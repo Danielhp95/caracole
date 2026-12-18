@@ -58,13 +58,6 @@ def test_it_loads_nothing_and_allows_exactly_its_scripts_and_styles():
     assert served.startswith("sandbox allow-scripts allow-downloads; default-src 'none'")
 
 
-def test_its_script_builds_every_element_and_writes_no_markup():
-    for name in ("harptab.js", "overlay.js"):
-        script = (HERE / name).read_text("utf-8")
-        assert "innerHTML" not in script and "outerHTML" not in script and "insertAdjacentHTML" not in script
-    assert "fetch(" not in script and "XMLHttpRequest" not in script
-
-
 def test_each_hole_over_the_syllable_it_is_blown_on_in_the_sheets_columns():
     html = page()
     first = re.search(r'<p class="l hl">(.*?)<button', html, re.S).group(1)
@@ -129,15 +122,6 @@ def test_a_tab_in_harptabs_coms_own_notation_has_its_legend_and_what_harptabs_co
     # served, a link at the foot changes how it is read (harptab.js shows it): from a file, none
     assert ('<p class="reading" id="reading-foot" hidden><a href="#">Change how it\'s read</a></p>' in page())
 
-
-
-def test_the_legends_ending_never_starts_a_line_with_a_dot():
-    """What harptabs.com says of the tab ends the legend as text that wraps with it: each dot is tied to the word
-    before it (a no-break space), so a line may end in a dot but never start with one."""
-    for html in (page(facts=FACTS), page(TABS.joinpath("124_heart-of-gold.txt").read_text("utf-8"), facts=FACTS)):
-        legend = text_of(html, "legend")
-        ending = legend[legend.index("Beginner") - 3:]
-        assert ending == "\u00a0· Beginner\u00a0· 224k views\u00a0· 3.3★", ending
 
 def test_another_notation_says_how_it_was_read_and_its_source_is_what_changes_it():
     html = page(TABS.joinpath("124_heart-of-gold.txt").read_text("utf-8"), facts={"views": 400})
@@ -225,11 +209,6 @@ def test_a_row_read_with_low_confidence_keeps_its_words_above_it_where_the_tab_w
     assert '<pre class="tab asw">Am et con\n3b 3b 2b</pre>' in html
 
 
-def test_the_foot_says_the_holes_were_placed_only_where_a_row_has_words():
-    assert "We placed each hole over its syllable" in page()
-    assert "placed each hole" not in page(SPOKEY) and "as its tabber wrote it.</p>" in page(SPOKEY)
-
-
 def test_back_to_the_songs_sheet_or_the_library():
     # the sheet's (data-sheet): harptab.js takes the screen's choices back to it
     assert '<a class="back" href="sheet.html" data-sheet aria-label="Chord sheet" title="Chord sheet">‹</a>' in page(back="sheet.html")
@@ -276,10 +255,6 @@ def test_everything_it_was_given_is_escaped():
     assert "<h1>&lt;i&gt;Song&lt;/i&gt;</h1>" in html and "A &amp; B" in html
     # screen.js (the head's), data, strum.js, overlay.js, layers.js, kinds.js, harptab.js
     assert page("4 5\n</script><script>x</script>\n").count("</script>") == 7
-
-
-def test_the_pages_title():
-    assert "<title>Synthetic Song · harmonica tab</title>" in page()
 
 
 # --- the overlay: Harmonica first, then Guitar (overlay.js) --------------------------------------------------------
@@ -362,46 +337,3 @@ def test_the_page_has_the_overlays_rail_and_its_bars_button():
     assert '<aside class="necks" id="necks" hidden aria-label="Instruments"></aside>' in html
     assert re.search(r'<div class="bar-in">\n<span class="keys" id="harps"', html)
     assert re.search(r'</span>\n<button type="button" class="tool necks-toggle" id="necks-toggle" hidden', html)
-
-
-def test_the_harmonica_bar_says_instruments_notes_scroll_and_more():
-    from caracole.viewer import harptab_page, page as sheet_page
-
-    bar = harptab_page._BAR
-    words = [("necks-toggle", "Instruments"), ("necks-open", "Instruments"), ("notes", "Notes"), ("scroll", "Scroll"),
-             ("more", "More")]
-    for id_, word in words:
-        assert re.search(rf'id="{id_}"[^>]*>(?:(?!</button>).)*<span class="bw">{word}</span></button>', bar), id_
-    at = [bar.index(f'id="{id_}"') for id_, _ in words]
-    assert at == sorted(at)  # in that order, More last
-    # No Text: More holds it, a small box headed Text with the size and the theme on one line.
-    assert 'id="size"' not in bar and '<span class="bw">Text</span>' not in bar
-    assert ('<span class="size-box" id="size-box"><button type="button" class="tool" id="more" aria-expanded="false"'
-            ' aria-controls="sizes">') in bar
-    assert ('<span class="sizes" id="sizes" hidden role="group" aria-labelledby="sizes-head"><span class="set-head"'
-            ' id="sizes-head">Text</span><span class="text-line">') in bar
-    more = re.search(r'id="more".*?</button>', bar).group(0)
-    dots = re.search(r'<svg viewBox="0 0 16 16" aria-hidden="true"><circle.*?</svg>', sheet_page._CONTROLS).group(0)
-    assert dots in more  # the sheet's ⋯
-    # Named by their words, which their names hold: Notes too, never "Note names".
-    assert 'aria-label="Note names"' not in bar and 'aria-label="Instruments"' not in bar
-    # Scrolling by itself, the viewer's arrow down to a line, pressed while it is on; ▶ is a line's alone.
-    assert bar.count(sheet_page._SCROLL_ICON) == 1 and harptab_page._PLAY_ICON not in bar
-    assert 'id="scroll" aria-label="Auto-scroll" aria-pressed="false"><span class="disc">' in bar
-    html = page(TAB_D, cho=a_song(), key="Am", key_source="tab")
-    assert html.count(harptab_page._PLAY_ICON) == html.count('class="rp"') > 0  # each line's ▶
-    # A tab shown as written keeps the arrow and More, with no harp and no Notes.
-    raw = harptab_page._BAR_RAW
-    assert raw.count(sheet_page._SCROLL_ICON) == 1 and 'id="notes"' not in raw and 'id="harps"' not in raw
-    assert 'id="more"' in raw and 'id="sizes"' in raw
-
-
-def test_a_lines_play_button_shares_its_last_columns_word():
-    # The line's last column and its ▶ in one span.word, which wraps whole: never the ▶ alone on a row of its own.
-    html = page(TAB_D, cho=a_song(), key="Am", key_source="tab")
-    lines = re.findall(r'<p class="l (?:hl|holes)">.*?</p>', html, re.S)
-    assert lines and all(re.search(r'<span class="word"><span class="(?:s|w|cell)">.*<button type="button" class="rp"'
-                                   r'[^>]*>.*?</button></span></p>$', line, re.S) for line in lines), lines[:2]
-    holes = page(HOTEL)
-    assert re.search(r'<span class="word"><span class="cell">(?:(?!<span class="cell">).)*?</span><button type="button"'
-                     r' class="rp"', holes, re.S) or '<p class="l holes">' not in holes

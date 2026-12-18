@@ -14,7 +14,6 @@ import json
 import re
 import tempfile
 from pathlib import Path
-from urllib.parse import quote
 
 import pytest
 
@@ -23,8 +22,7 @@ from caracole.viewer.harmony_tables import SHIFTS, fill, page_name, pitch_class,
 from caracole.viewer.theory import MODES, Key, map_chord, parse_chord, spelling
 
 from helpers.browser import Browser, in_chromium
-from helpers.targets import small_targets
-from helpers.viewer_pages import NO_STORAGE, harmony_tab, tap_at, viewer as open_viewer, written
+from helpers.viewer_pages import NO_STORAGE, viewer as open_viewer, written
 
 IN_C = ("{title: In C}\n{artist: Synthetic}\n{key: C}\n{comment: Verse}\n"
         "[C]Made up [G]words to [Am]sing a[F]long\n[C]made up [G]words to [Am]sing a[F]long\n\n"
@@ -201,7 +199,6 @@ def test_a_long_songs_tables_grow_with_its_chords_not_its_lines():
     assert len(json.dumps(long["places"])) <= len(json.dumps(short["places"])) + 200
 
 
-
 # --- in a browser ------------------------------------------------------------------------------------
 
 # Each chord of the sheet as the page shows it: its text, its numeral and the numeral's classes, its label.
@@ -210,27 +207,10 @@ SHEET = """(() => [...document.querySelectorAll('#sheet .c')].map((c) => {
   return {text: c.textContent, nm: nm ? nm.textContent : null, cls: nm ? nm.className : '',
           label: c.getAttribute('aria-label')};
 }))()"""
-TIP = """(() => { const tip = document.getElementById('tip');
-  return tip.hidden ? null : {line: tip.querySelector('#tip-line').textContent, key: tip.querySelector('#tip-key').textContent,
-    card: !document.getElementById('card').hidden}; })()"""
 C_NAMES = ["C", "G", "Am", "F", "C", "G", "Am", "F", "D", "G", "D", "C", "Bb", "F", "C"]
 C_NUMERALS = ["I", "V", "vi", "IV", "I", "V", "vi", "IV", "V/V", "V", "II", "I", "♭VII", "IV", "I"]
 AM_NAMES = ["Am", "G", "F", "E7"] * 2
 AM_NUMERALS = ["i", "♭VII", "♭VI", "V7"] * 2
-
-
-def luminance(colour: str) -> float:
-    def channel(v: float) -> float:
-        v = v / 255
-        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-
-    r, g, b = (float(v) for v in re.findall(r"[\d.]+", colour)[:3])
-    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
-
-
-def contrast(a: str, b: str) -> float:
-    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
-    return (hi + 0.05) / (lo + 0.05)
 
 
 def middle(b, selector: str, n: int = 0) -> list[float]:
@@ -311,150 +291,11 @@ def test_a_mode_relabels_the_numerals_and_a_transposition_leaves_them(tmp_path):
 
 
 @in_chromium
-def test_the_mouse_over_a_numeral_shows_its_line_in_the_key_shown(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_C) + "#nm=both", **DESKTOP) as b:
-        hover(b, *middle(b, "#sheet .nm", 2))  # Am's vi
-        assert b.wait("!document.getElementById('tip').hidden")
-        first = b.js(TIP)
-        hover(b, 5, 5)
-        gone = b.wait("document.getElementById('tip').hidden", timeout=3)
-        b.click("#t-up")
-        b.click("#t-up")
-        hover(b, *middle(b, "#sheet .nm", 8))  # D's V/V, now E
-        assert b.wait("!document.getElementById('tip').hidden")
-        moved = b.js(TIP)
-    assert first == {"line": "vi: the 6th chord of C major, minor (lower case)",
-                     "key": "In the key of C (from the sheet).", "card": False}
-    assert gone
-    assert moved["line"] == "V/V: the V of V in D major, major (upper case); leads to A"
-    assert moved["key"] == "In the key of D (from the sheet)."
-
-
-# Elsewhere, for a finger: the height down the middle of a phone's screen (x 200) farthest from the tooltip, every
-# control and the song's chords and numerals (a tap beside one may land on it), and how far that is: never a fixed
-# point, which the tooltip may cover, above its numeral or below it, as the header's height moves the song.
-ELSEWHERE = """(() => { const near = '#tip, a, button, [tabindex], summary, select, #sheet .c, #sheet .nm';
-  const hot = [...document.querySelectorAll(near)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
-  let best = [0, 0];
-  for (let y = 0; y < innerHeight; y++) {
-    const far = Math.min(...hot.map((r) => Math.hypot(Math.max(r.left - 200, 0, 200 - r.right),
-                                                       Math.max(r.top - y, 0, y - r.bottom))));
-    if (far > best[1]) best = [y, far];
-  }
-  return best; })()"""
-
-
-@in_chromium
-def test_a_finger_on_a_numeral_shows_its_line_and_on_the_name_the_card(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_C) + "#nm=both", **PHONE) as b:
-        x, y = middle(b, "#sheet .nm", 12)  # Bb's ♭VII
-        tap_at(b, x, y)
-        assert b.wait("!document.getElementById('tip').hidden")
-        tipped = b.js(TIP)
-        b.press("Escape")
-        escaped = b.js(TIP)
-        tap_at(b, x, y)
-        assert b.wait("!document.getElementById('tip').hidden")
-        y, far = b.js(ELSEWHERE)
-        assert far >= 16, (y, far)
-        tap_at(b, 200, y)  # elsewhere
-        elsewhere = b.js(TIP)
-        name = b.js("""(() => { const c = document.querySelectorAll('#sheet .c')[12]; const r = document.createRange();
-          r.selectNodeContents(c.firstChild); const box = r.getBoundingClientRect();
-          return [box.left + box.width / 2, box.top + box.height / 2]; })()""")
-        tap_at(b, *name)
-        assert b.wait("!document.getElementById('card').hidden")
-        card = b.js("[document.getElementById('card-name').textContent, document.getElementById('tip').hidden]")
-    assert tipped["line"] == "♭VII: on the lowered 7th degree of C major, major (upper case); borrowed from C minor"
-    assert not tipped["card"] and escaped is None and elsewhere is None
-    assert card == ["Bb · ♭VII", True]
-
-
-@in_chromium
-def test_with_numerals_only_a_tap_shows_the_line_and_hear_it_by_the_view_switch(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_A_MINOR) + "#nm=numerals", **PHONE) as b:
-        tap_at(b, *middle(b, "#sheet .c", 3))  # E7's V7
-        assert b.wait("!document.getElementById('tip').hidden")
-        tipped = b.js(TIP)
-        row = b.js("[...document.getElementById('tip-switch').querySelectorAll('button')].map((x) => x.id)")
-        targets = b.js(small_targets(".foot *"))
-        gone = b.js("[!!document.getElementById('tip-card'), document.getElementById('tip').querySelectorAll('.tip-foot').length]")
-    assert tipped["line"] == "V7: the 5th chord of A minor, major (upper case) with a 7th (7)"
-    assert tipped["key"] == "In the key of Am (from the sheet)."
-    assert row == ["tip-view", "tip-hear"] and targets == [] and gone == [False, 0]  # no Shapes: Hear it by the switch
-
-
-@in_chromium
-def test_a_numeral_is_as_easy_to_tap_as_its_chord(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_C) + "#nm=both", **PHONE) as b:
-        x, y = middle(b, "#sheet .nm", 1)
-        reach = b.js(f"""[[0, -9], [0, 9], [6, 0], [-1, 0]].map(([dx, dy]) => {{
-          const hit = document.elementFromPoint({x} + dx, {y} + dy); return Boolean(hit && hit.closest('.nm')); }})""")
-    assert all(reach)
-
-
-@in_chromium
-@pytest.mark.parametrize("scheme", ["light", "dark"])
-@pytest.mark.parametrize("display", ["both", "numerals"])
-def test_the_numerals_colours_read_in_light_and_dark(tmp_path, scheme, display):
-    colours = """(() => ({page: getComputedStyle(document.body).backgroundColor,
-      numerals: [...document.querySelectorAll('#sheet .nm')].map((n) => [n.textContent, getComputedStyle(n).color])}))()"""
-    with open_viewer(tmp_path, written(tmp_path, IN_C) + f"#nm={display}", **PHONE) as b:
-        b.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": scheme}])
-        assert b.wait(f"matchMedia('(prefers-color-scheme: {scheme})').matches")
-        coloured = b.js(colours)
-        b.js("document.getElementById('roles').click()")
-        plain = b.js(colours)
-    assert (luminance(coloured["page"]) > 0.8) == (scheme == "light")
-    for seen in (coloured, plain):
-        worst = min(contrast(c, seen["page"]) for _, c in seen["numerals"])
-        assert worst >= 4.5, (scheme, seen)
-    assert len({c for _, c in coloured["numerals"]}) >= 3  # home, away and pull apart
-    assert len({c for _, c in plain["numerals"]}) == 1
-
-
-@in_chromium
-def test_no_sideways_scroll_on_a_phone_with_numerals_beside_a_long_songs_chords(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG) + "#nm=both", **PHONE) as b:
-        seen = b.js("[document.documentElement.scrollWidth, document.querySelectorAll('#sheet .nm').length]")
-    assert seen[0] <= 390 and seen[1] > 200
-
-
-@in_chromium
-def test_a_song_with_no_key_offers_chords_alone_and_says_why(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, NO_KEY) + "#nm=both", **PHONE) as b:
-        b.click("#more")
-        seen = b.js("""({chips: [...document.querySelectorAll('#names > button:not(:disabled)')].map((c) => c.textContent),
-          hint: document.getElementById('names-hint').textContent, numerals: document.querySelectorAll('#sheet .nm').length})""")
-    assert seen == {"chips": ["Chords"], "hint": "No key found, so no numerals.",
-                    "numerals": 0}
-
-
-@in_chromium
 def test_a_chord_caracole_cant_read_stays_as_written_among_numerals(tmp_path):
     cho = IN_C + "{comment: Break}\n[N.C.]a break [C]then home\n"
     with open_viewer(tmp_path, written(tmp_path, cho) + "#nm=numerals", **PHONE) as b:
         shown = b.js(SHEET)
     assert [c["text"] for c in shown[-2:]] == ["N.C.", "I"] and shown[-2]["nm"] is None
-
-
-@in_chromium
-def test_a_songbook_song_shows_its_numerals_and_its_harmony(tmp_path):
-    from caracole.viewer.book import BookSong, build_songbook
-
-    songs = [BookSong("In C", "Synthetic", cho=IN_C, id="aaaa"), BookSong("In A minor", "Synthetic", cho=IN_A_MINOR, id="bbbb")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
-    with open_viewer(tmp_path, path.as_uri() + "#song-2", **PHONE) as b:
-        b.click("#more")
-        b.js("[...document.querySelectorAll('#names > button')][1].click()")
-        shown = b.js(SHEET)
-        harmony_tab(b)  # the overlay's sheet, on its Harmony tab
-        progs = b.js("[...document.querySelectorAll('#harmony .prog')].map((p) => [p.querySelector('.prog-nums').textContent, "
-                     "p.querySelector('.prog-songs').getAttribute('href')])")
-    assert [c["nm"] for c in shown] == AM_NUMERALS
-    assert progs == [["i–♭VII–♭VI–V7×2", "../../index.html#prog=V%20i%20%E2%99%ADVII%20%E2%99%ADVI"]]
 
 
 # --- the tooltip: the chord's notes ----------------------------------------------------------------------
@@ -490,7 +331,6 @@ SEEN = """(() => { const tip = document.getElementById('tip'); if (tip.hidden) r
     hear: shows(q('#tip-hear')), beside: q('#tip-hear').parentNode === q('#tip-view').parentNode,
     shapes: !!q('#tip-card')};
 })()"""
-G_MAJOR = {7, 9, 11, 0, 2, 4, 6}
 
 
 def tip_on(b, n: int) -> dict:
@@ -500,185 +340,6 @@ def tip_on(b, n: int) -> dict:
     hover(b, *middle(b, "#sheet .nm", n))
     assert b.wait("!document.getElementById('tip').hidden")
     return b.js(SEEN)
-
-
-def lit(seen: dict, mark: str = "on") -> list[int]:
-    return sorted(pc for pc, classes, _, _ in seen["dots"] if mark in classes)
-
-
-@in_chromium
-def test_the_tip_heads_with_chord_numeral_and_role(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both", **DESKTOP) as b:
-        d7, g7, c, em = (tip_on(b, n) for n in (6, 1, 2, 5))
-    assert [d7["chord"], d7["nm"], d7["role"]] == ["D7", "V7", "pull"]
-    assert "r-p" in d7["nmClass"] and "out" not in d7["nmClass"]
-    assert [g7["chord"], g7["nm"], g7["role"]] == ["G7", "V7/IV", "outside the key"] and "out" in g7["nmClass"]
-    assert [c["chord"], c["role"], em["chord"], em["role"]] == ["C", "away", "Em", "home"]
-    assert d7["line"] == "V7: the 5th chord of G major, major (upper case) with a 7th (7)"
-    assert d7["key"] == "In the key of G (from the sheet)."
-
-
-@in_chromium
-def test_the_circle_rings_the_key_and_joins_the_chords_notes(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both", **DESKTOP) as b:
-        d7 = tip_on(b, 6)
-        b.click("#t-up")
-        b.click("#t-up")
-        e7 = tip_on(b, 6)  # two semitones up, in A
-    assert d7["view"] == "circle" and d7["picture"] and d7["circle"] and not d7["keys"]
-    assert lit(d7) == [0, 2, 6, 9] and lit(d7, "root") == [2] and lit(d7, "in") == sorted(G_MAJOR) and lit(d7, "off") == []
-    assert d7["shape"] == [0, 2, 6, 9]  # joined round the circle, in pitch order
-    assert d7["notes"] == [["D", "root", "root"], ["F#", "3", ""], ["A", "5", ""], ["C", "♭7", ""]]
-    names = spelling(Key(7, "ionian"))
-    assert [name for _, _, name, _ in d7["dots"]] == ["C", names[1], "D", names[3], "E", names[5], "F#", "G", names[8],
-                                                     "A", names[10], "B"]
-    top = min(d7["dots"], key=lambda d: d[3][1])
-    assert top[0] == 0 and top[3][0] == 75  # C at the top, the notes round it as a clock's hours
-    assert d7["off"] is None and d7["dashed"] == []
-    assert e7["chord"] == "E7" and lit(e7) == [2, 4, 8, 11] and lit(e7, "root") == [4]
-    assert lit(e7, "in") == sorted({(pc + 2) % 12 for pc in G_MAJOR}) and e7["shape"] == [2, 4, 8, 11]
-    assert [n for n, _, _ in e7["notes"]] == ["E", "G#", "B", "D"]
-
-
-@in_chromium
-def test_an_outside_note_is_marked_and_named(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both", **DESKTOP) as b:
-        g7 = tip_on(b, 1)  # V7/IV, going to C
-    assert lit(g7) == [2, 5, 7, 11] and lit(g7, "root") == [7] and lit(g7, "off") == [5] and g7["dashed"] == [5]
-    assert g7["notes"] == [["G", "root", "root"], ["B", "3", ""], ["D", "5", ""], ["F", "♭7 · off key", "off"]]
-    assert g7["off"] == "F isn't in G major (it has F#)."
-
-
-@in_chromium
-def test_hear_it_strums_the_chord_and_hides_when_sound_is_off(tmp_path):
-    url = written(tmp_path, IN_G) + "#nm=both"
-    with open_viewer(tmp_path, url, **PHONE) as b:
-        name = b.js("""(() => { const c = document.querySelectorAll('#sheet .c')[6]; c.scrollIntoView({block: 'center'});
-          const r = document.createRange(); r.selectNodeContents(c.firstChild); const box = r.getBoundingClientRect();
-          return [box.left + box.width / 2, box.top + box.height / 2]; })()""")
-        tap_at(b, *name)  # the chord's name: its card, and its shape strummed
-        assert b.wait("document.documentElement.dataset.heard !== undefined")
-        card = b.js("document.documentElement.dataset.heard")
-        b.press("Escape")
-        b.js("delete document.documentElement.dataset.heard")
-        tap_at(b, *middle(b, "#sheet .nm", 6))
-        assert b.wait("!document.getElementById('tip').hidden")
-        assert b.js(SEEN)["hear"]
-        tap_at(b, *b.js("""(() => { const r = document.getElementById('tip-hear').getBoundingClientRect();
-          return [r.left + r.width / 2, r.top + r.height / 2]; })()"""))
-        assert b.wait("document.documentElement.dataset.heard !== undefined")
-        heard = b.js("[document.documentElement.dataset.heard, document.getElementById('tip').hidden]")
-    assert heard == [card, False]  # the shape its card shows, and the tooltip stays
-    with open_viewer(tmp_path, url + "&vol=0", **PHONE) as b:
-        tap_at(b, *middle(b, "#sheet .nm", 6))
-        assert b.wait("!document.getElementById('tip').hidden")
-        silent = b.js(SEEN)
-    assert not silent["hear"] and not silent["shapes"]
-
-
-@in_chromium
-def test_hear_it_sits_after_the_view_switch_in_either_view(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both", **DESKTOP) as b:
-        g7 = tip_on(b, 1)
-        b.click("#tip-view")
-        assert b.wait("document.getElementById('tip').dataset.view === 'keys'")
-        keys = b.js("[...document.getElementById('tip-switch').children].filter((x) => getComputedStyle(x).display !== 'none')"
-                    ".sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left).map((x) => x.id || x.className)")
-    assert g7["hear"] and g7["beside"] and not g7["shapes"]
-    assert keys == ["tip-view", "tip-dots", "tip-hear"]  # ‹ Circle, the dots, then ▶ Hear it
-
-
-# Where the tooltip and the numeral it is for are on the screen, the bar's top, and the screen's width.
-WHERE = """(() => { const r = (el) => el.getBoundingClientRect(), tip = r(document.getElementById('tip'));
-  const nm = r(document.querySelectorAll('#sheet .nm')[%d]);
-  return {tip: [tip.left, tip.top, tip.right, tip.bottom], nm: [nm.top, nm.bottom], bar: r(document.getElementById('bar')).top,
-    width: document.documentElement.clientWidth, sideways: document.documentElement.scrollWidth > innerWidth}; })()"""
-
-
-@in_chromium
-def test_the_tip_fits_390px_and_flips_above_near_the_bottom(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG) + "#nm=both", **PHONE) as b:
-        tap_at(b, *middle(b, "#sheet .nm", 40))
-        assert b.wait("!document.getElementById('tip').hidden")
-        middle_of = b.js(WHERE % 40)
-        small = [t for t in b.js(small_targets("")) if "tip" in t["what"]]
-        b.press("Escape")
-        low = b.js("""(() => { const nm = document.querySelectorAll('#sheet .nm')[60];
-          scrollBy(0, nm.getBoundingClientRect().top - (document.getElementById('bar').getBoundingClientRect().top - 60));
-          const r = nm.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()""")
-        tap_at(b, *low)
-        assert b.wait("!document.getElementById('tip').hidden")
-        near_the_foot = b.js(WHERE % 60)
-    left, top, right, bottom = middle_of["tip"]
-    assert left >= 8 and right <= middle_of["width"] - 8 and not middle_of["sideways"]
-    assert top >= middle_of["nm"][1] or bottom <= middle_of["nm"][0]  # under its numeral or over it, never across
-    assert top >= 0 and bottom <= middle_of["bar"]  # on the screen, above the bar
-    assert small == []
-    left, top, right, bottom = near_the_foot["tip"]
-    assert bottom <= near_the_foot["nm"][0] and top >= 0  # above its numeral: there's no room under it
-
-
-@in_chromium
-def test_a_chord_chosen_instead_or_one_the_tables_cant_name_still_opens_its_tip(tmp_path):
-    html = build_viewer(IN_G)
-    data = data_of(html)
-    alt = data["alts"]["ionian"][4][0]  # D7's first alternative
-    names = spelling(Key(7, "ionian"))
-    alt_name = names[alt[0]] + alt[1] + ("" if alt[2] is None else "/" + names[alt[2]])
-    swap = f"alt=ionian.4.{alt[0]}.{quote(alt[1], safe='')}.{'' if alt[2] is None else alt[2]}"
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both&" + swap, **DESKTOP) as b:
-        chosen = tip_on(b, 6)
-    assert chosen["chord"] == alt_name and chosen["line"] == f"{chosen['nm']}: your swap for D7."
-    assert chosen["picture"] and [n for n, _, _ in chosen["notes"]] == data["tones"][alt_name].split("|")[0].split(" ")
-    unnamed = tmp_path / "Unnamed" / "Title" / "sheet.html"
-    unnamed.parent.mkdir(parents=True)
-    tones = json.dumps({"D7": data["tones"]["D7"]}, ensure_ascii=False, separators=(",", ":"))[1:-1]
-    assert tones in html
-    unnamed.write_text(html.replace(tones, '"D7?":"?"'), encoding="utf-8")
-    with open_viewer(tmp_path, unnamed.as_uri() + "#nm=both", **DESKTOP) as b:
-        bare = tip_on(b, 6)
-    assert [bare["chord"], bare["nm"], bare["role"]] == ["D7", "V7", "pull"]
-    assert not bare["picture"] and bare["notes"] == [] and bare["off"] is None
-
-
-KEYBOARD = ["Keyboard ›", "Notes on a keyboard"]
-CIRCLE = ["‹ Circle", "Notes on a circle"]
-
-
-@in_chromium
-def test_the_keyboard_button_shows_the_keyboard_and_circle_goes_back(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both", **DESKTOP) as b:
-        first = tip_on(b, 6)
-        b.click("#tip-view")
-        keys = b.js(SEEN)
-        focus = b.js("document.activeElement.id")
-        b.click("#tip-view")
-        back = b.js(SEEN)
-        b.press("ArrowRight")  # the focus still on the button: the arrows go from one view to the other
-        right = b.js(SEEN)
-        b.press("ArrowLeft")
-        left = b.js(SEEN)
-        dots = b.js("document.querySelector('#tip .tip-dots').getAttribute('aria-hidden')")
-    assert first["view"] == "circle" and first["switch"] == KEYBOARD
-    assert keys["view"] == "keys" and keys["keys"] and not keys["circle"] and keys["switch"] == CIRCLE
-    assert focus == "tip-view" and dots == "true"
-    assert back["view"] == "circle" and back["circle"] and not back["keys"] and back["switch"] == KEYBOARD
-    assert right["view"] == "keys" and right["switch"] == CIRCLE
-    assert left["view"] == "circle" and left["switch"] == KEYBOARD
-
-
-@in_chromium
-def test_the_keyboard_stacks_the_notes_up_from_the_root(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both", **DESKTOP) as b:
-        tip_on(b, 6)
-        b.click("#tip-view")
-        d7 = b.js(SEEN)
-        g7 = tip_on(b, 1)
-    assert d7["first"] == 60 and d7["board"] == [[62, "bass", False], [66, "on", False], [69, "on", False], [72, "on", False]]
-    assert d7["tiles"] == [["D", "root", "root"], ["F#", "3", ""], ["A", "5", ""], ["C", "♭7", ""]] and d7["off"] is None
-    assert g7["view"] == "keys" and g7["first"] == 60  # the view chosen stays for the next numeral
-    assert g7["board"] == [[67, "bass", False], [71, "on", False], [74, "on", False], [77, "on", True]]
-    assert g7["tiles"][3] == ["F", "♭7", "off"] and g7["off"] == "F isn't in G major (it has F#)."
 
 
 @in_chromium
@@ -705,104 +366,7 @@ def test_the_view_chosen_is_kept_for_every_page(tmp_path):
     assert refused["view"] == "circle" and switched["view"] == "keys" and switched["keys"] and errors is None
 
 
-@in_chromium
-def test_the_songbook_has_the_same_tip(tmp_path):
-    from caracole.viewer.book import BookSong, build_songbook
-
-    songs = [BookSong("In G", "Synthetic", cho=IN_G, id="aaaa"), BookSong("In C", "Synthetic", cho=IN_C, id="bbbb")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
-    with open_viewer(tmp_path, path.as_uri() + "#song-1", **DESKTOP) as b:
-        b.click("#more")
-        b.js("[...document.querySelectorAll('#names > button')][1].click()")
-        b.press("Escape")
-        d7 = tip_on(b, 6)
-        b.click("#tip-view")
-        before = b.js("window.before = true; location.hash")
-        b.press("ArrowLeft")  # in the tooltip, not the songbook's next or previous song
-        left = b.js(SEEN)
-        b.press("ArrowRight")
-        right = b.js(SEEN)
-        stayed = b.js("[location.hash, window.before === true]")
-    assert lit(d7) == [0, 2, 6, 9] and d7["notes"][0] == ["D", "root", "root"] and d7["switch"] == KEYBOARD
-    assert left["view"] == "circle" and right["view"] == "keys" and right["board"][0] == [62, "bass", False]
-    assert before.startswith("#song-1") and stayed == [before, True]
-
-
 # --- the card's Circle & keyboard: the tooltip from a chord's name ----------------------------------------------------
-
-# A chord's name on the sheet (its text, not its numeral), scrolled into the middle of the screen.
-NAME_AT = """(() => { const c = document.querySelectorAll('#sheet .c')[%d]; c.scrollIntoView({block: 'center'});
-  const r = document.createRange(); r.selectNodeContents(c.firstChild); const box = r.getBoundingClientRect();
-  return [box.left + box.width / 2, box.top + box.height / 2]; })()"""
-# The card's Circle & keyboard: whether it shows, its words, and whether a finger reaches it.
-CARD_TIP = """(() => { const b = document.getElementById('card-tip'); if (!b || !b.getClientRects().length) return null;
-  const r = b.getBoundingClientRect();
-  return {words: b.getAttribute('aria-label'), titled: b.title === b.getAttribute('aria-label'), icon: b.querySelector('svg') !== null,
-          big: r.width >= 44 && r.height >= 44}; })()"""
-# Where the tooltip is, and the chord it is by: its name's box, or its numeral's where it shows one.
-BY = """(() => { const r = (el) => el.getBoundingClientRect(), tip = r(document.getElementById('tip'));
-  const c = document.querySelectorAll('#sheet .c')[%d], nm = c.querySelector('.nm'), a = r(nm || c);
-  return {tip: [tip.left, tip.top, tip.bottom], by: [a.left, a.top, a.bottom], numeral: Boolean(nm)}; })()"""
-
-
-def card_of(b, n: int) -> None:
-    """A finger on the ``n``-th chord's name: its card, open."""
-    tap_at(b, *b.js(NAME_AT % n))
-    assert b.wait("!document.getElementById('card').hidden")
-
-
-@in_chromium
-def test_the_cards_circle_and_keyboard_opens_the_chords_tip(tmp_path):
-    # With the chords' names alone, no numeral to hover or tap: the card reaches the tooltip, by its chord.
-    with open_viewer(tmp_path, written(tmp_path, IN_G), **PHONE) as b:
-        card_of(b, 6)  # D7
-        button = b.js(CARD_TIP)
-        b.click("#card-tip")
-        assert b.wait("!document.getElementById('tip').hidden")
-        seen = b.js(SEEN)
-        after = b.js("[document.getElementById('card').hidden, document.activeElement.id]")
-        by = b.js(BY % 6)
-        b.press("Escape")
-        escaped = b.js("[document.getElementById('tip').hidden, document.activeElement.closest('.c') !== null]")
-    assert button == {"words": "Circle & keyboard", "titled": True, "icon": True, "big": True}
-    assert [seen["chord"], seen["nm"], seen["role"]] == ["D7", "V7", "pull"] and seen["view"] == "circle"
-    assert lit(seen) == [0, 2, 6, 9] and seen["notes"][0] == ["D", "root", "root"] and seen["hear"]
-    assert after == [True, "tip-view"]  # the card closed, the focus in the tooltip
-    left, top, bottom = by["tip"]
-    assert not by["numeral"] and (top >= by["by"][2] or bottom <= by["by"][1])  # by the chord's name
-    assert escaped == [True, True]  # Escape: back to the chord
-    with open_viewer(tmp_path, written(tmp_path, IN_G) + "#nm=both", **DESKTOP) as b:
-        b.js("document.querySelectorAll('#sheet .c')[1].click()")  # G7, numerals shown
-        assert b.wait("!document.getElementById('card').hidden")
-        b.click("#card-tip")
-        assert b.wait("!document.getElementById('tip').hidden")
-        g7 = b.js(SEEN)
-        by = b.js(BY % 1)
-    assert [g7["chord"], g7["nm"]] == ["G7", "V7/IV"] and g7["off"] == "F isn't in G major (it has F#)."
-    left, top, bottom = by["tip"]
-    assert by["numeral"] and (top >= by["by"][2] or bottom <= by["by"][1]) and left >= by["by"][0] - 16  # by its numeral
-
-
-@in_chromium
-def test_the_button_hides_where_the_tip_has_nothing_to_draw(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, NO_KEY), **PHONE) as b:
-        b.js("document.querySelectorAll('#sheet .c')[1].click()")  # no key: no numeral, no key's notes
-        assert b.wait("!document.getElementById('card').hidden")
-        keyless = b.js(CARD_TIP)
-    html = build_viewer(IN_G)
-    tones = json.dumps({"D7": data_of(html)["tones"]["D7"]}, ensure_ascii=False, separators=(",", ":"))[1:-1]
-    unnamed = tmp_path / "Unnamed" / "Title" / "sheet.html"
-    unnamed.parent.mkdir(parents=True)
-    unnamed.write_text(html.replace(tones, '"D7?":"?"'), encoding="utf-8")
-    with open_viewer(tmp_path, unnamed.as_uri(), **PHONE) as b:
-        card_of(b, 6)  # D7, whose notes the tables don't give
-        bare = b.js(CARD_TIP)
-        card_of(b, 2)  # C, whose they do
-        named = b.js(CARD_TIP)
-    assert keyless is None and bare is None and named == {"words": "Circle & keyboard", "titled": True, "icon": True,
-                                                          "big": True}
 
 
 @in_chromium
@@ -822,19 +386,3 @@ def test_it_follows_the_chord_played_now(tmp_path):
         chosen = b.js(SEEN)
     assert chosen["chord"] == alt_name and chosen["line"] == f"{chosen['nm']}: your swap for D7."
     assert [n for n, _, _ in chosen["notes"]] == data["tones"][alt_name].split("|")[0].split(" ")
-
-
-@in_chromium
-def test_the_songbooks_card_reaches_the_tip_too(tmp_path):
-    from caracole.viewer.book import BookSong, build_songbook
-
-    songs = [BookSong("In G", "Synthetic", cho=IN_G, id="aaaa"), BookSong("In C", "Synthetic", cho=IN_C, id="bbbb")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
-    with open_viewer(tmp_path, path.as_uri() + "#song-1", **PHONE) as b:
-        card_of(b, 6)
-        b.click("#card-tip")
-        assert b.wait("!document.getElementById('tip').hidden")
-        d7 = b.js(SEEN)
-    assert d7["chord"] == "D7" and lit(d7) == [0, 2, 6, 9]

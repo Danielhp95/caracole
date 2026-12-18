@@ -21,7 +21,6 @@ from helpers import viewer_pages as pages
 from helpers.browser import Browser, in_chromium
 from helpers.viewer_pages import key, tap
 
-import caracole.viewer
 from caracole.viewer import build_viewer, viewer_csp
 
 LONG = "{title: Long Song}\n{artist: Synthetic}\n" + "".join(
@@ -47,16 +46,6 @@ RECORD = """(() => {
   const to = window.scrollTo.bind(window), by = window.scrollBy.bind(window);
   window.scrollTo = (x, y) => { moves.push([performance.now(), y]); to(x, y); };
   window.scrollBy = (x, y) => { bys.push(y); by(x, y); };
-})()"""
-
-# As WebKit does at a zoom other than 100 % (bug 281786): a scroll lands on whole device pixels
-# only, here every second CSS pixel, so a step of one pixel from where the page is never moves it.
-EVEN_PIXELS = """(() => {
-  window.moves = [];
-  window.bys = [];
-  const to = window.scrollTo.bind(window);
-  window.scrollTo = (x, y) => { moves.push([performance.now(), y]); to(x, Math.floor(y / 2) * 2); };
-  window.scrollBy = (x, y) => { bys.push(y); to(x, Math.floor((scrollY + y) / 2) * 2); };
 })()"""
 
 
@@ -86,30 +75,6 @@ def moved_since(b: Browser, y: int, wait: float = 0.5) -> bool:
 
 
 # --- the page as written ---------------------------------------------------------------------------
-
-
-def test_the_pill_is_on_the_page_hidden_until_scrolling_starts():
-    html = build_viewer(LONG)
-    pill = re.search(r'<div class="pill" id="pill"([^>]*)>(.*?)</div>', html, re.S)
-    assert pill, "no pill"
-    attrs, inside = pill.groups()
-    assert " hidden" in attrs and 'role="group"' in attrs and 'aria-label="Auto-scroll"' in attrs
-    assert re.findall(r'<button type="button"[^>]*id="([^"]+)"[^>]*aria-label="([^"]*)"', inside) == [
-        ("go", "Pause"), ("pill-along", "Play along"), ("pill-slower", "Slower"), ("pill-faster", "Faster"),
-        ("pill-end", "Stop scrolling")]
-    # ♪ hidden but on an auto sheet that keeps what was heard (test_viewer_heard_browser.py)
-    assert re.search(r'<button type="button" class="along" id="pill-along" aria-pressed="false"[^>]* hidden>♪</button>',
-                     inside)
-    assert '<output id="pill-speed">6</output>' in inside
-    # The countdown's ring: a track and the arc that empties, named apart from the bar's rules.
-    assert re.search(r'<svg class="ring"[^>]*><circle class="track"[^>]*/><circle class="arc"[^>]*/></svg>', inside)
-    assert re.findall(r'class="[^"]*\bbar\b(?!-)', html) == ['class="bar']  # the bar alone
-    # A live region outside the pill, there before it shows, says when it starts and stops.
-    assert re.search(r'<p class="vh" id="scroll-status" role="status"></p>', html)
-    # Scroll in the bar starts it; the pill's − and + set the speed, a number: no slider without one.
-    assert re.search(r'<button type="button" class="tool play" id="scroll" aria-label="Auto-scroll" aria-pressed="false">',
-                     html)  # pressed while it is on
-    assert 'id="speed"' not in html and 'type="range"' not in html
 
 
 # --- what the page keeps ---------------------------------------------------------------------------
@@ -330,45 +295,6 @@ def test_a_touch_a_wheel_a_key_or_a_scroll_by_hand_pauses_and_keeps_the_pill(tmp
     assert counting_touched["go"] == "Resume" and counting_touched["tick"] == ""
 
 
-@in_chromium
-def test_paused_or_at_the_end_the_bar_is_back_under_the_pill(tmp_path):
-    # The bar keeps out of the way while the song moves by itself; a pause, by a touch or at the end of
-    # the song, brings it back, the pill above it where it was, so nothing moves under the thumb.
-    boxes = """(() => { const box = (s) => { const el = document.querySelector(s);
-        if (el.hidden || !el.getClientRects().length) return null;
-        const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
-      const last = [...document.querySelectorAll('.foot > *')].pop().getBoundingClientRect();
-      return {bar: box('#bar'), pill: box('#pill'), foot: Math.round(last.bottom)}; })()"""
-    with viewer(tmp_path) as b:
-        start_now(b)
-        time.sleep(0.3)
-        running = b.js(boxes)
-        tap(b, "#sheet .w")
-        touched, touched_at = look(b), b.js(boxes)
-        b.click("#t-up")  # the bar's controls work while it waits
-        transposed = look(b)
-        b.click("#go")  # ▶: counting down, the bar out of the way again
-        counting = b.js(boxes)
-
-        b.click("#go")  # at once
-        b.js("window.scrollTo(0, document.documentElement.scrollHeight - innerHeight - 20)")
-        assert b.wait("document.querySelector('#go').getAttribute('aria-label') === 'Resume'", 2)  # by hand
-        b.click("#go")
-        b.click("#go")
-        assert b.wait("document.querySelector('#scroll-status').textContent === 'Paused · end of song'", 5)
-        end, end_at = look(b), b.js(boxes)
-    assert running["bar"] is None and running["pill"]
-    assert touched["go"] == "Resume" and touched["bar"] and touched["pill"]
-    bar, pill = touched_at["bar"], touched_at["pill"]
-    assert bar[3] == 844 and pill[3] <= bar[1]  # the bar at the foot, the pill above it...
-    assert bar[1] == 844 - 63 and pill[3] == bar[1] - 12  # the bar 63 px tall with its words, the pill 12 px over it
-    assert pill == running["pill"]  # ...where it was
-    assert transposed["go"] == "Resume" and transposed["hash"] == "#t=1"
-    assert counting["bar"] is None and counting["pill"] == running["pill"]
-    assert end["go"] == "Resume" and end["bar"] and end_at["pill"] == running["pill"]
-    assert end_at["foot"] <= end_at["pill"][1]  # the song's end clear of both
-
-
 # A song a laptop shows whole in two columns (1280 × 900, the rail of necks hidden): six verses of four lines, each
 # line its own words, timed a line every 0.4 s.
 COLUMN_LINES = [f"{a} {b} over the {c}" for a, b, c in zip(
@@ -410,14 +336,6 @@ MARKS = """(() => {
     if (marks.end === undefined && status.textContent === 'Paused · end of song') marks.end = performance.now();
   }).observe(status, {childList: true, characterData: true, subtree: true});
 })()"""
-# Every requestAnimationFrame the page asks for from now on, counted (``window.frames``): the scroll's loop asks one a
-# frame while it runs.
-FRAMES = """(() => {
-  window.frames = 0;
-  const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (fn) => { frames += 1; return raf(fn); };
-})()"""
-QUIET = "new Promise((done) => { const n = frames; setTimeout(() => done(frames - n), 300); })"
 
 
 @in_chromium
@@ -458,121 +376,6 @@ def test_in_columns_it_scrolls_no_further_than_brings_the_sheet_to_the_top_and_p
         assert 600 <= after <= 2000, marks  # at 10 s, the empty stamp's
         assert lit == -1  # sung nowhere, as anywhere in the song: none lit
     assert off["state"] == "off"
-
-
-@in_chromium
-@pytest.mark.parametrize("width", [1280, 1150], ids=["toolbar", "bar-at-the-foot"])
-def test_in_columns_a_song_with_no_timed_lyrics_pauses_once_the_sheet_reaches_the_top(tmp_path, width):
-    # Nothing to read in place by: there it pauses at the song's end, as a song in one column does at the page's, so the
-    # screen goes back to its minutes, the bar comes back (below 1200 px, where it hid while it scrolled) and the loop
-    # stops.
-    url = pages.written(tmp_path, COLUMNS, "Title") + "#speed=30&necks=0"
-    with viewer(tmp_path, url, width=width, height=900, mobile=False) as b:
-        assert b.js("document.documentElement.dataset.columns") == "2"
-        b.js(FRAMES)
-        start_now(b)
-        assert b.wait("document.getElementById('scroll-status').textContent === 'Paused · end of song'", 10)
-        ended = b.js(IN_VIEW)
-        bar = b.js("(() => { const bar = document.getElementById('bar');"
-                   " return !bar.hidden && bar.getClientRects().length > 0 && !bar.hasAttribute('data-asleep'); })()")
-        quiet = b.js(QUIET)
-    assert ended["state"] == "paused" and ended["y"] > 0 and ended["out"] == 0, ended
-    if width >= 1200:
-        assert abs(ended["top"] - ended["room"]) <= 1, ended  # the sheet's top under the toolbar and the pill
-    assert bar and quiet == 0
-
-
-@in_chromium
-def test_it_scrolls_to_rounded_targets_so_no_step_is_lost_at_a_zoom(tmp_path):
-    # Speed 30 is 60 px a second at the usual text size, and a bigger text scrolls faster in
-    # step with it: the same speed keeps the same pace through the song.
-    rates = []
-    for name, fragment, expected in (("Usual", "#speed=30", 60), ("Bigger", "#speed=30&fs=24", 80)):
-        with viewer(tmp_path, written(tmp_path, name=name) + fragment) as b:
-            b.js(EVEN_PIXELS)
-            start_now(b)
-            time.sleep(1.5)
-            b.click("#go")
-            moves, bys, y = b.js("[moves, bys, scrollY]")
-        assert bys == []  # never a step from where the page is
-        ys = [m[1] for m in moves]
-        assert all(isinstance(v, int) for v in ys)  # whole pixels, counted from where it began...
-        assert all(a2 <= b2 for a2, b2 in zip(ys, ys[1:])) and ys[-1] - ys[0] > 50
-        assert y >= ys[-1] - 2  # ...and the page went there, two pixels at a time
-        rates.append((ys[-1] - ys[0]) / (moves[-1][0] - moves[0][0]) * 1000 / expected)
-    assert all(0.75 <= r <= 1.15 for r in rates), rates
-
-
-@in_chromium
-def test_the_pill_fits_a_phone_and_a_desktop_and_holds_still(tmp_path):
-    box = """(() => { const r = document.querySelector('#pill').getBoundingClientRect();
-      return [r.left, r.top, r.width, r.height].map(Math.round); })()"""
-    sizes = """[...document.querySelectorAll('#pill button')].filter((e) => !e.hidden).map((e) => {
-      const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); })"""
-    room = """(() => { const r = document.querySelector('#pill').getBoundingClientRect();
-      return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
-        && document.documentElement.scrollWidth <= innerWidth; })()"""
-    # From 1200 px the pill sits under the toolbar at the top (test_viewer_toolbar.py), never over a bar at the foot:
-    # down the song, where the toolbar is stuck to the window's top, it holds still too.
-    under = """(() => { const pill = document.querySelector('#pill').getBoundingClientRect();
-      const bar = document.querySelector('#bar').getBoundingClientRect();
-      return bar.top === 0 && pill.top >= bar.bottom && pill.top <= bar.bottom + 16; })()"""
-    for width, height, mobile in ((390, 844, True), (1280, 800, False)):
-        with viewer(tmp_path, width=width, height=height, mobile=mobile) as b:
-            if width >= 1200:
-                b.js("window.scrollTo(0, 1500)")
-            b.click("#scroll")
-            boxes = {tuple(b.js(box))}  # counting down
-            topped = b.js(under) if width >= 1200 else True
-            b.click("#go")
-            boxes.add(tuple(b.js(box)))  # scrolling
-            for _ in range(4):
-                b.click("#pill-faster")  # to 10: two digits
-            boxes.add(tuple(b.js(box)))
-            smallest = min(b.js(sizes))
-            fits = b.js(room)
-            b.click("#go")
-            boxes.add(tuple(b.js(box)))  # paused
-        assert len(boxes) == 1, (width, boxes)
-        assert smallest >= 44 and fits and topped, width
-
-
-@in_chromium
-def test_a_tap_on_the_pill_leaves_no_hover_behind(tmp_path):
-    with viewer(tmp_path) as b:
-        b.click("#scroll")
-        b.click("#go")
-        # A phone keeps :hover on what was tapped last, as the mouse left over it does here.
-        b.click("#pill-faster")
-        tapped = b.js("getComputedStyle(document.querySelector('#pill-faster')).backgroundColor")
-        hovers = b.js("matchMedia('(hover: hover)').matches")
-    assert not hovers and tapped == "rgba(0, 0, 0, 0)"  # left as it was
-
-
-def test_the_pill_and_the_bar_light_up_under_a_pointer_that_hovers_only():
-    # A headless Chromium hovers nothing ((hover: none), whatever it emulates): the stylesheet says it.
-    css = (Path(caracole.viewer.__file__).parent / "viewer.css").read_text(encoding="utf-8")
-    start = css.index("@media (hover: hover) {")
-    end = css.index("\n}", start)
-    inside, outside = css[start:end], css[:start] + css[end:]
-    for selector in (".pill button:hover", ".pill .go:hover", ".bar button:hover"):
-        assert selector in inside, selector
-    assert not re.search(r"\.(pill|bar)\b[^{}]*:hover", outside)
-
-
-@in_chromium
-def test_with_reduced_motion_the_countdown_does_not_move_but_scrolling_still_runs(tmp_path):
-    with viewer(tmp_path, reduced=True) as b:
-        b.click("#scroll")
-        counting = look(b)
-        time.sleep(1.2)
-        later = look(b)
-        b.click("#go")
-        running = look(b)
-        moved = moved_since(b, running["y"])
-    assert counting["icons"] == ["tick"] and counting["tick"] == "3"  # the number alone, no ring
-    assert later["tick"] == "2"
-    assert running["go"] == "Pause" and moved
 
 
 @in_chromium

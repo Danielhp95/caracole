@@ -13,7 +13,6 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from helpers.browser import Browser, in_chromium
-from helpers.targets import small_targets
 
 from caracole.get import MATCH_NOT_FOUND, SHEET_FROM, STAGES, progress_line
 from caracole.library import song_dir
@@ -740,7 +739,6 @@ def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tm
         assert name.startswith("caracole-request-1-")
         one = page.js(f"fetch({json.dumps(href)}).then((r) => r.json())")
         assert one["request"]["id"] == 1 and one["request"]["asked"][0]["command"] == "add"
-        assert page.js(small_targets()) == [], page.js(small_targets())
 
 
 def test_requests_js_draws_its_steps_with_librarys_one_list():

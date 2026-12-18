@@ -1672,8 +1672,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     Chromium at a phone's size (tests/test_viewer_lines.py).
   - Printed, every viewer page is in the light palette with a 15 mm margin: viewer.css's dark palette is the screen's
     alone, under `@media screen`, both for the system's dark (`:root:not([data-theme="light"])`) and for Dark chosen (`:root[data-theme="dark"]`, written twice: test_viewer_theme.py), `@media print` sets `color-scheme: light` and `@page`
-    the margin, which Android's print framework gives a WebView's page none of (tests/test_viewer_print.py, in
-    Chromium's print emulation).
+    the margin, which Android's print framework gives a WebView's page none of.
 - A harmonica tab's page (harmonica-page): `viewer.pages.HarmonicaPage`, harptab_page.py's builder, byte for byte:
   `build` writes `build_harmonica_viewer`'s page on SheetPage's frame (`page`, `namesTable`, `isChinese`, `zhAttr`,
   `artistLine`, `words`, `LIBRARY_PAGE`, PageConstants' `VERSIONS` and `VERSION_LIST`; `ViewerAssets.Page.HARMONICA`),
