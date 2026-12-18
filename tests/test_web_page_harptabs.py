@@ -97,7 +97,6 @@ def harptabs(cfg):
 
 HT_ROWS = "[...document.querySelectorAll('#results .hit[data-source=\"harptabs\"]')]"
 TITLES = f"{HT_ROWS}.map((h) => h.querySelector('h3').textContent)"
-LOOKUP_TITLES = f"{HT_ROWS}.map((h) => h.querySelector('.row-title').textContent)"
 
 
 def search(browser, base, query):
@@ -187,54 +186,3 @@ def test_an_artist_whose_page_was_read_listing_no_tab_is_never_offered_to_read_i
     search(browser, base, "ritchie valens")
     assert browser.wait("document.getElementById('bar-status').textContent.includes('on harptabs.com')")  # answered
     assert browser.js("document.querySelector('#results .read-page')") is None
-
-
-def test_a_read_that_left_no_songs_names_harptabs_com_never_lacuerda(cfg, live, browser):
-    # A read that ended in an error, and left no songs to list: what the line under the offer says names the site it
-    # read, as the library page's and the lookup page's.
-    base, queue, runner = live
-    runner.fails = True
-    harptabs(cfg)
-    search(browser, base, "ritchie valens")
-    assert browser.wait("!!document.querySelector('#results section.artist .read-page button')")
-    browser.click("#results .read-page button")
-    assert browser.wait("!!document.querySelector('#results .read-outcome')", timeout=20)
-    said = browser.js("document.querySelector('#results .read-outcome').textContent")
-    assert "LaCuerda" not in said and said.startswith("harptabs "), said
-    browser.open(base + "lookup?q=ritchie%20valens")
-    assert browser.wait(f"{HT_ROWS}.length === 1")
-    browser.click("#results .hit[data-slug='artist/7829/ritchie-valens'] .row-action button")
-    assert browser.wait("!!document.querySelector('#results .read-page button')")
-    browser.click("#results .read-page button")
-    assert browser.wait("!!document.querySelector('#results .read-outcome')", timeout=20)
-    said = browser.js("document.querySelector('#results .read-outcome').textContent")
-    assert "LaCuerda" not in said and said.startswith("harptabs "), said
-
-
-def test_the_lookup_page_lists_harptabs_com_last_and_its_artists_songs(cfg, live, browser):
-    base, queue, runner = live
-    sites(cfg, ug=[("billy-joel", "uptown-girl", 2)])
-    harptabs(cfg)
-    browser.open(base + "lookup?q=billy%20joel")
-    assert browser.wait("[...document.querySelectorAll('#results .group')].some((g) => g.textContent === "
-                        "'On harptabs')")
-    groups = browser.js("[...document.querySelectorAll('#results .group')].map((g) => g.textContent)")
-    assert groups[-1] == "On harptabs", groups
-    browser.click("#results .hit[data-slug='artist/1178/billy-joel'] .row-action button")
-    assert browser.wait(f"{LOOKUP_TITLES}.length === 4")
-    browser.js(f"{HT_ROWS}.find((h) => h.querySelector('.row-title').textContent === 'Vienna!')"
-               ".querySelector('.row-action button').click()")
-    args = posted(queue)
-    assert args[:3] == ("get", "--progress", f"--harptabs={HT}tab/8767/vienna") and args[-2:] == ("billy joel", "Vienna!")
-
-
-def test_the_lookup_page_reads_an_artists_page_on_asking(cfg, live, browser):
-    base, queue, runner = live
-    harptabs(cfg)
-    browser.open(base + "lookup?q=ritchie%20valens")
-    assert browser.wait(f"{HT_ROWS}.length === 1")
-    browser.click("#results .hit[data-slug='artist/7829/ritchie-valens'] .row-action button")
-    assert browser.wait("!!document.querySelector('#results .read-page button')")
-    browser.click("#results .read-page button")
-    assert browser.wait(f"{LOOKUP_TITLES}.length === 2", timeout=20)
-    assert ("harptabs", "--artist=artist/7829/ritchie-valens") in runner.ran

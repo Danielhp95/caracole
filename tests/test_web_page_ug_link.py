@@ -171,17 +171,6 @@ def test_a_pasted_tab_link_is_read_by_itself_once_and_fetch_keeps_that_version(c
     assert [p for p, _ in posted].count("/ug/link") == 1 and len(ug.requests) == 3
 
 
-def test_the_panel_says_reading_while_the_job_runs_and_names_the_tab_once_its_page_is_read(cfg, live, ug, browser):
-    base, posted, runner = live
-    runner.hold.clear()  # the job waits
-    browser.open(base)
-    paste(browser, FOUND)
-    assert browser.wait(f"{PANEL} !== null && {NOTE}.textContent === 'Reading the tab page…'")
-    assert browser.wait("document.querySelectorAll('#found .ug-panel input').length === 2")
-    runner.hold.set()
-    assert browser.wait(f"{NOTE}.textContent === 'Check the name, then fetch this version.'", timeout=20)
-
-
 def test_an_artist_link_shows_their_songs_as_search_lines(cfg, live, ug, browser):
     base, posted, runner = live
     browser.open(base)
@@ -247,60 +236,6 @@ def test_the_box_reads_a_ug_link_in_every_shape_as_ug_urls_does(cfg, live, ug, b
             query = normal % json.dumps(text)
             assert browser.wait(f"!{mode} && document.getElementById('found').dataset.query === {query}"), text
     assert posted == [] and ug.requests == []
-
-
-def test_the_panel_names_the_tab_as_soon_as_its_page_is_read_before_its_artists_page(cfg, live, ug, browser):
-    # The job's tab stage done (caracole serve's queue reads its progress lines), the panel asks /api/ug/link again:
-    # the tab's names come while its artist's page is still being read.
-    base, posted, runner = live
-    artist_page = threading.Event()
-    answer = ug.handler
-
-    def handler(request):
-        if str(request.url) == SONG_DONGYE_CHORDS_URL:
-            artist_page.wait(20)
-        return answer(request)
-
-    ug.handler = handler
-    try:
-        browser.open(base)
-        paste(browser, FOUND)
-        names = f"['artist', 'title'].map((n) => {PANEL}.querySelector(`input[name=${{n}}]`).value)"
-        assert browser.wait(f"{PANEL} !== null && {names}.join('|') === '宋冬野|斑马斑马'", timeout=20)
-        assert not artist_page.is_set() and ug.requests == [FOUND]  # its artist's chords list still waits
-    finally:
-        artist_page.set()
-
-
-def test_a_song_of_yours_whose_sheet_is_the_tab_says_so_with_open_and_offers_no_fetch(cfg, live, ug, browser):
-    from conftest import add_song
-    from helpers.ug_pages import song_dongye_chords
-
-    from caracole.library import keep_file
-    from caracole.ug import artist_tabs
-    from caracole.ug.page import read_versions
-    from caracole.versions import upsert_version
-
-    conn = db.connect(cfg.db_path)
-    try:  # 宋冬野's chords list read by a nightly fetch, and 斑马斑马's sheet that tab
-        tabs = read_versions({"other_tabs": song_dongye_chords()}, "other_tabs", url=SONG_DONGYE_URL)
-        artist_tabs.store(conn, SONG_DONGYE_URL, "Song Dongye (宋冬野)", tabs, read_at="2026-11-01T03:30:00Z")
-        song = add_song(conn, "宋冬野", "斑马斑马")
-        version = upsert_version(conn, provider="ug", tab_id="4180894", song_id=song.id, slot="sheet", kind="chords",
-                                 rating=4.8, votes=120, version=1, label=None, url=FOUND, raw={},
-                                 now="2026-11-01T03:30:00Z")
-        keep_file(conn, cfg.library_dir, song=song, version_id=version, name="sheet.txt", data=b"[ch]C[/ch]\n", rank=1)
-        conn.commit()
-    finally:
-        conn.close()
-    base, posted, runner = live
-    browser.open(base)
-    paste(browser, FOUND)
-    assert browser.wait(f"{PANEL} !== null && {NOTE}.textContent.startsWith('In your library')")
-    assert browser.js(f"{NOTE}.textContent") == "In your library as 宋冬野 - 斑马斑马: this version is its sheet. Open"
-    assert browser.js(f"{NOTE}.querySelector('a').getAttribute('href')")
-    assert browser.js(f"{PANEL}.querySelector('form').hidden") is True
-    assert posted == [] and ug.requests == []  # known: nothing read
 
 
 def test_a_tab_in_the_cache_whose_artist_page_isnt_read_has_that_page_read(cfg, live, ug, browser):

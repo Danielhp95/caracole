@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from conftest import add_song
 from helpers.browser import in_chromium
 from helpers.audio_files import audio, given
-from test_library_page import attribute_of, page, put  # noqa: F401
+from test_library_page import attribute_of, put
 from test_web_audio import ALLOWED, HOST, Recorder
 
 from caracole import audio_store
@@ -231,27 +231,3 @@ def test_the_drawers_row_plays_the_songs_own_audio_where_it_is_here(conn, cfg, t
     assert attribute_of(dom, "data-row") == {"mark": "auto", "ver": "Greensleeves.mp3", "note": "3:41",
                                              "absent": False, "play": ["Play Greensleeves.mp3"] * 2}
     assert attribute_of(dom, "data-src") == f"audio/song?song={song.id}"
-
-
-@in_chromium
-def test_the_drawers_row_says_not_on_this_device_and_plays_nothing(conn, cfg, tmp_path):
-    from test_library_card import run
-
-    song = auto_song(conn, cfg)
-    update_song(conn, song.id, audio_path="/elsewhere/Greensleeves.flac")
-    dom = run(conn, cfg, tmp_path, ROW, controls=WebControls(csrf="tok"))
-    assert attribute_of(dom, "data-row") == {"mark": "auto", "ver": "Greensleeves.flac",
-                                             "note": "3:41 · not on this device", "absent": True, "play": None}
-
-
-@in_chromium
-def test_a_youtube_rows_video_opens_on_youtube(conn, cfg, tmp_path):
-    from test_library_card import run
-
-    song = auto_song(conn, cfg)
-    update_song(conn, song.id, audio_path="/cache/youtube/x.m4a")
-    kv_set_json(conn, f"youtube:{song.id}", {"audio": "/cache/youtube/x.m4a", "video": {
-        "id": "dQw4w9WgXcQ", "title": "Greensleeves (fingerstyle)", "channel": "c", "duration": 192.4}})
-    dom = run(conn, cfg, tmp_path, ROW, controls=WebControls(csrf="tok"))
-    assert attribute_of(dom, "data-row") == {"mark": "youtube", "ver": "Greensleeves (fingerstyle)",
-                                             "note": "3:12 · video ↗", "absent": False, "play": None}

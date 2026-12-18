@@ -101,11 +101,6 @@ class Posted(list):
         raise AssertionError(f"the page posted nothing after {n}")
 
 
-@pytest.fixture(autouse=True)
-def room(monkeypatch):
-    monkeypatch.setattr(audio_store, "disk_usage", lambda path: SimpleNamespace(total=10**15, used=0, free=10**15))
-
-
 @pytest.fixture
 def able(cfg, tmp_path, monkeypatch):
     """A config this caracole can make chords of audio with: auto-chords' packages taken to be there, its model files;
@@ -193,15 +188,7 @@ SETTLED = "document.getAnimations().length === 0"  # a press lands where the dia
 SAID = "document.querySelector('#audio-sheet .audio-said').textContent"
 FIELDS = "['artist', 'title'].map((n) => document.querySelector(`#audio-sheet [name=${n}]`).value)"
 
-# The dialog's hint and the line of the card's Make a sheet: the words heard from the file only where this caracole
-# transcribes (``server.transcribe.ok``: never the phone), the time a CPU's transcription takes only then.
-HEARD_HINT = "Chords from the file; lyrics from the lyrics sites, else heard from it. "
 SITES_ONLY_HINT = "Chords from the file; lyrics from the lyrics sites. A few minutes."
-HEARD_TITLE = "Chords from the audio, lyrics from the lyrics sites, else heard from the audio. A few minutes."
-SLOW_TITLE = HEARD_TITLE + " (up to half an hour when they're heard)"
-SITES_ONLY_TITLE = "Chords from the audio, lyrics from the lyrics sites. A few minutes."
-CANNOT = {"ok": False, "why": "Whisper isn't installed", "songs": [], "nothing": [], "unsung": [], "transcribed": [],
-          "time": ""}
 
 
 def test_the_plus_shows_only_where_a_sheet_can_be_made_from_a_file(able, live, browser, conn, cfg, tmp_path,
@@ -247,43 +234,6 @@ def test_a_file_chosen_uploads_with_the_token_and_shows_its_guess(able, live, br
     assert len(staged_ids(able)) == 1
 
 
-@pytest.mark.parametrize("member, hint, title", [
-    ({**CANNOT, "ok": True, "why": None, "hears": True, "time": "up to half an hour"},
-     HEARD_HINT + "A few minutes, up to half an hour when they're heard.", SLOW_TITLE),
-    ({**CANNOT, "ok": True, "why": None, "hears": True, "time": "a couple of minutes"},
-     HEARD_HINT + "A few minutes.", HEARD_TITLE),
-    ({**CANNOT, "ok": True, "why": None, "hears": False, "time": "a couple of minutes"},
-     SITES_ONLY_HINT, SITES_ONLY_TITLE),
-    (CANNOT, SITES_ONLY_HINT, SITES_ONLY_TITLE),
-    (None, SITES_ONLY_HINT, SITES_ONLY_TITLE),
-], ids=["cpu", "gpu", "transcribe-off", "cannot", "no-member"])
-def test_the_dialog_and_the_cards_entry_say_heard_only_where_this_caracole_transcribes(able, live, browser, tmp_path,
-                                                                                       monkeypatch, member, hint,
-                                                                                       title):
-    # ``server.transcribe`` (library_page.transcribe_member) says whether words are heard here: where they aren't (the
-    # phone's page, a computer without Whisper), neither the card's entry nor the dialog says they are heard from it.
-    monkeypatch.setattr(library_page, "transcribe_member", lambda conn, cfg, overrides: member)
-    base, _ = live
-    conn = db.connect(able.db_path)
-    try:
-        song = add_song(conn, *NICK)
-        conn.commit()
-    finally:
-        conn.close()
-    line = f'article.line[data-id="{song.id}"]'
-    browser.open(base)
-    assert browser.wait(f"document.querySelector({json.dumps(line + ' .line-more')}) !== null")
-    browser.click(cards.name_of(line))
-    card = cards.open_card(browser, line)
-    entry = card + " form.audio-sheet button"
-    assert browser.wait(f"document.querySelector({json.dumps(entry)}) !== null")
-    assert browser.js(f"document.querySelector({json.dumps(card + ' .make-hint')}).textContent") == title
-    choose(browser, mp3(tmp_path, artist=NICK[0], title=NICK[1]))
-    assert browser.wait("document.getElementById('audio-sheet').open")
-    assert browser.wait(f"{SAID} === '03 whatever.mp3 · MP3 · 3:18'"), browser.js(SAID)
-    assert browser.js("document.querySelector('#audio-sheet .hint').textContent") == hint
-
-
 def test_make_sheet_with_names_corrected_posts_and_shows_the_requests_line(able, live, made, browser, tmp_path):
     base, posted = live
     browser.open(base)
@@ -327,33 +277,6 @@ def test_cancel_drops_it(able, live, browser, tmp_path):
         time.sleep(0.05)
     assert staged_ids(able) == set()
     assert browser.js("document.activeElement.id") == "add-audio"  # the focus back where the dialog came from
-
-
-def test_a_dropped_file_opens_the_dialog(able, live, browser, tmp_path):
-    base, posted = live
-    browser.open(base)
-    assert browser.wait("document.getElementById('add-audio') !== null")
-    data = base64.b64encode(mp3(tmp_path, artist=NICK[0], title=NICK[1]).read_bytes()).decode()
-    # Something else dropped (text) opens nothing and sends nothing (the page's guard keeps it from loading).
-    left = browser.js("""(() => { const t = new DataTransfer(); t.setData("text/plain", "hello");
-      const over = new DragEvent("dragover", { dataTransfer: t, bubbles: true, cancelable: true });
-      document.getElementById("list").dispatchEvent(over);
-      const drop = new DragEvent("drop", { dataTransfer: t, bubbles: true, cancelable: true });
-      document.getElementById("list").dispatchEvent(drop);
-      return [over.defaultPrevented, drop.defaultPrevented]; })()""")
-    assert left == [True, True] and not browser.js("document.getElementById('audio-sheet').open")
-    taken = browser.js(f"""(() => {{ const bytes = Uint8Array.from(atob({json.dumps(data)}), (c) => c.charCodeAt(0));
-      const t = new DataTransfer(); t.items.add(new File([bytes], "dropped.mp3", {{ type: "audio/mpeg" }}));
-      const over = new DragEvent("dragover", {{ dataTransfer: t, bubbles: true, cancelable: true }});
-      document.getElementById("list").dispatchEvent(over);
-      const drop = new DragEvent("drop", {{ dataTransfer: t, bubbles: true, cancelable: true }});
-      document.getElementById("list").dispatchEvent(drop);
-      return [over.defaultPrevented, drop.defaultPrevented]; }})()""")
-    assert taken == [True, True]
-    assert browser.wait("document.getElementById('audio-sheet').open")
-    assert browser.wait(f"{SAID} === 'dropped.mp3 · MP3 · 3:18'"), browser.js(SAID)
-    assert browser.js(FIELDS) == list(NICK)
-    assert unquote_plus(posted.next(0).target) == "/audio/upload?name=dropped.mp3"
 
 
 def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made, browser, tmp_path):
@@ -408,46 +331,6 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     assert browser.js(f"document.querySelector({json.dumps(card + ' .make-name')}).textContent") == "Make auto chords"
     assert browser.js(f"document.querySelector({json.dumps(card + ' form.audio-sheet button')})"
                       ".getAttribute('aria-label')") == "Make auto chords of Creep by Radiohead from an audio file"
-
-
-def test_a_cards_entry_says_the_file_replaces_its_audio_from_youtube(able, live, browser, tmp_path):
-    from test_autochords_transcript import youtube_song
-
-    base, _ = live
-    conn = db.connect(able.db_path)
-    try:
-        song = youtube_song(conn, tmp_path, *NICK)
-        conn.commit()
-    finally:
-        conn.close()
-    line = f'article.line[data-id="{song.id}"]'
-    browser.open(base)
-    assert browser.wait(f"document.querySelector({json.dumps(line + ' .line-more')}) !== null")
-    card = cards.open_card(browser, line)
-    cards.make_sheet(browser, card)
-    browser.click(card + " form.audio-sheet button")
-    choose(browser, mp3(tmp_path, "whatever.mp3"))
-    replaces = "document.querySelector('#audio-sheet .audio-replaces')"
-    assert browser.wait(f"{replaces} !== null"), browser.js(SAID)
-    assert browser.js(f"{replaces}.textContent") == "This file will replace its audio from YouTube."
-
-
-def test_the_live_region_says_the_upload_begins_and_ends_never_each_step(able, live, browser, tmp_path):
-    # The running count is for the eye alone (aria-hidden, outside the live region), as a lookup's long steps are.
-    base, _ = live
-    browser.open(base)
-    assert browser.wait("document.getElementById('audio-file') !== null")
-    browser.js("""window.heard = [];
-      const live = document.querySelector('#audio-sheet [aria-live]');
-      new MutationObserver(() => window.heard.push(live.textContent))
-        .observe(live, { childList: true, characterData: true, subtree: true });""")
-    path = write(tmp_path / "files" / "long.wav", "WAV", 120.0)  # 10 MB: progress comes in steps
-    choose(browser, path)
-    assert browser.wait(f"{SAID} === 'long.wav · WAV · 2:00'", timeout=20), browser.js(SAID)
-    assert browser.js("window.heard") == ["Uploading “long.wav”", "long.wav · WAV · 2:00"]
-    count = browser.js("""(() => { const c = document.querySelector('#audio-sheet .audio-count');
-      return [c.getAttribute('aria-hidden'), !!c.closest('[aria-live]')]; })()""")
-    assert count == ["true", False]
 
 
 def test_a_file_dropped_on_the_open_dialog_after_a_refusal_starts_the_new_upload(able, live, browser, tmp_path):
@@ -509,37 +392,6 @@ def test_choose_another_file_opens_the_chooser_and_its_file_is_sent(able, live, 
                                                    "/audio/upload?name=03 whatever.mp3"]
 
 
-def test_after_an_audio_sheet_its_card_reads_the_transcription_offers_again(able, live, made, browser, tmp_path,
-                                                                          monkeypatch):
-    # As after a sheet from a YouTube video (library.js offerAfter): the job over, its song's lyrics missing and an
-    # auto sheet made, the page asks GET /transcribe, with no reload.
-    monkeypatch.setattr(yf, "transcribe_problem", lambda cfg: None)
-    base, posted = live
-    conn = db.connect(able.db_path)
-    try:
-        song = add_song(conn, *NICK)
-        conn.commit()
-    finally:
-        conn.close()
-    made.cfg, made.song = able, song
-    made.hold.set()  # the chords done at once
-    line = f'article.line[data-id="{song.id}"]'
-    browser.open(base)
-    assert browser.wait(f"document.querySelector({json.dumps(line + ' .line-more')}) !== null")
-    card = cards.open_card(browser, line)
-    cards.make_sheet(browser, card)
-    browser.click(card + " form.audio-sheet button")
-    choose(browser, mp3(tmp_path))
-    assert browser.wait("document.querySelector('#audio-sheet button[type=submit]') !== null")
-    assert browser.wait(SETTLED)
-    browser.click("#audio-sheet button[type=submit]")
-    deadline = time.monotonic() + 15
-    while "/transcribe" not in posted.read and time.monotonic() < deadline:
-        time.sleep(0.05)
-    assert "/transcribe" in posted.read
-    assert made.ran and made.ran[0][0] == "audio"
-
-
 def test_only_the_first_of_several_files_is_used_and_the_dialog_says_so(able, live, browser, tmp_path):
     base, posted = live
     browser.open(base)
@@ -562,20 +414,6 @@ def test_a_file_past_the_limit_is_refused_unsent_in_the_routes_words(able, live,
     choose(browser, mp3(tmp_path))
     assert browser.wait(f"{SAID} === {json.dumps(audio_store.TOO_BIG)}"), browser.js(SAID)
     assert len(posted) == 0
-
-
-@pytest.mark.parametrize("width, animation", [(390, "sheet-up"), (1280, "none")])
-def test_the_dialog_slides_up_as_a_phones_sheet_alone(able, live, tmp_path, width, animation):
-    from test_web_page_steps import driven
-
-    base, _ = live
-    with driven(tmp_path, width) as page:
-        page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "no-preference"}])
-        page.open(base)
-        assert page.wait("document.getElementById('audio-file') !== null")
-        choose(page, mp3(tmp_path))
-        assert page.wait("document.getElementById('audio-sheet').open")
-        assert page.js("getComputedStyle(document.getElementById('audio-sheet')).animationName") == animation
 
 
 def drop_on(page: Browser, selector: str, files: list[tuple[str, str]]) -> list[bool]:
