@@ -216,12 +216,11 @@ def test_a_name_under_a_letter_lacuerda_hasnt_listed_yet_is_read_on_asking_then_
     header = browser.js(GROUPS)[0]  # a group of their own, first, which counts their songs on gtptabs.com too
     assert header.startswith("Bunbury · LaCuerda") and header.endswith(" · Guitar Pro 1"), header
     assert browser.js("document.querySelector('#results .ask-lacuerda')") is None
-    # A name LaCuerda has no page for, which nothing else has either: Ask LaCuerda, under the chevron of what found
+    # A name LaCuerda has no page for, which nothing else has either: Ask LaCuerda, under the box of what found
     # nothing, says what LaCuerda answered, there, and rests.
     search(browser, base, "caifanes")
     ask = "#results .nothing .ask-lacuerda"
     assert browser.wait(f"{answer_to('caifanes')} && !!document.querySelector('{ask}')")
-    browser.click(cards.name_of("#results .nothing .line"))
     browser.click(ask)
     assert browser.wait("!!document.querySelector('#results .nothing .read-outcome')", timeout=20)
     said = browser.js("document.querySelector('#results .read-outcome').textContent")
@@ -235,7 +234,6 @@ def test_the_lookup_page_offers_to_read_a_name_lacuerda_hasnt_listed_yet(cfg, li
     lacuerda(cfg, complete=False)
     browser.open(base + "lookup?q=bunbury")
     assert browser.wait("!!document.querySelector('#results .nothing .ask-lacuerda')")
-    browser.click("#results .nothing .row-more")
     browser.click("#results .nothing .ask-lacuerda")
     assert browser.wait(f"{LOOKUP_TITLES}.length === 2", timeout=20)
     assert ("lacuerda", "--artist=bunbury") in runner.ran

@@ -1,9 +1,9 @@
 """A YouTube video suggested for a search: ``caracole youtube --search QUERY``, which caracole serve's library page
 sends by itself once a query has settled with no sheet for it on the sites.
 
-YouTube's first result for the query (yt-dlp's ``ytsearch1:``, metadata alone, no download) is offered beside the
-results as a sheet to make from it: its thumbnail, title, channel and length, and "Make the sheet from it", which
-fills the request form in with the query and the video for you to send (web/youtube_routes.py, youtube_sheet.py).
+YouTube's first result for the query (yt-dlp's ``ytsearch1:``, metadata alone, no download) is offered inside the
+request form as a sheet to make from it: picked there already, its thumbnail, title, channel and length, with a × to
+drop it, beside the names read from the query, for you to send (web/youtube_routes.py, youtube_sheet.py).
 It is the owner's explicit choice, on 2026-10-29, and a second exception to "a search reads the local indexes
 alone" (LaCuerda's own search is the first), on the YouTube exception's terms (AGENTS.md, youtube.py):
 

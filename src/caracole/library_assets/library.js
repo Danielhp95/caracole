@@ -1962,7 +1962,7 @@
     p.classList.toggle("barred", barred);
     if (barred) {
       const shown = waitsIn(chips, view);
-      p.replaceChildren(segsOf(shown), ...stepWords(shown, view));
+      p.replaceChildren(segsOf(shown), fillOf(shown), ...stepWords(shown, view));
       if (focused) focusOn(p);
       return;
     }
@@ -1999,6 +1999,16 @@
       segs.appendChild(el("i", "seg " + state, state === "failed" ? "!" : null));
     }
     return segs;
+  };
+  // The same as one thin bar (``progress.step-fill``, steps.css's: 4 px, the accent on the border's colour), which a
+  // line under "Just requested" draws in the segments' place (the owner's pick 3B of 2026-12-18): the steps over,
+  // and half of the one that runs, of them all. For the eye alone too.
+  const fillOf = (chips) => {
+    const bar = el("progress", "step-fill");
+    bar.max = Math.max(1, chips.length);
+    bar.value = chips.reduce((n, c) => n + ({ done: 1, plain: 1, skipped: 1, failed: 1, running: 0.5 }[stepState(c)] || 0), 0);
+    bar.setAttribute("aria-hidden", "true");
+    return bar;
   };
   // The words beside the bar: the step in hand (the view's ``at``), its site, its place among them all (``count``,
   // "3 of 7"), and what it says it does, a long step running (``doing``: "1:20 of 3:45", outcome.py's); none when
@@ -2124,9 +2134,31 @@
   // Ready, the steps fold away and the line's words are for a screen reader alone (rows.css), which hears the request
   // end: the line is the song's, its buttons opening what it holds now. The focus, if the request line had it (Fetch
   // now hands it there), goes to the first of them (a row's, a line's action that is a link: its Open).
+  // A song asked for by name, its line under "Just requested" before the library has it (``pending``): the step in
+  // hand and its place, "Chords · 3 of 6", at its title's right, over the thin bar (``span.line-step``, for the eye
+  // alone: the request line under it, which a screen reader hears, says the same).
+  const stepTwin = (item, p, view) => {
+    const chips = chipsOf(view);
+    const at = view ? view.at : null;
+    const said = item.classList.contains("pending") && p.classList.contains("barred") && Number.isInteger(at)
+      && chips[at] && typeof view.count === "string"
+      ? (view.waits === true ? WAITS : String(chips[at].name)) + " · " + view.count : "";
+    let twin = item.querySelector(":scope > .line-step");
+    if (!said) {
+      if (twin) twin.remove();
+      return;
+    }
+    if (!twin) {
+      twin = el("span", "line-step");
+      twin.setAttribute("aria-hidden", "true");
+      item.appendChild(twin);
+    }
+    if (twin.textContent !== said) twin.textContent = said;
+  };
   const showRequest = (item, view) => {
     const p = progressIn(item);
     showLine(p, view, true);
+    stepTwin(item, p, view);
     drawSteps(p, view);
     if (p.dataset.tone === "ready" && p === document.activeElement) {
       const open = item.querySelector(".line-plays a") || item.querySelector(".line-action a, .row-action a");
@@ -4312,6 +4344,7 @@
     shownNow = shown;
     tell();
     drawResults(query, answerInList);
+    rejoin();  // a line made since the page loaded, with its artist's songs
     keepSelected();  // its line gone from the list: the pane empties
     placePlays();
   };
@@ -4929,6 +4962,7 @@
   };
   let settleSpots = () => {};
   let prefill = () => {};
+  let pickVideo = () => {};
   let getIt = () => {};
   let later = () => {};
   let addAgain = () => {};
@@ -5497,6 +5531,8 @@
     const box = document.createDocumentFragment();
     const has = { sheet: 0, guitar: 0, ukulele: 0, harmonica: 0, score: 0 };  // the sites' songs', the Matches aside
     let lines = 0;  // the sites' songs drawn
+    let yoursDrawn = 0;  // your songs drawn, and the first group that holds one
+    let firstYours = null;
     for (const [key, g] of groups) {
       const items = [];
       const theirs = g.mine.slice();
@@ -5526,6 +5562,8 @@
           theirs: meant && !g.model.ug && !g.model.lacuerda && !g.model.harptabs && Number(meant.songs)
             ? songsOn(meant) : "" });
       box.appendChild(section);
+      yoursDrawn += theirs.length;
+      if (theirs.length && !firstYours) firstYours = section;
     }
     // Titles alone, each group while the Matches chosen keep what its site has: a harmonica tab, a chart.
     const titled = (n, source) => {
@@ -5545,17 +5583,27 @@
     }
     const missed = foundNothing(model);
     const missWas = groupsBox.querySelector(":scope > section.nothing");
-    if (missed) box.appendChild(missOf(model, missWas, mine.length));  // nothing on the sites: a line of the list, last
-    else if (model && state.inst && !box.childNodes.length) box.appendChild(filteredOut());  // the Matches hid it all
+    if (missed) {
+      // Nothing on the sites: two labelled groups (the owner's pick 1A of 2026-12-18), your songs that match under
+      // "In your songs · N", then, apart, what found nothing under "On the sites · 0", last.
+      // Yours: those the answer found, and a song made here since, which rejoin puts under its artist after them.
+      const yoursNow = yoursDrawn + madeInResults();
+      if (yoursNow) {
+        box.insertBefore(el("p", "subhead yours-head", "In your songs · " + yoursNow), firstYours || box.firstChild);
+      }
+      box.appendChild(missOf(model, missWas, yoursNow));
+    } else if (model && state.inst && !box.childNodes.length) box.appendChild(filteredOut());  // the Matches hid it all
     groupsBox.replaceChildren(box);
     groupsBox.hidden = !groupsBox.childNodes.length;  // no empty box: nothing matches yet
+    ytPlace();  // a video found on YouTube: said in the box of what found nothing, where there is one
+    rejoin();  // a line made since the page loaded, with its artist's songs here
     // One Request: what found nothing has its own, in its line, so the form under the results waits for it.
     results.classList.toggle("missed", missed);
     if (had && !groupsBox.contains(document.activeElement)) {
       const lines = Array.from(groupsBox.querySelectorAll("article"));
       const miss = missWas && missWas.contains(had) ? groupsBox.querySelector(":scope > section.nothing") : null;
       const same = miss ? Array.from(miss.querySelectorAll(had.tagName)).find((x) => x.className === had.className)
-        : null;  // the same control of what found nothing, drawn again: Ask LaCuerda, its chevron, Request
+        : null;  // the same control of what found nothing, drawn again: Ask LaCuerda, its fold, Request
       const back = groupsBox.contains(had) ? had : same ? same
         : hadLine ? (hadHit && lines.find((a) => String(a.dataset.hit || "") === hadHit)) || lines[0] : null;
       if (back) back.focus({ preventScroll: true });
@@ -5592,14 +5640,14 @@
       },
     };
   };
-  // A query that found nothing on the sites: a line of the list under a quiet band (nothingFound), the query, where
-  // caracole looked, Request where a song's Open is; its chevron has Ask LaCuerda, for a name under a letter its
-  // listings don't reach yet, and why it may not see an artist. Drawn again for the same query (LaCuerda's search
-  // over, say), its chevron stays as it was (``was``, the line before).
+  // A query that found nothing on the sites: a group of its own, last (nothingFound): an outlined box that says so,
+  // Request at its right; under it Ask LaCuerda, for a name under a letter its listings don't reach yet, and why it
+  // may not see an artist, folded. Drawn again for the same query (LaCuerda's search over, say, or another song of
+  // yours shown), that fold stays as it was (``was``, the group before).
   const missOf = (model, was, yours) => {
     if (!model.card || model.cardYours !== yours) {
       const says = saysOf(model);
-      const open = Boolean(was && was.dataset.query === answer.q && was.querySelector('.line-more[aria-expanded="true"]'));
+      const open = Boolean(was && was.dataset.query === answer.q && was.querySelector("details.why-unseen[open]"));
       model.card = nothingFound(says.data, answer.q, Object.assign(says.does, { unfolded: open, yours }));
       model.cardYours = yours;
     }
@@ -5620,7 +5668,7 @@
   if (requestBox) {
     requestBox.addEventListener("toggle", () => {
       if (requestBox.open || !results.classList.contains("missed")) return;
-      const go = groupsBox.querySelector("section.nothing .line-action button");
+      const go = groupsBox.querySelector("section.nothing .miss-request");
       const lost = document.activeElement === document.body || requestBox.contains(document.activeElement);
       if (go && lost) go.focus();
     });
@@ -5659,10 +5707,9 @@
   // over, for the rows it put into LaCuerda's index.
   // Offline, as the browser says it (navigator.onLine, its online and offline events; the phone's WebView follows the
   // phone's network): the sites' results still list, from the indexes caracole keeps, but what asks a site waits for
-  // a network: a line's Fetch, Ask LaCuerda, a YouTube video's Make sheet, said "needs a network" and pressing
-  // nothing; and neither LaCuerda's search nor YouTube's suggestion goes by itself (ytSend, rows.js's settle).
-  const NEEDS_NET = "#found .line-action button, #found .lacuerda-search-go, #found .ask-lacuerda, " +
-    "#found .youtube-row button";
+  // a network: a line's Fetch and Ask LaCuerda, said "needs a network" and pressing nothing; and neither LaCuerda's
+  // search nor YouTube's suggestion goes by itself (ytSend, rows.js's settle).
+  const NEEDS_NET = "#found .line-action button, #found .lacuerda-search-go, #found .ask-lacuerda";
   const offline = () => navigator.onLine === false;
   const markOffline = () => {
     const off = offline();
@@ -5692,11 +5739,12 @@
     if (state.all && normal(state.q) === q) askSources(true);
   }, (line) => lcBox.replaceChildren(line)) : null;
   // A YouTube video suggested for a search with no sheet on the sites (web/youtube_routes.py): /api/search's
-  // ``youtube``. "found": a row, its thumbnail, title (a link to the video), channel and length, and Make the sheet,
-  // which fills the request form in with the query and the video for you to send. "auto": sent by itself (POST
-  // youtube/search: one yt-dlp run, then the thumbnail) once the query has settled, the box unchanged for YT_SETTLE ms,
-  // or at once by Enter; followed on /api/jobs, the sites searched again once the video is known and once it is over.
-  // Once a query a page. Any other state shows nothing.
+  // ``youtube``. "found": the video goes inside the request form, picked already (``pickVideo``, the owner's pick 2B
+  // of 2026-12-18: one way to request, no card and no button of its own), and one quiet line says a video was found:
+  // in the box of what found nothing, under its words, else under the results (``ytPlace``). "auto": sent by itself
+  // (POST youtube/search: one yt-dlp run, then the thumbnail) once the query has settled, the box unchanged for
+  // YT_SETTLE ms, or at once by Enter; followed on /api/jobs, the sites searched again once the video is known and
+  // once it is over. Once a query a page. Any other state shows nothing.
   const YT_SETTLE = 1500;
   const YT_THUMB = /^[/]youtube[/]thumb[/][A-Za-z0-9_-]{11}[.]jpg$/;
   const ytBox = el("div", "youtube-box");
@@ -5710,34 +5758,24 @@
     const s = Math.round(Number(seconds));
     return s > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
   };
-  const ytRow = (video, q) => {
-    const row = el("article", "youtube-row");
-    if (typeof video.thumb === "string" && YT_THUMB.test(video.thumb)) {
-      const img = el("img", "yt-thumb");
-      img.src = video.thumb;
-      img.alt = "";
-      img.width = 120;
-      img.height = 90;
-      img.decoding = "async";
-      row.appendChild(img);
+  // What the search says of YouTube now (``ytLine``: "Looking on YouTube…", or that a video was found, ``ytIsFound``),
+  // where it goes: a video found, in the box of what found nothing, under its words; anything else, and a video
+  // found beside results, under the results. Placed again as the groups are drawn again (drawGroups).
+  let ytLine = null;
+  let ytIsFound = false;
+  const ytPlace = () => {
+    const slot = ytLine && ytIsFound ? groupsBox.querySelector(":scope > section.nothing .miss-text") : null;
+    if (slot) {
+      if (ytLine.parentNode !== slot) slot.appendChild(ytLine);
+      ytBox.replaceChildren();
+    } else if (ytBox.firstChild !== ytLine || ytBox.childNodes.length > 1) {
+      ytBox.replaceChildren(...(ytLine ? [ytLine] : []));
     }
-    const text = el("div", "yt-text");
-    text.appendChild(el("p", "yt-label", "On YouTube"));
-    const title = el("h3", "yt-title");
-    title.appendChild(link({ label: String(video.title || "A video"), href: String(video.url || "") }, null, true));
-    text.appendChild(title);
-    const meta = [String(video.channel || ""), ytLength(video.duration)].filter(Boolean).join(" · ");
-    if (meta) text.appendChild(el("p", "yt-meta", meta));
-    row.appendChild(text);
-    row.appendChild(button("Make sheet", "small primary", () => {
-      const read = answer && answer.q === q ? answer.data : {};
-      prefill(read.lead, read.names);
-      const form = document.querySelector("form.request-form");
-      const field = form && form.elements.namedItem("youtube");
-      if (field) field.value = String(video.url || "");
-      requestByName();
-    }, "Make the sheet from " + String(video.title || "this video") + " on YouTube"));
-    return row;
+  };
+  const ytFoundLine = () => {
+    const said = el("p", "hint youtube-said youtube-found", "A video was found on YouTube");
+    said.title = "Request shows it, picked in the form: the sheet is made from it";
+    return said;
   };
   const ytSend = (gate, q) => {
     if (offline()) return;  // a network's: nothing sent while the browser says there is none
@@ -5746,13 +5784,18 @@
     ytRunning = key;
     const said = el("p", "hint youtube-said", "Looking on YouTube…");
     said.setAttribute("role", "status");
-    ytBox.replaceChildren(said);
+    ytLine = said;
+    ytIsFound = false;
+    ytPlace();
     const again = () => {
       if (state.all && normal(state.q) === q) askSources(true);
     };
     const over = () => {
       ytRunning = "";
-      if (ytBox.contains(said)) ytBox.replaceChildren();
+      if (ytLine === said) {
+        ytLine = null;
+        ytPlace();
+      }
       again();
     };
     let early = false;
@@ -5800,8 +5843,11 @@
     if (!ytShownAt.has(q)) ytShownAt.set(q, performance.now());
     const g = gate && typeof gate === "object" && typeof gate.key === "string" && gate.key ? gate : null;
     if (!g) return null;
-    if (g.state === "found" && g.video && typeof g.video === "object") return ytRow(g.video, q);
-    if (ytRunning && ytRunning === g.key) return ytBox.firstChild;
+    if (g.state === "found" && g.video && typeof g.video === "object") {
+      // Said only where the request form takes a video (its field: none where no sheet is made from one).
+      return document.querySelector("form.request-form [name=youtube]") ? ytFoundLine() : null;
+    }
+    if (ytRunning && ytRunning === g.key) return ytLine;
     if (g.state === "auto" && !ytSent.has(g.key)) {
       ytWaiting = { gate: g, q };
       clearTimeout(ytTimer);
@@ -5830,6 +5876,7 @@
   let linkPanel = null;
   const linkMode = (on) => {
     for (const node of [progNote, groupsBox, ytBox, lcBox, notesBox]) node.classList.toggle("link-off", on);
+    if (on) pickVideo(null, "");  // a link is no query: no video of a search stays picked in the form
     results.classList.toggle("link-mode", on);
     linkBox.hidden = !on;
   };
@@ -6195,8 +6242,13 @@
     // Sent, if Enter came first; with no button of its own beside Ask LaCuerda's, which sends it then.
     const lcLine = searcher && !data.short ? searcher.show(data.lacuerda_search, q, Boolean(answer.model.unlisted)) : null;
     lcBox.replaceChildren(...(lcLine ? [lcLine] : []));
-    const ytLine = server && !data.short ? ytShow(data.youtube, q) : null;
-    ytBox.replaceChildren(...(ytLine ? [ytLine] : []));
+    // YouTube's: its line, and the video it found for this query in the request form, picked (none found: none).
+    const tube = server && !data.short && data.youtube && typeof data.youtube === "object" ? data.youtube : null;
+    const video = tube && tube.state === "found" && tube.video && typeof tube.video === "object" ? tube.video : null;
+    ytLine = server && !data.short ? ytShow(data.youtube, q) : null;
+    ytIsFound = Boolean(video) && Boolean(ytLine);
+    ytPlace();
+    pickVideo(q === normal(state.q) ? video : null, q);
     if (data.short) {
       say("3 letters or more to search the sites");
       return;
@@ -6307,6 +6359,7 @@
     if (searcher) searcher.leave();  // an Enter waiting for the answer: LaCuerda's search with it too
     clearTimeout(ytTimer);  // and YouTube's, waiting for the query to settle
     ytWaiting = null;
+    pickVideo(null, "");  // the video found for the search left: picked in the request form no more
     clearTimeout(askTimer);
     if (asking) asking.abort();
     asked += 1;
@@ -6461,6 +6514,10 @@
     songAgain(data);
     const spot = spots.get(Number(view.id));  // a result's row, or a line under the bar: the song's line, now
     if (spot) spots.set(Number(view.id), refill(spot, lineFor(data)));
+    const now = spots.get(Number(view.id));
+    if (now && now.closest("#requested-list") && view.state === "done" && view.line && view.line.tone === "ready") {
+      madeNow(Number(view.id), data, now);  // its sheet is made: the tick, the wash, then its artist's songs
+    }
     summarize();
     tallyChips();  // the list stays as it is, a line the filter now hides there until the next search, but one:
     if (answered) leavesReview(Number(data.id));
@@ -6503,6 +6560,169 @@
       if (lines.has(i)) lines.set(i, refill(lines.get(i), lineFor(data)));  // else drawn when shown
     } else {
       arrived.set(Number(data.id), data);  // counted, and shown under the form until the next load
+    }
+  };
+  // A request by name whose sheet is made (the owner's pick 3B of 2026-12-18), its line under "Just requested" drawn
+  // as the song's (redraw): a tick after its title and an orange wash with the accent's edge (``made``, steps.css's);
+  // then, MADE_AFTER ms on and once no pointer is down, the line joins its artist's songs, by title: their band in
+  // the list, or their group in the sites' results while those show, a folded artist's band unfolded for it; where
+  // its artist has none, a band is made for it there (``makeBand``), so the song is always under its artist, never
+  // left under "Just requested" (the owner's word of 2026-12-18). A song the page has in its list already has its own line
+  // there: that one takes the wash, and this one goes. The wash lasts until the next search (``madeAt``: the query,
+  // the sites' results, the Status). The list and the results are drawn from the songs the page was loaded with, so
+  // this line is put back under its artist each time either is drawn (``rejoin``, after render and drawGroups), and
+  // the results that found nothing count it as yours (``madeInResults``): "In your songs · 1", and "Nothing for “q”
+  // in the site catalogues", the song being yours now.
+  const MADE_AFTER = paced("made", 1400);
+  const made = new Map();  // job id -> { song, at, own, joined }
+  const madeAt = () => [normal(state.q), state.all, state.show].map(String).join("|");
+  const tinted = (node, on) => {
+    node.classList.toggle("made", on);
+    if (!on) node.classList.remove("joined");
+  };
+  const madeBandOf = (data) => {
+    const keys = [String(data.sortArtist || ""), artistKeyOf(data)].filter(Boolean);
+    return Array.from((state.all ? groupsBox : list).querySelectorAll("section.artist")).find((band) =>
+      !band.classList.contains("meant") && keys.indexOf(String(band.dataset.artist || "")) >= 0) || null;
+  };
+  const intoBand = (band, node, data) => {
+    const title = String(data.sortTitle || "");
+    const titleOf = (line) => {
+      const i = byIndex.get(Number(line.dataset.id));
+      const s = i !== undefined ? songs[i] : arrived.get(Number(line.dataset.id));
+      return s ? String(s.sortTitle || "") : null;
+    };
+    const there = Array.from(band.querySelectorAll(":scope > .lines > article.line, :scope > .lines > .run > article.line"))
+      .filter((line) => line !== node && line.dataset.id);  // yours: a site's song has no id
+    const next = there.find((line) => titleOf(line) !== null && compare(titleOf(line), title) > 0);
+    if (next) next.before(node);
+    else if (there.length) there[there.length - 1].after(node);
+    else band.querySelector(":scope > .lines").prepend(node);
+    band.classList.remove("folded");  // two songs now: their band
+  };
+  const requestedShown = () => {
+    const box = byId("requested");
+    if (box) box.hidden = !box.querySelector("article");
+  };
+  // A band for an artist who has none here, their first song its one line (artistGroup folds it into the line, as
+  // the list does a one-song artist): among the list's artists in their order, or, in the sites' results, after
+  // your songs that match and before what found nothing. False where the list has no place for one (its empty words
+  // show: a query none of yours match).
+  const makeBand = (node, data) => {
+    const name = String(shownName(data, data.artist) || data.artist || "");
+    if (state.all) {
+      const band = artistGroup({ key: artistKeyOf(data), name }, [node], { mine: 1 });
+      const miss = groupsBox.querySelector(":scope > section.nothing");
+      if (miss) miss.before(band);
+      else groupsBox.prepend(band);  // yours come first
+      groupsBox.hidden = false;
+      return true;
+    }
+    const flat = list.querySelector(":scope > section.flat > .lines");
+    if (flat) {  // sorted by title or newest: no bands, its line among them
+      flat.prepend(node);
+      return true;
+    }
+    let groups = list.querySelector(":scope > .groups");
+    if (!groups) {
+      if (list.childNodes.length) return false;
+      groups = list.appendChild(el("div", "groups"));
+    }
+    const key = String(data.sortArtist || "");
+    const band = artistGroup({ key, name }, [node], { mine: 1 });
+    const after = Array.from(groups.querySelectorAll("section.artist")).find((other) =>
+      compare(String(other.dataset.artist || ""), key) > 0);
+    if (after) after.before(band);
+    else groups.appendChild(band);
+    return true;
+  };
+  // ``node`` under its artist here: among their songs, or in a band made for it. False where neither can be.
+  const underArtist = (node, data) => {
+    const band = madeBandOf(data);
+    if (!band) return makeBand(node, data);
+    if (!band.contains(node)) intoBand(band, node, data);
+    return true;
+  };
+  // Whether the query typed finds the song among yours: each of its words in what the song is searched by.
+  const queryFinds = (data) => {
+    const words = (text) => fold(normal(text)).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const hay = " " + words(String(data.search || "")) + " ";
+    return words(state.q).split(" ").filter(Boolean).every((word) => hay.indexOf(word) >= 0);
+  };
+  // The lines made here that the sites' results show under their artists, which the results count as yours: the
+  // words of what found nothing, and "In your songs · N" (drawGroups).
+  const madeInResults = () => (state.all ? Array.from(made.values()).filter((entry) => !entry.own && entry.joined
+    && entry.at === madeAt() && arrived.has(entry.song) && arrived.get(entry.song).status !== "removed").length : 0);
+  const madeNow = (job, data, node) => {
+    const song = Number(data.id);
+    made.set(job, { song, at: madeAt(), own: byIndex.has(song), joined: false });
+    tinted(node, true);
+    setTimeout(() => whenFree(() => joinArtist(job)), MADE_AFTER);
+  };
+  const joinArtist = (job) => {
+    const entry = made.get(job);
+    const node = spots.get(job);
+    if (!entry || entry.joined || !node || !node.isConnected) return;
+    const at = node.contains(document.activeElement) ? document.activeElement : null;
+    let landed = node;
+    if (entry.own) {
+      const i = byIndex.get(entry.song);
+      const own = i === undefined ? null : lines.get(i);
+      if (!own || !own.isConnected || state.all) return;  // its own line isn't shown: this one stays, washed
+      spots.delete(job);
+      node.remove();
+      tinted(own, node.classList.contains("made"));
+      landed = own;
+      entry.joined = true;
+    } else {
+      if (!arrived.has(entry.song)) return;
+      entry.joined = true;
+      // The sites' results are drawn again with it: their words and their count of yours are of a library that has
+      // the song now (drawGroups, which ends in rejoin); the list takes it as it is.
+      if (state.all && server && answer && answer.model) drawGroups();
+      else rejoin();
+      landed = spots.get(job) || node;
+    }
+    if (landed.classList.contains("made")) landed.classList.add("joined");
+    requestedShown();
+    if (landed.isConnected) landed.scrollIntoView({ block: "nearest", behavior: smooth() });
+    if (at && at.isConnected) at.focus({ preventScroll: true });
+    else if (at && landed.isConnected) focusLine(landed);
+    placePlaysSoon();
+  };
+  // The list, or the sites' groups, drawn again: each line made is where it belongs now. One that has joined its
+  // artist is under them wherever the page shows it: in the search it was made in and in the whole list, always (a
+  // band made where they have none); under another query of your songs, where the query finds it; in other results
+  // of the sites, nowhere, as a song of yours they don't find. Never under "Just requested" again, but where the
+  // list has no place for a band.
+  const rejoin = () => {
+    // A line the results kept while its song got another under "Just requested" (settleSpots, as the search is
+    // left): gone, the other is the song's.
+    const spotted = new Set(Array.from(made.keys()).map((job) => spots.get(job)));
+    for (const line of groupsBox.querySelectorAll("article.line.made")) if (!spotted.has(line)) line.remove();
+    for (const [job, entry] of Array.from(made)) {
+      const same = entry.at === madeAt();
+      if (entry.own) {
+        if (same) continue;
+        const i = byIndex.get(entry.song);
+        if (i !== undefined && lines.has(i)) tinted(lines.get(i), false);
+        if (spots.has(job)) tinted(spots.get(job), false);
+        made.delete(job);
+        continue;
+      }
+      const node = spots.get(job);
+      const data = arrived.get(entry.song);
+      if (!node || !data || data.status === "removed") {
+        made.delete(job);
+        continue;
+      }
+      if (!same) tinted(node, false);
+      if (!entry.joined) continue;  // under "Just requested" still: its moment there (joinArtist)
+      const plain = !state.all && !normal(state.q) && !filtered();  // the whole list
+      const shown = same || plain || (!state.all && !filtered() && queryFinds(data));
+      if (!shown) node.remove();
+      else if (!underArtist(node, data) && byId("requested-list")) byId("requested-list").prepend(node);
+      requestedShown();
     }
   };
   const songOf = (view) => (view.songId === null || view.songId === undefined ? null : Number(view.songId));
@@ -7170,7 +7390,7 @@
     const requestForm = document.querySelector("form.request-form");
     const typedInto = new Set();
     if (requestForm) {
-      for (const name of ["artist", "title"]) {
+      for (const name of ["artist", "title", "youtube"]) {
         const field = requestForm.elements.namedItem(name);
         if (field) field.addEventListener("input", () => typedInto.add(name));
       }
@@ -7185,6 +7405,72 @@
         }
       };
     }
+    // The video YouTube has for the search (``video``, /api/search's ``youtube.video``, for the query ``q``), inside
+    // the request form (the owner's pick 2B of 2026-12-18: one way to request): its YouTube video field shown as that
+    // video picked already, a tile (its thumbnail, served by caracole serve, its title a link to the video, its
+    // channel and length) with a ×, "Don't use this video", which drops it and gives the plain field back, empty, for
+    // that query from then on. While it is picked the field, out of sight, holds the video's address, which the one
+    // Request sends. None found (``video`` null): none picked. A field you typed in yourself is left as it is; a form
+    // with no such field (no sheet is made from a video here) picks nothing.
+    const videoField = requestForm ? requestForm.elements.namedItem("youtube") : null;
+    const videoLabel = videoField ? videoField.closest("label") : null;
+    const videoDropped = new Set();  // the queries whose video was dropped by hand
+    let videoTile = null;
+    const unpickVideo = () => {
+      if (!videoTile) return false;
+      const focused = videoTile.contains(document.activeElement);
+      videoTile.remove();
+      videoTile = null;
+      videoLabel.hidden = false;
+      videoField.value = "";
+      return focused;
+    };
+    pickVideo = (video, q) => {
+      if (!videoField || !videoLabel) return;
+      const url = video ? String(video.url || "") : "";
+      if (!url || videoDropped.has(q)) {
+        unpickVideo();
+        return;
+      }
+      if (typedInto.has("youtube") && !videoTile) return;  // yours: left as typed
+      if (videoTile && videoTile.dataset.url === url && videoTile.dataset.thumb === String(video.thumb || "")) return;
+      const focused = unpickVideo();
+      const tile = el("div", "yt-picked");
+      tile.dataset.url = url;
+      tile.dataset.thumb = String(video.thumb || "");
+      tile.setAttribute("role", "group");
+      tile.setAttribute("aria-label", "YouTube video, picked for this request");
+      tile.appendChild(el("span", "yt-picked-label", "Sheet from this video"));
+      const row = el("div", "yt-picked-row");
+      if (typeof video.thumb === "string" && YT_THUMB.test(video.thumb)) {
+        const img = el("img", "yt-thumb");
+        img.src = video.thumb;
+        img.alt = "";
+        img.width = 64;
+        img.height = 48;
+        img.decoding = "async";
+        row.appendChild(img);
+      }
+      const text = el("div", "yt-text");
+      const title = el("p", "yt-title");
+      title.appendChild(link({ label: String(video.title || "A video"), href: url }, null, true));
+      text.appendChild(title);
+      const meta = [String(video.channel || ""), ytLength(video.duration)].filter(Boolean).join(" · ");
+      if (meta) text.appendChild(el("p", "yt-meta", meta));
+      row.appendChild(text);
+      row.appendChild(button("×", "yt-drop", () => {
+        videoDropped.add(q);
+        unpickVideo();
+        videoField.focus({ preventScroll: true });
+      }, "Don't use this video"));
+      row.lastChild.title = "Don't use this video";
+      tile.appendChild(row);
+      videoLabel.before(tile);
+      videoLabel.hidden = true;
+      videoField.value = url;
+      videoTile = tile;
+      if (focused) row.lastChild.focus({ preventScroll: true });
+    };
     const refused = new Set();  // the lines of requests the server refused, gone at the next one
     // The line #requested shows already for the job's song (or, before the song is in the library, for the
     // same "Artist - Title"), if any: asked for again, it is the one that says how this request goes.
@@ -7252,10 +7538,18 @@
             refusedUnsent(requestForm);
             return;
           }
+          unpickVideo();  // sent: no video stays picked, the plain field back
           for (const name of ["artist", "title", "album", "duration", "youtube"]) {
             if (field(name)) field(name).value = "";  // a YouTube video's field only where a sheet can be made of one
           }
           typedInto.clear();
+          // Sent: the form closes (the owner's pick 3B of 2026-12-18), and the song's line under "Just requested",
+          // which says how it goes, takes the focus the form had.
+          const at = document.activeElement;  // the form's button, or nowhere once it was disabled
+          const within = requestBox && (requestBox.contains(at) || at === document.body);
+          const spot = spots.get(Number(view.id));
+          if (requestBox) requestBox.open = false;
+          if (within && spot && spot.isConnected) focusOn(progressIn(spot));
         });
       });
     }

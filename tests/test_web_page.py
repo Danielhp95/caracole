@@ -384,12 +384,18 @@ def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, t
 
     dom = dump_dom(url, tmp_path)
 
+    # Its line under "Just requested" says how it goes; its sheet made, it leaves for its artist's place in the list,
+    # a band made for their first song (the owner's word of 2026-12-18; test_web_page_made.py).
     requested = re.search(r'<section[^>]*id="requested"[^>]*>(.*?)</section>', dom, re.S)
-    assert requested and "hidden" not in requested.group(0)[:80], dom[-3000:]
-    shown = card(requested.group(1), "Creep")
+    assert requested and "hidden" in requested.group(0)[:80] and "<article" not in requested.group(1), dom[-3000:]
+    listed = re.search(r'<main[^>]*id="list"[^>]*>(.*?)</main>', dom, re.S)
+    assert re.findall(r'<section class="artist[^"]*"[^>]*data-artist="([^"]*)"', listed.group(1)) == [
+        "oasis", "radiohead"]
+    shown = card(listed.group(1), "Creep")
     assert "Radiohead" in shown and "Ready" in shown and re.search(SHEET_BUTTON, shown)
-    # Its line is the one "Sending…" was written in: a screen reader hears it change, to the end.
-    assert shown.count('class="progress"') == 1 and attribute(dom, "data-same") == {"requested Creep": True}
+    # Its line is the one "Sending…" was written in, there as here: a screen reader hears it change, to the end.
+    assert shown.count('class="progress"') == 1
+    assert attribute(dom, "data-same") == {"requested Creep": True, "list Creep": True}
     seen = attribute(dom, "data-seen")
     assert "Adding to the library…" in seen or "Queued…" in seen, seen
     assert "Radiohead - Creep" in cfg.wanted_file.read_text(encoding="utf-8")
@@ -1263,7 +1269,8 @@ def test_a_song_removed_elsewhere_whose_id_comes_back_is_a_new_song_on_the_page(
     uprising = find_song(conn, override_key("Muse - Uprising"))
     assert uprising.id == creep.id  # its id again
     said = shown.pop("said")
-    assert shown == {"list": ["Song"], "requested": ["Uprising"], "foot": ["1 wanted"]}, shown
+    # (Uprising, made, has left "Just requested" for a band of Muse's own in the list: test_web_page_made.py)
+    assert shown == {"list": ["Song", "Uprising"], "requested": [], "foot": ["1 wanted"]}, shown
     # Its line says Removed, never another song's line (Uprising's request is never on it), then leaves; its line in
     # Campfire's set list says nothing.
     assert said == {"list": ["Removed"], "set": []}, said

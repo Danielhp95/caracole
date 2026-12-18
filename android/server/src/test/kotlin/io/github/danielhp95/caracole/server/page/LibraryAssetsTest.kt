@@ -45,6 +45,29 @@ class LibraryAssetsTest {
         assertTrue("__CSP__" in assets.template("head.html") && "__REQUESTED__" in assets.template("body.html"))
     }
 
+    /** The owner's picks of 2026-12-18 (1A, 2B, 3B) are the page's own script and style, so the phone's page draws
+     * them as the computer's does: what found nothing on the sites is a box with its Request on its line, under "On
+     * the sites · 0" where songs of yours match ("In your songs · N"); the video YouTube has for a search is picked
+     * inside the request form, with no card and no button of its own; and a request's line under "Just requested"
+     * draws a thin bar under its step, then a tick and a wash, and joins its artist's songs. */
+    @Test
+    fun `the page the phone serves draws the miss box, the picked video and the made line`() {
+        for (piece in listOf("miss-box", "miss-request", "\"On the sites · 0\"", "\"In your songs · \"",
+                             "pickVideo", "yt-picked", "\"Don't use this video\"", "\"A video was found on YouTube\"",
+                             "step-fill", "line-step", "madeNow", "joinArtist")) {
+            assertTrue(piece in assets.scripts, piece)
+        }
+        for (piece in listOf(".miss-box", ".yt-picked-row", ".step-fill", ".line.made", "line-joined")) {
+            assertTrue(piece in assets.styles, piece)
+        }
+        for (gone in listOf("ytRow", "youtube-row", "miss-band")) {
+            assertTrue(gone !in assets.scripts && gone !in assets.styles, gone)
+        }
+        // The form the tile goes in and the list the line leaves: the page's own templates.
+        assertTrue("__YOUTUBE__" in assets.template("request.html"))
+        assertTrue("id=\"requested-list\"" in assets.template("requested.html"))
+    }
+
     @Test
     fun `a name the page has no template of is refused`() {
         assertFailsWith<IllegalArgumentException> { assets.template("library.js") }

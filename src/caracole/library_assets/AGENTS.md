@@ -49,7 +49,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   "‹ Your songs only" sits over them, the owner's ask of 2026-12-01, one way each). An
   artist's name pressed, or `#by=`/`#artist=`, lists your songs of theirs alone. In the sites' results every song of
   yours that matches comes first under its artist, none cut (no `MINE_SHOWN`). Offline as the browser says it (`navigator.onLine`, `markOffline`, `body.offline`), the results
-  still list (the indexes are local), a line's Fetch, Ask LaCuerda and a YouTube row's Make sheet are
+  still list (the indexes are local), a line's Fetch and Ask LaCuerda are
   `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda's search nor YouTube's suggestion
   goes by itself (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).
 - **On device** (docs/superpowers/specs/2026-12-04-filter-on-device.md): the Filter's fifth Status (`show=device`,
@@ -68,7 +68,16 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   (`youtube_search.sheet_on_screen`) asks YouTube for its first video once the query has settled (1.5 s; Enter at
   once), when `/api/search`'s `youtube` says `auto` (`youtube_search.gate`).
   - `POST /youtube/search`, a queued `caracole youtube --search --progress`, one yt-dlp run and the video's thumbnail.
-  - Its row (library.js `ytRow`) fills the request form in, and sends nothing itself.
+  - The video found has no card and no button of its own (the owner's pick 2B of 2026-12-18: one way to request):
+    one quiet line, "A video was found on YouTube", in `nothingFound`'s box under its words, or under the results
+    where the sites found something (library.js `ytPlace`), and only where the request form has its YouTube field.
+  - It is inside the request form, picked already (library.js `pickVideo`, from `/api/search`'s `youtube.video`): a
+    tile in the field's place, "Sheet from this video", its thumbnail (`/youtube/thumb/<id>.jpg`, checked by
+    `YT_THUMB`), its title a link to the video, its channel and length, and a ×, "Don't use this video", which drops
+    it for that query and gives the plain field back, empty; meanwhile the field, out of sight, holds the video's
+    address, which the form's one Request sends. A field you typed in yourself is never replaced; leaving the
+    results, a pasted link or a query with no video found unpicks it; nothing is sent until Request
+    (test_web_page_youtube.py).
 - **A YouTube video's link** typed or pasted into that box (library.js `youtubeVideo`, youtube_urls.py's shapes) is no
   query at all: no site, LaCuerda or YouTube search goes for it.
   - Its panel (`showLink`) reads `GET /api/youtube/video` (no request: what caracole knows of the video, its name read
@@ -101,7 +110,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     words name: test_web_page_lacuerda_search.py.
   - One LaCuerda button on the screen at a time, worded Ask LaCuerda:
     - the search's own, "Ask LaCuerda: “…” · 1 request", only where the results offer no name's page;
-    - where they do (`lacuerda_unlisted`), Ask LaCuerda's folded under `nothingFound`'s line or in
+    - where they do (`lacuerda_unlisted`), Ask LaCuerda's under `nothingFound`'s box or in
       `notesLine` stands for both, sending the search while its gate says `auto` or `button` (the searcher's `ask`,
       which the pages' `does.ask` tries first) and reading the name's page else, the search's line then its words
       alone.
@@ -204,11 +213,17 @@ It is rows.js's, shared by both pages:
   screen reader's alone once the marks said it, and where no mark shows (every count 0) the row takes no room
   (`.counts-row.counted`).
 - `nothingFound`: a query that found nothing on the sites:
-  - a line of the list under a quiet band that says where it looked ("Nothing for “q” in your songs or the sites' indexes", or
-    "… in the sites' indexes" alone when `does.yours`, the songs of yours the search shows, is above 0; the card is
-    made again when that number changes), the query as the line's title, Request (`.miss-request`, the one filled
-    button) after it, under it on a phone, the one Request then, no marks of its own (and no row under the box unless some of yours match);
-  - folded under it (its name or its blank space unfolds them) Ask LaCuerda and `unseen`.
+  - a group of its own (`section.nothing`, the owner's pick 1A of 2026-12-18), an outlined box with a dashed edge and
+    no fill (`article.miss-box`) that says where it looked, muted ("Nothing for “q” in your songs or the site
+    catalogues", or "… in the site catalogues" alone when `does.yours`, the songs of yours the search shows, is above
+    0; the group is made again when that number changes), with Request (`.miss-request`, the one filled button) at
+    the right of that same line, on a phone too, where the words wrap; the one Request then, no marks of its own;
+  - when songs of yours match, two labelled groups: the page puts "In your songs · N" over them (library.js
+    `drawGroups`, `p.subhead.yours-head`) and the box has its own subhead, "On the sites · 0", 20 px under them; with
+    none of yours, neither subhead;
+  - `.miss-text`, the box's words, takes one quiet line of the page's under them (YouTube's "A video was found…");
+  - under the box (`.miss-more`), always shown, Ask LaCuerda and `unseen`, "Why isn't it found?", folded
+    (tests/test_web_page_search.py).
 - `notesLine`: those two under results.
 - On the lookup page, `didYouMean` (`/api/search`'s `suggest`, a row each, a song's as the search's rows are, before
   any result).
@@ -751,7 +766,21 @@ It is rows.js's, shared by both pages:
   keeps the query); "Just requested"'s lines the tray lists (from two requests, `body.with-tray`) out of sight, visually
   hidden so their live regions still speak, their controls out of the tab order meanwhile (library.js `trayTabs`,
   each tabindex kept in `data-tray-tab`), while a line the tray doesn't list (Sending…, refused, unreachable:
-  `.untaken`, library.js `sendRequest`) shows under its heading (library.css; test_web_page.py's tray tests); a songbook's "Fetch the N missing songs" from two (songbooks.js), its
+  `.untaken`, library.js `sendRequest`) shows under its heading (library.css; test_web_page.py's tray tests);
+  a request by name sent, the form closes and its line there takes the focus; while it runs the line draws one thin
+  bar (`progress.step-fill`, 4 px, the accent on the border's colour) under the step in hand and its place, "Chords ·
+  3 of 6", which a song the library hasn't got yet has at its title's right (`.line-step`, library.js `stepTwin`);
+  its sheet made (the view done, its line's tone `ready`), a tick after its title and an orange wash with the
+  accent's edge (`.line.made`), and 1.4 s on the line leaves "Just requested" for its artist's songs, by title, in
+  the list's band or the sites' results' group (a folded artist's band unfolded), washed until the next search; an
+  artist with no band there gets one made for it in their place (`makeBand`: the owner's word of 2026-12-18, a song
+  made is always under its artist). In the sites' results the groups are drawn again as of a library that has the
+  song (`madeInResults`): "In your songs · N" counts it and the box says the site catalogues alone had nothing. The
+  list and the results are drawn from the songs the page loaded with, so the line is put back under its artist each
+  time either is drawn (`rejoin`): always in the whole list and in the search it was made in, under another query of
+  your songs where the query finds it, and in no other results of the sites. Its fade as it lands and its scroll
+  into view only where motion is welcome (the owner's pick 3B of
+  2026-12-18; steps.css, test_web_page_made.py); a songbook's "Fetch the N missing songs" from two (songbooks.js), its
   `fileLabels` never the Traditional PDF's (songbook_section.py `TRADITIONAL`), so a songbook made keeps its row; no
   Test beside Sync (sync-panel.html, its `#sync-said` the tab's own load failure alone).
 - The play buttons', the foot's and the opened card's box's rules are card.css's; where the buttons sit on a line (a

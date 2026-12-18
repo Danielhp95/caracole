@@ -1216,20 +1216,25 @@ def read_to(cfg, letters):
 
 
 NOTHING = "#results .nothing"
-# A search that found nothing on the sites: its band, its line's query, its Request (its words, and its name for a
-# screen reader), and whether it shows marks of its own (none: the row under the box has them).
-MISS = ("(() => { const s = document.querySelector('#results .nothing'); const l = s.querySelector('article'); "
-        "const go = l.querySelector('.line-action button, .row-action button'); "
-        "return { band: s.querySelector('h2').textContent, query: l.querySelector('h2, h3').textContent, "
+# A search that found nothing on the sites: its subhead (none where no song of yours shows), its box's words, its
+# Request in the box (its words, and its name for a screen reader), and whether it shows marks of its own (none: the
+# row under the box has them).
+MISS = ("(() => { const s = document.querySelector('#results .nothing'); const l = s.querySelector('article.miss-box'); "
+        "const go = l.querySelector('button.miss-request'); const head = s.querySelector(':scope > .subhead'); "
+        "return { head: head ? head.textContent : null, said: l.querySelector('h2').textContent, "
         "request: [go.textContent, go.getAttribute('aria-label')], "
         "marks: s.querySelectorAll('.source, .looked, .count-mark').length }; })()")
-# What its chevron (its "⋯" on the lookup page) holds: whether it is open, its buttons, and the fold of why caracole
-# may not see an artist (its summary, folded or not, its code).
-DRAWER = ("(() => { const s = document.querySelector('#results .nothing'); const p = s.querySelector('.line-panel, "
-          ".row-panel'); const f = s.querySelector('details.why-unseen'); return { open: p ? !p.hidden : null, "
+# What the line under its box holds, in the page with it: its buttons, and the fold of why caracole may not see an
+# artist (its summary, folded or not, its code); ``shown``: whether the line is drawn (null: none).
+DRAWER = ("(() => { const s = document.querySelector('#results .nothing'); const p = s.querySelector('.miss-more'); "
+          "const f = s.querySelector('details.why-unseen'); return { shown: p ? p.checkVisibility() : null, "
           "buttons: p ? [...p.querySelectorAll('button')].map((b) => b.textContent) : [], "
           "why: f ? f.querySelector('summary').textContent : null, folded: f ? !f.open : null, "
           "code: f ? [...f.querySelectorAll('code')].map((x) => x.textContent) : [] }; })()")
+# The subhead over your songs where the sites found nothing ("In your songs · N"): its words, and how far under the
+# last line of yours what found nothing starts, in px.
+YOURS_HEAD = ("(() => { const h = document.querySelector('#results .groups > .yours-head'); "
+              "return h ? h.textContent : null; })()")
 # What the results show that requests a song by name, by its words.
 REQUESTS = ("[...document.querySelectorAll('#results button, #results summary')].filter((b) => b.checkVisibility() && "
             "/Request/.test(b.textContent)).map((b) => b.textContent.replace(/^[+]/, '').trim())")
@@ -1249,19 +1254,20 @@ def css_colour(page, value):
                    "document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
 
 
-def test_a_query_that_finds_nothing_is_one_line_under_a_quiet_band_its_request_where_open_sits(cfg, live, browser):
+def test_a_query_that_finds_nothing_is_an_outlined_box_its_request_on_the_same_line(cfg, live, browser):
     base, queue, asked = live
     sites(cfg, ug=[("radiohead", "creep", 4)])
     read_to(cfg, ("_num", "a", "b", "c"))
     browser.open(base)
     search(browser, "lynrd")
     assert browser.wait(f"{answer_to('lynrd')} && !!document.querySelector('{NOTHING}')")
-    # Its band says so in words, and its line has no marks of its own.
-    assert browser.js(MISS) == {"band": "Nothing for “lynrd” in your songs or the site catalogues", "query": "lynrd",
+    # Its box says so in words, with no subhead (no song of yours shows) and no marks of its own.
+    assert browser.js(MISS) == {"head": None, "said": "Nothing for “lynrd” in your songs or the site catalogues",
                                 "request": ["Request", "Request “lynrd” by name"], "marks": 0}
-    # A line of the list's, in the groups' box where an artist's band would be; no result of the sites.
+    assert browser.js(YOURS_HEAD) is None
+    # A group of the list's, in the groups' box where an artist's band would be; no result of the sites, no line.
     assert browser.js(f"document.querySelector('{NOTHING}').parentElement.matches('#results .groups')")
-    assert browser.js(f"document.querySelector('{NOTHING} article').matches('.line:not(.hit)') && {HITS} === 0")
+    assert browser.js(f"document.querySelector('{NOTHING} .line, {NOTHING} .row') === null && {HITS} === 0")
     # Every count 0 and none of yours: no row of marks under the box at all,
     # and no room kept for one.
     assert browser.js(COUNTS) == [] and browser.js(NO_ROW)
@@ -1274,22 +1280,20 @@ def test_a_query_that_finds_nothing_is_one_line_under_a_quiet_band_its_request_w
     assert browser.js(WORDS_SHOWN) is False
     assert browser.js(NO_SEARCHED_LINE)
     assert browser.js(OLD_NOTES) == 0 and browser.js("document.querySelector('#results .did-you-mean')") is None
-    # Its chevron opens the rest: Ask LaCuerda (L is unread), and why caracole may not see an artist, folded.
-    assert browser.js(DRAWER)["open"] is False
-    browser.click(f"{NOTHING} .line-more")
+    # Under the box, in reach with no press: Ask LaCuerda (L is unread), and why caracole may not see an artist, folded.
     assert browser.js(DRAWER) == {
-        "open": True, "buttons": ["Ask LaCuerda · 1 request"], "why": "Why isn't it found?", "folded": True,
+        "shown": True, "buttons": ["Ask LaCuerda · 1 request"], "why": "Why isn't it found?", "folded": True,
         "code": ['[artist_url]\n"lynrd" = "https://www.ultimate-guitar.com/artist/…"', 'caracole add ARTIST "lynrd"']}
     assert browser.js(f"document.querySelector('{NOTHING} .ask-lacuerda').title").startswith(
         "LaCuerda's list doesn't reach L yet")
-    # Enter spends nothing: on to the line, as to a result's, and no request is made.
+    # Enter spends nothing: on to the box, as to a result's line, and no request is made.
     browser.js("document.getElementById('q').focus()")
     browser.press("Enter")
     assert browser.wait(f"document.activeElement === document.querySelector('{NOTHING} article')")
     time.sleep(0.6)
     assert queue.snapshot() == []
     # Request: the form, filled in from the query, open and in view, the focus on the artist it lacks.
-    browser.click(f"{NOTHING} .line-action button")
+    browser.click(f"{NOTHING} .miss-request")
     assert browser.wait("document.getElementById('request-box').open")
     fields = browser.js("['artist', 'title'].map((n) => document.querySelector(`form.request-form [name=${n}]`).value)")
     assert fields == ["", "lynrd"]
@@ -1300,39 +1304,54 @@ def test_a_query_that_finds_nothing_is_one_line_under_a_quiet_band_its_request_w
     # Folded again, the form goes, and the focus is back on Request.
     browser.click("#request-box > summary")
     assert browser.wait("!document.getElementById('request-box').checkVisibility()")
-    assert browser.wait(f"document.activeElement === document.querySelector('{NOTHING} .line-action button')")
+    assert browser.wait(f"document.activeElement === document.querySelector('{NOTHING} .miss-request')")
+
+
+# The miss's box as it is drawn: its border and fill, the colour of its words, where its Request sits against its words
+# and the box (px), and how tall the button is.
+MISS_BOX = """(() => {
+  const box = document.querySelector('#results .nothing .miss-box'), s = getComputedStyle(box);
+  const said = box.querySelector('.miss-said'), go = box.querySelector('.miss-request');
+  const b = box.getBoundingClientRect(), t = said.getBoundingClientRect(), g = go.getBoundingClientRect();
+  return { border: [s.borderTopStyle, s.borderTopColor], fill: s.backgroundColor, words: getComputedStyle(said).color,
+           button: getComputedStyle(go).backgroundColor, afterWords: g.left - t.right, toRight: b.right - g.right,
+           within: g.top >= b.top && g.bottom <= b.bottom && t.top >= b.top && t.bottom <= b.bottom,
+           wordsTall: t.height, lineTall: parseFloat(getComputedStyle(said).lineHeight), tall: g.height };
+})()"""
 
 
 @pytest.mark.parametrize("width", [390, 1280])
-def test_a_query_that_finds_nothing_says_where_it_looked_and_request_is_the_one_filled_button(cfg, live, tmp_path, width):
+def test_a_query_that_finds_nothing_is_a_dashed_box_with_no_fill_and_request_the_one_filled_button_at_its_right(
+        cfg, live, tmp_path, width):
     base, _, _ = live
     sites(cfg)
     read_to(cfg, ("_num", "a", "b", "c"))
     page = driven(tmp_path, width=width, height=844, mobile=width < 720)
     try:
         page.open(base)
-        search(page, "zzzqqq")
-        assert page.wait(f"{answer_to('zzzqqq')} && !!document.querySelector('{NOTHING}')")
-        assert page.js(f"document.querySelector('{NOTHING} > h2').textContent") == \
-            "Nothing for “zzzqqq” in your songs or the site catalogues"
-        title = page.js(f"(() => {{ const h = document.querySelector('{NOTHING} article h3'), s = getComputedStyle(h);"
-                        " return [h.textContent, s.fontStyle, s.color]; })()")
-        assert title == ["zzzqqq", "normal", css_colour(page, "var(--text)")]
-        req, h3 = (page.js(f"document.querySelector('{s}').getBoundingClientRect().toJSON()")
-                   for s in (f"{NOTHING} .miss-request", f"{NOTHING} article h3"))
-        assert page.js(f"getComputedStyle(document.querySelector('{NOTHING} .miss-request')).backgroundColor") == \
-            css_colour(page, "var(--accent)")
+        query = "zzzqqq and a long name nobody has" if width < 720 else "zzzqqq"
+        search(page, query)
+        assert page.wait(f"{answer_to(query)} && !!document.querySelector('{NOTHING}')")
+        assert page.js(f"document.querySelector('{NOTHING} h2').textContent") == \
+            f"Nothing for “{query}” in your songs or the site catalogues"
+        box = page.js(MISS_BOX)
+        # Outlined, dashed, in the strong border's colour, with no fill; its words muted; Request filled, in the accent.
+        assert box["border"] == ["dashed", css_colour(page, "var(--border-strong)")], box
+        assert box["fill"] == "rgba(0, 0, 0, 0)" and box["words"] == css_colour(page, "var(--muted)"), box
+        assert box["button"] == css_colour(page, "var(--accent)"), box
+        # On the words' line, at the box's right, in the box: on a phone the words wrap beside it, a thumb's target.
+        assert box["within"] and box["afterWords"] >= 8 and 0 < box["toRight"] <= 16, box
         if width < 720:
-            assert req["top"] >= h3["bottom"] and abs(req["left"] - h3["left"]) <= 2  # under the query
-        else:
-            assert req["top"] < h3["bottom"] and 0 <= req["left"] - h3["right"] <= 24  # right after it
-        page.click(f"{NOTHING} .line-more")
+            assert box["wordsTall"] > 1.5 * box["lineTall"] and box["tall"] >= 44, box
         assert page.js(f"document.querySelector('{NOTHING} .ask-lacuerda').classList.contains('primary')") is False
+        assert page.js("document.documentElement.scrollWidth <= innerWidth")
     finally:
         page.close()
 
 
-def test_nothing_on_the_sites_but_a_song_of_yours_says_the_sites_indexes_alone(cfg, live, browser):
+def test_nothing_on_the_sites_but_a_song_of_yours_is_two_labelled_groups_well_apart(cfg, live, browser):
+    # The owner's pick 1A of 2026-12-18: the match under "In your songs · 1", then, apart, "On the sites · 0" over the
+    # box that says the site catalogues alone had nothing, Request on its line; no row with the query repeated.
     base, _, _ = live
     sites(cfg)
     c = db.connect(cfg.db_path)
@@ -1342,8 +1361,19 @@ def test_nothing_on_the_sites_but_a_song_of_yours_says_the_sites_indexes_alone(c
     browser.open(base)
     into_sites(browser, "creep", answered=False)
     assert browser.wait(f"{answer_to('creep')} && !!document.querySelector('{NOTHING}')")
-    assert browser.js(f"document.querySelector('{NOTHING} > h2').textContent") == \
-        "Nothing for “creep” in the site catalogues"
+    assert browser.js(MISS) == {"head": "On the sites · 0", "said": "Nothing for “creep” in the site catalogues",
+                                "request": ["Request", "Request “creep” by name"], "marks": 0}
+    assert browser.js(YOURS_HEAD) == "In your songs · 1"
+    # In order: your songs' subhead, their group, then what found nothing, 20 px or more under the match.
+    order = browser.js("[...document.querySelector('#results .groups').children].map((n) => n.className)")
+    assert order == ["subhead yours-head", "artist folded", "nothing"], order
+    gap = browser.js(f"document.querySelector('{NOTHING}').getBoundingClientRect().top - "
+                     "document.querySelector('#results section.artist').getBoundingClientRect().bottom")
+    assert gap >= 20, gap
+    heads = browser.js("[...document.querySelectorAll('#results .groups .subhead')].map((h) => { const s = "
+                       "getComputedStyle(h); return [s.textTransform, s.fontSize, s.color]; })")
+    assert heads == [["uppercase", "12px", css_colour(browser, "var(--muted)")]] * 2, heads
+    assert browser.js(REQUESTS) == ["Request"]  # the one Request, in the box
 
 
 def test_ask_lacuerda_is_offered_only_for_a_name_under_a_letter_its_listings_dont_reach(cfg, live, browser):
@@ -1355,7 +1385,7 @@ def test_ask_lacuerda_is_offered_only_for_a_name_under_a_letter_its_listings_don
     assert browser.wait(f"!!document.querySelector('{NOTHING}') && "
                         "document.getElementById('found').dataset.query === 'camilo sesto'")
     assert browser.js(MISS)["request"] == ["Request", "Request “camilo sesto” by name"]
-    assert browser.js(DRAWER)["buttons"] == []
+    assert browser.js(DRAWER)["buttons"] == []  # its fold of why alone, or no line at all
 
 
 def game_and_harp_indexes(cfg):
@@ -1710,23 +1740,26 @@ def test_a_typos_band_is_the_one_of_the_artist_you_have_songs_of(cfg, live, brow
                                                      ["Tuesdays Gone", "ug"]]]]
 
 
-def test_the_lookup_page_shows_the_same_band_and_line(cfg, live, browser):
+def test_the_lookup_page_shows_the_same_box(cfg, live, browser):
     base, queue, asked = live
     sites(cfg, ug=[("radiohead", "creep", 4)])
     browser.open(base + "lookup?q=lynrd")
     assert browser.wait(f"!!document.querySelector('{NOTHING}')")
-    assert browser.js(MISS) == {"band": "Nothing for “lynrd” in your songs or the site catalogues", "query": "lynrd",
+    assert browser.js(MISS) == {"head": None, "said": "Nothing for “lynrd” in your songs or the site catalogues",
                                 "request": ["Look up", "Look up “lynrd” by name"], "marks": 0}
-    assert browser.js(f"document.querySelector('{NOTHING} article').matches('.row:not(.hit)')")
+    assert browser.js(f"document.querySelector('{NOTHING} .row, {NOTHING} .line') === null")
+    box = browser.js(MISS_BOX)  # drawn as the library page's: dashed, no fill, Look up at its right, in the box
+    assert box["border"][0] == "dashed" and box["fill"] == "rgba(0, 0, 0, 0)" and box["within"], box
+    assert box["afterWords"] >= 8 and 0 < box["toRight"] <= 16, box
     # As the library page's: every count 0, no row of marks under its box at all, and the words a screen reader's.
     assert browser.js(COUNTS) == [] and browser.js(NO_ROW)
     assert browser.js(LOOKUP_STATUS) == "Nothing in your songs or the site catalogues"
     assert browser.js(LOOKUP_WORDS_SHOWN) is False
     assert browser.js(NO_SEARCHED_LINE)
     assert browser.js("document.getElementById('by-name-box').checkVisibility()") is False  # one Look up
-    browser.click(f"{NOTHING} .row-more")
     assert browser.js(DRAWER)["buttons"] == ["Ask LaCuerda · 1 request"]  # LaCuerda's listings: none read
-    browser.click(f"{NOTHING} .row-action button")  # its form by name, filled in, open, the focus in it
+    assert browser.js(DRAWER)["shown"] is True
+    browser.click(f"{NOTHING} .miss-request")  # its form by name, filled in, open, the focus in it
     assert browser.wait("document.getElementById('by-name-box').open")
     assert browser.js("document.getElementById('by-name-box').checkVisibility()")
     assert browser.js("[document.querySelector('#by-name [name=artist]').value, "
@@ -1774,14 +1807,14 @@ def test_a_query_found_nowhere_whose_artist_an_index_lists_fills_both_forms_by_n
     query = "Silvana Estrada Que problema"
     browser.open(base)
     search(browser, query)
-    assert browser.wait(f"{answer_to(query)} && !!document.querySelector('{NOTHING} .line-action button')")
-    browser.click(f"{NOTHING} .line-action button")
+    assert browser.wait(f"{answer_to(query)} && !!document.querySelector('{NOTHING} .miss-request')")
+    browser.click(f"{NOTHING} .miss-request")
     assert browser.wait("document.getElementById('request-box').open")
     assert browser.js(REQUEST_FIELDS) == ["Silvana Estrada", "Que problema"]
     assert browser.wait("document.activeElement === document.querySelector('form.request-form [name=artist]')")
     browser.open(base + "lookup?q=" + quote(query))
-    assert browser.wait(f"!!document.querySelector('{NOTHING} .row-action button')")
-    browser.click(f"{NOTHING} .row-action button")
+    assert browser.wait(f"!!document.querySelector('{NOTHING} .miss-request')")
+    browser.click(f"{NOTHING} .miss-request")
     assert browser.wait("document.getElementById('by-name-box').open")
     assert browser.js("[document.querySelector('#by-name [name=artist]').value, "
                       "document.querySelector('#by-name [name=title]').value]") == ["Silvana Estrada", "Que problema"]
@@ -1851,7 +1884,8 @@ def test_the_lookup_page_suggests_a_title_as_a_row_whose_get_it_looks_it_up(cfg,
     sites(cfg, ug=EAGLES)
     browser.open(base + "lookup?q=hotl%20califronia")
     assert browser.wait("!!document.querySelector('#results .did-you-mean .hit')")
-    assert browser.js("[...document.querySelectorAll('#results h2.group')].map(h => h.textContent)") == [
+    assert browser.js("[...document.querySelectorAll('#results h2.group, #results h2.miss-said')]"
+                      ".map(h => h.textContent)") == [
         "Did you mean", "Nothing for “hotl califronia” in your songs or the site catalogues"]
     row = "#results .did-you-mean .hit"
     assert browser.js(f"[document.querySelector('{row} .row-title').textContent, document.querySelector('{row} "
@@ -1916,8 +1950,7 @@ READS = """(() => {
     return Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100;
   };
   const read = {};
-  for (const [name, selector] of [["band", ".nothing > h2"],
-      ["query", ".nothing article h3"], ["request", ".nothing .line-action button"],
+  for (const [name, selector] of [["said", ".nothing .miss-said"], ["request", ".nothing .miss-request"],
       ["name", "section.meant .artist-name"], ["counts", "section.meant .artist-counts"], ["their", ".their-songs"],
       ["ask", ".nothing .ask-lacuerda"], ["why", ".nothing .why-unseen summary"]]) {
     const n = document.querySelector(selector.startsWith("#") ? selector : "#results " + selector);
@@ -1955,8 +1988,7 @@ def test_the_miss_and_a_typos_band_fit_a_phone_and_read_in_light_and_dark(cfg, l
         assert phone.wait(f"{answer_to('lynrd')} && !!document.querySelector('{NOTHING}') && "
                           "!!document.querySelector('#results section.meant')")
         assert phone.js(NO_SIDEWAYS)
-        assert phone.js(small_targets(ARTIST_NAMES)) == [] and phone.js(small_targets("", least=24)) == []  # the band's name (24 px), Their songs, Request, the chevron: a thumb's each
-        phone.click(f"{NOTHING} .line-more")
+        assert phone.js(small_targets(ARTIST_NAMES)) == [] and phone.js(small_targets("", least=24)) == []  # the band's name (24 px), Their songs, Request, Ask LaCuerda, the fold's summary: a thumb's each
         phone.click(f"{NOTHING} details.why-unseen > summary")
         assert phone.wait(f"document.querySelector('{NOTHING} details.why-unseen').open")
         assert phone.js(NO_SIDEWAYS) and phone.js(small_targets(ARTIST_NAMES)) == []  # Ask LaCuerda, the fold's summary too

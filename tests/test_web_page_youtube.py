@@ -390,7 +390,7 @@ def test_the_request_form_sends_its_youtube_video(able, live, sheet, browser):
     sites(able, ug=[("radiohead", "creep", 4)])
     browser.open(base)
     search(browser, "Nick Cani - Vikingos veganos")
-    request = "document.querySelector('#results section.nothing .line-action button')"
+    request = "document.querySelector('#results section.nothing .miss-request')"
     assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {request} !== null")
     browser.js(f"{request}.click()")
     assert browser.wait("document.getElementById('request-box').open")
@@ -401,9 +401,10 @@ def test_the_request_form_sends_its_youtube_video(able, live, sheet, browser):
     browser.click('form.request-form button[type="submit"]')
     path, fields = posted.next(0)
     assert path == "/request" and fields["youtube"] == PASTED and fields["artist"] == "Nick Cani"
-    # A line under the bar says how it goes, and the form is empty again.
+    # A line under the bar says how it goes, and the form is empty again, and closed.
     assert browser.wait("(document.querySelector('#requested-list .progress') || {}).dataset.tone === 'running'")
     assert browser.js("document.querySelector('form.request-form input[name=youtube]').value") == ""
+    assert browser.js("document.getElementById('request-box').open") is False
 
 
 def test_where_no_sheet_can_be_made_the_form_says_why_and_nothing_offers_one(cfg, sheet, browser, monkeypatch):
@@ -425,57 +426,135 @@ def test_where_no_sheet_can_be_made_the_form_says_why_and_nothing_offers_one(cfg
         queue.stop()
 
 
-def test_a_search_with_no_sheet_suggests_youtubes_first_video_and_fills_the_request_form_with_it(able, live, sheet,
-                                                                                               browser):
-    # The query settles: the page asks YouTube once (POST /youtube/search, a job), then shows the video's row, its
-    # thumbnail from caracole serve; Make the sheet fills the request form in, for the owner to send.
+# The video YouTube has for the search, picked in the request form (library.js pickVideo): its tile's thumbnail, its
+# title's address, its channel and length, whether the plain field shows, and the address the form will send.
+FOUND = "document.querySelector('#found .youtube-found')"
+PICKED = """(() => {
+  const form = document.querySelector('form.request-form'), tile = form.querySelector('.yt-picked');
+  const field = form.elements.namedItem('youtube');
+  if (!tile) return { tile: false, field: field.closest('label').checkVisibility(), sends: field.value };
+  const img = tile.querySelector('img.yt-thumb');
+  return { tile: true, thumb: img ? img.getAttribute('src') : null, served: img ? img.naturalWidth : 0,
+           title: tile.querySelector('.yt-title a').getAttribute('href'), meta: tile.querySelector('.yt-meta').textContent,
+           drop: tile.querySelector('button.yt-drop').getAttribute('aria-label'),
+           field: field.closest('label').checkVisibility(), sends: field.value };
+})()"""
+# Every button under the results that requests or makes something, by its words: one Request where the sites found
+# nothing, the form's own once it is open, and no Make sheet.
+ASKS = ("[...document.querySelectorAll('#results button')].filter((b) => b.checkVisibility() && "
+        "/Request|Make/.test(b.textContent)).map((b) => b.textContent.trim())")
+
+
+def test_a_search_with_no_sheet_finds_youtubes_first_video_and_the_request_form_has_it_picked(able, live, sheet,
+                                                                                            browser):
+    # The owner's pick 2B of 2026-12-18. The query settles: the page asks YouTube once (POST /youtube/search, a job);
+    # the video found has no card and no button of its own: one quiet line in the box of what found nothing says so,
+    # and Request opens the form with the video picked in it, its thumbnail from caracole serve.
     from test_web_page_search import answer_to, search, sites
 
     base, posted = live
     sites(able, ug=[("radiohead", "creep", 4)])
     browser.open(base)
     search(browser, "Nick Cani - Vikingos veganos")
-    row = "document.querySelector('#found .youtube-row')"
-    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {row} !== null", timeout=20), \
+    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20), \
         browser.js("document.getElementById('found').textContent")
     assert sheet.searches == ["Nick Cani - Vikingos veganos"]
     assert [p for p, _ in posted] == ["/youtube/search"]
-    assert browser.wait(f"{row}.querySelector('img.yt-thumb') !== null && "
-                        f"{row}.querySelector('img.yt-thumb').naturalWidth === 480")  # its thumbnail, served
-    assert browser.js(f"{row}.querySelector('img').getAttribute('src')") == f"/youtube/thumb/{VIKINGOS}.jpg"
-    assert browser.js(f"{row}.querySelector('.yt-meta').textContent") == "kintanedu · 3:42"
-    title = browser.js(f"{row}.querySelector('.yt-title a').getAttribute('href')")
-    assert title == f"https://www.youtube.com/watch?v={VIKINGOS}"
-    browser.click("#found .youtube-row button")
+    assert browser.js(f"{FOUND}.textContent") == "A video was found on YouTube"
+    assert browser.js(f"{FOUND}.parentElement.matches('#found section.nothing .miss-box .miss-text')")
+    assert browser.js(f"{FOUND}.querySelector('button, a') === null")
+    assert browser.js("document.querySelector('#found .youtube-row, #found .youtube-box > *') === null")
+    assert browser.js(ASKS) == ["Request"]  # the miss's, the one way
+    browser.click("#found section.nothing .miss-request")
     assert browser.wait("document.getElementById('request-box').open")
     fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
                         "document.querySelector(`form.request-form [name=${n}]`).value)")
-    assert fields == ["Nick Cani", "Vikingos veganos", f"https://www.youtube.com/watch?v={VIKINGOS}"]
+    address = f"https://www.youtube.com/watch?v={VIKINGOS}"
+    assert fields == ["Nick Cani", "Vikingos veganos", address]
+    assert browser.wait(f"{PICKED}.served === 480")  # its thumbnail, served
+    assert browser.js(PICKED) == {"tile": True, "thumb": f"/youtube/thumb/{VIKINGOS}.jpg", "served": 480,
+                                  "title": address, "meta": "kintanedu · 3:42", "drop": "Don't use this video",
+                                  "field": False, "sends": address}
+    assert browser.js(ASKS) == ["Request", "Request"]  # and the form's own, which sends it
     assert len(posted) == 1  # nothing sent until you press Request
-    # Searched again, the row comes back from what was kept ("found": the page sends nothing for it).
+    # ×: the video dropped, the plain field back, empty, the focus in it; the search's next answer picks it no more.
+    browser.click("form.request-form .yt-drop")
+    assert browser.js(PICKED) == {"tile": False, "field": True, "sends": ""}
+    assert browser.js("document.activeElement === document.querySelector('form.request-form [name=youtube]')")
+    search(browser, "Nick Cani - Vikingos veganos")  # typed again: its answer drawn again
+    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null")
+    time.sleep(0.3)
+    assert browser.js(PICKED)["tile"] is False and browser.js(PICKED)["sends"] == ""
+    # Searched otherwise, the video comes back from what was kept ("found": the page sends nothing for it), picked.
     browser.press("Escape")
     search(browser, "vikingos veganos - nick cani")
-    assert browser.wait(f"{answer_to('vikingos veganos - nick cani')} && {row} !== null")
+    assert browser.wait(f"{answer_to('vikingos veganos - nick cani')} && {FOUND} !== null && {PICKED}.tile")
     assert sheet.searches == ["Nick Cani - Vikingos veganos"] and len(posted) == 1
+    # A query YouTube was asked nothing about: no video stays picked from the one before.
+    browser.press("Escape")
+    search(browser, "zz")
+    assert browser.wait(f"!{PICKED}.tile && {PICKED}.sends === ''")
 
 
-def test_make_the_sheet_fills_in_the_artist_an_index_knows_from_a_query_with_no_dash(able, live, sheet, browser):
-    # "Silvana Estrada Que problema": the artist Ultimate Guitar's index knows, the title it lacks, as the request
-    # form's own guess has them (/api/search's names), never the query cut at its first space.
+def test_the_one_request_sends_the_video_picked_and_the_form_closes(able, live, sheet, browser):
+    # Request in the box, then the form's Request: POST /request with the names and the video found; the form closes,
+    # nothing stays picked, and the song's line under "Just requested" says how it goes.
+    from test_web_page_search import answer_to, search, sites
+
+    base, posted = live
+    sites(able, ug=[("radiohead", "creep", 4)])
+    browser.open(base)
+    search(browser, "Nick Cani - Vikingos veganos")
+    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20)
+    browser.click("#found section.nothing .miss-request")
+    assert browser.wait(f"document.getElementById('request-box').open && {PICKED}.tile")
+    browser.click('form.request-form button[type="submit"]')
+    path, fields = posted.next(1)
+    assert path == "/request" and fields["youtube"] == f"https://www.youtube.com/watch?v={VIKINGOS}"
+    assert (fields["artist"], fields["title"]) == ("Nick Cani", "Vikingos veganos")
+    assert browser.wait("!document.getElementById('request-box').open")
+    assert browser.wait("(document.querySelector('#requested-list .progress') || {}).dataset.tone === 'running'")
+    assert browser.js(PICKED) == {"tile": False, "field": False, "sends": ""}  # folded away with the form, empty
+    assert browser.js("document.activeElement === document.querySelector('#requested-list .progress')")
+
+
+def test_a_video_found_beside_results_is_said_under_them_and_picked_in_the_form(able, live, sheet, browser):
+    # "Silvana Estrada Que problema": the artist Ultimate Guitar's index knows, the title it lacks. The sites found
+    # something, so no box says they found nothing: the line that a video was found is under the results, and the
+    # form under them, opened, has the video picked and the names as its own guess has them (/api/search's names),
+    # never the query cut at its first space.
     from test_web_page_search import SILVANA, answer_to, search, sites
 
     base, posted = live
     sites(able, ug=SILVANA)
     browser.open(base)
     search(browser, "Silvana Estrada Que problema")
-    row = "document.querySelector('#found .youtube-row')"
-    assert browser.wait(f"{answer_to('Silvana Estrada Que problema')} && {row} !== null", timeout=20)
-    browser.click("#found .youtube-row button")
+    assert browser.wait(f"{answer_to('Silvana Estrada Que problema')} && {FOUND} !== null", timeout=20)
+    assert browser.js("document.querySelector('#found section.nothing') === null")
+    assert browser.js(f"{FOUND}.parentElement.matches('#found .youtube-box')")
+    browser.click("#request-box > summary")
     assert browser.wait("document.getElementById('request-box').open")
     fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
                         "document.querySelector(`form.request-form [name=${n}]`).value)")
     assert fields == ["Silvana Estrada", "Que problema", f"https://www.youtube.com/watch?v={VIKINGOS}"]
+    assert browser.js(PICKED)["tile"] is True
     assert [p for p, _ in posted] == ["/youtube/search"]  # nothing sent until you press Request
+
+
+def test_a_video_you_pasted_in_the_form_yourself_is_never_replaced_by_the_one_found(able, live, sheet, browser):
+    from test_web_page_search import answer_to, search, sites
+
+    base, posted = live
+    sites(able, ug=[("radiohead", "creep", 4)])
+    browser.open(base)
+    search(browser, "radiohead")  # an artist the index names whole: YouTube is asked nothing for it
+    assert browser.wait(f"{answer_to('radiohead')} && document.getElementById('request-box').checkVisibility()")
+    browser.click("#request-box > summary")
+    browser.js("document.querySelector('form.request-form input[name=youtube]').focus()")
+    browser.type(PASTED)
+    search(browser, "Nick Cani - Vikingos veganos")
+    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20)
+    assert browser.js(PICKED) == {"tile": False, "field": True, "sends": PASTED}
 
 
 PASTE = ("(() => { const q = document.getElementById('q'); q.focus(); q.value = %s; "
@@ -579,9 +658,9 @@ def test_the_box_knows_a_videos_link_in_every_shape_and_nothing_else(able, live,
 def test_the_owners_silvana_estrada_never_comes_out_as_silvana_and_estrada(able, live, sheet, browser):
     # The owner's session, as caracole serve's requests kept it: no Ultimate Guitar index at all; the query typed in
     # lower case, "silvana estrada que problema", whose first video on YouTube is Silvana Estrada's own upload, "Silvana
-    # Estrada — Qué Problema (Visualizer)"; then that video's link pasted. Make the sheet fills the request form in with
-    # the artist the video's channel names at the query's start and the title after her; the pasted link's panel with
-    # the name its title gives. Never artist "Silvana" and title "Estrada".
+    # Estrada — Qué Problema (Visualizer)"; then that video's link pasted. The request form is filled in with the
+    # artist the video's channel names at the query's start and the title after her, the video picked in it; the
+    # pasted link's panel with the name its title gives. Never artist "Silvana" and title "Estrada".
     from test_web_page_search import answer_to, search
 
     base, posted = live
@@ -589,13 +668,12 @@ def test_the_owners_silvana_estrada_never_comes_out_as_silvana_and_estrada(able,
     browser.open(base)
     query = "silvana estrada que problema"
     search(browser, query)
-    row = "document.querySelector('#found .youtube-row')"
-    assert browser.wait(f"{answer_to(query)} && {row} !== null", timeout=20), \
+    assert browser.wait(f"{answer_to(query)} && {FOUND} !== null", timeout=20), \
         browser.js("document.getElementById('found').textContent")
-    assert browser.js(f"{row}.querySelector('.yt-meta').textContent") == "Silvana Estrada · 3:26"
     assert browser.wait("(document.querySelector('form.request-form [name=artist]') || {}).value === 'Silvana Estrada'")
-    browser.click("#found .youtube-row button")
+    browser.click("#found section.nothing .miss-request")
     assert browser.wait("document.getElementById('request-box').open")
+    assert browser.js(PICKED)["meta"] == "Silvana Estrada · 3:26"
     fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
                         "document.querySelector(`form.request-form [name=${n}]`).value)")
     assert fields[:2] != ["Silvana", "Estrada"]

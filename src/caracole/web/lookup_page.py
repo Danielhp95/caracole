@@ -253,10 +253,10 @@ function search() {
 }
 
 function show(data, text) {
-  // What found nothing, drawn again for the same query (LaCuerda's search over, say): its "⋯" as it was, the focus on
+  // What found nothing, drawn again for the same query (LaCuerda's search over, say): its fold as it was, the focus on
   // the same control.
   const was = results.querySelector("section.nothing");
-  const unfolded = Boolean(was && was.dataset.query === text && was.querySelector('.row-more[aria-expanded="true"]'));
+  const unfolded = Boolean(was && was.dataset.query === text && was.querySelector("details.why-unseen[open]"));
   const focused = was && was.contains(document.activeElement) ? document.activeElement : null;
   results.replaceChildren();
   artistOpen = null;
@@ -298,10 +298,11 @@ function show(data, text) {
   if (gt.length) results.append(...group("On gametabs", gt.map(htSong)));
   // iReal Pro's forum's: its charts of standards, the composer the artist, a Get it keeping one as the sheet.
   if (ir.length) results.append(...group("On iReal Pro", ir.map(htSong)));
-  // What the search says beside its results, as the library page says it (ROWS_SCRIPT's): nothing found, a band,
-  // "Nothing for “…” in your songs or the site catalogues", over one row: the query, and Look up (the form by name) where a row's Get it is; under its
-  // "⋯", Ask LaCuerda for a name under a letter its listings aren't read to yet, whose page may say, and why it may not
-  // see an artist. Else those two in a line under the results (notesLine). Where it looked is the marks under the box.
+  // What the search says beside its results, as the library page says it (ROWS_SCRIPT's): nothing found, an outlined
+  // box, "Nothing for “…” in your songs or the site catalogues", Look up (the form by name) at its right; under it,
+  // Ask LaCuerda for a name under a letter its listings aren't read to yet, whose page may say, and why it may not
+  // see an artist, folded. Else those two in a line under the results (notesLine). Where it looked is the marks under
+  // the box.
   const unlisted = data.lacuerda_unlisted && typeof data.lacuerda_unlisted === "object" ? data.lacuerda_unlisted : null;
   // Ask LaCuerda, the one LaCuerda button: LaCuerda's search while its gate lets one go by hand, else the name's page.
   const does = {
@@ -824,7 +825,7 @@ document.getElementById("by-name").addEventListener("submit", e => {
 // the focus goes back to Look up.
 byName.addEventListener("toggle", () => {
   if (byName.open || !root.classList.contains("missed")) return;
-  const go = results.querySelector("section.nothing .row-action button");
+  const go = results.querySelector("section.nothing .miss-request");
   if (go && (document.activeElement === document.body || byName.contains(document.activeElement))) go.focus();
 });
 window.addEventListener("resize", measureBar);

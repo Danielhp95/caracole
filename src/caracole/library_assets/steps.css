@@ -43,6 +43,33 @@
   .step-segs > .seg.running { animation: step-pulse 1.2s ease-in-out infinite; }
   @keyframes step-pulse { 50% { opacity: .2; } }
 }
+/* A request by name, its line under "Just requested" (the owner's pick 3B of 2026-12-18). While it runs: one thin bar
+   in the segments' place (library.js fillOf, ``progress.step-fill``: 4 px, the accent on the border's colour), across
+   the line, under the step in hand and its place, "Chords · 3 of 6"; on the line of a song the library hasn't got yet
+   (``pending``) those words are at the title's right (library.js stepTwin, ``.line-step``, for the eye alone), the
+   request line's own a screen reader's. Its sheet made (``made``, library.js madeNow): a tick after its title, an
+   orange wash and the accent's edge, which the line keeps as it joins its artist's songs, until the next search. */
+.step-fill { display: none; }
+#requested .progress.barred { flex-wrap: wrap; row-gap: 4px; margin-top: 4px; padding-bottom: 4px; }
+#requested .progress.barred > .step-segs { display: none; }
+#requested .progress.barred > .step-fill { display: block; order: 9; flex: 0 0 100%; width: 100%; height: 4px;
+  appearance: none; border: 0; border-radius: 2px; background: var(--border); color: var(--accent); overflow: hidden; }
+.step-fill::-webkit-progress-bar { border-radius: 2px; background: transparent; }
+.step-fill::-webkit-progress-value { border-radius: 2px; background: var(--accent); }
+.step-fill::-moz-progress-bar { border-radius: 2px; background: var(--accent); }
+#requested .line.pending > .progress.barred { position: relative; }
+#requested .line.pending > .progress.barred > :not(.step-fill) { position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.line > .line-step { grid-area: act; justify-self: end; color: var(--muted); font-size: .81rem; font-weight: 500;
+  white-space: nowrap; }
+.line.made, #results .line.made { background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+  box-shadow: inset 4px 0 0 var(--accent); }
+.line.made h3::after { content: " ✓"; color: var(--accent); font-weight: 800; }
+/* The line landing among its artist's songs fades in, where motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .line.joined { animation: line-joined .45s ease-out; }
+  @keyframes line-joined { from { opacity: 0; transform: translateY(-6px); } }
+}
 /* Under the line, across it, as its request line is; nothing shown (the line the bar, its card closed), no room taken.
    Its card open, the list in the frozen bar's place; its card in the laptop's pane (.selected), the list there, under
    the card's head (library.css), and the frozen bar here. */
