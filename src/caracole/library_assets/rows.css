@@ -185,10 +185,9 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .line:has(> .line-more) > .line-panel { cursor: auto; }
 /* The height the chevron gave its line, kept (--line-row: 28 px of the text's, 24 from 720 px, 44 for a thumb), so the
    list keeps its rhythm (the long list's estimates, library.css) and a line, its card's opener now, stays a thumb's
-   target: a mark of no width in its key's cell, the rows the chevron's spanned (the title's, on a miss's line). */
+   target: a mark of no width in its key's cell, the rows the chevron's spanned. */
 .line { --line-row: calc(28 * var(--sp)); }
 .line::after { content: ""; grid-area: key; width: 0; height: var(--line-row); pointer-events: none; }
-.line.miss::after { grid-area: title; }
 /* A request's line, a lookup's steps under it (steps.css's), and what the line folds (its card or panel): each across
    the whole line, under the rest. */
 .line > .progress { grid-column: 1 / -1; font-size: .85rem; }
@@ -270,13 +269,23 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .count-mark[data-state="empty"] { box-shadow: none; outline: 1px dashed var(--border-strong); outline-offset: -1px; }
 .count-mark[data-state="partial"] { background: var(--wanted-bg); color: var(--wanted);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wanted) 45%, transparent); }
-/* A search that found nothing on the sites (nothingFound): a line of the list, its query in its quotes, quiet. */
-#results .line.miss:not(.have) h3, .line.miss h3, #results .row.miss.hit:not(.have):not(.artist-hit) .row-title, .row.miss .row-title { color: var(--text); font-style: normal; font-weight: 600; }
-.miss-request.btn, .line-action .btn.miss-request { background: var(--accent); border-color: var(--accent);
+/* A search that found nothing on the sites (nothingFound; the owner's pick 1A of 2026-12-18): a group of its own, well
+   apart from what was found of yours (20 px), under its subhead where yours show: an outlined box, dashed, with no
+   fill, its words muted, Request (the one filled button) at the same line's right, where the words wrap on a phone;
+   then, under the box, a quiet line: Ask LaCuerda, and why caracole may not see an artist. */
+.nothing { margin: 0; }
+* + .nothing { margin-top: 20px; }
+.nothing > .miss-head { margin: 0 0 6px; }
+.miss-box { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-m); background: none; }
+.miss-box:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.miss-text { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+.miss-said { margin: 0; color: var(--muted); font-size: .94rem; font-weight: 500; line-height: 1.3;
+  letter-spacing: 0; overflow-wrap: anywhere; }
+.miss-text > .hint { margin: 0; }
+.miss-request.btn { flex: none; margin-left: auto; background: var(--accent); border-color: var(--accent);
   color: var(--on-accent); border-radius: var(--radius-m); }
-.line.miss { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "act"; }
-.line.miss .line-action, .row.miss .row-action { justify-self: start; }
-.row.miss { grid-template-columns: minmax(0, 1fr) var(--row-more); grid-template-areas: "title more" "act act"; }
+.miss-more { margin: 8px 0 0; }
 .miss-more .actions { align-items: center; gap: 8px 16px; }
 .miss-more .why-unseen { margin: 0; }
 .miss-more .why-unseen[open] { flex: 1 1 100%; }
@@ -292,11 +301,6 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .notes-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 14px 0 0; }
 .notes-line .why-unseen { flex: 1 1 100%; margin: 0; }
 .notes-line .read-outcome { flex: 1 1 100%; margin: 0; }
-@media (min-width: 720px) {
-  .line.miss { grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr); grid-template-areas: "title act ."; }
-  .row.miss { grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr) var(--row-more);
-    grid-template-areas: "title act . more"; }
-}
 /* LaCuerda's own search, a line under the results: what it does now, or its button. */
 .lacuerda-search { margin: 14px 0 0; }
 .lacuerda-search .hint { margin: 0; }
@@ -316,8 +320,8 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 #results .have .badge.found { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; }
 /* Offline (library.js markOffline): what asks a site waits for a network, dimmed. */
-body.offline #found .line-action button, body.offline #found .lacuerda-search-go, body.offline #found .ask-lacuerda,
-body.offline #found .youtube-row button { opacity: .45; cursor: not-allowed; }
+body.offline #found .line-action button, body.offline #found .lacuerda-search-go, body.offline #found .ask-lacuerda {
+  opacity: .45; cursor: not-allowed; }
 
 /* An ⓘ (rows.js infoTip, the owner's pick 6.b of 2026-12-01): its glyph small in a thumb's target as tall as the line
    it sits on (it overlaps only the room beside it, never the line under it); its words clipped until it is tapped

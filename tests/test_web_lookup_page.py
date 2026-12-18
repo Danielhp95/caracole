@@ -596,8 +596,9 @@ def test_a_close_spelling_says_did_you_mean_and_the_name_lists_their_songs(cfg, 
     browser.type("lynrd")
     assert browser.wait("document.querySelector('#results .did-you-mean') !== null")
     # A group of the page's own, "Did you mean", an artist's row each (UG's mark, their songs counted, Their songs),
-    # then what found nothing: its band and line.
-    assert browser.js("[...document.querySelectorAll('#results h2.group')].map(h => h.textContent)") == [
+    # then what found nothing: its box.
+    assert browser.js("[...document.querySelectorAll('#results h2.group, #results h2.miss-said')]"
+                      ".map(h => h.textContent)") == [
         "Did you mean", "Nothing for “lynrd” in your songs or the site catalogues"]
     assert browser.js("[...document.querySelectorAll('#results .suggestion')].map((s) => [s.querySelector("
                       "'.row-title').textContent, s.querySelector('.source').dataset.source, s.querySelector("

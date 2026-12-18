@@ -120,10 +120,10 @@ where the row fits on one line (``fitCounts``), then the rest in one quiet mark,
 "0 on N more", and no row at all when every count is 0 (``countMarks``, from
 ``looked`` and the answer's rows, drawn by ``drawCountMarks``; ``countsSaid``, the
 same in words for the line a screen reader hears); for a query
-that found nothing on the sites, a line of the list under a quiet band, "Nothing
-for “…” in your songs or the sites' indexes" (``nothingFound``: the query, and Request after it; under
-its chevron, Ask LaCuerda · 1 request for a name under a letter LaCuerda's listings
-aren't read to yet, and "Why can't caracole find it?" folded, from ``unseen``);
+that found nothing on the sites, a group of its own, an outlined box, "Nothing
+for “…” in your songs or the site catalogues" (``nothingFound``: Request at its right; under
+the box, Ask LaCuerda · 1 request for a name under a letter LaCuerda's listings
+aren't read to yet, and "Why isn't it found?" folded, from ``unseen``);
 under results, those two in a line of their own (``notesLine``); and, on the lookup
 page, the closest artists' names and songs'
 titles the indexes have (``didYouMean``, from ``suggest``: a row each, an artist's
@@ -163,7 +163,7 @@ a song's card's ``instruments``, ``instruments_of``), and nothing is filtered by
 bar kept at the top, what each site found: your songs' count by the page's logo, then each site's mark and its
 count, 0 quieter, its index's state in a colour and a glyph (amber and a pie in part, a
 dashed edge empty or turned off), each one's detail its tooltip; the counts in words are the line's live region,
-a screen reader's while the marks show. A query that found nothing on the sites ends the list with a line of its own under a quiet band (rows.js
+a screen reader's while the marks show. A query that found nothing on the sites ends the list with a group of its own, an outlined box (rows.js
 ``nothingFound``), whose Request opens the request form, the one Request then; a typo's "Did you mean" is an
 artist's band of its own, first, whose "Their 7 songs on UG ›" opens that artist's group from ``/api/artist``.
 A line's Get it (``POST /lookup``) shows its request's

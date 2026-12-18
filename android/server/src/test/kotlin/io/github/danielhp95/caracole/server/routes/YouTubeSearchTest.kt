@@ -35,6 +35,7 @@ import java.net.URLEncoder
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /**
  * YouTube's first video for a search on the phone, where the computer's answers can't show it (vectors/web/
@@ -151,15 +152,22 @@ class YouTubeSearchTest {
         assertEquals("Not now: YouTube turned us back.", w.refused().message)
     }
 
-    /** The row's answer: the video's address the form's YouTube field takes, and the names its Make sheet fills the
-     * form with, read with the video's title and channel; reading it sends nothing. */
-    @Test fun theRowsAnswerCarriesWhatTheFormTakesAndSendsNothing() {
+    /** The found video's answer: what the request form's tile shows of it, picked (library.js pickVideo: its address,
+     * which the form's YouTube field takes, its title, channel and length, its thumbnail's address once kept), and
+     * the names the form is filled in with, read with the video's title and channel; reading it sends nothing. */
+    @Test fun theFoundVideosAnswerCarriesWhatTheFormsTileShowsAndSendsNothing() {
         val w = World()
         w.searched(video = true)
         val answer = w.api()
         assertEquals("Nueva Banda", answer["names"]!!.jsonObject["artist"]!!.jsonPrimitive.content)
-        assertEquals("https://www.youtube.com/watch?v=lzN7Thn3FV4",
-                     answer["youtube"]!!.jsonObject["video"]!!.jsonObject["url"]!!.jsonPrimitive.content)
+        val youtube = answer["youtube"]!!.jsonObject
+        assertEquals("found", youtube["state"]!!.jsonPrimitive.content)
+        val video = youtube["video"]!!.jsonObject
+        assertEquals("https://www.youtube.com/watch?v=lzN7Thn3FV4", video["url"]!!.jsonPrimitive.content)
+        assertEquals("Una canción nueva", video["title"]!!.jsonPrimitive.content)
+        assertEquals("Nueva Banda", video["channel"]!!.jsonPrimitive.content)
+        assertEquals(200.0, video["duration"]!!.jsonPrimitive.content.toDouble())
+        assertTrue(video["thumb"] == null || video["thumb"] is JsonNull, "no thumbnail kept: none named")
         assertEquals(0, w.queue.snapshot().size)
     }
 }

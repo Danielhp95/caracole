@@ -3133,8 +3133,10 @@ sitemaps or a thread. When nothing is found anywhere, the row is gone.
 
 ##### When nothing is found
 
-The list ends with a line for the query and a **Request** button, which opens the request form
-filled in from the query. Tap the line's name to unfold more:
+The list ends with an outlined box, "Nothing for “…” in the site catalogues", with a **Request**
+button at its right, which opens the request form filled in from the query. When songs of yours
+match, they come first under "In your songs · N", and the box under "On the sites · 0". Under
+the box:
 
 - **Ask LaCuerda · 1 request**, while LaCuerda's listings don't yet reach that letter;
 - **Why isn't it found?**: UG's sitemaps name some artists only by a number (Joaquín Sabina,
@@ -3395,8 +3397,10 @@ Enter. That is one yt-dlp run (`caracole youtube --search`, in the Journal) for 
 and length, never a download. Then comes one request for the thumbnail from `i.ytimg.com`
 (provider `ytimg`), cached. A block there only pauses thumbnails.
 
-The video shows as a row with **Make sheet**, which fills in the request form with the names and
-the video for you to check. Nothing more is sent until you press Request. Limits: a query once in
+The page then says "A video was found on YouTube", and the request form has the video picked
+already: a tile with its thumbnail, title, channel and length in place of the YouTube video field,
+beside the names read from the query. Its × ("Don't use this video") drops it and gives the empty
+field back. Nothing more is sent until you press Request. Limits: a query once in
 30 days, 10 searches an hour, none while YouTube cools down, none for a query that failed in the
 last hour, and none for an hour after three failures. A bot check, a 429 or a 403 is a block, with
 one ntfy message. The file on disk never does this (see [Audio from YouTube](#audio-from-youtube)).
@@ -3463,8 +3467,12 @@ what goes, with Remove it and Keep.
 
 #### How it goes, on the page
 
-A request leaves you where you are. The song's line says how it goes. A song new to the library
-gets a "Just requested" line under the search box. From two requests, a list in the corner
+A request leaves you where you are: the form closes, and the song's line says how it goes. A song
+new to the library gets a "Just requested" line under the search box, with the step in hand
+("Chords · 3 of 6") over a thin bar. When its sheet is made, the line gets a tick and an orange
+wash, then leaves "Just requested" for its artist's songs, in the list or in the search's results
+(as their first song, under a band of its own); the results then count it among your songs. The
+wash lasts until your next search. From two requests, a list in the corner
 ("2 of 3 requests to go", with a link to the Journal) takes its place. You see "Queued…" (or "Queued · 2 requests
 ahead…"), then what runs: "Adding to the library…" for a request without Fetch, or a lookup's stage
 ("Finding the song…", "Fetching from UG…", "Making the PDF…", "Fetching lyrics…"). "Waiting for

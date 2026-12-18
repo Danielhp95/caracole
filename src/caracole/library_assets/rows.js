@@ -1498,43 +1498,48 @@ const caracoleRows = (icons, does) => {
       : "LaCuerda's list doesn't reach " + letter + " yet. We read its page for “" + name + "”, 1 request.";
     return go;
   };
-  // A search that found nothing on the sites (``data``, for ``query``), as a line of the list: a quiet band, "Nothing
-  // for “query” in your songs or the sites' indexes" (``does.yours``: songs of yours the search shows, then "in the
-  // sites' indexes" alone), over one line, the library page's (``does.dense``) or a row, the lookup page's: the query,
-  // and where a song's Open sits, the request by name (``does.request``: "Request", else ``does.requestText``,
-  // named ``does.requestLabel``); where caracole looked is the row of marks under the box (countMarks), each site at
-  // 0, and no more here. Folded under it (its name or blank space, foldMore; "⋯" on a row) the rest: Ask LaCuerda while
-  // LaCuerda's listings don't reach the name (``does.ask(button, box)``, LaCuerda's search first while its gate,
-  // ``data.lacuerda_search``, lets one go), and why caracole may not see an artist. ``does.unfolded``: those open
-  // from the start (the same query drawn again, where they were open).
+  // A search that found nothing on the sites (``data``, for ``query``), as a group of its own, apart from what it
+  // found of yours (the owner's pick 1A of 2026-12-18): under "On the sites · 0" (said only where songs of yours show,
+  // ``does.yours``, which have their own subhead, the page's) an outlined box, dashed, with no fill: its words, muted,
+  // "Nothing for “query” in the site catalogues" ("in your songs or the site catalogues" with none of yours), and at
+  // the same line's right the request by name (``does.request``: "Request", else ``does.requestText``, named
+  // ``does.requestLabel``), the one filled button. ``.miss-text`` takes a quiet line of the page's under the words
+  // (the library page's: a video found on YouTube). Where caracole looked is the row of marks under the box
+  // (countMarks), each site at 0, and no more here. Under the box, a quiet line (``.miss-more``, none when it would be
+  // empty): Ask LaCuerda while LaCuerda's listings don't reach the name (``does.ask(button, box)``, LaCuerda's search
+  // first while its gate, ``data.lacuerda_search``, lets one go), and why caracole may not see an artist, folded;
+  // ``does.unfolded``: that fold open from the start (the same query drawn again, where it was open).
   const nothingFound = (data, query, does) => {
     const d = data && typeof data === "object" ? data : {};
     const box = el("section", "nothing");
     box.dataset.query = String(query);
     rowSerial += 1;
-    const head = el("h2", does.dense ? "miss-band" : "group miss-band",
+    if (does.yours) box.appendChild(el("p", "subhead miss-head", "On the sites · 0"));
+    const line = el("article", "miss-box");
+    line.tabIndex = -1;  // Enter's place, as a result's line is
+    const text = el("div", "miss-text");
+    const head = el("h2", "miss-said",
       "Nothing for “" + query + "” in " + (does.yours ? "" : "your songs or ") + "the site catalogues");
     head.id = "nothing-" + rowSerial;
     box.setAttribute("aria-labelledby", head.id);
+    text.appendChild(head);
     const said = String(does.requestLabel || "Request “" + query + "” by name");
     const request = button(String(does.requestText || "Request"), "small primary miss-request", () => does.request(), said);
     request.title = said + ": opens the form, filled from the search";
+    line.append(text, request);
+    box.appendChild(line);
     const rest = el("div", "row-group miss-more");
     const actions = el("div", "actions");
     const ask = d.lacuerda_unlisted && does.ask
       ? askLaCuerda(d.lacuerda_unlisted, does.ask, rest, false, searchable(d.lacuerda_search) ? query : null) : null;
     if (ask) actions.appendChild(ask);
     const why = whyUnseen(d.unseen, query);
-    if (why) actions.appendChild(why);
+    if (why) {
+      why.open = Boolean(does.unfolded);
+      actions.appendChild(why);
+    }
     rest.appendChild(actions);
-    const line = resultRow({ dense: Boolean(does.dense), title: String(query), action: request,
-      more: actions.childNodes.length ? [rest] : [] });
-    line.classList.add("miss");
-    const more = does.unfolded ? line.querySelector(".line-more, .row-more") : null;
-    if (more) more.click();
-    const lines = el("div", does.dense ? "lines" : "rows");
-    lines.appendChild(line);
-    box.append(head, lines);
+    if (actions.childNodes.length) box.appendChild(rest);
     return box;
   };
   // Under results, what may find more: Ask LaCuerda while its listings don't reach the name, and the fold for an

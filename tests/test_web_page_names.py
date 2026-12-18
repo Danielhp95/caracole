@@ -28,10 +28,11 @@ from test_web_page_youtube import (  # noqa: F401 (fixtures)
 pytestmark = CHROMIUM_MARKS  # every test here drives the pages in Chromium
 
 BY_NAME = "['artist', 'title'].map((n) => document.querySelector(`#by-name [name=${n}]`).value)"
-LOOK_UP = "#results .nothing .row-action button"  # the lookup page's Look up, where the sites found nothing
+LOOK_UP = "#results .nothing .miss-request"  # the lookup page's Look up, where the sites found nothing
 PANEL = "document.querySelector('#found .link-panel')"
 PANEL_FIELDS = f"['artist', 'title'].map((n) => {PANEL}.querySelector(`input[name=${{n}}]`).value)"
-YOUTUBE_ROW = "document.querySelector('#found .youtube-row')"
+YOUTUBE_FOUND = "document.querySelector('#found .youtube-found')"  # the line that says YouTube has a video for it
+OPEN_FORM = "#results section.nothing .miss-request, #request-box > summary"  # Request, where the page offers it
 ESTOPA_VIDEO = {"id": "Wq3F0vFeYbU", "title": "Estopa - Como Camarón [Videoclip Oficial] HD", "channel": "EstopaVEVO",
                 "duration": 214.0}
 CREEP_VIDEO = {"id": "XFkzRNyygfk", "title": "Creep", "channel": "Radiohead - Topic", "duration": 238.0}
@@ -44,10 +45,10 @@ def same(expression: str, names: list[str]) -> str:
 
 def on_the_library_page(page, base, query, names, *, video=False):
     """``query`` searched on the library page: its request form filled in with ``names`` (once the YouTube video
-    suggested for it shows, with ``video``)."""
+    found for it is said, with ``video``)."""
     page.open(base)
     search(page, query)
-    shown = f"{answer_to(query)} && {YOUTUBE_ROW} !== null" if video else answer_to(query)
+    shown = f"{answer_to(query)} && {YOUTUBE_FOUND} !== null" if video else answer_to(query)
     assert page.wait(shown, timeout=20), page.js("document.getElementById('found').textContent")
     assert page.wait(same(REQUEST_FIELDS, names)), (query, page.js(REQUEST_FIELDS))
 
@@ -89,15 +90,17 @@ def test_the_video_suggested_for_a_query_gives_the_same_names_everywhere(live, s
     sheet.example = SILVANA_VIDEO
     query, names = "silvana estrada que problema", ["Silvana Estrada", "que problema"]
     on_the_library_page(browser, base, query, names, video=True)
-    browser.click("#found .youtube-row button")  # Make the sheet
-    assert browser.wait("document.getElementById('request-box').open")
+    browser.click(OPEN_FORM)  # Request: the form, the video picked in it
+    assert browser.wait("document.getElementById('request-box').open && "
+                        "!!document.querySelector('form.request-form .yt-picked')")
     assert browser.js(REQUEST_FIELDS) == names
     on_the_lookup_page(browser, base, query, names)  # the video kept for the query: the same answer
     # "creep", whose video is Radiohead's "Creep" from "Radiohead - Topic": the video is the query's song.
     sheet.example = CREEP_VIDEO
     on_the_library_page(browser, base, "creep", ["Radiohead", "creep"], video=True)
-    browser.click("#found .youtube-row button")
-    assert browser.wait("document.getElementById('request-box').open")
+    browser.click(OPEN_FORM)
+    assert browser.wait("document.getElementById('request-box').open && "
+                        "!!document.querySelector('form.request-form .yt-picked')")
     assert browser.js(REQUEST_FIELDS) == ["Radiohead", "creep"]
     on_the_lookup_page(browser, base, "creep", ["Radiohead", "creep"])
     pasted(browser, base, CREEP_VIDEO["id"], ["Radiohead", "Creep"])  # its link pasted: the video's own names
@@ -130,7 +133,7 @@ def test_a_field_you_typed_into_keeps_what_you_typed_on_both_pages(live, sheet, 
     base, posted = live
     for page, fields, form, opener in (
             (base + "lookup", BY_NAME, "#by-name", LOOK_UP),
-            (base, REQUEST_FIELDS, "form.request-form", "#results section.nothing .line-action button")):
+            (base, REQUEST_FIELDS, "form.request-form", "#results section.nothing .miss-request")):
         browser.open(page)
         search(browser, "Que problema")
         assert browser.wait(f"document.querySelector({json.dumps(opener)}) !== null && "

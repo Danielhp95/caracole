@@ -393,7 +393,7 @@ def _found_for(app: WebApp, conn: sqlite3.Connection, q: str) -> dict[str, Any]:
     songs, which leads, and the row Enter may act on (``best``: a song of yours by its id, or an
     Ultimate Guitar song by its keys; None for none). A song of your library comes as its card
     has it (``_rows``). ``names``: the artist and the title the query names (song_names.py ``read_names``, with the
-    YouTube video suggested for it), which the pages fill their form by name in with, and Make the sheet."""
+    YouTube video suggested for it), which the pages fill their form by name in with."""
     from caracole.search import STRONG, found, lacuerda_leads, search_library, search_removed
     from caracole.songs import list_songs
 
