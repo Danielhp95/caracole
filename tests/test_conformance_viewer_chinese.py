@@ -67,7 +67,6 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 
 from __future__ import annotations
 
-import ast
 import functools
 import importlib.metadata
 import json
@@ -82,12 +81,11 @@ from caracole.normalize import has_han
 from caracole.viewer import hanzi, page, pinyin
 from caracole.viewer.sheet import parse_sheet
 from helpers import viewer_corpus
-from helpers.corpus import DATA, check, jsonl
+from helpers.corpus import DATA, check, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_chinese.py"
 HELPER = "test_conformance_viewer_chinese."
 HANZI_DATA = DATA / "hanzi"
-TESTS = Path(__file__).resolve().parent
 CONFIGS = ("t2s", "tw2s", "s2tw")
 LITERALS_FROM = ("test_viewer_hanzi.py", "test_viewer_pinyin.py")
 
@@ -452,12 +450,7 @@ def test_opencc_vectors_are_openccs_answers_and_the_data_reads_each():
 
 
 def _literals() -> list[str]:
-    found: set[str] = set()
-    for name in LITERALS_FROM:
-        tree = ast.parse((TESTS / name).read_text("utf-8"))
-        found |= {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant)
-                  and isinstance(node.value, str) and has_han(node.value)}
-    return sorted(found)
+    return frozen("test_conformance_viewer_chinese", LITERALS_FROM)
 
 
 def _names(sheet: viewer_corpus.CorpusSheet) -> list[str]:

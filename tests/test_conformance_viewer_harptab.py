@@ -94,14 +94,12 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 
 from __future__ import annotations
 
-import ast
 import dataclasses
 import functools
 import hashlib
 import json
 import random
 import re
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -118,11 +116,10 @@ from caracole.viewer.harptab import (
     Symbol,
 )
 from helpers import viewer_corpus
-from helpers.corpus import FIXTURES, check, fixture_bytes, fixture_ref, jsonl
+from helpers.corpus import FIXTURES, check, fixture_bytes, fixture_ref, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_harptab.py"
 HELPER = "test_conformance_viewer_harptab."
-TESTS = Path(__file__).resolve().parent
 LITERALS_FROM = ("test_viewer_harptab.py", "test_viewer_harptab_notation.py", "test_viewer_harptab_layout.py",
                  "test_viewer_harptab_page.py")
 SEED = viewer_corpus.SEED + 700
@@ -305,12 +302,7 @@ def _batches(items: list) -> list[list]:
 @functools.cache
 def literals() -> tuple[str, ...]:
     """The string literals of the module's tests, in order, each once (no lone surrogate)."""
-    found: dict[str, None] = {}
-    for name in LITERALS_FROM:
-        for node in ast.walk(ast.parse((TESTS / name).read_text("utf-8"))):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 4000:
-                found[node.value] = None
-    return tuple(s for s in found if not any(0xD800 <= ord(c) <= 0xDFFF for c in s))
+    return tuple(frozen("test_conformance_viewer_harptab", LITERALS_FROM))
 
 
 def literal_lines() -> list[str]:

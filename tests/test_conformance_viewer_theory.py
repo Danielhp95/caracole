@@ -63,7 +63,6 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 
 from __future__ import annotations
 
-import ast
 import functools
 import json
 import random
@@ -74,12 +73,11 @@ from caracole.inline import sha256_source
 from caracole.viewer import book, harptab_page, page, theory
 from caracole.viewer.theory import MODES, Chord, Key
 from helpers import viewer_corpus
-from helpers.corpus import check, jsonl
+from helpers.corpus import check, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_theory.py"
 HELPER = "test_conformance_viewer_theory."
 T = "caracole.viewer.theory."
-TESTS = Path(__file__).resolve().parent
 VIEWER = Path(theory.__file__).resolve().parent
 LITERALS_FROM = ("test_viewer_theory.py",)
 SEED = viewer_corpus.SEED + 100
@@ -164,15 +162,7 @@ def test_the_data_reads_back_as_theory_holds_it():
 
 @functools.cache
 def literals() -> tuple[str, ...]:
-    found: dict[str, None] = {}
-    for name in LITERALS_FROM:
-        tree = ast.parse((TESTS / name).read_text("utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 24:
-                text = node.value
-                if text[:1] in "ABCDEFG" or text.strip()[:1] in "ABCDEFGabcdefg":
-                    found[text] = None
-    return tuple(sorted(s for s in found if not any(0xD800 <= ord(c) <= 0xDFFF for c in s)))
+    return tuple(frozen("test_conformance_viewer_theory", LITERALS_FROM))
 
 
 def chord_row(chord: Chord | None) -> list | None:

@@ -59,22 +59,19 @@ the same commit, and run ``nix develop ./android -c gradle -p android :core:test
 
 from __future__ import annotations
 
-import ast
 import functools
 import hashlib
 import json
 import random
 import re
 import unicodedata
-from pathlib import Path
 
 from caracole import lacuerda_index, library, normalize
-from helpers.corpus import DATA, VECTORS, check, jsonl
+from helpers.corpus import DATA, VECTORS, check, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_keys.py"
 KEYS_DATA = DATA / "keys"
 KEYS_VECTORS = VECTORS / "keys"
-TESTS = Path(__file__).resolve().parent
 LITERALS_FROM = ("test_normalize.py", "test_ug_names_adversarial.py", "test_song_names.py", "test_search.py",
                  "test_lacuerda_index.py")
 
@@ -179,11 +176,7 @@ def test_the_data_reads_back_as_normalize_holds_it():
 
 
 def literals() -> list[str]:
-    found: set[str] = set()
-    for name in LITERALS_FROM:
-        tree = ast.parse((TESTS / name).read_text("utf-8"))
-        found |= {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
-    return sorted(s for s in found if _no_surrogate(s))
+    return frozen("test_conformance_keys", LITERALS_FROM)
 
 
 EDGES = (

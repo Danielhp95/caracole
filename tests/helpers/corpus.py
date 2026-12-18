@@ -12,6 +12,8 @@
 - ``dump_fixture(conn, library_dir=None)`` and ``replay_fixture(conn, records, library_dir=None)``: a database's rows,
   kv and library files as fixture records, and those records into a freshly migrated database, as Kotlin's
   ``Fixtures.load`` replays them.
+- ``frozen(generator, names)``: the inputs a generator once took from the string literals of other test files,
+  frozen in tests/conformance/inputs/<generator>.json, so that editing or deleting a test never moves a vector.
 - ``fixture_ref(path)``: a record's reference to a file of tests/fixtures/ in place of its bytes,
   ``{"fixture": "lacuerda/artist.html"}``, which Kotlin's ``Corpus.fixture(path)`` reads (the corpus spec's "Fixture
   references"); ``fixture_bytes(ref)`` reads one back.
@@ -41,6 +43,7 @@ import pytest
 CONFORMANCE = Path(__file__).resolve().parents[1] / "conformance"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 VECTORS = CONFORMANCE / "vectors"
+INPUTS = CONFORMANCE / "inputs"
 DATA = CONFORMANCE / "data" / "caracole"
 PHONE_SQL = DATA / "schema" / "phone.sql"
 
@@ -78,6 +81,17 @@ def versions() -> dict[str, str]:
         "sqlite": sqlite3.sqlite_version,
         "unicodedata": unicodedata.unidata_version,
     }
+
+
+def frozen(generator: str, names: Iterable[str]) -> list[str]:
+    """The texts ``generator`` (a test file's stem) reads as the literals of the test files ``names``: frozen in
+    tests/conformance/inputs/<generator>.json, harvested once from those files (2026-12-18). A case a generator
+    should ask about is added to that list by hand, at its end, so the vectors only grow by it."""
+    key = "+".join(names)
+    table = json.loads((INPUTS / f"{generator}.json").read_text("utf-8"))
+    if key not in table:
+        raise KeyError(f"tests/conformance/inputs/{generator}.json has no list {key!r}")
+    return list(table[key])
 
 
 def plain(obj: Any) -> Any:

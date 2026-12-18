@@ -80,7 +80,6 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 
 from __future__ import annotations
 
-import ast
 import dataclasses
 import functools
 import hashlib
@@ -88,17 +87,15 @@ import itertools
 import json
 import random
 import re
-from pathlib import Path
 from typing import Any
 
 from caracole.viewer import handpan, harmony, harp, instruments, page, voicings, winds
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, parse_chord, spelling
 from helpers import viewer_corpus
-from helpers.corpus import check, jsonl
+from helpers.corpus import check, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_shapes.py"
 HELPER = "test_conformance_viewer_shapes."
-TESTS = Path(__file__).resolve().parent
 LITERALS_FROM = ("test_viewer_voicings.py", "test_viewer_instruments.py", "test_viewer_harp.py",
                  "test_viewer_winds.py")
 SEED = viewer_corpus.SEED + 300
@@ -260,12 +257,7 @@ def _batches(items: list) -> list[list]:
 @functools.cache
 def literals() -> tuple[str, ...]:
     """The string literals of the modules' tests, at most 40 code points, in order."""
-    found: dict[str, None] = {}
-    for name in LITERALS_FROM:
-        for node in ast.walk(ast.parse((TESTS / name).read_text("utf-8"))):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 40:
-                found[node.value] = None
-    return tuple(sorted(s for s in found if not any(0xD800 <= ord(c) <= 0xDFFF for c in s)))
+    return tuple(frozen("test_conformance_viewer_shapes", LITERALS_FROM))
 
 
 @functools.cache

@@ -93,7 +93,6 @@ Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_con
 
 from __future__ import annotations
 
-import ast
 import functools
 import hashlib
 import json
@@ -113,12 +112,11 @@ from caracole.viewer import page, sheet
 from caracole.viewer.sheet import Blank, ChordRow, Lyrics, Section, Tab, Text, parse_sheet
 from caracole.viewer.theory import parse_chord
 from helpers import viewer_corpus
-from helpers.corpus import check, dump_fixture, jsonl
+from helpers.corpus import check, dump_fixture, frozen, jsonl
 from test_conformance_viewer_theory import chord_row, key_row
 
 MADE_BY = "tests/test_conformance_viewer_sheet.py"
 HELPER = "test_conformance_viewer_sheet."
-TESTS = Path(__file__).resolve().parent
 SEED = viewer_corpus.SEED + 200
 BATCH = 60
 SHEET_LITERALS = ("test_viewer_sheet.py", "test_viewer_preamble.py")
@@ -301,19 +299,9 @@ def test_the_data_reads_back_as_the_modules_hold_it():
 
 @functools.cache
 def literals(names: tuple[str, ...]) -> tuple[str, ...]:
-    """Every string literal of the tests ``names`` (no f-string's parts, no lone surrogate), each once, in order."""
-    found: dict[str, None] = {}
-    for name in names:
-        tree = ast.parse((TESTS / name).read_text("utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.JoinedStr):
-                for part in node.values:
-                    setattr(part, "_in_fstring", True)
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) \
-                    and not getattr(node, "_in_fstring", False) and len(node.value) <= 4000:
-                found[node.value] = None
-    return tuple(s for s in found if not any(0xD800 <= ord(c) <= 0xDFFF for c in s))
+    """The string literals of the tests ``names`` (no f-string's parts, no lone surrogate), each once, in order, as
+    frozen in tests/conformance/inputs/ (``helpers.corpus.frozen``)."""
+    return tuple(frozen("test_conformance_viewer_sheet", names))
 
 
 def _texts(names: tuple[str, ...]) -> list[str]:
