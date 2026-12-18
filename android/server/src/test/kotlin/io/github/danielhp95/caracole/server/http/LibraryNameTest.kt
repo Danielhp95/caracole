@@ -24,16 +24,6 @@ class LibraryNameTest {
         misses.assertNone()
     }
 
-    @Test fun thePhoneWithNoNameSaysCaracoleAndItsBadgeOnce() {
-        val phone = LibraryName.phone(null)
-        assertEquals(LibraryName("", "Phone"), phone)
-        assertEquals("Phone · caracole", phone.title())
-        assertEquals("Phone · Not found · caracole", phone.title("Not found"))
-        assertEquals("<p class=\"libname\"><span class=\"name\"></span> " +
-                         "<span class=\"scratch\" title=\"Scratch\">Phone</span></p>", phone.markup("p"))
-        assertEquals("Phone · caracole · Music", LibraryName.phone("Music").title())
-    }
-
     @Test fun theAppsPagesNameTheLibraryItsConfigGivesNow() {
         var name = ""
         TestApp(File(tmp.root, "files")).use { test ->

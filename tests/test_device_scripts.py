@@ -592,7 +592,7 @@ def test_a_computer_it_started_for_a_class_is_stopped_as_it_ends(computer_rig, t
     assert (tmp_path / "computer").is_dir(), "a folder it was given is the caller's: never removed"
 
 
-def test_the_apps_five_computers_are_stopped_and_their_folder_removed_as_it_ends(computer_rig, tmp_path):
+def test_the_apps_three_computers_are_stopped_and_their_folder_removed_as_it_ends(computer_rig, tmp_path):
     rig = computer_rig
     rig.server_up()
     tmp = tmp_path / "tmp"
@@ -600,7 +600,7 @@ def test_the_apps_five_computers_are_stopped_and_their_folder_removed_as_it_ends
     done = rig.run("device-test.sh", "--app", TMPDIR=str(tmp))
     assert done.returncode == 0, done.stderr
     started = computers(rig)
-    assert len(started) == 5, (started, done.stderr)
+    assert len(started) == 3, (started, done.stderr)
     assert left_running(started) == {}, done.stderr
     assert list(tmp.glob("caracole-device-*")) == [], "the folder it made for the computers is gone"
 
@@ -651,12 +651,12 @@ def test_computer_dir_is_one_computer_for_every_class_that_names_none(computer_r
     never a second caracole serve on DIR (one server a state folder)."""
     rig = computer_rig
     rig.server_up()
-    done = rig.run("device-test.sh", "--computer", str(tmp_path / "computer"), "NoSitesTest", "PinchTest")
+    done = rig.run("device-test.sh", "--computer", str(tmp_path / "computer"), "NoSitesTest", "ExportImportTest")
     assert done.returncode == 0, done.stderr
     started = computers(rig)
     assert len(started) == 1, (started, done.stderr)
     port = next(iter(started))
-    assert servers_named(rig) == {"NoSitesTest": f"http://10.0.2.2:{port}", "PinchTest": f"http://10.0.2.2:{port}"}
+    assert servers_named(rig) == {"NoSitesTest": f"http://10.0.2.2:{port}", "ExportImportTest": f"http://10.0.2.2:{port}"}
     assert left_running(started) == {}, done.stderr
 
 
@@ -664,13 +664,13 @@ def test_one_folder_named_twice_by_its_classes_is_one_computer(computer_rig, tmp
     rig = computer_rig
     rig.server_up()
     (tmp_path / "computer").mkdir()
-    done = rig.run("device-test.sh", f"NoSitesTest={tmp_path / 'computer'}", f"PinchTest={tmp_path}/./computer/",
+    done = rig.run("device-test.sh", f"NoSitesTest={tmp_path / 'computer'}", f"ExportImportTest={tmp_path}/./computer/",
                    f"SyncSheetTest={tmp_path / 'other'}")
     assert done.returncode == 0, done.stderr
     started = computers(rig)
     assert len(started) == 2, (started, done.stderr)
     named = servers_named(rig)
-    assert named["NoSitesTest"] == named["PinchTest"] != named["SyncSheetTest"]
+    assert named["NoSitesTest"] == named["ExportImportTest"] != named["SyncSheetTest"]
     assert {u.rsplit(":", 1)[1] for u in named.values()} == set(started)
 
 

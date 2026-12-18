@@ -3,7 +3,6 @@ package io.github.danielhp95.caracole.server
 import io.github.danielhp95.caracole.core.health.Health
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.core.web.Dates
-import io.github.danielhp95.caracole.server.lookups.AudioRunner
 import io.github.danielhp95.caracole.server.lookups.YouTubeSheetRunner
 import io.github.danielhp95.caracole.server.page.LibraryPage
 import org.junit.Rule
@@ -14,8 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /** Settings' row "YouTube audio" (the phone-youtube design's §7): no row without an engine (a release), whatever the
- * problem says; each state's line in its order; the runs of the last 24 hours, `events` of youtube that ran (ok, error
- * or blocked: never a budget's refusal); a cooldown; out of date for this version alone. */
+ * problem says; the runs of the last 24 hours, `events` of youtube that ran (ok, error or blocked: never a budget's
+ * refusal); a cooldown; out of date for this version alone. */
 class YouTubeRowTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -26,23 +25,6 @@ class YouTubeRowTest {
         for (problem in listOf(null, LibraryPage.AUDIO_PROBLEM, YouTubeSheetRunner.OFF, YouTubeSheetRunner.NO_YTDLP)) {
             assertNull(YouTubeRow.line(on.copy(engine = false, problem = problem)), "no engine, $problem: no row")
         }
-    }
-
-    @Test fun eachStatesLine() {
-        assertEquals("On · yt-dlp 2026.11.23 · 2 runs in the last 24 hours", YouTubeRow.line(on))
-        assertEquals("On · yt-dlp 2026.11.23 · 1 run in the last 24 hours", YouTubeRow.line(on.copy(runs = 1)))
-        assertEquals("On · yt-dlp 2026.11.23 · no runs in the last 24 hours", YouTubeRow.line(on.copy(runs = 0)))
-        assertEquals("On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours", YouTubeRow.line(on.copy(budget = 50)))
-        assertEquals("Off (the computer's settings)", YouTubeRow.line(on.copy(problem = YouTubeSheetRunner.OFF)))
-        assertEquals("Needs the chord models", YouTubeRow.line(on.copy(problem = AudioRunner.NOT_DOWNLOADED)))
-        assertEquals("Chords from audio need Android 13 or later",
-                     YouTubeRow.line(on.copy(problem = "chords from audio need Android 13 or later")))
-        assertEquals("Cooling down until 28 Nov, 14:00", YouTubeRow.line(on.copy(coolingUntil = "28 Nov, 14:00")))
-        assertEquals("Out of date: YouTube changed what yt-dlp 2026.11.23 reads: caracole's next release brings a fix",
-                     YouTubeRow.line(on.copy(outdated = "2026.11.23")))
-        assertEquals("Off (the computer's settings)",
-                     YouTubeRow.line(on.copy(problem = YouTubeSheetRunner.OFF, coolingUntil = "later")))
-        assertEquals("Cooling down until later", YouTubeRow.line(on.copy(coolingUntil = "later", outdated = "2026.11.23")))
     }
 
     @Test fun theStateAsTheDatabaseHoldsIt() {

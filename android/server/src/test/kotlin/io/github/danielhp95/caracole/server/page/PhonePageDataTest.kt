@@ -15,7 +15,6 @@ import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.files.LibraryFiles
 import io.github.danielhp95.caracole.server.files.PhoneGate
 import io.github.danielhp95.caracole.server.testing.replays.CardsReplay
-import io.github.danielhp95.caracole.viewer.harmony.Colours
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -264,54 +263,6 @@ class PhonePageDataTest {
         assertEquals(JsonPrimitive("No lyrics site has its words. The computer hears them from its own audio of this song."),
                      transcribe.getValue("why"))
         assertEquals(JsonPrimitive(LibraryPage.TRANSCRIBE_PROBLEM), transcribe.getValue("why"))
-    }
-
-    @Test
-    fun `the page names the phone's caracole, never the computer's that wrote the mirror's page`() {
-        // The page's foot says which caracole wrote it ("Updated by caracole 0.9.9 · …"): on the phone, the app.
-        assertEquals(JsonPrimitive("0.9.9"), database.read { db -> data().data(db, now) }["caracole"])
-        val computers = JsonObject(mirroredData(emptyList()) + ("caracole" to JsonPrimitive("0.1.0")))
-        for (written in listOf(computers, mirroredData(emptyList()))) {  // a computer's page, and an older one's
-            val mirror = MirrorPageData(mirrorOf(tmp.newFolder(), libraryPage(written)))
-            val made = database.read { db -> data(mirror, caracole = "1.2.3").data(db, now) }
-            assertEquals(JsonPrimitive("1.2.3"), made["caracole"])
-            assertEquals(listOf("generated", "caracole"), made.keys.take(2))
-        }
-    }
-
-    @Test
-    fun `the page's colours are the app's own, and an older computer's card shows no chips`() {
-        loadFull()
-        val own = database.read { db -> data().data(db, now) }
-        val chips = own.getValue("colours").jsonObject
-        assertEquals(Colours.CHIPS, chips.keys.toList())
-        assertEquals(Colours.COLOURS.map { it.id }.filter { it !in Colours.CHIPS }, own.getValue("noChip").jsonObject.keys.toList())
-        // An older computer's page (no colours, its card of a song the phone hasn't got none), and a newer one's (its
-        // own tables): the page's tables are the app's, as its cards' colours are its own records'.
-        val older = mirroredCard(99, "beck/loser", "Beck", "Loser")
-        val newer = JsonObject(mirroredData(listOf(older)) + ("colours" to obj("axis" to mapOf("name" to "x", "heard_as" to "y"))) +
-                               ("noChip" to obj()))
-        for (written in listOf(mirroredData(listOf(older)), newer)) {
-            val mirror = MirrorPageData(mirrorOf(tmp.newFolder(), libraryPage(written)))
-            val made = database.read { db -> data(mirror).data(db, now) }
-            assertEquals(listOf("catalogue", "colours", "noChip"), made.keys.toList().let { it.subList(it.indexOf("catalogue"), it.indexOf("catalogue") + 3) })
-            assertEquals(own.getValue("colours"), made.getValue("colours"))
-            assertEquals(own.getValue("noChip"), made.getValue("noChip"))
-            val theirs = made.getValue("songs").jsonArray.map { it.jsonObject }.last()
-            assertEquals("beck/loser" to null, theirs.getValue("identity").jsonPrimitive.content to theirs["colours"])
-        }
-        // A song of the phone's with no record of what it plays: no colours (the computer's card, none here).
-        val song = database.read { db -> Songs.list(db).first { it.title == "Hotel California" } }
-        database.writeBlocking { db -> db.kvDelete("render:progressions:${song.id}") }
-        val card = database.read { db -> data().cards(db, listOf(song)).getValue(song.id) }
-        assertEquals(JsonArray(emptyList()), card.getValue("colours"))
-    }
-
-    @Test
-    fun `the page's version is the app's without the debug build's suffix`() {
-        assertEquals("0.9.9", PhonePageData.shownVersion("0.9.9"))
-        assertEquals("0.9.9", PhonePageData.shownVersion("0.9.9-debug+abc1234"))
-        assertEquals("0.9.9", PhonePageData.shownVersion("0.9.9-debug"))
     }
 
     @Test

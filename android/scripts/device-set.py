@@ -44,20 +44,17 @@ COMPUTER, SITES = "computer", "sites"
 SITES_SCENARIO = "lookups"
 
 # Each class: what it needs, and its test time (`am instrument`'s Time:) in seconds as last measured (most at caracole
-# 1.0.0, 2026-12-04, .superpowers/sdd/release-1.0.0/device-*.log; BackForwardCacheTest and PageLoadBarTest on
-# 2026-12-11, as the page transitions came), None where it wasn't measured.
+# 1.0.0, 2026-12-04, .superpowers/sdd/release-1.0.0/device-*.log; BackForwardCacheTest on 2026-12-11, as the page
+# transitions came), None where it wasn't measured. The classes that pinned the look or timing of the WebView (the
+# load bar, the logo, a pinch, pull to sync, the page transitions) and the older end-to-end and cold-search checks
+# were deleted on 2026-12-18 (the test prune): the JVM's tests hold their rules.
 SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "SyncSheetTest": ((COMPUTER,), 226),
     "BackForwardCacheTest": ((COMPUTER,), 129),
     "PhoneEndToEndTest": ((COMPUTER,), 197),
-    "PullToSyncDeviceTest": ((COMPUTER,), 195),
     "ExportImportTest": ((COMPUTER,), 189),
-    "PageLoadBarTest": ((COMPUTER,), 128),
-    "PinchTest": ((COMPUTER,), 122),
     "VersionsPageTest": ((COMPUTER,), 121),
-    "EndToEndTest": ((COMPUTER,), 109),
     "PagesOnDeviceTest": ((COMPUTER, SITES), 107),
-    "ColdSearchTest": ((), 57),
     "AlertsTest": ((), 55),
     "ShareTest": ((), 49),
     "ShareLinkTest": ((), 16),
@@ -71,8 +68,6 @@ SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "LookupOnDeviceTest": ((SITES,), 4),
     "LyricsSearchTest": ((SITES,), 4),
     "PagesServedTest": ((), 4),
-    "SheetLayersBackTest": ((), 3),
-    "LoadingLogoTest": ((), 3),
     "LocalServerTest": ((), 2),
     "YouTubeWorkerTest": ((), 2),
     "NoNetworkTest": ((), 1),
@@ -99,10 +94,6 @@ LEFT_OUT: dict[str, str] = {
                           "device-test.sh --models --sites chords ChordsEndToEndTest",
     "YouTubeEndToEndTest": "the ml shell's build, the models and the chords' sites: "
                            "device-test.sh --models --sites chords YouTubeEndToEndTest",
-    "TransitionsTest": "the page-transitions acceptance: a 420-song computer synced first (a few minutes, up to 25 on a "
-                       "busy machine), then "
-                       "five timed runs of each move: device-test.sh TransitionsTest=DIR, DIR from python -m "
-                       "tests.helpers.big_library build DIR",
 }
 
 

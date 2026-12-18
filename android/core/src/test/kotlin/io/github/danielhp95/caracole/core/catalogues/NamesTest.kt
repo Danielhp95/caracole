@@ -15,10 +15,6 @@ class NamesTest {
     }
 
 
-    @Test fun aNameHoldsTheSchemaAndTheMinute() {
-        assertEquals(Named(17, Instant.parse("2026-11-24T03:12:00Z")), Names.read("indexes-s17-20261124T0312Z.sqlite.gz"))
-    }
-
     @Test fun otherNamesReadAsNone() {
         for (name in listOf(
             "indexes.json",

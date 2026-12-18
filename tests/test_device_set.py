@@ -141,7 +141,7 @@ def instrumented(rig: Rig) -> dict[str, str]:
     return out
 
 
-SMALL = ["SyncSheetTest", "PhoneEndToEndTest", "PullToSyncDeviceTest", "LookupOnDeviceTest", "NoSitesTest",
+SMALL = ["SyncSheetTest", "PhoneEndToEndTest", "ExportImportTest", "LookupOnDeviceTest", "NoSitesTest",
          "BackupsTest"]
 
 

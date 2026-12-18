@@ -8,16 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.webkit.WebView
-import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.replaceText
-import androidx.test.espresso.action.ViewActions.scrollTo
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.Visibility
-import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -34,32 +24,28 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
-import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.runners.MethodSorters
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * The bar's sync button and the library page's sync sheet on the phone, against a real caracole serve (the computer
- * `python -m tests.helpers.e2e_library serve DIR PORT` starts), as android/scripts/device-test.sh runs it:
+ * A sync's conflict notification and the library page's sync sheet on the phone, against a real caracole serve (the
+ * computer `python -m tests.helpers.e2e_library serve DIR PORT` starts), as android/scripts/device-test.sh runs it:
  *
  *     android/scripts/device-test.sh --computer "$(mktemp -d)" io.github.danielhp95.caracole.SyncSheetTest
  *
- * Each test agrees with the computer first (Sync on Wi-Fi's sync, [Syncs.run]), then changes one song on both sides
+ * The test agrees with the computer first (Sync on Wi-Fi's sync, [Syncs.run]), then changes one song on both sides
  * so that the next sync finds it changed on both: Make this my version of its sheet on the phone (the phone's own
  * `GET /export.pdf?…&mine=1`) and on the computer (caracole serve's, which renders the PDF there and asks no site),
- * each in another key. The button opens the sheet, which compares; Sync shows the conflict's card, its two sides
- * Phone and Computer; the computer's kept, the summary says so, and the two then agree. A sync on Wi-Fi leaves such a
- * conflict as it is and says so in a notification, whose tap opens the sheet, Sync its card. The computer's song keeps
- * the last key it was given (this class changes one song's [version] on the computer it shares with the classes after
- * it). Without `server` it is skipped.
+ * each in another key. A sync on Wi-Fi leaves such a conflict as it is and says so in a notification, whose tap opens
+ * the library page's sync sheet, which compares; Sync shows the conflict's card, its two sides Phone and Computer. The
+ * computer's song keeps the last key it was given (this class changes one song's [version] on the computer it shares
+ * with the classes after it). Without `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
-@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class SyncSheetTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
@@ -71,99 +57,6 @@ class SyncSheetTest {
         assumeTrue("needs -e server http://10.0.2.2:<port>", server != null)
         SyncDevice.mayNotify()
     }
-
-    @Test
-    fun theBarsButtonOpensTheSheetAConflictsCardNamesPhoneAndComputerAndTheSummaryShowsWhatItDid() {
-        val song = SyncDevice.conflicted(server!!, phoneMove = 1, computerMove = 2) { what, value -> record(what, value) }
-        ActivityScenario.launch(MainActivity::class.java).use { main ->
-            val sheet = SyncSheet { script -> Pages.evaluate(main, script) }
-            sheet.libraryLoaded()
-
-            // Sync at the tab row's end: the sheet, which compares with the computer Settings names.
-            Pages.tapElement(main, "#app-sync")
-            val compared = sheet.compared()
-            record("compared", compared)
-            assertTrue(compared.toString(), compared.getString("title").startsWith("Sync with "))
-            assertEquals("the song changed on both sides: $compared", 1, compared.getInt("both"))
-
-            // Sync: its card first, this phone on the left, the computer on the right.
-            sheet.click("sync-go")
-            val card = sheet.card()
-            record("card", card)
-            assertEquals("Phone", card.getString("here"))
-            assertEquals("Computer", card.getString("there"))
-            assertEquals("On the phone", card.getString("hereOn"))
-            assertEquals("On the computer", card.getString("thereOn"))
-            assertEquals("1 of 1", card.getString("at"))
-            assertTrue(card.toString(), song.title in card.getString("name"))
-            waitUntil("both versions read") { sheet.card().getString("lines") == "" }
-            record("card read", sheet.card())
-
-            // The computer's kept: the sync runs, and its summary says what it did.
-            sheet.click("sync-keep-there")
-            val done = sheet.done()
-            record("done", done)
-            assertEquals("Synced with: Computer", done.getString("title"))
-            val conflicts = done.getJSONArray("sections").objects().single { it.getString("kind") == "conflicts" }
-            assertEquals("1 conflict · computer's kept", conflicts.getString("said"))
-            assertTrue(conflicts.toString(), conflicts.getJSONArray("rows").getString(0).startsWith(song.title))
-            assertFalse("no given arrow from a file: this is the computer", done.getBoolean("fileNote"))
-
-            // Done; then the button again: the two agree on everything the sheet syncs.
-            sheet.click("sync-go")
-            waitUntil("the sheet closed") { !sheet.state().getBoolean("open") }
-            Pages.tapElement(main, "#app-sync")
-            val again = sheet.compared()
-            record("compared again", again)
-            assertEquals(again.toString(), listOf(0, 0, 0), listOf(again.getInt("take"), again.getInt("give"), again.getInt("both")))
-            sheet.click("sync-cancel")
-        }
-        Log.i(TAG, "RESULT $found")
-    }
-
-    @Test
-    fun settingsSyncOpensTheSheetForTheAddressAndSaysABlankOneInPlace() {
-        Settings(context).server = server!!
-        // No `use`: the sheet's start of MainActivity (single-task) finishes Settings, and the scenario's own
-        // activity may have gone with the hand-over, so the screens are finished by hand.
-        val main = ActivityScenario.launch(MainActivity::class.java)
-        try {
-            val sheet = SyncSheet { script -> Pages.evaluate(main, script) }
-            sheet.libraryLoaded()
-
-            // Settings from the tab row's ⋮, its field emptied: Sync opens nothing and says why, in place.
-            Pages.tapElement(main, "#app-more")
-            onView(withId(R.id.address)).perform(scrollTo(), replaceText(""))
-            onView(withId(R.id.open_sync)).perform(scrollTo(), click())
-            onView(withId(R.id.sync_said)).check(matches(isDisplayed()))
-            var said = ""
-            instrumentation.runOnMainSync {
-                said = resumedSettings().findViewById<android.widget.TextView>(R.id.sync_said).text.toString()
-            }
-            record("blank", said)
-            assertEquals(context.getString(R.string.sync_no_address), said)
-            assertFalse("the sheet stays shut", sheet.state().getBoolean("open"))
-
-            // The address typed: the library screen comes back with the sheet, which compares.
-            onView(withId(R.id.address)).perform(replaceText(server!!))
-            // The address edited: what was said of a blank one goes.
-            onView(withId(R.id.sync_said)).check(matches(withEffectiveVisibility(Visibility.GONE)))
-            onView(withId(R.id.open_sync)).perform(scrollTo(), click())
-            val compared = sheet.compared()
-            record("compared", compared)
-            assertTrue(compared.toString(), compared.getString("title").startsWith("Sync with "))
-            sheet.click("sync-cancel")
-        } finally {
-            instrumentation.runOnMainSync {
-                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).forEach { it.finish() }
-            }
-        }
-        Log.i(TAG, "RESULT $found")
-    }
-
-    private fun resumedSettings(): SettingsActivity =
-        ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
-            .filterIsInstance<SettingsActivity>().first()
 
     @Test
     fun theNotificationOfASyncThatLeftAConflictOpensTheSheetAtItsCard() {

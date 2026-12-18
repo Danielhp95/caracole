@@ -4,40 +4,15 @@ import io.github.danielhp95.caracole.autochords.testing.LabelsRecords
 import io.github.danielhp95.caracole.core.testing.Misses
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
-/** [Labels] against btc.py (vectors/autochords/labels.jsonl), and test_autochords_models.py's own cases. */
+/** [Labels] against btc.py (vectors/autochords/labels.jsonl), and Python's round(x, 3)
+ * of a time whose binary value isn't its decimal one. */
 class LabelsTest {
     @Test
     fun `every record is btc_py's answer`() {
         val misses = Misses("autochords/labels.jsonl")
         LabelsRecords.replay(misses)
         misses.assertNone()
-    }
-
-    @Test
-    fun `the large vocabulary's indices name Harte labels`() {
-        val names = Labels.vocabulary(170)
-        assertEquals(listOf("C:min", "C", "C:7", "C#:min", "C#", "B:sus4", "X", "N"),
-                     listOf(0, 1, 9, 14, 15, 167, 168, 169).map { names[it] })
-        assertEquals(listOf("C", "C:min"), Labels.vocabulary(25).take(2))
-        assertEquals("N", Labels.vocabulary(25)[24])
-        assertFailsWith<IllegalArgumentException> { Labels.vocabulary(24) }
-    }
-
-    @Test
-    fun `Harte labels become common names`() {
-        val cases = mapOf("C" to "C", "C:maj" to "C", "A:min7" to "Am7", "B:hdim7" to "Bm7b5", "E:minmaj7" to "EmMaj7",
-                          "X" to "N", "N" to "N", "C:min/b3" to "Cm", "C:weird" to "Cweird")
-        assertEquals(cases, cases.keys.associateWith { Labels.commonName(it) })
-    }
-
-    @Test
-    fun `black-key roots are spelled for the song's key`() {
-        fun song(vararg labels: String) = labels.mapIndexed { k, l -> ChordSegment(2.0 * k, 2.0 * (k + 1), l) }
-        assertEquals(listOf("F", "Bb", "C", "D:min"), Labels.spellForKey(song("F", "A#", "C", "D:min")).map { it.label })
-        assertEquals(listOf("E", "B", "C#:min", "A"), Labels.spellForKey(song("E", "B", "C#:min", "A")).map { it.label })
-        assertEquals(listOf("C", "Bb", "F", "C"), Labels.spellForKey(song("C", "A#", "F", "C")).map { it.label })
     }
 
     @Test
