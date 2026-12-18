@@ -84,6 +84,10 @@
   # Whisper large-v3 and HTDemucs (CARACOLE_WHISPER_MODEL, CARACOLE_DEMUCS_MODEL), likewise.
   whisperModel ? models.whisperLargeV3,
   separatorModel ? models.htdemucs,
+
+  # The test suite. A build a system takes (nixos-rebuild, `nix build`) runs only the checks on $out below
+  # (postCheck), in seconds; flake.nix's checks (`nix flake check`) set it, and the merge gates run the suite before.
+  runTests ? false,
 }:
 
 let
@@ -104,7 +108,13 @@ let
     ]) modelFiles
   );
 in
-python3Packages.buildPythonApplication (finalAttrs: {
+python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests) {
+  # The installed package's checks (preCheck, postCheck) without the suite: the phase pytestCheckHook would be.
+  checkPhase = ''
+    runHook preCheck
+    runHook postCheck
+  '';
+} // {
   pname = "caracole";
   inherit (project) version;
   pyproject = true;
@@ -187,16 +197,16 @@ python3Packages.buildPythonApplication (finalAttrs: {
   # `chordpro` on PATH lets the tests marked `chordpro` run. Those marked
   # `autochords` need the model weights; they run in `nix develop .#autochords`.
   # pytest-xdist's setup hook runs them on $NIX_BUILD_CORES workers.
-  nativeCheckInputs = [
+  nativeCheckInputs = lib.optionals runTests [
     python3Packages.pytestCheckHook
     python3Packages.pytest-xdist
     python3Packages.pytest-rerunfailures
     chordpro
   ];
   disabledTestMarks = [ "autochords" ];
-  # The default package runs the whole suite; the auto-chords one, the tests of what its extra adds alone (auto-chords
-  # and transcription, with torch, librosa and Whisper importable): `nix flake check` builds both, and the suite once
-  # is enough there, the merge gates having run it already.
+  # With runTests, the default package runs the whole suite; the auto-chords one, the tests of what its extra adds alone
+  # (auto-chords and transcription, with torch, librosa and Whisper importable): `nix flake check` builds both, and the
+  # suite once is enough there, the merge gates having run it already.
   enabledTestPaths = if withAutochords then [
     "tests/test_autochords_*.py"
     "tests/test_conformance_autochords*.py"
@@ -214,7 +224,7 @@ python3Packages.buildPythonApplication (finalAttrs: {
     export CARACOLE_ALPHATAB_DIR=${alphatab}
   '';
 
-  # After the tests, on the installed package: it is src/, file for file. The
+  # After the tests (without runTests, in their place), on the installed package: it is src/, file for file. The
   # tests import caracole from src/ (pyproject's pythonpath), so they would pass
   # with a stylesheet, script, template or data file the code reads at run time
   # (library_assets/, viewer/, chordpro-style.json) left out of the wheel, or

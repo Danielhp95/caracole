@@ -5,6 +5,9 @@ The package, the module and their checks.
 ## `nix/`
 
 - **package.nix**: `buildPythonApplication`.
+  - `runTests ? false`: the package builds untested, its install check (the wheel src/ file for file, the wrapper)
+    in `postCheck` alone, in seconds, so nixos-rebuild takes a change at once; flake.nix's `checks.package` and
+    `checks.autochords` override it to true, the suite in `nix flake check` alone.
   - The wrapper puts `chordpro` on PATH and defaults `CARACOLE_CJK_FONT`, `CARACOLE_PDF_FONTS` and
     `CARACOLE_ALPHATAB_DIR`.
   - pdf-fonts.nix: nixpkgs' adwaita-fonts as four files, static Regular, Bold and Italic instances of Adwaita Sans
