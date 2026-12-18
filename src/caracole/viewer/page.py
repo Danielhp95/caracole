@@ -206,7 +206,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 12  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 13  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -216,7 +216,8 @@ PAGES_VERSION = 12  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # a sheet opened at a progression's parts marks them and steps between them; the Harmony tab a row a progression, its
 # parts as chips (2026-12-10); 11: a sheet's ‹ goes back to the library behind it, and a link pressed is tinted until
 # its page shows (2026-12-11); 12: a row of bars at its bars' own width, each as wide as its section's widest, its
-# beats in even slots, and lines, sections and the columns' margins closer (2026-12-18)
+# beats in even slots, and lines, sections and the columns' margins closer (2026-12-18); 13: the head's facts on one row, the toolbar's
+# from 1200 px: Key, Capo, Tuning, Tempo, "Chords from <model>" and the video, no notice band (2026-12-18)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
