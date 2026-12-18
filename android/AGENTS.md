@@ -1806,7 +1806,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     or changed, alone); the served page's `server.redraw` (`{sheets, version, here: "phone"}`) asks at its foot.
   - Redraw (`PagesRoutes` `POST /pages/redraw`, Settings' Redraw sheets in Your library: `Phone.redrawPages`) takes
     the design, forgets each record's build (`PhoneRender.redraw`) and queues the render job as PhoneKinds' `REDRAW`
-    ("Redrawing sheets · 120 of 312", the foreground notification's bar, as a sync's); Not now (`/pages/not-now`,
+    ("Redrawing sheets · 120 of 312", the foreground notification's bar, as a sync's; and as numbers,
+    `JobContext.progress`, which the view's `JobViews.redrawProgress` gives the page as jobs_routes' does: "120 / 312
+    sheets redrawn" at its foot); Not now (`/pages/not-now`,
     `keepPages`) notes kv `pages:design-declined` at once. A redraw asks no site (PagesDesignRoutesTest).
 
 ### Songbooks, versions and printing on the phone

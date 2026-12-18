@@ -435,6 +435,12 @@ It is rows.js's, shared by both pages:
     sheets' design (`server.redraw`: `{sheets, version, here}`, pages_design.py, the phone's PagesDesign), Redraw or
     Not now, each posted to `/pages/redraw` or `/pages/not-now` with the form token, its words naming `here` ("this
     phone" adds "You can also do it later in Settings."); the file never asks (test_web_pages_design.py).
+  - `window.caracoleMessage.going(text, bar)`: a job on its way, its words and a bar under them (`.going`), no timer,
+    changed in place, until a say or an ask takes its place. Redraw answered (or a Redraw waiting or running as the
+    page loads: `server.jobs`, kind `redraw`, which then asks nothing), library.js follows its job on `/jobs.json`
+    (`followRedraw`, tracked quiet), saying its view's `count` ("120 / 312 sheets redrawn": `jobs_routes.redraw_progress`,
+    the phone's `JobViews.redrawProgress`, from its stage's `done` and `total`) over `fillOf`'s bar of its one step,
+    then its line once over ("Sheets redrawn · 312 songs") with the Journal.
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
     another song's identity under its id (the view's `identity`, `jobs_routes.view`);

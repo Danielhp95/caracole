@@ -25,3 +25,12 @@ button.say-go { border: 0; background: none; font: inherit; font-weight: 700; cu
    the words a narrow column). */
 .say-box.asking { flex-wrap: wrap; row-gap: 0; padding-top: 8px; }
 .say-box.asking > .say-text { flex-basis: 100%; margin: 4px 12px 2px 0; }
+/* A job on its way (message.js going: a Redraw's "120 / 312 sheets redrawn"): its words, then its bar under them,
+   the box's width, library.js's progress.step-fill drawn in the action's colour on the box's. */
+.say-box.going { flex-wrap: wrap; row-gap: 6px; padding: 8px 16px 12px; }
+.say-box.going > .say-text { flex-basis: 100%; margin: 4px 0 0; }
+.say-box.going > .step-fill { display: block; flex: 0 0 100%; width: 100%; height: 4px; appearance: none; border: 0;
+  border-radius: 2px; background: color-mix(in srgb, var(--bg) 25%, transparent); color: var(--say-accent);
+  overflow: hidden; }
+.say-box.going > .step-fill::-webkit-progress-value { background: var(--say-accent); }
+.say-box.going > .step-fill::-moz-progress-bar { background: var(--say-accent); }
