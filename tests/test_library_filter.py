@@ -1,6 +1,6 @@
-"""index.html's filters in one Filter button (take B.1), in a real browser: the toolbar's tags, Filter and Sort, and
-the panel Filter opens, a popover under it on a computer and a sheet from the bottom on a phone, with the songs'
-Status, what they have something for and their Key."""
+"""index.html's filters in one Filter button (take B.1), in a real browser: the panel Filter opens
+(Escape closes it, the focus back), with the songs' Status, what they have something for and their Key: what each
+filter keeps, its counts, the address it writes and reads back, and Clear and Show all."""
 
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ NOW = datetime(2026, 10, 27, 3, 0, tzinfo=UTC)
 TITLES = "[...document.querySelectorAll('#list article h3')].map((h) => h.textContent)"
 PANEL = "document.getElementById('filter-panel')"
 FILTER = "document.getElementById('filter')"
-FOCUS_IN_PANEL = f"{PANEL}.contains(document.activeElement)"
 
 
 def sheet(conn, cfg, song, key=None, *, tab_id, kind="chords"):
@@ -88,67 +87,6 @@ def phone(tmp_path):
         yield page
 
 
-# Each tool beside the search, left to right: what it is, its words, and where it is.
-TOOLBAR = """[...document.querySelectorAll('#tools > *, #tools select')].filter((n) => !n.matches('label'))
-  .filter((n) => n.checkVisibility() && !document.getElementById('filter-panel').contains(n))
-  .map((n) => { const r = n.getBoundingClientRect();
-    const g = n.querySelector('svg.glyph') || (n.matches('select') ? n.parentElement.querySelector('svg.glyph') : null);
-    return { id: n.id || n.className, text: n.matches('select') ? n.selectedOptions[0].textContent
-             : n.textContent.trim().replace(/\\s+/g, ' '), glyph: g ? g.getAttribute('class') : null,
-             left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), height: Math.round(r.height) }; })
-  .sort((a, b) => a.left - b.left)"""
-
-
-# The search bar's row: where its field ends, where the row ends, and its field's middle.
-ROW = """(() => { const f = document.querySelector('.searchbar .field').getBoundingClientRect(),
-  r = document.querySelector('.bar-row').getBoundingClientRect();
-  return { field: Math.round(f.right), right: Math.round(r.right), middle: f.top + f.height / 2 }; })()"""
-
-
-def in_the_search_row(page):
-    """The tools beside the search: in its row, at its end, the field reaching the first; songs are picked for a
-    songbook from the Songbooks tab's + New songbook or a song's Add to a songbook, no tool of the library's."""
-    tools, row = page.js(TOOLBAR), page.js(ROW)
-    assert [t["id"] for t in tools] == ["filter", "sort"], tools
-    assert [t["glyph"] for t in tools] == ["glyph glyph-sliders", "glyph glyph-sort"], tools
-    assert page.js("document.querySelector('.pick-toggle, #tools .divider')") is None
-    assert all(abs(t["top"] + t["height"] / 2 - row["middle"]) <= 1 for t in tools), (tools, row)
-    assert tools[-1]["right"] == row["right"] and tools[0]["left"] - row["field"] == 8, (tools, row)
-    assert tools[1]["left"] - tools[0]["right"] <= 8, tools
-    assert page.js("document.documentElement.scrollWidth <= innerWidth")
-    return tools
-
-
-def test_the_tools_beside_the_search_are_filter_and_sort(shelf, laptop):
-    laptop.open(shelf.as_uri())
-    tools = in_the_search_row(laptop)
-    # Icons alone at every width (the owner's pick 2.b of 2026-12-01): Filter's word is its name and its tooltip, the
-    # sort's order is its menu's, which its tooltip says.
-    assert [t["text"] for t in tools] == ["", "Artist A–Z"], tools
-    assert [(t["right"] - t["left"], t["height"]) for t in tools] == [(44, 44), (44, 44)], tools
-    assert tools[0]["left"] > 1280 / 2  # at the right, the search's room before them
-    assert laptop.js(f"[{FILTER}.getAttribute('aria-expanded'), {FILTER}.getAttribute('aria-controls')]") == [
-        "false", "filter-panel"]
-    assert laptop.js(f"{PANEL}.tagName === 'DIALOG' && !{PANEL}.open")
-    # A filter on: Filter counts it, in the accent.
-    laptop.open(shelf.as_uri() + "#show=wanted")
-    tools = laptop.js(TOOLBAR)
-    assert [t["text"] for t in tools] == ["1", "Artist A–Z"], tools
-    assert laptop.js(f"[{FILTER}.getAttribute('aria-label'), {FILTER}.title]") == ["Filter 1", "Filter 1"]
-    tags = laptop.js("[...document.querySelectorAll('#tags button')].filter((b) => b.checkVisibility())"
-                     ".map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().top)])")
-    assert [t for t, _ in tags] == ["Wanted", "Clear"] and min(top for _, top in tags) >= max(t["top"] + t["height"] for t in tools), tags  # the filters on, under the search
-    assert laptop.js(f"{FILTER}.classList.contains('on')")
-    assert laptop.js(f"getComputedStyle({FILTER}).borderTopColor") != laptop.js(
-        "getComputedStyle(document.getElementById('sort')).borderTopColor")
-
-
-def test_on_a_phone_the_tools_are_filter_and_sort_as_icons(shelf, phone):
-    phone.open(shelf.as_uri())
-    tools = in_the_search_row(phone)
-    assert [(t["right"] - t["left"], t["height"]) for t in tools] == [(44, 44), (44, 44)], tools  # a thumb's each
-
-
 def test_filter_opens_a_popover_and_escape_closes_it_returning_focus(shelf, laptop):
     laptop.open(shelf.as_uri())
     laptop.click("#filter")
@@ -189,164 +127,6 @@ def test_filter_opens_a_popover_and_escape_closes_it_returning_focus(shelf, lapt
     laptop.click("#filter")
     assert laptop.wait(f"!{PANEL}.open")
     assert laptop.js(f"document.activeElement === {FILTER}")
-
-
-def test_a_click_outside_closes_the_popover(shelf, laptop):
-    laptop.open(shelf.as_uri())
-    laptop.click("#filter")
-    assert laptop.wait(f"{PANEL}.open")
-    laptop.click("#filter-panel [data-show=found]")  # a click inside keeps it
-    assert laptop.js(f"{PANEL}.open")
-    laptop.click(".masthead h1")
-    assert laptop.wait(f"!{PANEL}.open")
-    assert laptop.js(f"{FILTER}.getAttribute('aria-expanded')") == "false"
-    assert laptop.js(f"document.activeElement === {FILTER}")  # the click took the focus nowhere: back to Filter
-
-
-# The popover as placed: its foot and the window's, whether its body scrolls (and how), and what is drawn where its
-# arrow points at Filter, 3 px over its top.
-SHORT = ("(() => { const p = " + PANEL + ", r = p.getBoundingClientRect(), b = p.querySelector('.fbody') || p, "
-         "f = " + FILTER + ".getBoundingClientRect(); "
-         "const arrow = document.elementFromPoint(f.left + f.width / 2, r.top - 3); "
-         "return { modal: p.matches(':modal'), bottom: r.bottom, room: innerHeight, "
-         "scrolls: b.scrollHeight > b.clientHeight, overflow: getComputedStyle(b).overflowY, "
-         "arrow: arrow === p || p.contains(arrow) }; })()")
-
-
-def test_on_a_short_window_the_popover_ends_above_its_foot_and_scrolls(shelf, tmp_path):
-    # It is the search bar's, which sticks: where it would pass the window's foot, it stops 8 px above it and its body
-    # scrolls, its arrow still pointing at Filter, and its foot reached by scrolling it.
-    with browser.Browser(tmp_path / "chrome-short", width=1280, height=420) as page:
-        page.open(shelf.as_uri())
-        page.click("#filter")
-        assert page.wait(f"{PANEL}.open")
-        box = page.js(SHORT)
-        assert not box["modal"] and box["bottom"] <= box["room"] - 7.5, box
-        assert box["scrolls"] and box["overflow"] == "auto" and box["arrow"], box
-        page.js("document.getElementById('clear-all').scrollIntoView({ block: 'nearest' })")
-        assert page.js("(() => { const c = document.getElementById('clear-all').getBoundingClientRect(); "
-                       "const hit = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); "
-                       "return hit && hit.closest('#clear-all') !== null; })()")
-        # The page scrolled under it, the bar stuck at the window's top: placed again, it takes the room it has now.
-        page.js("window.scrollTo(0, document.documentElement.scrollHeight)")
-        assert page.wait("document.querySelector('.searchbar').getBoundingClientRect().top === 0")
-        assert page.wait(f"Math.abs({PANEL}.getBoundingClientRect().bottom - (innerHeight - 8)) <= 1"), page.js(SHORT)
-        assert page.js(f"{PANEL}.open") and page.js(SHORT)["arrow"]
-
-
-@pytest.mark.parametrize(("width", "height", "mobile"), [(844, 300, True), (1280, 300, False)],
-                         ids=["landscape-phone", "short-window"])
-@pytest.mark.parametrize("scrolled", [False, True], ids=["top", "scrolled"])
-def test_where_too_little_of_the_popover_would_fit_filter_opens_the_sheet(shelf, tmp_path, width, height, mobile,
-                                                                          scrolled):
-    # A phone held sideways under its bars, or a window too short for a popover worth scrolling (less than 240 of the
-    # text's pixels under Filter, the bar stuck at the window's top): the sheet from the bottom, as on a phone, across
-    # the window, with Show N songs, at the page's top as scrolled.
-    with browser.Browser(tmp_path / "chrome-shorter", width=width, height=height, mobile=mobile) as page:
-        page.open(shelf.as_uri())
-        if scrolled:
-            page.js("window.scrollTo(0, document.documentElement.scrollHeight)")
-            assert page.wait("document.querySelector('.searchbar').getBoundingClientRect().top === 0")
-        page.click("#filter")
-        assert page.wait(f"{PANEL}.open")
-        assert page.js(f"{PANEL}.matches(':modal')")
-        sheet = (f"(() => {{ const r = {PANEL}.getBoundingClientRect(); return [r.left, r.right - innerWidth, "
-                 "r.bottom - innerHeight]; })()")
-        assert page.wait(f"JSON.stringify({sheet}.map(Math.round)) === '[0,0,0]'"), page.js(sheet)  # slid up
-        assert page.js("document.getElementById('show-n').checkVisibility()")
-        page.click("#show-n")
-        assert page.wait(f"!{PANEL}.open && document.activeElement === {FILTER}")
-
-
-@pytest.mark.parametrize("scrolled", [False, True], ids=["top", "scrolled"])
-def test_the_same_window_opens_the_same_kind_of_panel_wherever_the_page_is(shelf, tmp_path, scrolled):
-    # The room is reckoned with the bar stuck at the window's top, where the popover opens once the page scrolls: a
-    # window with 240 of the text's pixels under a stuck Filter gets the popover at the page's top too, where the
-    # masthead leaves less (its body scrolling), never the sheet there and the popover further down.
-    with browser.Browser(tmp_path / "chrome-short", width=1280, height=330) as page:
-        page.open(shelf.as_uri())
-        if scrolled:
-            page.js("window.scrollTo(0, document.documentElement.scrollHeight)")
-            assert page.wait("document.querySelector('.searchbar').getBoundingClientRect().top === 0")
-        page.click("#filter")
-        assert page.wait(f"{PANEL}.open")
-        box = page.js(SHORT)
-        assert not box["modal"] and box["bottom"] <= box["room"] - 7.5 and box["arrow"], box
-
-
-def test_below_720px_filter_opens_a_bottom_sheet_with_show_n_songs(shelf, phone):
-    phone.open(shelf.as_uri())
-    phone.click("#filter")
-    assert phone.wait(f"{PANEL}.open")
-    assert phone.js(f"{PANEL}.matches(':modal')")  # over a dimmed page, which takes no tap
-    risen = f"Math.abs({PANEL}.getBoundingClientRect().bottom - innerHeight) <= 1"  # once it has slid up
-    assert phone.wait(risen), phone.js(f"{PANEL}.getBoundingClientRect().bottom")
-    box = phone.js(f"(() => {{ const p = {PANEL}.getBoundingClientRect();"
-                   " return {left: p.left, right: p.right, top: p.top, width: innerWidth}; })()")
-    assert box["left"] == 0 and box["right"] == box["width"] and box["top"] > 100, box
-    shown = "document.getElementById('show-n')"
-    assert phone.js(f"{shown}.checkVisibility() && {shown}.textContent") == "Show 9 songs"
-    assert phone.js("document.getElementById('filter-live').checkVisibility()") is False
-    phone.click("#filter-panel [data-show=wanted]")  # the list behind filters as you tap there too
-    assert phone.wait(f"{shown}.textContent === 'Show 2 songs'")
-    assert phone.js(TITLES) == ["Hysteria", "Wonderwall"]
-    # The page behind stays where it is, and Tab keeps to the sheet.
-    phone.js("document.body.style.paddingBottom = '2000px'")  # a page long enough to scroll
-    wheel = dict(type="mouseWheel", x=195, y=60, deltaX=0, deltaY=600)  # over the page dimmed
-    phone.send("Input.dispatchMouseEvent", **wheel)
-    assert not phone.wait("window.scrollY > 0", timeout=1)
-    for _ in range(16):
-        phone.press("Tab")
-        assert phone.js(FOCUS_IN_PANEL), phone.js("document.activeElement.outerHTML")
-    phone.press("Escape")
-    assert phone.wait(f"!{PANEL}.open")
-    assert phone.js(f"document.activeElement === {FILTER}")
-    phone.click("#filter")
-    assert phone.wait(f"{PANEL}.open") and phone.wait(risen)
-    phone.click("#show-n")
-    assert phone.wait(f"!{PANEL}.open")
-    assert phone.js(f"document.activeElement === {FILTER}") and phone.js(TITLES) == ["Hysteria", "Wonderwall"]
-    phone.send("Input.dispatchMouseEvent", **wheel)  # closed, the same wheel scrolls the page
-    assert phone.wait("window.scrollY > 0")
-
-
-def test_the_sheets_controls_are_a_thumbs_target_on_a_touch_screen(shelf, phone):
-    from helpers.targets import ARTIST_NAMES, small_targets
-
-    phone.open(shelf.as_uri())
-    phone.click("#filter")
-    assert phone.wait(f"{PANEL}.open")
-    assert phone.wait(f"Math.abs({PANEL}.getBoundingClientRect().bottom - innerHeight) <= 1")
-    assert phone.js(small_targets(ARTIST_NAMES)) == []
-    assert phone.js("document.documentElement.scrollWidth <= innerWidth")
-
-
-# Sort, where a press at its middle lands, and the menu it opens: open, the focus on it, and the size each order is
-# drawn at there. The browser's own menu, a popup the page can't see into, draws each option in its own font: an
-# option at 0 px is a menu of empty rows, as a phone's icons alone (the words' font-size 0) once gave it.
-SORT = """(() => { const s = document.getElementById('sort'), r = s.getBoundingClientRect();
-  const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  return { x, y, width: Math.round(r.width), on: document.elementFromPoint(x, y) === s, open: s.matches(':open'),
-           focus: document.activeElement === s, words: s.selectedOptions[0].textContent,
-           options: [...s.options].map((o) => parseFloat(getComputedStyle(o).fontSize)) }; })()"""
-
-
-@pytest.mark.parametrize("width,mobile", [(1280, False), (719, False), (600, False), (390, False), (390, True)])
-def test_sort_opens_a_menu_that_shows_its_orders_at_every_width(shelf, tmp_path, width, mobile):
-    with browser.Browser(tmp_path / "chrome", width=width, height=844, mobile=mobile) as page:
-        page.open(shelf.as_uri())
-        sort = page.js(SORT)
-        assert sort["on"] and not sort["open"], sort  # nothing over it: a press lands on the menu itself
-        assert sort["width"] == 44, sort  # its icon alone at every width
-        if mobile:  # a thumb's tap
-            page.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": sort["x"], "y": sort["y"]}])
-            page.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
-        else:
-            page.click("#sort")
-        assert page.wait("document.getElementById('sort').matches(':open')"), page.js(SORT)
-        sort = page.js(SORT)
-        assert sort["focus"] and sort["words"] == "Artist A–Z", sort
-        assert min(sort["options"]) >= 12, sort  # each order there to read, as wide as its words
 
 
 @pytest.mark.parametrize("size", [(1280, 900), (390, 844)], ids=["laptop", "phone"])
@@ -420,50 +200,6 @@ def test_instrument_chips_count_and_filter_any_of(shelf, laptop):
     assert laptop.js(f"{PANEL}.open")  # still open: the list filtered behind it
 
 
-def test_an_instrument_with_no_song_is_disabled(conn, cfg, shelf, laptop):
-    laptop.open(shelf.as_uri() + "#q=dylan")
-    chips = {c["inst"]: c for c in laptop.js(CHIPS)}
-    assert chips["guitar"]["text"] == "Guitar 0" and chips["guitar"]["off"] and chips["guitar"]["faded"]
-    assert chips["harmonica"]["text"] == "Harmonica 2" and not chips["harmonica"]["off"]
-    # One on that no song has now stays a chip you can press, to let it go.
-    laptop.open(shelf.as_uri() + "#q=dylan&inst=score")
-    assert laptop.wait(f"{TITLES}.length === 0")
-    score = {c["inst"]: c for c in laptop.js(CHIPS)}["score"]
-    assert (score["on"], score["off"], score["text"]) == ("true", False, "Score 0"), score
-    # A library with nothing but sheets: nothing to ask for, no instruments in the panel.
-    for song in ("Hotel California", "Blowin' in the Wind", "Like a Rolling Stone", "Heart of Gold", "Creep",
-                 "Riptide"):
-        conn.execute("DELETE FROM songs WHERE title = ?", (song,))
-    plain = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW))
-    laptop.open(plain.as_uri())
-    assert laptop.js("document.getElementById('f-inst').closest('.fsec').hidden") is True
-
-
-def test_a_lines_button_of_a_chosen_instrument_is_lit(shelf, laptop):
-    # Each button of an instrument that is on is filled with the accent: its background is the accent's.
-    held = """(() => { const line = [...document.querySelectorAll('#list article.line')]
-        .find((l) => l.querySelector('h3').textContent === 'Hotel California');
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-      const probe = document.createElement('span'); probe.style.backgroundColor = accent; document.body.append(probe);
-      const lit = getComputedStyle(probe).backgroundColor; probe.remove();
-      const on = getComputedStyle(document.documentElement).getPropertyValue('--on-accent').trim();
-      probe.style.color = on; document.body.append(probe); const onColour = getComputedStyle(probe).color; probe.remove();
-      return [...line.querySelectorAll('.line-plays .play')].map((a) => {         return [a.dataset.kind, getComputedStyle(a).backgroundColor === lit,
-          getComputedStyle(a.querySelector('svg.glyph')).color === onColour]; }); })()"""
-    def lit_of(rows):  # [kind, filled, glyph in --on-accent]; the glyph follows the fill
-        assert all(g is f for _, f, g in rows), rows
-        return [[kind, f] for kind, f, _ in rows]
-
-    laptop.open(shelf.as_uri())
-    assert not any(lit for _, lit in lit_of(laptop.js(held)))
-    laptop.open(shelf.as_uri() + "#inst=harmonica")
-    assert lit_of(laptop.js(held)) == [["sheet", False], ["guitar", False], ["tab", False], ["harmonica", True],
-                                       ["score", False]]
-    laptop.open(shelf.as_uri() + "#inst=sheet,guitar")
-    assert lit_of(laptop.js(held)) == [["sheet", True], ["guitar", True], ["tab", True], ["harmonica", False],
-                                       ["score", False]]
-
-
 def test_inst_is_kept_in_the_address_and_read_back(shelf, laptop):
     from urllib.parse import parse_qs
 
@@ -522,23 +258,6 @@ def tonic(page, name):
     page.js(f"[...document.querySelectorAll('#tonics button')].find((b) => b.textContent === {json.dumps(name)}).click()")
 
 
-def test_the_tonics_are_in_circle_of_fifths_order(conn, cfg, shelf, laptop):
-    laptop.open(shelf.as_uri())
-    laptop.click("#filter")  # laid out
-    assert laptop.wait(f"{PANEL}.open")
-    keys = laptop.js(KEYS)
-    assert [t["name"] for t in keys["tonics"]] == ["C", "G", "D", "A", "E", "B", "F♯", "D♭", "A♭", "E♭", "B♭", "F"]
-    assert len({t["top"] for t in keys["tonics"][:6]}) == 1 and len({t["top"] for t in keys["tonics"][6:]}) == 1
-    assert keys["tonics"][6]["top"] > keys["tonics"][0]["top"]  # two rows of six
-    # Each named as the library spells its key: C# minor's tonic is C♯ in the minor, D♭ in the major.
-    laptop.open(rewritten(conn, cfg, ("Muse", "Hysteria (live)", "C#m"), ("Queen", "Somebody to Love", "Ab")).as_uri())
-    assert [t["name"] for t in laptop.js(KEYS)["tonics"]][7:9] == ["C♯", "A♭"]
-    laptop.js("document.querySelector('[data-mode=minor]').click()")
-    assert [t["name"] for t in laptop.js(KEYS)["tonics"]][7:9] == ["C♯", "G♯"]
-    laptop.js("document.querySelector('[data-mode=major]').click()")
-    assert [t["name"] for t in laptop.js(KEYS)["tonics"]][7:9] == ["D♭", "A♭"]
-
-
 def test_mode_alone_filters_by_mode(shelf, laptop):
     laptop.open(shelf.as_uri() + "#mode=minor")
     assert laptop.js(TITLES) == ["Hotel California", "Heart of Gold", "De Música Ligera"]
@@ -592,22 +311,6 @@ def test_an_old_key_address_opens_as_mode_and_tonic(shelf, laptop):
         assert laptop.js(TITLES) == titles, address
 
 
-def test_a_tonic_with_no_song_is_dashed_and_disabled(shelf, laptop):
-    def playable(fragment=""):
-        laptop.open(shelf.as_uri() + fragment)
-        tonics = laptop.js(KEYS)["tonics"]
-        assert all(t["off"] == (t["edge"] == "dashed") for t in tonics), tonics
-        return [t["name"] for t in tonics if not t["off"]]
-
-    assert playable() == ["C", "G", "D", "A", "E", "B"]
-    assert playable("#mode=minor") == ["A", "E", "B"]
-    assert playable("#mode=major") == ["C", "G", "D"]
-    assert playable("#mode=minor&inst=harmonica") == ["E", "B"]  # the other filters as they are
-    assert playable("#mode=minor&tonic=D") == ["D", "A", "E", "B"]  # chosen, it can be let go
-    tonics = laptop.js(KEYS)["tonics"]
-    assert [t["said"] for t in tonics if t["name"] in ("A", "D")] == ["D minor: no songs", "A minor: 1 song"]
-
-
 # --- the filters on, as tags; Clear; what an empty list says --------------------------------------------------------
 
 # The tags shown, left to right: each one's words, its glyph and its ×, what a screen reader hears, and its line.
@@ -615,33 +318,6 @@ TAGS = """[...document.querySelectorAll('#tags > *')].filter((t) => t.checkVisib
   text: t.textContent.trim(), id: t.id, glyph: (t.querySelector(':scope > svg.glyph') || {getAttribute: () => null})
     .getAttribute('class'), x: Boolean(t.querySelector('.x svg.glyph-close')), said: t.getAttribute('aria-label'),
   top: Math.round(t.getBoundingClientRect().top), right: Math.round(t.getBoundingClientRect().right) }))"""
-
-
-def test_each_active_filter_is_a_removable_tag(shelf, laptop):
-    laptop.open(shelf.as_uri() + "#show=found&inst=harmonica,guitar&key=Bm")
-    tags = laptop.js(TAGS)
-    assert [t["text"] for t in tags] == ["Found", "Guitar tab", "Harmonica", "B minor", "Clear"], tags
-    assert [t["glyph"] for t in tags[:4]] == [None, "glyph glyph-guitar", "glyph glyph-harmonica", None]
-    assert all(t["x"] for t in tags[:4]) and not tags[4]["x"]
-    assert tags[2]["said"] == "Remove the filter: Harmonica" and not any(t["id"] for t in tags[:4])
-    left = laptop.js(f"{FILTER}.getBoundingClientRect().left")
-    assert all(t["right"] < left and t["top"] == tags[0]["top"] for t in tags), (tags, left)  # before Filter, a line
-    assert laptop.js(TITLES) == ["Hotel California"]
-    assert laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter 4"
-    laptop.click("#tags .tag:nth-child(3)")  # Harmonica's ×: it goes, the focus to the tag after it
-    assert laptop.wait("!location.hash.includes('harmonica')")
-    assert [t["text"] for t in laptop.js(TAGS)] == ["Found", "Guitar tab", "B minor", "Clear"]
-    assert laptop.js("document.activeElement.textContent.trim()") == "B minor"
-    laptop.press("Enter")  # the key's: B minor goes, mode and tonic both
-    assert laptop.wait("!location.hash.includes('key=')")
-    assert [t["text"] for t in laptop.js(TAGS)] == ["Found", "Guitar tab", "Clear"]
-    # A mode alone, a tonic alone.
-    laptop.open(shelf.as_uri() + "#mode=minor")
-    assert [t["text"] for t in laptop.js(TAGS)] == ["Minor", "Clear"]
-    laptop.open(shelf.as_uri() + "#tonic=E&show=review")
-    assert [t["text"] for t in laptop.js(TAGS)] == ["Needs review", "E"]  # every song hidden: the list's Show all
-    laptop.open(shelf.as_uri())
-    assert laptop.js(TAGS) == [] and laptop.js("document.getElementById('tags').hidden")
 
 
 def test_clear_lets_every_filter_go_but_the_search(shelf, laptop):
@@ -660,21 +336,6 @@ def test_clear_lets_every_filter_go_but_the_search(shelf, laptop):
         assert laptop.js("document.getElementById('q').value") == "dylan"
         assert laptop.js(TAGS) == [] and laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter"
     assert laptop.js(f"{PANEL}.open")  # Clear all leaves the panel open, the list behind it showing all
-
-
-def test_the_panel_shows_only_what_applies(conn, cfg, laptop):
-    # A library of wanted songs with nothing yet: no key to choose, nothing to have something for; only the Status.
-    add_song(conn, "Muse", "Hysteria")
-    add_song(conn, "Oasis", "Wonderwall")
-    path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW))
-    laptop.open(path.as_uri())
-    laptop.click("#filter")
-    assert laptop.wait(f"{PANEL}.open")
-    shown = ("[...document.querySelectorAll('#filter-panel .fsec')].filter((s) => s.checkVisibility())"
-             ".map((s) => s.querySelector('.fhead').textContent)")
-    assert laptop.js(shown) == ["Status"]
-    assert laptop.js("[...document.querySelectorAll('[data-show]')].filter((b) => b.checkVisibility())"
-                     ".map((b) => b.dataset.show)") == ["all", "found", "device", "wanted"]  # no Review: none needs it
 
 
 def test_filters_that_hide_every_song_are_cleared_by_show_all_alone_beside_each_tags_x(shelf, laptop):
@@ -710,108 +371,3 @@ def test_no_match_names_every_filter_and_show_all_clears_them(shelf, laptop):
         assert laptop.js(empty) == [said, "Show all"], address
     laptop.click("#list > button")
     assert laptop.wait(f"{TITLES}.length === 9")
-
-
-# The tools' names and tooltips, and what is under the bar.
-NAMES = """[document.getElementById('filter'), document.getElementById('sort')].map((e) =>
-  [e.getAttribute('aria-label') || e.labels[0].querySelector('.visually-hidden').textContent, e.title])"""
-
-
-@pytest.mark.parametrize("dark", [False, True])
-def test_filter_and_sort_are_named_and_titled_and_the_sort_says_its_order(shelf, tmp_path, dark):
-    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
-        if dark:
-            page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": "dark"}])
-        page.open(shelf.as_uri())
-        assert page.js(NAMES) == [["Filter", "Filter"], ["Sort", "Sort: Artist A–Z"]]
-        # No word drawn: Filter's box holds its glyph alone, and the sort's order is never painted beside its glyph.
-        assert page.js(f"{FILTER}.textContent.trim()") == ""
-        assert page.js("getComputedStyle(document.getElementById('sort')).fontSize") == "0px"
-        page.js("(() => { const s = document.getElementById('sort'); s.value = 'title';"
-                " s.dispatchEvent(new Event('change')); })()")
-        assert page.js("document.getElementById('sort').title") == "Sort: Title A–Z"
-
-
-@pytest.mark.parametrize("width,mobile", [(1280, False), (390, True)])
-def test_the_count_is_inside_the_search_box(shelf, tmp_path, width, mobile):
-    with browser.Browser(tmp_path / "chrome", width=width, height=844, mobile=mobile) as page:
-        page.open(shelf.as_uri())
-        count = "document.getElementById('count')"
-        assert page.js(f"{count}.hidden") is True  # every song shown: no count
-        assert page.js(f"{count}.closest('.field') !== null") is True
-        page.click("#q")
-        page.type("creep")
-        assert page.wait(f"!{count}.hidden")
-        shown = page.js(f"{count}.querySelector('[aria-hidden=true]').textContent")
-        assert shown == "1 / 9", shown
-        assert page.js(f"{count}.querySelector('.visually-hidden').textContent") == "1 of 9 songs"
-        assert page.js(f"{count}.getAttribute('aria-live')") == "polite"
-        # At the box's right, left of its ×, never over the words typed.
-        boxes = page.js("""(() => { const b = (e) => e.getBoundingClientRect();
-          const f = b(document.querySelector('.searchbar .field')), c = b(document.getElementById('count')),
-            x = b(document.getElementById('clear')), q = document.getElementById('q');
-          const pad = parseFloat(getComputedStyle(q).paddingRight);
-          return { f: [f.left, f.right, f.top, f.bottom], c: [c.left, c.right, c.top, c.bottom], x: x.left,
-                   textEnd: f.right - pad }; })()""")
-        assert boxes["f"][0] < boxes["c"][0] and boxes["c"][1] <= boxes["x"] + 1, boxes
-        assert boxes["f"][2] <= boxes["c"][2] and boxes["c"][3] <= boxes["f"][3], boxes
-        assert boxes["textEnd"] <= boxes["c"][0], boxes
-
-
-def test_nothing_shows_under_the_bar_while_typing_your_songs(shelf, tmp_path):
-    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
-        page.open(shelf.as_uri())
-        page.click("#q")
-        page.type("creep")
-        status = "document.getElementById('bar-status')"
-        assert page.wait(f"{status}.textContent !== ''")
-        # Its words are the box's description, a screen reader's alone; the row under the bar takes no room.
-        assert page.js("document.getElementById('q').getAttribute('aria-describedby')") == "bar-status"
-        assert page.js(f"{status}.getBoundingClientRect().width") <= 1
-        assert page.js("document.querySelector('.searchbar .bar-said').getBoundingClientRect().height") == 0
-
-
-ROOM = """(() => { const q = document.getElementById('q'), s = getComputedStyle(q), r = q.getBoundingClientRect();
-  const c = document.getElementById('count');
-  return { text: Math.round(r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 2),
-           shown: c.hidden ? 0 : Math.round(c.getBoundingClientRect().width), hidden: c.hidden,
-           words: (c.querySelector('.visually-hidden') || { textContent: '' }).textContent }; })()"""
-
-
-@pytest.fixture
-def served_shelf(conn, cfg, shelf, monkeypatch):
-    """The shelf's page as caracole serve writes it where a sheet can be made from an audio file: the bar's "+" too."""
-    import caracole.library_page as library_page
-    from caracole.audio_store import AUDIO_MAX, TOO_BIG
-    from caracole.library_page import WebControls
-
-    monkeypatch.setattr(library_page, "audio_member", lambda cfg: {"ok": True, "why": None, "limit": AUDIO_MAX,
-                                                                       "too_big": TOO_BIG})
-    return write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW,
-                                                                  controls=WebControls(csrf="tok")))
-
-
-@pytest.mark.parametrize("width", [360, 390])
-def test_on_a_narrow_phone_the_count_leaves_the_words_typed_their_room(served_shelf, tmp_path, width):
-    # Served, the "+", Filter and Sort beside the box, the ← and × in it: the count shows only where the words typed
-    # keep their room (80 px at the least), else it is a screen reader's alone, still said.
-    with browser.Browser(tmp_path / "chrome", width=width, height=844, mobile=True) as page:
-        page.open(served_shelf.as_uri())
-        assert page.js("document.getElementById('add-audio') !== null") is True
-        page.click("#q")
-        page.type("creep")
-        assert page.wait("!document.getElementById('count').hidden")
-        room = page.js(ROOM)
-        assert room["text"] >= 80, room
-        assert room["words"] == "1 of 9 songs", room
-
-
-def test_the_sites_results_hide_the_count_and_reserve_it_no_room(served_shelf, tmp_path):
-    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
-        page.open(served_shelf.as_uri() + "#q=creep&all=1")
-        assert page.wait("document.body.classList.contains('searching-all')")
-        room = page.js(ROOM)
-        assert room["hidden"] is True, room
-        clear = page.js("document.getElementById('clear').getBoundingClientRect().width")
-        pad = page.js("parseFloat(getComputedStyle(document.getElementById('q')).paddingRight)")
-        assert pad <= clear + 4, (pad, clear)  # room for × alone

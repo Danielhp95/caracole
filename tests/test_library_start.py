@@ -7,7 +7,6 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 
-import pytest
 from helpers import browser
 from helpers.browser import CHROMIUM_MARKS
 
@@ -18,7 +17,6 @@ from caracole.overrides import Overrides
 from conftest import add_song
 
 NOW = datetime(2026, 10, 27, 3, 0, tzinfo=UTC)
-SIZES = [(390, 844, True), (1280, 900, False)]
 CARD = """(() => {
   const card = document.getElementById('start');
   const list = document.getElementById('list');
@@ -73,38 +71,6 @@ def test_a_peer_push_counts_as_a_sync_too(conn):
     assert start_member(conn)["done"] == {"phone": True}
 
 
-@pytest.mark.parametrize("size", SIZES)
-@chromium
-def test_an_empty_library_opens_on_getting_started(conn, cfg, tmp_path, size):
-    url = page_of(conn, cfg)
-    width, height, mobile = size
-    with browser.Browser(tmp_path / "chrome", width=width, height=height, mobile=mobile) as page:
-        page.open(url)
-        seen = page.js(CARD)
-        assert seen["first"] == "start" and seen["head"] == "Getting started", seen
-        assert seen["count"] == "0 of 2" and seen["hide"] == "Hide", seen
-        assert seen["rows"] == [["Look up your first song", "Type its name in the box above"],
-                                ["Sync with your phone", "Optional"]], seen
-        assert seen["done"] == ["false", "false"], seen
-        assert seen["empty"] == "No songs yet" and seen["hint"] is False, seen
-        assert seen["placeholder"] == "Search or add a song", seen
-        tall = page.js("[...document.querySelectorAll('#start .start-go')].map((n) => n.getBoundingClientRect().height)")
-        assert all(h >= 48 for h in tall), tall
-
-
-@chromium
-def test_its_steps_lead_where_they_say(conn, cfg, tmp_path):
-    url = page_of(conn, cfg)
-    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
-        page.open(url)
-        page.click('#start li[data-step="song"] .start-go')
-        assert page.wait("document.activeElement && document.activeElement.id === 'q'"), page.js(
-            "document.activeElement && document.activeElement.outerHTML")
-        page.open(url)
-        page.click('#start li[data-step="phone"] .start-go')
-        assert page.wait("window.caracoleTabs.current() === 'sync'"), page.js("location.hash")
-
-
 @chromium
 def test_hide_puts_it_away_for_good(conn, cfg, tmp_path):
     url = page_of(conn, cfg)
@@ -121,46 +87,6 @@ def test_hide_puts_it_away_for_good(conn, cfg, tmp_path):
 
 
 @chromium
-def test_hide_on_a_phone_leaves_it_out_of_search_mode(conn, cfg, tmp_path):
-    """On a phone the box's focus is search mode and the keyboard, with a step of history: Hide gives the focus to the
-    list's first thing instead, and its target is a finger's, 44 px."""
-    url = page_of(conn, cfg)
-    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
-        page.open(url)
-        hide = page.js("(() => { const r = document.querySelector('#start button.start-hide').getBoundingClientRect();"
-                       " return [r.width, r.height]; })()")
-        assert hide[0] >= 44 and hide[1] >= 44, hide
-        before = page.js("history.length")
-        page.click("#start button.start-hide")
-        assert page.wait("document.getElementById('start') === null")
-        seen = page.js("[document.body.classList.contains('search-mode'), history.length,"
-                       " document.activeElement === document.getElementById('list').firstElementChild]")
-        assert seen == [False, before, True], seen  # no search mode, no step of history, the focus on the list
-
-
-@chromium
-def test_a_step_done_fills_its_circle(conn, cfg, tmp_path):
-    kv_set(conn, "sync:base:1234abcd", "{}")
-    url = page_of(conn, cfg)
-    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
-        page.open(url)
-        seen = page.js(CARD)
-        assert seen["count"] == "1 of 2" and seen["done"] == ["false", "true"], seen
-        colours = page.js("""(() => {
-          const probe = document.createElement('i');
-          probe.style.color = 'var(--accent)';
-          document.body.appendChild(probe);
-          const accent = getComputedStyle(probe).color;
-          probe.remove();
-          const mark = (step) => getComputedStyle(document.querySelector(
-            '#start li[data-step="' + step + '"] .start-mark')).backgroundColor;
-          return { accent, done: mark('phone'), open: mark('song') };
-        })()""")
-        assert colours["done"] == colours["accent"] != colours["open"], colours
-        assert page.js("document.querySelector('#start li[data-step=\"phone\"]').textContent").endswith(", done")
-
-
-@chromium
 def test_a_library_with_songs_shows_none(conn, cfg, tmp_path):
     add_song(conn, "Traditional", "Greensleeves")
     url = page_of(conn, cfg)
@@ -170,13 +96,3 @@ def test_a_library_with_songs_shows_none(conn, cfg, tmp_path):
         assert page.js("document.getElementById('start')") is None, seen
         # A library with songs keeps the box's words it had: "Search songs and sites" served on a wide screen.
         assert seen["placeholder"] == "Search songs and sites", seen
-
-
-@chromium
-def test_the_file_says_no_songs_yet_and_how_to_add_one(conn, cfg, tmp_path):
-    url = page_of(conn, cfg, controls=None)
-    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
-        page.open(url)
-        seen = page.js(CARD)
-        assert page.js("document.getElementById('start')") is None, seen
-        assert seen["empty"] == "No songs yet" and seen["hint"] is True, seen

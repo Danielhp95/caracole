@@ -12,7 +12,7 @@ file, and none of it loads anything from the network.
   tools, a sheet's Notes) ends in the chevron rows.js draws, a mask of ``GLYPHS.chevron``'s path, turned when open:
   never the browser's triangle or a "›" (viewer/viewer.css holds the same rule). Four corner radii, ``--radius-s`` 4 px (marks, ``code``), ``--radius-m`` 8 px
   (buttons, fields, chips), ``--radius-l`` 12 px (boxes, panels, sheets) and ``--radius-pill``, are every stylesheet's
-  (square and 50 % besides); a stylesheet writes no other (test_page_calm.py).
+  (square and 50 % besides); a stylesheet writes no other.
 - picker.css (``PICKER_STYLE``): the picker of a song in review's candidates, under a song's "⋯" and on
   the pages caracole serve writes itself (web/pages.py), which build the same markup.
 - steps.css (``STEPS_STYLE``): a request's steps (web/outcome.py's) on index.html: a song's line, or a search
