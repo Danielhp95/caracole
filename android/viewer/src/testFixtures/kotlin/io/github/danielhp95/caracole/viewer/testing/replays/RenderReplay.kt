@@ -191,7 +191,7 @@ object RenderReplay : AreaReplay {
         }
         database.read { db ->
             val kv = db.query("SELECT key, value FROM kv ORDER BY key") { it.text(0)!! to it.text(1)!! }
-                .filter { (key, _) -> RECORDED.matches(key) }
+                .filter { (key, _) -> RECORDED.matches(key) }.toMap()
                 .mapValues { (_, text) -> masked(text, real, files) }
             val wantKv = out.getValue("kv").jsonObject.mapValues { it.value.jsonPrimitive.content }
             misses.check(kv.keys == wantKv.keys) { "$case: kv ${kv.keys}, Python's ${wantKv.keys}" }
