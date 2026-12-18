@@ -46,8 +46,12 @@ dependencies {
     testFixturesImplementation("junit:junit:4.13.2")
 }
 
+// The areas :viewer's tests read: the viewer's, harmony/, autochords-sheet/ and library/writes*.
 val conformance: File = file("../../tests/conformance/vectors")
 tasks.withType<Test>().configureEach {
-    inputs.dir(conformance).withPropertyName("conformance").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(conformance) {
+        include("viewer/**", "harmony/**", "autochords-sheet/**", "library/writes*")
+    }).withPropertyName("conformance")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }

@@ -56,8 +56,13 @@ dependencies {
     testFixturesImplementation("junit:junit:4.13.2")
 }
 
+// The areas :server's tests read: all but the viewer's own (of viewer/, render.jsonl and songbook_pages.jsonl) and
+// the auto-chords'.
 val conformance: File = file("../../tests/conformance/vectors")
 tasks.withType<Test>().configureEach {
-    inputs.dir(conformance).withPropertyName("conformance").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(conformance) {
+        exclude("viewer/**", "harmony/**", "autochords/**", "autochords-sheet/**")
+    } + files("$conformance/viewer/render.jsonl", "$conformance/viewer/songbook_pages.jsonl")).withPropertyName("conformance")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }
