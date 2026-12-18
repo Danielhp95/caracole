@@ -55,6 +55,11 @@ How the tests are laid out, browser tests, and the programs and models they need
   (pytest-rerunfailures' `flaky`: a page on real time on a loaded machine now and then misses a wait it passes alone;
   the summary counts each rerun). A test that fails, passes and fails again under load still needs its fix.
 - One that opens a page unmarked fails (`helpers.browser.require_in_chromium`).
+- A browser test asserts what the page does, never how it looks (the owner's ask of 2026-12-18): what a control posts
+  or queues, what is never sent to a site, the page's data, state kept across a reload, keyboard reach and focus. No
+  size, width, fit, touch target, contrast, theme, radius, ellipsis, row count, animation, element order, icon,
+  tooltip or wording: a page's look is checked by eye. test_page_scripts.py reads every page script for markup put in
+  from a text, text run as code, and (the sheet's and the Guitar Pro page's) requests.
 - It opens pages through:
   - helpers/browser.py, `dump_dom` (the DOM once the page's script ran, its timers on virtual time, in one Chromium
     per process and a fresh context per page) or `Browser` (a page on real time, to type, press keys, click and touch,
