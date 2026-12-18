@@ -173,8 +173,11 @@ def test_list_names_the_gates_of_what_changed_since_main_committed_or_not(tmp_pa
     (tmp_path / "src" / "caracole" / "peer_sync.py").write_text("untracked\n")
     monkeypatch.chdir(tmp_path)
     assert gates.main(["--list"]) == 0
-    assert capsys.readouterr().out == (
-        "2 paths changed since main; gates: pytest, e2e, flake\npresentation: no (src/caracole/peer_sync.py)\n")
+    assert capsys.readouterr().out.splitlines() == [
+        "2 paths changed since main; gates: pytest, e2e, flake", "presentation: no (src/caracole/peer_sync.py)",
+        "  pytest: nix develop -c pytest -q",
+        "  e2e: CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 -p no:cacheprovider tests/test_android_e2e.py",
+        "  flake: nix flake check"]
 
 
 def test_every_gate_is_every_one_but_those_another_supersedes():
@@ -188,8 +191,8 @@ def test_all_names_every_gate_even_with_nothing_changed(tmp_path, monkeypatch, c
                    cwd=tmp_path, check=True)
     monkeypatch.chdir(tmp_path)
     assert gates.main(["--all", "--list"]) == 0
-    assert capsys.readouterr().out == (
-        "0 paths changed since main; gates: pytest, gradle-ml, e2e, release, autochords, flake\n")
+    assert capsys.readouterr().out.splitlines()[0] == (
+        "0 paths changed since main; gates: pytest, gradle-ml, e2e, release, autochords, flake")
 
 
 def test_all_and_only_are_not_asked_together(capsys):

@@ -15,7 +15,7 @@ shell: each gate enters its own).
 - The gates of one ``lane`` run one after another in GATES' order, the lanes at once (``run``): those that build
   android/ share one, as two Gradle builds of one project must not overlap.
 - Each writes its output to OUT/<gate>.log (``--out``, a new folder by default); the summary says each one's exit
-  status, seconds and last line, and the command exits 1 when any failed. ``--list`` names the gates and stops,
+  status, seconds and last line, and the command exits 1 when any failed. ``--list`` names the gates and their commands and stops,
   ``--ui-tests`` prints the ui gate's test files, ``--only NAME`` runs those named whatever the change, and ``--all``
   every gate whatever the change, a superseded one left out (``every``): a release's checks, where nothing differs
   from main.
@@ -515,15 +515,14 @@ def main(argv: list[str] | None = None) -> int:
         if paths and not (args.all or args.only):
             reason = not_presentation(paths, status)
             print(f"presentation: {'yes' if reason is None else f'no ({reason})'}")
-            own = {gate.name: gate.command for gate in GATES}
-            for gate in gates:
-                if gate.command != own.get(gate.name):  # made for this change: say what it runs
-                    print(f"  {gate.name}: {' '.join(gate.command)}")
-            corpus = next((gate for gate in gates if gate.name == "corpus"), None)
-            if corpus is not None:
-                files = [part for part in corpus.command if part.startswith("tests/")]
-                print(f"  a corpus area moved on purpose: CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 "
-                      f"{' '.join(files)}")
+        for gate in gates:
+            env = "".join(f"{name}={value} " for name, value in gate.env.items())
+            print(f"  {gate.name}: {env}{' '.join(gate.command)}")
+        corpus = next((gate for gate in gates if gate.name == "corpus"), None)
+        if corpus is not None:
+            files = [part for part in corpus.command if part.startswith("tests/")]
+            print(f"  a corpus area moved on purpose: CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 "
+                  f"{' '.join(files)}")
         return 0
     if not gates:
         print("nothing to check")
