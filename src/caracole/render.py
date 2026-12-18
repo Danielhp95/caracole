@@ -852,7 +852,7 @@ def _render_song(
                                                   for h in harmonica),
                                   video=video, viewer_text=_sheet_cho(song, sheet, credit=False) if video else None,
                                   timed=timed if sheet.timed is None else sheet.timed,
-                                  heard=sheet.heard, shift=sheet.shift)
+                                  heard=sheet.heard, shift=sheet.shift, model=sheet.model)
         done.extend([twin, own] if twin is not None else [own])  # the sheet's own last: done[-1] below
         if done[-1].outcome == "rendered":
             _say_if_keyless(overrides, song, text, mine[0], Path(kept.name).stem + ".pdf")
@@ -1688,6 +1688,7 @@ def _render_sheet(
     timed: tuple[tuple[float, str], ...] = (),
     heard: Heard | None = None,
     shift: float = 0.0,
+    model: str | None = None,
 ) -> tuple[_Done, _Done | None]:
     """Write one sheet's .cho, ``text`` (``_sheet_cho``), render its PDF in ``version`` unless kv ``state_key``
     says it is up to date, and, for a sheet whose words are Chinese, its PDF in Traditional characters beside it
@@ -1704,7 +1705,8 @@ def _render_sheet(
     (the .cho without the credit's line that names it) in place of ``text``, as the record of what it plays is, so
     that each part the record names is the page's; ``timed``, the song's timed lyrics
     (``_timed_lyrics``), which its viewer matches to its lines; ``heard`` and ``shift``, an auto sheet's hearing and
-    its lyrics' shift, which its viewer plays along with the song.
+    its lyrics' shift, which its viewer plays along with the song; ``model``, the model that heard its chords, which
+    its viewer names.
 
     The PDF, the viewer and the records of the .cho are made from the text written, never read
     back: a synced device may write there a moment later."""
@@ -1724,7 +1726,7 @@ def _render_sheet(
         page = folder / f"{stem}.html"
         data = _write_viewer(conn, song, viewer_text or text, page, pdf, key=key, transpose=version.t, start=start,
                              export=export, versions=versions, kinds=kinds, guitar=guitar, harmonica=harmonica,
-                             twin=twin, video=video, timed=timed, heard=heard, shift=shift)
+                             twin=twin, video=video, timed=timed, heard=heard, shift=shift, model=model)
         if data is not None:
             _note_written(conn, song.id, page.name, data)
         return data is not None
@@ -1899,7 +1901,7 @@ def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, p
                   guitar: tuple[str, ...] = (), harmonica: tuple[Mapping[str, Any], ...] = (),
                   twin: Path | None = None, video: Mapping[str, Any] | None = None,
                   timed: tuple[tuple[float, str], ...] = (), heard: Heard | None = None,
-                  shift: float = 0.0) -> bytes | None:
+                  shift: float = 0.0, model: str | None = None) -> bytes | None:
     """Write the sheet's viewer (``viewer.build_viewer``) beside its PDF, linking the PDF when
     there is one (a version page has none: ``pdf`` None), and return the page's bytes. It starts where the
     PDF is: at ``transpose``, in the song's own version (``start``) when it has one, and takes the sheet's
@@ -1908,11 +1910,12 @@ def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, p
     ``guitar`` its Guitar Pro files caracole serve shows in the browser (``inbox.guitar_files``), and ``harmonica``
     its harmonica tabs (``inbox.harmonica_files``); ``twin``, the sheet's PDF in Traditional characters, which the
     PDF's link opens while the viewer shows them, when it is there;
-    ``video``, the YouTube video an auto sheet's audio came from, which it draws under its notice; ``timed``, the
+    ``video``, the YouTube video an auto sheet's audio came from, which it draws among its head's facts; ``timed``, the
     song's timed lyrics (``_timed_lyrics``), which it matches to its lines, lighting the one being sung; ``heard``,
     what was heard in an auto sheet's audio, and ``shift``, its lyrics' shift, which it plays the chords along with the
-    song by (``build_viewer``'s). Neither is in the inputs a page is held by (``_inputs``): what was heard is what the
-    sheet's text was laid out from, which changes with it.
+    song by (``build_viewer``'s); ``model``, the model that heard an auto sheet's chords, which it names among
+    its head's facts. None of the three is in the inputs a page is held by (``_inputs``): what was heard, and by which
+    model, is what the sheet's text was laid out from, which changes with it.
     A viewer that hasn't changed isn't written again, nor, while the library's pages are in an older design than
     this caracole draws (``pages_design.pending``), one built from what it was built from before (``_held``).
 
@@ -1930,7 +1933,7 @@ def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, p
         html = build_viewer(text, key=key[0], key_source=key[1], transpose=transpose, start=start, pdf=linked,
                             export=export, versions=versions, guitar=guitar, harmonica=harmonica,
                             pdf_traditional=traditional, video=video, kinds=kinds, timed=timed, heard=heard,
-                            shift=shift)
+                            shift=shift, model=model)
     except Exception:  # a sheet the viewer can't read must never cost the PDFs
         log.warning("no viewer for %s: cannot build %s", song.display, page.name, exc_info=True)
         return None
@@ -2106,7 +2109,8 @@ class _Sheet:
     from, and the ``video`` it came from, if any (``_auto_sheet``); ``timed``, the lines of the transcript it was
     made over, if any, which it lights by in place of the song's timed lyrics; ``heard``, what was heard in its audio,
     and ``shift``, the seconds its timed lyrics were shifted by, which its viewer plays its chords along with the
-    song by."""
+    song by; ``model``, the model that heard an auto sheet's chords, as its version's raw names it
+    (autochords/sheet.py ``chord_model``), which its viewer says the chords are from."""
 
     markup: str
     key: str | None = None
@@ -2117,6 +2121,7 @@ class _Sheet:
     timed: tuple[tuple[float, str], ...] | None = None  # over a transcript: its timed lines, in place of the song's
     heard: Heard | None = None  # an auto sheet's: what was heard, which its viewer plays along with the song
     shift: float = 0.0  # and the seconds its timed lyrics were shifted by to fit the audio (raw["lyrics_shift"])
+    model: str | None = None  # an auto sheet's: the model that heard its chords, in the page's words ("BTC")
 
 
 def _read_text(path: Path) -> str:
@@ -2173,8 +2178,9 @@ def _auto_sheet(conn: sqlite3.Connection, library_dir: Path, kept: KeptFile) -> 
     (``_sheet_cho`` writes it first). Its ``video``, the YouTube video its version names (autochords/run.py), makes
     the credit as autochords writes one now (``merge.youtube_credit``): an older sheet's gave the video's address.
     What was heard in its audio (``sheet.heard_of``: none where its raw keeps none it can read) and its lyrics' shift
-    (``_shift_of``) go to its viewer, which plays the chords along with the song."""
-    from caracole.autochords.sheet import heard_of
+    (``_shift_of``) go to its viewer, which plays the chords along with the song, and so does the model that heard
+    them, as its raw names it (``sheet.chord_model``: this build's own for a raw that names none)."""
+    from caracole.autochords.sheet import chord_model, heard_of
 
     lines = _read_text(library_dir / kept.path).splitlines()
     credit = None
@@ -2187,7 +2193,7 @@ def _auto_sheet(conn: sqlite3.Connection, library_dir: Path, kept: KeptFile) -> 
     if video is not None and credit is not None:
         credit = youtube_credit(video.title, video.channel, video.id)
     return _Sheet("\n".join(lines), auto=True, credit=credit, video=video, timed=_transcript_timed(raw),
-                  heard=heard_of(raw), shift=_shift_of(raw))
+                  heard=heard_of(raw), shift=_shift_of(raw), model=chord_model(raw))
 
 
 def _shift_of(raw: Mapping[str, Any]) -> float:

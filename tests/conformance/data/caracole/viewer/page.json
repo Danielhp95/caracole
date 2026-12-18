@@ -1,8 +1,9 @@
 {
  "LIBRARY_PAGE": "../../index.html",
  "CREDIT_URL": "https://github.com/tombatossals/chords-db",
- "_NOTICE": "<p class=\"notice\">We heard these chords in the recording. Unchecked.</p>\n",
- "_CREDIT": "<p class=\"credit\" id=\"credit\" hidden></p>\n",
+ "_TEMPO_FACT": "<div class=\"fact tempo\" data-fact=\"tempo\"><dt>Tempo</dt><dd>{} bpm</dd></div>\n",
+ "_MODEL_FACT": "<div class=\"fact notice\" data-fact=\"model\"><dt>Chords from</dt><dd>{}</dd></div>\n",
+ "_VIDEO_FACT": "<div class=\"fact credit\" data-fact=\"video\" id=\"credit\" hidden><dt></dt><dd></dd></div>\n",
  "_VERSIONS": "<div class=\"versions\" id=\"versions\" hidden>\n<button type=\"button\" class=\"vnow\" id=\"ver-now\" aria-haspopup=\"dialog\" aria-controls=\"version-list\" aria-expanded=\"false\"><span id=\"ver-line\"></span><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M2.6 5.6 8 11l5.4-5.4-1.2-1.2L8 8.6 3.8 4.4z\"/></svg><span class=\"kinds\" id=\"kinds\"></span></button>\n</div>\n",
  "_VERSION_LIST": "<section class=\"sheet-ui panel vlist\" id=\"version-list\" hidden role=\"dialog\" aria-labelledby=\"version-list-title\">\n<header class=\"ui-head\"><h2 id=\"version-list-title\" tabindex=\"-1\">Versions</h2>\n<button type=\"button\" class=\"x\" data-close aria-label=\"Close\">×</button></header>\n<div id=\"kind-groups\"></div>\n</section>\n",
  "_GUITAR_AFTER": "<button type=\"button\" class=\"switch\" id=\"strip-toggle\" aria-pressed=\"false\" aria-controls=\"strip\">All chord shapes</button>\n",

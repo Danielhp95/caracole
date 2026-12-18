@@ -176,7 +176,7 @@ a { color: inherit; }
 .facts:empty { display: none; }
 .facts b { color: var(--text); font-weight: 650; }
 dl.facts, p.facts:has(> .fact) { display: flex; flex-wrap: wrap; gap: 0; margin-left: calc(-1 * var(--sep));
-  clip-path: inset(0 0 0 var(--sep)); }
+  clip-path: inset(-12px 0 -12px var(--sep)); }
 dl.facts { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: .9rem; }
 .facts .fact { position: relative; min-width: 0; padding-left: var(--sep); }
 dl.facts dt, dl.facts dd { display: inline; }
@@ -185,6 +185,31 @@ dl.facts dd { margin: 0 0 0 .35em; overflow-wrap: anywhere; color: var(--text); 
 dl.facts .fact::before, .facts .sep { position: absolute; top: 0; left: 0; width: var(--sep); text-align: center;
   color: var(--muted); }
 dl.facts .fact::before { content: "·"; content: "·" / ""; }
+/* The video an auto sheet's audio came from, the last fact (viewer.js fills #credit): YouTube's mark its label, then
+   the video's title, a link in the text's colour, and its channel after a dash, muted (span.by). Never wrapped and
+   never a row of its own while 9em of it fit on the facts' last row: it takes what that row has left, and what
+   doesn't fit is cut short with an ellipsis, the channel first, then the title (the link's title says both whole).
+   The link is a thumb's target, 44 px tall, that moves nothing (its padding and margins cancel out). On a phone the
+   row is two at most for a sheet of the usual key and tuning: the channel isn't shown, and the tempo goes without
+   its label ("136 bpm" reads alone; the label stays for a screen reader). */
+dl.facts .fact.credit { display: flex; flex: 1 1 9em; align-items: baseline; white-space: nowrap; }
+dl.facts .fact.credit[hidden] { display: none; }
+dl.facts .credit dt { flex: none; }
+dl.facts .credit dd { display: flex; flex: 0 1 auto; align-items: baseline; min-width: 0; overflow-wrap: normal; }
+.credit .source { display: block; width: 16px; height: 16px; border-radius: 4px; transform: translateY(3px); }
+.credit .source.letters { display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 17px;
+  border: 1px solid var(--border); border-radius: 5px; background: var(--raised); color: var(--text); font-size: 10px;
+  font-weight: 750; letter-spacing: -.02em; line-height: 1; transform: translateY(-1px); }
+.credit a { flex: 0 1 auto; min-width: 0; padding: calc((44px - 1lh) / 2) 0; margin: calc((1lh - 44px) / 2) 0;
+  overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; text-underline-offset: 2px; }
+.credit .by { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre;
+  color: var(--muted); }
+@media (max-width: 599.98px) {
+  .credit .by { display: none; }
+  dl.facts .tempo dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    white-space: nowrap; }
+  dl.facts .tempo dd { margin-left: 0; }
+}
 /* The version line, beside the artist (kinds.js): which version this page is, the chevron, and an icon for each kind
    the song keeps with how many of it, in the muted colour, the library card's glyphs; the whole a button that opens
    the list. On a narrow screen the line wraps between its parts rather than widen the page, and the icons go under
@@ -203,22 +228,6 @@ dl.facts .fact::before { content: "·"; content: "·" / ""; }
 .kind svg { width: 16px; height: 16px; }
 .kind .n { font-size: .8rem; font-variant-numeric: tabular-nums; }
 .vnow[aria-expanded="true"] { background: var(--raised); }
-.notice { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--raised); color: var(--muted);
-  font-size: .85rem; }
-/* Under it, the YouTube video the recording came from (page.py _CREDIT, drawn by viewer.js), as a video's card
-   names it: YouTube's mark, beside the video's title, a link in the text's colour, and its channel under the title,
-   muted. A long title wraps rather than widen the page; the link is a thumb's target, 44 px tall, that moves nothing
-   (its padding and margins cancel out), as the artist's is. */
-.credit { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px;
-  margin: 10px 0 0; padding: 0 12px; color: var(--muted); font-size: .85rem; line-height: 1.35; }
-.credit[hidden] { display: none; }
-.credit .source { grid-row: 1; width: 16px; height: 16px; border-radius: 4px; }
-.credit .source.letters { display: inline-grid; place-items: center; width: 20px; height: 20px;
-  border: 1px solid var(--border); border-radius: 5px; background: var(--raised); color: var(--text); font-size: 10px;
-  font-weight: 750; letter-spacing: -.02em; line-height: 1; }
-.credit a { grid-column: 2; justify-self: start; padding: calc((44px - 1lh) / 2) 0; margin: calc((1lh - 44px) / 2) 0;
-  color: var(--text); font-weight: 600; overflow-wrap: anywhere; text-underline-offset: 2px; }
-.credit .channel { grid-column: 2; font-size: .8rem; overflow-wrap: anywhere; }
 
 /* The sheet: each chord over the syllable it falls on. A chord and its first word make one
    column (.s); every other word is a column of its own (.w), so a narrow screen wraps a line

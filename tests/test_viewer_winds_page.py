@@ -100,7 +100,7 @@ def test_the_harmonica_line_names_the_harps_for_the_song_and_follows_the_key(tmp
         b.click("#t-up")
         b.click("#t-up")
         up = b.js(FACTS)
-    assert [name for name, _ in guitar] == ["tuning", "capo", "key"]
+    assert [name for name, _ in guitar] == ["key", "capo", "tuning"]
     assert here == [["key", "G"], ["inst", "G harp (1st position) · C harp (2nd)"]]
     assert here[1][1] == harps_of(harp.header_line(G, chords_in(G, CHORDS)))
     assert up == [["key", "A (+2)"], ["inst", "A harp (1st position) · D harp (2nd)"]]

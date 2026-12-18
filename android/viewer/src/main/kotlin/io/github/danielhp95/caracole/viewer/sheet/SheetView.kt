@@ -26,17 +26,48 @@ object SheetView {
 
     /** _shown: the sheet as its page shows it: the notes before the song ([Sheets.preambleSection]), or null, and
      * the song's sections, each a `section.sec` on the page (what follows the notes in their section, a riff and on,
-     * stays a section of the song). */
+     * stays a section of the song). The notes are without the line that states the sheet's tempo ([tempoLine]),
+     * which the head's facts say (PageHtml.factsHtml): null where it was their only one. */
     fun shown(s: Sheet): Pair<Section?, List<Section>> {
         val sections = ArrayList(s.sections)
-        val pre = Sheets.preambleSection(s)
+        var pre = Sheets.preambleSection(s)
         if (pre != null) {
             var rest = sections[0].lines.subList(pre.lines.size, sections[0].lines.size)
             while (rest.isNotEmpty() && rest[0] == Blank) rest = rest.subList(1, rest.size)
             sections.removeAt(0)
             if (rest.isNotEmpty()) sections.add(0, Section(null, lines = rest.toList()))
+            val n = tempoLine(pre, s.tempo)
+            if (n != null) pre = without(pre, n)
         }
         return pre to sections.toList()
+    }
+
+    /** _tempo_line: where among the notes before the song the sheet's tempo is stated: the place of their first
+     * line of text that states it ([Sheets.statedTempo]), or null for notes that state none. */
+    private fun tempoLine(pre: Section, tempo: Int?): Int? {
+        if (tempo == null) return null
+        val n = pre.lines.indexOfFirst { it is Text && Sheets.statedTempo(it.text) == tempo }
+        return n.takeIf { it >= 0 }
+    }
+
+    /** _without: the notes before the song without their line [n]: the blank lines around it go with it, but for one
+     * where it stood between two notes with a blank line on either side of it; null for no line left. */
+    private fun without(pre: Section, n: Int): Section? {
+        val before = ArrayList(pre.lines.subList(0, n))
+        val after = ArrayList(pre.lines.subList(n + 1, pre.lines.size))
+        val gap = before.lastOrNull() == Blank || after.firstOrNull() == Blank
+        while (before.isNotEmpty() && before.last() == Blank) before.removeAt(before.size - 1)
+        while (after.isNotEmpty() && after[0] == Blank) after.removeAt(0)
+        val between = if (gap && before.isNotEmpty() && after.isNotEmpty()) listOf(Blank) else emptyList()
+        val lines = before + between + after
+        return if (lines.isNotEmpty()) Section(null, lines = lines) else null
+    }
+
+    /** noted_tempo: the sheet's tempo where the notes before the song state it, which the head's facts say
+     * in their place; null for a sheet that states none, or states it in the song, where its line stays. */
+    fun notedTempo(s: Sheet): Int? {
+        val pre = Sheets.preambleSection(s) ?: return null
+        return s.tempo.takeIf { tempoLine(pre, s.tempo) != null }
     }
 
     /** section_places: each of the sheet's sections' place among the song's sections its page shows ([shown]: a

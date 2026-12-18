@@ -523,6 +523,21 @@ EDGE_SHEETS = (
     "{title: Auto At Its Tempo}\n{artist: The Placeholders}\n{comment: auto-generated, unverified}\n"
     "Lyrics' timing shifted 1.0 s later to fit this audio\nTempo: 96 bpm\n\n{comment: Verse}\n[Am]La [F]la [C]la [G]la\n"
     "Tempo: 120\n",
+    # the tempo's line leaves the notes for the head's facts (page.py _shown): their only line (no notes
+    # left); between two notes, a blank line on both sides of it, on one, on neither; first and last of them; after
+    # one past the page's range and before a second; with a legend, in notes of more than two lines (their peek)
+    "{title: Tempo Alone}\n{artist: The Placeholders}\n{comment: auto-generated, unverified}\nTempo: 136 bpm\n\n"
+    "{comment: Intro}\n[*|] [Am] [*|] [F] [*|]\n\n[Am]La [F]la\n",
+    "{title: Tempo Between}\n{artist: The Placeholders}\nOne\n\nTempo: 96 bpm\n\nTwo\n\n{comment: Verse}\n[Am]La\n",
+    "{title: Tempo After A Gap}\n{artist: The Placeholders}\nOne\n\n\ntempo = 76 BPM\nTwo\n\n{comment: Verse}\n[Am]La\n",
+    "{title: Tempo Before A Gap}\n{artist: The Placeholders}\nOne\nTEMPO:140bpm\n\nTwo\n\n{comment: Verse}\n[Am]La\n",
+    "{title: Tempo Among}\n{artist: The Placeholders}\nOne\n  Tempo :  40 bpm\t\nTwo\nThree\n\n{comment: Verse}\n[Am]La\n",
+    "{title: Tempo First}\n{artist: The Placeholders}\nTempo: 200\n\nOne\nTwo\n\n{comment: Verse}\n[Am]La\n",
+    "{title: Tempo Last}\n{artist: The Placeholders}\nOne\n\nTempo: 120 bpm\n\n{comment: Verse}\n[Am]La\n",
+    "{title: Tempos}\n{artist: The Placeholders}\nTempo: 300\nTempo: 96 bpm\nTempo: 120\n\n{comment: Verse}\n[Am]La\n",
+    "{title: Tempo And Legend}\n{artist: The Placeholders}\nTabbed by nobody\nAm x02210\nTempo: 88 bpm\nPlay it slow\n"
+    "Then faster\n\n{comment: Verse}\n[Am]La [C]la\n",
+    "{title: Tempo In The Song}\n{artist: The Placeholders}\nA note\n\n{comment: Verse}\n[Am]La\nTempo: 96 bpm\n",
 )
 
 

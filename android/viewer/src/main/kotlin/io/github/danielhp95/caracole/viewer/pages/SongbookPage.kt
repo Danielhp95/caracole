@@ -124,8 +124,12 @@ object SongbookPage {
             "<p class=\"pos\">Song $n of $total</p>\n" +
             "<h2 class=\"title\" id=\"title-$n\"${SheetPage.zhAttr(song.title, names)}>${PyText.escape(song.title)}</h2>\n" +
             SheetPage.artistLine(song.artist, names) +
-            SheetPage.factsHtml(read.key, read.origin, read.sheet.capo ?: 0, (data["tuningName"] as? JsonPrimitive)?.content,
-                                chords = read.sheet.chords.isNotEmpty(), suffix = "-$n") +
+            SheetPage.sheetFacts(read.sheet).let { (tempo, model, video) ->
+                SheetPage.factsHtml(read.key, read.origin, read.sheet.capo ?: 0,
+                                    (data["tuningName"] as? JsonPrimitive)?.content,
+                                    chords = read.sheet.chords.isNotEmpty(), suffix = "-$n", tempo = tempo,
+                                    model = model, video = video)
+            } +
             "</header>\n" +
             SheetPage.songHtml(read.sheet, "-$n", song.title) +
             pager("Songs, end of sheet", prev, next, names)  // at the end of a long sheet, no scrolling back up

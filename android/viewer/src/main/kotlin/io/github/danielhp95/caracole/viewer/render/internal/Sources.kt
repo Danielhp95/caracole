@@ -11,6 +11,7 @@ import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyFloat
 import io.github.danielhp95.caracole.core.py.PyStr
 import io.github.danielhp95.caracole.viewer.autochords.Heard
+import io.github.danielhp95.caracole.viewer.autochords.SheetHalf
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.sheet.ChordPro
 import io.github.danielhp95.caracole.viewer.sheet.MusicKeys
@@ -32,11 +33,12 @@ internal data class Video(val id: String, val title: String, val channel: String
  * came from, and the [video] it came from, if any; an auto sheet's [timed] lines, the transcript its version was made
  * over, when it was (null: the page uses the song's own timed lyrics); an auto sheet's [heard], what was heard in its
  * audio (null where its version keeps none it can read), and [shift], the seconds its timed lyrics were shifted by,
- * which its page plays its chords along with the song by. */
+ * which its page plays its chords along with the song by; an auto sheet's [model], the model that heard its chords
+ * as its version's raw names it (SheetHalf.chordModel), which its page says the chords are from. */
 internal data class SheetSource(val markup: String, val key: String? = null, val capo: Int? = null,
                                 val auto: Boolean = false, val credit: String? = null, val video: Video? = null,
                                 val timed: List<Pair<Double, String>>? = null, val heard: Heard? = null,
-                                val shift: Double = 0.0)
+                                val shift: Double = 0.0, val model: String? = null)
 
 /** Where a song's sheets come from: render.py's `_human_sheet`, `_ug_sheet`, `_auto_sheet`, `_video_of` and
  * `_sheet_cho`, over the phone's library. */
@@ -93,7 +95,8 @@ internal object Sources {
     }
 
     /** _auto_sheet: an auto-chords sheet without its two header lines, nor the line after them that says where its
-     * audio came from (its [SheetSource.credit]); its video's credit as autochords writes one now. */
+     * audio came from (its [SheetSource.credit]); its video's credit as autochords writes one now; the model that
+     * heard its chords, as its raw names it. */
     fun auto(db: Db, libraryDir: File, kept: KeptFile): SheetSource {
         var lines = PyStr.splitlines(LibraryReads.text(File(libraryDir, kept.path)))
         var credit: String? = null
@@ -108,7 +111,8 @@ internal object Sources {
         val video = videoOf(raw)
         if (video != null && credit != null) credit = youtubeCredit(video.title, video.channel, video.id)
         return SheetSource(lines.joinToString("\n"), auto = true, credit = credit, video = video,
-                           timed = transcriptTimed(raw), heard = heardOf(raw), shift = shiftOf(raw))
+                           timed = transcriptTimed(raw), heard = heardOf(raw), shift = shiftOf(raw),
+                           model = SheetHalf.chordModel(raw))
     }
 
     /** sheet.heard_of: what was heard in an auto sheet's audio, as its version's raw keeps it (`heard`, Heard.of,

@@ -114,6 +114,7 @@ object SheetReplay : AreaReplay {
         check("drawn") { digest(strings(SheetView.drawnLines(s))) }
         check("texts") { digest(strings(SheetView.writtenTexts(s))) }
         check("peek") { SheetView.shown(s).first?.let { strings(SheetView.peek(it, s.chords)) } ?: JsonNull }
+        check("noted_tempo") { SheetView.notedTempo(s)?.let(::JsonPrimitive) ?: JsonNull }
         check("places") { digest(JsonArray(SheetView.places(s).map { ints(listOf(it.first, it.second)) })) }
         check("played") { digest(ints(SheetView.played(s))) }
         check("keys") {

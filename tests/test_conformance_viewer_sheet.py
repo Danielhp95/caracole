@@ -396,6 +396,7 @@ def read_of(cho: str, key: str | None, key_source: str | None, rng: random.Rando
         "drawn": digest(page._drawn_lines(s)),
         "texts": digest(page._written_texts(s)),
         "peek": page._peek(pre, s.chords) if pre else None,
+        "noted_tempo": page.noted_tempo(s),
         "places": digest([list(p) for p in page._places(s)]),
         "played": digest(page._played(s)),
         "keys": [song_key(s, k, src) for k, src in keys_given],

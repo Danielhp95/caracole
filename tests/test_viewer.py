@@ -238,9 +238,13 @@ def test_the_page_credits_the_fingerings():
     assert 'THE SOFTWARE IS PROVIDED "AS IS"' in foot.replace("&quot;", '"')
 
 
-def test_an_auto_sheet_says_it_is_unverified():
+def test_an_auto_sheet_says_which_model_heard_its_chords():
+    # In place of "We heard these chords in the recording. Unchecked." (the owner's words of 2026-12-18): the
+    # model's name says they were heard, by what, among the head's facts (test_viewer_sheet_facts.py).
     html = build_viewer(to_chordpro("[ch]Am[/ch]\nla", title="T", artist="A", auto=True))
-    assert "We heard these chords in the recording. Unchecked." in html
+    assert '<div class="fact notice" data-fact="model"><dt>Chords from</dt><dd>BTC</dd></div>' in html
+    assert "We heard these chords" not in html and "Unchecked" not in html
+    assert 'class="notice"' not in build_viewer(UG_CHO)
 
 
 # --- the artist's name: their songs in the library ---------------------------------------------
@@ -686,7 +690,7 @@ def test_a_capo_may_come_off(tmp_path):
     assert chips == ["No capoG shapes", "Capo 3E shapes"]
     # The chords as written again (G shapes, no capo, sounding G): nothing moved them; where the key came from is
     # the key list's line
-    assert chord == "G" and facts == [["tuning", "E A D G B E"], ["capo", "none"], ["key", "G"]]
+    assert chord == "G" and facts == [["key", "G"], ["capo", "none"], ["tuning", "E A D G B E"]]
     assert said == "The sheet's key G, from the sheet"
 
 
@@ -714,7 +718,7 @@ def test_every_song_has_a_capo_to_move(tmp_path):
     assert shown and offered == 0
     # The chords you see moved as the capo did, two frets either way; where the key came from is the key list's line
     assert off == ["F#m7", "Key F#m · no capo · +2", "0", "#capo=0",
-                   [["tuning", "E A D G B E"], ["capo", "none"], ["key", "F#m (+2)"]]]
+                   [["key", "F#m (+2)"], ["capo", "none"], ["tuning", "E A D G B E"]]]
     assert said == "The sheet's key Em, guessed from the chords"
     assert four == ["Dm7", "Dm shapes (−2) · capo 4 · sounds F#m", "4", "#capo=4", "natural minor"]
     assert back == ["Em7", "Em shapes · capo 2 · sounds F#m", "2", ""]
@@ -729,9 +733,9 @@ def test_a_sheet_with_no_key_moves_its_capo_too(tmp_path):
       out = [before, [FACTS, q("#key-full").textContent, location.hash]];
     """.replace("FACTS", FACTS))
     # No key: no Key line, the Capo line alone says the capo.
-    assert before == [[["tuning", "E A D G B E"], ["capo", "1"]], "Transpose · capo 1"]
+    assert before == [[["capo", "1"], ["tuning", "E A D G B E"]], "Transpose · capo 1"]
     # The capo off: the chords you see a fret up, in the bar's order (no key to name).
-    assert after == [[["tuning", "E A D G B E"], ["capo", "none"]], "Transpose · no capo · +1", "#capo=0"]
+    assert after == [[["capo", "none"], ["tuning", "E A D G B E"]], "Transpose · no capo · +1", "#capo=0"]
 
 
 def phone_tab(browser, url: str, width: int = 390, height: int = 844):

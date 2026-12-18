@@ -131,6 +131,38 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   each fact's dot in a `--sep` of room before it, the box starting that room left of the head's edge and clipping it,
   so a line's first dot is cut away; test_viewer_header.py
   `test_a_separator_shows_only_between_two_facts_on_one_line`, the sheet, a songbook's song and a harmonica tab).
+- **What a sheet says of itself, in the head's facts** (page.py `facts_html` and `sheet_facts`, PageHtml.kt
+  `factsHtml`; test_viewer_sheet_facts.py, test_viewer_credit.py). The owner's asks of 2026-12-18: three lines under
+  the head (a notice's band, the video's credit, "Tempo: 136 bpm" as the sheet's first line) made "1 line, instead of
+  3", "Chords from <model_name>" in the notice's place, then no line of their own at all, "every pixel above the song
+  counts": the head as short as it can be.
+  - The row's order: Key, Capo, Tuning (how the song is played, which viewer.js `drawFacts` draws again at every
+    change), then the sheet's own, as written and kept by the script (`SHEET_FACTS`): `div.fact.tempo` ("Tempo 136
+    bpm"), `div.fact.notice` ("Chords from BTC"), `div.fact.credit#credit` (the video).
+  - The tempo is the one the notes before the song state (`noted_tempo`). Their line that states it is left out of
+    the notes the page draws (`_shown`, `_tempo_line`, `_without`: no notes at all where it was their only one), on
+    the page alone: the ChordPro text keeps "Tempo: 136 bpm", and with it the PDF, a songbook's PDF, the Guitar Pro
+    page's tempo and `sheet.parse_sheet`'s `tempo`. A tempo stated in the song (no notes before it) stays its line
+    there, and the facts say none.
+  - The model is the one that heard an auto sheet's chords, as its version's raw names it (autochords/sheet.py
+    `chord_model`: `models["chords"]` less its hash, else `model`, in `MODEL_WORDS`' words or as recorded), which
+    render.py hands the page (`build_viewer(model=)`, never in the inputs a page is held by); a raw that names none,
+    and a songbook's song (read from its .cho), say this build's own, `MODEL`, the one place it is written. The phone
+    reads `MODEL` and `MODEL_WORDS` from the corpus (`SheetHalf.chordModel`).
+  - The video's fact is filled by viewer.js: its `dt` YouTube's mark, its `dd` the title's link and `span.by` (a
+    dash and `span.channel`). It never wraps and never takes a row of its own while 9em of it fit: what doesn't fit
+    is cut with an ellipsis, the channel first, then the title (the link's `title` says both whole). The link is a
+    thumb's target, 44 px tall, by padding and margins that cancel out; the facts' clip reaches 12 px over and under
+    their box for it.
+  - Below 600 px the row is two at most for the usual key and tuning: the channel isn't shown and the tempo goes
+    without its label (kept for a screen reader). A long key line ("Em shapes · sounds F#m (+2)") can make a third.
+  - From 1200 px, on a screen, the facts are on the toolbar's row, right of the tools (layers.js `toolbar()` puts
+    the head's `dl.facts` last in `.bar-in`; viewer.css), while that row is `FACTS_ROOM` (1000) px wide at least: on
+    one row or two within the tools' height, a third cut away, so the toolbar keeps its 56 px (`--toolbar`). On a
+    narrower row (a rail open beside the song), below 1200 px, and for print (the bar isn't printed) they are back
+    at the end of their head. A harmonica tab's page (`p.facts`) is left as it was.
+  - None of it is part of `article.sheet`: nothing of it is in what `layout()` measures (the owner's word: it takes
+    none of the song's room), so a song chooses the same columns with and without it.
 - **Versions**: kinds.js (`window.caracoleKinds`, inlined on a sheet's page after layers.js and before viewer.js, which
   attaches it with its layers and `carry`, its `vAddress`, and on a harmonica tab's page before harptab.js) draws, from a sheet viewer's data `versions`
   (sheet_versions.as_data, with each entry's `this` and the one's provider, `sheet`) and `kinds` (render.py

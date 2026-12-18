@@ -20,8 +20,9 @@ internal object PageConstants {
     /** page.LIBRARY_PAGE: the library's index.html, two folders up, relative to a song's page. */
     val LIBRARY_PAGE: String by lazy { text("LIBRARY_PAGE") }
     val CREDIT_URL: String by lazy { text("CREDIT_URL") }
-    val NOTICE: String by lazy { text("_NOTICE") }
-    val CREDIT: String by lazy { text("_CREDIT") }
+    val TEMPO_FACT: String by lazy { text("_TEMPO_FACT") }
+    val MODEL_FACT: String by lazy { text("_MODEL_FACT") }
+    val VIDEO_FACT: String by lazy { text("_VIDEO_FACT") }
     val VERSIONS: String by lazy { text("_VERSIONS") }
     val VERSION_LIST: String by lazy { text("_VERSION_LIST") }
     val GUITAR_AFTER: String by lazy { text("_GUITAR_AFTER") }

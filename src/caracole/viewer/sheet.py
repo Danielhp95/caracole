@@ -90,6 +90,12 @@ BEATS = 4  # a bar's beats, which its chords and marks share (``bars``)
 COMMENTS = {"comment", "c", "comment_italic", "ci", "comment_box", "cb", "highlight"}  # a section's name
 
 
+def stated_tempo(line: str) -> int | None:
+    """The tempo a line alone states (``_TEMPO``), within merge's ``TEMPO_MIN`` to ``TEMPO_MAX``, or None."""
+    t = _TEMPO.fullmatch(line)
+    return int(t.group(1)) if t and TEMPO_MIN <= int(t.group(1)) <= TEMPO_MAX else None
+
+
 def parse_sheet(text: str) -> Sheet:
     """The sheet a ChordPro text holds."""
     sheet = Sheet()
@@ -144,8 +150,8 @@ def parse_sheet(text: str) -> Sheet:
             continue
         if line.startswith("#"):
             continue
-        if sheet.tempo is None and (t := _TEMPO.fullmatch(line)) and TEMPO_MIN <= int(t.group(1)) <= TEMPO_MAX:
-            sheet.tempo = int(t.group(1))
+        if sheet.tempo is None:
+            sheet.tempo = stated_tempo(line)
         section.lines.append(_line(line, chord))
     if tab is not None:
         section.lines.append(Tab(tab))

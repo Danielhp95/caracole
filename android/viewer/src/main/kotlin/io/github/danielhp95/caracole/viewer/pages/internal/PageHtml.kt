@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.py.PyUrl
+import io.github.danielhp95.caracole.viewer.autochords.SheetHalf
 import io.github.danielhp95.caracole.viewer.shapes.Instruments
 import io.github.danielhp95.caracole.viewer.sheet.Bars
 import io.github.danielhp95.caracole.viewer.sheet.Blank
@@ -65,22 +66,20 @@ internal object PageHtml {
     }
 
     /** facts_html: the song's facts under its title, for the sheet as written on the guitar: a `dl.facts` (`#facts`,
-     * a songbook's song's `#facts-N` by [suffix]) of its Tuning ([tuning], the one the sheet's notes name, else
-     * [GUITAR_STRINGS]), its Capo ("none", or its fret) and, where it has one, its Key (the key alone with no capo;
-     * with one, the shapes' key and the one the song sounds in), each a `div.fact` of a `dt` and a `dd`; for a sheet
-     * with no [chords] (a tab alone), its Capo line alone where it names a capo, else "". Where the key came from
-     * ([origin]) is the key list's to say, not the head's. */
+     * a songbook's song's `#facts-N` by [suffix]), each a `div.fact` of a `dt` and a `dd`, in this order: its Key,
+     * where it has one (the key alone with no capo; with one, the shapes' key and the one the song sounds in), its
+     * Capo ("none", or its fret) and its Tuning ([tuning], the one the sheet's notes name, else [GUITAR_STRINGS]);
+     * then what the sheet says of itself ([sheetFacts]): the [tempo] its notes state (`_TEMPO_FACT`), the [model]
+     * that heard an auto sheet's chords (`_MODEL_FACT`) and, with [video], the place for the YouTube video its audio
+     * came from (`_VIDEO_FACT`), which the script fills. A sheet with no [chords] (a tab alone) has its Capo line
+     * alone of the first three, where it names a capo. No fact at all: "". Where the key came from ([origin]) is the
+     * key list's to say, not the head's. */
     @Suppress("UNUSED_PARAMETER")
-    fun factsHtml(key: Key?, origin: String?, capo: Int, tuning: String?, chords: Boolean, suffix: String = ""): String {
-        val rows = if (!chords) {
-            if (capo != 0) mutableListOf(Triple("capo", "Capo", capo.toString())) else mutableListOf()
-        } else {
-            mutableListOf(
-                Triple("tuning", "Tuning", escape(tuning?.takeIf { it.isNotEmpty() } ?: GUITAR_STRINGS)),
-                Triple("capo", "Capo", if (capo != 0) capo.toString() else "none"),
-            )
-        }
-        if (rows.isEmpty()) return ""
+    fun factsHtml(key: Key?, origin: String?, capo: Int, tuning: String?, chords: Boolean, suffix: String = "",
+                  tempo: Int? = null, model: String? = null, video: Boolean = false): String {
+        val rows = ArrayList<String>()
+        fun fact(name: String, label: String, value: String) =
+            "<div class=\"fact\" data-fact=\"$name\"><dt>$label</dt><dd>$value</dd></div>\n"
         if (chords && key != null) {
             val said = if (capo == 0) {
                 "<b>${escape(Theory.keyName(key))}</b>"
@@ -88,17 +87,27 @@ internal object PageHtml {
                 "<b>${escape(Theory.keyName(key))}</b> shapes · sounds " +
                     "<b>${escape(Theory.keyName(Theory.sounding(key, capo)))}</b>"
             }
-            rows += Triple("key", "Key", said)
+            rows += fact("key", "Key", said)
         }
-        return buildString {
-            append("<dl class=\"facts\" id=\"facts").append(suffix).append("\">\n")
-            for ((fact, label, value) in rows) {
-                append("<div class=\"fact\" data-fact=\"").append(fact).append("\"><dt>").append(label)
-                    .append("</dt><dd>").append(value).append("</dd></div>\n")
-            }
-            append("</dl>\n")
+        if (chords) {
+            rows += fact("capo", "Capo", if (capo != 0) capo.toString() else "none")
+            rows += fact("tuning", "Tuning", escape(tuning?.takeIf { it.isNotEmpty() } ?: GUITAR_STRINGS))
+        } else if (capo != 0) {
+            rows += fact("capo", "Capo", capo.toString())
         }
+        if (tempo != null) rows += PageConstants.TEMPO_FACT.replace("{}", tempo.toString())
+        if (model != null) rows += PageConstants.MODEL_FACT.replace("{}", escape(model))
+        if (video) rows += PageConstants.VIDEO_FACT
+        if (rows.isEmpty()) return ""
+        return "<dl class=\"facts\" id=\"facts$suffix\">\n" + rows.joinToString("") + "</dl>\n"
     }
+
+    /** sheet_facts: what a sheet says of itself in its head's row, as [factsHtml] takes them: the tempo its notes
+     * state (SheetView.notedTempo); for an auto sheet, the model that heard its chords: [model], as the sheet's
+     * record names it (SheetHalf.chordModel), else this build's own (a songbook's song, read from its .cho); and
+     * with [credit], the video's place. */
+    fun sheetFacts(sheet: Sheet, model: String? = null, credit: Boolean = false): Triple<Int?, String?, Boolean> =
+        Triple(SheetView.notedTempo(sheet), if (sheet.auto) model ?: SheetHalf.chordModel(null) else null, credit)
 
     /** _footer: the links to the files beside the page, chords-db's credit and licence, and a word on privacy. */
     fun footer(links: String): String =
@@ -108,13 +117,12 @@ internal object PageHtml {
             "<p>Private page: the lyrics and chords are other people's work.</p>\n" +
             "</footer>\n"
 
-    /** _song_html: what follows a song's header: an auto sheet's notice, the credit's place, the rail of necks, the
-     * strip of shapes, and the sheet, marked Chinese when its words or names ([named]) are. */
-    fun songHtml(sheet: Sheet, suffix: String = "", named: String = "", credit: Boolean = false): String {
+    /** _song_html: what follows a song's header: the rail of necks, the strip of shapes, and the sheet, marked
+     * Chinese when its words or names ([named]) are. What the sheet says of itself is the head's to say
+     * ([factsHtml]). */
+    fun songHtml(sheet: Sheet, suffix: String = "", named: String = ""): String {
         val lang = if (Normalize.hasHan(named + sheet.title + texts(sheet).joinToString(""))) " lang=\"zh\"" else ""
-        return (if (sheet.auto) PageConstants.NOTICE else "") +
-            (if (credit) PageConstants.CREDIT else "") +
-            "<aside class=\"necks\" id=\"necks$suffix\" hidden aria-label=\"Instruments\"></aside>\n" +
+        return "<aside class=\"necks\" id=\"necks$suffix\" hidden aria-label=\"Instruments\"></aside>\n" +
             "<div class=\"strip\" id=\"strip$suffix\" hidden></div>\n" +
             "<article class=\"sheet\" id=\"sheet$suffix\"$lang>\n${sheetHtml(sheet)}</article>\n"
     }

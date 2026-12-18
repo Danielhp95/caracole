@@ -44,6 +44,9 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 MODEL = "btc_large_voca"
+# How a sheet's page says the chord model its raw names ("Chords from BTC": ``chord_model``): the published weights
+# (btc.py ``_NAMES``), each by its short name; a weights file of another name is said as recorded.
+MODEL_WORDS = {"btc_large_voca": "BTC", "btc": "BTC"}
 CONTRACT = 1  # the shape of ``raw["heard"]`` (``heard_record``): a sheet is laid out again from it with no model
 SYNC_TOLERANCE_S = 2.0  # LRCLIB's own tolerance when it matches a duration
 COLUMNS = "display"  # what a sheet's chord lines count, in its version's raw: display columns (merge._on_words)
@@ -54,6 +57,21 @@ def tempo_line(bpm: int) -> str:
     """The line of an auto sheet's head that says its song's tempo, which the sheet's page reads (viewer/sheet.py
     ``_TEMPO``) and plays its progressions at."""
     return TEMPO_LINE.format(bpm)
+
+
+def chord_model(raw: object = None) -> str:
+    """The model that heard an auto sheet's chords, as its page says it ("Chords from BTC", viewer/page.py
+    ``facts_html``), from the sheet's own record: its raw's ``models["chords"]`` (``Maker.models``: the weights
+    file's name, less the ``@`` and its hash), else its ``model`` (``raw_of`` writes it in every raw); a raw that
+    names none (no text, or nothing before the ``@``), or no raw at all (a songbook's song, read from its .cho), is
+    said as this build's own, ``MODEL``. Each in ``MODEL_WORDS``' words, or as recorded."""
+    models = raw.get("models") if isinstance(raw, Mapping) else None
+    for named in (models.get("chords") if isinstance(models, Mapping) else None,
+                  raw.get("model") if isinstance(raw, Mapping) else None, MODEL):
+        name = named.partition("@")[0].strip() if isinstance(named, str) else ""
+        if name:
+            return MODEL_WORDS.get(name, name)
+    raise AssertionError("MODEL names a model")  # pragma: no cover
 
 
 @dataclass(frozen=True)

@@ -55,7 +55,7 @@
   //                    there starts none), a keyboard's click (detail 0) never counting. The sheet viewer's full
   //                    screen, by a double tap beside the song.
   //   MARGIN_SKIP      the selector of what a double tap beside the song skips: the song's own elements (a chord, a
-  //                    word, a tab, the title, the facts, the notes, the credit, the foot) and every control. The
+  //                    word, a tab, the title, the facts, the notes, the foot) and every control. The
   //                    sheet viewer passes it as it is, the harmonica tab's page with its own elements added.
   //
   //   SHORT            the media query of a short screen, a phone on its side: (max-height: 499.98px).
@@ -85,7 +85,14 @@
   //                    songbook's shown song's own) while wide, in the page's flow, where the page's stylesheet makes
   //                    it a toolbar that sticks to the window's top once the title scrolls away; while narrow, back
   //                    where the page wrote it (before what followed it then: the pill), at the foot. Moved, it keeps
-  //                    the focus on the control that had it. edge() writes --toolbar-bottom on <html> while wide: the
+  //                    the focus on the control that had it. While wide on a screen, and while the toolbar's row
+  //                    (.bar-in) is FACTS_ROOM px wide at least, place() also puts that head's facts (its dl.facts: a
+  //                    sheet's, none on a harmonica tab's page) last in the row, right of the tools, so the head is a
+  //                    row shorter (the owner's ask of 2026-12-18: every pixel above the song counts); they go back
+  //                    to the end of their head on a narrower row (a rail open beside the song: the row is watched,
+  //                    a ResizeObserver), below 1200 px, as another song's head takes the bar, and for print, which
+  //                    hides the bar. Moved, the facts keep the focus on their link. edge() writes
+  //                    --toolbar-bottom on <html> while wide: the
   //                    toolbar's bottom edge in the window, in px, 0 at least (0 where it shows nothing: full screen),
   //                    which the stylesheet puts the autoscroll pill under; narrow, it takes it off; only when that
   //                    changes. place() calls it, and the page calls it as it scrolls and resizes and as full screen
@@ -354,7 +361,7 @@
   const DOUBLE_MS = 350, DOUBLE_PX = 30;
   const MARGIN_SKIP = "a, button, input, select, textarea, summary, label, [role=button], [tabindex], .c, .s, .w, .y, .m, "
     + "pre, h1, h2, h3, .title-row, .byline, .artist, .facts, .versions, .sheet-ui, .bar, .pill, .handle, .necks, "
-    + ".strip, .tip, details, .notice, .credit, .foot, .pager, .barcell, .beat";
+    + ".strip, .tip, details, .foot, .pager, .barcell, .beat";
   const doubleTap = (root, skip, then) => {
     let last = null;  // the click before, a double tap's first: when and where
     // On what skip matches, by the click's path as it was dispatched: a handler before this one may have drawn its
@@ -426,9 +433,33 @@
   };
 
   const TOOLBAR = "(min-width: 1200px)";
+  const FACTS_ROOM = 1000;  // px: the tools with their words (about 560) and the facts on two rows at most beside them
   const toolbar = (bar, head) => {
-    const doc = document.documentElement, wide = matchMedia(TOOLBAR);
+    const doc = document.documentElement, wide = matchMedia(TOOLBAR), screenWide = matchMedia("screen and " + TOOLBAR);
     const home = bar.parentNode, next = bar.nextSibling;  // where the page wrote it
+    const row = bar.querySelector(".bar-in");
+    let lent = null;  // the facts the toolbar's row holds, and the head they are from
+    const move = (facts, put) => {
+      const had = facts.contains(document.activeElement) ? document.activeElement : null;
+      put();
+      if (had && document.activeElement !== had) had.focus({ preventScroll: true });  // the move took it away
+    };
+    // The facts of the head the toolbar is under, on its row while it has the room; else at the end of their head.
+    const lend = (after) => {
+      const to = after && row && screenWide.matches && row.clientWidth >= FACTS_ROOM ? after : null;
+      if (lent && lent.head !== to) {
+        const { facts, head: from } = lent;
+        lent = null;
+        move(facts, () => from.appendChild(facts));
+      }
+      if (to && !lent) {
+        const facts = to.querySelector(":scope > dl.facts");
+        if (facts) {
+          lent = { facts, head: to };
+          move(facts, () => row.appendChild(facts));
+        }
+      }
+    };
     let written = null;  // what --toolbar-bottom holds now, as this wrote it: none
     const edge = () => {
       const value = wide.matches ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) + "px" : null;
@@ -445,8 +476,11 @@
         else home.insertBefore(bar, next);
         if (had && document.activeElement !== had) had.focus({ preventScroll: true });  // the move took it away
       }
+      lend(after);
       edge();
     };
+    screenWide.addEventListener("change", place);  // print: the bar isn't printed, the facts are
+    if (row && typeof ResizeObserver === "function") new ResizeObserver(place).observe(row);
     const shown = (el) => el instanceof Element && !el.hidden && el.getClientRects().length > 0;
     const room = (pill, docked) => {
       const full = Boolean(doc.dataset.full);
@@ -467,5 +501,5 @@
   };
 
   window.caracoleLayers = Object.freeze({ history: layerHistory, behind, doubleTap, autoFull, placeUnder, toolbar,
-    SHORT, TOOLBAR, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP, UNDER_EDGE });
+    SHORT, TOOLBAR, FACTS_ROOM, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP, UNDER_EDGE });
 })();

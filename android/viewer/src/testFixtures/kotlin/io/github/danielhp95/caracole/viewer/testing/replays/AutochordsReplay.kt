@@ -240,6 +240,9 @@ object AutochordsReplay : AreaReplay {
                 "made_by_another" -> check(misses, record, record.out!!) {
                     JsonPrimitive(Relay.madeByAnother(PyJson.loads(str(a[0])).jsonObject, a[1].orNull()?.let(::str)))
                 }
+                "chord_model" -> check(misses, record, record.out!!) {
+                    JsonPrimitive(SheetHalf.chordModel(PyJson.loads(str(a[0]))))
+                }
                 "Timed.note" -> check(misses, record, record.out!!) {
                     val shift = a[0].orNull()?.jsonPrimitive?.double
                     Timed("", shift, a[1].jsonPrimitive.double).note()?.let(::JsonPrimitive) ?: JsonNull
@@ -249,7 +252,7 @@ object AutochordsReplay : AreaReplay {
         }
         assertTrue("records of every kind: $counts",
                    counts.keys == setOf("heard", "read_heard", "make_sheet", "relay", "relays_here", "made_by_another",
-                                        "Timed.note") && counts.getValue("make_sheet") > 80 && counts.getValue("relay") > 80)
+                                        "chord_model", "Timed.note") && counts.getValue("make_sheet") > 80 && counts.getValue("relay") > 80)
         misses.assertNone()
     }
 

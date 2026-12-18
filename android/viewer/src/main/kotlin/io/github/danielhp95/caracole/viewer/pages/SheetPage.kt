@@ -33,14 +33,16 @@ import java.math.BigInteger
  * from, which the data holds right after its `versions`; [timed] render._timed_lyrics': the song's timed lyrics,
  * Lyrics.syncedLines' `(seconds, text)`, which the page matches to its lines (Sung, the data's `sung`); [heard] what
  * was heard in an auto sheet's audio and [shift] its lyrics' shift (`raw["lyrics_shift"]`, null for none), whose
- * chords the page plays along with the song (Sung.heardChords, the data's `heard`). */
+ * chords the page plays along with the song (Sung.heardChords, the data's `heard`); [model] the model that heard an
+ * auto sheet's chords, as its record names it (SheetHalf.chordModel), which its head's facts say: null, this
+ * build's own. */
 data class ViewerInputs(val cho: String, val key: String? = null, val keySource: String? = null, val transpose: Int = 0,
                         val start: String? = null, val pdf: String? = null, val export: Boolean = true,
                         val versions: JsonObject? = null, val guitar: List<String> = emptyList(),
                         val harmonica: List<JsonObject> = emptyList(), val pdfTraditional: String? = null,
                         val video: JsonObject? = null, val kinds: JsonObject? = null,
                         val timed: List<Pair<Double, String>> = emptyList(), val heard: Heard? = null,
-                        val shift: Double? = null)
+                        val shift: Double? = null, val model: String? = null)
 
 /** page._read_song: a sheet as its page shows it: the sheet read, the key of its shapes and where it came from in
  * words, and the data its block gives the script, which a caller may change before the page is written (book.py
@@ -108,7 +110,7 @@ object SheetPage {
         val names = namesTable("hanzi" in data, listOf(title, sheet.artist, pageTitle))
         val tuning = (data["tuningName"] as? JsonPrimitive)?.content
         val body = body(sheet, title, read.key, read.origin, i.pdf, tuning, export = i.export, guitar = i.guitar.isNotEmpty() && !listsGuitar(i.kinds),
-                        names = names, pdfTraditional = i.pdfTraditional, credit = i.video != null) +
+                        names = names, pdfTraditional = i.pdfTraditional, credit = i.video != null, model = i.model) +
             Inline.jsonBlock("song", JsonObject(data)) +
             (if (names != null) Inline.jsonBlock("song-names", PageData.names(names)) else "")
         return page(pageTitle, body, ViewerAssets.styles(ViewerAssets.Page.SHEET),
@@ -214,8 +216,8 @@ object SheetPage {
 
     /** _song_html: what follows a song's header, on sheet.html and in a songbook alike; [suffix] tells a songbook's
      * songs apart ("-3"), [named] is what a songbook calls the song. */
-    fun songHtml(sheet: Sheet, suffix: String = "", named: String = "", credit: Boolean = false): String =
-        PageHtml.songHtml(sheet, suffix, named, credit)
+    fun songHtml(sheet: Sheet, suffix: String = "", named: String = ""): String =
+        PageHtml.songHtml(sheet, suffix, named)
 
     /** _sheet_html: the sheet as its page shows it (SheetView.shown): the notes before the song, then its sections. */
     fun sheetHtml(sheet: Sheet): String = PageHtml.sheetHtml(sheet)
@@ -230,10 +232,18 @@ object SheetPage {
     /** GUITAR_STRINGS: the guitar's open strings, as the Tuning line names them for a sheet that names no tuning. */
     val GUITAR_STRINGS: String get() = PageHtml.GUITAR_STRINGS
 
-    /** facts_html: the song's facts under its title, as HTML: its Tuning, its Capo and, where it has one, its Key (a
-     * songbook's song's by [suffix], "-3"); for a sheet with no [chords], its Capo alone where it has one, else "". */
-    fun factsHtml(key: Key?, origin: String?, capo: Int, tuning: String?, chords: Boolean, suffix: String = ""): String =
-        PageHtml.factsHtml(key, origin, capo, tuning, chords, suffix)
+    /** facts_html: the song's facts under its title, as HTML: where it has one, its Key, then its Capo and its Tuning
+     * (a songbook's song's by [suffix], "-3"; for a sheet with no [chords], its Capo alone where it has one), then
+     * what the sheet says of itself ([sheetFacts]): the [tempo] its notes state, the [model] that heard an auto
+     * sheet's chords and, with [video], its video's place. No fact: "". */
+    fun factsHtml(key: Key?, origin: String?, capo: Int, tuning: String?, chords: Boolean, suffix: String = "",
+                  tempo: Int? = null, model: String? = null, video: Boolean = false): String =
+        PageHtml.factsHtml(key, origin, capo, tuning, chords, suffix, tempo, model, video)
+
+    /** sheet_facts: a sheet's tempo, its model (an auto sheet's: [model], else this build's own) and whether its
+     * video has a place ([credit]), as [factsHtml] takes them. */
+    fun sheetFacts(sheet: Sheet, model: String? = null, credit: Boolean = false): Triple<Int?, String?, Boolean> =
+        PageHtml.sheetFacts(sheet, model, credit)
 
     /** _footer: [links] to the files beside the page, chords-db's credit and licence, a word on privacy. */
     fun footer(links: String): String = PageHtml.footer(links)
@@ -248,16 +258,19 @@ object SheetPage {
      * the song, the footer, and the controls; [tuning] the one the sheet's notes name. */
     private fun body(sheet: Sheet, title: String, key: Key?, origin: String?, pdf: String?, tuning: String?,
                      export: Boolean, guitar: Boolean, names: Map<String, Map<String, String>>?, pdfTraditional: String?,
-                     credit: Boolean): String {
+                     credit: Boolean, model: String?): String {
         val pdfLink = if (!pdf.isNullOrEmpty()) pdfLine(listOf(Triple(pdf, "PDF", pdfTraditional))) else ""
         val controls = if (export) PageConstants.SHEET_CONTROLS else PageConstants.CONTROLS
         return "<div class=\"page\">\n<header class=\"head\">\n<div class=\"title-row\">" +
             "<a class=\"back\" href=\"${PageConstants.LIBRARY_PAGE}\" aria-label=\"Library\" title=\"Library\">‹</a>\n" +
             "<h1${zhAttr(title, names)}>${PyText.escape(title)}</h1></div>\n" +
             byline(sheet.artist, names) +
-            factsHtml(key, origin, sheet.capo ?: 0, tuning, chords = sheet.chords.isNotEmpty()) +
+            sheetFacts(sheet, model, credit).let { (tempo, said, video) ->
+                factsHtml(key, origin, sheet.capo ?: 0, tuning, chords = sheet.chords.isNotEmpty(), tempo = tempo,
+                          model = said, video = video)
+            } +
             "</header>\n" +
-            songHtml(sheet, credit = credit) +
+            songHtml(sheet) +
             footer(pdfLink) +
             "</div>\n" +
             withGuitar(controls, guitar) +

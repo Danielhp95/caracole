@@ -165,7 +165,7 @@ internal class SongPass(
                             if (harp == null) h else JsonObject(LinkedHashMap(h).apply { put("harp", JsonPrimitive(harp)) })
                         },
                         video = video, viewerText = if (video != null) Sources.cho(song, sheet, credit = false) else null,
-                        timed = sheet.timed ?: timed, heard = sheet.heard, shift = sheet.shift)
+                        timed = sheet.timed ?: timed, heard = sheet.heard, shift = sheet.shift, model = sheet.model)
         }
 
         try {
@@ -371,11 +371,12 @@ internal class SongPass(
     /** render._render_sheet, no PDF: the sheet's .cho ([text]), its progressions when it is the song's [primary]
      * sheet, then its page, in the song's own version [played] (from [start]), naming the song's other [kinds] (none
      * beside a human sheet), lighting its lines by the song's [timed] lyrics, an auto sheet's playing the chords
-     * [heard] along with the song, on the lyrics' clock ([shift]). */
+     * [heard] along with the song, on the lyrics' clock ([shift]), and naming the [model] that heard them. */
     private fun renderSheet(kept: KeptFile, text: String, played: Version, start: String?, key: SongKey?,
                             export: Boolean, primary: Boolean, versions: JsonObject?, kinds: JsonObject?,
                             guitar: List<String>, harmonica: List<JsonObject>, video: JsonObject?, viewerText: String?,
-                            timed: List<Pair<Double, String>>, heard: Heard? = null, shift: Double = 0.0) {
+                            timed: List<Pair<Double, String>>, heard: Heard? = null, shift: Double = 0.0,
+                            model: String? = null) {
         val (cho, _, page) = RenderNames.SHEET_OUTPUTS.getValue(kept.name)
         val data = text.toByteArray(Charsets.UTF_8)
         if (LibraryReads.writeIfChanged(File(folder, cho), data)) wrote = true
@@ -389,7 +390,7 @@ internal class SongPass(
                                                           transpose = played.t, start = start, export = export,
                                                           versions = versions, guitar = guitar, harmonica = harmonica,
                                                           video = video, kinds = kinds, timed = timed, heard = heard,
-                                                          shift = shift)) ?: return
+                                                          shift = shift, model = model)) ?: return
         WrittenPages.note(db, song.id, page, bytes, unit)
     }
 
