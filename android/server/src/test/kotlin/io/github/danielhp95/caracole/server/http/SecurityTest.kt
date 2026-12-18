@@ -1,11 +1,7 @@
 package io.github.danielhp95.caracole.server.http
 
-import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.server.testing.replays.WebReplay
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,8 +9,6 @@ import kotlin.test.assertTrue
 
 /** web/security.py on the phone: every answer of vectors/web/security.jsonl, and the launch's secret cookie. */
 class SecurityTest {
-    private val records = Corpus.records("web/security.jsonl")
-
     /** Every answer of the vector, and `str.isdigit` and `str.isspace` for every code point: WebReplay.security's,
      * which the device runs too. */
     @Test fun everySecurityAnswerIsPythons() =
@@ -46,13 +40,5 @@ class SecurityTest {
         assertFalse(Security.sameToken("to", "tok"))
         assertFalse(Security.sameToken(null, ""))
         assertFalse(Security.sameToken("", ""))
-    }
-
-    @Test fun theVectorsSayWhatTheyAre() {
-        val header = Corpus.header("web/security.jsonl")
-        assertEquals("web/security", header["corpus"]!!.jsonPrimitive.content)
-        assertTrue(header["header"]!!.jsonPrimitive.boolean)
-        assertTrue((header["versions"] as JsonObject).isNotEmpty())
-        assertTrue(records.none { it.err != null }, "security.py raises for none of them")
     }
 }

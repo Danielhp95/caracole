@@ -4,9 +4,8 @@
   in: ``{"SCRIPTS": [name, …], "STYLESHEETS": [name, …], "TEMPLATES": [name, …]}``, library_page.py's three tuples
   as they are. The scripts and the stylesheets are inlined in this order, each file's text whole (its UTF-8 bytes,
   ``library_assets.read``), and the templates are filled in by name.
-- ``vectors/web/library_page.json``: the hashes the page's policy allows its script and its style by
-  (``script_hash``, ``style_hash``: ``inline.sha256_source`` of the concatenated files), the served page's policy
-  (``csp``), the reason the request form gives for no sheet from YouTube on the phone (``youtube_problem``), why the
+- ``vectors/web/library_page.json``: the served page's policy (``csp``, its hashes masked: ``helpers.corpus.masked``),
+  the reason the request form gives for no sheet from YouTube on the phone (``youtube_problem``), why the
   phone transcribes no lyrics (``transcribe_problem``, ``server.transcribe.why``; its request form's line then says
   the lyrics come from the lyrics sites alone), the library's name (``library_name``), and ``cases``: for fixed data objects (``data``: one with Chinese and the
   characters a JSON block must escape, one with no songs; each object's keys sorted, as the vector keeps them, so
@@ -14,8 +13,9 @@
   token, the badge, the sync, ``sync``: ``"sheet"``, the phone's, the sheet alone, ``"tab"``, caracole serve's, the
   Sync tab, its panel and the sheet, which the phone never serves, or null, and ``active``, how many requests wait or
   run, the data's ``server.active``, and ``youtube`` where it is given: null for a phone that makes a sheet from a
-  YouTube video, its request form's field drawn, else its own reason why not; absent, ``youtube_problem``), the SHA-256 of the page (``sha256``, of its UTF-8), and the page itself
-  (``page``) for the smallest case, the phone's (its sync the sheet). The page is ``library_page.assemble_page``'s served page as it is, its Requests tab counting
+  YouTube video, its request form's field drawn, else its own reason why not; absent, ``youtube_problem``), the SHA-256 of the page masked (``masked``: its UTF-8 with
+  each stylesheet and script it inlines as ``\\0asset:NAME\\0`` and its policy's hashes masked, ``page_assets``, so
+  that a stylesheet or script edited moves nothing here), and the page itself so masked (``page``) for the smallest case, the phone's (its sync the sheet). The page is ``library_page.assemble_page``'s served page as it is, its Requests tab counting
   ``active`` (data/caracole/page/requests.json, tests/test_conformance_requests.py, holds the tab and its panel).
   The vector also holds ``server``, the server's member of the page's data (``build_library_page``'s, for the phone's
   controls ``SERVER_CONTROLS``: no Guitar Pro page, no sheet from YouTube and YouTube off) that the phone's
@@ -57,7 +57,6 @@ import pytest
 
 from caracole import library_page
 from caracole.icons import page_icons, source_of
-from caracole.inline import sha256_source
 from caracole.library import keep_file, lyrics_from
 from caracole.library_page import (
     _TRANSLITERATED,
@@ -85,7 +84,7 @@ from caracole.versions import upsert_version
 from conftest import add_song
 from helpers import browser
 from helpers.browser import in_chromium
-from helpers.corpus import DATA, VECTORS, check, json_document, jsonl
+from helpers.corpus import DATA, VECTORS, check, json_document, jsonl, masked, masked_digest
 from test_conformance_keys import EDGES
 from test_conformance_keys import names as keys_names
 
@@ -323,6 +322,13 @@ def minimal_cards(conn, cfg) -> list[dict[str, Any]]:
             for song, files, ignored in keep_minimal_songs(conn, cfg)]
 
 
+def page_assets() -> list[tuple[str, str]]:
+    """The files the page inlines, its stylesheets then its scripts, as ``helpers.corpus.masked`` takes them."""
+    from caracole import library_assets
+
+    return [(name, library_assets.read(name)) for name in (*STYLESHEETS, *SCRIPTS)]
+
+
 def library_page_json(conn, cfg) -> str:
     objects = data_objects()
     cases = []
@@ -331,14 +337,12 @@ def library_page_json(conn, cfg) -> str:
         youtube = f", youtube {controls['youtube']}" if "youtube" in controls else ""
         cases.append({"name": f"{name}, sync {controls['sync']}, badge {controls['badge']}, app {controls['in_app']}{youtube}",
                       "data": objects[name], "controls": controls,
-                      "sha256": hashlib.sha256(page.encode("utf-8")).hexdigest(),
-                      **({"page": page} if n == 0 else {})})
+                      "masked": masked_digest(page, page_assets()),
+                      **({"page": masked(page, page_assets())} if n == 0 else {})})
     served_csp = phone_page(objects["empty"], CASES[0][1]).split('<meta http-equiv="Content-Security-Policy" content="',
                                                                  1)[1].split('"', 1)[0]
     return json_document({
-        "script_hash": sha256_source(library_page._PAGE_SCRIPT),
-        "style_hash": sha256_source(library_page._PAGE_STYLE),
-        "csp": served_csp,
+        "csp": masked(served_csp, ()),
         "youtube_problem": YOUTUBE_PROBLEM,
         "transcribe_problem": TRANSCRIBE_PROBLEM,
         "library_name": LIBRARY_NAME,
@@ -507,8 +511,9 @@ def test_the_vectors_data_reads_back_in_the_order_its_page_was_made_with(conn, c
     document = json.loads(library_page_json(conn, cfg))
     for case in document["cases"]:
         page = phone_page(case["data"], case["controls"])
-        assert hashlib.sha256(page.encode("utf-8")).hexdigest() == case["sha256"], case["name"]
-    assert document["cases"][0]["page"] == phone_page(document["cases"][0]["data"], document["cases"][0]["controls"])
+        assert masked_digest(page, page_assets()) == case["masked"], case["name"]
+    assert document["cases"][0]["page"] == masked(phone_page(document["cases"][0]["data"],
+                                                         document["cases"][0]["controls"]), page_assets())
     assert "page" not in document["cases"][1]
 
 

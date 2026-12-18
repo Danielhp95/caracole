@@ -25,7 +25,7 @@ which the replay loads into a fresh database for each case that writes.
 - ``{"fn": "GET /review", "case", "target", "out"}``: the picker's page (``review_routes.picker``, its song read
   from ``target``'s query as the route reads it), the form token ``CSRF`` and the library named ``NAME`` with the
   phone's badge (``library_name.LibraryName(NAME, "Phone")``): a refusal, ``{status, title, message}``, or ``{status,
-  html}``, the page with its style (``pages.PAGE_STYLE``, the message page's, which ``message.json`` holds whole)
+  html}``, the page with its style (``pages.PAGE_STYLE``, the message page's, which ``message.json`` names)
   left out, ``<style></style>``;
 - ``{"fn": "POST /review", "case", "form": [[name, value], ...], "busy", "full", "out"}``: the form posted to
   ``review_routes.review`` over the library, to a fresh queue that runs nothing (``busy``: a request of the song's

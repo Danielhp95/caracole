@@ -19,7 +19,8 @@ the same library.
   of those songs, of every song for null; the phone's ``PhoneRender.render`` of them), ``{"drop": [song id, name]}``
   (``library.drop_file``: the file forgotten and deleted, as a fetch lets a version go) and ``{"delete": path}`` (a
   file of the library deleted from its folder, as on a synced device, its record kept); ``out`` a list, one entry a
-  render step: ``{"failed": [display names], "files": [[path, sha256, size], …] (every file of the songs' folders,
+  render step: ``{"failed": [display names], "files": [[path, sha256, size], …] (every file of the songs' folders, a
+  viewer page's ``[path, masked digest, 0]`` and so in render:files:*, ``viewer_corpus.masked_files``,
   by path), "kv": {key: text} (every record of render.py's and the phone's: render:files:*, render:progressions:*,
   render:*:phone, keys:own_versions), "units": {unit: digest} (each song's, which a changed file, version or override
   moves), "info": {path: text} (each info.json)}``; and for the cases of ``RAW_CASES`` ``"raws": {"<song id>/<tab
@@ -75,6 +76,7 @@ from caracole.viewer.sheet import parse_sheet
 
 from conftest import add_song, migrated_database
 from helpers import phone_render as phone
+from helpers import viewer_corpus
 from helpers.corpus import check, dump_fixture, jsonl, phone_schema
 from helpers.ug_pages import version_dict
 from helpers.viewer_corpus import VIEWER_VECTORS
@@ -501,6 +503,7 @@ def _out(w: World, made: phone.PhoneRendered, case: str = "") -> dict[str, Any]:
     kv = {k: v for k, v in w.conn.execute("SELECT key, value FROM kv ORDER BY key") if RECORDED.fullmatch(k)}
     units = {phone.unit_id(s): phone.unit_digest(w.conn, w.cfg, s) for s in list_songs(w.conn)}
     info = {path: (lib / path).read_text(encoding="utf-8") for path, _, _ in files if path.endswith("/info.json")}
+    viewer_corpus.masked_files(files, kv, lib)
     out = {"failed": made.failed, "files": files, "kv": kv, "units": units, "info": info}
     if case in RAW_CASES:
         out["raws"] = _raws(w)

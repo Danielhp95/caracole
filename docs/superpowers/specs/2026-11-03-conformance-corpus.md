@@ -34,8 +34,8 @@ The Python suite writes every file under `tests/conformance/`.
 
 - Line 1 is the header:
   `{"header":true,"corpus":"<area>/<name>","made_by":"tests/test_conformance_<area>.py","versions":{…}}`.
-  `versions` holds `python`, `unicodedata`, `sqlite`, `pypinyin`, `rapidfuzz` and `caracole`
-  (`helpers.corpus.versions()`). A nixpkgs bump therefore makes every file stale, and regenerating shows the Kotlin
+  `versions` holds `python`, `unicodedata`, `sqlite`, `pypinyin` and `rapidfuzz` (`helpers.corpus.versions()`;
+  caracole's own version, there until 2026-12-18, made every release rewrite every file). A nixpkgs bump therefore makes every file stale, and regenerating shows the Kotlin
   side what moved.
 - Every later line is one record: `{"fn":"<python dotted name>","args":[…],"kw":{…},"out":…}`, or `"err":"<Python
   exception class>"` in place of `out`. A corpus may add other keys (`fixture`, `note`, `seed`).

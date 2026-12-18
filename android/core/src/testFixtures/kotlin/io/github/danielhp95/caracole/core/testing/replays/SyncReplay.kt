@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.core.testing.replays
 
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.index.IndexTransfer
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.library.LibraryStore
@@ -661,9 +662,20 @@ object SyncReplay : AreaReplay {
             ?: got[SyncFiles.INDEXES]?.let { indexes ->
                 // Its indexes as data: a Python caracole merges the phone's indexes.sqlite as it merges its own.
                 val theirs = Corpus.open("sync/" + text(r.extra.getValue("file")))!!.use { member(it.readBytes(), SyncFiles.INDEXES) }
-                differs(r, SyncFiles.INDEXES, canonical(sqliteData(theirs, out.parentFile)),
-                        canonical(sqliteData(indexes, out.parentFile)))
+                differs(r, SyncFiles.INDEXES, canonical(withoutWriter(sqliteData(theirs, out.parentFile))),
+                        canonical(withoutWriter(sqliteData(indexes, out.parentFile))))
             }
+    }
+
+    /**
+     * An index export's data without the row naming the caracole that wrote it (SyncEngine.CARACOLE here, a fixed
+     * one in the corpus), so that a release moves no vector: what the export holds is compared, not who made it.
+     */
+    private fun withoutWriter(data: JsonElement): JsonElement {
+        val tables = data.jsonObject
+        val meta = tables[IndexTransfer.META]?.jsonObject ?: return data
+        val rows = meta.getValue("rows").jsonArray.filterNot { (it as? JsonArray)?.firstOrNull() == JsonPrimitive("caracole") }
+        return JsonObject(tables + (IndexTransfer.META to JsonObject(meta + ("rows" to JsonArray(rows)))))
     }
 
     /** The zip member [name] of [zip]'s bytes. */

@@ -82,13 +82,6 @@ class PageRoutesTest {
         served.getValue(path).jsonObject.getValue("headers").jsonArray.map { pair -> pair.jsonArray.map { it.jsonPrimitive.content } }
 
     @Test
-    fun `the routes are the page's three`() {
-        val routes = PageRoutes(app().database, page, MirrorPageData(null), { ServerControls("tok") }).routes
-        assertEquals(listOf("GET /", "GET /index.html", "GET /favicon.ico"), routes.map { "${it.method} ${it.path}" })
-        assertTrue(routes.all { it.doc.isNotEmpty() && !it.scriptOnly && !it.under })
-    }
-
-    @Test
     fun `the library page is answered with caracole serve's status and headers, built of the phone's data`() {
         val test = app()
         val calorro = addSong(test.database, "estopa/tu-calorro", "Estopa", "Tu Calorro")

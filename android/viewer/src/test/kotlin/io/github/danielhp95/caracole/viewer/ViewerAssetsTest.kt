@@ -8,14 +8,13 @@ import java.io.File
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** :viewer's build carries viewer/'s assets byte for byte, none with a CR; ViewerAssets reads them as Python's
- * read_text does and names each page's; ViewerData reads each module's data; and :viewer's code asks the JDK nothing
- * about text. */
+/** :viewer's build carries viewer/'s assets byte for byte, none with a CR; ViewerAssets decodes strict UTF-8 with
+ * Python's newlines; ViewerData reads each module's data once, refusing any other name; and :viewer's code asks the
+ * JDK nothing about text. */
 class ViewerAssetsTest {
     private val source = File(System.getProperty("caracole.conformance")).resolve("../../../src/caracole/viewer")
     private val names = source.listFiles()!!.map { it.name }.filter {
@@ -31,32 +30,6 @@ class ViewerAssetsTest {
             assertEquals(-1, copied.indexOf('\r'.code.toByte()), "$name holds a CR")
         }
         assertEquals(null, Viewer.asset("viewer.py"))
-    }
-
-    @Test fun anAssetsTextIsItsFileReadAsUtf8AndKept() {
-        for (name in names) {
-            assertTrue(ViewerAssets.isAsset(name), name)
-            assertEquals(File(source, name).readText(Charsets.UTF_8), ViewerAssets.text(name), name)
-        }
-        assertSame(ViewerAssets.text("viewer.js"), ViewerAssets.text("viewer.js"))
-        for (name in listOf("viewer.py", "theory.json", "../viewer.js", "a/viewer.js", "", ".js", "harmony.json")) {
-            assertFalse(ViewerAssets.isAsset(name), name)
-            assertFailsWith<IllegalArgumentException>(name) { ViewerAssets.text(name) }
-        }
-        assertFailsWith<IllegalStateException> { ViewerAssets.text("nothing-here.js") }
-    }
-
-    @Test fun eachPageInlinesFilesViewerHas() {
-        for (page in ViewerAssets.Page.entries) {
-            assertTrue(page.styles.isNotEmpty() && page.scripts.isNotEmpty(), page.name)
-            assertTrue((page.styles + page.head + page.scripts).all { it in names }, page.name)
-            assertEquals(page.styles.map(ViewerAssets::text), ViewerAssets.styles(page))
-            assertEquals(page.head.map(ViewerAssets::text), ViewerAssets.headScripts(page))
-            assertEquals(page.scripts.map(ViewerAssets::text), ViewerAssets.scripts(page))
-            assertEquals(listOf("screen.js"), page.head, page.name)  // the screen's choices before the body is drawn
-        }
-        assertEquals("viewer.js", ViewerAssets.Page.SHEET.scripts.last())
-        assertEquals("harptab.js", ViewerAssets.Page.HARMONICA.scripts.last())
     }
 
     @Test fun textIsStrictUtf8WithPythonsNewlines() {

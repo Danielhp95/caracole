@@ -1,12 +1,13 @@
 package io.github.danielhp95.caracole.server.testing.replays
 
+import io.github.danielhp95.caracole.core.testing.Masked
+import io.github.danielhp95.caracole.server.page.LibraryAssets
 import io.github.danielhp95.caracole.core.inbox.GuitarFiles
 import io.github.danielhp95.caracole.core.inbox.TextTabFiles
 import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.core.testing.Misses
-import io.github.danielhp95.caracole.core.web.Inline
 import io.github.danielhp95.caracole.server.guitar.AlphaTab
 import io.github.danielhp95.caracole.server.guitar.AlphaTabBundle
 import io.github.danielhp95.caracole.server.guitar.GuitarPage
@@ -45,8 +46,9 @@ import java.util.Base64
  * - alphatab.bundle, font_face and load: AlphaTabBundle's, over the stand-ins' bytes; alphaTab 1.8.4's own bundle over
  *   `CARACOLE_ALPHATAB_DIR`'s files when the environment names them (the JVM's tests, in `nix develop ./android`), their
  *   SHA-256 Python's first: on the device the APK's bundle is GuitarPageTest's to check;
- * - guitar_page's style, script, textab, policy and build_page (a Guitar Pro file's page or a text tab's, its `kind`):
- *   GuitarPage's, the page by its digest (three whole), its `tempo` too;
+ * - guitar_page's policy and build_page (a Guitar Pro file's page or a text tab's, its `kind`): GuitarPage's, masked
+ *   (core.testing.Masked: the files it inlines and its policy's hashes), the page by its digest (three whole), its
+ *   `tempo` too;
  * - inbox.guitar_files and text_tab_files: GuitarFiles.of and TextTabFiles.of over the vector's library;
  * - each GET: the phone's App with GuitarRoutes alone (the stand-ins' bundle, or none), over that library, its status,
  *   headers in order and body's digest caracole serve's, and a refusal's message its data's.
@@ -77,12 +79,9 @@ object GuitarReplay : AreaReplay {
                     misses.expect(fn, fontUri.take(40), r["out"]) { AlphaTabBundle.fontFace(fontUri) }
                 }
                 "caracole.web.alphatab.load" -> load(misses, r)?.let { standins = it }
-                "caracole.web.guitar_page.style" -> misses.expect(fn, "", r["out"]) { digested(GuitarPage.style()) }
-                "caracole.web.guitar_page.script" -> misses.expect(fn, "", r["out"]) { digested(GuitarPage.script()) }
-                "caracole.web.guitar_page.textab" -> misses.expect(fn, "", r["out"]) { digested(GuitarPage.textab()) }
                 "caracole.web.guitar_page.policy" -> {
                     val at = standins ?: return misses.check(false) { "$fn: no stand-ins' bundle before it" }
-                    misses.expect(fn, "", r["out"]) { GuitarPage.policy(at) }
+                    misses.expect(fn, "", r["out"]) { JsonPrimitive(Masked.hashes(GuitarPage.policy(at))) }
                 }
                 "caracole.web.guitar_page.build_page" -> {
                     val at = standins ?: return misses.check(false) { "$fn: no stand-ins' bundle before it" }
@@ -180,20 +179,24 @@ object GuitarReplay : AreaReplay {
             sheet = (kw["sheet"] as? JsonPrimitive)?.contentOrNull, libraryName = name,
             kind = kw.getValue("kind").jsonPrimitive.content, tempo = tempo,
         )
-        val bytes = page.toByteArray(Charsets.UTF_8)
         val case = "build_page(${text("path")}${if (tempo != null) ", tempo=$tempo" else ""})"
         misses.expect(case, "", r["out"]) {
-            JsonObject(mapOf("sha256" to JsonPrimitive(sha256(bytes)), "length" to JsonPrimitive(bytes.size)))
+            JsonObject(mapOf("masked" to JsonPrimitive(Masked.digest(page, ASSETS, anyOf = true))))
         }
+        val masked = Masked.page(page, ASSETS, anyOf = true)
         r["page"]?.jsonPrimitive?.content?.let { whole ->
-            misses.check(whole == page) { "$case whole: first differs at ${whole.zip(page).indexOfFirst { (a, b) -> a != b }}" }
+            misses.check(whole == masked) { "$case whole: first differs at ${whole.zip(page).indexOfFirst { (a, b) -> a != b }}" }
         }
     }
 
-    private fun digested(text: String): JsonObject = JsonObject(mapOf(
-        "sha256_source" to JsonPrimitive(Inline.sha256Source(text)),
-        "length" to JsonPrimitive(text.codePointCount(0, text.length)),
-    ))
+    /** What a page caracole serve answers may inline of library_assets/ and web/ (the generator's `page_assets`): the
+     * Guitar Pro page's style (base.css, then guitar.css) and scripts, a message page's stylesheets. */
+    private val ASSETS: List<Pair<String, String>> by lazy {
+        val base = LibraryAssets.file("base.css")
+        listOf("base.css" to base, "picker.css" to LibraryAssets.file("picker.css"),
+               "guitar.css" to GuitarPage.style().removePrefix(base), "guitar.js" to GuitarPage.script(),
+               "textab.js" to GuitarPage.textab())
+    }
 
     // --- the library and the routes -----------------------------------------------------------------------------------
 
@@ -285,12 +288,19 @@ object GuitarReplay : AreaReplay {
         misses.check(answer.status == out.getValue("status").jsonPrimitive.int) {
             "$case: ${answer.status}, caracole serve's ${out["status"]}"
         }
-        val headers = JsonArray(answer.headers.map { (n, v) -> JsonArray(listOf(JsonPrimitive(n), JsonPrimitive(v))) })
+        val headers = JsonArray(answer.headers.map { (n, v) -> JsonArray(listOf(JsonPrimitive(n), JsonPrimitive(Masked.hashes(v)))) })
         misses.check(headers == out.getValue("headers")) { "$case: headers $headers, caracole serve's ${out["headers"]}" }
         val bytes = answer.bytes
-        misses.check(sha256(bytes) == out.getValue("sha256").jsonPrimitive.content &&
-                     bytes.size == out.getValue("length").jsonPrimitive.int) {
-            "$case: a body of ${bytes.size} bytes, caracole serve's ${out["length"]}"
+        val masked = out["masked"]?.jsonPrimitive?.content
+        if (masked != null) {
+            misses.check(Masked.digest(bytes.toString(Charsets.UTF_8), ASSETS, anyOf = true) == masked) {
+                "$case: a page of ${bytes.size} bytes, not caracole serve's masked"
+            }
+        } else {
+            misses.check(sha256(bytes) == out.getValue("sha256").jsonPrimitive.content &&
+                         bytes.size == out.getValue("length").jsonPrimitive.int) {
+                "$case: a body of ${bytes.size} bytes, caracole serve's ${out["length"]}"
+            }
         }
         val message: JsonElement = out["message"] ?: return
         val said = answer.data?.get("error") ?: JsonNull

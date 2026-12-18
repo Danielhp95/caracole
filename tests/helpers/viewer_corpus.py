@@ -41,6 +41,11 @@ writes it, or None) and ``key_source`` where the song's key came from (one of ke
 another source), as ``page.build_viewer`` is given them. ``played`` is the sheet's chords in the order they are
 played (``page._played``), as names.
 
+``inlined(html)`` is what a viewer page (a sheet's, a songbook's, a harmonica tab's) inlines of viewer/'s files, by
+the hashes its policy allows them by, ``[(name, text), …]`` in the policy's order (its stylesheets, then its scripts
+in the page's order); ``masked_page(html)`` and ``page_digest(html)`` are the page with those masked
+(``helpers.corpus.masked``), as a page vector holds it, and ``pieces(html)`` the masked page as texts and assets.
+
 A generator writes what it needs of these into its own vectors (a sheet's ``cho``, or the chord names it plays):
 the Kotlin side never runs this module. So an edit here changes every generator's vectors: regenerate the corpus
 (``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_viewer_*.py``) in the same commit.
@@ -58,21 +63,74 @@ import functools
 import hashlib
 import json
 import random
+import re
+from pathlib import Path
 from typing import Any, NamedTuple
 
 from caracole import lacuerda
 from caracole.chordpro import display_columns
+from caracole.inline import sha256_source
 from caracole.render import _chordpro_text
 from caracole.ug.page import parse_tab_page
 from caracole.viewer import harmony, page, theory
 from caracole.viewer.sheet import parse_sheet
 from caracole.viewer.theory import DISPLAY, MODES, QUALITIES, SCALES, Key, spelling
 
-from helpers.corpus import DATA, FIXTURES, VECTORS
+from helpers.corpus import DATA, FIXTURES, VECTORS, masked, masked_digest
 
 SEED = 20261104
 VIEWER_DATA = DATA / "viewer"
 VIEWER_VECTORS = VECTORS / "viewer"
+VIEWER_SRC = Path(theory.__file__).resolve().parent
+_POLICY = re.compile(r'http-equiv="Content-Security-Policy" content="([^"]*)"')
+_SOURCES = re.compile(r"(script|style)-src ([^;]*);")
+
+
+@functools.cache
+def _assets_by_hash() -> dict[str, tuple[str, str]]:
+    out = {}
+    for path in sorted(VIEWER_SRC.iterdir()):
+        if path.suffix in (".js", ".css"):
+            text = path.read_text(encoding="utf-8")
+            out[sha256_source(text)] = (path.name, text)
+    return out
+
+
+def inlined(html: str) -> list[tuple[str, str]]:
+    """The viewer/ files ``html`` inlines, ``(name, text)``, in its policy's order: its styles, then its scripts."""
+    by_hash = _assets_by_hash()
+    policy = _POLICY.search(html)
+    found = dict(_SOURCES.findall(policy.group(1))) if policy else {}
+    return [by_hash[s] for kind in ("style", "script") for s in found.get(kind, "").split() if s in by_hash]
+
+
+def masked_page(html: str) -> str:
+    return masked(html, inlined(html))
+
+
+def page_digest(html: str) -> str:
+    return masked_digest(html, inlined(html))
+
+
+def masked_files(files: list[list[Any]], kv: dict[str, str], library: Path) -> None:
+    """A library's files ``[[path, sha256, size], …]`` and its kv texts with each viewer page (``*.html``) masked in
+    place: its entry ``[path, page_digest, 0]``, and in a kv text (render.py's ``render:files:N``) its
+    ``"sha256": "<sha>", "size": <n>`` as ``"sha256": "<page_digest>", "size": 0``."""
+    for entry in files:
+        path, sha, size = entry
+        if not path.endswith(".html"):
+            continue
+        digest = page_digest((library / path).read_text(encoding="utf-8"))
+        entry[1:] = [digest, 0]
+        for key, text in kv.items():
+            kv[key] = text.replace(f'"sha256": "{sha}", "size": {size}', f'"sha256": "{digest}", "size": 0')
+
+
+def pieces(html: str) -> list[Any]:
+    """``html`` masked as its texts and the viewer/ files it inlines whole (``{"asset": name}``), in order: their
+    concatenation, each asset its mark, is ``masked_page(html)``."""
+    parts = re.split("\x00asset:([^\x00]*)\x00", masked_page(html))
+    return [{"asset": part} if n % 2 else part for n, part in enumerate(parts)]
 
 # Spellings of a quality sheets write besides its name, each read by theory._REWRITES (or not: what Python answers
 # is what the vectors hold).
@@ -218,7 +276,7 @@ def chord_name(root: int, quality: str, key: Key | None = None, bass: int | None
 
 
 @functools.cache
-def _chord_names() -> tuple[str, ...]:
+def _drawn_chord_names() -> tuple[str, ...]:
     rng = random.Random(SEED)
     found: dict[str, None] = {}
     for root in range(12):
@@ -241,6 +299,18 @@ def _chord_names() -> tuple[str, ...]:
         if rng.random() < 0.25:
             name += "/" + rng.choice(_ROOT_SPELLINGS + _UNICODE_ROOTS)
         found[name] = None
+    return tuple(found)
+
+
+def drawn_chord_names() -> list[str]:
+    """The chord names drawn by SEED alone, the first of chord_names(): what a generator draws a random case's name
+    from, so that a sheet or an edge chord added changes none of those draws."""
+    return list(_drawn_chord_names())
+
+
+@functools.cache
+def _chord_names() -> tuple[str, ...]:
+    found: dict[str, None] = dict.fromkeys(_drawn_chord_names())
     for name in EDGE_CHORDS:
         found[name] = None
     for sheet in _sheets():
@@ -620,6 +690,6 @@ def digest() -> str:
 
 __all__ = [
     "SEED", "VIEWER_DATA", "VIEWER_VECTORS", "SYNONYMS", "EDGE_CHORDS", "EDGE_KEY_TEXTS", "EDGE_SHEETS",
-    "CorpusSheet", "CorpusProgression", "keys", "chord_name", "chord_names", "key_texts", "progressions", "sheets",
+    "CorpusSheet", "CorpusProgression", "keys", "chord_name", "chord_names", "drawn_chord_names", "key_texts", "progressions", "sheets",
     "sheet", "data_json", "digest",
 ]

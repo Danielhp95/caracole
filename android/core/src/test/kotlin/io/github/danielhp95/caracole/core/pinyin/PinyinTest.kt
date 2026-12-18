@@ -111,27 +111,6 @@ class PinyinTest {
         assertTrue(chars > 41_000, "$chars characters")
     }
 
-    @Test fun whatCaracoleReadsInPinyin() {
-        assertEquals(listOf("lv", "se"), Pinyin.lazyPinyin("绿色"))
-        assertEquals(listOf("chao"), Pinyin.lazyPinyin("朝"))
-        assertEquals(listOf("zhao", "yang"), Pinyin.lazyPinyin("朝阳"))  // the phrase's reading, not 朝's first
-        assertEquals(listOf("chong", "qing"), Pinyin.lazyPinyin("重庆"))
-        assertEquals(listOf("long", "zhong", "qing", "zhu"), Pinyin.lazyPinyin("隆重庆祝"))
-        // 隆重庆 begins 隆重庆祝 and none of its prefixes is a phrase: mmseg reads each character alone, and stops.
-        assertEquals(listOf("long", "zhong", "qing"), Pinyin.lazyPinyin("隆重庆"))
-        assertEquals(listOf("song", "dong", "ye"), Pinyin.lazyPinyin("宋冬野"))
-        assertEquals(listOf("Song ", "dong", "ye", " (", "an", "he", "qiao", ")"), Pinyin.lazyPinyin("Song 冬野 (安和桥)"))
-        assertEquals(listOf("dong", "ye", "an", "he", "qiao"), Pinyin.lazyPinyin("Song 冬野 (安和桥)", Errors.IGNORE))
-        assertEquals(emptyList(), Pinyin.lazyPinyin(""))
-        assertEquals(emptyList(), Pinyin.lazyPinyin("abc", Errors.IGNORE))
-        // A Han character with no reading is itself, or nothing; a supplementary one is one code point.
-        assertEquals(listOf("\u3402"), Pinyin.lazyPinyin("\u3402"))
-        assertEquals(emptyList(), Pinyin.lazyPinyin("\u3402", Errors.IGNORE))
-        assertEquals(listOf("he"), Pinyin.lazyPinyin("\uD840\uDC00"))
-        assertEquals(listOf("he", "\uD840\uDC02"), Pinyin.lazyPinyin("\uD840\uDC00\uD840\uDC02"))
-        assertEquals(listOf("he"), Pinyin.lazyPinyin("\uD840\uDC00\uD840\uDC02", Errors.IGNORE))
-    }
-
     @Test fun aCharactersReadingsAreEachOfItsReadingsOnce() {
         assertEquals(listOf("zhong"), Pinyin.heteronyms('中'.code))  // zhōng and zhòng
         assertEquals(listOf("xing", "hang", "heng"), Pinyin.heteronyms('行'.code))

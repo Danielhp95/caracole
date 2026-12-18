@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.testing.replays
 
+import io.github.danielhp95.caracole.core.testing.Masked
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.library.LibraryStore
@@ -287,8 +288,8 @@ object WebReplay : AreaReplay {
         override val routes = emptyList<Route>()
     }
 
-    /** routing.jsonl's requests, each answered as WebApp.handle answered it: its status, headers and body, the
-     * message pages' style put back where the vector marks it. */
+    /** routing.jsonl's requests, each answered as WebApp.handle answered it: its status, headers (a policy's hashes
+     * masked, core.testing.Masked) and body, the message pages' style put back where the vector marks it. */
     fun routing(misses: Misses) {
         val records = routingRecords
         val setup = setup(records)
@@ -315,7 +316,7 @@ object WebReplay : AreaReplay {
                     val expected = Triple(out.getValue("status").jsonPrimitive.content.toInt(),
                                           out.getValue("headers").jsonArray.map { h -> h.jsonArray.map { it.jsonPrimitive.content } },
                                           body(out).toString(Charsets.UTF_8).replace(mark, style))
-                    val got = Triple(response.status, response.headers.map { listOf(it.first, it.second) }, response.text)
+                    val got = Triple(response.status, response.headers.map { listOf(it.first, Masked.hashes(it.second)) }, response.text)
                     misses.check(got == expected) { "${record.extra["note"]}: $got\n   Python: $expected" }
                 }
             }

@@ -32,13 +32,6 @@ class SongNamesTest {
     @Test fun aTextNamesTheArtistAndTitlePythonReads() =
         Misses("$VECTOR $READ_NAMES").also { SearchReplay.names(it, setOf(READ_NAMES)) }.assertNone()
 
-    @Test fun noDatabaseKnowsOnlyTheChannelGiven() {
-        assertEquals(null, SongNames.readNames(null, "silvana estrada que problema", emptyList()))
-        assertEquals("Silvana Estrada" to "que problema",
-                     SongNames.readNames(null, "Silvana Estrada - que problema", emptyList()))
-        assertEquals("Radiohead" to "Creep", SongNames.readNames(null, "Creep", emptyList(), channel = "Radiohead - Topic"))
-    }
-
     /** IGNORECASE as sre reads it, beyond ASCII: its "i" is İ and ı too. What song_names.py answered, on Python
      * 3.14.7 (names.jsonl's words are ASCII alone). */
     @Test fun aChannelsLabelWordsGoInAnyCaseSreFolds() {

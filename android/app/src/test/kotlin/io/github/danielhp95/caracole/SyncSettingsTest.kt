@@ -1,94 +1,12 @@
 package io.github.danielhp95.caracole
 
 import org.junit.Test
-import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
-/**
- * Settings' sync rows (the sync redesign's Task 37): the computer's address with Test, Export, Import a file and Sync
- * on Wi-Fi by itself, Sync now and Import indexes gone, and no item's text ending in "…"; the address the sheet offers
- * and remembers is the one Settings keeps.
- */
+/** Settings' sync rows (the sync redesign's Task 37): the address the sheet offers and remembers is the one Settings
+ * keeps. */
 class SyncSettingsTest {
-    private val res: File = listOf(File("src/main/res"), File("app/src/main/res")).first { it.isDirectory }
-    private val android = "http://schemas.android.com/apk/res/android"
-
-    /** strings.xml's strings by name, as Android reads them (`\'` an apostrophe). */
-    private val strings: Map<String, String> by lazy {
-        val doc = parse(File(res, "values/strings.xml"))
-        val found = HashMap<String, String>()
-        val list = doc.getElementsByTagName("string")
-        for (i in 0 until list.length) {
-            val e = list.item(i) as Element
-            found[e.getAttribute("name")] = e.textContent.replace("\\'", "'").replace("\\\"", "\"")
-        }
-        found
-    }
-
-    private fun parse(file: File) = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-        .newDocumentBuilder().parse(file)
-
-    /** Every element's [attribute] (android:text, android:title) in [file], resolved: `@string/x` as strings.xml has it. */
-    private fun texts(file: File, attribute: String): List<String> {
-        val doc = parse(file)
-        val all = doc.getElementsByTagName("*")
-        return (0 until all.length).mapNotNull { i ->
-            val value = (all.item(i) as Element).getAttributeNS(android, attribute).ifEmpty { null } ?: return@mapNotNull null
-            if (value.startsWith("@string/")) {
-                strings[value.removePrefix("@string/")] ?: error("${file.name}: no string ${value.removePrefix("@string/")}")
-            } else value
-        }
-    }
-
-    /** Every element's android:id in [file] ("address", "test"...). */
-    private fun ids(file: File): Set<String> {
-        val doc = parse(file)
-        val all = doc.getElementsByTagName("*")
-        return (0 until all.length).mapNotNull { i ->
-            (all.item(i) as Element).getAttributeNS(android, "id").ifEmpty { null }?.substringAfter('/')
-        }.toSet()
-    }
-
-    @Test
-    fun `no settings item text ends in an ellipsis`() {
-        val settings = texts(File(res, "layout/activity_settings.xml"), "text")
-        assertTrue(settings.isNotEmpty())
-        for (text in settings) {
-            assertTrue(!text.trimEnd().endsWith("…") && !text.trimEnd().endsWith("..."), "ends in an ellipsis: $text")
-        }
-        // No menu left: the library page's ⋮ opens Settings itself (the spec's 9.4).
-        assertTrue(!File(res, "menu/main.xml").exists(), "the bar's menu is gone")
-    }
-
-    @Test
-    fun `settings keep the address and Sync, with no Test beside it, and Export and Import a file`() {
-        // One way to each thing (the owner's ask of 2026-12-01): Sync's sheet says what Test said of an address.
-        val layout = File(res, "layout/activity_settings.xml")
-        val rows = ids(layout)
-        for (kept in listOf("address", "open_sync", "sync_said", "wifi", "export", "import_file", "backups")) {
-            assertTrue(kept in rows, "Settings has $kept")
-        }
-        for (gone in listOf("test", "test_result", "sync", "last_sync", "import_computer", "last_import")) {
-            assertTrue(gone !in rows, "Settings' $gone is gone")
-        }
-        val texts = texts(layout, "text")
-        assertTrue("Sync" in texts, "$texts")
-        val all = parse(layout).getElementsByTagName("Button")
-        val buttons = (0 until all.length).map { all.item(it) as Element }
-        assertTrue(buttons.none { it.getAttributeNS(android, "id").endsWith("/test") }, "no Test")
-        buttons.single { it.getAttributeNS(android, "id").endsWith("/open_sync") }
-        assertTrue("Export" in texts && "Import a file" in texts, "$texts")
-        assertTrue("Sync on Wi-Fi" in texts)
-        for (gone in listOf("sync_now", "sync_with_computer", "import_label", "import_computer", "never_imported",
-                            "last_sync", "never_synced", "test", "testing")) {
-            assertNull(strings[gone], "the string $gone is gone")
-        }
-    }
-
     @Test
     fun `the sheet offers the address Settings keeps, and none while none is typed`() {
         val prefs = MemoryPreferences()

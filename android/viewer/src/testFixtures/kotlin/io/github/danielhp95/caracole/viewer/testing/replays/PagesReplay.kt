@@ -4,7 +4,7 @@ import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.testing.AreaReplay
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Misses
-import io.github.danielhp95.caracole.viewer.ViewerAssets
+import io.github.danielhp95.caracole.viewer.testing.ViewerMasked
 import io.github.danielhp95.caracole.viewer.autochords.ChordSegment
 import io.github.danielhp95.caracole.viewer.autochords.Heard
 import io.github.danielhp95.caracole.viewer.pages.SheetPage
@@ -162,7 +162,7 @@ object PagesReplay : AreaReplay {
         }
     }
 
-    /** vectors/viewer/page_whole.json: a small page whole, the files it inlines by name. */
+    /** vectors/viewer/page_whole.json: a small page whole but for the files it inlines, by name, and its hashes. */
     fun theWholePageIsPagePys(misses: Misses) {
         val pages = Corpus.json("viewer/page_whole.json").getValue("pages").jsonArray
         misses.check(pages.isNotEmpty()) { "viewer/page_whole.json: no page" }
@@ -170,12 +170,9 @@ object PagesReplay : AreaReplay {
             val page = entry.jsonObject
             val cho = text(page.getValue("args").jsonArray[0])
             val kw = page.getValue("kw").jsonObject
-            val want = page.getValue("pieces").jsonArray.joinToString("") { piece ->
-                (piece as? JsonObject)?.let { ViewerAssets.text(it.getValue("asset").jsonPrimitive.content) }
-                    ?: piece.jsonPrimitive.content
-            }
+            val want = ViewerMasked.joined(page.getValue("pieces").jsonArray)
             val built = try {
-                SheetPage.build(inputs(cho, kw))
+                ViewerMasked.page(SheetPage.build(inputs(cho, kw)))
             } catch (e: Exception) {
                 misses.check(false) { "viewer/page_whole.json ${kw.keys}: threw $e" }
                 continue
@@ -228,7 +225,7 @@ object PagesReplay : AreaReplay {
         }
         val members = data.entries.joinToString(" ") { (name, value) -> "$name=${sha(PyJson.dumps(value, compact = true)).take(8)}" }
         return JsonObject(linkedMapOf(
-            "sha256" to JsonPrimitive(sha(html)), "size" to JsonPrimitive(html.toByteArray().size),
+            "masked" to JsonPrimitive(ViewerMasked.digest(html)),
             "body" to JsonPrimitive(sha(html.substring(start, song)).take(16)), "data" to JsonPrimitive(members),
             "names" to (names?.let(::JsonPrimitive) ?: JsonNull),
             "written_script" to (SheetPage.writtenScript(cho)?.let(::JsonPrimitive) ?: JsonNull),

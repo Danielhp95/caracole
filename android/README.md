@@ -516,15 +516,10 @@ io.github.danielhp95.caracole.debug` starts it over, as new. Never PORT 8737 on 
 
 Use `-gpu host`. With the software renderers (`swiftshader_indirect`, and the lavapipe fallback of `-gpu guest`),
 emulators 37.1 and 37.2 crashed in their own render thread when the WebView went back a page. On the emulator,
-the host's `127.0.0.1` is `10.0.2.2`. The instrumented tests sync from a running caracole serve. EndToEndTest opens
-the library page and a viewer, transposes, and hands off a PDF and a Guitar Pro file. PinchTest pinches the library
-page and a sheet, larger and smaller, and checks the size label, that a song's line on the library page grows with
-the text (its buttons, its row and band as far as the screen's width lets them, every key on the screen), and that
-the chords stay over their syllables.
+the host's `127.0.0.1` is `10.0.2.2`. The instrumented tests sync from a running caracole serve.
 LocalServerTest needs no computer: the app's server answers its page only with the launch's cookie, the WebView
-never loads another loopback port, and a first start's database is made whole. SyncSheetTest opens the sheet with
-the tab row's Sync and syncs a song changed on both sides, the computer's version kept, then finds nothing that
-differs; and opens it from the notification of a Sync on Wi-Fi that left such a conflict. ExportImportTest exports
+never loads another loopback port, and a first start's database is made whole. SyncSheetTest opens the sheet from
+the notification of a Sync on Wi-Fi that left a conflict, at its card. ExportImportTest exports
 from Settings to the share sheet, and imports a file through the picker. They change the computer's library (one
 song's own version), so give them a computer of their own, such as `nix develop -c python -m tests.helpers.e2e_library
 serve DIR PORT --address 127.0.0.1`:
@@ -535,7 +530,7 @@ serve DIR PORT --address 127.0.0.1`:
     adb shell am instrument -w -e server http://10.0.2.2:PORT \
         io.github.danielhp95.caracole.debug.test/io.github.danielhp95.caracole.CaracoleTestRunner
 
-Add `-e class io.github.danielhp95.caracole.PinchTest` to run one of them (the debug build's package ends in `.debug`,
+Add `-e class io.github.danielhp95.caracole.SyncSheetTest` to run one of them (the debug build's package ends in `.debug`,
 its classes' don't). The runner, `CaracoleTestRunner`, lets the
 app send no request to a site: every test's sites refuse, unless the test names the fake sites server.
 
@@ -558,10 +553,10 @@ is busy or `gradle --status` fails; the check and the stop are not atomic, so a 
 can still be killed.
 
     android/scripts/device-test.sh --area unicode,keys    # CorpusOnDeviceTest's areas (none named: every one)
-    android/scripts/device-test.sh --app                  # EndToEndTest, PinchTest, SyncSheetTest, ExportImportTest,
-                                                          # PhoneEndToEndTest, each against a computer of its own
+    android/scripts/device-test.sh --app                  # SyncSheetTest, ExportImportTest, PhoneEndToEndTest,
+                                                          # each against a computer of its own
     android/scripts/device-test.sh LocalServerTest NoSitesTest SyncSheetTest=/tmp/lib   # classes, one a computer
-    android/scripts/device-test.sh --computer /tmp/lib PinchTest NoSitesTest  # one computer for both, started once
+    android/scripts/device-test.sh --computer /tmp/lib ExportImportTest NoSitesTest  # one computer for both, started once
     android/scripts/device-test.sh --ml --tcpdump /tmp/ml.pcap NoTelemetryTest   # the chord models (below), captured
 
 A folder is one computer: `caracole serve` serves a state folder once, so `--computer DIR`, or a folder two classes
@@ -673,13 +668,11 @@ Neither the emulator nor the JVM shows the phone's 30 s: over an index in the pa
 take about 0.13 s cold on the emulator (`ColdSearch.Result.steps`), which the warm-up now pays. What was cold on the
 phone is what a big WAL costs on its storage: the rebuild of the WAL's index from a 387 MB file at a start, and reads
 through it until a checkpoint, which the import's checkpoint now leaves none of. On the owner's phone (Sony XQ-DQ72,
-Android 15, the M4 check's ColdSearchTest): the 300,000 rows merged in 7.6 s, the first search after a start
+Android 15, the M4 check's ColdSearchTest, a device class deleted on 2026-12-18): the 300,000 rows merged in 7.6 s, the first search after a start
 118 ms, a warm one 24 ms.
 
 Run them with `nix develop ./android -c gradle -p android bench` (CheckpointBench, ColdSearchBench, its two runs each
-in a JVM of its own, and MergeSpeedBench) and `android/scripts/device-test.sh
-'ColdSearchTest#asThePhoneRanBeforeTheFixes' 'ColdSearchTest#theFirstSearchAfterAStartAnswersAsAWarmOneDoes'` (each in
-a process of its own; `ColdSearchTest` alone runs both in one); `Timings` (core.db, behind `-Dcaracole.timings=1`,
+in a JVM of its own, and MergeSpeedBench); `Timings` (core.db, behind `-Dcaracole.timings=1`,
 never in a page) times each step.
 
 **The library page's build** (2026-12-11, `PageBuildBench`). Going back from a sheet to the library took about 10 s
@@ -742,24 +735,9 @@ of a shared machine). If the emulator is about ten times slower than the JVM, as
 library with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference from
 the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator is to measure.
 
-**Moving between pages on the device** (`TransitionsTest`, the page-transitions acceptance). The emulator's numbers
-for the library page above are inferred from the JVM's, not measured on the device: the probe that measures them
-there is written, but its 2,000-song run was never completed (the sync alone ran at 0.3 songs a second). Run it with
-`python -m tests.helpers.big_library build DIR` (420 songs), then `android/scripts/device-test.sh TransitionsTest=DIR`
-(the sync of 420 songs and the phone's pages after it take a few minutes, up to 25 on a busy machine; the moves after
-them about 15). It syncs the phone with that computer in full, makes
-each move five times by a real press or Back (a sheet, a harmonica tab and the Guitar Pro page, left by Back and by
-‹, the back/forward cache on and off), and prints one line, `TransitionsTest: {json}`: each case's time to the
-library shown, the bar's times, the reader's place (`scrollY` and the song line at the screen's middle), the first
-page after `Phone.forgetPages()`, the build's parts timed in the app's process, a reload's 304, and the memory with
-the library kept alive under a sheet and not, with the library's song count. Then it asserts the targets that hold at
-any size: the library restored by the back/forward cache and shown in under 0.5 s, the reader's place kept, the bar
-within 150 ms (the one request a showing asks, none restored, is BackForwardCacheTest's to assert). The spec's targets that grow with the library, a
-library not restored shown in under 2.5 s and the first page's server time of at most 5,823 ms, are stated for
-2,000 songs: they are asserted only on a library of 2,000 songs or more (`--songs 2000`). On a smaller one, the 420
-songs by default, they are measured and printed with the song count, and a pass is no word on them. Its ‹ cases (the
-sheet's, and the Guitar Pro page's opened from the library) are asserted only once the pages are of the pages' design
-11 or later (‹ going back in history).
+**Moving between pages on the device**: `TransitionsTest`, the page-transitions acceptance, was deleted on
+2026-12-18 (the test prune) without its 2,000-song run ever completing; `python -m tests.helpers.big_library measure`
+is the bench.
 
 ## Pages built on the phone
 

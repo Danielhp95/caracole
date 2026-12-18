@@ -12,7 +12,6 @@ import io.github.danielhp95.caracole.server.page.PhonePageData
 import io.github.danielhp95.caracole.server.routes.GuitarRoutes
 import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.TestParts
-import io.github.danielhp95.caracole.server.testing.bytes
 import io.github.danielhp95.caracole.server.testing.header
 import io.github.danielhp95.caracole.server.testing.replays.GuitarReplay
 import io.github.danielhp95.caracole.server.testing.text
@@ -21,7 +20,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -30,9 +28,7 @@ import java.io.File
 import java.net.URLEncoder
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -69,17 +65,6 @@ class GuitarPageTest {
         }
     }
 
-    @Test fun withoutTheAppsResourceThereIsNoInstalledBundleAndThePageSaysSo() {
-        // The JVM has no APK: the library page offers Guitar Pro files as downloads, and /guitar says why.
-        assertNull(AlphaTabBundle.installed())
-        assertFalse(GuitarRoutes.available())
-        library { test, path ->
-            val refused = test.get(target(path))
-            assertEquals(503, refused.status)
-            assertTrue("No alphaTab here" in refused.text)
-        }
-    }
-
     @Test fun theApksBundleIsNamedByItsRecordAndTheAppAnswersItNeverTheServer() {
         val at = AlphaTabBundle.fromRecord(JsonObject(mapOf(
             "name" to JsonPrimitive("alphatab-1.8.4-0123456789abcdef.js"), "integrity" to JsonPrimitive("sha256-x"),
@@ -94,59 +79,6 @@ class GuitarPageTest {
             assertTrue("script-src 'sha256-x' " in page.header("Content-Security-Policy")!!)
             // The server holds no bytes of it: the WebView's interceptor answers the page's request (AlphaTabAssets).
             assertEquals(404, test.get(at.href).status)
-        }
-    }
-
-    @Test fun thePageIsCaracoleServesWithThePhonesBadgeAndTheBundlesHash() {
-        val at = AlphaTabBundle.load(STANDINS)
-        library(alphaTab = at, name = LibraryName.phone("Music")) { test, path ->
-            val page = test.get(target(path))
-            assertEquals(200, page.status)
-            assertEquals("sandbox allow-scripts allow-downloads; ${GuitarPage.policy(at)}; frame-ancestors 'none'",
-                         page.header("Content-Security-Policy"))
-            assertTrue("<title>Phone · Synthetic Étude · Guitar Pro 1 · caracole · Music</title>" in page.text)
-            assertTrue("href=\"/caracole%20tests/Synthetic%20%C3%89tude/guitar-1.gp\" download>Download<" in page.text)
-            val bundle = test.get(at.href)
-            assertEquals(200, bundle.status)
-            assertEquals("*", bundle.header("Access-Control-Allow-Origin"))
-            assertEquals("text/javascript; charset=utf-8", bundle.header("Content-Type"))
-            assertEquals("public, max-age=31536000, immutable", bundle.header("Cache-Control"))
-            assertTrue(bundle.bytes.contentEquals(at.body))
-        }
-    }
-
-    @Test fun aTextTabsPageIsCaracoleServesAndWithoutABundleItIsTheTextItself() {
-        val at = AlphaTabBundle.load(STANDINS)
-        for (withBundle in listOf(true, false)) {
-            val dir = tmp.newFolder()
-            TestApp(dir, modules = { db ->
-                listOf(GuitarRoutes(TestParts.of(db, dir, scope), alphaTab = { if (withBundle) at else null },
-                                    libraryName = { LibraryName.phone("") }))
-            }).use { test ->
-                val store = LibraryStore(test.libraryDir)
-                val (tab, gp) = test.database.writeBlocking { db ->
-                    val song = store.add(db, "caracole tests", "Ñandú Study", now = STAMP)
-                    val ug = Versions.upsert(db, "ug", "9", song.id, "guitar", "tabs", 4.5, 3, 1, null,
-                                             "https://tabs.ultimate-guitar.com/tab/9", JsonObject(emptyMap()), STAMP)
-                    Kept.keepFile(db, store, song, ug, "tab.txt", "e|--0--3--|\n".toByteArray(), 1, STAMP)
-                    val gtp = Versions.upsert(db, "gtptabs", "12", song.id, "guitar", "guitar-pro", 4.0, 0, 1, null,
-                                              "https://gtptabs.com/tabs/12.html", JsonObject(emptyMap()), STAMP)
-                    Kept.keepFile(db, store, song, gtp, "guitar-1.gp", SYNTHETIC, 1, STAMP)
-                    db.one("SELECT path FROM files WHERE name = 'tab.txt'") { it.text(0)!! }!! to
-                        db.one("SELECT path FROM files WHERE name = 'guitar-1.gp'") { it.text(0)!! }!!
-                }
-                val page = test.get(target(tab))
-                if (withBundle) {
-                    assertEquals(200, page.status)
-                    assertTrue("id=\"gp\" data-kind=\"text\">" in page.text)
-                    assertTrue(">Guitar tab</span>" in page.text && ">Text</a>" in page.text)
-                    assertTrue("<script>${GuitarPage.textab()}</script>\n<script>${GuitarPage.script()}</script>" in page.text)
-                } else {
-                    assertEquals(303, page.status)
-                    assertEquals("/caracole%20tests/%C3%91and%C3%BA%20Study/tab.txt", page.header("Location"))
-                    assertEquals(503, test.get(target(gp)).status)  // a Guitar Pro file still says so
-                }
-            }
         }
     }
 

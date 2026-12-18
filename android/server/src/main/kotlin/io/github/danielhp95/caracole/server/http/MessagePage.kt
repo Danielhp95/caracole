@@ -2,9 +2,11 @@ package io.github.danielhp95.caracole.server.http
 
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.web.Inline
+import io.github.danielhp95.caracole.server.page.LibraryAssets
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -28,7 +30,8 @@ object PageIcon {
 
 /**
  * pages.py's message page: an error said plainly, and the way back; its style and policy from
- * caracole/page/message.json (pages.PAGE_STYLE and PAGE_CSP). The page names the library the phone shows, with the
+ * caracole/page/message.json (pages.PAGE_STYLE as library_assets/' files it begins with and its own rules, and
+ * PAGE_CSP). The page names the library the phone shows, with the
  * phone's badge ([PHONE_BADGE]), as caracole serve's pages name its; [link], a page to go to instead, before the way
  * back. Its data is `{"error": message}`, what a page's script reads in its place.
  */
@@ -39,14 +42,18 @@ object MessagePage {
 
     private val page: JsonObject by lazy { Json.parseToJsonElement(caracoleResource("caracole/page/message.json")).jsonObject }
 
-    /** pages.PAGE_STYLE: base.css and picker.css, and the message pages' own. */
-    val style: String get() = page.getValue("style").jsonPrimitive.content
+    /** pages.PAGE_STYLE: library_assets/' stylesheets message.json names (base.css and picker.css), then the message
+     * pages' own rules. */
+    val style: String by lazy {
+        page.getValue("stylesheets").jsonArray.joinToString("") { LibraryAssets.file(it.jsonPrimitive.content) } +
+            page.getValue("own").jsonPrimitive.content
+    }
 
-    /** pages.PAGE_CSP: no script, the style by its hash, the icon inline. */
+    /** pages.PAGE_CSP: no script, the style by its hash (message.json's `__STYLE__`), the icon inline. */
     val csp: String by lazy {
         page.getValue("csp").jsonPrimitive.content.also {
-            check(Inline.sha256Source(style) in it) { "message.json's policy allows another style" }
-        }
+            check(it.split("__STYLE__").size == 2) { "message.json's policy names no style" }
+        }.replace("__STYLE__", Inline.sha256Source(style))
     }
 
     /**

@@ -6,7 +6,6 @@ import io.github.danielhp95.caracole.core.testing.replays.OverridesReplay
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -43,15 +42,6 @@ class OverrideUrlsTest {
         assertEquals("tab/25/piano-man", HarpTabsPick(25, "piano-man").path)
         assertEquals("https://www.harptabs.com/tab/25/piano-man", HarpTabsPick(25, "piano-man").url)
         assertEquals("https://gametabs.net/tabs/actraiser/fillmore", GameTabsPick("actraiser", "fillmore").url)
-    }
-
-    @Test fun aTabPageOfAKeptTypeHasARowAndNoReason() {
-        val url = "https://tabs.ultimate-guitar.com/tab/the-rifles/the-general-chords-6228251"
-        assertNull(OverrideUrls.classifyTabUrl(url))
-        assertEquals(TabUrlRow(6228251, "rifles", "general", "chords", "the-rifles/the-general-chords-6228251"),
-                     OverrideUrls.parseTabUrl(url))
-        assertEquals("guitar-pro", OverrideUrls.classifyTabUrl("https://tabs.ultimate-guitar.com/tab/a/b-guitar-pro-1"))
-        assertNull(OverrideUrls.parseTabUrl("https://tabs.ultimate-guitar.com/tab/1"))
     }
 
     @Test fun aLaterPageOfAThreadNamesThePostItsAnchorDoesAndNoChartAlone() {

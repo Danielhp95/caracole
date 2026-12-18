@@ -14,6 +14,10 @@
   ``Fixtures.load`` replays them.
 - ``frozen(generator, names)``: the inputs a generator once took from the string literals of other test files,
   frozen in tests/conformance/inputs/<generator>.json, so that editing or deleting a test never moves a vector.
+- ``masked(page, assets)``: a page with each inlined asset's text, ``(name, text)``, as ``\\0asset:NAME\\0`` and each
+  policy hash ``'sha256-…'`` as ``'sha256-\\0hash\\0'``; ``masked_digest`` its SHA-256. A page vector holds a page so
+  masked, so that a stylesheet or script edited moves no vector (the phone copies those files byte for byte; Kotlin's
+  ``core.testing.Masked`` masks its own pages alike).
 - ``fixture_ref(path)``: a record's reference to a file of tests/fixtures/ in place of its bytes,
   ``{"fixture": "lacuerda/artist.html"}``, which Kotlin's ``Corpus.fixture(path)`` reads (the corpus spec's "Fixture
   references"); ``fixture_bytes(ref)`` reads one back.
@@ -32,8 +36,11 @@ import ast
 import base64
 import dataclasses
 import fnmatch
+import hashlib
 import json
 import os
+import random
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any, Iterable
@@ -50,7 +57,10 @@ PHONE_SQL = DATA / "schema" / "phone.sql"
 # Every test file that writes a file of the corpus (``writers``): the conformance generators, and the two that test
 # this frame and the HTTP scenario helper, whose vectors' names (``made_by``, a record's ``fn``) the Kotlin side reads.
 GENERATORS = ("tests/test_conformance_*.py", "tests/test_corpus_helpers.py", "tests/test_scenario_helper.py")
-REGENERATE = "CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 " + " ".join(GENERATORS)
+# Two generators read a file another writes (viewer_pages the page icon web writes, lookup_routes the search fixtures
+# search writes): their writers go first, so one pass is enough (pytest runs a path given twice once, at its first).
+WRITERS_FIRST = ("tests/test_conformance_search.py", "tests/test_conformance_web.py")
+REGENERATE = "CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 " + " ".join(WRITERS_FIRST + GENERATORS)
 
 # The base tables a fixture holds, parents first; then the phone's (when they exist) and kv.
 FIXTURE_TABLES = (
@@ -64,17 +74,15 @@ TRIGGER_FILLED = ("ug_keys", "ug_artists", "ug_key_words")
 
 
 def versions() -> dict[str, str]:
-    """What a corpus's answers were computed with: a bump of any makes every file stale."""
+    """What a corpus's answers were computed with: a bump of any makes every file stale. caracole's own version is
+    none of them, so that a release rewrites no vector."""
     import platform
     import unicodedata
 
     import pypinyin
     import rapidfuzz
 
-    import caracole
-
     return {
-        "caracole": caracole.__version__,
         "pypinyin": pypinyin.__version__,
         "python": platform.python_version(),
         "rapidfuzz": rapidfuzz.__version__,
@@ -92,6 +100,30 @@ def frozen(generator: str, names: Iterable[str]) -> list[str]:
     if key not in table:
         raise KeyError(f"tests/conformance/inputs/{generator}.json has no list {key!r}")
     return list(table[key])
+
+
+ASSET_MARK = "\x00asset:{}\x00"
+HASH_MARK = "'sha256-\x00hash\x00'"
+_HASH = re.compile(r"'sha256-[A-Za-z0-9+/]+={0,2}'")
+
+
+def masked(page: str, assets: Iterable[tuple[str, str]], *, any_of: bool = False) -> str:
+    """``page`` with the first occurrence of each asset's text replaced by its mark, then every policy hash by
+    ``HASH_MARK``. An asset the page doesn't inline is an error (the list is the page's), unless ``any_of``: then the
+    assets are those it may inline, and one it doesn't is passed over."""
+    for name, text in assets:
+        at = page.find(text) if text else -1
+        if at < 0:
+            if any_of:
+                continue
+            raise ValueError(f"the page inlines no {name}")
+        page = page[:at] + ASSET_MARK.format(name) + page[at + len(text):]
+    return _HASH.sub(HASH_MARK, page)
+
+
+def masked_digest(page: str, assets: Iterable[tuple[str, str]], *, any_of: bool = False) -> str:
+    """The SHA-256 (hex) of ``masked(page, assets, any_of=any_of)``'s UTF-8."""
+    return hashlib.sha256(masked(page, assets, any_of=any_of).encode("utf-8")).hexdigest()
 
 
 def plain(obj: Any) -> Any:
@@ -376,3 +408,51 @@ def replay_fixture(conn: sqlite3.Connection, records: Iterable[dict[str, Any]],
         conn.execute("RELEASE replay_fixture")
         raise
     conn.execute("RELEASE replay_fixture")
+
+
+# --- draws that stay put -----------------------------------------------------------------------------------------
+# A generator that draws from one random stream down a list, slices a list into consecutive batches, or samples it,
+# rewrites every record after a case added to that list. These draw by each case's own name instead, so that a case
+# added (a sheet, a chord name, a literal) adds its records and changes at most the one batch it joins.
+
+
+def _number(text: str) -> int:
+    return int.from_bytes(hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()[:8], "big")
+
+
+def _name(item: Any) -> str:
+    return item if isinstance(item, str) else json.dumps(item, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def draws(*names: Any) -> random.Random:
+    """A random stream of its own for what ``names`` name (a seed, an area, a case's name): no other case's draws
+    move it."""
+    return random.Random(_number(json.dumps([_name(n) for n in names], ensure_ascii=False)))
+
+
+def batched(items: Iterable[Any], size: int, *, key: Any = _name) -> list[list[Any]]:
+    """``items`` in batches of about ``size``, each item's batch chosen by its own hash, in their order within it.
+    The number of batches is a power of two (one at least), so it changes only when the list doubles or halves;
+    a case added lands in one batch."""
+    items = list(items)
+    count = 1
+    while count * size < len(items):
+        count *= 2
+    out: list[list[Any]] = [[] for _ in range(count)]
+    for item in items:
+        out[_number(key(item)) % count].append(item)
+    return [batch for batch in out if batch]
+
+
+def chosen(items: Iterable[Any], share: float, *salt: Any, key: Any = _name) -> list[Any]:
+    """The items whose own hash (salted by ``salt``) falls in the first ``share`` of its range, in their order: a
+    sample that a case added joins or not by itself, every other choice as it was."""
+    bound = int(share * 2**64)
+    prefix = json.dumps([_name(s) for s in salt], ensure_ascii=False)
+    return [item for item in items if _number(prefix + "\x00" + key(item)) < bound]
+
+
+def bucket_of(item: Any, count: int) -> int:
+    """Which of ``count`` files or batches ``item`` (a case's name) goes to, by its own hash: the same whatever else
+    the list holds."""
+    return _number(_name(item)) % count

@@ -34,11 +34,23 @@ Every file but `data/caracole/README.md` and `data/caracole/schema/phone.sql` is
 names the Kotlin side reads) through `helpers.corpus.check`, which fails when the committed file differs. Never edit
 one by hand; regenerate:
 
-    CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py tests/test_corpus_helpers.py tests/test_scenario_helper.py
+    CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_search.py tests/test_conformance_web.py tests/test_conformance_*.py tests/test_corpus_helpers.py tests/test_scenario_helper.py
 
-It runs in one process: two generators read a file another writes (test_conformance_lookup_routes.py the search fixtures of test_conformance_search.py, test_conformance_viewer_pages.py the icon.json of test_conformance_web.py), and a file is written in place, so on workers a reader can meet one half written. Those readers run before the writers, so after a change to `vectors/search/fixtures/` or
-`data/caracole/page/icon.json` run it twice. `helpers.corpus.GENERATORS` lists what it runs, and
-tests/test_corpus_helpers.py fails when another test file calls `check`.
+It runs in one process, once: two generators read a file another writes (test_conformance_lookup_routes.py the search
+fixtures of test_conformance_search.py, test_conformance_viewer_pages.py the icon.json of test_conformance_web.py), so
+the writers are named first (pytest runs a path given twice once, at its first place), and a file is written in
+place, so on workers a reader could meet one half written. `helpers.corpus.REGENERATE` is the command,
+`GENERATORS` what it runs, and tests/test_corpus_helpers.py fails when another test file calls `check`.
+
+These keep a change that is not logic from moving a vector:
+
+- A page is held masked (`helpers.corpus.masked`, `core.testing.Masked` on the phone): each stylesheet or script it
+  inlines from src/caracole is its mark, `\0asset:NAME\0`, and each hash of its policy `'sha256-\0hash\0'`. A CSS
+  or JS edit moves none; what the marks stand for is checked once a page kind (theory_assets.jsonl, the phone's
+  policy hashes against the bytes it inlines).
+- The literals the viewer generators read from the Python tests are frozen in `inputs/` (`helpers.corpus.frozen`): an
+  edit to those tests moves none; a new case is added to the input file by hand, at its end.
+- No header names caracole's version, and a generator that gives a version gives a fixed one: a release moves none.
 
 then run the Kotlin side against it, `nix develop ./android -c gradle -p android test`, before merging (the drift
 protocol, in the spec).

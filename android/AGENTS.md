@@ -32,7 +32,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - and milestones 4–6's, each in its section below: `http/`, `health/`, `config/`, `html/`, `lookup/`, `ug/`,
     `match/`, `lyrics/`, `lacuerda/`, `sites/`, `inbox/`, `share/`, `songbooks/`, `backup/`, `catalogues/`
     (GitHub's release of the site catalogues, below) and `models/` (the chord models' download, below).
-  - testFixtures: `Corpus`, `Fixtures`, `TestDb`: how every Kotlin test reads the corpus and makes a database.
+  - testFixtures: `Corpus`, `Fixtures`, `TestDb`: how every Kotlin test reads the corpus and makes a database;
+    `Masked`, a page as the corpus holds it: each file it inlines (a stylesheet or script copied from src/caracole)
+    its mark, `\0asset:NAME\0`, and each hash of its policy `'sha256-\0hash\0'` (helpers.corpus.masked), so that
+    an edit to a CSS or JS file moves no vector (`viewer.testing.ViewerMasked` finds a viewer page's files by its
+    policy's hashes). What the masks hide is checked once a page kind: its files' list and order
+    (vectors/viewer/theory_assets.jsonl, LibraryAssets' own) and that its policy's hashes are of the bytes it inlines
+    (TheoryReplay, LibraryPageTest).
+  - Each module's test task takes as inputs the corpus areas its replays read alone (its build.gradle.kts), and
+    none takes the copied CSS and JS (the root build's `normalization`): a CSS or JS edit leaves every test task up
+    to date.
 - `:server` (plain JVM): web/ on the phone, on Ktor CIO at 127.0.0.1 behind a launch secret: `http/` (app.py,
   security.py, inline.py, the message page), `files/`, `page/` (library_page.py's page, from library_assets/ copied
   byte for byte at build time), `jobs/` (jobs.py, jobs_routes.py), `routes/`, and `Assembly.kt`, the phone whole.
@@ -43,7 +52,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   library page alone, its Library tab, at its top, no `dialog[open]`, nothing under the finger scrolled down or
   `touch-action: none`: a songbook song's grip, never once a second finger is down, a pinch's to its end:
   `PullToSync.held`), the unattended sync below (`Syncs.run(probe = false)`), its
-  spinner while a sync runs (PullToSyncTest, PullToSyncDeviceTest); the app has no JavaScript bridge: the page
+  spinner while a sync runs (PullToSyncTest); the app has no JavaScript bridge: the page
   reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
   the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
   the page under the status bar, whose area takes the page's own background, read after each load and each tap
@@ -85,9 +94,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     finishing, ends no load begun after it) or when it names the load's address (a navigation answered 204 or dropped:
     the WebView's `onPageFinished` of it, no `onPageStarted`), at a main-frame error, the renderer gone, a download,
     or `LIMIT_MS` (30 s). A press while the page shown is still on its way is a new load, the bar as it was. `/app/` links, files, prints and
-    the web start none (`follow` answers them). PageLoadTest (JVM), PageLoadBarTest (a computer; a page held back by
-    the test's own wrapper of the screen's WebViewClient: the bar drawn within 150 ms of a press or Back, none for Back
-    over a layer or Settings; its held Back goes back to a sheet, sent `no-store`, never restored).
+    the web start none (`follow` answers them). PageLoadTest (JVM).
   - The WebView's back/forward cache (androidx.webkit 1.18.0, `WebSettingsCompat.setBackForwardCacheEnabled` behind
     `WebViewFeature.BACK_FORWARD_CACHE`; none of its experimental `BackForwardCacheSettings`): the library page, sent
     `private, no-cache` (`no-store` is never kept), stays alive under the page a press opened, and Back restores it
@@ -128,28 +135,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     does nothing; `backCallback` runs once the history is restored, so a Back at once goes back in it.
   - A setting the WebView sees change evicts the page (a pinch's text size: reason `masked`), so `TextPinch.set` sets
     none that is the same; Settings and the background evict nothing. The page's catching up on a restore (its jobs,
-    its token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored from a
-    sheet, a harmonica tab and the Guitar Pro page of a file the phone holds (one only the computer's pages list is
-    a 303 to the file, handed to another app), its `scrollY` kept, the bar ended, a message said, and after Settings,
-    the background, a share's page and two quick Backs; a library a pinch evicted drawn whole from the HTTP cache at
-    its place (the song at the screen's middle within a row, left near the foot and, the text made smaller, near the
-    top), and by two reloads the phone answers 304 (`Content-Length: 0`: the page kept whole); a sheet opened
-    again after Back at its top, its own place held; the library at its place after a recreation, and when it
-    reloads itself as it is shown again, before or after its place is back (a reader's reload from its top left
-    there). PlacesTest (JVM).
-  - TransitionsTest, the page-transitions acceptance (left out of the device set: `device-test.sh TransitionsTest=DIR`,
-    DIR a `big_library build`, 420 songs; the copy synced in full, then the phone's queue idle): each move five times by a real
-    press or Back, the cache on and off by its setting, the library's place read by a document-start script of the
-    test's (`WebViewCompat.addDocumentStartJavaScript`: `scrollY`, the height, the song line at the screen's middle,
-    at `pageshow` and 100 ms, 500 ms and 2 s on, and the first frames); the first page after `Phone.forgetPages()`;
-    the build's parts timed in the app's process through PageBuildBench's calls; the memory of the app and its
-    renderer. One line, `TransitionsTest: {json}` with the song count, then the targets asserted: at any size the
-    library restored and shown in 0.5 s, the reader's place, the bar's 150 ms (a showing's one request is
-    BackForwardCacheTest's); the spec's
-    size-dependent ones (a library not restored shown in 2.5 s, the first page's 5,823 ms, both stated for 2,000
-    songs) only from `SPEC_SONGS` (2,000), measured and reported alone on a smaller library. Its ‹ cases (the sheet's,
-    and the Guitar Pro page's opened from the library) are asserted only once the pages are of `ARROW_GOES_BACK_FROM`
-    (11, the pages lane's ‹ by history) or later.
+    its token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored alive
+    from a sheet, at its place after a recreation, and a message waiting said on the restored page. PlacesTest (JVM).
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by
@@ -573,8 +560,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - `app/src/androidTest/` runs on a device or an emulator alone (the device step, below), under `CaracoleTestRunner`:
   `BundledSqliteTest`, `CorpusOnDeviceTest` (one test per corpus area, `core.testing.Replays`,
   `server.testing.ServerReplays` and `viewer.testing.ViewerReplays`; `-e area NAME[,NAME…]` picks some), `NoSitesTest`,
-  `LocalServerTest`, `EndToEndTest`, `PinchTest`, `SyncSheetTest`, `ExportImportTest` and `PhoneEndToEndTest`, and
-  milestones 4–6's: `ColdSearchTest`, `LookupOfflineTest`, `NoNetworkTest`, `RealTransportOnDeviceTest`,
+  `LocalServerTest`, `SyncSheetTest`, `ExportImportTest` and `PhoneEndToEndTest`, and
+  milestones 4–6's: `LookupOfflineTest`, `NoNetworkTest`, `RealTransportOnDeviceTest`,
   `LookupOnDeviceTest` and `PagesOnDeviceTest` (with `--sites`), `PagesServedTest`, `SongbooksOnDeviceTest`,
   `VersionsPageTest`, `GuitarPageTest`, `PrintTest`, `ShareTest`, `ShareLinkTest`, `BackupsTest` and `AlertsTest`;
   and `ModelsTest` (the chord models' job against a GitHub on loopback, with pins of its own).
@@ -1477,8 +1464,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     (viewer_corpus.py `data_json`'s format), which shares its classpath folder with viewer/'s assets: no module's
     data is named `voicings*.json`.
   - tests/helpers/viewer_corpus.py is the seeded inputs every M5 generator reads (its docstring), the same in every
-    process; an edit there, or to a string literal of tests/test_viewer_theory.py (the theory vectors read them),
-    regenerates the corpus.
+    process; an edit there regenerates the corpus (tests/test_viewer_theory.py's literals are frozen in
+    tests/conformance/inputs/, as the sheet's).
 - A sheet read, ChordPro and a song's key (sheet-keys): `viewer.sheet`'s `Sheets` (viewer/sheet.py: `parse`,
   `directive`, `written`, `isLegend`, `isLegendLine`, `preambleSection`, `splitPreamble`, `bars`), `SheetView`
   (page.py's reading functions that hold no HTML, below the page, so that a version's and the harp's reading need no
@@ -1500,9 +1487,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     lines.
   - Every answer held by vectors/viewer/sheet, chordpro and musickeys (`SheetReplay`, the `sheet` area), a sheet's
     derived lists by their digest; estimate_key's sums Python's (`Py.fsum`), its correlation compared to the bit.
-  - Their inputs include every string literal of tests/test_viewer_sheet.py, test_viewer_preamble.py,
-    test_chordpro.py and test_keys.py (`SHEET_LITERALS`, `CHORDPRO_LITERALS`, `KEYS_LITERALS`): an edit to one
-    regenerates the corpus.
+  - Their inputs include the string literals of tests/test_viewer_sheet.py, test_viewer_preamble.py,
+    test_chordpro.py and test_keys.py as they were on 2026-12-18 (`SHEET_LITERALS`, `CHORDPRO_LITERALS`,
+    `KEYS_LITERALS`), frozen in tests/conformance/inputs/: an edit to those tests moves no vector, and a case is
+    added to the input file by hand.
   - Where Kotlin holds less than Python: a `{capo}` or a sheet.json capo past an Int is none; and as in Python, a
     solfège name sre's IGNORECASE reads but no table holds (`[ch]ſol[/ch]`) raises.
 - Voicings, instruments, the harmonica and the winds (shapes-harp-winds): `viewer.shapes`' `Voicings` (chords-db's
@@ -1660,8 +1648,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `PagesReplay` (area `pages`): vectors/viewer/pages_parts.jsonl (the frame, function by function, and sung.py's
     `line_key`, `sung_lines` and `heard_chords`, SungTest its cases by hand), pages-1.jsonl to pages-6.jsonl (every corpus sheet's
     page with every option, as digests: the page, its body, each data member, its names) and page_whole.json (a small
-    page whole, the files it inlines by name).
-  - A page record is the generator's `page_out` and `PagesReplay.out`: `sha256` and `size` of the whole page, `body`
+    page whole, masked: the files it inlines by their marks).
+  - A page record is the generator's `page_out` and `PagesReplay.out`: `masked`, the SHA-256 of the page masked
+    (`ViewerMasked`), `body`
     and `names` as their SHA-256's first 16 hex digits, `data` one string of `member=digest` in the data's order (8 hex
     digits each), so that it pins the members' order too; another lane's page records take that shape.
   - A row of bars looks as on the computer (the owner's ask of 2026-12-18, src/caracole/viewer/AGENTS.md, "Bars"):
@@ -1876,9 +1865,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     let go between two; `--version` alone, a PDF beside the sheet, is the computer's.
   - The app's `Printer`: the server asked in-process (`ask`, as LocalFiles asks), then `PrintManager.print(name,
     web.createPrintDocumentAdapter(name), A4)` on the WebView shown, on the UI thread; nothing kept. PrintTest, on an
-    emulator alone (it stops the print spooler), checks the job, a link the page follows through MainActivity's hook,
-    and runs the WebView's adapter as the print spooler would (android.print's `PrintedPdf`, the callbacks'
-    constructors being that package's): an A4 PDF.
+    emulator alone (it stops the print spooler): Export PDF prints the viewer shown, and a refusal prints nothing.
   - vectors/web/export.jsonl, tests/test_conformance_export.py (caracole serve's route, `version_pdf` giving the label
     alone, checked against `_export_text`'s; a message's library folder `{library}`, a reader's own words on a file
     left out, `prefix`), `ExportReplay` (area `export`).

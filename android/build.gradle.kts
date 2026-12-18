@@ -10,7 +10,7 @@ plugins {
 // What every module's tests share:
 // - no test reaches the network: caracole.network=loopback, under which core.http.RealTransport refuses any host but
 //   loopback and the emulator's 10.0.2.2 (AGENTS.md, "How work is done here");
-// - caracole.fixtures, tests/fixtures/, which a corpus record names in place of a fixture's bytes (Corpus.fixture);
+// - caracole.fixtures, tests/fixtures/ (but the Python suite's browser fixtures), which a corpus record names in place of a fixture's bytes (Corpus.fixture);
 // - the test JVMs in UTC (user.timezone), the zone the corpus says a zone's times in where a record names none (a
 //   card's day looked, tests/test_conformance_cards.py), whatever this machine's;
 // - four test JVMs a module, each test class in one;
@@ -18,12 +18,26 @@ plugins {
 //   their relative paths: the same in every worktree, so the build cache gives one worktree another's results;
 // - a class named *Bench is a benchmark: never in `test`, only in the gated `bench` task of each JVM module (a 3 GiB
 //   heap, one fork): `nix develop ./android -c gradle -p android bench`.
+//
+// The stylesheets and scripts the pages inline (viewer/'s, library_assets/'s, web/'s Guitar Pro page's), copied onto
+// the classpath byte for byte, are no input of a test task: no Kotlin test runs them, and the corpus masks them out
+// of every page it holds (tests/conformance/README.md), so a CSS or JS edit leaves every test task up to date.
 val fixtures: File = file("../tests/fixtures")
 subprojects {
+    normalization {
+        runtimeClasspath {
+            for (folder in listOf("viewer", "library_assets", "web")) {
+                ignore("caracole/$folder/*.css")
+                ignore("caracole/$folder/*.js")
+            }
+        }
+    }
     tasks.withType<Test>().configureEach {
         systemProperty("caracole.network", "loopback")
         systemProperty("user.timezone", "UTC")
-        inputs.dir(fixtures).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+        // the Python suite's own browser fixtures (viewer/, textab/) are no Kotlin test's
+        inputs.files(fileTree(fixtures) { exclude("viewer/**", "textab/**") }).withPropertyName("fixtures")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
         systemProperty("caracole.fixtures", fixtures.relativeTo(projectDir).path)
         if (name != "bench") {
             exclude("**/*Bench.class", "**/*Bench$*.class")

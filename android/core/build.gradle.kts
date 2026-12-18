@@ -54,8 +54,13 @@ dependencies {
     testFixturesImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 }
 
+// The areas :core's tests read: none of the viewer's, the auto-chords' or the pages' (web/: two of its files),
+// so a vector of theirs regenerated reruns none of :core's tests.
 val conformance: File = file("../../tests/conformance/vectors")
 tasks.withType<Test>().configureEach {
-    inputs.dir(conformance).withPropertyName("conformance").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(conformance) {
+        exclude("viewer/**", "harmony/**", "autochords/**", "autochords-sheet/**", "web/**")
+    } + files("$conformance/web/dates.jsonl", "$conformance/web/downloads.jsonl")).withPropertyName("conformance")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }
