@@ -2336,6 +2336,10 @@ finger on that link to copy its address ("Link copied" at the foot); a tap opens
 
 The tab's notes before its first section are folded to two lines, and **More** opens the rest. In
 a window 1100 px wide or more, a song that fits whole in two to five columns is shown that way.
+A line of chords written in bars (an intro, an instrumental, an auto sheet's chart) is a row of
+bars, each between its bar lines: a chord on the beat it starts, a dot for each other beat, the
+beats evenly spaced. The bars of a section are as wide as each other, so they stack as a chart, and
+a line's bars stay on one row where the screen has the room, drawn closer on a phone.
 The browser's Print gives one column in light colours with a 15 mm margin, without the controls.
 
 The key comes from the tab, or is estimated from the chords, or for an auto sheet heard in the

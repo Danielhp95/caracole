@@ -1658,6 +1658,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - A page record is the generator's `page_out` and `PagesReplay.out`: `sha256` and `size` of the whole page, `body`
     and `names` as their SHA-256's first 16 hex digits, `data` one string of `member=digest` in the data's order (8 hex
     digits each), so that it pins the members' order too; another lane's page records take that shape.
+  - A row of bars looks as on the computer (the owner's ask of 2026-12-18, src/caracole/viewer/AGENTS.md, "Bars"):
+    even beat slots, every bar of a section as wide as its widest, a written line's bars on one row of the phone
+    where they can be, and the closer lines and sections. All of it is viewer.css's and viewer.js's (`barWidths`),
+    the files the phone's page inlines; nothing of it is Kotlin's but the cells' markup, a child a beat
+    (`PageHtml.barsHtml`; SheetPageTest holds both). No device class opens a sheet with bars: the look is held in
+    Chromium at a phone's size (tests/test_viewer_lines.py).
   - Printed, every viewer page is in the light palette with a 15 mm margin: viewer.css's dark palette is the screen's
     alone, under `@media screen`, both for the system's dark (`:root:not([data-theme="light"])`) and for Dark chosen (`:root[data-theme="dark"]`, written twice: test_viewer_theme.py), `@media print` sets `color-scheme: light` and `@page`
     the margin, which Android's print framework gives a WebView's page none of (tests/test_viewer_print.py, in

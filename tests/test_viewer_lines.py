@@ -1,6 +1,9 @@
 """The sheet's lines on the page (page.py ``_line_html``, viewer.css), in Chromium: a line of chords alone that writes
 bars (``sheet.BAR``) is a row of bar cells (``span.barcell``), each with its chords and a dot (``.beat``) for each
 beat after a chord's first (``sheet.bars``: four a bar, shared evenly); the row wraps between cells, never inside one.
+A bar is a row of even beat slots, each chord in the slot it starts on and a dot in the middle of each other one, and
+every bar of a section is as wide as its widest (viewer.js ``barWidths``), so the bar lines stack down its rows as a
+chart's: at ease where the column has the room, closer where that keeps a written line's bars on one row.
 A line of chords without bars is spaced evenly, as before. A word a chord falls inside ("dis[E]courteously") is one
 group of its columns (``span.word``), which wraps whole, and keeps the readings' room with Pinyin on."""
 
@@ -66,6 +69,189 @@ def test_a_bar_cells_chords_transpose_and_open_their_card(tmp_path):
         assert b.js(first) == b.js(sung_chords)
         tap_at(b, *middle(b, "#sheet .l.bars .c"))
         assert b.wait("!document.getElementById('card').hidden")
+
+
+# A chart: an intro of three rows of bars (a bar of two chords, a row played twice), a sung line, and a solo whose bars
+# hold long names and a bar of five chords.
+CHART = (
+    "{title: Chart}\n{artist: The Placeholders}\n{key: Am}\n{comment: Intro}\n"
+    "[*|] [Am] [*|] [F] [*|] [G] [*|] [E] [*|]\n"
+    "[*|] [Am] [*|] [F] [*|] [E] [E7] [*|] [Am] [*|] [*x2]\n"
+    "[*|] [Am] [*|]\n"
+    "{comment: Verse}\n[Am]Made up [F]words for a [G]line\n[Am]and one [E]more\n"
+    "{comment: Solo}\n"
+    "[*|] [Bbmaj7] [*|] [C#m7b5] [F] [*|] [C] [D] [E] [F] [G] [*|]\n"
+)
+
+# Each row of bars: its section's place, its box, its text size, its repeat marks, and each bar cell's box, the room
+# inside its bar lines and padding (``in``), and each of its children's (a chord's or a mark's ``beat`` false).
+BARS = """(() => {
+  const box = (el) => { const r = el.getBoundingClientRect();
+    return {left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height}; };
+  const secs = [...document.querySelectorAll('#sheet .sec')];
+  return [...document.querySelectorAll('#sheet .l.bars')].map((line) => Object.assign(box(line), {
+    sec: secs.indexOf(line.closest('.sec')), em: parseFloat(getComputedStyle(line).fontSize),
+    marks: [...line.querySelectorAll(':scope > .m')].map((m) => Object.assign(box(m), {text: m.textContent})),
+    cells: [...line.querySelectorAll(':scope > .barcell')].map((cell) => {
+      const s = getComputedStyle(cell), r = cell.getBoundingClientRect();
+      return Object.assign(box(cell), {
+        in: [r.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft),
+             r.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight)],
+        kids: [...cell.children].map((k) => Object.assign(box(k), {beat: k.classList.contains('beat'),
+                                                                   text: k.textContent}))});
+    })}));
+})()"""
+
+
+def slots(cell: dict) -> list[float]:
+    """Where each of a cell's children starts among its even beat slots, in slots from the cell's first."""
+    left, right = cell["in"]
+    slot = (right - left) / len(cell["kids"])
+    return [(k["left"] - left) / slot for k in cell["kids"]]
+
+
+def as_wide(cells: list[dict]) -> None:
+    assert max(c["width"] for c in cells) - min(c["width"] for c in cells) <= 0.1, [c["width"] for c in cells]
+
+
+WIDE = {"width": 1600, "height": 800, "mobile": False}  # two columns, each with room for four bars at ease
+
+
+def test_every_bar_of_a_section_is_as_wide_and_its_bar_lines_stack_down_the_rows(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, CHART) + "#necks=0", **WIDE) as b:
+        rows = b.js(BARS)
+    intro = [row for row in rows if row["sec"] == 0]
+    assert [len(row["cells"]) for row in intro] == [4, 4, 1]
+    cells = [cell for row in intro for cell in row["cells"]]
+    as_wide(cells)
+    em = intro[0]["em"]
+    assert 6.6 * em <= cells[0]["width"] <= 8.5 * em, (cells[0]["width"], em)  # at ease: no sliver, of one short chord
+    assert intro[0]["cells"][-1]["right"] < intro[0]["right"] - 2 * em, intro[0]  # nor stretched over the line
+    for row in intro:
+        assert len({round(cell["top"]) for cell in row["cells"]}) == 1, row  # its bars on one row
+        for cell, over in zip(row["cells"], intro[0]["cells"]):
+            assert abs(cell["left"] - over["left"]) <= 0.1 and abs(cell["right"] - over["right"]) <= 0.1, (cell, over)
+    mark, last = intro[1]["marks"][0], intro[1]["cells"][-1]
+    assert mark["text"] == "x2" and mark["left"] >= last["right"] - 0.1 and mark["top"] < last["bottom"], intro[1]
+
+
+def test_a_bars_beats_are_even_slots_each_mark_at_the_start_of_its_own_a_chord_as_a_dot(tmp_path):
+    # The owner's word on the first draft, whose dots stood in the middle of their slots: "off by one". From a chord
+    # to its first dot is as far as from a dot to the next, and the last dot keeps a whole beat before the bar line.
+    with open_viewer(tmp_path, written(tmp_path, CHART) + "#necks=0", **WIDE) as b:
+        rows = b.js(BARS)
+    whole, halves, five = rows[0]["cells"][0], rows[1]["cells"][2], rows[3]["cells"][2]
+    assert [k["text"] for k in whole["kids"]] == ["Am", "·", "·", "·"]
+    assert [k["text"] for k in halves["kids"]] == ["E", "·", "E7", "·"]
+    assert [k["text"] for k in five["kids"]] == ["C", "D", "E", "F", "G"]  # a bar of five chords: five slots, as even
+    for cell in (whole, halves, five):
+        assert all(abs(at - to) <= 0.03 for to, at in enumerate(slots(cell))), (slots(cell), cell)
+    # The dots line up down the rows, under another chord's as under the same one's.
+    for other in (rows[0]["cells"][1], rows[1]["cells"][0]):
+        for dot, there in zip(whole["kids"][1:], other["kids"][1:]):
+            assert abs((dot["left"] - whole["left"]) - (there["left"] - other["left"])) <= 0.1, (whole, other)
+    # At ease the section's widest name keeps room before the dot after it.
+    assert whole["kids"][1]["left"] - whole["kids"][0]["right"] >= 0.4 * rows[0]["em"], whole
+
+
+def test_a_long_chord_widens_its_own_slot_alone_and_the_sections_bars_with_it_never_wrapping(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, CHART) + "#necks=0", **WIDE) as b:
+        rows = b.js(BARS)
+    intro, solo = rows[0], rows[3]
+    assert solo["sec"] == 2 and len({round(cell["top"]) for cell in solo["cells"]}) == 1, solo
+    as_wide(solo["cells"])
+    assert solo["cells"][0]["width"] > intro["cells"][0]["width"] + 0.5 * intro["em"], (solo, intro)  # its widest
+    for cell in solo["cells"]:
+        kids = cell["kids"]
+        assert all(k["height"] < 1.5 * solo["em"] for k in kids), cell  # no name on two rows
+        assert all(a["right"] <= b["left"] + 0.1 for a, b in zip(kids, kids[1:])), cell  # none over the next
+        assert kids[0]["left"] >= cell["in"][0] - 0.1 and kids[-1]["right"] <= cell["in"][1] + 0.1, cell
+    long = solo["cells"][0]["kids"]  # Bbmaj7 and three dots: the dots' slots stay even
+    assert long[0]["text"] == "Bbmaj7" and long[0]["width"] > 2.25 * solo["em"]
+    lefts = [k["left"] for k in long[1:]] + [solo["cells"][0]["in"][1]]
+    steps = [b - a for a, b in zip(lefts, lefts[1:])]
+    assert max(steps) - min(steps) <= 0.5, long
+    assert steps[0] < long[0]["width"], long  # each narrower than the long name's
+
+
+def test_on_a_phone_a_four_bar_line_stays_on_one_row_and_at_a_large_size_wraps_with_its_bar_lines_stacked(tmp_path):
+    url = written(tmp_path, CHART)
+    with open_viewer(tmp_path, url, width=390, height=844) as b:
+        rows = b.js(BARS)
+        assert b.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
+    intro = [row for row in rows if row["sec"] == 0]
+    as_wide([cell for row in intro for cell in row["cells"]])
+    assert all(len({round(cell["top"]) for cell in row["cells"]}) == 1 for row in intro), intro  # at 18 px in 358 px
+    assert intro[0]["cells"][-1]["right"] <= intro[0]["right"] + 0.1, intro[0]
+    with open_viewer(tmp_path, url + "#fs=30", width=390, height=844) as b:
+        assert b.wait("getComputedStyle(document.querySelector('#sheet')).fontSize === '30px'")
+        rows = b.js(BARS)
+        assert b.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth") is True
+    cells = rows[0]["cells"]
+    as_wide([cell for row in rows if row["sec"] == 0 for cell in row["cells"]])
+    assert [round(cell["top"] - cells[0]["top"]) > 0 for cell in cells] == [False, False, True, True], cells
+    assert all(abs(below["left"] - over["left"]) <= 0.1 for over, below in zip(cells[:2], cells[2:])), cells
+
+
+def test_a_line_whose_bars_would_not_fit_one_row_draws_its_sections_names_smaller_before_it_wraps(tmp_path):
+    # The owner's first rule for a phone: a written line's bars on one row. Four bars of long names don't fit 360 px
+    # at their closest: the section's names are drawn at .75 em (.snug), and they do. Where they fit anyway, or
+    # would not even so, the names keep their size.
+    cho = ("{title: Chart}\n{artist: The Placeholders}\n{key: A}\n{comment: Intro}\n"
+           "[*|] [F#m7] [*|] [Bm7] [*|] [E7] [*|] [A] [*|]\n{comment: Outro}\n[*|] [A] [*|] [E] [*|]\n")
+    seen = """(() => { const secs = [...document.querySelectorAll('#sheet .sec')];
+      return secs.map((sec) => { const line = sec.querySelector('.l.bars'), name = line.querySelector('.c');
+        return {snug: sec.classList.contains('snug'),
+                name: parseFloat(getComputedStyle(name).fontSize) / parseFloat(getComputedStyle(line).fontSize),
+                on: new Set([...line.querySelectorAll('.barcell')].map((c) => Math.round(c.getBoundingClientRect().top))).size,
+                sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth}; }); })()"""
+    got = {}
+    for width in (600, 360, 250):
+        (tmp_path / str(width)).mkdir()
+        with open_viewer(tmp_path / str(width), written(tmp_path, cho), width=width, height=844) as b:
+            got[width] = b.js(seen)
+    rounded = {width: [(sec["snug"], round(sec["name"], 2), sec["on"]) for sec in secs] for width, secs in got.items()}
+    assert rounded[600] == [(False, 0.85, 1), (False, 0.85, 1)], got
+    assert rounded[360] == [(True, 0.75, 1), (False, 0.85, 1)], got  # the intro alone: the outro's two bars fit
+    assert rounded[250] == [(False, 0.85, 2), (False, 0.85, 1)], got  # smaller would not keep the line whole either
+    assert not any(sec["sideways"] for secs in got.values() for sec in secs), got
+
+
+def test_another_key_measures_the_bars_again(tmp_path):
+    url = written(tmp_path, CHART)
+    widths = "[...document.querySelectorAll('#sheet .sec')].map((sec) => sec.style.getPropertyValue('--bar-w'))"
+    with open_viewer(tmp_path, url + "#necks=0", width=1280, height=800, mobile=False) as b:
+        first = b.js(widths)
+        b.click("#t-up")
+        assert b.wait("document.querySelector('#sheet .l.bars .c').textContent !== 'Am'")
+        names = b.js("[...document.querySelectorAll('#sheet .l.bars .c')].map((c) => c.textContent)")
+        moved, rows = b.js(widths), b.js(BARS)
+    assert first[0] and first[2] and not first[1], first  # a section with bars says their width; the verse none
+    for sec in (0, 2):
+        as_wide([cell for row in rows if row["sec"] == sec for cell in row["cells"]])
+    for cell in (cell for row in rows for cell in row["cells"]):
+        assert cell["kids"][-1]["right"] <= cell["in"][1] + 0.1, cell
+    (tmp_path / "again").mkdir()
+    with open_viewer(tmp_path / "again", url + "#necks=0&t=1", width=1280, height=800, mobile=False) as b:
+        assert b.js("[...document.querySelectorAll('#sheet .l.bars .c')].map((c) => c.textContent)") == names
+        assert b.js(widths) == moved  # as a page opened in that key
+    assert moved != first, (first, moved)  # A#m, F#, G# and the rest: wider names
+
+
+def test_bars_and_lines_stand_closer_and_sections_too(tmp_path):
+    # The owner's pick of 2026-12-18 (the design canvas's option D): a row of bars 1.2 of its text tall, .15em under
+    # the row before it, and sections .7em apart.
+    seen = """(() => { const em = (el, name) => parseFloat(getComputedStyle(el)[name]) / parseFloat(getComputedStyle(el).fontSize);
+      const rows = document.querySelectorAll('#sheet .l.bars');
+      return {height: em(rows[0], 'lineHeight'), under: em(rows[1], 'marginTop'),
+              sec: em(document.querySelector('#sheet .sec'), 'marginBottom'),
+              chord: parseFloat(getComputedStyle(rows[0].querySelector('.c')).fontSize) / parseFloat(getComputedStyle(rows[0]).fontSize)}; })()"""
+    for size in ({"width": 390, "height": 844}, {"width": 1280, "height": 800, "mobile": False}):
+        (tmp_path / str(size["width"])).mkdir()
+        with open_viewer(tmp_path / str(size["width"]), written(tmp_path, CHART), **size) as b:
+            got = b.js(seen)
+        assert {name: round(value, 2) for name, value in got.items()} == {
+            "height": 1.2, "under": 0.15, "sec": 0.7, "chord": 0.85}, got
 
 
 # The sung line's columns (``p.l .s, p.l .w``, in a ``span.word`` or not), each with its text (a ``.s``'s ``.y``'s),
@@ -188,7 +374,8 @@ def lines_stand_apart(lines) -> None:
     first, second = lines[:2]
     assert len(first["rows"]) >= 2, first  # it wraps at 390 px
     assert first["rows"][1]["top"] - first["rows"][0]["bottom"] <= 1, first  # a line's rows touch
-    assert abs(second["rows"][0]["top"] - first["rows"][-1]["bottom"] - 0.4 * first["fs"]) <= 1, lines
+    # .22em since the owner's pick of 2026-12-18 (.4em before it: D3)
+    assert abs(second["rows"][0]["top"] - first["rows"][-1]["bottom"] - 0.22 * first["fs"]) <= 1, lines
     assert all(abs(r["left"] - first["left"]) <= 1 for r in first["rows"]), first  # no hanging indent
 
 

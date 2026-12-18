@@ -22,6 +22,7 @@
 {"args":["サビ"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
 {"args":["Chorus 2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
 {"args":["Coda"],"fn":"test_conformance_harmony_read.section_of","out":["coda",null]}
+{"args":["Instrumental"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
 {"args":["2nd Verse"],"fn":"test_conformance_harmony_read.section_of","out":["verse",2]}
 {"args":["CORO 2:"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",2]}
 {"args":["Chorus x2"],"fn":"test_conformance_harmony_read.section_of","out":["chorus",null]}
@@ -46,7 +47,6 @@
 {"args":["B"],"fn":"test_conformance_harmony_read.section_of","out":["B",null]}
 {"args":["E"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
 {"args":["a"],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
-{"args":["Instrumental"],"fn":"test_conformance_harmony_read.section_of","out":["instrumental",null]}
 {"args":["Guitar Solo"],"fn":"test_conformance_harmony_read.section_of","out":["solo",null]}
 {"args":["Interludio"],"fn":"test_conformance_harmony_read.section_of","out":["interlude",null]}
 {"args":[""],"fn":"test_conformance_harmony_read.section_of","out":[null,null]}
@@ -696,6 +696,7 @@
 {"args":[[["Intro",true],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
 {"args":[[["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null]}
 {"args":[[[null,false],["Verse",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null]}
+{"args":[[[null,false],["Intro",true],["Instrumental",true],["Instrumental",true],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
 {"args":[[[null,false],["Intro",true],["Verse",true],["Chorus",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null]}
 {"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
 {"args":[[["Intro",true],["Verse 1",true],["Chorus",true],["Riff",false],["Outro",true]]],"fn":"test_conformance_harmony_read.fill_from_of","out":[null,null,null,null,null]}
@@ -1230,6 +1231,7 @@
 {"args":[["Intro","Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse"]}
 {"args":[["Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Verse"]}
 {"args":[[null,"Verse"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Verse"]}
+{"args":[[null,"Intro","Instrumental","Instrumental","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Instrumental 1","Instrumental 2","Outro"]}
 {"args":[[null,"Intro","Verse","Chorus"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Section 1","Intro","Verse","Chorus"]}
 {"args":[["Intro","Verse 1","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff","Outro"]}
 {"args":[["Intro","Verse 1","Chorus","Riff","Outro"]],"fn":"test_conformance_harmony_read.part_names_of","out":["Intro","Verse 1","Chorus","Riff","Outro"]}

@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.viewer.pages
 
 import io.github.danielhp95.caracole.core.testing.Misses
+import io.github.danielhp95.caracole.viewer.ViewerAssets
 import io.github.danielhp95.caracole.viewer.pages.internal.PageConstants
 import io.github.danielhp95.caracole.viewer.sheet.Blank
 import io.github.danielhp95.caracole.viewer.sheet.ChordRow
@@ -74,6 +75,31 @@ class SheetPageTest {
                 "</section>\n",
             SheetPage.sectionHtml(section, listOf("G")),
         )
+    }
+
+    /** A row of bars looks on the phone as on the computer (the owner's ask of 2026-12-18): its look is the
+     * stylesheet's and the script's, the very files the phone's page inlines, and they count on a cell's children
+     * being its beats, one each (a chord, a mark or a dot), which the phone writes as page.py does. */
+    @Test fun aRowOfBarsIsABeatAChildAndLaidOutByTheComputersOwnStylesheetAndScript() {
+        val sheet = Sheets.parse("{title: T}\n{artist: A}\n{comment: Intro}\n[*|] [Am] [*|] [*|] [E] [E7] [*|] [*x2]\n")
+        val html = sheet.sections.joinToString("") { SheetPage.sectionHtml(it, sheet.chords) }
+        val cells = Regex("<span class=\"barcell\">(.*?)</span>(?=<span class=\"barcell\">|<i class=\"m\">|</p>)")
+            .findAll(html).map { it.groupValues[1] }.toList()
+        fun beats(cell: String) = Regex("<b class=\"c\"|<i class=\"m\"|<span class=\"beat\"").findAll(cell).count()
+        assertEquals(listOf(4, 4, 4), cells.map(::beats), html)  // Am and three dots; four dots; E, E7, a dot after each
+        assertTrue(html.endsWith("</span><i class=\"m\">x2</i></p>\n</section>\n"), html)  // the mark outside
+
+        assertEquals(listOf("viewer.css"), ViewerAssets.Page.SHEET.styles)
+        assertEquals("viewer.js", ViewerAssets.Page.SHEET.scripts.last())
+        val css = ViewerAssets.text("viewer.css")
+        val js = ViewerAssets.text("viewer.js")
+        // even beat slots, a child each; every bar as wide as its section's widest, which the script measures
+        assertTrue(".barcell { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr;" in css)
+        assertTrue("width: var(--bar-w, 7em); min-width: min-content;" in css)
+        assertTrue("const barWidths = () => {" in js && "const fit = () => {\n    barWidths();" in js)
+        assertTrue("group.style.setProperty(\"--bar-w\", bars.width)" in js)
+        // the songbook's sheets too
+        assertTrue("viewer.css" in ViewerAssets.Page.SONGBOOK.styles && "viewer.js" in ViewerAssets.Page.SONGBOOK.scripts)
     }
 
     @Test fun aWordWithAChordInsideItWrapsWhole() {

@@ -1314,7 +1314,83 @@
   // left than the chord is wide, its column takes the chord's width, and goes on to the next row.
   const sheetEl = $("sheet");
   const CHORD_SPACE = 0.45;  // em: the room a chord keeps after it, before the next one or the line's edge
+  // Every bar of a section as wide as its widest (viewer.css .barcell, --bar-w on the rows' parent, in em of their
+  // text), so its bar lines stack down the rows as a chart's. A bar's children are its beats (page.py _bars_html: a
+  // chord, a mark or a dot each), which viewer.css lays in even slots, each mark at the start of its own, a name
+  // too long for its slot widening it alone.
+  // - At their closest, a bar's beats are each at their own width (a name with the room the stylesheet keeps after
+  //   it, a dot the stylesheet's least).
+  // - At ease, a beat's slot is BEAT_EM[0] wide, or as wide as the section's widest name with BEAT_EM[1] after it,
+  //   BEAT_EM[2] at most: a longer name has a wider slot of its own.
+  // The section's bars are at ease where the column has the room, and closer, down to their closest, where that
+  // keeps a written line's bars on one row; where even that doesn't, its names are drawn smaller (.snug) if a line
+  // more then stays whole; and a line of more bars than the column holds wraps into rows as even as they come.
+  // --bar-min says the bars' closest width, at which widest() measures a row of them: the least it runs unwrapped.
+  // Each pass reads everything before it writes anything: one layout, and one more only for a section too wide.
+  const BEAT_EM = [1.5, 0.45, 2.25];
+  const barsOf = (group, lines) => {
+    const cell = getComputedStyle(group.querySelector(".barcell"));
+    const name = group.querySelector(".barcell > .c, .barcell > .m");
+    const em = parseFloat(cell.fontSize);
+    const edge = parseFloat(cell.borderLeftWidth) || 0;  // a bar line, which two bars side by side share
+    const sides = 2 * edge + parseFloat(cell.paddingLeft) + parseFloat(cell.paddingRight);
+    const after = name ? parseFloat(getComputedStyle(name).marginRight) || 0 : 0;  // the room a name keeps after it
+    const bars = [];  // each bar's beats, at their closest
+    let slot = BEAT_EM[0] * em;
+    const rows = lines.map((line) => {
+      let cells = 0, marks = 0;
+      for (const part of line.children) {
+        if (!part.classList.contains("barcell")) {
+          marks += part.getBoundingClientRect().width;
+          continue;
+        }
+        cells++;
+        bars.push(Array.from(part.children, (beat) => {
+          const width = beat.getBoundingClientRect().width;
+          if (beat.classList.contains("beat")) return width;
+          const eased = width + BEAT_EM[1] * em;
+          if (eased <= BEAT_EM[2] * em) slot = Math.max(slot, eased);
+          return width + after;
+        }));
+      }
+      return { cells, room: line.clientWidth - edge - marks };  // for its bars, each less the bar line it shares
+    });
+    const sum = (widths) => widths.reduce((all, width) => all + width, sides);
+    const close = Math.ceil(Math.max(...bars.map(sum)));
+    const ease = Math.ceil(Math.max(...bars.map((beats) => sum(beats.map((width) => Math.max(width, slot))))));
+    let width = ease, whole = 0;  // whole: the lines whose bars one row holds
+    for (const row of rows) {
+      if (!row.cells) continue;
+      const most = Math.max(1, Math.floor(row.room / (close - edge)));  // the bars a row holds at their closest
+      const each = Math.ceil(row.cells / Math.ceil(row.cells / most));  // in rows as even as they come
+      width = Math.min(width, Math.floor(row.room / each + edge));
+      if (most >= row.cells) whole++;
+    }
+    return { width: Math.max(close, width) / em + "em", least: close / em + "em", whole, rows: rows.length };
+  };
+  const barWidths = () => {
+    const groups = new Map();  // a section, or the notes before the song, and its rows of bars
+    for (const line of sheetEl.querySelectorAll(".l.bars")) {
+      if (!line.getClientRects().length) continue;  // folded away
+      if (!groups.has(line.parentNode)) groups.set(line.parentNode, []);
+      groups.get(line.parentNode).push(line);
+    }
+    for (const group of groups.keys()) group.classList.remove("snug");
+    const found = new Map(Array.from(groups, ([group, lines]) => [group, barsOf(group, lines)]));
+    const wide = Array.from(found).filter(([, bars]) => bars.whole < bars.rows);
+    for (const [group] of wide) group.classList.add("snug");
+    const snug = wide.map(([group]) => barsOf(group, groups.get(group)));
+    wide.forEach(([group, bars], k) => {
+      if (snug[k].whole > bars.whole) found.set(group, snug[k]);
+      else group.classList.remove("snug");
+    });
+    for (const [group, bars] of found) {
+      if (group.style.getPropertyValue("--bar-w") !== bars.width) group.style.setProperty("--bar-w", bars.width);
+      if (group.style.getPropertyValue("--bar-min") !== bars.least) group.style.setProperty("--bar-min", bars.least);
+    }
+  };
   const fit = () => {
+    barWidths();
     sheetEl.classList.add("tight");
     for (const y of sheetEl.querySelectorAll(".s > .y")) {
       y.style.minWidth = "";
@@ -1357,8 +1433,9 @@
     }
   };
   // The song's widest line, in px, as it would run unwrapped: each line of its sections (sung, of chords, a row of
-  // bar cells) and each tab for a moment as wide as its content (viewer.css .measure), a chord past the end of its
-  // line's words with the room a chord keeps after it. The notes before the song (.pre) wrap, and count for none.
+  // bar cells, its bars at their closest: --bar-min) and each tab for a moment as wide as its content (viewer.css
+  // .measure), a chord past the end of its line's words with the room a chord keeps after it. The notes before the
+  // song (.pre) wrap, and count for none.
   const widest = () => {
     sheetEl.classList.add("measure");
     const space = parseFloat(getComputedStyle(sheetEl).fontSize) * CHORD_SPACE;
@@ -1412,12 +1489,19 @@
   };
   // Whether any count could show the song whole, read from its one column as it stands, with nothing laid out
   // again: each of its lines on one row (a line of words, one line of text; a line with chords, its first chord's
-  // column), at the smaller size the columns are read in, is the least the song can be tall in any columns.
+  // column; a row of bars, its own lower line), at the smaller size the columns are read in, is the least the song
+  // can be tall in any columns.
   const mayShowWhole = () => {
     const text = parseFloat(getComputedStyle(sheetEl).lineHeight) || 0;
+    const bars = sheetEl.querySelector(".sec > .l.bars");
+    const row = bars ? parseFloat(getComputedStyle(bars).lineHeight) || 0 : 0;  // a row of bars, lower than a line
     let least = 0;
     for (const line of sheetEl.querySelectorAll(".sec > .l")) {
       if (!line.getClientRects().length) continue;  // folded away
+      if (line.classList.contains("bars")) {
+        least += row;
+        continue;
+      }
       const chord = line.querySelector(".s");
       least += Math.max(text, chord ? chord.getBoundingClientRect().height : 0);
     }
@@ -1444,6 +1528,7 @@
         const never = (n) => one.height * TALL_SURE - (n - 1) * BREAK_EM * em > n * room;
         if (!never(MOST_COLUMNS)) {
           const line = widest();
+          const bars = sheetEl.querySelector(".l.bars") !== null;  // their width follows each column's (barWidths)
           const width = one.width;
           const least = Math.min(COLUMN_EM[1] * em, Math.max(COLUMN_EM[0] * em, line));
           for (let n = 2; n <= MOST_COLUMNS; n++) {
@@ -1453,7 +1538,8 @@
             const gap = parseFloat(getComputedStyle(sheetEl).columnGap) || 0;
             const column = (width - (n - 1) * gap) / n;
             if (column < least - 0.5) break;  // n such columns don't fit side by side
-            if (line > column) fitIn(column);  // its long lines wrap in these: their chords fitted where they wrap
+            // Its long lines wrap in these: their chords fitted where they wrap, and its bars as wide as these leave.
+            if (line > column || bars) fitIn(column);
             sheetEl.style.columnCount = "";
             const box = sheetEl.getBoundingClientRect();
             const end = sheetEl.lastElementChild && sheetEl.lastElementChild.lastElementChild;
