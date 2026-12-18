@@ -174,11 +174,12 @@ fails when another test file calls `check`).
 
 ### Running the tests
 
-- **Fast loop**: `nix develop -c pytest -q -m "not slow"` (about 60 s on a quiet machine, 2026-11-30) while you
-  work, and the whole suite, `nix develop -c pytest -q` (about 280 s quiet, 300 s on 8 workers beside another job),
-  before a commit.
-- Always through `nix develop`: its pytest has pytest-xdist, which spreads the suite over the cores; a pytest without
-  it runs the whole suite in one process, for minutes.
+- **Before a commit**, `python3 -m tests.helpers.gates` runs what the change needs (Before a change is done, below):
+  for a presentation change, the `ui` gate and screenshots, about a minute; for any other, `--targeted`. While you
+  work, `nix develop -c pytest -q -m "not slow"` (about 60 s quiet, 2026-11-30). The whole suite, `nix develop -c
+  pytest -q` (about 280 s quiet), and every gate run at a release (`gates --all`).
+- Always through `nix develop`: its pytest has pytest-xdist. Given paths, pytest runs them in one process: pass `-n
+  auto` (or `-n 4`) with more than a few files.
 
 ```
 nix develop        # Python 3.14 with the dependencies, pytest, pytest-xdist, pytest-rerunfailures, chordpro, ruff, sqlite3
@@ -186,7 +187,9 @@ caracole --help    # in either shell: the checkout's src/ (PYTHONPATH), no rebui
 pytest -q                         # the whole suite, from the repo root, on up to 12 cores
 pytest -q -m "not slow"           # the quick loop, under a minute
 pytest -q -m "not slow" --lf -x   # what failed last time, stopping at the first failure
-pytest -q tests/test_fetch.py     # given paths, pytest runs them in one process
+pytest -q tests/test_fetch.py     # given paths, pytest runs them in one process (-n auto for many)
+python -m tests.helpers.shots --base main          # the pages before and after, PNGs and a contact sheet
+python -m tests.helpers.shots --serve --port 8738  # the demo library of this checkout, served until Ctrl-C
 nix develop .#autochords -c pytest -m autochords   # the model tests
 nix develop ./android -c gradle -p android test    # the Android side: :mirror, :core, :server, :app, :e2e on the JVM
 nix develop ./android#ml -c gradle -p android test # the same and :ml (the runtime built from source: once a machine)
@@ -230,44 +233,46 @@ CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py  
 - `-n 0` runs it in one process, as `--pdb`, `--trace`, `-s` and `-m autochords` do.
 - `slow` marks a test that starts a browser (`helpers.browser.in_chromium`), chordpro or the models
   (`@pytest.mark.chordpro` and `autochords` add `slow`) or another process: mark a new one too.
-- The whole suite stays the gate before a commit.
 - tmp_path is in /dev/shm, and stays on disk with `--basetemp` or `PYTEST_DEBUG_TEMPROOT`, or when /dev/shm is noexec
   or has less than 1 GB free (a container's).
 
 ### Before a change is done
 
-`python3 -m tests.helpers.gates` (from the root, no nix shell) runs the gates below that the change needs since main,
-at once, and says each one's exit and seconds; `--list` names them and stops; `--all` runs every gate whatever the
-change (a release's checks: on main nothing differs from main), the ml shell's Gradle test in the plain one's place.
-Its `GATES` hold each one's paths; those that build android/ run one after another (one Gradle project), the rest
-beside them.
+`python3 -m tests.helpers.gates` (from the root, no nix shell) runs, at once, what the change needs since main
+(`--base`), and says each gate's exit and seconds; `--list` names them, says whether the change is presentation and
+why not, and the command each runs. Its `GATES` hold each one's paths; those that build android/ run one after another.
+
+- **A presentation change** (every path a stylesheet, script or template of viewer/, library_assets/ or web/, a page
+  test, docs or notes; nothing added or removed under src/: `gates.presentation_only`) runs the `ui` gate alone,
+  about a minute: the smoke set (`gates.SMOKE`, test_ui_smoke.py's every page at 390 and 1920 among it), the test
+  files the changed lines' classes, ids and names concern (12 at most), and `shots`, the pages before and after in
+  `.superpowers/shots/<branch>/index.html`: show the owner the pictures. (Until the corpus leaves the inlined assets'
+  bytes out of its page vectors, the smoke set's corpus checks fail on such a change: regenerate the corpus, and the
+  change takes `--targeted`.)
+- **Any other change**: `gates --targeted`, the tests named after the modules it touched, the corpus generators they
+  concern (check mode; `--list` gives the command that writes them), the Gradle modules whose tests read what it
+  touched, and e2e, release, auto-chords and flake where their paths say. Without `--targeted`, the full gates the
+  paths ask for, the whole suite among them.
+- **A release** runs every gate: `gates --all`.
 
 ```
-nix develop -c pytest -q
-nix develop .#autochords -c pytest -m autochords   # when auto-chords is touched
-nix develop ./android -c gradle -p android test -x testReleaseUnitTest    # when android/, the corpus, the fixtures
-                                                   # or the assets it copies are touched: the debug unit tests
-nix develop ./android#ml -c gradle -p android test -x testReleaseUnitTest # when :ml, the chords' debug sources or
-                                                   # the runtime are touched (in the plain one's place)
-CARACOLE_ANDROID_E2E=1 nix develop -c pytest -q -n 0 tests/test_android_e2e.py   # when sync, android/ or the corpus is
-android/scripts/release-check.sh   # android/'s native code or packaging: the release's exclusions, native-check.sh;
-                                   # then the release variant's unit tests (testReleaseUnitTest, ml shell)
-nix flake check                    # when what the package is built from or nix/ is touched
+python3 -m tests.helpers.gates --list               # what the change needs, and why
+python3 -m tests.helpers.gates                      # a presentation change: ui and shots; otherwise the full gates
+python3 -m tests.helpers.gates --targeted           # a logic change: what it touched
+python3 -m tests.helpers.gates --all                # a release (--list --all: each gate's command)
 ```
 
-- `nix flake check`'s package build runs the suite on a tree of pyproject.toml, README.md, LICENSE, src/ and tests/
-  alone: a test that reads docs/ or android/ skips there (test_nix_package.py, test_android_termux.py,
-  test_canonical.py).
-
-- `nix flake check` builds three checks:
-  - `package` runs the suite (minus the tests marked `autochords`), and `autochords` the auto-chords and transcription
-    tests alone (`enabledTestPaths`, with torch, librosa and Whisper importable): the suite once, not twice. Each then
-    checks that the installed package is src/ file for file (the suite imports caracole from src/, so a data file left out of the wheel shows
-    only there: a new asset folder goes inside src/caracole/) and check the wrapped `caracole`;
-  - `module` evaluates small NixOS systems against nix/module-check.nix, loads their caracole.toml with config.py and
-    parses their units' command lines with caracole's own CLI (a command or option a unit names, renamed or removed,
-    fails it).
+- The packages build untested (nix/package.nix `runTests ? false`: the checks on `$out` alone, in seconds: the wheel
+  src/ file for file, so a new asset folder goes inside src/caracole/, and the wrapper); `nix flake check` builds `checks.package` and `checks.autochords`, the same
+  packages with `runTests = true`: the suite (minus the `autochords` mark and the browser tests, no Chromium there),
+  and the auto-chords tests with torch, on a tree of pyproject.toml, README.md, LICENSE, src/ and tests/ alone (a
+  test that reads docs/ or android/ skips there). `module` evaluates small NixOS systems against
+  nix/module-check.nix and parses their units' command lines with caracole's own CLI.
 - One at a time: `nix build`, `nix build .#autochords`, `nix build .#checks.x86_64-linux.module`.
+- **A branch live**, for the owner: `shots --serve --address 0.0.0.0 --allow-host lenovo` (the demo library, at once;
+  8737 is the service's), or the service itself from the branch, no push (`git add` first; the flake sees tracked
+  files): `sudo nixos-rebuild switch --flake ~/nix_config#lenovo --override-input caracole
+  git+file:///home/dani/Projects/caracole?ref=BRANCH`, then `sudo caracole-admin render` to redraw the pages now.
 
 ### Traps
 
@@ -300,6 +305,9 @@ nix flake check                    # when what the package is built from or nix/
 ## How work is done here
 
 - Test first: a test that fails (on the missing name or an assertion), then the code.
+- **No new test pins a UI detail**: a size, a breakpoint, wording, a class, DOM order, an icon. A presentation change
+  is checked by the ui gate (every page drawn, nothing thrown, no policy refused, no overflow) and by the screenshots
+  the owner looks at; a test holds behaviour (what a control does, what a page sends, what the phone must match).
 - **Never a live request in a test**: not to ultimate-guitar.com, lrclib.net, megalobiz.com, azlyrics.com,
   lacuerda.net, gtptabs.com or YouTube.
   - Give `PoliteClient` an `httpx.MockTransport` as `transport=`.
