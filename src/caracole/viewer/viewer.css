@@ -184,18 +184,20 @@ a.btn.primary[href]:not(.line-action a):is(:active, .pressed) {
 .artist a:hover, .artist a:focus-visible { color: var(--text); text-decoration: underline; }
 .artist a:focus-visible { outline: none; }
 .artist a:focus-visible > span { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-/* The header's facts: a harmonica tab's line (harptab_page.py, p.facts, its parts span.fact); a sheet's Tuning, Capo
-   and Key (page.py facts_html, dl.facts) on one line, each a muted label and its value in the text's colour; wrapping
+/* The header's facts: a harmonica tab's line (harptab_page.py, p.facts, its parts span.fact); a sheet's Key, Capo
+   and Tuning, then what it says of itself, its tempo, the model that heard its chords and its video (page.py
+   facts_html, dl.facts), on one line, each a muted label and its value in the text's colour; wrapping
    between them, a fact whole on its line unless it alone is wider (then anywhere within a value rather than widen a
    phone's page: a long tuning the notes name). A dot between two facts on one line, never at a line's start or end:
    each fact has a dot's room before it (--sep), its dot drawn there (dl: its ::before; p: its span.sep, " · " as
    text), and the facts' box starts that room left of the head's edge, which it clips: a line's first dot is cut
-   away, its words at the edge. Nothing in the facts takes the focus or a touch, so the clip cuts no ring. */
+   away, its words at the edge. The clip reaches 12 px over and under the box, the room the video's link takes as a
+   thumb's target; a fact's own words start past the dot's room, so the clip cuts no ring. */
 .facts { --sep: 1.2em; margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
 .facts:empty { display: none; }
 .facts b { color: var(--text); font-weight: 650; }
 dl.facts, p.facts:has(> .fact) { display: flex; flex-wrap: wrap; gap: 0; margin-left: calc(-1 * var(--sep));
-  clip-path: inset(0 0 0 var(--sep)); }
+  clip-path: inset(-12px 0 -12px var(--sep)); }
 dl.facts { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: .9rem; }
 .facts .fact { position: relative; min-width: 0; padding-left: var(--sep); }
 dl.facts dt, dl.facts dd { display: inline; }
@@ -204,6 +206,31 @@ dl.facts dd { margin: 0 0 0 .35em; overflow-wrap: anywhere; color: var(--text); 
 dl.facts .fact::before, .facts .sep { position: absolute; top: 0; left: 0; width: var(--sep); text-align: center;
   color: var(--muted); }
 dl.facts .fact::before { content: "·"; content: "·" / ""; }
+/* The video an auto sheet's audio came from, the last fact (viewer.js fills #credit): YouTube's mark its label, then
+   the video's title, a link in the text's colour, and its channel after a dash, muted (span.by). Never wrapped and
+   never a row of its own while 9em of it fit on the facts' last row: it takes what that row has left, and what
+   doesn't fit is cut short with an ellipsis, the channel first, then the title (the link's title says both whole).
+   The link is a thumb's target, 44 px tall, that moves nothing (its padding and margins cancel out). On a phone the
+   row is two at most for a sheet of the usual key and tuning: the channel isn't shown, and the tempo goes without
+   its label ("136 bpm" reads alone; the label stays for a screen reader). */
+dl.facts .fact.credit { display: flex; flex: 1 1 9em; align-items: baseline; white-space: nowrap; }
+dl.facts .fact.credit[hidden] { display: none; }
+dl.facts .credit dt { flex: none; }
+dl.facts .credit dd { display: flex; flex: 0 1 auto; align-items: baseline; min-width: 0; overflow-wrap: normal; }
+.credit .source { display: block; width: 16px; height: 16px; border-radius: 4px; transform: translateY(3px); }
+.credit .source.letters { display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 17px;
+  border: 1px solid var(--border); border-radius: 5px; background: var(--raised); color: var(--text); font-size: 10px;
+  font-weight: 750; letter-spacing: -.02em; line-height: 1; transform: translateY(-1px); }
+.credit a { flex: 0 1 auto; min-width: 0; padding: calc((44px - 1lh) / 2) 0; margin: calc((1lh - 44px) / 2) 0;
+  overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; text-underline-offset: 2px; }
+.credit .by { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre;
+  color: var(--muted); }
+@media (max-width: 599.98px) {
+  .credit .by { display: none; }
+  dl.facts .tempo dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    white-space: nowrap; }
+  dl.facts .tempo dd { margin-left: 0; }
+}
 /* The version line, beside the artist (kinds.js): which version this page is, the chevron, and an icon for each kind
    the song keeps with how many of it, in the muted colour, the library card's glyphs; the whole a button that opens
    the list. On a narrow screen the line wraps between its parts rather than widen the page, and the icons go under
@@ -222,22 +249,6 @@ dl.facts .fact::before { content: "·"; content: "·" / ""; }
 .kind svg { width: 16px; height: 16px; }
 .kind .n { font-size: .8rem; font-variant-numeric: tabular-nums; }
 .vnow[aria-expanded="true"] { background: var(--raised); }
-.notice { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--raised); color: var(--muted);
-  font-size: .85rem; }
-/* Under it, the YouTube video the recording came from (page.py _CREDIT, drawn by viewer.js), as a video's card
-   names it: YouTube's mark, beside the video's title, a link in the text's colour, and its channel under the title,
-   muted. A long title wraps rather than widen the page; the link is a thumb's target, 44 px tall, that moves nothing
-   (its padding and margins cancel out), as the artist's is. */
-.credit { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px;
-  margin: 10px 0 0; padding: 0 12px; color: var(--muted); font-size: .85rem; line-height: 1.35; }
-.credit[hidden] { display: none; }
-.credit .source { grid-row: 1; width: 16px; height: 16px; border-radius: 4px; }
-.credit .source.letters { display: inline-grid; place-items: center; width: 20px; height: 20px;
-  border: 1px solid var(--border); border-radius: 5px; background: var(--raised); color: var(--text); font-size: 10px;
-  font-weight: 750; letter-spacing: -.02em; line-height: 1; }
-.credit a { grid-column: 2; justify-self: start; padding: calc((44px - 1lh) / 2) 0; margin: calc((1lh - 44px) / 2) 0;
-  color: var(--text); font-weight: 600; overflow-wrap: anywhere; text-underline-offset: 2px; }
-.credit .channel { grid-column: 2; font-size: .8rem; overflow-wrap: anywhere; }
 
 /* The sheet: each chord over the syllable it falls on. A chord and its first word make one
    column (.s); every other word is a column of its own (.w), so a narrow screen wraps a line
@@ -818,6 +829,15 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
   .bar.away { transform: none; }
   .bar[data-asleep] { visibility: hidden; }
   .bar-in { justify-content: flex-start; gap: 8px; max-width: none; margin: 0; container: toolbar / inline-size; }
+  /* The song's facts on the toolbar's row, right of the tools, while the row has the room (layers.js toolbar() puts
+     the head's dl.facts last in .bar-in, FACTS_ROOM): the head is a row shorter. They take what the tools leave, on
+     one row or two within the tools' height, never more (a third is cut away: the toolbar keeps its height,
+     --toolbar); no rule over them, their first words 14 px from the last tool. The clip keeps the video's link its
+     44 px, the tools' own height. */
+  .bar-in > dl.facts { flex: 1 1 0; align-self: center; min-width: 0; max-height: 44px;
+    margin: 0 0 0 calc(6px - var(--sep)); padding: 0; border: 0;
+    clip-path: inset(calc((100% - 44px) / 2) 0 calc((100% - 44px) / 2) var(--sep)); }
+  .bar-in > dl.facts .fact.credit { flex-basis: 4em; }
   .keys { flex: 0 1 220px; height: 44px; min-width: 172px; max-width: 220px; border-radius: 22px;
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
   .keys .step { height: 44px; border-radius: 22px; }

@@ -2325,11 +2325,19 @@ in a song's card; a request the server refused, its words left in the form, coun
 catches up on a later return. A search box doesn't count: the library's own
 search is kept in the address, and the Songbooks tab's Add a song keeps its words.
 Under it, the artist's name links to the library
-page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Tuning,
-Capo and Key, on one line (on a narrow phone they wrap between them, a dot only between two on the
+page's search for them (`index.html#by=Soda%20Stereo`), with the version line beside it. Key,
+Capo and Tuning, on one line (on a narrow phone they wrap between them, a dot only between two on the
 same line), say how you are playing the song now. With a capo, Key names the
 shapes and the sound ("Em shapes · sounds F#m"). Once you move the chords it says how far ("F#m
-(+2)"). An auto sheet made from a YouTube video links the video.
+(+2)"). After them, on the same line, is what the sheet says of itself: the tempo its notes state
+("Tempo 136 bpm": an auto sheet's is the tempo heard); for an auto sheet, the model that heard its
+chords ("Chords from BTC", the name its record keeps); and, for one made from a YouTube video,
+YouTube's mark and the video's title, a link to it, with its channel. The video never takes a line
+of its own: a long title is cut short with "…" (the link's tooltip says it whole). On a phone the
+facts are two lines, the video without its channel and the tempo as "136 bpm". The tempo's line is
+left out of the notes on the page; the `.cho` and the PDF keep it ("Tempo: 136 bpm"). From 1200 px
+wide the facts sit on the toolbar's row, right of **More**, so the song starts a line higher; with a
+rail open beside the song and no room there, they stay under the title.
 
 A song's card says "Auto sheet from YouTube" and, on a line of its own, the video by its title. Hold a
 finger on that link to copy its address ("Link copied" at the foot); a tap opens it.

@@ -59,7 +59,8 @@ exception's class name):
   transcript, silent, said, the video's as_json text, the maker, its models as pairs) and its ``out``: the sheet, what
   it used, the key, the shift, silent, said, and ``raw``, raw_of's text as versions.set_raw stores it; ``relay``
   (``kw``: the song, a raw's text, its ``heard`` a hearing's name where it is one, ``noted``): relay_due, noted_in, and
-  relay with the raw raw_of then writes, or ``err``; ``relays_here``, ``made_by_another`` and ``Timed.note``. A sheet or
+  relay with the raw raw_of then writes, or ``err``; ``relays_here``, ``made_by_another``, ``chord_model`` (over
+  ``MODEL_RAWS``: the model a sheet's page names) and ``Timed.note``. A sheet or
   a raw past ``SHEET_WHOLE`` characters is its digest.
 - ``vectors/autochords-sheet/relay.jsonl``: sheet_lyrics.py's ``relay_onto_sheets`` over one library (``_library``:
   sheets made on the phone, here, from replaced audio, elsewhere over other audio, with an unreadable ``heard``,
@@ -322,7 +323,7 @@ def autochords_json() -> str:
             "EPS": a._EPS, "WORD": a._WORD.pattern,
         },
         "sheet": {
-            "MODEL": sheet.MODEL, "CONTRACT": sheet.CONTRACT, "SYNC_TOLERANCE_S": sheet.SYNC_TOLERANCE_S,
+            "MODEL": sheet.MODEL, "MODEL_WORDS": dict(sheet.MODEL_WORDS), "CONTRACT": sheet.CONTRACT, "SYNC_TOLERANCE_S": sheet.SYNC_TOLERANCE_S,
             "COLUMNS": sheet.COLUMNS, "MAKER_MEMBERS": list(sheet.MAKER_MEMBERS),
             "RELAY_KEEPS": list(sheet.RELAY_KEEPS), "TEMPO_LINE": sheet.TEMPO_LINE,
         },
@@ -1022,6 +1023,22 @@ def _made_out(made: sheet.Made) -> dict:
             "silent": made.silent, "said": made.said, "tempo": made.tempo}
 
 
+# chord_model's raws: the chord model named with its file's hash, the model alone, a weights file of another name,
+# names in no words of MODEL_WORDS, and every raw that names none (no text, nothing before the "@", other shapes).
+MODEL_RAWS: tuple = (
+    {"model": "btc_large_voca", "models": {"chords": "btc_large_voca@1673d23f8f9a55ae",
+                                           "beats": "beat_this final0@8c328b45f59d8dd3"}},
+    {"model": "btc_large_voca"}, {"models": {"chords": "btc@0123456789abcdef"}},
+    {"model": "btc_large_voca", "models": {"chords": "my_finetune@0123456789abcdef"}},
+    {"model": "another_model"}, {"model": "  spaced out @x"}, {"models": {"chords": "a@b@c"}}, {"model": "BTC"},
+    {"model": "模型 <large> & voca"},
+    {}, {"model": None}, {"model": 7}, {"model": True}, {"model": "  "}, {"model": "@1673d23f8f9a55ae"},
+    {"models": "btc"}, {"models": ["btc"]}, {"models": {"chords": 3}}, {"models": {"chords": None}},
+    {"models": {"chords": "@1673d23f8f9a55ae"}, "model": "kept_for_the_page"},
+    {"models": {"beats": "beat_this final0@8c328b45f59d8dd3"}}, {"models": {}, "model": ""},
+)
+
+
 def _raw_text(raw: dict) -> str:
     """A raw as versions.set_raw stores it."""
     return json.dumps(raw, ensure_ascii=False)
@@ -1314,6 +1331,8 @@ def _relay_records() -> list[dict]:
                         ("", HERE_ID), ("", None)):
         r = {} if raw_by is None else {"made_by": raw_by}
         out.append({"fn": "made_by_another", "args": [_raw_text(r), own], "out": sheet.made_by_another(r, own)})
+    for r in MODEL_RAWS:
+        out.append({"fn": "chord_model", "args": [_raw_text(r)], "out": sheet.chord_model(r)})
     for shift, longer in NOTE_CASES:
         out.append({"fn": "Timed.note", "args": [shift, longer], "out": sheet.Timed("", shift, longer).note()})
     return out

@@ -81,10 +81,14 @@ object PagesReplay : AreaReplay {
                     val key = key(a[0])
                     a[1].jsonArray.map { case ->
                         val (origin, capo, tuning, chords, suffix) = case.jsonArray
+                        val (tempo, model, video) = case.jsonArray.drop(5)
                         SheetPage.factsHtml(key, (origin as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content,
                                             capo.jsonPrimitive.int,
                                             (tuning as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content,
-                                            chords.jsonPrimitive.boolean, text(suffix))
+                                            chords.jsonPrimitive.boolean, text(suffix),
+                                            (tempo as? JsonPrimitive)?.takeIf { it !is JsonNull }?.int,
+                                            (model as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content,
+                                            video.jsonPrimitive.boolean)
                     }
                 }
                 P + "_footer" -> misses.expect(record) { SheetPage.footer(text(a[0])) }
@@ -192,6 +196,7 @@ object PagesReplay : AreaReplay {
             pdfTraditional = string("pdf_traditional"), video = kw["video"] as? JsonObject,
             kinds = kw["kinds"] as? JsonObject, timed = kw["timed"]?.let(::timed) ?: emptyList(),
             heard = kw["heard"]?.let(Heard::of), shift = (kw["shift"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.double,
+            model = string("model"),
         )
     }
 

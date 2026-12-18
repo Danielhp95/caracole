@@ -73,6 +73,9 @@ object SheetHalf {
     private val words by lazy { data.getValue("transcript").jsonObject }
 
     val MODEL: String by lazy { sheet.getValue("MODEL").jsonPrimitive.content }
+    private val MODEL_WORDS: Map<String, String> by lazy {
+        sheet.getValue("MODEL_WORDS").jsonObject.mapValues { it.value.jsonPrimitive.content }
+    }
     val COLUMNS: String by lazy { sheet.getValue("COLUMNS").jsonPrimitive.content }
     internal val CONTRACT: Int by lazy { sheet.getValue("CONTRACT").jsonPrimitive.int }
     private val SYNC_TOLERANCE_S by lazy { sheet.getValue("SYNC_TOLERANCE_S").jsonPrimitive.double }
@@ -83,6 +86,21 @@ object SheetHalf {
     private val SILENT by lazy { words.getValue("SILENT").jsonPrimitive.content }
     private val NOT_SUNG by lazy { words.getValue("NOT_SUNG").jsonPrimitive.content }
     private val TEMPO_LINE by lazy { sheet.getValue("TEMPO_LINE").jsonPrimitive.content }
+
+    /** sheet.chord_model: the model that heard an auto sheet's chords, as its page says it ("Chords from BTC"), from
+     * the sheet's own record: its raw's `models["chords"]` (the weights file's name, less the `@` and its hash), else
+     * its `model`; a raw that names none (no text, or nothing before the `@`), or no raw at all, is said as this
+     * build's own, [MODEL]. Each in MODEL_WORDS' words, or as recorded. */
+    fun chordModel(raw: JsonElement?): String {
+        val record = raw as? JsonObject
+        val models = record?.get("models") as? JsonObject
+        for (named in listOf(models?.get("chords"), record?.get("model"), JsonPrimitive(MODEL))) {
+            val text = (named as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+            val name = Py.strip(text.substringBefore("@"))
+            if (name.isNotEmpty()) return MODEL_WORDS[name] ?: name
+        }
+        error("MODEL names a model")
+    }
 
     /** sheet.tempo_line: the head's line that says the song's tempo, which the sheet's page plays at. */
     fun tempoLine(bpm: Int): String = TEMPO_LINE.replace("{}", bpm.toString())

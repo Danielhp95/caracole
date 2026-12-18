@@ -7,7 +7,7 @@ bytes are the stylesheet's as it is.
 
 The data, ``tests/conformance/data/caracole/viewer/page.json`` (caracole/viewer/page.json on the phone's classpath,
 ``ViewerData.table("page")``; ``viewer_corpus.data_json``), page.py's HTML and its constants under their own names,
-never retyped: ``LIBRARY_PAGE``, ``CREDIT_URL``, ``_NOTICE``, ``_CREDIT``, ``_VERSIONS``, ``_VERSION_LIST``,
+never retyped: ``LIBRARY_PAGE``, ``CREDIT_URL``, ``_TEMPO_FACT``, ``_MODEL_FACT``, ``_VIDEO_FACT``, ``_VERSIONS``, ``_VERSION_LIST``,
 ``_GUITAR_AFTER``, ``_GUITAR_ROW`` (``_with_guitar`` puts it after All chord shapes, once), ``_EXPORT_ROW``,
 ``_EXPORT_ASK``, ``_CONTROLS``, ``_SHEET_CONTROLS`` (the sheet's: the export row and its question), ``_NOTHING`` (the
 header of a page whose policy can't be read), ``PAGES_VERSION`` (the sheets' design, which every page's head says) and
@@ -42,8 +42,9 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
   merged into its ``sung`` (``sung`` ``sung_lines``' answer or null, ``rows`` ``[[n, [[start, end], …]], …]``), for
   every page drawn with ``heard`` whose rows ``page.chart_timing`` times (``sheet`` names it), then the edges
   (``_chart_inputs``), so a mismatch names the function before a page's ``sung`` digest does;
-- ``facts_html(key, [[origin, capo, tuning, chords, suffix], …])``: the song's facts' HTML for each (``key`` null for
-  a sheet with none, ``tuning`` null for one whose notes name none, one of ``TUNINGS``);
+- ``facts_html(key, [[origin, capo, tuning, chords, suffix, tempo, model, video], …])``: the song's facts' HTML for
+  each (``key`` null for a sheet with none, ``tuning`` null for one whose notes name none, one of ``TUNINGS``;
+  ``tempo`` and ``model`` null for a sheet that says none, ``model`` one of ``MODELS``);
 - ``_footer(links)``, ``_page(title, body, styles, scripts, names, head_scripts)``: their HTML;
 - ``viewer_csp(page)``: ``page`` as ``{"base64": …}``, the header;
 - ``shown_html(chords, pre, sections)`` (this module's): ``_preamble_html(pre, chords)`` (null for no ``pre``) and
@@ -116,13 +117,15 @@ WORDS_BATCH = 100
 WORDS_EVERY = (12, 4)  # of the sheets' texts, one in this many ASCII ones, one in this many others
 SHOWN_SKIPPED = ("qualities", "catalogue")  # tags whose sheets show nothing the others don't
 # The constants of page.py the phone reads, in this order.
-CONSTANTS = ("LIBRARY_PAGE", "CREDIT_URL", "_NOTICE", "_CREDIT", "_VERSIONS", "_VERSION_LIST", "_GUITAR_AFTER",
+CONSTANTS = ("LIBRARY_PAGE", "CREDIT_URL", "_TEMPO_FACT", "_MODEL_FACT", "_VIDEO_FACT", "_VERSIONS", "_VERSION_LIST", "_GUITAR_AFTER",
              "_GUITAR_ROW", "_EXPORT_ROW", "_EXPORT_ASK", "_CONTROLS", "_SHEET_CONTROLS", "_NOTHING", "PAGES_VERSION",
              "PAGES_HEAD")
 # build_viewer's keywords and their defaults: a record's kw holds the others alone.
 DEFAULTS: dict[str, Any] = {"key": None, "key_source": None, "transpose": 0, "start": None, "pdf": None,
                             "export": True, "versions": None, "guitar": (), "harmonica": (), "pdf_traditional": None,
-                            "video": None, "kinds": None, "timed": (), "heard": None, "shift": None}
+                            "video": None, "kinds": None, "timed": (), "heard": None, "shift": None, "model": None}
+# The model an auto sheet's record names, as render.py hands it to its page (autochords/sheet.py chord_model).
+MODELS = ("BTC", "my_finetune", "another <model> & \"co\"", "模型")
 STARTS = ("t=2", "t=-1&mode=dorian", "t=0&mode=aeolian&capo=3", "capo=2&alt=0.1-1", "t=5&at=3.2&inst=ukulele")
 GUITARS = (["guitar-1.gp5"], ["guitar-1.gp5", "guitar-2.gpx"], ["guitar-3.gp"],
            ["guitar-1.ptb", "guitar-2.gp4", "guitar-10.gp5"])
@@ -513,9 +516,18 @@ def parts_records() -> list[dict[str, Any]]:
         else:
             cases = [[rng.choice(origins), capo, rng.choice(TUNINGS), rng.random() > 0.1, rng.choice(("", "-3"))]
                      for capo in (0, 2, rng.choice((1, 3, 5, 7, 9, 11, 12)))]
+        # what the sheet says of itself, from draws of their own: none of it in the first case, all of it in the
+        # second (the first two keys: with chords, and a tab alone), then each drawn
+        said = _heard_rng(f"facts:{n}")
+        for m, case in enumerate(cases):
+            if m < 4 and n < 2:
+                case += [None, None, False] if m % 2 == 0 else [136, MODELS[2], True]
+            else:
+                case += [said.choice((None, 40, 96, 136, 240)), said.choice((None, *MODELS)), said.random() < 0.5]
         records.append({"fn": P + "facts_html", "args": [key_json(key), cases],
-                        "out": [page.facts_html(key, origin, capo, tuning, chords=chords, suffix=suffix)
-                                for origin, capo, tuning, chords, suffix in cases]})
+                        "out": [page.facts_html(key, origin, capo, tuning, chords=chords, suffix=suffix, tempo=tempo,
+                                                model=model, video=video)
+                                for origin, capo, tuning, chords, suffix, tempo, model, video in cases]})
     for links in ("", page.pdf_line([("sheet.pdf", "PDF", "sheet (Traditional).pdf")])):
         records.append({"fn": P + "_footer", "args": [links], "out": page._footer(links)})
     frames = [("Song · Artist", "<p>x</p>\n", ("a{}",), ("1", "2"), None, ()),
@@ -636,6 +648,8 @@ def _options(rng: random.Random, sheet: viewer_corpus.CorpusSheet) -> dict[str, 
         kw["heard"] = _heard(heard, sheet.cho)
         if heard.random() < 1 / 3:
             kw["shift"] = heard.choice((0.5, -1.25, 2.0, 0.333))
+    if sheet.auto and heard.random() < 0.6:
+        kw["model"] = heard.choice(MODELS)
     return {k: v for k, v in kw.items() if v != DEFAULTS[k] and not (v in ((), []) and DEFAULTS[k] == ())}
 
 
@@ -669,6 +683,7 @@ def _extra(rng: random.Random) -> list[tuple[str, str, dict[str, Any]]]:
         if tag == "auto":
             kw["heard"] = _heard(_heard_rng(f"extra:{sheet.name}"), sheet.cho)
             kw["shift"] = 1.0
+            kw["model"] = MODELS[2]
         out.append((sheet.name, sheet.cho, {k: v for k, v in kw.items() if v is not None}))
     for name, cho in EXTRA_SHEETS:
         out.append((f"extra:{name}", cho, {"pdf": "sheet.pdf", "guitar": GUITARS[1], "export": name != "empty"}))

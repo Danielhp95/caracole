@@ -1,7 +1,8 @@
 """An auto sheet's credit on its viewer: the YouTube video its audio came from, which render.py gives the page as its
-data's ``video`` (test_render_all.py) and viewer.js draws under the notice: YouTube's mark, the video's title a link
-to it, and its channel, muted. No address and no "Audio from YouTube" on the page; served in its sandbox, the link
-opens YouTube in the same tab, as the page's other links do, with no flag added to the sandbox."""
+data's ``video`` (test_render_all.py) and viewer.js draws as the last of the head's facts, after the model that heard
+its chords (test_viewer_sheet_facts.py): YouTube's mark, the video's title a link to it, and its channel, muted. No
+address and no "Audio from YouTube" on the page; served in its sandbox, the link opens YouTube in the same tab, as the
+page's other links do, with no flag added to the sandbox."""
 
 from __future__ import annotations
 
@@ -38,10 +39,12 @@ def data_of(html: str) -> dict:
     return json.loads(re.search(r'<script type="application/json" id="song">(.*?)</script>', html, re.S).group(1))
 
 
-def test_the_page_carries_the_video_in_its_data_and_its_place_under_the_notice():
+def test_the_page_carries_the_video_in_its_data_and_its_place_after_the_model():
     html = build_viewer(AUTO, video=VIDEO)
     assert data_of(html)["video"] == VIDEO
-    assert re.search(r'<p class="notice">[^<]*</p>\n<p class="credit" id="credit" hidden></p>\n', html)
+    assert re.search(r'<div class="fact notice" data-fact="model"><dt>Chords from</dt><dd>[^<]*</dd></div>\n'
+                     r'<div class="fact credit" data-fact="video" id="credit" hidden><dt></dt><dd></dd></div>\n</dl>\n',
+                     html)
 
 
 def test_a_page_given_no_video_has_neither():
@@ -59,7 +62,10 @@ CREDIT = """(() => {
   const mark = box.querySelector(".source");
   const links = [...box.querySelectorAll("a")];
   const r = box.getBoundingClientRect();
-  return {shown: !box.hidden && r.height > 0, afterNotice: document.querySelector(".notice").nextElementSibling === box,
+  const notice = document.querySelector("#facts > [data-fact=model]");
+  return {shown: !box.hidden && r.height > 0,
+          afterNotice: box.parentElement === notice.parentElement
+            && Boolean(notice.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING),
           mark: mark && [mark.tagName, mark.getAttribute("src"), mark.getAttribute("alt") || mark.getAttribute("aria-label"),
                          mark.textContent],
           links: links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("target")]),
@@ -81,7 +87,7 @@ def assert_drawn(seen: dict, mark: list) -> None:
     assert seen["links"] == [["Somos vikingos veganos - Hyperfanes", URL, None]]  # in this tab: the sandbox's rule
     assert seen["channel"] == ["kintanedu"]
     assert "Audio from YouTube" not in seen["text"] and "youtube.com" not in seen["text"]
-    assert "We heard these chords in the recording. Unchecked." in seen["text"]  # the notice, as it was
+    assert "Chords from" in seen["text"] and "BTC" in seen["text"]  # the model, on the same row
     assert not seen["sideways"]
 
 
@@ -140,7 +146,9 @@ def served(root: Path) -> Iterator[str]:
 @in_chromium
 def test_served_in_its_sandbox_the_link_opens_the_video_on_youtube_in_this_tab(tmp_path):
     written(tmp_path, build_viewer(AUTO, video=VIDEO))
-    with served(tmp_path) as root, viewer(tmp_path, f"{root}/{quote(FOLDER.as_posix())}/sheet%20(auto).html") as b:
+    # A window wide enough for the title on one row: a click lands in the middle of the link's box.
+    with served(tmp_path) as root, viewer(tmp_path, f"{root}/{quote(FOLDER.as_posix())}/sheet%20(auto).html",
+                                          width=1280, height=900, mobile=False) as b:
         assert b.js("origin") == "null"  # the sandbox: an origin of its own
         assert_drawn(b.js(CREDIT), ["IMG", ICON, "from YouTube", ""])
         # No name resolves in the tests' Chromium: YouTube's answer is the test's, given to the navigation held.

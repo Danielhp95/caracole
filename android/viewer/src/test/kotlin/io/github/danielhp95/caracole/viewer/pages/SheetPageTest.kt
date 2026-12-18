@@ -137,13 +137,13 @@ class SheetPageTest {
                      SheetPage.preambleHtml(Section(null, lines = listOf(Text("One"), Text("Two"))), emptyList()))
     }
 
-    @Test fun theFactsAreTuningCapoAndKeyTheKeySayingTheShapesAndTheSound() {
+    @Test fun theFactsAreKeyCapoAndTuningTheKeySayingTheShapesAndTheSound() {
         assertEquals("E A D G B E", SheetPage.GUITAR_STRINGS)
         assertEquals("<dl class=\"facts\" id=\"facts\">\n" +
-                     "<div class=\"fact\" data-fact=\"tuning\"><dt>Tuning</dt><dd>E A D G B E</dd></div>\n" +
+                     "<div class=\"fact\" data-fact=\"key\"><dt>Key</dt><dd><b>Am</b></dd></div>\n" +
                      "<div class=\"fact\" data-fact=\"capo\"><dt>Capo</dt><dd>none</dd></div>\n" +
-                     "<div class=\"fact\" data-fact=\"key\"><dt>Key</dt><dd><b>Am</b>" +
-                     "</dd></div>\n</dl>\n",  // where the key came from is the key list's to say
+                     "<div class=\"fact\" data-fact=\"tuning\"><dt>Tuning</dt><dd>E A D G B E</dd></div>\n" +
+                     "</dl>\n",  // where the key came from is the key list's to say
                      SheetPage.factsHtml(Key(9, "aeolian"), "from the tab", 0, null, chords = true))
         val capo = SheetPage.factsHtml(Key(4, "aeolian"), null, 2, "Drop <D>", chords = true, suffix = "-3")
         assertTrue(capo.startsWith("<dl class=\"facts\" id=\"facts-3\">\n"), capo)
@@ -154,5 +154,21 @@ class SheetPageTest {
         assertEquals("<dl class=\"facts\" id=\"facts\">\n<div class=\"fact\" data-fact=\"capo\"><dt>Capo</dt><dd>3</dd></div>\n" +
                      "</dl>\n", SheetPage.factsHtml(Key(4, "aeolian"), "from the tab", 3, null, chords = false))
         assertEquals("", SheetPage.factsHtml(Key(4, "aeolian"), "from the tab", 0, "Drop D", chords = false))
+    }
+
+    @Test fun theSheetsOwnFactsFollowOnTheSameRow() {
+        // What the sheet says of itself, after how it is played: its tempo, the model that heard its chords (escaped),
+        // its video's place, each from the corpus's words; a tab alone that states a tempo says that alone.
+        val said = SheetPage.factsHtml(Key(9, "aeolian"), null, 0, null, chords = true, tempo = 136, model = "B<T>C",
+                                       video = true)
+        assertTrue(said.endsWith(
+            "<div class=\"fact\" data-fact=\"tuning\"><dt>Tuning</dt><dd>E A D G B E</dd></div>\n" +
+            "<div class=\"fact tempo\" data-fact=\"tempo\"><dt>Tempo</dt><dd>136 bpm</dd></div>\n" +
+            "<div class=\"fact notice\" data-fact=\"model\"><dt>Chords from</dt><dd>B&lt;T&gt;C</dd></div>\n" +
+            "<div class=\"fact credit\" data-fact=\"video\" id=\"credit\" hidden><dt></dt><dd></dd>" +
+            "</div>\n</dl>\n"), said)
+        assertEquals("<dl class=\"facts\" id=\"facts\">\n" +
+                     "<div class=\"fact tempo\" data-fact=\"tempo\"><dt>Tempo</dt><dd>96 bpm</dd></div>\n</dl>\n",
+                     SheetPage.factsHtml(null, null, 0, null, chords = false, tempo = 96))
     }
 }

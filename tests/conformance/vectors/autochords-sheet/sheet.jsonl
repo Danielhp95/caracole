@@ -310,6 +310,28 @@
 {"args":["{\"made_by\": 7}","1a2b3c4d5e6f7a8b"],"fn":"made_by_another","out":false}
 {"args":["{\"made_by\": \"\"}","1a2b3c4d5e6f7a8b"],"fn":"made_by_another","out":true}
 {"args":["{\"made_by\": \"\"}",null],"fn":"made_by_another","out":true}
+{"args":["{\"model\": \"btc_large_voca\", \"models\": {\"chords\": \"btc_large_voca@1673d23f8f9a55ae\", \"beats\": \"beat_this final0@8c328b45f59d8dd3\"}}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": \"btc_large_voca\"}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"models\": {\"chords\": \"btc@0123456789abcdef\"}}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": \"btc_large_voca\", \"models\": {\"chords\": \"my_finetune@0123456789abcdef\"}}"],"fn":"chord_model","out":"my_finetune"}
+{"args":["{\"model\": \"another_model\"}"],"fn":"chord_model","out":"another_model"}
+{"args":["{\"model\": \"  spaced out @x\"}"],"fn":"chord_model","out":"spaced out"}
+{"args":["{\"models\": {\"chords\": \"a@b@c\"}}"],"fn":"chord_model","out":"a"}
+{"args":["{\"model\": \"BTC\"}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": \"模型 <large> & voca\"}"],"fn":"chord_model","out":"模型 <large> & voca"}
+{"args":["{}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": null}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": 7}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": true}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": \"  \"}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"model\": \"@1673d23f8f9a55ae\"}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"models\": \"btc\"}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"models\": [\"btc\"]}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"models\": {\"chords\": 3}}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"models\": {\"chords\": null}}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"models\": {\"chords\": \"@1673d23f8f9a55ae\"}, \"model\": \"kept_for_the_page\"}"],"fn":"chord_model","out":"kept_for_the_page"}
+{"args":["{\"models\": {\"beats\": \"beat_this final0@8c328b45f59d8dd3\"}}"],"fn":"chord_model","out":"BTC"}
+{"args":["{\"models\": {}, \"model\": \"\"}"],"fn":"chord_model","out":"BTC"}
 {"args":[null,0.0],"fn":"Timed.note","out":null}
 {"args":[0.0,3.0],"fn":"Timed.note","out":"Lyrics' timing unshifted: LRCLIB's audio is 3.0 s shorter"}
 {"args":[0.0,-3.0],"fn":"Timed.note","out":"Lyrics' timing unshifted: LRCLIB's audio is 3.0 s longer"}

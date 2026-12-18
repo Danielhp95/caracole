@@ -577,10 +577,13 @@
     guitarLinks();
   })();
 
-  // The YouTube video an auto sheet's audio came from (``video``, render.py), under the notice: YouTube's mark (its
-  // icon, a data: URI, else its letters, as the library page draws a source: rows.js sourceMark), named "from YouTube"
-  // for a screen reader; the video's title, a plain link to it, in this tab, as the page's other links (the sandbox
-  // caracole serve gives the page opens no other window); its channel, muted. A watch address alone is a link.
+  // The YouTube video an auto sheet's audio came from (``video``, render.py), the last of the head's facts (page.py
+  // facts_html, its #credit, which drawFacts keeps): its dt YouTube's mark (its icon, a data: URI, else its letters,
+  // as the library page draws a source: rows.js sourceMark), named "from YouTube" for a screen reader; its dd the
+  // video's title, a plain link to it, in this tab, as the page's other links (the sandbox caracole serve gives the
+  // page opens no other window), then span.by: its channel, muted, after a dash. One row, never wrapped: the channel
+  // is cut short first, then the title (viewer.css), so the whole of both is the link's title. A watch address
+  // alone is a link.
   (() => {
     const box = $("credit");
     const video = data.video && typeof data.video === "object" ? data.video : null;
@@ -604,14 +607,24 @@
       mark.setAttribute("aria-label", named);
     }
     mark.title = named;
-    box.appendChild(mark);
-    const a = box.appendChild(document.createElement("a"));
+    box.textContent = "";
+    box.appendChild(document.createElement("dt")).appendChild(mark);
+    const said = box.appendChild(document.createElement("dd"));
+    const a = said.appendChild(document.createElement("a"));
     a.setAttribute("href", video.href);
     a.textContent = String(video.title || "the video");
+    a.title = a.textContent;
     if (typeof video.channel === "string" && video.channel) {
-      const channel = box.appendChild(document.createElement("span"));
+      const by = said.appendChild(document.createElement("span"));
+      by.className = "by";
+      const dash = by.appendChild(document.createElement("span"));
+      dash.className = "dash";
+      dash.setAttribute("aria-hidden", "true");
+      dash.textContent = " \u2014 ";
+      const channel = by.appendChild(document.createElement("span"));
       channel.className = "channel";
       channel.textContent = video.channel;
+      a.title += " \u2014 " + video.channel;
     }
     box.hidden = false;
   })();
@@ -1147,15 +1160,19 @@
   }
   // The song's facts under its title as it is played, drawn again on every change in page.py's facts_html markup
   // (which writes them for the sheet as written, on the guitar), so that nothing moves as the script runs: a
-  // div.fact a line, named by its data-fact, a dt and a dd. Tuning on an instrument with strings (tuningNow), Capo on
-  // one that takes a capo ("none", or its fret), Key where the sheet has one (keyFacts, how far the chords you see
-  // moved said after the key it sounds in, as the bar says it: " (+1)"), and the instrument's own line where its
+  // div.fact a line, named by its data-fact, a dt and a dd. Key where the sheet has one (keyFacts, how far the chords
+  // you see moved said after the key it sounds in, as the bar says it: " (+1)"), Capo on an instrument that takes a
+  // capo ("none", or its fret), Tuning on one with strings (tuningNow), and the instrument's own line where its
   // script gives one (instruments.js register's header), the instrument's name its label: "Harmonica  G harp (1st
-  // position) · C harp (2nd)". A sheet with no chords (a tab alone), with nothing to transpose or to play on another
-  // instrument, keeps what page.py wrote: its Capo line as written, where it names a capo, else no facts.
+  // position) · C harp (2nd)". Then what the sheet says of itself, as page.py wrote it (SHEET_FACTS: its tempo, the
+  // model that heard its chords, its video, which the script fills once), the same elements put back after the
+  // others. A sheet with no chords (a tab alone), with nothing to transpose or to play on another instrument, keeps
+  // what page.py wrote whole: its Capo line as written, where it names a capo, and the sheet's own.
+  const SHEET_FACTS = ["tempo", "model", "video"];
   const drawFacts = () => {
     const box = $("facts");
     if (!box || count === 0) return;
+    const own = Array.from(box.children).filter((f) => SHEET_FACTS.includes(f.dataset.fact));
     box.textContent = "";
     const fact = (name, label) => {
       const row = box.appendChild(document.createElement("div"));
@@ -1164,9 +1181,6 @@
       row.appendChild(document.createElement("dt")).textContent = label;
       return row.appendChild(document.createElement("dd"));
     };
-    const strings = tuningNow();
-    if (strings) fact("tuning", "Tuning").textContent = strings;
-    if (takesCapo()) fact("capo", "Capo").textContent = capoNow() ? String(capoNow()) : "none";
     if (key) {
       const said = fact("key", "Key");
       keyFacts(moved() ? " (" + signed(moved()) + ")" : "").forEach((f, n) => {
@@ -1176,8 +1190,12 @@
         if (f[2]) said.appendChild(document.createTextNode(f[2]));
       });
     }
+    if (takesCapo()) fact("capo", "Capo").textContent = capoNow() ? String(capoNow()) : "none";
+    const strings = tuningNow();
+    if (strings) fact("tuning", "Tuning").textContent = strings;
     const line = headerLine();
     if (line) fact("inst", String(inst().name || inst().id)).textContent = line;
+    own.forEach((f) => box.appendChild(f));
   };
   // The key's whole line said to a screen reader as it moves (#key-status, a status line outside the bar: the key is
   // the key list's button, no live region): as − and + move it. Nothing as the page opens (its first line is where it

@@ -494,8 +494,22 @@ def test_an_auto_sheet_gets_a_viewer_of_its_own(conn, cfg):
     auto_sheet(conn, cfg, song)
     render(conn, cfg)
     html = viewer_of(cfg, song, "sheet (auto).html")
-    assert 'href="sheet%20%28auto%29.pdf"' in html and "Unchecked" in html
+    assert 'href="sheet%20%28auto%29.pdf"' in html and "<dt>Chords from</dt><dd>BTC</dd>" in html
     assert not (song_dir(cfg.library_dir, song) / "sheet.html").exists()
+
+
+@pytest.mark.parametrize("raw, said", [
+    ({"model": "btc_large_voca", "models": {"chords": "btc_large_voca@1673d23f8f9a55ae"}}, "BTC"),
+    ({"model": "btc_large_voca", "models": {"chords": "my_finetune@0123456789abcdef"}}, "my_finetune"),
+    ({"model": "another <model>"}, "another &lt;model&gt;"),
+    ({}, "BTC"),  # an older sheet's raw, which names none: this build's own
+], ids=["its-chord-model", "another-weights-file", "its-model-alone", "none-recorded"])
+def test_an_auto_sheets_viewer_names_the_model_its_record_says_heard_its_chords(conn, cfg, raw, said):
+    song = add_song(conn, "Placeholder Band", "Synthetic Song")
+    auto_sheet(conn, cfg, song, raw=raw)
+    render(conn, cfg)
+    html = viewer_of(cfg, song, "sheet (auto).html")
+    assert f"<dt>Chords from</dt><dd>{said}</dd>" in html
 
 
 def drawn_part(html: str) -> str:
@@ -537,7 +551,7 @@ def test_an_auto_sheet_from_youtube_names_the_video_in_words_and_its_viewer_draw
                                           "mark": {"name": "YouTube", "letters": "YT"}}
     shown = drawn_part(html)
     assert "Audio from YouTube" not in shown and "youtube.com" not in shown
-    assert '<p class="credit" id="credit" hidden></p>' in shown  # where the script draws it, under the notice
+    assert 'data-fact="video" id="credit" hidden>' in shown  # where the script draws it, among the head's facts
     assert "made up words" not in shown and ">made </span>" in shown  # the song, as any auto sheet's
 
 

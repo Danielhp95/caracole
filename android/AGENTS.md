@@ -1636,6 +1636,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   inlined file's hash, `ViewerAssets.Page.SHEET`), `viewerCsp` its header, and the frame book.py and harptab_page.py
   reuse, under Python's names (`page`, `readSong`, `songHtml`, `sheetHtml`, `preambleHtml`, `sectionHtml`, `factsHtml`,
   `footer`, `namesTable`, `zhAttr`, `artistLine`, `pdfLine`, `words`, `CONTROLS`, `LIBRARY_PAGE`).
+  - What a sheet says of itself in its head's facts (`PageHtml.factsHtml` and `sheetFacts`, page.py's `facts_html`
+    and `sheet_facts`: src/caracole/viewer/AGENTS.md) is built from page.json's `_TEMPO_FACT`, `_MODEL_FACT` and
+    `_VIDEO_FACT`: the tempo the notes state (`SheetView.notedTempo`), whose line `SheetView.shown` leaves out of the
+    notes, the model that heard an auto sheet's chords (`ViewerInputs.model`, which `Sources.auto` reads from the
+    version's raw with `SheetHalf.chordModel`, autochords.json's `MODEL` and `MODEL_WORDS`: never a name typed in
+    Kotlin), and the video's place.
   - `build` takes the song's `timed` lyrics (`ViewerInputs.timed`, Lyrics.syncedLines' `(seconds, text)`) and puts
     their match to the lines it draws (`SheetView.drawnLines`) last in its data, `sung`, `[ms, n or null]` each:
     `viewer.sung.Sung` is sung.py's (`lineKey`: Normalize.romanize then `nameWords`; `lines`: the longest monotone

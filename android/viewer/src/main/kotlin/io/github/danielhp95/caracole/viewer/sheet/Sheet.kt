@@ -87,6 +87,12 @@ object Sheets {
     private val AUTO_MARKER by lazy { S.text("AUTO_MARKER") }
     private val BAR by lazy { S.pattern("BAR") }
 
+    /** stated_tempo: the tempo a line alone states (`_TEMPO`), within TEMPO_MIN to TEMPO_MAX, or null. */
+    fun statedTempo(line: String): Int? {
+        val t = PyRe.fullmatch(TEMPO, line)?.groupValues?.get(1)?.toInt() ?: return null // 1 to 3 ASCII digits
+        return t.takeIf { it in TEMPO_MIN..TEMPO_MAX }
+    }
+
     /** sheet.BEATS: a bar's beats, which its chords and marks share ([bars]). */
     val BEATS: Int by lazy { S.int("BEATS") }
 
@@ -151,10 +157,7 @@ object Sheets {
                 continue
             }
             if (line.startsWith("#")) continue
-            if (tempo == null) {
-                val t = PyRe.fullmatch(TEMPO, line)?.groupValues?.get(1)?.toInt() // 1 to 3 ASCII digits
-                if (t != null && t in TEMPO_MIN..TEMPO_MAX) tempo = t
-            }
+            if (tempo == null) tempo = statedTempo(line)
             section.lines += line(line, ::chord)
         }
         tab?.let { section.lines += Tab(it.toList()) }

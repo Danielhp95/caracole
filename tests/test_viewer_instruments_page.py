@@ -272,11 +272,11 @@ def test_on_the_piano_the_capo_is_folded_in_and_the_guitar_gets_it_back(tmp_path
         card = [b.js("document.getElementById('card-name').textContent"), b.js("document.getElementById('shape-note').textContent")]
         choose(b, "Guitar")
         back = [settings(b)["facts"], chords(b)]
-    assert guitar[0] == [["tuning", "E A D G B E"], ["capo", "2"],
-                         ["key", "Em shapes · sounds F#m"]]
+    assert guitar[0] == [["key", "Em shapes · sounds F#m"], ["capo", "2"],
+                         ["tuning", "E A D G B E"]]
     assert guitar[1] == ["Em", "C", "G", "D"]
-    assert moved[0] == [["tuning", "E A D G B E"], ["capo", "3"],  # the chords you see a semitone down
-                        ["key", "D#m shapes (−1) · sounds F#m"]]
+    assert moved[0] == [["key", "D#m shapes (−1) · sounds F#m"], ["capo", "3"],  # the chords you see a semitone down
+                        ["tuning", "E A D G B E"]]
     assert moved[1] == ["D#m", "B", "F#", "C#"]
     # As it sounds: the key it sounds in, no capo said, the chords named as they sound, no Capo row in the settings
     # nor line in the header, and no Tuning line: the piano has no strings.
@@ -290,8 +290,8 @@ def test_a_ukulele_keeps_the_capo(tmp_path):
     with open_viewer(tmp_path, written(tmp_path, CAPO_2)) as b:
         choose(b, "Ukulele")
         seen = [settings(b), chords(b)]
-    assert seen[0]["capo"] and seen[0]["facts"] == [["tuning", "G C E A"], ["capo", "2"],
-                                                    ["key", "Em shapes · sounds F#m"]]
+    assert seen[0]["capo"] and seen[0]["facts"] == [["key", "Em shapes · sounds F#m"], ["capo", "2"],
+                                                    ["tuning", "G C E A"]]
     assert seen[1] == ["Em", "C", "G", "D"]
 
 

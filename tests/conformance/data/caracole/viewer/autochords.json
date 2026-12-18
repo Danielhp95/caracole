@@ -41,6 +41,10 @@
  },
  "sheet": {
   "MODEL": "btc_large_voca",
+  "MODEL_WORDS": {
+   "btc_large_voca": "BTC",
+   "btc": "BTC"
+  },
   "CONTRACT": 1,
   "SYNC_TOLERANCE_S": 2.0,
   "COLUMNS": "display",

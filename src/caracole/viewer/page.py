@@ -6,7 +6,8 @@ scripts, screen.js in its head, then strum.js, overlay.js, instruments.js, winds
 after its body, and its stylesheet makes the browser enforce that)
 and links only to the PDF beside it and to the library's index.html two folders up: its ‹ (named Library), and the
 artist's name under the title, to the library page on their songs (``artist_line``); and out, in the same tab, to
-chords-db's credit and, on an auto sheet from YouTube, to the video its audio came from (``_CREDIT``).
+chords-db's credit and, on an auto sheet from YouTube, to the video its audio came from (``_VIDEO_FACT``, in
+the head's facts: ``facts_html``).
 A server may serve it too, only while it is the page caracole wrote, with
 ``viewer_csp(page)`` as its header.
 
@@ -93,10 +94,10 @@ written ``\\u003c``:
   some tabs, the harp's on others), if any, for the harmonica's panel; a song with none has none;
 - ``video``: the YouTube video an auto sheet's audio came from (render.py ``_video_data``), ``{"title", "href",
   "channel", "mark"}``, its ``mark`` YouTube's as the library page draws it (icons.py ``page_icon``: ``name``,
-  ``letters``, and its icon, ``src``, a ``data:`` URI, once caracole keeps it), which the script draws under the notice
-  (``#credit``) in place of the sheet's line that names it, which render.py leaves out of the page's ChordPro text: the
-  mark, the title a link to the video (a YouTube watch address alone; any other, no link), the channel; a sheet from
-  a purchase, or a human one, has none;
+  ``letters``, and its icon, ``src``, a ``data:`` URI, once caracole keeps it), which the script draws in the head's
+  facts (``#credit``, ``facts_html``) in place of the sheet's line that names it, which render.py leaves out of
+  the page's ChordPro text: the mark, the title a link to the video (a YouTube watch address alone; any other, no
+  link), the channel; a sheet from a purchase, or a human one, has none;
 - ``pinyin``, for a sheet whose song holds Chinese: each line of its sections as the page draws it (``#sheet
   section.sec > p.l``, in order: ``_drawn_lines``), the reading of each of its characters (pinyin.py: "" for a
   letter, a space or punctuation), or null for a line with none, for the settings' Pinyin row, which the script
@@ -150,6 +151,7 @@ from caracole.viewer.sheet import (
     parse_sheet,
     preamble_section,
     split_preamble,
+    stated_tempo,
     written,
 )
 from caracole.viewer.sung import chart_lines, heard_chords, sung_lines
@@ -384,6 +386,7 @@ def build_viewer(
     timed: Sequence[Sequence] = (),
     heard: Heard | None = None,
     shift: float | None = None,
+    model: str | None = None,
 ) -> str:
     """The page for a ChordPro sheet (as caracole writes it).
 
@@ -409,7 +412,9 @@ def build_viewer(
     the data has none. A tab's ``harp``, the pitch class of the harp it plays on (render.py, harpfit.py), is the
     data's ``harpTabs`` instead, by the sheet's key. ``video``, the YouTube video an auto sheet's audio came from
     (render.py ``_video_data``: ``{"title", "href", "channel", "mark"}``), goes in its data as ``video``, and the page
-    gets a place for it under its notice, ``#credit``, which the script fills; without it, neither. ``timed``, the
+    gets a place for it in its head's facts, ``#credit``, which the script fills; without it, neither.
+    ``model``, the model that heard an auto sheet's chords as its record names it (render.py, autochords/sheet.py
+    ``chord_model``), is what the facts say the chords are from; without it, this build's own. ``timed``, the
     song's timed lyrics (render.py ``_timed_lyrics``: lyrics.py ``synced_lines``' ``(seconds, text)``), matched to
     the lines the page draws (``_drawn_lines``, the data's ``pinyin``'s), goes in its data as ``sung``, the last
     member, ``sung.sung_lines``' ``[[ms, n or null], …]``; without them, or where they meet too few of its lines,
@@ -455,7 +460,8 @@ def build_viewer(
     return _page(
         page_title,
         _body(sheet, title, song_key, origin, pdf, tuning=data.get("tuningName"), export=export,
-              guitar=bool(guitar) and not lists_guitar(kinds), names=names, pdf_traditional=pdf_traditional, credit=video is not None)
+              guitar=bool(guitar) and not lists_guitar(kinds), names=names, pdf_traditional=pdf_traditional,
+              credit=video is not None, model=model)
         + json_block("song", data) + (json_block("song-names", names) if names else ""),
         styles=(style,),
         scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), script),
@@ -765,7 +771,8 @@ def _peek(section: Section, names: list[str]) -> list[str]:
 def _shown(sheet: Sheet) -> tuple[Section | None, list[Section]]:
     """The sheet as its page shows it: the notes before the song (``preamble_section``), or None, and the
     song's sections, each a ``section.sec`` on the page (what follows the notes in their section, a riff
-    and on, stays a section of the song)."""
+    and on, stays a section of the song). The notes are without the line that states the sheet's tempo
+    (``_tempo_line``), which the head's facts say (``facts_html``): None where it was their only one."""
     sections = list(sheet.sections)
     pre = preamble_section(sheet)
     if pre is not None:
@@ -773,7 +780,39 @@ def _shown(sheet: Sheet) -> tuple[Section | None, list[Section]]:
         while rest and isinstance(rest[0], Blank):
             rest = rest[1:]
         sections[:1] = [Section(None, lines=rest)] if rest else []
+        if (n := _tempo_line(pre, sheet.tempo)) is not None:
+            pre = _without(pre, n)
     return pre, sections
+
+
+def _tempo_line(pre: Section, tempo: int | None) -> int | None:
+    """Where among the notes before the song the sheet's tempo is stated: the place of their first line of text
+    that states it (``sheet.stated_tempo``: the notes are the sheet's first lines, so the line that gave it its
+    ``tempo``), or None for notes that state none (a sheet with no tempo, or one stated in the song)."""
+    if tempo is None:
+        return None
+    return next((n for n, line in enumerate(pre.lines) if isinstance(line, Text) and stated_tempo(line.text) == tempo),
+                None)
+
+
+def _without(pre: Section, n: int) -> Section | None:
+    """The notes before the song without their line ``n``: the blank lines around it go with it, but for one where
+    it stood between two notes with a blank line on either side of it; None for no line left."""
+    before, after = list(pre.lines[:n]), list(pre.lines[n + 1:])
+    gap = bool(before and isinstance(before[-1], Blank)) or bool(after and isinstance(after[0], Blank))
+    while before and isinstance(before[-1], Blank):
+        before.pop()
+    while after and isinstance(after[0], Blank):
+        after.pop(0)
+    lines = before + ([Blank()] if gap and before and after else []) + after
+    return Section(None, lines=lines) if lines else None
+
+
+def noted_tempo(sheet: Sheet) -> int | None:
+    """The sheet's tempo where the notes before the song state it, which the head's facts say in their
+    place (``facts_html``); None for a sheet that states none, or states it in the song, where its line stays."""
+    pre = preamble_section(sheet)
+    return sheet.tempo if pre is not None and _tempo_line(pre, sheet.tempo) is not None else None
 
 
 def section_places(sheet: Sheet) -> list[int | None]:
@@ -837,34 +876,79 @@ GUITAR_STRINGS = " ".join(spelling(None)[n % 12] for n in instruments.GUITAR.tun
 
 
 def facts_html(key: Key | None, origin: str | None, capo: int, tuning: str | None, *, chords: bool,
-               suffix: str = "") -> str:
+               suffix: str = "", tempo: int | None = None, model: str | None = None, video: bool = False) -> str:
     """The song's facts under its title, as HTML, for the sheet as written on the guitar: a ``dl.facts`` (``#facts``,
     a songbook's song's ``#facts-N`` by ``suffix``) of its lines, each a ``div.fact`` named by its ``data-fact``, a
-    ``dt`` and a ``dd``, as viewer.js redraws them for the song as it is played.
+    ``dt`` and a ``dd``, as viewer.js redraws them for the song as it is played. One row where the window has the
+    room, in this order (the owner's of 2026-12-18: the head as short as it can be, every fact of the sheet on the
+    one row):
 
-    Tuning: ``tuning``, the one the sheet's notes name (``sheet.split_preamble``, the PDF's rule), else the guitar's
-    strings (``GUITAR_STRINGS``). Capo: "none", or its fret. Key, where the sheet has one: with no capo the key
-    ("Am"), with one the key of the shapes played and the key the song sounds in, as Cifra Club's key line says it
-    ("Em shapes · sounds F#m"): "Key Em" alone would read as the song's key. Where the key came from (``origin``) is
-    the key list's to say (``_KEY_LIST``'s ``#key-from``), not the head's, which keeps to one line. A sheet with no chords (``chords``: a tab alone, words alone) has its Capo line alone, where it
-    names a capo (the fret its tab is played at, "2"), else no facts: "".
+    - Key, where the sheet has one: with no capo the key ("Am"), with one the key of the shapes played and the key the
+      song sounds in, as Cifra Club's key line says it ("Em shapes · sounds F#m"): "Key Em" alone would read as the
+      song's key. Where the key came from (``origin``) is the key list's to say (``_KEY_LIST``'s ``#key-from``), not
+      the head's, which keeps to one line.
+    - Capo: "none", or its fret.
+    - Tuning: ``tuning``, the one the sheet's notes name (``sheet.split_preamble``, the PDF's rule), else the guitar's
+      strings (``GUITAR_STRINGS``).
+
+    Then what the sheet says of itself (``sheet_facts`` gives the three), which the script keeps as written:
+
+    - Tempo: ``tempo``, the tempo the notes before the song state ("136 bpm": ``noted_tempo``), whose line the notes
+      are drawn without (``_shown``); the ChordPro text keeps the line, and so do the PDF and a songbook's PDF.
+    - Chords from: ``model``, the model that heard an auto sheet's chords ("BTC": autochords/sheet.py
+      ``chord_model``).
+    - with ``video``, the place for the YouTube video an auto sheet's audio came from (``#credit``), which the script
+      fills: YouTube's mark, the video's title a plain link to it, which a sandbox, a file and the app follow in the
+      same tab as the page's other links (a new window is a popup, which the sandbox refuses: ``viewer_csp``), and
+      its channel.
+
+    A sheet with no chords (``chords``: a tab alone, words alone) has its Capo line alone of the first three, where
+    it names a capo (the fret its tab is played at, "2"). No fact at all: "". Nothing here is part of the sheet
+    (``article.sheet``), so none of it counts in whether the window shows the song whole (viewer.js ``layout()``).
     """
-    if not chords:
-        rows = [("capo", "Capo", str(capo))] if capo else []
-    else:
-        rows = [("tuning", "Tuning", escape(tuning or GUITAR_STRINGS)), ("capo", "Capo", str(capo) if capo else "none")]
-    if not rows:
-        return ""
+    rows = []
     if chords and key is not None:
         if not capo:
             said = f"<b>{escape(key_name(key))}</b>"
         else:
             said = f"<b>{escape(key_name(key))}</b> shapes · sounds <b>{escape(key_name(sounding(key, capo)))}</b>"
-        rows.append(("key", "Key", said))
-    return (f'<dl class="facts" id="facts{suffix}">\n'
-            + "".join(f'<div class="fact" data-fact="{fact}"><dt>{label}</dt><dd>{value}</dd></div>\n'
-                      for fact, label, value in rows)
-            + "</dl>\n")
+        rows.append(_FACT.format("key", "Key", said))
+    if chords:
+        rows.append(_FACT.format("capo", "Capo", str(capo) if capo else "none"))
+        rows.append(_FACT.format("tuning", "Tuning", escape(tuning or GUITAR_STRINGS)))
+    elif capo:
+        rows.append(_FACT.format("capo", "Capo", str(capo)))
+    if tempo is not None:
+        rows.append(_TEMPO_FACT.format(tempo))
+    if model is not None:
+        rows.append(_MODEL_FACT.format(escape(model)))
+    if video:
+        rows.append(_VIDEO_FACT)
+    if not rows:
+        return ""
+    return f'<dl class="facts" id="facts{suffix}">\n' + "".join(rows) + "</dl>\n"
+
+
+# A fact of the head's row (``facts_html``): its name, its label, its value;
+_FACT = '<div class="fact" data-fact="{}"><dt>{}</dt><dd>{}</dd></div>\n'
+# the tempo the sheet's notes state, its beats a minute in the ``{}``;
+_TEMPO_FACT = '<div class="fact tempo" data-fact="tempo"><dt>Tempo</dt><dd>{} bpm</dd></div>\n'
+# which model heard an auto sheet's chords, its name in the ``{}``;
+_MODEL_FACT = '<div class="fact notice" data-fact="model"><dt>Chords from</dt><dd>{}</dd></div>\n'
+# and the place of the YouTube video the recording came from (the data's ``video``), which the script fills.
+_VIDEO_FACT = '<div class="fact credit" data-fact="video" id="credit" hidden><dt></dt><dd></dd></div>\n'
+
+
+def sheet_facts(sheet: Sheet, *, model: str | None = None, credit: bool = False) -> dict[str, Any]:
+    """What a sheet says of itself in its head's row, as ``facts_html``'s keywords: the ``tempo`` its notes state;
+    for an auto sheet, the ``model`` that heard its chords: ``model``, as the sheet's record names it (render.py,
+    autochords/sheet.py ``chord_model``), else this build's own (a songbook's song, read from its .cho, which names
+    none); and with ``credit``, the ``video``'s place."""
+    if sheet.auto and model is None:
+        from caracole.autochords.sheet import chord_model
+
+        model = chord_model()
+    return {"tempo": noted_tempo(sheet), "model": model if sheet.auto else None, "video": credit}
 
 
 def key_line_text(key: Key | None, capo: int | None) -> str:
@@ -882,16 +966,17 @@ def key_line_text(key: Key | None, capo: int | None) -> str:
 def _body(sheet: Sheet, title: str, key: Key | None, origin: str | None, pdf: str | None, *,
           tuning: str | None = None, export: bool = True, guitar: bool = False,
           names: Mapping[str, Mapping[str, str]] | None = None, pdf_traditional: str | None = None,
-          credit: bool = False) -> str:
+          credit: bool = False, model: str | None = None) -> str:
     pdf_link = pdf_line([(pdf, "PDF", pdf_traditional)]) if pdf else ""
     return (
         '<div class="page">\n<header class="head">\n<div class="title-row">'
         f'<a class="back" href="{LIBRARY_PAGE}" aria-label="Library" title="Library">‹</a>\n'
         f"<h1{zh_attr(title, names)}>{escape(title)}</h1></div>\n"
         + byline(sheet.artist, names)
-        + facts_html(key, origin, sheet.capo or 0, tuning, chords=bool(sheet.chords))
+        + facts_html(key, origin, sheet.capo or 0, tuning, chords=bool(sheet.chords),
+                     **sheet_facts(sheet, model=model, credit=credit))
         + "</header>\n"
-        + _song_html(sheet, credit=credit)
+        + _song_html(sheet)
         + _footer(pdf_link)
         + "</div>\n"
         + _with_guitar(_SHEET_CONTROLS if export else _CONTROLS, guitar)
@@ -930,27 +1015,18 @@ def artist_line(artist: str, names: Mapping[str, Mapping[str, str]] | None = Non
             f"<span{zh_attr(artist, names)}>{escape(artist)}</span></a></p>\n")
 
 
-def _song_html(sheet: Sheet, suffix: str = "", named: str = "", *, credit: bool = False) -> str:
-    """What follows a song's header, on sheet.html and in a songbook alike: an auto sheet's notice, with
-    ``credit`` the place under it for the video its audio came from (``_CREDIT``), the rail of necks (a wide
-    screen's: a neck per chord) and the strip of chord shapes the script fills in, and the sheet, marked
-    Chinese when its words or names are (``named``: what a songbook calls the song). ``suffix`` tells a
-    songbook's songs apart ("-3")."""
+def _song_html(sheet: Sheet, suffix: str = "", named: str = "") -> str:
+    """What follows a song's header, on sheet.html and in a songbook alike: the rail of necks (a wide screen's: a
+    neck per chord) and the strip of chord shapes the script fills in, and the sheet, marked Chinese when its words
+    or names are (``named``: what a songbook calls the song). ``suffix`` tells a songbook's songs apart ("-3"). What
+    the sheet says of itself (the model that heard an auto sheet's chords, its video, its tempo) is the head's to say
+    (``facts_html``), nothing here."""
     lang = ' lang="zh"' if has_han(named + sheet.title + "".join(_texts(sheet))) else ""
     return (
-        (_NOTICE if sheet.auto else "")
-        + (_CREDIT if credit else "")
-        + f'<aside class="necks" id="necks{suffix}" hidden aria-label="Instruments"></aside>\n'
+        f'<aside class="necks" id="necks{suffix}" hidden aria-label="Instruments"></aside>\n'
         + f'<div class="strip" id="strip{suffix}" hidden></div>\n'
         + f'<article class="sheet" id="sheet{suffix}"{lang}>\n{_sheet_html(sheet)}</article>\n'
     )
-
-
-_NOTICE = '<p class="notice">We heard these chords in the recording. Unchecked.</p>\n'
-# Under it, the YouTube video the recording came from (the data's ``video``), drawn by the script: YouTube's mark,
-# the video's title a plain link to it, which a sandbox, a file and the app follow in the same tab as the page's other
-# links (a new window is a popup, which the sandbox refuses: ``viewer_csp``), and its channel.
-_CREDIT = '<p class="credit" id="credit" hidden></p>\n'
 
 
 def _footer(links: str) -> str:
