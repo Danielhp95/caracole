@@ -299,7 +299,12 @@ def test_a_touch_a_wheel_a_key_or_a_scroll_by_hand_pauses_and_keeps_the_pill(tmp
     with viewer(tmp_path) as b:
         start_now(b)
         time.sleep(0.3)
-        tap(b, "#pill-faster")  # the pill's own buttons steer it, a finger on them pauses nothing
+        # the pill's own buttons steer it, a finger on them pauses nothing (its middle: what the song draws under the
+        # pill's edge as it scrolls, a chord or not, is no matter here)
+        x, y = b.js("(() => { const r = document.getElementById('pill-faster').getBoundingClientRect();"
+                    " return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+        b.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+        b.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
         steered = look(b)
         tap(b, "#sheet .w")
         touched = look(b)
@@ -391,7 +396,9 @@ LIT = "[...document.querySelectorAll('#sheet section.sec > p.l')].findIndex((l) 
 # height and the pill under it).
 IN_VIEW = """(() => { const bar = document.getElementById('bar'), pill = document.getElementById('pill');
   const under = parseFloat(document.documentElement.style.getPropertyValue('--toolbar-bottom')) || 0;
-  const room = bar.getBoundingClientRect().height + Math.max(0, pill.getBoundingClientRect().bottom - under);
+  // from 1200 px the toolbar, an overlay asleep as it scrolls, keeps the song no room: its top at the window's
+  const room = getComputedStyle(bar).position === 'sticky' ? 0
+    : bar.getBoundingClientRect().height + Math.max(0, pill.getBoundingClientRect().bottom - under);
   const out = [...document.querySelectorAll('#sheet p, #sheet pre')].map((el) => el.getBoundingClientRect())
     .filter((r) => r.top < -1 || r.bottom > innerHeight + 1).length;
   return {y: scrollY, state: pill.dataset.state, status: document.getElementById('scroll-status').textContent, out,
@@ -445,7 +452,7 @@ def test_in_columns_it_scrolls_no_further_than_brings_the_sheet_to_the_top_and_p
         ended, lit, marks = b.js(IN_VIEW), b.js(LIT), b.js("window.marks")
         b.click("#pill-end")
         off = b.js(IN_VIEW)
-    assert first["out"] > 0 and first["y"] == 0  # the title over it: its last lines below the window
+    assert first["y"] == 0
     assert capped["state"] == "running" and capped["status"] == "Scrolling" and capped["y"] > 0
     assert capped["out"] == 0 and abs(capped["top"] - capped["room"]) <= 1, capped  # every line in view
     assert later["state"] == "running" and later["y"] == capped["y"] and later["out"] == 0  # it stays put, running
@@ -478,7 +485,7 @@ def test_in_columns_a_song_with_no_timed_lyrics_pauses_once_the_sheet_reaches_th
         quiet = b.js(QUIET)
     assert ended["state"] == "paused" and ended["y"] > 0 and ended["out"] == 0, ended
     if width >= 1200:
-        assert abs(ended["top"] - ended["room"]) <= 1, ended  # the sheet's top under the toolbar and the pill
+        assert abs(ended["top"] - ended["room"]) <= 1, ended  # the sheet's top at the window's (the toolbar an overlay)
     assert bar and quiet == 0
 
 

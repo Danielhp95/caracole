@@ -280,7 +280,7 @@ def test_a_chord_inside_a_word_never_parts_the_word_across_rows(tmp_path):
     dis = next(c for c in cols if c["text"] == "dis")
     rest = next(c for c in cols if c["s"] and c["text"] == "courteously")
     assert abs(dis["bottom"] - rest["bottom"]) <= 1 and abs(dis["right"] - rest["left"]) <= 1, seen
-    assert abs(dis["left"] - seen["line"]["left"]) <= 1, seen  # the word starts its row, whole
+    assert abs(dis["left"] - seen["line"]["left"] - 1.5 * 30) <= 1, seen  # the word starts its row, whole, hung in
     assert seen["line"]["height"] >= 2 * dis["height"], seen  # the line wraps
     assert seen["sideways"] is False, seen
 
@@ -376,11 +376,12 @@ def lines_stand_apart(lines) -> None:
     assert first["rows"][1]["top"] - first["rows"][0]["bottom"] <= 1, first  # a line's rows touch
     # .22em since the owner's pick of 2026-12-18 (.4em before it: D3)
     assert abs(second["rows"][0]["top"] - first["rows"][-1]["bottom"] - 0.22 * first["fs"]) <= 1, lines
-    assert all(abs(r["left"] - first["left"]) <= 1 for r in first["rows"]), first  # no hanging indent
+    # its next rows hung 1.5 em in under its first (the owner's ask of 2026-12-18; flush left before it)
+    assert all(r["left"] >= first["rows"][0]["left"] + 1.5 * first["fs"] - 1 for r in first["rows"][1:]), first
 
 
 @pytest.mark.parametrize("where", ["sheet", "songbook"])
-def test_a_wrapped_tail_starts_flush_left_closer_to_its_line_than_the_next_line_is(tmp_path, where):
+def test_a_wrapped_tail_hangs_under_its_line_closer_to_it_than_the_next_line_is(tmp_path, where):
     if where == "sheet":
         url = written(tmp_path, HARD_TIMES)
     else:
@@ -425,3 +426,37 @@ def test_an_extender_takes_no_room_so_every_chord_of_the_row_stands_at_one_heigh
         assert seen["leaders"] and all(x["pos"] == "absolute" and x["border"] == "1px" for x in seen["leaders"]), seen
         assert all(x["h"] > 10 for x in seen["leaders"]), seen  # each keeps its line's height, empty or not
         assert seen["leaders"][0]["left"] > 0  # from the end of "wo", not under it
+
+
+# A sung line a little too long for its column, and one far too long: the first drawn a little closer, on one row;
+# the second wrapped, its next rows hung in under its first, so that a chord there reads as theirs.
+NEAR_AND_FAR = ("{title: Wraps}\n{artist: Synthetic}\n{comment: Verse}\n"
+                "[G]Made up words that run on [D]a little\n"
+                "[G]Made up words for a line far too long to fit on one row of a phone, it [D]goes on and on and "
+                "on, and [Em]further on still, past [C]any width\n")
+LINE_ROWS = """[...document.querySelectorAll('#sheet .sec > .l')].map((l) => {
+  const lefts = new Map();
+  for (const k of l.querySelectorAll('.s, .w')) {
+    const r = k.getBoundingClientRect(), top = Math.round(r.bottom);
+    if (!lefts.has(top)) lefts.set(top, r.left);
+  }
+  return [...lefts.values()];
+})"""
+# The sheet narrowed to 97 % of the first line's own width, and laid out again as at a resize.
+NARROWED = """(async () => {
+  const sheet = document.getElementById('sheet'), line = sheet.querySelector('.sec > .l');
+  sheet.classList.add('measure');
+  const own = line.getBoundingClientRect().width;
+  sheet.classList.remove('measure');
+  sheet.style.width = Math.floor(own * 0.97) + 'px';
+  window.dispatchEvent(new Event('resize'));
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+})()"""
+
+
+def test_a_line_a_little_too_long_stays_on_one_row_and_one_far_too_long_hangs_its_next_rows(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, NEAR_AND_FAR)) as b:  # a phone, 390 px
+        b.js(NARROWED)
+        near, far = b.js(LINE_ROWS)
+    assert len(near) == 1, near
+    assert len(far) >= 2 and all(left > far[0] + 4 for left in far[1:]), far

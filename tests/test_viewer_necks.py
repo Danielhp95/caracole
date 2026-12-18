@@ -227,9 +227,9 @@ def test_from_1200_px_a_rail_on_the_left_shows_a_neck_per_chord(tmp_path, width)
         seen = b.js(RAIL)
     rail = seen["rail"]
     assert rail == {"top": 0, "bottom": 800, "left": 0, "right": 345, "width": 345, "height": 800}
-    assert seen["sheet"]["left"] >= rail["right"] + 16  # the song beside it, never under it
-    # The bar a toolbar in the song's column (test_viewer_toolbar.py), beside the rail
-    assert seen["bar"]["left"] == seen["sheet"]["left"] and seen["bar"]["right"] <= seen["page"]["right"]
+    assert seen["sheet"]["left"] >= rail["right"]  # the song beside it, never under it
+    # The bar a toolbar from the song's column (test_viewer_toolbar.py), beside the rail
+    assert seen["bar"]["left"] == seen["sheet"]["left"] and seen["bar"]["right"] <= seen["client"]
     assert [c["name"] for c in seen["chords"]] == LEGEND_CHORDS == seen["sheetChords"]
     g = seen["chords"][1]
     assert g["label"] == "G: 5 positions"
@@ -437,7 +437,7 @@ def test_no_sideways_scroll_with_the_rail_shown_or_hidden_and_the_settings_open(
     for seen in (shown, both, hidden):
         assert not seen["sideways"], seen
         assert seen["sheet"]["right"] <= (seen["panel"]["left"] if seen["panel"] else seen["client"]), seen
-    assert shown["sheet"]["left"] >= 345 + 16 and both["sheet"]["width"] >= 440, both  # room for the song still
+    assert shown["sheet"]["left"] >= 345 and both["sheet"]["width"] >= 440, both  # room for the song still
 
 
 @pytest.mark.parametrize("size", [{"width": 1100, "height": 800, "mobile": False},

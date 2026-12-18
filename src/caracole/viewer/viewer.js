@@ -1077,9 +1077,11 @@
   const bar = $("bar"), panel = $("panel"), card = $("card"), pill = $("pill"), go = $("go");
   // From 1200 px the bar is a toolbar under the song's title (layers.js's toolbar: right after the song's header, a
   // songbook's shown song's own; viewer.css), back at the foot below it.
+  // An overlay over the song once stuck to the window's top, resting while nothing calls for it, but while a layer is
+  // open (``layers``, below).
   const toolbar = window.caracoleLayers ? window.caracoleLayers.toolbar(bar, () => sheetEl.parentElement
-    .querySelector(":scope > header.head")) : { wide: window.matchMedia("not all"), place() {}, edge() {},
-    room: () => ({ top: 0, bottom: window.innerHeight }) };
+    .querySelector(":scope > header.head"), () => layers.length > 0) : { wide: window.matchMedia("not all"),
+    place() {}, edge() {}, wake() {}, room: () => ({ top: 0, bottom: window.innerHeight }) };
   const vList = $("version-list");  // a sheet's versions (below); the songbook has none
   let kinds = null;  // its line and its list, kinds.js's (below)
   const keyList = $("key-list"), keyNow = $("key-now");  // the twelve keys, and the bar's key that opens them (below)
@@ -1407,47 +1409,94 @@
       if (group.style.getPropertyValue("--bar-min") !== bars.least) group.style.setProperty("--bar-min", bars.least);
     }
   };
-  const fit = () => {
-    barWidths();
-    sheetEl.classList.add("tight");
-    for (const y of sheetEl.querySelectorAll(".s > .y")) {
+  // A sung line a little too long for its column is drawn a little closer, that line alone, so that it stays on one
+  // row (viewer.css .sec > .l.close: its letters, then its text a step smaller too); one that still wraps hangs its
+  // next rows under its first (viewer.css), so that a chord on them reads as theirs. Each step is kept only where it
+  // puts the line on one row.
+  const CLOSER = [["close"], ["close", "closer"]];
+  const fitLine = (line, space) => {
+    const kids = Array.from(line.querySelectorAll(".s, .w"));  // its columns, a word's group's (.word) among them
+    const right = line.getBoundingClientRect().right;
+    kids.forEach((col, k) => {
+      if (!col.classList.contains("s")) return;
+      const box = col.getBoundingClientRect();
+      const chord = col.firstElementChild.offsetWidth;
+      const need = chord + space;
+      let room = right - box.left;  // no chord after it on its row: up to the edge
+      for (let m = k + 1; m < kids.length; m++) {
+        const next = kids[m].getBoundingClientRect();
+        if (Math.abs(next.bottom - box.bottom) > 2) break;  // wrapped onto the next row
+        if (kids[m].classList.contains("s")) {
+          room = next.left - box.left;
+          break;
+        }
+      }
+      let width = room < need ? box.width + need - room : 0;
+      if (box.left + chord > right + 0.5) width = Math.max(width, chord);  // past the edge: on to the next row
+      if (width) {
+        col.lastElementChild.style.minWidth = Math.ceil(width) + "px";
+        // The gap opened inside a word ("wo[G][D]rd"): a leader fills it, so the word reads as one.
+        const after = kids[k + 1];
+        if (after && after.parentElement === col.parentElement && col.parentElement.classList.contains("word")) {
+          const y = col.lastElementChild;
+          const ink = document.createRange();  // where the column's own text ends: the leader starts there
+          ink.selectNodeContents(y);
+          y.style.setProperty("--ink", Math.ceil(ink.getBoundingClientRect().width) + "px");
+          y.classList.add("ext");
+        }
+      }
+    });
+    return kids;
+  };
+  const unfit = (root) => {
+    for (const y of root.querySelectorAll(".s > .y")) {
       y.style.minWidth = "";
       y.style.removeProperty("--ink");
       y.classList.remove("ext");
     }
+    for (const w of root.querySelectorAll(".w.bare")) w.classList.remove("bare");
+  };
+  // A wrapped line's next rows that carry no chord keep no room for one (viewer.css .w.bare): its words close under
+  // the row above, as one line's; a row with a chord keeps its chords' row. Not a line with readings (.py).
+  const bare = (line, kids) => {
+    if (line.classList.contains("py")) return;
+    const rows = new Map();
+    for (const kid of kids) {
+      const at = Math.round(kid.getBoundingClientRect().bottom);
+      if (!rows.has(at)) rows.set(at, []);
+      rows.get(at).push(kid);
+    }
+    const first = Math.min(...rows.keys());
+    for (const [at, row] of rows) {
+      if (at === first || row.some((kid) => kid.classList.contains("s"))) continue;
+      for (const kid of row) kid.classList.add("bare");
+    }
+  };
+  const wraps = (kids) => kids.length > 1
+    && Math.abs(kids[0].getBoundingClientRect().top - kids[kids.length - 1].getBoundingClientRect().top) > 2;
+  const fit = () => {
+    barWidths();
+    sheetEl.classList.add("tight");
+    for (const line of sheetEl.querySelectorAll(".l.close")) line.classList.remove("close", "closer");
+    unfit(sheetEl);
     const space = parseFloat(getComputedStyle(sheetEl).fontSize) * CHORD_SPACE;
     for (const line of sheetEl.querySelectorAll(".l")) {
-      const kids = Array.from(line.querySelectorAll(".s, .w"));  // its columns, a word's group's (.word) among them
-      const right = line.getBoundingClientRect().right;
-      kids.forEach((col, k) => {
-        if (!col.classList.contains("s")) return;
-        const box = col.getBoundingClientRect();
-        const chord = col.firstElementChild.offsetWidth;
-        const need = chord + space;
-        let room = right - box.left;  // no chord after it on its row: up to the edge
-        for (let m = k + 1; m < kids.length; m++) {
-          const next = kids[m].getBoundingClientRect();
-          if (Math.abs(next.bottom - box.bottom) > 2) break;  // wrapped onto the next row
-          if (kids[m].classList.contains("s")) {
-            room = next.left - box.left;
-            break;
-          }
+      const kids = fitLine(line, space);
+      if (!wraps(kids) || !line.matches(".sheet:not(.harp-tab) .sec > .l:not(.chords):not(.bars)")) continue;
+      let whole = false;
+      for (const step of CLOSER) {
+        line.classList.add(...step);
+        unfit(line);
+        if (!wraps(fitLine(line, space))) {
+          whole = true;
+          break;
         }
-        let width = room < need ? box.width + need - room : 0;
-        if (box.left + chord > right + 0.5) width = Math.max(width, chord);  // past the edge: on to the next row
-        if (width) {
-          col.lastElementChild.style.minWidth = Math.ceil(width) + "px";
-          // The gap opened inside a word ("wo[G][D]rd"): a leader fills it, so the word reads as one.
-          const after = kids[k + 1];
-          if (after && after.parentElement === col.parentElement && col.parentElement.classList.contains("word")) {
-            const y = col.lastElementChild;
-            const ink = document.createRange();  // where the column's own text ends: the leader starts there
-            ink.selectNodeContents(y);
-            y.style.setProperty("--ink", Math.ceil(ink.getBoundingClientRect().width) + "px");
-            y.classList.add("ext");
-          }
-        }
-      });
+      }
+      if (!whole) {  // as it was: wrapped, its next rows hung under its first
+        line.classList.remove("close", "closer");
+        unfit(line);
+        bare(line, fitLine(line, space));
+      }
     }
   };
   // The song's widest line, in px, as it would run unwrapped: each line of its sections (sung, of chords, a row of
@@ -1471,15 +1520,15 @@
   };
   // One column, or columns side by side where viewer.css offers them (a wide screen), only for a song the window
   // then shows whole: the song's end in the last column, and the sheet no taller than the window less the room the
-  // page keeps at its foot for the controls and, from 1200 px, the toolbar's at its top (--toolbar). The fewest
+  // page keeps at its foot for the controls (from 1200 px the toolbar is an overlay, which keeps none). The fewest
   // columns that do, from two up to as many as fit side by side (MOST_COLUMNS at most), each at least as wide as the
   // song's widest line within COLUMN_EM: at least 16 em, so that a song of short lines makes no slivers, and never
-  // asked to be more than 24 em, so that a song of long lines reads as it did in two (the owner's narrower columns,
-  // D8), its long lines wrapping. The columns share the page's width
+  // asked to be more than 18 em, so that a song of long lines reads as it did in two (the owner's narrower columns,
+  // D8; 24 em until their pick of 2026-12-18, so that more songs fit five), its long lines wrapping. The columns share the page's width
   // (viewer.css): the room over widens each. At the reader's own text size, never a smaller one to fit; one column is
   // 3 px larger, and so is a song no count shows whole.
   const MOST_COLUMNS = 5;  // viewer.css lays out two to five
-  const COLUMN_EM = [16, 24];  // a column's least width, of a song of short lines and of long ones
+  const COLUMN_EM = [16, 18];  // a column's least width, of a song of short lines and of long ones
   // fit() in one column ``px`` wide: as in a column of that width, without laying the columns out again (and
   // balancing them) for each chord it moves.
   const fitIn = (px) => {
@@ -1489,10 +1538,6 @@
     sheetEl.style.width = "";
     sheetEl.style.columnCount = "";
   };
-  // The toolbar's room at the window's top, from 1200 px where it shows (none in full screen): its height, viewer.css's
-  // --toolbar (no such token below 1200 px).
-  const toolbarRoom = () => (toolbar.wide.matches && !doc.dataset.full
-    ? parseFloat(getComputedStyle(doc).getPropertyValue("--toolbar")) || 0 : 0);
   // Laying a song out in columns to see whether they show it whole is what a browser does slowest (Firefox: 60 to
   // 80 ms a count for a song of 150 lines, at every render), and most songs are far too long for any count. So a
   // count is laid out only where the song's height doesn't rule it out, by two tests on the safe side (TALL_SURE of
@@ -1500,10 +1545,11 @@
   const TALL_SURE = 0.9;
   const BREAK_EM = 3;  // the margin a column's break may drop between two sections, at most
   const ONE_LARGER = 3;  // px: one column's text over the columns' (viewer.css, `calc(var(--fs) + 3px)`)
-  // The window's height for the song: less the room the page keeps at its foot and, from 1200 px, the toolbar's.
+  // The window's height for the song: less the room the page keeps at its foot. None for the toolbar from 1200 px: it
+  // is an overlay, out of sight as the song is read (layers.js toolbar).
   const songRoom = () => {
     const page = sheetEl.closest(".page") || document.body;
-    return window.innerHeight - (parseFloat(getComputedStyle(page).paddingBottom) || 0) - toolbarRoom();
+    return window.innerHeight - (parseFloat(getComputedStyle(page).paddingBottom) || 0);
   };
   // Whether any count could show the song whole, read from its one column as it stands, with nothing laid out
   // again: each of its lines on one row (a line of words, one line of text; a line with chords, its first chord's
@@ -2385,7 +2431,7 @@
   // scroll pauses and resumes. Paused, or at the end of the song, it is back, under the pill. The overlay's
   // sheet docks there up to 1199 px; over the whole screen, the pill rides over its foot (necks-full, viewer.css).
   // From 1200 px the toolbar under the title is asleep meanwhile (data-asleep: out of sight, its room kept, so the
-  // song doesn't jump), never hidden.
+  // song doesn't jump), never hidden, and awake again as autoscroll pauses or ends (toolbar.wake()).
   function dockedNow() {
     return !wide.matches ? dockedTop()
       : sheetAt !== null && !railWide.matches && !doc.dataset.full ? necksEl : null;  // full screen hides the sheet
@@ -2401,6 +2447,7 @@
         fitKey();
       }
     }
+    if (bar.hasAttribute("data-asleep") && !away) toolbar.wake();  // back as autoscroll pauses or ends
     bar.toggleAttribute("data-asleep", away);
     if (there) {
       doc.dataset.dock = there === necksEl && sheetAt === "full" ? "necks-full" : there.id;
@@ -3916,7 +3963,8 @@
   // when the browser keeps the line you were reading in place by scrolling. It stays while the size
   // box or a sheet is open (the overlay's too), and while one of its controls has the keyboard's focus, which would
   // otherwise go out of sight. Below 1200 px alone: from 1200 px the toolbar under the title never slides away (and
-  // Aa's box stays open as you scroll), and goes with the page as it scrolls, the pill under it (toolbar.edge()).
+  // Aa's box stays open as you scroll), and goes with the page as it scrolls, the pill under it (toolbar.edge()); stuck
+  // over the song, it rests while nothing calls for it (layers.js toolbar()).
   const reveal = { y: window.scrollY, quiet: 0, touched: false };
   function hush() {
     if (doc.dataset.ready === "1") reveal.quiet = performance.now() + 400;

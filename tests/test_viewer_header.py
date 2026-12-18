@@ -315,10 +315,13 @@ def test_a_songbook_song_draws_its_facts_too(tmp_path):
 # --- a separator only between two facts on one line -------------------------------------------------------------------
 
 # Each of #facts' facts as laid out: whether a separator shows before it (the room left of its first word, a dot drawn
-# there, where the head's edge doesn't cut it away), and whether its first word shares a line with the previous fact's
+# there, where the head's edge, or their own box's on the toolbar's row, doesn't cut it away), and whether its first word shares a line with the previous fact's
 # last; each fact's lines.
 SEPARATORS = """(() => {
-  const facts = document.querySelector('#facts'), head = facts.closest('header').getBoundingClientRect();
+  const facts = document.querySelector('#facts'), own = facts.getBoundingClientRect();
+  // the edge their lines start at: the head's, or on the toolbar's row from 1200 px their own box past its dot's room
+  const lent = !facts.closest('header'), sep = parseFloat(getComputedStyle(facts.querySelector('.fact')).paddingLeft);
+  const head = lent ? {left: own.left + sep, right: own.right} : facts.closest('header').getBoundingClientRect();
   const rows = (rects) => [...new Set([...rects].filter((r) => r.width > 0).map((r) => Math.round(r.top)))];
   const near = (a, b) => Math.abs(a - b) <= 3;
   const laid = [...facts.querySelectorAll(':scope > .fact')].map((f) => {

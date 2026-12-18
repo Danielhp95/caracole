@@ -1,6 +1,7 @@
 """From 1200 px wide, the bar is a toolbar under the song's title (viewer.css, layers.js ``toolbar``, viewer.js,
 harptab.js): its pills in the phone's order (the key between − and +, Instruments, Scroll, More), in the page's flow
-right after ``header.head``, so that it sticks to the window's top once the title scrolls away and never slides away;
+right after ``header.head``, so that it sticks to the window's top once the title scrolls away and never slides away,
+an overlay there that rests out of sight while nothing calls for it;
 what is brought into view comes up below it (``scroll-padding-top``); while autoscroll counts down and runs it is
 asleep (``bar[data-asleep]``: out of sight, its room kept, so the song doesn't jump), the pill under it
 (``--toolbar-bottom``); a chord's card opens below it. Below 1200 px the bar is at the foot again, back
@@ -63,15 +64,16 @@ def frames(b, n: int = 2) -> None:
 
 
 def under_the_title(m: dict) -> None:
-    """The toolbar right under the header, before the sheet, one row of its tools in order within the song's
-    column."""
+    """The toolbar right under the header, before the sheet, one row of its tools in order from the song's column's
+    left edge."""
     bar, head = m["bar"], m["head"]
     assert m["after"], m
     assert head["bottom"] <= bar["top"] < head["bottom"] + 24, m
     assert bar["bottom"] <= m["sheet"]["top"], m
     assert m["lefts"] == sorted(m["lefts"]) and max(m["tops"]) - min(m["tops"]) <= 4, m  # one row, in order
     assert all(b >= a - 0.5 for a, b in zip(m["rights"], m["lefts"][1:])), m  # none over another
-    assert m["page"]["left"] <= bar["left"] and bar["right"] <= m["page"]["right"], m  # in the song's column
+    # from the song's column on, its row reaching on to the right within the window (the room it lends the head's facts)
+    assert m["page"]["left"] <= bar["left"] and bar["right"] <= DESKTOP["width"], m
     assert m["lefts"][0] >= bar["left"] and m["rights"][-1] <= bar["right"], m
     assert m["visible"] == "visible" and not m["asleep"], m
 
@@ -112,6 +114,40 @@ def test_once_the_title_scrolls_away_the_toolbar_sticks_to_the_top_and_never_sli
         assert m["after"], m  # in the page's flow still
     assert wheeled["y"] > 1500
     under_the_title(top)
+
+
+def test_stuck_over_the_song_the_toolbar_rests_until_a_move_and_never_while_it_is_used(tmp_path):
+    # An overlay (layers.js toolbar(), the owner's ask of 2026-12-18): in its place under the title it stays; stuck
+    # over the song it rests a moment after the last scroll or move, and comes back at the next; never while the
+    # pointer is over it, a control of it has the keyboard's focus, or a menu of it is open.
+    idle = "document.getElementById('bar').hasAttribute('data-idle')"
+    gone = f"{idle} && getComputedStyle(document.querySelector('#bar > .bar-in')).opacity === '0'"
+    wait = 4  # s: past IDLE_MS
+    with viewer(tmp_path, written(tmp_path, LONG), **DESKTOP) as b:
+        top_rests = b.wait(idle, wait)
+        b.js("window.scrollTo(0, 1500)")
+        rested = b.wait(gone, wait)
+        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
+        woke = b.wait(f"!{idle}", 2)
+        rested_again = b.wait(idle, wait)
+        hovered = seen(b)["bar"]
+        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=round(hovered["left"]) + 4, y=28)
+        under_pointer = b.wait(idle, wait)
+        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
+        b.click("#more")  # its menu open
+        assert b.wait("document.getElementById('more').getAttribute('aria-expanded') === 'true'"
+                      " || document.documentElement.dataset.panel !== undefined")
+        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
+        menu_open = b.wait(idle, wait)
+        b.press("Escape")
+        b.js("document.activeElement && document.activeElement.blur()")
+        b.press("Tab")  # the keyboard's focus in it
+        b.js("document.getElementById('t-up').focus()")
+        b.send("Input.dispatchMouseEvent", type="mouseMoved", x=600, y=500)
+        focused = b.wait(idle, wait)
+    assert not top_rests  # in its place under the title it never rests
+    assert rested and woke and rested_again
+    assert not under_pointer and not menu_open and not focused
 
 
 def test_what_is_brought_into_view_is_never_under_the_toolbar(tmp_path):

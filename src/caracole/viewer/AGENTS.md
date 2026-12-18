@@ -80,6 +80,12 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `p.l.chords`, so the data's `pinyin` keeps its lines. A word a chord falls inside (`_glued`) is one `span.word`,
   which wraps whole; a line's columns are `p.l .s, p.l .w`, nested or not (viewer.js `fit()`, viewer.css's pinyin
   rules), never its children (test_viewer_lines.py).
+- **A sung line too long for its column** (the owner's asks of 2026-12-18; viewer.js `fit()`, viewer.css; the
+  sheet's alone, not a harmonica tab's): `fit()` tries it closer, that line alone (`.close`: its letters and words;
+  then `.closer`: a step smaller too), keeping a step only where it puts the line on one row, so a chord never wraps
+  to sit under the words of the row before; one that still wraps hangs its next rows 1.5 em in under its first
+  (padding and a negative `text-indent`, reset inside its columns), and a next row with no chord keeps no chords' row
+  (`.w.bare`, not on a line with readings): the line reads as one (test_viewer_lines.py).
 - **Bars** (the owner's pick of 2026-12-18, the design canvas's option D, and their words on its first draft, "off by
   one"; test_viewer_lines.py's bar tests, test_viewer_layout.py's `BARS` tests):
   - a cell's children are its beats (a chord, a mark or a dot each: `_bars_html` writes nothing else in one, and
@@ -156,7 +162,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     their box for it.
   - Below 600 px the row is two at most for the usual key and tuning: the channel isn't shown and the tempo goes
     without its label (kept for a screen reader). A long key line ("Em shapes · sounds F#m (+2)") can make a third.
-  - From 1200 px, on a screen, the facts are on the toolbar's row, right of the tools (layers.js `toolbar()` puts
+  - From 1200 px, on a screen, the facts are on the toolbar's row, right of the tools (and the byline where the row
+    has room for it whole and `FACTS_LEAST` more) (layers.js `toolbar()` puts
     the head's `dl.facts` last in `.bar-in`; viewer.css), while that row is `FACTS_ROOM` (1000) px wide at least: on
     one row or two within the tools' height, a third cut away, so the toolbar keeps its 56 px (`--toolbar`). On a
     narrower row (a rail open beside the song), below 1200 px, and for print (the bar isn't printed) they are back
@@ -398,7 +405,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   answers natively leaves the page where it is). library.js and guitar.js keep the same rule on theirs. The tap
   highlight stays transparent (the owner's ask of 2026-11-23).
 - **From 1200 px the bar is a toolbar** under the song's title (D13 C; test_viewer_toolbar.py), for viewer.js and
-  harptab.js alike through layers.js's `toolbar(bar, head)` (`{ wide, place(), edge(), room(pill, docked) }`, neither
+  harptab.js alike through layers.js's `toolbar(bar, head, busy)` (`{ wide, place(), edge(), room(pill, docked), wake() }`, neither
   script holding a copy):
   - `place()` puts `#bar` right after `head()` (`.page > header.head`; a songbook's shown song's own, `#sheet`'s
     parent's `:scope > header.head`) while `wide` (`TOOLBAR`, `(min-width: 1200px)`), back where the page wrote it
@@ -412,6 +419,19 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - the key's pill keeps its floor (`min-width` 172 px: − and + at 44, the key at three quarters of "Ab mixolydian"),
     and where a rail on either side leaves `.bar-in` (a container, `toolbar`) under 37.5 rem, the tools are their
     icons alone, their words visually hidden, still their names;
+  - **an overlay** (the owner's ask of 2026-12-18): the song's columns keep no room for it (`songRoom()` is the window
+    less the foot alone). In its place under the title (the page at its top) it always shows; stuck over the song it
+    rests (`bar[data-idle]`: `.bar-in` faded and lifted, reduced motion a fade alone, the pointer let through)
+    `IDLE_MS` (2.5 s) after the last scroll, pointer move, wheel or touch, and wakes at the next, never while the
+    pointer is over it, a control of it has the keyboard's focus (`:focus-visible`), a menu of it is open (a control
+    `aria-expanded`) or the page's `busy()` (a layer open); `wake()` as autoscroll pauses or ends. `room()`'s top is
+    0 while it shows nothing (resting, asleep, full screen). Below 1200 px the bar at the foot is as it was (it slides
+    away as you read down and back on a scroll up or a tap: the owner's overlay already, and no columns there);
+  - the head's byline (artist, the version line, the kinds kept) is lent the toolbar's row too, between the tools and
+    the facts, while the row has the room for the tools, the byline on one line and `FACTS_LEAST` (240) px more,
+    back under the title on a narrower row, as the facts are; from 1200 px the row reaches right past the song's
+    column to the room's right edge less 24 px (`body`'s container `room`, `100cqw`), so a song in one column has
+    the one-row head too (`lend()`; a sheet's and a harmonica tab's page alike);
   - it never slides away (the scroll handlers slide the bar below 1200 px alone); while autoscroll counts down and runs
     it is `bar[data-asleep]` (`visibility: hidden`, its room kept: viewer.js `dock()`, harptab.js `showScroll()`, at
     every width, where below 1200 px viewer.js hides the bar and harptab.js slides it, harptab.js's `showScroll()`
@@ -419,11 +439,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     scroll, resize and full screen's coming and going too), which puts the pill under it;
   - a card or a numeral's tooltip goes above its chord only where it clears the toolbar while it is stuck to the
     window's top (`place()`, `placeTip()`: `barFoot()` the ceiling, else the window's top: a card may cover the unstuck
-    toolbar's pills while it is open; the window's foot the floor, `barTop()`); `layout()` takes `--toolbar` off the
-    window's room for columns (`toolbarRoom()`, none in full screen); full screen hides it as the bar
+    toolbar's pills while it is open; the window's foot the floor, `barTop()`); full screen hides it as the bar
     (`data-controls`), its handle staying at the window's foot.
 - **The song's end**: `.page`'s padding is the bar's room (`--foot`), which `layout()` measures columns against (from
-  1200 px less the toolbar's at the top), and the pill's while it shows (`--pill`) below 1200 px alone: from 1200 px
+  1200 px the toolbar, an overlay, keeps none), and the pill's while it shows (`--pill`) below 1200 px alone: from 1200 px
   the pill sits under the toolbar, its room the toolbar's at the top (`room()`), and `html[data-pill]`'s `--pill` is
   0 there, so a song laid out again while it shows keeps its columns (test_viewer_layout.py); the half screen of
   over-scroll is `.page::after`, never in it, and print drops it.
@@ -493,10 +512,12 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
 - **Columns** (from 1100 px, on the screen alone, viewer.css; test_viewer_layout.py) only where the whole song shows
   that way, its end in the last column (`layout()`): the fewest that do, two to five (`MOST_COLUMNS`), each at least
   the song's widest line (`widest()`: each `.sec > .l` and `.tab` as wide as its content, `.sheet.measure`, after
-  `fit()`) within `COLUMN_EM`, 16 em at least and 24 em asked at most (a song of long lines as before, the owner's
-  narrower columns, D8), the owner's ask of 2026-11-18; at the reader's own text size, never a smaller one, spread
-  across the window with 2 % of the room each side (5 % until the owner's pick of 2026-12-18), the room over widening
-  the columns (`column-count`), the gap narrower from three (32 px); `data-columns` says how many, which viewer.css keys on (`:not([data-columns="1"])` the wide
+  `fit()`) within `COLUMN_EM`, 16 em at least and 18 em asked at most (a song of long lines wrapping, the owner's
+  narrower columns, D8, the owner's ask of 2026-11-18; 24 em until their pick of 2026-12-18, so that a song like
+  "The Other Side Of Paradise" reads in five on their laptop at 110 %); at the reader's own text size, never a
+  smaller one, spread across the window with 1 % of the room each side (5 %, then 2 %, until the owner's picks of
+  2026-12-18), the room over widening the columns (`column-count`), the gap narrower from three (20 px, 32 px until
+  2026-12-18; a chorus's rule, 14 px left of its column, stays clear of the column before); `data-columns` says how many, which viewer.css keys on (`:not([data-columns="1"])` the wide
   page, a rule a count); else one column, `--fs` + 3 px, as a harmonica tab's page (no `data-columns`). A trial
   count's `fit()` runs in one column that wide (`fitIn`), never in balanced columns.
   A count is laid out only where the song's height doesn't rule it out (`mayShowWhole()`: its lines, each on one

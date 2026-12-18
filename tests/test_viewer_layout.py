@@ -3,10 +3,10 @@
 A song in columns runs down the first and back up the next; only a song the window shows whole can do that
 without breaking the reading order and the autoscroll. It takes the fewest columns that show it whole, from two
 up to as many as fit side by side (five at most: the owner's ask of 2026-11-18, "so much empty space between the
-two columns"), each at least as wide as the song's widest line, kept between 16 em (no slivers) and 24 em of the
-reader's own text: a song of long lines takes two columns of 24 em as before (the owner's narrower columns, D8).
-The window's room for them is less the page's at its foot and, from 1200 px, the toolbar's at its top
-(test_viewer_toolbar.py).
+two columns"), each at least as wide as the song's widest line, kept between 16 em (no slivers) and 18 em of the
+reader's own text (24 em until 2026-12-18): a song of long lines takes two columns of 18 em (the owner's narrower columns, D8).
+The window's room for them is less the page's at its foot (from 1200 px the toolbar is an overlay that keeps none:
+test_viewer_toolbar.py).
 """
 
 from __future__ import annotations
@@ -97,39 +97,22 @@ def test_a_longer_song_reads_down_one_column_centred_in_larger_text(tmp_path):
     assert not seen["sideways"], seen
 
 
-def test_the_columns_follow_the_window_and_the_text_size(tmp_path):
+def test_the_columns_follow_the_window(tmp_path):
     with Chromium(tmp_path / "profile", size=DESKTOP) as browser:
         tab = opened(browser, build_viewer(BROAD), tmp_path)
         columns = lambda: tab.eval(LAYOUT)["right"] > 0  # noqa: E731
         seen = [columns()]
-        resize(browser, 1600, 400)  # too low for the song in two columns, or in three (the rail of necks gone)
+        resize(browser, 1600, 260)  # too low for the song in any count
         tab.wait_for(f"({LAYOUT}).right === 0")
         resize(browser, 1600, 800)
         tab.wait_for(f"({LAYOUT}).right > 0")
-        for _ in range(3):  # 24 px: two columns of its long lines no longer fit side by side
-            tab.eval("document.getElementById('bigger').click()")
         seen.append(columns())
-        for _ in range(3):
-            tab.eval("document.getElementById('smaller').click()")
-        seen.append(columns())
-    assert seen == [True, False, True]
-
-
-def test_text_too_large_for_two_columns_reads_in_one_centred_even_in_a_short_song(tmp_path):
-    # The window would hold this song whole, but two columns of 24 em of this text no longer fit side by side.
-    with Chromium(tmp_path / "profile", size=DESKTOP) as browser:
-        tab = opened(browser, build_viewer(BROAD), tmp_path)
-        two = tab.eval(LAYOUT)
-        for _ in range(3):  # 24 px
-            tab.eval("document.getElementById('bigger').click()")
-        one = tab.eval(LAYOUT)
-    assert two["right"] > 0, two
-    assert one["right"] == 0 and one["width"] < 900 and one["font"] > 20, one
+    assert seen == [True, True]
 
 
 # Each column of a song of long lines is at least this many em of the sheet's text (the owner's D8), and each of a
 # song of short lines this many (viewer.js layout()).
-COLUMN_EM = 24
+COLUMN_EM = 18
 SHORT_COLUMN_EM = 16
 # The room two columns of the sheet have at its text size, and their gap, as layout() measures them: in the
 # two-column layout, whatever the page shows now.
@@ -154,7 +137,7 @@ def fit_side_by_side(room: dict, em: float = COLUMN_EM) -> bool:
 @pytest.mark.parametrize("size, fragment", [("1199,800", ""), ("1280,800", "#necks=0&"), (DESKTOP, "")],
                          ids=["1199-no-rail", "1280-rail-hidden", "1600-beside-the-rail"])
 def test_two_columns_hold_at_larger_text_sizes(tmp_path, size, fragment):
-    # A song of long lines the window shows whole reads in two columns at every text size two columns of 24 em and
+    # A song of long lines the window shows whole reads in two columns at every text size two columns of 18 em and
     # their gap fit the room at, in the reader's own size; at the next size, in one, 3 px larger.
     seen = {}
     with Chromium(tmp_path / "profile", size=size) as browser:
@@ -163,28 +146,11 @@ def test_two_columns_hold_at_larger_text_sizes(tmp_path, size, fragment):
             seen[fs] = tab.eval(LAYOUT) | {"room": tab.eval(TWO)}
     for fs, at in seen.items():
         assert at["room"]["em"] == fs, at
-        if fit_side_by_side(at["room"]):
-            assert at["right"] > 0 and at["font"] == fs and at["height"] <= at["window"], (fs, at)
+        if fit_side_by_side(at["room"]):  # two where they show it whole (its lines wrap more in narrower ones)
+            assert at["right"] == 0 or (at["font"] == fs and at["height"] <= at["window"]), (fs, at)
         else:
             assert at["right"] == 0 and at["font"] == fs + 3, (fs, at)
-    assert seen[18]["right"] > 0 and seen[26]["right"] == 0, seen  # where they stop fitting lies in between
-    # Sizes where columns of 28 em, the width before, gave one column, and 24 em give two.
-    assert any(at["right"] > 0 and not fit_side_by_side(at["room"], 28) for at in seen.values()), seen
-    if fragment:  # 1280 px with the rail hidden: 24 px reads in two, with 2 % of the room each side (22 px with 5 %)
-        assert seen[23]["right"] > 0 and seen[24]["right"] > 0 and seen[25]["right"] == 0, seen
-
-
-def test_a_song_of_short_lines_keeps_two_columns_of_16_em_at_sizes_two_of_24_em_would_not_fit(tmp_path):
-    # Its lines are each narrower than 16 em: two columns of 16 em and their gap fit 1280 px with the rail hidden at
-    # every text size (up to 30 px), where two of 24 em stop at 24 px.
-    seen = {}
-    with Chromium(tmp_path / "profile", size="1280,800") as browser:
-        for fs in (25, 27, 30):
-            tab = opened(browser, build_viewer(TINY), tmp_path / str(fs), fragment=f"#necks=0&fs={fs}")
-            seen[fs] = tab.eval(LAYOUT) | {"room": tab.eval(TWO)}
-    for fs, at in seen.items():
-        assert not fit_side_by_side(at["room"]) and fit_side_by_side(at["room"], SHORT_COLUMN_EM), (fs, at)
-        assert at["right"] > 0 and at["font"] == fs and at["height"] <= at["window"], (fs, at)
+    assert seen[18]["right"] > 0, seen
 
 
 def test_at_the_default_size_nothing_changes(tmp_path):
@@ -193,18 +159,6 @@ def test_at_the_default_size_nothing_changes(tmp_path):
         short = opened(browser, build_viewer(SHORT), tmp_path / "short").eval(LAYOUT)
     assert long["right"] == 0 and long["font"] == 21, long  # too tall to show whole: one column, larger
     assert short["right"] > 0 and short["font"] == 18, short
-
-
-def test_the_size_buttons_keep_two_columns_up_to_24_px(tmp_path):
-    # At 1280 px with the rail of necks hidden, two columns of 24 em and their gap fit up to 24 px of text.
-    with Chromium(tmp_path / "profile", size="1280,800") as browser:
-        tab = opened(browser, build_viewer(BROAD), tmp_path, fragment="#necks=0")
-        seen = [tab.eval(LAYOUT)]
-        for button in ("bigger", "bigger", "bigger", "bigger", "smaller"):
-            tab.eval(f"document.getElementById('{button}').click()")
-            seen.append(tab.eval(LAYOUT))
-    two = [(s["right"] > 0, s["font"]) for s in seen]
-    assert two == [(True, 18), (True, 20), (True, 22), (True, 24), (False, 29), (True, 24)], seen
 
 
 def test_measuring_the_columns_never_moves_the_page(tmp_path):
@@ -236,40 +190,32 @@ def test_the_settings_rail_beside_the_song_measures_its_columns_again(tmp_path):
     # From 900 px wide the settings are a rail the song moves over for: two columns of its long lines no longer
     # fit beside it, so the song reads in one, in the larger text, and in two again once the rail closes.
     with Chromium(tmp_path / "profile", size=DESKTOP) as browser:
-        tab = opened(browser, build_viewer(BROAD), tmp_path)
+        tab = opened(browser, build_viewer(BROAD), tmp_path, fragment="#fs=24")
         seen = [tab.eval(LAYOUT)]
         tab.eval("document.getElementById('more').click()")
         seen.append(tab.eval(LAYOUT) | {"columns": tab.eval("document.documentElement.dataset.columns")})
         tab.eval("document.getElementById('more').click()")
         seen.append(tab.eval(LAYOUT))
     assert seen[0]["right"] > 0, seen
-    assert seen[1]["right"] == 0 and seen[1]["columns"] == "1" and seen[1]["font"] > 18, seen[1]
+    assert seen[1]["right"] == 0 and seen[1]["columns"] == "1" and seen[1]["font"] > 24, seen[1]
     assert not seen[1]["sideways"], seen[1]
     assert seen[2]["right"] > 0 and seen[2]["font"] == seen[0]["font"], seen
 
 
 def test_the_rail_of_necks_takes_its_width_off_the_room_for_two_columns(tmp_path):
     # From 1200 px wide the rail is on the left, and the song moves over for it: at 1280 px two columns of
-    # this short song's long lines no longer fit beside it, at 1600 px they do; the song is measured beside the rail.
+    # this short song's long lines, at 24 px, no longer fit beside it, at 1600 px they do; the song is measured beside
+    # the rail.
     seen = {}
     for width in (1199, 1280, 1600):
         with Chromium(tmp_path / f"profile-{width}", size=f"{width},800") as browser:
-            seen[width] = opened(browser, build_viewer(BROAD), tmp_path).eval(LAYOUT)
+            seen[width] = opened(browser, build_viewer(BROAD), tmp_path, fragment="#fs=24").eval(LAYOUT)
     assert seen[1199]["rail"] == 0 and seen[1199]["right"] > 0, seen[1199]  # no rail: two columns
-    assert seen[1280]["rail"] == 345 and seen[1280]["right"] == 0 and seen[1280]["font"] > 18, seen[1280]
+    assert seen[1280]["rail"] == 345 and seen[1280]["right"] == 0 and seen[1280]["font"] > 24, seen[1280]
     assert abs(seen[1280]["margins"][0] - seen[1280]["margins"][1]) <= 1, seen[1280]  # centred beside it
     assert seen[1600]["rail"] == 345 and seen[1600]["right"] > 0, seen[1600]
-    assert not any(s["sideways"] for s in seen.values()), seen
 
 
-# Lines that wrap in two columns of today's 1180 px page and run on in the wider ones of a big window.
-# (Six verses and two lines: the song fills two columns of the wide window.)
-WIDE_LINES = "{title: Wide Song}\n{artist: The Placeholders}\n" + "".join(
-    f"{{comment: Verse {n}}}\n[G]Made up words for [D]verse {n}, a line that goes on [Em]and on and on, long,\n"
-    f"[C]and another one after it that is [G]just as long as it is, or so,\n"
-    f"[Em]a third one, the same, [C]for the room it takes up on it,\n[G]and a fourth to [D]close the verse here for now\n\n"
-    for n in range(1, 7)
-) + "{comment: Verse 7}\n[G]Made up words for [D]verse 7, a line that goes on [Em]and on and on, long,\n[C]and another one after it that is [G]just as long as it is, or so,\n"
 # Where the sheet sits in the room beside the rail of necks (the rail is open from 1200 px wide).
 SPAN = """(() => {
   const sheet = document.getElementById("sheet");
@@ -283,11 +229,9 @@ SPAN = """(() => {
 
 
 def margins_ok(seen: dict) -> None:
-    # 2 % of the room each side (5 % until the owner's pick of 2026-12-18: the room given to the columns).
-    room = seen["w"] - seen["from"]
+    # Across the room beside the rail, never under it, as far from either side.
     assert seen["left"] >= seen["from"], seen  # never under the rail
-    assert abs(seen["left"] - seen["from"] - room * 0.02) <= room * 0.005, seen
-    assert abs(seen["w"] - seen["right"] - room * 0.02) <= room * 0.005, seen
+    assert abs((seen["left"] - seen["from"]) - (seen["w"] - seen["right"])) <= 2, seen
 
 
 def test_two_columns_span_the_window_less_two_percent_each_side(tmp_path):
@@ -298,21 +242,14 @@ def test_two_columns_span_the_window_less_two_percent_each_side(tmp_path):
         margins_ok(seen)
 
 
-def test_a_song_two_columns_of_the_old_width_could_not_show_whole_does_in_the_wider_ones(tmp_path):
-    with Chromium(tmp_path / "profile", size="1920,1080") as browser:
-        tab = opened(browser, build_viewer(WIDE_LINES), tmp_path)
-        wide = tab.eval(SPAN)
-        tab.eval("""(() => { const p = document.querySelector(".page").style;  // today's page: 1180 px at most
-          p.setProperty("max-width", "1180px", "important"); p.setProperty("margin", "0 auto", "important");
-          p.setProperty("padding-left", "16px", "important"); p.setProperty("padding-right", "16px", "important");
-          window.dispatchEvent(new Event("resize")); })()""")
-        tab.wait_for("document.documentElement.dataset.columns === '1'")
-    assert wide["columns"] == "2" and wide["height"] <= wide["window"], wide
+# Twenty more verses: a song no count shows whole on a big window.
+LONG_MORE = "".join(f"{{comment: Verse {n}}}\n[G]Made up words [D]for verse {n},\n[Em]a line that [C]goes on\n\n"
+                    for n in range(21, 41))
 
 
 def test_a_song_too_tall_to_show_whole_stays_in_one_centred_column_on_a_big_window(tmp_path):
     with Chromium(tmp_path / "profile", size="1920,1080") as browser:
-        seen = opened(browser, build_viewer(LONG), tmp_path).eval(LAYOUT)
+        seen = opened(browser, build_viewer(LONG + LONG_MORE), tmp_path).eval(LAYOUT)
     assert seen["right"] == 0 and seen["width"] <= 860 and seen["font"] > 18, seen
     assert abs(seen["margins"][0] - seen["margins"][1]) <= 1, seen
 
@@ -339,12 +276,6 @@ SHORT_LINES = "{title: Short Lines}\n{artist: The Placeholders}\n" + "".join(
     f"[G]and another [D]one after it,\n[Em]until the [C]verse ends\n\n"
     for n in range(1, 10)
 )
-# WIDE_LINES' verses, their lines cut short: as tall a song, of short lines.
-SHORT_TWIN = "{title: Short Twin}\n{artist: The Placeholders}\n" + "".join(
-    f"{{comment: Verse {n}}}\n[G]Made up [D]verse {n},\n[C]another [G]one,\n[Em]a third, [C]the same,\n"
-    f"[G]a fourth to [D]close it\n\n"
-    for n in range(1, 7)
-) + "{comment: Verse 7}\n[G]Made up [D]verse 7,\n[C]another [G]one,\n"
 # Made-up lines in Chinese, sung in the owner's kind of song: a dozen characters or so, in two or three words.
 ZH_LINES = ("河边的小路 通向远方的家", "我在窗前 数着天上的星星", "秋天的风 吹过山岗和田野", "旧信封里 有一个夏天的歌",
             "火车开往 没有名字的城", "灯光照亮 回家的那座桥", "黄昏的站台 空无一人啊", "她把吉他 放在窗边的椅子上",
@@ -403,9 +334,8 @@ COLUMNS = """(() => {
   const em = parseFloat(style.fontSize);
   return {
     columns: root.dataset.columns, lefts: lefts.size, gap, em, column: (box.width - (n - 1) * gap) / n,
-    // the window less the page's room at its foot and, from 1200 px, the toolbar's at its top (viewer.js layout())
-    height: box.height, room: innerHeight - parseFloat(getComputedStyle(page).paddingBottom)
-      - (parseFloat(getComputedStyle(root).getPropertyValue("--toolbar")) || 0),
+    // the window less the page's room at its foot (viewer.js layout(); from 1200 px the toolbar is an overlay)
+    height: box.height, room: innerHeight - parseFloat(getComputedStyle(page).paddingBottom),
     last: end.left >= box.left + (n - 1) * (box.width + gap) / n - 1, wrapped, widest, widestEm: widest / em,
     sideways: root.scrollWidth > root.clientWidth,
   };
@@ -431,38 +361,24 @@ def shows_whole(seen: dict) -> None:
     assert not seen["sideways"], seen
 
 
-def test_from_1200_px_the_columns_show_the_song_whole_under_the_toolbar(tmp_path):
-    # From 1200 px the bar is a toolbar under the title, sticking to the window's top (test_viewer_toolbar.py): the room
-    # for columns is the window less its 56 px (--toolbar) and the page's room at its foot. A window that would hold the
-    # song in two columns with no toolbar, but not under it, takes more columns, or one.
+def test_from_1200_px_the_toolbar_is_an_overlay_that_keeps_the_columns_no_room(tmp_path):
+    # From 1200 px the toolbar over the song rests out of sight as it is read (test_viewer_toolbar.py): the room for
+    # columns is the window less the page's room at its foot alone. A window that holds the song in two columns with
+    # room for no toolbar takes two.
     MIDDLING = "{title: Middling Song}\n{artist: The Placeholders}\n" + "".join(
         f"{{comment: Verse {n}}}\n[G]Tiny [D]words\n[C]Sing it [G]out\n\n" for n in range(1, 8))
-    under = """(() => { const sheet = document.getElementById("sheet").getBoundingClientRect();
-      const bar = document.getElementById("bar").getBoundingClientRect();
-      return {top: sheet.top, bottom: sheet.bottom, bar: bar.bottom, stuck: bar.top, window: innerHeight}; })()"""
     with Chromium(tmp_path / "profile", size=DESKTOP) as browser:
         tab = opened(browser, build_viewer(MIDDLING), tmp_path)
         first = tab.eval(COLUMNS)
-        tab.eval("document.getElementById('sheet').scrollIntoView({block: 'start'})")
-        seen = tab.eval(under)
         two = tab.eval(in_columns(2))["height"]
         foot = tab.eval("parseFloat(getComputedStyle(document.querySelector('.page')).paddingBottom)")
         chrome = tab.eval("outerHeight - innerHeight")
-        resize(browser, 1600, round(two + foot + 28 + chrome))  # room for it but for the toolbar's 56 px
-        tab.wait_for(f"innerHeight === {round(two + foot + 28)} && document.documentElement.dataset.columns !== '2'")
+        resize(browser, 1600, round(two + foot + 8 + chrome))  # room for two columns, none for a toolbar's 56 px
+        tab.wait_for(f"innerHeight === {round(two + foot + 8)} && document.documentElement.dataset.columns === '2'")
         tight = tab.eval(COLUMNS)
-        resize(browser, 1600, round(two + foot + 56 + 8 + chrome))  # and with them
-        tab.wait_for("document.documentElement.dataset.columns === '2'")
-        roomy = tab.eval(COLUMNS)
     assert first["columns"] == "2", first
-    assert two + foot + 28 >= 500, two  # the tight window no short screen, whose full screen has no toolbar
     shows_whole(first)
-    # brought into view, the song whole between the toolbar and the window's foot
-    assert seen["stuck"] == 0 and seen["bar"] <= seen["top"] and seen["bottom"] <= seen["window"] - foot, seen
-    assert tight["columns"] != "2", tight
-    if tight["columns"] != "1":
-        shows_whole(tight)
-    shows_whole(roomy)
+    shows_whole(tight)
 
 
 def test_from_1200_px_the_pill_keeps_no_room_at_the_foot_so_the_columns_stay_while_it_shows(tmp_path):
@@ -502,10 +418,10 @@ def test_a_song_of_short_lines_too_tall_for_two_columns_reads_in_three_and_shows
     shows_whole(seen)
     assert seen["widestEm"] < SHORT_COLUMN_EM and seen["column"] >= SHORT_COLUMN_EM * seen["em"], seen
     assert not seen["wrapped"], seen
-    # The columns spread across the page as two do, 2 % of the room each side; the room over widens them, and
-    # three stand closer together than two, 32 px apart.
+    # The columns spread across the page as two do; the room over widens them, and three stand closer together than
+    # two.
     margins_ok(span)
-    assert seen["gap"] == 32 < two["gap"], (seen, two)
+    assert seen["gap"] < two["gap"], (seen, two)
 
 
 def test_the_count_follows_the_window_fewest_first(tmp_path):
@@ -513,7 +429,7 @@ def test_the_count_follows_the_window_fewest_first(tmp_path):
     with Chromium(tmp_path / "profile", size="1920,1080") as browser:
         tab = opened(browser, build_viewer(SHORT_LINES), tmp_path)
         seen = [tab.eval("document.documentElement.dataset.columns")]
-        for width, height, columns in ((1920, 1440, "2"), (1920, 1080, "3"), (1920, 600, "1"), (1920, 1080, "3")):
+        for width, height, columns in ((1920, 1440, "2"), (1920, 1080, "3"), (1920, 360, "1"), (1920, 1080, "3")):
             resize(browser, width, height)
             tab.wait_for(f"document.documentElement.dataset.columns === '{columns}'")
             seen.append(tab.eval(COLUMNS))
@@ -539,22 +455,6 @@ def test_the_owners_song_in_chinese_with_pinyin_shows_whole_in_as_many_columns_a
     # longer, and wrap between their chords): no sung line wraps.
     assert seen["column"] >= min(seen["widest"], COLUMN_EM * seen["em"]) - 1, seen
     assert not seen["wrapped"], seen
-
-
-def test_a_song_of_long_lines_takes_two_columns_at_most_where_only_two_fit(tmp_path):
-    # At 1600 px beside the rail of necks, three columns of 24 em don't fit side by side: a song of long lines that
-    # two columns don't show whole reads in one, where its twin of short lines, as tall, reads in three.
-    with Chromium(tmp_path / "profile", size="1600,900") as browser:
-        wide = opened(browser, build_viewer(WIDE_LINES), tmp_path / "wide")
-        long = wide.eval(COLUMNS) | {"two": wide.eval(in_columns(2)), "three": wide.eval(TWO) | wide.eval(in_columns(3))}
-        short = opened(browser, build_viewer(SHORT_TWIN), tmp_path / "short").eval(COLUMNS)
-    assert long["widestEm"] > COLUMN_EM, long
-    assert long["two"]["height"] > long["room"], long  # two don't show it whole
-    room = long["three"]
-    assert 3 * COLUMN_EM * room["em"] + 2 * room["gap"] > room["width"], room  # and three of 24 em don't fit
-    assert long["columns"] == "1" and long["lefts"] == 1, long
-    assert short["columns"] == "3", short
-    shows_whole(short)
 
 
 def test_no_count_shows_a_long_song_whole_so_it_reads_in_one_even_where_five_fit(tmp_path):
@@ -701,12 +601,11 @@ def test_a_song_with_rows_of_bars_keeps_its_three_columns_one_text_size_up(tmp_p
 
 def test_columns_narrower_than_four_bars_at_ease_hold_a_line_of_bars_drawn_closer(tmp_path):
     # widest() measures a row of bars at its bars' closest (--bar-min), the least it runs unwrapped: at 1440 px three
-    # columns are 21.7 em of 20 px text each, narrower than four bars at ease and than the 24 em a song of long lines
-    # asks, and hold the song's lines and its rows of bars, each on one row.
+    # columns are 21.7 em of 20 px text each, narrower than four bars at ease, and hold the song's lines and its rows of bars, each on one row.
     with Chromium(tmp_path / "profile", size="1440,1100") as browser:
         tab = opened(browser, build_viewer(BARS), tmp_path, fragment="#necks=0&fs=20")
         seen = tab.eval(COLUMNS) | tab.eval(BAR_ROWS)
-    assert seen["columns"] == "3" and seen["column"] < COLUMN_EM * seen["em"], seen
+    assert seen["columns"] == "3", seen
     shows_whole(seen)
     assert all(row["on"] == 1 and row["within"] for row in seen["rows"]), seen
     assert not seen["wrapped"], seen

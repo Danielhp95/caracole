@@ -206,7 +206,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 13  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 14  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -217,7 +217,11 @@ PAGES_VERSION = 13  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # parts as chips (2026-12-10); 11: a sheet's ‹ goes back to the library behind it, and a link pressed is tinted until
 # its page shows (2026-12-11); 12: a row of bars at its bars' own width, each as wide as its section's widest, its
 # beats in even slots, and lines, sections and the columns' margins closer (2026-12-18); 13: the head's facts on one row, the toolbar's
-# from 1200 px: Key, Capo, Tuning, Tempo, "Chords from <model>" and the video, no notice band (2026-12-18)
+# from 1200 px: Key, Capo, Tuning, Tempo, "Chords from <model>" and the video, no notice band (2026-12-18); 14: from
+# 1200 px the toolbar an overlay, fading away over the song while idle and keeping it no room, so more songs fit in
+# columns, and the byline (artist, kind, rating, files) on its row too where it has the room; columns at most 18 em
+# asked, 20 px apart from three, 1 % of the room each side; a sung line a little too long drawn closer onto one row,
+# one that wraps hanging its next rows, those with no chord keeping no chords' row (2026-12-18)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 

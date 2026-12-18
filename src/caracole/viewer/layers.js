@@ -79,33 +79,42 @@
   //                    alone.
   //
   //   TOOLBAR          the media query from which the bar is a toolbar under the song's title: (min-width: 1200px).
-  //   toolbar(bar, head)
-  //                    the bar's place, written once for the pages: { wide, place(), edge(), room(pill, docked) }. wide
-  //                    is matchMedia(TOOLBAR). place() puts bar right after head() (the song's header.head: a
+  //   toolbar(bar, head, busy)
+  //                    the bar's place, written once for the pages: { wide, place(), edge(), room(pill, docked), wake() }.
+  //                    wide is matchMedia(TOOLBAR). place() puts bar right after head() (the song's header.head: a
   //                    songbook's shown song's own) while wide, in the page's flow, where the page's stylesheet makes
   //                    it a toolbar that sticks to the window's top once the title scrolls away; while narrow, back
   //                    where the page wrote it (before what followed it then: the pill), at the foot. Moved, it keeps
-  //                    the focus on the control that had it. While wide on a screen, and while the toolbar's row
-  //                    (.bar-in) is FACTS_ROOM px wide at least, place() also puts that head's facts (its dl.facts: a
-  //                    sheet's, none on a harmonica tab's page) last in the row, right of the tools, so the head is a
-  //                    row shorter (the owner's ask of 2026-12-18: every pixel above the song counts); they go back
-  //                    to the end of their head on a narrower row (a rail open beside the song: the row is watched,
-  //                    a ResizeObserver), below 1200 px, as another song's head takes the bar, and for print, which
-  //                    hides the bar. Moved, the facts keep the focus on their link. edge() writes
-  //                    --toolbar-bottom on <html> while wide: the
+  //                    the focus on the control that had it. While wide on a screen, place() also lends the toolbar's
+  //                    row (.bar-in) the head's byline (the artist and the version line) while the row has the room
+  //                    for the tools, the byline on one line and FACTS_LEAST px more, and its facts (its dl.facts: a sheet's, none on a harmonica tab's page) while
+  //                    it is FACTS_ROOM px wide at least, right of the tools in that order, so the head is shorter (the
+  //                    owner's asks of 2026-12-18: every pixel above the song counts); each goes back to its place in
+  //                    its head on a narrower row (a rail open beside the song: the row is watched, a ResizeObserver),
+  //                    below 1200 px, as another song's head takes the bar, and for print, which hides the bar. Moved,
+  //                    each keeps the focus on its control.
+  //                    The toolbar is an overlay (the owner's ask of 2026-12-18): the song's fit keeps no room for it.
+  //                    Stuck to the window's top over the song, it rests (bar[data-idle], which the stylesheet fades
+  //                    away and lets the pointer through) IDLE_MS after the page last scrolled or the pointer last
+  //                    moved or touched, and wakes again at the next; never while it is in its place under the title
+  //                    (the page at its top), while the pointer is over it, while one of its controls has the
+  //                    keyboard's focus, while a menu of it is open (a control of it aria-expanded) or while busy()
+  //                    says so (the page's layers open); below 1200 px, in full screen and for print never.
+  //                    wake() wakes it as those do (the page calls it as autoscroll ends).
+  //                    edge() writes --toolbar-bottom on <html> while wide: the
   //                    toolbar's bottom edge in the window, in px, 0 at least (0 where it shows nothing: full screen),
   //                    which the stylesheet puts the autoscroll pill under; narrow, it takes it off; only when that
   //                    changes. place() calls it, and the page calls it as it scrolls and resizes and as full screen
-  //                    comes and goes. room(pill, docked), the key map's (screen.js keys): the window's room the page's
-  //                    controls leave the song, measured as it is called, { top, bottom } in CSS px. While wide, top is
-  //                    the toolbar's height, its bottom once stuck to the window's top (where a turn down leaves it;
-  //                    above it, unstuck, is the song's title alone), none in full screen, which hides it; and below
-  //                    that the pill (the autoscroll pill) while it shows, as far under it as it is under
-  //                    --toolbar-bottom now; bottom is the window's foot. While narrow, top is 0 and bottom the top of
-  //                    the bar's place at the foot (its height, slid away or not, as a scroll back up brings it; none
-  //                    while it is hidden or in full screen), and above the pill while it shows, and docked's top (the
-  //                    layer docked on the bar, or null) while it shows. It writes to the bar's place and to <html>'s
-  //                    --toolbar-bottom alone.
+  //                    comes and goes. room(pill, docked), the window's room the page's controls leave the song,
+  //                    measured as it is called, { top, bottom } in CSS px. While wide, top is the toolbar's height,
+  //                    its bottom once stuck to the window's top (where a turn down leaves it; above it, unstuck, is
+  //                    the song's title alone), and below that the pill (the autoscroll pill) while it shows, as far
+  //                    under it as it is under --toolbar-bottom now; none where the toolbar shows nothing (full
+  //                    screen, asleep as autoscroll runs, resting); bottom is the window's foot. While narrow, top is 0
+  //                    and bottom the top of the bar's place at the foot (its height, slid away or not, as a scroll
+  //                    back up brings it; none while it is hidden or in full screen), and above the pill while it
+  //                    shows, and docked's top (the layer docked on the bar, or null) while it shows. It writes to the
+  //                    bar's place, its data-idle and <html>'s --toolbar-bottom alone.
   //
   // The marker is an entry's state's caracoleLayer, an integer from 1; every history.replaceState in viewer/'s
   // scripts passes history.state, never null, so that an entry keeps its depth through what the page writes into its
@@ -434,31 +443,67 @@
 
   const TOOLBAR = "(min-width: 1200px)";
   const FACTS_ROOM = 1000;  // px: the tools with their words (about 560) and the facts on two rows at most beside them
-  const toolbar = (bar, head) => {
+  const FACTS_LEAST = 240;  // px: what the facts keep beside the byline on the row, on two rows at most
+  const IDLE_MS = 2500;  // the toolbar stuck over the song rests this long after the last scroll, move or touch
+  const toolbar = (bar, head, busy = () => false) => {
     const doc = document.documentElement, wide = matchMedia(TOOLBAR), screenWide = matchMedia("screen and " + TOOLBAR);
     const home = bar.parentNode, next = bar.nextSibling;  // where the page wrote it
     const row = bar.querySelector(".bar-in");
-    let lent = null;  // the facts the toolbar's row holds, and the head they are from
-    const move = (facts, put) => {
-      const had = facts.contains(document.activeElement) ? document.activeElement : null;
+    const move = (el, put) => {
+      const had = el.contains(document.activeElement) ? document.activeElement : null;
       put();
       if (had && document.activeElement !== had) had.focus({ preventScroll: true });  // the move took it away
     };
-    // The facts of the head the toolbar is under, on its row while it has the room; else at the end of their head.
-    const lend = (after) => {
-      const to = after && row && screenWide.matches && row.clientWidth >= FACTS_ROOM ? after : null;
-      if (lent && lent.head !== to) {
-        const { facts, head: from } = lent;
-        lent = null;
-        move(facts, () => from.appendChild(facts));
+    // What the head lends the toolbar's row, in the row's order, each while the row has its room: the element lent
+    // and the head it is from, or null.
+    const lends = [
+      { find: (h) => h.querySelector(":scope > .byline"), room: (el) => tools() + bylineWidth(el) + FACTS_LEAST,
+        lent: null,
+        back: (el, h) => {  // under the title, before the facts
+          const title = h.querySelector(":scope > .title-row");
+          if (title) title.after(el);
+          else h.prepend(el);
+        } },
+      { find: (h) => h.querySelector(":scope > dl.facts"), room: () => FACTS_ROOM, lent: null,
+        back: (el, h) => h.appendChild(el) },
+    ];
+    // The tools' width on the row: what is in it but what the head lent it, with the gaps between them.
+    const tools = () => {
+      let width = 0, n = 0;
+      for (const el of row.children) {
+        if (lends.some((one) => one.lent && one.lent.el === el) || !el.getClientRects().length) continue;
+        width += el.getBoundingClientRect().width;
+        n++;
       }
-      if (to && !lent) {
-        const facts = to.querySelector(":scope > dl.facts");
-        if (facts) {
-          lent = { facts, head: to };
-          move(facts, () => row.appendChild(facts));
+      return width + n * (parseFloat(getComputedStyle(row).columnGap) || 0);
+    };
+    // The byline's own width on one line, wherever it is now: the artist, then the version line (the dot and its room
+    // between them), as wide as their words, never as wide as the head that holds them.
+    const bylineWidth = (el) => {
+      const words = (one) => (one && one.getClientRects().length ? one.getBoundingClientRect().width : 0);
+      const artist = words(el.querySelector(".artist")), line = words(el.querySelector(".vnow"));
+      return artist + (line ? line + 24 : 0) + 8;
+    };
+    const lend = (after) => {
+      const width = after && row && screenWide.matches ? row.clientWidth : 0;
+      const fits = (one, el) => width > 0 && el !== null && width >= one.room(el);
+      for (const one of lends) {
+        const to = one.lent && fits(one, one.lent.el) ? after : null;
+        if (one.lent && one.lent.head !== to) {
+          const { el, head: from } = one.lent;
+          one.lent = null;
+          move(el, () => one.back(el, from));
         }
       }
+      lends.forEach((one, i) => {
+        if (!after || one.lent) return;
+        const el = one.find(after);
+        if (!el || !fits(one, el)) return;
+        const to = after;
+        one.lent = { el, head: to };
+        const later = lends.slice(i + 1).find((o) => o.lent);  // before what comes after it in the row
+        move(el, () => row.insertBefore(el, later ? later.lent.el : null));
+      });
     };
     let written = null;  // what --toolbar-bottom holds now, as this wrote it: none
     const edge = () => {
@@ -468,6 +513,49 @@
       if (value === null) doc.style.removeProperty("--toolbar-bottom");
       else doc.style.setProperty("--toolbar-bottom", value);
     };
+    // The toolbar over the song, resting while nothing calls for it.
+    let resting = 0, over = false;
+    // Stuck over the song: lower than its place right under the head (the page scrolled past it), not in that place.
+    const stuck = () => {
+      const above = bar.previousElementSibling;
+      if (!above) return false;
+      const gap = parseFloat(getComputedStyle(bar).marginTop) || 0;
+      return above.getBoundingClientRect().bottom + gap < bar.getBoundingClientRect().top - 0.5;
+    };
+    const keyboardIn = () => {
+      try {
+        return Boolean(bar.querySelector(":focus-visible"));
+      } catch (err) {  // a browser without :focus-visible: any focus counts
+        return bar.contains(document.activeElement);
+      }
+    };
+    const wanted = () => over || keyboardIn() || bar.querySelector('[aria-expanded="true"]') !== null || busy();
+    const rest = () => {
+      resting = 0;
+      if (!screenWide.matches || doc.dataset.full || !stuck()) return;  // in its place: shown, until a scroll
+      if (wanted()) {
+        resting = setTimeout(rest, IDLE_MS);  // asked again later: what keeps it may end without a move
+        return;
+      }
+      bar.setAttribute("data-idle", "");
+    };
+    const wake = () => {
+      clearTimeout(resting);
+      resting = 0;
+      if (bar.hasAttribute("data-idle")) bar.removeAttribute("data-idle");
+      if (wide.matches) resting = setTimeout(rest, IDLE_MS);
+    };
+    for (const kind of ["scroll", "touchstart", "wheel"]) window.addEventListener(kind, wake, { passive: true });
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "touch") wake();  // a finger's moves scroll the page, which wakes it
+    }, { passive: true });
+    bar.addEventListener("pointerenter", () => { over = true; });
+    bar.addEventListener("pointerleave", () => {
+      over = false;
+      wake();
+    });
+    bar.addEventListener("focusin", wake);
+    bar.addEventListener("focusout", wake);
     const place = () => {
       const after = wide.matches ? head() : null;
       if (after ? after.nextSibling !== bar : bar.parentNode !== home || bar.nextSibling !== next) {
@@ -478,15 +566,17 @@
       }
       lend(after);
       edge();
+      wake();
     };
-    screenWide.addEventListener("change", place);  // print: the bar isn't printed, the facts are
+    screenWide.addEventListener("change", place);  // print: the bar isn't printed, the byline and facts are
     if (row && typeof ResizeObserver === "function") new ResizeObserver(place).observe(row);
     const shown = (el) => el instanceof Element && !el.hidden && el.getClientRects().length > 0;
     const room = (pill, docked) => {
       const full = Boolean(doc.dataset.full);
       if (wide.matches) {
-        let top = full ? 0 : bar.getBoundingClientRect().height;
-        if (shown(pill)) {
+        const showing = !full && !bar.hasAttribute("data-asleep") && !bar.hasAttribute("data-idle");
+        let top = showing ? bar.getBoundingClientRect().height : 0;
+        if (showing && shown(pill)) {
           const under = parseFloat(doc.style.getPropertyValue("--toolbar-bottom")) || 0;
           top += Math.max(0, pill.getBoundingClientRect().bottom - under);
         }
@@ -497,9 +587,9 @@
       if (shown(docked)) bottom = Math.min(bottom, docked.getBoundingClientRect().top);
       return { top: 0, bottom };
     };
-    return Object.freeze({ wide, place, edge, room });
+    return Object.freeze({ wide, place, edge, room, wake });
   };
 
   window.caracoleLayers = Object.freeze({ history: layerHistory, behind, doubleTap, autoFull, placeUnder, toolbar,
-    SHORT, TOOLBAR, FACTS_ROOM, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP, UNDER_EDGE });
+    SHORT, TOOLBAR, FACTS_ROOM, FACTS_LEAST, IDLE_MS, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP, UNDER_EDGE });
 })();

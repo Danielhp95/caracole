@@ -260,7 +260,7 @@
   // the foot below it.
   const bar = $("bar");
   const toolbar = window.caracoleLayers ? window.caracoleLayers.toolbar(bar, () => document
-    .querySelector(".page > header.head")) : { wide: window.matchMedia("not all"), place() {}, edge() {},
+    .querySelector(".page > header.head"), () => layers.length > 0) : { wide: window.matchMedia("not all"), place() {}, edge() {}, wake() {},
     room: () => ({ top: 0, bottom: window.innerHeight }) };
   let sheetAt = null;  // the phone's sheet: "half", "full", or null while it is closed
   const mod12 = (n) => ((n % 12) + 12) % 12;
@@ -660,6 +660,7 @@
     if (scroll.state === "off") delete doc.dataset.pill;
     else doc.dataset.pill = scroll.state;
     bar.classList.toggle("away", moving() && !docked());  // the overlay's sheet, or the list, sits on it
+    if (bar.hasAttribute("data-asleep") && !moving()) toolbar.wake();  // back as autoscroll pauses or ends
     bar.toggleAttribute("data-asleep", moving());  // from 1200 px the toolbar out of sight, its room kept
     toolbar.edge();  // and the pill under it
     pill.dataset.state = scroll.state;

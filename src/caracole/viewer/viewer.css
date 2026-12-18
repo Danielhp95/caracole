@@ -278,6 +278,15 @@ dl.facts .credit dd { display: flex; flex: 0 1 auto; align-items: baseline; min-
    its edges into the room around it, so nothing on the line moves; it goes from one line to the next at once. */
 .l.sung { background: var(--sung); border-radius: 6px; box-shadow: 0 0 0 .2em var(--sung); }
 .s { display: inline-flex; flex-direction: column; vertical-align: bottom; }
+/* A sung line too long for its column: drawn a little closer, that line alone, where that keeps it on one row
+   (viewer.js fit(): .close its letters and words, .closer its text a step smaller too); one that still wraps hangs
+   its next rows 1.5 em in under its first, so that a chord on them reads as theirs, never as one under the words
+   above, and a next row with no chord keeps no chords' row over it (.w.bare). */
+.sheet:not(.harp-tab) .sec > .l:not(.chords):not(.bars) { padding-left: 1.5em; text-indent: -1.5em; }
+.sec > .l * { text-indent: 0; }  /* the line's alone: never its columns' own lines */
+.sec > .l.close { letter-spacing: -.02em; word-spacing: -.08em; }
+.sec > .l.closer { font-size: .94em; }
+.sec > .l .w.bare::before { display: none; }  /* a wrapped line's next row with no chord: no chords' row over it */
 .s > .c, .s > .m { display: block; align-self: flex-start; font-size: .82em; line-height: 1.524; white-space: nowrap; }
 .s > .c { padding-right: .35em; }
 .y, .w { white-space: pre-wrap; }
@@ -808,11 +817,14 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
    header.head, in the page's flow (a songbook's shown song's own), and back where the page wrote it below 1200 px. A
    row of pills in the phone's order, none pushed to the end: the key between − and +, its key over its word, then
    each tool its icon and its word side by side; 56 px tall with its padding (--toolbar). Once the title scrolls away
-   it sticks to the window's top, on the page's background, over the song and under every layer and popover; the sheet
-   keeps room for it, and what is brought into view comes up below it (scroll-padding-top). It never slides away; while
-   autoscroll counts down and runs it is asleep (data-asleep, viewer.js and harptab.js): out of sight with its room
-   kept, so the song doesn't jump, the pill under it (--toolbar-bottom: its bottom edge in the window, layers.js), More's
-   box under More. No bar at the foot: --foot is the safe area alone. The full-screen handle stays at the window's foot,
+   it sticks to the window's top, on the page's background, over the song and under every layer and popover: an
+   overlay, for which the song's columns keep no room (viewer.js layout()); what is brought into view comes up below
+   it (scroll-padding-top). Stuck there, it rests while nothing calls for it (data-idle, layers.js toolbar(): a
+   moment after the last scroll, move or touch, never while the pointer is over it, a control of it has the
+   keyboard's focus or a menu of it is open): faded and lifted away, the pointer let through to the song, back at
+   the next scroll, move or touch; in its place under the title it never rests. While autoscroll counts down and
+   runs it is asleep (data-asleep, viewer.js and harptab.js): out of sight with its room kept, so the song doesn't
+   jump, the pill under it (--toolbar-bottom: its bottom edge in the window, layers.js), More's box under More. No bar at the foot: --foot is the safe area alone. The full-screen handle stays at the window's foot,
    as at every width, and full screen keeps no room for the toolbar it hides. The key's pill keeps its floor (− and +
    at their 44 px, the key between them at three quarters of its longest, "Ab mixolydian"); where a rail on either
    side leaves the row no room for every tool's word beside it, the tools are their icons alone, each still named by
@@ -828,6 +840,25 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
     border: 0; background: var(--bg); box-shadow: none; transition: none; }
   .bar.away { transform: none; }
   .bar[data-asleep] { visibility: hidden; }
+  /* Its row reaches right past the song's column to the room's right edge (the body's box between the rails, less
+     24 px), its tools still under the title: the room the head's byline and facts take on it, even beside one
+     column. */
+  body { container: room / inline-size; }
+  .bar { margin-right: min(0px, calc((100% - 100cqw) / 2 + 24px)); }
+  .bar > .bar-in { transition: opacity .2s ease, transform .2s ease; }
+  .bar[data-idle] { background: transparent; pointer-events: none; }
+  .bar[data-idle] > .bar-in { opacity: 0; transform: translateY(-12px); transition-duration: .35s; }
+  @media (prefers-reduced-motion: reduce) {
+    .bar > .bar-in { transition: opacity .15s linear; }
+    .bar[data-idle] > .bar-in { transform: none; }
+  }
+  /* The head's byline on the toolbar's row too, between the tools and the facts, while the row has the room for
+     all three (layers.js toolbar(): the tools, the byline whole, FACTS_LEAST for the facts): on one line, as wide as
+     it is, the facts taking what is left. */
+  .bar-in > .byline { flex: 0 0 auto; flex-wrap: nowrap; align-self: center; margin: 0 0 0 6px; white-space: nowrap; }
+  .bar-in > .byline .versions { flex: 0 0 auto; }
+  .bar-in > .byline :is(.vnow, #ver-line) { flex-wrap: nowrap; }
+  .bar-in > .byline .vnow { display: inline-flex; width: auto; height: auto; padding: 5px 6px; }  /* not a tool's box */
   .bar-in { justify-content: flex-start; gap: 8px; max-width: none; margin: 0; container: toolbar / inline-size; }
   /* The song's facts on the toolbar's row, right of the tools, while the row has the room (layers.js toolbar() puts
      the head's dl.facts last in .bar-in, FACTS_ROOM): the head is a row shorter. They take what the tools leave, on
@@ -1231,25 +1262,29 @@ a.ver-main .ver-name { color: var(--accent); }
    shows whole that way, the fewest that do, two to five (viewer.js layout() measures it, and says how
    many in data-columns). A longer song would run down the first column and back up the next, against
    the reading order and the autoscroll. Each column is at least as wide as the song's widest line, at
-   least 16 em of the reader's own text and never asked for more than 24 em (the owner's narrower
-   columns, D8): never a smaller text to make them fit. */
+   least 16 em of the reader's own text and never asked for more than 18 em (the owner's narrower
+   columns, D8; 24 em until their pick of 2026-12-18): never a smaller text to make them fit. */
 @media (min-width: 1100px) {
   .page { max-width: 860px; }
   :root:not([data-columns]) .sheet, :root[data-columns="1"] .sheet { font-size: calc(var(--fs) + 3px); }
 }
-/* The columns span the window, 2% of the room each side (the room beside the rail of necks, which
-   moves the body over for it: a padding's percentage is of that room; 5% until the owner's pick of 2026-12-18, the
-   room given to the columns), and share it: the room over
-   widens each column, never the gap, which is narrower between three or more, 32 px. On the screen alone:
+/* The columns span the window, 1% of the room each side (the room beside the rail of necks, which
+   moves the body over for it: a padding's percentage is of that room; 5%, then 2%, until the owner's picks of
+   2026-12-18, the room given to the columns), and share it: the room over
+   widens each column, never the gap, which is narrower between three or more, 20 px (32 px until the owner's pick
+   of 2026-12-18: a chorus's rule, 14 px left of its column, still clear of the column before). On the screen alone:
    printed, the song is one column. */
 @media screen and (min-width: 1100px) {
-  :root[data-columns]:not([data-columns="1"]) .page { max-width: none; padding-left: 2%; padding-right: 2%; }
+  :root[data-columns]:not([data-columns="1"]) .page { max-width: none; padding-left: 1%; padding-right: 1%; }
+  /* the chords' strip within the page's 1 %, not over the 16 px it reaches into beside one column */
+  :root[data-columns]:not([data-columns="1"]) .strip { margin-left: 0; margin-right: 0; padding-left: 0;
+    padding-right: 0; }
   :root[data-columns="2"] .sheet { column-count: 2; column-gap: clamp(56px, 4vw, 96px); }
   :root[data-columns="3"] .sheet { column-count: 3; }
   :root[data-columns="4"] .sheet { column-count: 4; }
   :root[data-columns="5"] .sheet { column-count: 5; }
   :root[data-columns="3"] .sheet, :root[data-columns="4"] .sheet, :root[data-columns="5"] .sheet {
-    column-gap: 32px; }
+    column-gap: 20px; }
 }
 /* layout() measures each of the song's lines as it would run unwrapped: for a moment, as wide as its
    content (a row of bar cells with its cells at their closest, --bar-min: viewer.js barWidths; a tab as wide as its
