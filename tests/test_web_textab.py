@@ -16,14 +16,25 @@ STANDARD = [64, 59, 55, 50, 45, 40]
 COUNTS = ("beats", "blocks", "timed", "spaced", "skipped")
 
 
+@pytest.fixture(scope="module")
+def _one_browser():
+    held = []
+    yield held
+    for browser in held:
+        browser.close()
+
+
 @pytest.fixture
-def page(tmp_path):
-    try:
-        browser = Browser(tmp_path / "chrome")
-    except BrowserError as e:
-        pytest.skip(f"chromium couldn't run: {e}")
-    yield browser
-    browser.close()
+def page(_chromium, _one_browser, tmp_path_factory):
+    # One Chromium for the module, started by its first test (once _chromium marks it as opening pages): textab.js and
+    # alphaTab are pure functions of what each test gives them, so no test leaves anything another reads, and starting
+    # a Chromium was most of each of the 204 tests' time.
+    if not _one_browser:
+        try:
+            _one_browser.append(Browser(tmp_path_factory.mktemp("chrome")))
+        except BrowserError as e:
+            pytest.skip(f"chromium couldn't run: {e}")
+    return _one_browser[0]
 
 
 def read(page, name_or_text, title="", *, text=False):
