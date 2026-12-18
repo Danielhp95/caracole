@@ -52,9 +52,9 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
   ``page._shown`` shows it, for ``SHOWN_PER_TAG`` sheets of each tag of ``viewer_corpus.sheets()`` (``SHOWN_FIXTURES``
   fixtures', none of ``SHOWN_SKIPPED``'s) and every edge sheet.
 
-``vectors/viewer/pages-1.jsonl`` to ``pages-<PAGE_FILES>.jsonl``, the pages in that many runs, in order (each file a
-test of its own, a few seconds each): ``build_viewer(cho, **kw)`` for every sheet of ``viewer_corpus.sheets()`` (its
-``key`` and ``key_source``, and options drawn by ``SEED``: ``transpose``, ``start``, ``pdf`` and ``pdf_traditional``,
+``vectors/viewer/pages-1.jsonl`` to ``pages-<PAGE_FILES>.jsonl``, the pages shared out by their sheet's name's hash,
+in order (each file a test of its own, a few seconds each): ``build_viewer(cho, **kw)`` for every sheet of ``viewer_corpus.sheets()`` (its
+``key`` and ``key_source``, and options drawn by ``SEED`` and the sheet's name: ``transpose``, ``start``, ``pdf`` and ``pdf_traditional``,
 ``export``, ``versions``, ``kinds``, ``guitar``, ``harmonica`` with or without a ``harp``, ``video``, and for a third of
 them ``timed``, the song's timed lyrics, ``[[seconds, text], …]``, drawn by the sheet's name, ``_timed``; and for
 most auto sheets ``heard``, what the models heard, as an auto sheet's raw keeps it (``heard_record``'s, drawn by the
@@ -103,7 +103,7 @@ from caracole.viewer import page, sung
 from caracole.viewer.sheet import Blank, ChordRow, Lyrics, Section, Tab, Text, parse_sheet
 from caracole.viewer.theory import Key
 from helpers import viewer_corpus
-from helpers.corpus import DATA, check, json_document, jsonl
+from helpers.corpus import DATA, batched, bucket_of, check, draws, json_document, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_pages.py"
 HELPER = "test_conformance_viewer_pages."
@@ -481,7 +481,7 @@ def parts_records() -> list[dict[str, Any]]:
     named = [names for _, _, names in tables if names] + [None]
     artists = list(dict.fromkeys([s.artist for s in viewer_corpus.sheets()] + list(EDGE_ARTISTS)))
     for artist in artists:
-        names = rng.choice(named)
+        names = draws(SEED, "artist_line", artist).choice(named)
         records.append({"fn": P + "artist_line", "args": [artist, names], "out": page.artist_line(artist, names)})
     for _, texts, names in tables:
         if names is not None:
@@ -494,12 +494,10 @@ def parts_records() -> list[dict[str, Any]]:
                   [("ünï/cødé #1?.pdf", "<b>PDF</b>", "x%20y.pdf")]):
         records.append({"fn": P + "pdf_line", "args": [[list(f) for f in files]], "out": page.pdf_line(files)})
     texts = _lyric_texts()
-    for start in range(0, len(texts), WORDS_BATCH):
-        batch = texts[start:start + WORDS_BATCH]
+    for batch in batched(texts, WORDS_BATCH):
         records.append({"fn": P + "_words", "args": [batch], "out": [page._words(t) for t in batch]})
     keys = list(dict.fromkeys([*texts, *SUNG_KEYS]))
-    for start in range(0, len(keys), WORDS_BATCH):
-        batch = keys[start:start + WORDS_BATCH]
+    for batch in batched(keys, WORDS_BATCH):
         records.append({"fn": S + "line_key", "args": [batch], "out": [sung.line_key(t) for t in batch]})
     for name, drawn, timed in _sung_inputs():
         records.append({"fn": S + "sung_lines", **({"sheet": name} if name else {}), "args": [drawn, timed],
@@ -788,18 +786,16 @@ def page_out(html: str, cho: str) -> dict[str, Any]:
 @functools.cache
 def _pages() -> tuple[tuple[str, str, dict[str, Any]], ...]:
     """Every page's (sheet's name, cho, kw), in order: the corpus's sheets', then the extra ones."""
-    rng = random.Random(SEED + 1)
-    pages = [(sheet.name, sheet.cho, _options(rng, sheet)) for sheet in viewer_corpus.sheets()]
-    return tuple(pages + _extra(rng))
+    pages = [(sheet.name, sheet.cho, _options(draws(SEED + 1, sheet.name), sheet)) for sheet in viewer_corpus.sheets()]
+    return tuple(pages + _extra(draws(SEED + 1, "extra")))
 
 
 def page_records(part: int) -> list[dict[str, Any]]:
-    """The records of ``pages-<part>.jsonl``: the ``part``-th of PAGE_FILES runs of the pages, in order."""
-    pages = _pages()
-    size = -(-len(pages) // PAGE_FILES)
+    """The records of ``pages-<part>.jsonl``: the pages whose sheet's name falls to ``part`` of PAGE_FILES by its
+    hash, in order (a sheet added adds its page to one file alone)."""
     return [{"fn": P + "build_viewer", "sheet": name, "args": [cho], "kw": copy.deepcopy(kw),
              "out": page_out(_call(cho, kw), cho)}
-            for name, cho, kw in pages[(part - 1) * size:part * size]]
+            for name, cho, kw in _pages() if bucket_of(name, PAGE_FILES) == part - 1]
 
 
 @pytest.mark.parametrize("part", range(1, PAGE_FILES + 1))
@@ -810,7 +806,7 @@ def test_every_page_is_page_pys(part):
 
 def test_the_pages_cover_every_option():
     pages = _pages()
-    assert -(-len(pages) // PAGE_FILES) * (PAGE_FILES - 1) < len(pages)  # no file is left empty
+    assert {bucket_of(name, PAGE_FILES) for name, _, _ in pages} == set(range(PAGE_FILES))  # no file left empty
     used = {k for _, _, kw in pages for k in kw}
     assert used == set(DEFAULTS), set(DEFAULTS) - used
     scripts = {page.written_script(cho) for _, cho, _ in pages}

@@ -276,7 +276,7 @@ def chord_name(root: int, quality: str, key: Key | None = None, bass: int | None
 
 
 @functools.cache
-def _chord_names() -> tuple[str, ...]:
+def _drawn_chord_names() -> tuple[str, ...]:
     rng = random.Random(SEED)
     found: dict[str, None] = {}
     for root in range(12):
@@ -299,6 +299,18 @@ def _chord_names() -> tuple[str, ...]:
         if rng.random() < 0.25:
             name += "/" + rng.choice(_ROOT_SPELLINGS + _UNICODE_ROOTS)
         found[name] = None
+    return tuple(found)
+
+
+def drawn_chord_names() -> list[str]:
+    """The chord names drawn by SEED alone, the first of chord_names(): what a generator draws a random case's name
+    from, so that a sheet or an edge chord added changes none of those draws."""
+    return list(_drawn_chord_names())
+
+
+@functools.cache
+def _chord_names() -> tuple[str, ...]:
+    found: dict[str, None] = dict.fromkeys(_drawn_chord_names())
     for name in EDGE_CHORDS:
         found[name] = None
     for sheet in _sheets():
@@ -678,6 +690,6 @@ def digest() -> str:
 
 __all__ = [
     "SEED", "VIEWER_DATA", "VIEWER_VECTORS", "SYNONYMS", "EDGE_CHORDS", "EDGE_KEY_TEXTS", "EDGE_SHEETS",
-    "CorpusSheet", "CorpusProgression", "keys", "chord_name", "chord_names", "key_texts", "progressions", "sheets",
+    "CorpusSheet", "CorpusProgression", "keys", "chord_name", "chord_names", "drawn_chord_names", "key_texts", "progressions", "sheets",
     "sheet", "data_json", "digest",
 ]

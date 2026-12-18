@@ -39,6 +39,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import random
 import re
 import sqlite3
 from pathlib import Path
@@ -407,3 +408,51 @@ def replay_fixture(conn: sqlite3.Connection, records: Iterable[dict[str, Any]],
         conn.execute("RELEASE replay_fixture")
         raise
     conn.execute("RELEASE replay_fixture")
+
+
+# --- draws that stay put -----------------------------------------------------------------------------------------
+# A generator that draws from one random stream down a list, slices a list into consecutive batches, or samples it,
+# rewrites every record after a case added to that list. These draw by each case's own name instead, so that a case
+# added (a sheet, a chord name, a literal) adds its records and changes at most the one batch it joins.
+
+
+def _number(text: str) -> int:
+    return int.from_bytes(hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()[:8], "big")
+
+
+def _name(item: Any) -> str:
+    return item if isinstance(item, str) else json.dumps(item, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def draws(*names: Any) -> random.Random:
+    """A random stream of its own for what ``names`` name (a seed, an area, a case's name): no other case's draws
+    move it."""
+    return random.Random(_number(json.dumps([_name(n) for n in names], ensure_ascii=False)))
+
+
+def batched(items: Iterable[Any], size: int, *, key: Any = _name) -> list[list[Any]]:
+    """``items`` in batches of about ``size``, each item's batch chosen by its own hash, in their order within it.
+    The number of batches is a power of two (one at least), so it changes only when the list doubles or halves;
+    a case added lands in one batch."""
+    items = list(items)
+    count = 1
+    while count * size < len(items):
+        count *= 2
+    out: list[list[Any]] = [[] for _ in range(count)]
+    for item in items:
+        out[_number(key(item)) % count].append(item)
+    return [batch for batch in out if batch]
+
+
+def chosen(items: Iterable[Any], share: float, *salt: Any, key: Any = _name) -> list[Any]:
+    """The items whose own hash (salted by ``salt``) falls in the first ``share`` of its range, in their order: a
+    sample that a case added joins or not by itself, every other choice as it was."""
+    bound = int(share * 2**64)
+    prefix = json.dumps([_name(s) for s in salt], ensure_ascii=False)
+    return [item for item in items if _number(prefix + "\x00" + key(item)) < bound]
+
+
+def bucket_of(item: Any, count: int) -> int:
+    """Which of ``count`` files or batches ``item`` (a case's name) goes to, by its own hash: the same whatever else
+    the list holds."""
+    return _number(_name(item)) % count

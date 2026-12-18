@@ -109,8 +109,8 @@ an object's members), which Kotlin's ``core.json.PyJson.dumps(compact = true)`` 
   read loosely and ``mapped`` and ``alts`` made as page.py makes them (``map_chord``, ``alternatives``): ``{"order":
   its members, "sha256": {member: …}}``, and ``"whole"``, kept, for ``HAND_SHEETS`` (tests/test_viewer_numerals.py's),
   ``RULE_SHEETS`` (each telling a rule from its near miss) and the first ``WHOLE_TABLES`` corpus sheet of
-  ``WHOLE_CHORDS`` chords at most. Then ``TABLES`` corpus sheets: every edge, fixture and qualities sheet with a key,
-  then seeded mode and catalogue ones; and ``NO_KEY_TABLES`` of them with no key (``tones`` alone).
+  ``WHOLE_CHORDS`` chords at most. Then corpus sheets: every edge, fixture and qualities sheet with a key,
+  then ``REST_TABLES`` seeded mode and catalogue ones; and those with no key and ``NO_KEY_MODES`` mode ones with no key (``tones`` alone).
 - ``parts_of(texts)``: each text's ``_parts``; ``text_of(texts, key)``: ``text_of`` (kept: a ``by`` object);
   ``pitch_class_of(notes)``; ``page_name_of(items)``: ``[chord, key, s]`` → ``page_name(chord, spelling(key), s)``;
   ``role_of(items)``: ``[chord, key]`` → ``role``.
@@ -139,7 +139,8 @@ from caracole.viewer import sections as section_labels
 from caracole.viewer.sheet import parse_sheet
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, spelling
 from helpers import viewer_corpus
-from helpers.corpus import check, jsonl
+from helpers.corpus import check, draws, jsonl
+from helpers.corpus import chosen as by_hash
 
 MADE_BY = "tests/test_conformance_viewer_harmony.py"
 HELPER = "test_conformance_viewer_harmony."
@@ -362,12 +363,16 @@ def _chords() -> tuple[tuple[Chord, tuple[Key, ...], tuple[Chord | None, ...]], 
     seen = {_shape(chord) for chord, _ in found}
     slashed: list[Chord] = []
     outside: list[Chord] = []
+    drawn = set(viewer_corpus.drawn_chord_names())
     for name in viewer_corpus.chord_names():
         chord = theory.parse_chord(name, strict=False)
         if chord is None or _shape(chord) in seen:
             continue
         seen.add(_shape(chord))
-        (outside if chord.bass is None else slashed).append(chord)
+        if chord.bass is not None:
+            slashed.append(chord)
+        elif name in drawn:  # what the sample is drawn from: no sheet added grows it
+            outside.append(chord)
     chosen = slashed + [outside[i] for i in sorted(rng.sample(range(len(outside)), min(OUTSIDE, len(outside))))]
     fixed = [theory.parse_chord(name, strict=False) for name in FIXED_OUTSIDE]
     chosen += [chord for chord in fixed if chord not in chosen]
@@ -448,6 +453,7 @@ def sequence_records() -> list[dict]:
     chosen = [s for s in sheets if not s.name.startswith(("mode-", "catalogue-"))]
     chosen += [modes[i] for i in sorted(rng.sample(range(len(modes)), SHEETS_OF_MODES))]
     for sheet in chosen:
+        rng = draws(SEED + 2, sheet.name)
         names = list(sheet.played)
         played = [c for c in (theory.parse_chord(n, strict=False) for n in names) if c is not None]
         key = _sequence_key(rng, sheet, played)
@@ -711,23 +717,23 @@ def _progression_inputs() -> tuple[tuple[list[tuple[str, list[Chord | None]]], K
     for n, (s, sheet, chords, key) in enumerate(_read_sheets()):
         if key is None:
             continue
-        if not s.name.startswith("mode-") or n % MODE_SHEETS_EVERY == 0:
+        if not s.name.startswith("mode-") or n % MODE_SHEETS_EVERY == 0:  # the modes' come first: n stays theirs
             inputs.append((sheet_sections(sheet, chords), key))
-        if n % OTHER_MODE_EVERY == 0:
-            mode = rng.choice([m for m in MODES if m != key.mode])
+        if by_hash([s.name], 1 / OTHER_MODE_EVERY, PROGRESSION_SEED, "other mode"):
+            mode = draws(PROGRESSION_SEED, "other mode", s.name).choice([m for m in MODES if m != key.mode])
             mapped = [None if c is None else map_chord(c, key, mode) for c in chords]
             inputs.append((sheet_sections(sheet, mapped), Key(key.tonic, mode)))
-    return tuple(inputs + _synthetic_sections(rng))
+    return tuple(inputs + _synthetic_sections(draws(PROGRESSION_SEED, "synthetic")))
 
 
 def keyed_inputs() -> list[tuple[list[tuple[str, list[Chord | None]]], Key, list[Key | None]]]:
     """Sections each read in a key of its own or the song's (``keys``, as ``progressions.sheet_progressions`` gives a
     lifted part or a section in its own key): every ``KEYED_EVERY``-th input of several sections, each section's key
     the song's (null), or a seeded one a step up or another; and fewer keys than sections."""
-    rng = random.Random(PROGRESSION_SEED + 4)
     out = []
     several = [(sections, key) for sections, key in progression_inputs() if len(sections) > 1]
-    for sections, key in several[::KEYED_EVERY]:
+    for sections, key in by_hash(several, 1 / KEYED_EVERY, PROGRESSION_SEED + 4):
+        rng = draws(PROGRESSION_SEED + 4, sections, key)
         keys: list[Key | None] = [None if rng.random() < 0.4 else
                                   Key((key.tonic + rng.choice((1, 2, 3, 5, 7))) % 12, rng.choice(MODES))
                                   for _ in sections]
@@ -898,7 +904,8 @@ def test_harmony_progression_vectors_are_harmony_pys_answers():
 # --- harmony_tables.py ---------------------------------------------------------------------------------------------
 
 TABLES_SEED = SEED + 20
-TABLES = 40
+REST_TABLES = 2  # mode and catalogue sheets, seeded, besides every edge, fixture and qualities one
+NO_KEY_MODES = 3  # mode sheets read with no key, seeded, besides the sheets with none
 WHOLE_TABLES = 1
 # tests/test_viewer_numerals.py's sheets, kept whole: D read two ways (V/V going to G, C Lydian's II going to C), the
 # minor key's V7, G7 as V7/IV.
@@ -919,7 +926,6 @@ RULE_SHEETS = (
     "[D]five [G]six [D]seven [C]eight\n[D]nine [C]ten\n",
 )
 WHOLE_CHORDS = 8  # a sheet whose tables are kept whole plays this many chords at most
-NO_KEY_TABLES = 4
 
 
 def sha256(value: Any) -> str:
@@ -944,14 +950,16 @@ def mapped_and_alts(chords: list[Chord | None], key: Key) -> tuple[dict, dict]:
 @functools.cache
 def tables_sheets() -> tuple:
     """The sheets whose tables the vectors hold: every edge, fixture and qualities sheet with a key, then seeded mode
-    and catalogue ones, ``TABLES`` in all; and ``NO_KEY_TABLES`` read with no key."""
+    and ``REST_TABLES`` mode and catalogue ones; and the sheets with no key, and ``NO_KEY_MODES`` mode ones, read
+    with no key (counts of their own, so that a sheet added changes no other's draw)."""
     rng = random.Random(TABLES_SEED)
     read = [r for r in _read_sheets() if r[3] is not None]
     chosen = [r for r in read if r[0].name.startswith(("edge-", "fixture:", "qualities-"))]
     rest = [r for r in read if r not in chosen]
-    chosen += [rest[i] for i in sorted(rng.sample(range(len(rest)), TABLES - len(chosen)))]
+    chosen += [rest[i] for i in sorted(rng.sample(range(len(rest)), REST_TABLES))]
     no_key = [r for r in _read_sheets() if r[3] is None]
-    no_key += [read[i] for i in sorted(rng.sample(range(len(read)), NO_KEY_TABLES - len(no_key)))]
+    modes = [r for r in read if r[0].name.startswith("mode-")]  # no sheet added moves them
+    no_key += [modes[i] for i in sorted(rng.sample(range(len(modes)), NO_KEY_MODES))]
     return tuple(chosen), tuple(no_key)
 
 
@@ -1003,7 +1011,7 @@ def tables_records() -> list[dict]:
     notes = ["C", "B#", "Fbb", "E#", "Cb", "Ab", "G##", "Dbb", "F♯", "B♭", "A", "Ebb", "Gb"]
     out.append({"fn": HELPER + "pitch_class_of", "args": [notes], "out": [harmony_tables.pitch_class(n) for n in notes]})
     rng = random.Random(TABLES_SEED + 1)
-    names = [n for n in viewer_corpus.chord_names() if theory.parse_chord(n, strict=False) is not None]
+    names = [n for n in viewer_corpus.drawn_chord_names() if theory.parse_chord(n, strict=False) is not None]
     items = []
     for name in rng.sample(names, 60):
         items.append([chord_row(theory.parse_chord(name, strict=False)), key_row(rng.choice(viewer_corpus.keys() + [None])),

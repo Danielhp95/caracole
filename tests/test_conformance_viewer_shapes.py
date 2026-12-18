@@ -92,7 +92,7 @@ from typing import Any
 from caracole.viewer import handpan, harmony, harp, instruments, page, voicings, winds
 from caracole.viewer.theory import MODES, QUALITIES, Chord, Key, alternatives, map_chord, parse_chord, spelling
 from helpers import viewer_corpus
-from helpers.corpus import check, frozen, jsonl
+from helpers.corpus import batched, check, chosen, draws, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_viewer_shapes.py"
 HELPER = "test_conformance_viewer_shapes."
@@ -251,7 +251,7 @@ def kept(value: Any) -> dict:
 
 
 def _batches(items: list) -> list[list]:
-    return [items[i:i + BATCH] for i in range(0, len(items), BATCH)]
+    return batched(items, BATCH)
 
 
 @functools.cache
@@ -387,8 +387,9 @@ def _given(given: list[tuple[Chord, list]]) -> list[list]:
 
 
 def voicings_records() -> list[dict]:
-    rng = random.Random(SEED)
+    rng = draws(SEED, "voicings", "fingerings")
     chord_names = list(names())
+    pool = viewer_corpus.drawn_chord_names()  # what a random case draws its names from: no sheet grows it
     texts = list(dict.fromkeys(list(literals()) + [fingering_text(rng) for _ in range(400)]))
     out = [{"fn": HELPER + "fingerings_of", "args": [b], "out": [answer(voicings.parse_fingering, t) for t in b]}
            for b in _batches(texts)]
@@ -396,16 +397,19 @@ def voicings_records() -> list[dict]:
     lines: dict[str, None] = dict.fromkeys(literals())
     for s, sheet, _ in sheets():
         for line in s.cho.split("\n"):
-            if voicings.chord_legend(line) or rng.random() < 0.05:
+            if voicings.chord_legend(line) or chosen([line], 0.05, SEED, "legend"):
                 lines[line] = None
-    lines.update(dict.fromkeys(legend_line(rng, chord_names) for _ in range(300)))
+    rng = draws(SEED, "voicings", "legends")
+    lines.update(dict.fromkeys(legend_line(rng, pool) for _ in range(300)))
     out += [{"fn": HELPER + "legends_of", "args": [b],
              "out": [_given(voicings.chord_legend(line)) for line in b]} for b in _batches(list(lines))]
 
     values: dict[str, None] = dict.fromkeys(literals())
     for _, sheet, _ in sheets():
         values.update(dict.fromkeys(sheet.defines))
-    values.update(dict.fromkeys(define_value(rng, chord_names) for _ in range(300)))
+    rng = draws(SEED, "voicings", "defines")
+    made = [define_value(rng, pool) for _ in range(300)]
+    values.update(dict.fromkeys(made))
 
     def define(value: str) -> Any:
         found = answer(voicings.parse_define, value)
@@ -420,24 +424,29 @@ def voicings_records() -> list[dict]:
 
     out += [{"fn": HELPER + "keys_of", "args": [b], "out": [keys(n) for n in b]} for b in _batches(chord_names)]
 
+    rng = draws(SEED, "voicings", "positions")
     positions = [list(p) for _, _, p in rng.sample(chords_db_positions(), 100)]
     positions += [p for p in (voicings.parse_fingering(fingering_text(rng)) for _ in range(60)) if p]
+    drawn = list(positions)
     found_defines = [voicings.parse_define(v) for v in values]
     positions += [d[1] for d in found_defines if d]
+    # what the stages below sample: all but the sheets' own defines, which grow with the sheets
+    drawn += [d[1] for d in (voicings.parse_define(v) for v in dict.fromkeys([*literals(), *made])) if d]
     uke = [list(p) for roots in voicings.load_voicings("ukulele").values() for ps in roots for p in ps]
     tunings = [list(i.tuning) for i in instruments.INSTRUMENTS if i.tuning]
     items = [[p, list(voicings.TUNING)] for p in positions]
     items += [[p, rng.choice(tunings[1:])] for p in rng.sample(uke, 40)]
-    items += [[p, rng.choice(tunings)] for p in rng.sample(positions, 30)]  # some of another length: an error
+    items += [[p, rng.choice(tunings)] for p in rng.sample(drawn, 30)]  # some of another length: an error
     out += [{"fn": HELPER + "positions_of", "args": [b],
              "out": [answer(lambda p, t: [voicings.notes_of(p, tuple(t)), list(voicings.frets_from_nut(p))], *i)
                      for i in b]} for b in _batches(items)]
 
+    rng = draws(SEED, "voicings", "plays")
     pairs = []
     for key, root, p in rng.sample(chords_db_positions(), 150):
         pairs.append([list(p), chord_row(_chord_of_key(key, root)), list(voicings.TUNING)])
-    for p in rng.sample(positions, 150):
-        pairs.append([p, chord_row(parse_chord(rng.choice(chord_names), strict=False)), list(voicings.TUNING)])
+    for p in rng.sample(drawn, 150):
+        pairs.append([p, chord_row(parse_chord(rng.choice(pool), strict=False)), list(voicings.TUNING)])
     pairs = [p for p in pairs if p[1] is not None]
     pairs += [[p, chord_row(Chord(rng.randrange(12), rng.choice(("", "m", "7")))), t]
               for p, t in rng.sample(items[-110:-30], 40)]
@@ -453,6 +462,7 @@ def voicings_records() -> list[dict]:
         given = page._given_shapes(sheet)
         if given:
             givens.append((given, list(sheet.chords)))
+    rng = draws(SEED, "voicings", "givens")
     for _ in range(30):
         given = []
         for _ in range(rng.randint(1, 6)):
@@ -470,14 +480,15 @@ def voicings_records() -> list[dict]:
                         p = ["".join("x" if f is None else "0" if f == 0 else str(f - base + 1) for f in nut),
                              p[1], base, []]
             else:
-                chord = parse_chord(rng.choice(chord_names), strict=False)
+                chord = parse_chord(rng.choice(pool), strict=False)
                 p = voicings.parse_fingering(fingering_text(rng))
             if chord is not None and p is not None:
                 given.append((chord, p))
             if given and rng.random() < 0.2:
                 given.append(rng.choice(given))  # given twice
-        givens.append((given, rng.sample(chord_names, 3) + [chord_name_of(c) for c, _ in given]))
+        givens.append((given, rng.sample(pool, 3) + [chord_name_of(c) for c, _ in given]))
     for given, sheet_names in givens:
+        rng = draws(SEED, "voicings", "shapes", _given(given), sheet_names)
         shift = rng.randrange(12) if rng.random() < 0.5 else 0
         shapes = voicings.sheet_shapes(given)
         guitar = []
@@ -489,6 +500,7 @@ def voicings_records() -> list[dict]:
         out.append({"fn": HELPER + "sheet_shapes_of", "args": [_given(given), sheet_names, shift],
                     "out": {"shapes": kept(shapes), "guitar": guitar}})
 
+    rng = draws(SEED, "voicings", "page")
     data = voicings.load_voicings()
     every = sorted(data)
     for _ in range(25):
@@ -556,7 +568,6 @@ def _row_chord(row: list) -> Chord:
 
 
 def instruments_records() -> list[dict]:
-    rng = random.Random(SEED + 1)
     asked = [i.id for i in instruments.INSTRUMENTS] + [None, "", "banjo", "Guitar", "PIANO", " piano"]
     out = [{"fn": HELPER + "instrument_of", "args": [asked], "out": [instruments.instrument(n).id for n in asked]}]
     for table in instruments.EASY:
@@ -572,6 +583,7 @@ def instruments_records() -> list[dict]:
                 "out": [answer(instruments.ukulele_quality, f) for f in fingerings]})
 
     for name in kinds():
+        rng = draws(SEED + 1, "chord_of", name)
         chord = parse_chord(name, strict=False)
         shift = rng.randrange(12)
         root = rng.randrange(12)
@@ -585,7 +597,8 @@ def instruments_records() -> list[dict]:
             "shapes": {i.id: instruments.chord_shapes(i, chord, shift) for i in on},
         }})
 
-    for s, sheet, key in sheets()[::3]:
+    for s, sheet, key in chosen(sheets(), 1 / 3, SEED, "instruments", key=lambda t: t[0].name):
+        rng = draws(SEED + 1, "page_of", s.name)
         chords = [c for c in (parse_chord(n, strict=False) for n in sheet.chords) if c is not None]
         if key is not None:
             chords += [map_chord(c, key, rng.choice(MODES)) for c in chords]
@@ -622,20 +635,24 @@ def _every_quality_on_c() -> list[Chord]:
 
 
 def harp_play_records() -> list[dict]:
-    rng = random.Random(SEED + 2)
-    chords = [c for c in _every_quality_on_c() if c.bass is None or rng.random() < 0.3]
+    chords = [c for c in _every_quality_on_c() if c.bass is None or draws(SEED + 2, "play", chord_row(c)).random() < 0.3]
     chords += [parse_chord(n, strict=False) for n in kinds()]
     out = [{"fn": HELPER + "play_of", "args": [[chord_row(c) for c in b]],
             "out": [[harp.entry(harp.play(c, h)) for h in range(12)] for c in b]} for b in _batches(chords)]
     keys = viewer_corpus.keys()
     items = []
     for c in chords:
+        rng = draws(SEED + 2, "texts", chord_row(c))
         if c.bass is None or rng.random() < 0.1:
             items.append([chord_row(c), rng.randrange(12), key_row(rng.choice(keys + [None]))])
+    steps = []
+    for c in chords:
+        rng = draws(SEED + 2, "steps", chord_row(c))
+        if c.bass is None or rng.random() < 0.1:
+            steps.append([chord_row(c), rng.randrange(12)])
     out += [{"fn": HELPER + "texts_of", "args": [b],
              "out": [harp.play(_row_chord(c), h).text(spelling(None if k is None else Key(*k))) for c, h, k in b]}
             for b in _batches(items)]
-    steps = [[chord_row(c), rng.randrange(12)] for c in chords if c.bass is None or rng.random() < 0.1]
     out += [{"fn": HELPER + "steps_of", "args": [b], "out": [harp.chord_steps(_row_chord(c), t) for c, t in b]}
             for b in _batches(steps)]
     return out
@@ -674,12 +691,13 @@ def choices_of(chord_names: list[str], key: Key) -> dict:
 
 
 def harp_choices_records() -> list[dict]:
-    rng = random.Random(SEED + 3)
     inputs = []
     for s, sheet, key in sheets():
+        rng = draws(SEED + 3, s.name)
         key = key or rng.choice(viewer_corpus.keys())
         inputs.append((list(sheet.chords), key if rng.random() < 0.6 else Key(key.tonic, rng.choice(MODES))))
     for p in viewer_corpus.progressions():
+        rng = draws(SEED + 3, p.name, p.row)
         inputs.append((list(p.chords), p.key))
         if rng.random() < 0.5:
             inputs.append((list(p.chords), Key(rng.randrange(12), rng.choice(MODES))))
@@ -708,7 +726,7 @@ def mapped_and_alts(chord_names: list[str], key: Key) -> tuple[list, dict, dict]
 def harp_tables_records() -> list[dict]:
     out = []
     whole = 0
-    for s, sheet, key in sheets()[::4]:
+    for s, sheet, key in chosen(sheets(), 1 / 4, SEED, "harp_tables", key=lambda t: t[0].name):
         if key is None:
             continue
         _, mapped, alts = mapped_and_alts(list(sheet.chords), key)
@@ -762,7 +780,7 @@ def test_harp_tables_vectors_are_harp_pys_answers():
 
 
 def winds_records() -> list[dict]:
-    rng = random.Random(SEED + 4)
+    rng = draws(SEED + 4, "winds", "melodies")
     out = []
     for wind in winds.WINDS.values():
         for system in (None, *wind.systems, "boehm" if wind.name == "recorder" else "german", ""):  # "": the first
@@ -787,7 +805,9 @@ def winds_records() -> list[dict]:
     out += [{"fn": "caracole.viewer.winds.scale_notes", "args": [key_row(k)], "out": winds.scale_notes(k)}
             for k in viewer_corpus.keys()]
     chords = [c for c in _every_quality_on_c() if c.bass is None] + [parse_chord(n, strict=False) for n in kinds()]
-    chords = [c if rng.random() < 0.5 else instruments.on_root(c, rng.randrange(12)) for c in chords]
+    chords = [c if (r := draws(SEED + 4, "steps", chord_row(c))).random() < 0.5 else instruments.on_root(c, r.randrange(12))
+              for c in chords]
+    rng = draws(SEED + 4, "winds", "intervals")
     out += [{"fn": HELPER + "steps_of", "args": [[chord_row(c) for c in b]],
              "out": [[winds.chord_steps(c), winds.chord_notes(c)] for c in b]} for b in _batches(chords)]
     sets = [[0, *s] for n in range(12) for s in itertools.combinations(range(1, 12), n)]
@@ -798,8 +818,9 @@ def winds_records() -> list[dict]:
     asked = list(winds._LETTERS) + spelling(Key(3, "ionian")) + ["Ebb", "B#", "Fbb", "C♯", "Sol", "G", "H", "", "c"]
     out.append({"fn": HELPER + "solfege_of", "args": [asked], "out": [answer(winds.solfege, n) for n in asked]})
     out.append({"fn": "caracole.viewer.winds.fingering_data", "args": [], "out": kept(winds.fingering_data())})
-    for n, (s, sheet, key) in enumerate(sheets()):
-        if n % 4 and key is not None:
+    quarter = {t[0].name for t in chosen(sheets(), 1 / 4, SEED, "winds", key=lambda t: t[0].name)}
+    for s, sheet, key in sheets():
+        if s.name not in quarter and key is not None:
             continue
         chords, mapped, alts = mapped_and_alts(list(sheet.chords), key or Key(0, "ionian"))
         out.append({"fn": HELPER + "tables_of", "args": [list(sheet.chords), key_row(key)],

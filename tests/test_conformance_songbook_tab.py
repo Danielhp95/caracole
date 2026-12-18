@@ -549,7 +549,7 @@ def _songbooks() -> list[tuple[str, list[dict[str, Any]], dict[str, Any]]]:
     rng = random.Random(SEED)
     sheets = viewer_corpus.sheets()
     pick = [s for s in sheets if {"chinese", "kana", "auto", "capo", "legend", "tab", "preamble", "define"}
-            & set(s.tags)][:24] + rng.sample(sheets, 16)
+            & set(s.tags)][:24] + rng.sample([s for s in sheets if s.name.startswith("mode-")], 16)
     out: list[tuple[str, list[dict[str, Any]], dict[str, Any]]] = []
     for n in range(10):
         songs = [_book_song(rng, rng.choice(pick)) for _ in range(rng.randint(2, 5))]
