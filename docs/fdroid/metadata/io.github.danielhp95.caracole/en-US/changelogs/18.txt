@@ -1,0 +1,7 @@
+- Search shows your songs and "nothing on the sites" as two groups, Request on the same line
+- A YouTube video waits inside the request form: one Request makes the sheet
+- A requested song shows its progress, then a ✓, and moves under its artist
+- Tighter bars, each line on one row, beats spread evenly
+- A sheet's details share one row with its toolbar, which hides as you read
+- Narrower margins fit more songs in columns at a bigger size
+- Redrawing sheets shows how many are done
