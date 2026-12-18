@@ -2002,11 +2002,14 @@
   };
   // The same as one thin bar (``progress.step-fill``, steps.css's: 4 px, the accent on the border's colour), which a
   // line under "Just requested" draws in the segments' place (the owner's pick 3B of 2026-12-18): the steps over,
-  // and half of the one that runs, of them all. For the eye alone too.
+  // and half of the one that runs, of them all, or its share where it counts (a step's ``done`` of ``total``: a
+  // Redraw's sheets, none counted yet nothing). For the eye alone too.
+  const runShare = (c) => (!("total" in c) ? 0.5 : Number(c.total) > 0 ? Math.min(1, Number(c.done) / Number(c.total) || 0) : 0);
   const fillOf = (chips) => {
     const bar = el("progress", "step-fill");
     bar.max = Math.max(1, chips.length);
-    bar.value = chips.reduce((n, c) => n + ({ done: 1, plain: 1, skipped: 1, failed: 1, running: 0.5 }[stepState(c)] || 0), 0);
+    bar.value = chips.reduce((n, c) => n + (stepState(c) === "running" ? runShare(c)
+      : { done: 1, plain: 1, skipped: 1, failed: 1 }[stepState(c)] || 0), 0);
     bar.setAttribute("aria-hidden", "true");
     return bar;
   };
@@ -7613,12 +7616,44 @@
   // The sheets' design (pages_design.py, the phone's PagesDesign): after an upgrade that draws sheets in a new design,
   // the served page asks at its foot (server.redraw: how many songs have pages), Redraw or Not now, each a form its
   // server queues (web/pages_routes.py, the phone's PagesRoutes); the file asks nothing.
+  // Redraw answered, its job is followed on /jobs.json as any request (quiet: the foot says how it goes, so the list
+  // of requests leaves it out), and the question's place says how far it has got, "120 / 312 sheets redrawn" (the
+  // view's ``count``: jobs_routes.redraw_progress, the phone's JobViews), the bar of its one step under it (fillOf),
+  // then its end in its line's words, with the Journal; so does a Redraw that waits or runs as the page loads (the
+  // server's ``jobs``, kind "redraw": a reload, another tab, Settings' Redraw sheets on the phone).
+  let redrawing = null;
+  const showRedraw = (view) => {
+    const foot = window.caracoleMessage;
+    if (!foot || !view || typeof view !== "object" || Number(view.id) !== redrawing) return;
+    const line = view.line && typeof view.line === "object" ? view.line : {};
+    if (isActive(view)) {
+      foot.going(typeof view.count === "string" && view.count ? view.count : String(line.text || "Redrawing your sheets…"),
+                 fillOf(chipsOf(view)));
+      return;
+    }
+    redrawing = null;
+    foot.say(String(line.text || "The redraw is over."), "Journal", "#tab=requests&job=" + Number(view.id));
+  };
+  const followRedraw = (view) => {
+    if (!view || typeof view !== "object" || !Number.isInteger(view.id) || !window.caracoleLibrary) return;
+    redrawing = Number(view.id);
+    showRedraw(view);
+    if (isActive(view)) window.caracoleLibrary.track(view, { quiet: true });
+  };
+  document.addEventListener("caracole:job", (e) => showRedraw(e.detail));
+  for (const view of listOf(server && server.jobs)) {
+    if (view && typeof view === "object" && view.kind === "redraw" && isActive(view)) followRedraw(view);
+  }
   const redrawAsked = server && server.redraw && typeof server.redraw === "object" ? server.redraw : null;
   const toRedraw = redrawAsked ? Math.floor(Number(redrawAsked.sheets)) : 0;
-  if (window.caracoleMessage && toRedraw > 0) {
+  if (window.caracoleMessage && toRedraw > 0 && redrawing === null) {
     const foot = window.caracoleMessage;
     const answer = (path, done) => () => postTo(path, new URLSearchParams({ csrf: String(server.csrf || "") })).then(
-      (a) => foot.say(a.ok ? done : String((a.body && a.body.error) || "The answer wasn't taken (" + a.status + ").")),
+      (a) => {
+        const job = a.ok && a.body && a.body.job;
+        if (job && job.kind === "redraw") followRedraw(job);  // its progress in the question's place
+        else foot.say(a.ok ? done : String((a.body && a.body.error) || "The answer wasn't taken (" + a.status + ")."));
+      },
       () => foot.say("The answer couldn't be sent. Reload the page."));
     // All of it is done here, with no request (the owner's words of 2026-12-04); the phone's Settings has it too.
     const onPhone = redrawAsked.here === "phone";

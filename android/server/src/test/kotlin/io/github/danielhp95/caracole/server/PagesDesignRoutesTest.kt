@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.server.http.Request
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.http.Security
 import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.routes.SyncSettings
 import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.RenderNames
@@ -128,6 +129,12 @@ class PagesDesignRoutesTest {
         assertEquals(Job.DONE, over.state, over.stages.single().detail)
         // every song drawn again, named as a redraw (the notification's "Redrawing sheets · 1 of 3" as it goes)
         assertEquals("redraw" to "Sheets redrawn · 3 songs", over.spec.kind to over.stages.single().detail)
+        // and as numbers, which the library page follows at its foot: "3 / 3 sheets redrawn", its bar full
+        val seen = JobViews.view(over, 0, null)
+        assertEquals("redraw" to "3 / 3 sheets redrawn", seen.getValue("kind").jsonPrimitive.content to
+                         seen.getValue("count").jsonPrimitive.content)
+        val step = seen.getValue("steps").jsonArray.single().jsonObject
+        assertEquals(3 to 3, step.getValue("done").jsonPrimitive.int to step.getValue("total").jsonPrimitive.int)
         assertEquals(emptyList(), sent.toList(), "a redraw asks no site")
         assertTrue(database.read { db -> phone.render.owed(db).isEmpty() })
         assertTrue(phone.pagesCurrent())

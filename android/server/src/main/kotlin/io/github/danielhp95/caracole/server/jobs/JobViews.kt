@@ -124,6 +124,7 @@ object JobViews {
             seen["count"] = JsonNull
             seen["outcome"] = if (shape.own) ownOutcome(job, kind) else if (kind in SYNCS) peerOutcome(shape) else JsonNull
         }
+        if (kind == PhoneKinds.REDRAW.kind) seen.putAll(redrawProgress(job))
         if (shown != line && line.link != null) seen["sheet"] = JsonPrimitive(line.link.second)
         if (kind == "song") seen.putAll(Outcomes.progress(shape, line, facts, now))
         val songbook = if (shape.own) null else Status.songbookOf(job.key)
@@ -133,6 +134,36 @@ object JobViews {
         if (songbooks != null) seen["songbooks"] = songbooks
         if (card != null) seen["card"] = card
         return JsonObject(seen)
+    }
+
+    /**
+     * A Redraw's progress as the library page follows it (library.js, at its foot where it asked), as
+     * jobs_routes.redraw_progress gives caracole serve's: its one step, `steps`, with how far it has got as numbers
+     * (`done` of `total`, its stage's [Stage.done] and [Stage.total], null before it counts any), the step in hand
+     * (`at`) and its count in words, `count`, "120 / 312 sheets redrawn" (null before it counts any).
+     */
+    fun redrawProgress(job: Job): Map<String, JsonElement> {
+        val stage = job.stages.firstOrNull { it.name == PhoneKinds.REDRAW.stage.first }
+        val done = stage?.done
+        val total = stage?.total
+        val count = if (done != null && total != null) {
+            "${grouped(done)} / ${grouped(total)} sheet${if (total == 1L) "" else "s"} redrawn"
+        } else null
+        return linkedMapOf(
+            "steps" to JsonArray(listOf(JsonObject(linkedMapOf(
+                "name" to JsonPrimitive("Sheets"), "state" to JsonPrimitive(stage?.state ?: Job.WAITING),
+                "done" to (done?.let(::JsonPrimitive) ?: JsonNull), "total" to (total?.let(::JsonPrimitive) ?: JsonNull),
+            )))),
+            "at" to JsonPrimitive(0),
+            "count" to (count?.let(::JsonPrimitive) ?: JsonNull),
+        )
+    }
+
+    /** Python's `f"{n:,}"` of a count: its digits in threes, by commas. */
+    private fun grouped(n: Long): String {
+        val digits = n.toString()
+        return digits.mapIndexed { i, c -> if (i > 0 && (digits.length - i) % 3 == 0 && c != '-') ",$c" else "$c" }
+            .joinToString("")
     }
 
     /** What a staged job of the phone's own did, once over: its outcome as its run set it (a sync's or a take's, if

@@ -540,6 +540,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
                     job.stage(stage, "running")
                     val made = render.renderStale(between = { job.yieldToQueued() }) { done, total ->
                         job.stage(stage, "running", PhoneKinds.fill(kind.running, "done" to done, "total" to total))
+                        job.progress(stage, done.toLong(), total.toLong())  // as numbers: the page's bar
                     }
                     deps.database.writeBlocking { db -> songbookPages.renderOwn(db) }
                     search.invalidate()

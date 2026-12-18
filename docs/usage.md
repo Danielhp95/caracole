@@ -1382,7 +1382,8 @@ site, and prints `Sheets drawn in this version's design.` after the counts. `--n
 now: the question isn't asked again for this design, and the pages stay as they are until you
 redraw them. It renders nothing. Both go alone, with no other option, but `--redraw --progress`:
 how far it has got as JSON lines, which is how `caracole serve`'s Redraw shows "Redrawing sheets ·
-3 of 40" in the Journal. The phone keeps its own
+3 of 40" in the Journal, and, where the question was, "3 / 40 sheets redrawn" with a bar, then
+"Sheets redrawn · 40 songs". The phone keeps its own
 design and asks its own question; its Settings, Your library, has Redraw sheets.
 
 ### caracole render --version
