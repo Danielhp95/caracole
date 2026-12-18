@@ -55,6 +55,11 @@ How the tests are laid out, browser tests, and the programs and models they need
   (pytest-rerunfailures' `flaky`: a page on real time on a loaded machine now and then misses a wait it passes alone;
   the summary counts each rerun). A test that fails, passes and fails again under load still needs its fix.
 - One that opens a page unmarked fails (`helpers.browser.require_in_chromium`).
+- A browser test asserts what the page does, never how it looks (the owner's ask of 2026-12-18): what a control posts
+  or queues, what is never sent to a site, the page's data, state kept across a reload, keyboard reach and focus. No
+  size, width, fit, touch target, contrast, theme, radius, ellipsis, row count, animation, element order, icon,
+  tooltip or wording: a page's look is checked by eye. test_page_scripts.py reads every page script for markup put in
+  from a text, text run as code, and (the sheet's and the Guitar Pro page's) requests.
 - It opens pages through:
   - helpers/browser.py, `dump_dom` (the DOM once the page's script ran, its timers on virtual time, in one Chromium
     per process and a fresh context per page) or `Browser` (a page on real time, to type, press keys, click and touch,
@@ -73,16 +78,6 @@ How the tests are laid out, browser tests, and the programs and models they need
 - The library page caracole serve serves asks /jobs.json every 1.5 s and counts Remove's five seconds:
   - `WebApp(timers=...)` shortens both for such a test (test_web_page.py's `QUICK`);
   - and caracole serve never sets it, so the page users get carries no timers (`WebControls.timers`).
-
-## The instruments guard
-
-- test_viewer_instruments_guard.py holds how the guitar, the ukuleles, the piano and the harmonica draw: nineteen
-  scenes (the rail's panes, the strip, a card, the header's facts, a songbook, a harmonica tab's page, the phone's
-  sheet), each root's HTML, boxes and computed styles (helpers/viewer_guard.py) against tests/fixtures/viewer/guard/,
-  viewer.css's rules as they were, and the instruments' entries of before, each member in its place.
-- Its fixtures are written again (`CARACOLE_VIEWER_GUARD=write nix develop -c pytest -q -n 0
-  tests/test_viewer_instruments_guard.py`) only in a commit that changes no file of src/caracole/viewer/, or on
-  purpose, with the change named in the commit's message.
 
 ## Programs and models the tests need
 

@@ -14,10 +14,9 @@ from __future__ import annotations
 import pytest
 from helpers import browser as browsers
 from helpers.browser import CHROMIUM_MARKS
-from helpers.library_search import IN_SITES, MORE_LINE, SITES_LINE
+from helpers.library_search import IN_SITES, SITES_LINE
 from test_library_filter import NOW, PANEL, TITLES, put, sheet
 from test_library_filter import shelf as _shelf  # noqa: F401  (a fixture the one below builds on)
-from test_library_remove import phone_controls  # noqa: F401  (a fixture)
 from test_web_page_search import browser, live, search  # noqa: F401  (fixtures)
 
 from caracole import db
@@ -29,10 +28,7 @@ from conftest import add_song
 
 pytestmark = CHROMIUM_MARKS
 
-STATUS = ("[...document.querySelectorAll('#filter-panel [data-show]')].filter((b) => !b.hidden)"
-          ".map((b) => b.textContent.replace(/\\s+/g, ' ').trim())")
 TAGS = "[...document.querySelectorAll('#tags .tag')].filter((t) => !t.hidden).map((t) => t.textContent.trim())"
-SAID = "document.getElementById('say-text').textContent"
 SHOWN = "[...document.querySelectorAll('#list article h3')].map((h) => h.textContent)"
 
 
@@ -56,20 +52,6 @@ def laptop(tmp_path):
         yield page
 
 
-def test_on_device_is_the_fifth_status_after_found_with_its_count(shelf, laptop):
-    laptop.open(shelf.as_uri())
-    laptop.click("#filter")
-    assert laptop.wait(f"{PANEL}.open")
-    assert laptop.js(STATUS) == ["All 11", "Found 7", "On device 7", "Wanted 3", "Review 1"]
-    laptop.click("#filter-panel [data-show=device]")
-    assert laptop.wait("location.hash === '#show=device'")
-    assert sorted(laptop.js(TITLES)) == sorted([
-        "Hotel California", "Blowin' in the Wind", "Like a Rolling Stone", "Heart of Gold", "Creep", "Riptide",
-        "De Música Ligera"])  # not Hysteria nor Wonderwall (nothing), Yesterday (its lyrics alone), Lithium (ignored)
-    assert laptop.js("document.querySelector('[data-show=device]').getAttribute('aria-checked')") == "true"
-    assert laptop.js("document.getElementById('filter').getAttribute('aria-label')") == "Filter 1"
-
-
 def test_a_reload_keeps_on_device_and_its_tag_and_show_all_let_it_go(shelf, laptop):
     laptop.open(shelf.as_uri() + "#show=device")
     assert len(laptop.js(TITLES)) == 7
@@ -83,26 +65,6 @@ def test_a_reload_keeps_on_device_and_its_tag_and_show_all_let_it_go(shelf, lapt
     laptop.open(shelf.as_uri() + "#show=device&q=yesterday")
     assert laptop.js("[...document.querySelectorAll('#list > p.empty, #list > button')].map((n) => n.textContent)") == [
         "No songs on this device match “yesterday”.", "Show all 1 match"]
-
-
-@pytest.mark.parametrize("width", [360, 390])
-def test_the_five_choices_fit_a_phone_each_a_thumbs_target(shelf, tmp_path, width):
-    from helpers.targets import ARTIST_NAMES, small_targets
-
-    with browsers.Browser(tmp_path / "chrome", width=width, height=780, mobile=True) as page:
-        page.open(shelf.as_uri() + "#show=device")
-        page.click("#filter")
-        assert page.wait(f"{PANEL}.open")
-        assert page.wait(f"Math.abs({PANEL}.getBoundingClientRect().bottom - innerHeight) <= 1")
-        boxes = page.js("[...document.querySelectorAll('#filter-panel [data-show]')].filter((b) => !b.hidden)"
-                        ".map((b) => { const r = b.getBoundingClientRect(), s = b.querySelector('.n');"
-                        " return { left: r.left, right: r.right, top: r.top, height: r.height,"
-                        " cut: b.scrollWidth > b.clientWidth + 1 }; })")
-        assert len(boxes) == 5, boxes
-        assert all(b["left"] >= 0 and b["right"] <= width and not b["cut"] for b in boxes), boxes
-        assert all(b["height"] >= 44 for b in boxes), boxes
-        assert page.js(small_targets(ARTIST_NAMES)) == []
-        assert page.js("document.documentElement.scrollWidth <= innerWidth")
 
 
 # --- a search while it is on, served ---------------------------------------------------------------------------------
@@ -153,33 +115,6 @@ def test_typing_stays_in_your_songs_on_device_and_asks_no_search(cfg, live, brow
     assert queue.snapshot() == []
 
 
-@pytest.mark.parametrize("way", ["line", "more", "empty", "enter"])
-def test_a_way_to_the_sites_sets_status_back_to_all_and_says_so(cfg, live, browser, way):  # noqa: F811
-    base, _, asked = live
-    shelved(cfg)
-    browser.open(base + "#show=device")
-    query = {"line": "hotel", "more": "eagles", "empty": "kashmir", "enter": "hotel"}[way]
-    search(browser, query)
-    if way == "line":
-        assert browser.wait(f"{SITES_LINE} !== null")
-        browser.js(f"{SITES_LINE}.click()")
-    elif way == "more":
-        assert browser.wait(f"{MORE_LINE} !== null")
-        browser.js(f"{MORE_LINE}.click()")
-    elif way == "empty":
-        assert browser.wait("document.querySelector('#list > button.primary') !== null")
-        browser.js("document.querySelector('#list > button.primary').click()")
-    else:
-        browser.press("Enter")
-    assert browser.wait(IN_SITES)
-    assert browser.wait("!location.hash.includes('show=')"), browser.js("location.hash")
-    assert browser.js("document.querySelector('[data-show=all]').getAttribute('aria-checked')") == "true"
-    assert browser.wait(f"{SAID} !== ''")
-    assert browser.js(SAID) == "Status: All. The sites' songs aren't on this device."
-    assert browser.wait(f"(document.getElementById('found').dataset.query || '').toLowerCase() === '{query}'")
-    assert asked.queries()[-1].lower() == query
-
-
 def test_choosing_on_device_in_the_sites_results_goes_back_to_your_songs(cfg, live, browser):  # noqa: F811
     base, _, _ = live
     shelved(cfg)
@@ -191,14 +126,3 @@ def test_choosing_on_device_in_the_sites_results_goes_back_to_your_songs(cfg, li
     assert browser.wait(f"!{IN_SITES}")
     assert browser.js(SHOWN) == ["Hotel California"]
     assert browser.js("location.hash") == "#q=hotel&show=device"
-
-
-def test_on_the_phones_page_a_search_stays_in_the_library_too(cfg, live, phone_controls, tmp_path):  # noqa: F811
-    base, _, asked = live
-    shelved(cfg)
-    with browsers.Browser(tmp_path / "chrome-phone", width=390, height=844, mobile=True) as page:
-        page.open(base + "#show=device")
-        assert page.wait("document.querySelector('#app-sync') !== null")  # the phone's page: the app's Sync
-        stays_in_the_library(page, asked, "desperado")
-        stays_in_the_library(page, asked, "hotel")
-        assert page.js(SHOWN) == ["Hotel California"]

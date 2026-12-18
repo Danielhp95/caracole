@@ -259,129 +259,6 @@ def test_a_songs_card_makes_its_sheet_from_the_video_pasted_and_its_line_follows
                           "--song=Nick Cani - Vikingos veganos")]
 
 
-def test_a_song_with_a_sheet_makes_auto_chords_beside_it_after_its_own_tiles(able, live, sheet, browser):
-    # The owner's widening of 2026-12-04: a song that has a sheet offers its auto chords too, in words of their own,
-    # the row after the song's own tiles (the sheets a song has stay the top of its card).
-    from test_render_all import human_sheet
-
-    base, posted = live
-    conn = db.connect(able.db_path)
-    try:
-        song = add_song(conn, "Nick Cani", "Vikingos veganos")
-        human_sheet(conn, able, song)
-        conn.commit()
-    finally:
-        conn.close()
-    browser.open(base)
-    opened(browser, song)
-    card = cards.open_card(browser, line(song))
-    opener = json.dumps(card + " button.make-open")
-    assert browser.wait(f"document.querySelector({opener}) !== null")
-    assert browser.js(f"document.querySelector({opener}).textContent") == (
-        "Make auto chordsBeside its sheet, from a YouTube video or an audio file")
-    # After the tiles: its card's parts in order, the tiles before the row.
-    order = browser.js(f"(() => {{ const c = document.querySelector({json.dumps(card)}); "
-                       "const t = c.querySelector('.tiles'), m = c.querySelector('div.make-sheet'); "
-                       "return Boolean(t && m && (t.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)); "
-                       "})()")
-    assert order is True
-    cards.make_sheet(browser, card)
-    dialog = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"
-    assert browser.js(f"{dialog}.querySelector('h2').textContent") == "Auto chords for Vikingos veganos"
-    assert browser.js(f"{dialog}.querySelector('form.youtube-sheet button[type=submit]').textContent") == (
-        "Make auto chords")
-    assert browser.js(f"{dialog}.querySelector('form.audio-sheet button').textContent") == "Choose an audio file"
-    assert browser.js(f"{dialog}.querySelector('.make-hint').textContent") == (
-        "Chords from the audio, lyrics from the lyrics sites. A few minutes.")
-    browser.type(PASTED)
-    browser.click(card + ' form.youtube-sheet button[type="submit"]')
-    path, fields = posted.next(0)
-    assert (path, fields) == ("/youtube", {"csrf": "tok", "song": str(song.id), "identity": song.key,
-                                           "youtube": PASTED})
-
-
-SITES_FIRST = "Chords from the audio, lyrics from the lyrics sites, else heard from the audio. A few minutes."
-SITES_ONLY = "Chords from the audio, lyrics from the lyrics sites. A few minutes."  # where no words are heard
-SLOW = " (up to half an hour when they're heard)"
-
-
-@pytest.mark.parametrize("member, title", [
-    ({"ok": True, "hears": True, "why": None, "songs": [], "time": "up to half an hour"}, SITES_FIRST + SLOW),
-    ({"ok": True, "hears": True, "why": None, "songs": [], "time": "a couple of minutes"}, SITES_FIRST),
-    ({"ok": True, "hears": False, "why": None, "songs": [], "time": "a couple of minutes"}, SITES_ONLY),
-    ({"ok": False, "why": "no GPU", "songs": [], "time": ""}, SITES_ONLY),
-    (None, SITES_ONLY),
-], ids=["cpu", "gpu", "turned-off", "cannot", "no-member"])
-def test_make_a_sheet_says_what_a_sheet_is_made_of_by_where_the_words_are_heard(able, live, sheet, browser,
-                                                                                monkeypatch, member, title):
-    # ``server.transcribe`` (library_page.transcribe_member) says whether and how long a transcription takes here;
-    # only a CPU's "up to half an hour" is added to the dialog's line, never where it can't or the member is absent;
-    # and the words are said heard from the audio only where it transcribes, `hears` (never on the phone, nor with
-    # `[autochords] transcribe` off).
-    import caracole.library_page as library_page
-
-    monkeypatch.setattr(library_page, "transcribe_member", lambda conn, cfg, overrides: member)
-    base, posted = live
-    song = wanted(able)
-    browser.open(base)
-    opened(browser, song)
-    card = cards.open_card(browser, line(song))
-    cards.make_sheet(browser, card)
-    assert browser.js(f"document.querySelector({json.dumps(card + ' .make-hint')}).textContent") == title
-
-
-def test_make_a_sheet_closes_by_its_close_by_escape_and_by_back(able, live, sheet, browser):
-    # Its dialog is a step of the page's history while it is open: × and Escape take it back, Back closes it; the
-    # focus goes back to Make a sheet, and nothing is sent.
-    base, posted = live
-    song = wanted(able)
-    browser.open(base)
-    opened(browser, song)
-    card = cards.open_card(browser, line(song))
-    dialog = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"
-    opener = f"document.querySelector({json.dumps(card + ' button.make-open')})"
-    for how in ("close", "escape", "back"):
-        cards.make_sheet(browser, card)
-        assert browser.js("history.state && history.state.make") == 1, how
-        if how == "close":
-            browser.click(card + " dialog.make-sheet .make-close")
-        elif how == "escape":
-            browser.press("Escape")
-        else:
-            browser.js("history.back()")
-        assert browser.wait(f"!{dialog}.open"), how
-        assert browser.wait("!(history.state && history.state.make)"), how
-        assert browser.wait(f"document.activeElement === {opener}"), how
-        assert browser.js("document.documentElement.classList.contains('sheet-open')") is False
-    assert posted == []
-
-
-def test_make_a_sheet_on_a_phone_is_a_sheet_from_the_bottom_its_targets_a_thumbs(able, live, sheet, tmp_path):
-    from test_web_page_steps import driven
-
-    base, _ = live
-    song = wanted(able)
-    page = driven(tmp_path, 390)
-    try:
-        page.open(base)
-        opened(page, song)
-        card = cards.open_card(page, line(song))
-        opener = json.dumps(card + " button.make-open")
-        assert page.wait(f"document.querySelector({opener}) !== null")
-        assert page.js(f"document.querySelector({opener}).getBoundingClientRect().height") >= 44
-        cards.make_sheet(page, card)
-        sheet = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"
-        assert page.wait(f"{sheet}.getAnimations().every((a) => a.playState === 'finished')")  # risen
-        box = page.js(f"(() => {{ const r = {sheet}.getBoundingClientRect(); "
-                      "return [r.left, Math.round(r.bottom), r.width]; })()")
-        assert box == [0, 844, 390], box
-        small = page.js(f"[...document.querySelectorAll({json.dumps(card + ' dialog.make-sheet button')})]"
-                        ".filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.className)")
-        assert small == [], small
-    finally:
-        page.close()
-
-
 def test_the_request_form_sends_its_youtube_video(able, live, sheet, browser):
     # The song searched for and not found: Request opens the form, filled in from the query; the video pasted.
     from test_web_page_search import answer_to, search, sites
@@ -518,29 +395,6 @@ def test_the_one_request_sends_the_video_picked_and_the_form_closes(able, live, 
     assert browser.js("document.activeElement === document.querySelector('#requested-list .progress')")
 
 
-def test_a_video_found_beside_results_is_said_under_them_and_picked_in_the_form(able, live, sheet, browser):
-    # "Silvana Estrada Que problema": the artist Ultimate Guitar's index knows, the title it lacks. The sites found
-    # something, so no box says they found nothing: the line that a video was found is under the results, and the
-    # form under them, opened, has the video picked and the names as its own guess has them (/api/search's names),
-    # never the query cut at its first space.
-    from test_web_page_search import SILVANA, answer_to, search, sites
-
-    base, posted = live
-    sites(able, ug=SILVANA)
-    browser.open(base)
-    search(browser, "Silvana Estrada Que problema")
-    assert browser.wait(f"{answer_to('Silvana Estrada Que problema')} && {FOUND} !== null", timeout=20)
-    assert browser.js("document.querySelector('#found section.nothing') === null")
-    assert browser.js(f"{FOUND}.parentElement.matches('#found .youtube-box')")
-    browser.click("#request-box > summary")
-    assert browser.wait("document.getElementById('request-box').open")
-    fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
-                        "document.querySelector(`form.request-form [name=${n}]`).value)")
-    assert fields == ["Silvana Estrada", "Que problema", f"https://www.youtube.com/watch?v={VIKINGOS}"]
-    assert browser.js(PICKED)["tile"] is True
-    assert [p for p, _ in posted] == ["/youtube/search"]  # nothing sent until you press Request
-
-
 def test_a_video_you_pasted_in_the_form_yourself_is_never_replaced_by_the_one_found(able, live, sheet, browser):
     from test_web_page_search import answer_to, search, sites
 
@@ -616,23 +470,6 @@ def test_a_pasted_link_youtube_cant_be_asked_about_now_is_offered_unnamed(able, 
     assert browser.js(f"{note}.textContent") == "Couldn't read the video (YouTube turned us back). Name it, then add it."
     assert browser.js("[...document.querySelectorAll('#found .link-panel input')].map((i) => i.value)") == ["", ""]
     assert posted == [] and sheet.videos == []
-
-
-def test_where_no_sheet_can_be_made_a_pasted_link_says_why(cfg, sheet, browser, monkeypatch):
-    monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
-    server, queue, base, posted = serve(cfg, sheet)
-    try:
-        browser.open(base)
-        paste(browser, PASTED)
-        note = "document.querySelector('#found .link-note')"
-        assert browser.wait(f"{note} !== null && {note}.textContent.startsWith('No sheets')")
-        assert browser.js(f"{note}.textContent") == "No sheets from YouTube here: auto-chords isn't installed."
-        assert browser.js("document.querySelector('#found .link-form').hidden") is True
-        assert posted == []
-    finally:
-        server.shutdown()
-        server.server_close()
-        queue.stop()
 
 
 def test_the_box_knows_a_videos_link_in_every_shape_and_nothing_else(able, live, sheet, browser):

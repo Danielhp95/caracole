@@ -2,7 +2,7 @@
 
 The logic is Kotlin's; what page.py states as data is written here from the module itself, and what it answers is
 recorded, so a change to the page regenerates what the phone reads and compares. Every page here is built after the
-print rules (viewer.css's light palette on paper and its ``@page`` margins, tests/test_viewer_print.py), so the pages'
+print rules (viewer.css's light palette on paper and its ``@page`` margins), so the pages'
 bytes are the stylesheet's as it is.
 
 The data, ``tests/conformance/data/caracole/viewer/page.json`` (caracole/viewer/page.json on the phone's classpath,

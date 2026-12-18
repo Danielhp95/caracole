@@ -65,7 +65,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     the page nowhere within `LEAVE_MS` (500 ms) with no `beforeunload` or `pagehide` (its `beforeunload` listener off
     again as it is heard, so the page left keeps none); test_viewer_back.py; a link
     pressed, the ‹ among them, tinted until its page shows: base.css's rule and guitar.js's `pressed`, as
-    library_assets/AGENTS.md says it; test_pressed_tint.py), the title,
+    library_assets/AGENTS.md says it), the title,
     and `.gp-sub`, the artist and the file on one line, `.by` `.sep` `.file`, the artist cut short with an ellipsis,
     never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
     `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form

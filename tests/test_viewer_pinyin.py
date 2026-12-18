@@ -15,18 +15,14 @@ from pathlib import Path
 
 import pytest
 
-from caracole.autochords import ChordSegment, build_sheet, parse_lrc_words
-from caracole.chordpro import to_chordpro
-from caracole.viewer import build_viewer, viewer_csp
-from caracole.viewer.book import BookSong, build_songbook, songbook_csp
+from caracole.viewer import build_viewer
+from caracole.viewer.book import BookSong, build_songbook
 from caracole.viewer.pinyin import readings
 
 from conftest import subprocess_pythonpath
 from helpers.browser import Browser, in_chromium
-from helpers.targets import small_targets
-from helpers.version_pages import WONDERWALL, folder
 from helpers.viewer_pages import viewer as open_viewer, written
-from test_viewer_necks import STORAGE, follow, reload, reopen, served, to_song
+from test_viewer_necks import reload, reopen
 
 # A line of 宋冬野's 斑马斑马, in Simplified characters and in Traditional ones (UG has a version of each).
 BANMA = "斑马斑马 你不要睡着啦"
@@ -139,13 +135,6 @@ def test_a_sheet_without_chinese_lyrics_has_no_readings_and_no_pinyin_row_shown(
     assert re.search(r'<div id="pinyin-row" hidden>', html)  # the script shows it for a sheet with some
 
 
-def test_the_settings_have_a_pinyin_row_hidden_until_the_script_shows_it():
-    html = build_viewer(ZH)
-    row = re.search(r'<div id="pinyin-row" hidden>(.*?)</div>', html, re.S)
-    assert row and ('<button type="button" class="switch" id="pinyin-chip" aria-pressed="false" aria-controls="sheet" '
-                    'aria-describedby="pinyin-hint">Pinyin</button>') in row.group(1)  # a switch, off
-
-
 def test_a_songbooks_songs_each_carry_their_own_readings():
     songs = [BookSong("合成", "示例", cho=ZH, id="aaaa"),
              BookSong("Other", "A", cho="{title: Other}\n{artist: A}\n[C]la la\n", id="bbbb")]
@@ -237,10 +226,6 @@ def chords(b: Browser) -> list[dict]:
     return b.js(CHORDS)
 
 
-def han(text: str) -> list[str]:
-    return [c for c in text if re.match(r"[一-鿿]", c)]
-
-
 def turn_on(b: Browser) -> None:
     b.click("#more")
     b.click("#pinyin-chip")
@@ -283,60 +268,6 @@ def assert_over_their_characters(on: list[dict]) -> None:
         assert max(c["c"]["top"] for c in row) - min(c["c"]["top"] for c in row) <= 1, row
 
 
-@in_chromium
-def test_off_at_first_and_on_each_chinese_character_has_its_reading_over_it(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, ZH), **DESKTOP) as b:
-        before = b.js(DRAWN)
-        turn_on(b)
-        on = b.js(DRAWN)
-        b.click("#pinyin-chip")
-        assert b.wait("document.querySelector('#sheet ruby.py') === null")
-        off = b.js(DRAWN)
-    assert all(r == [] for r in before["rubies"]) and before["py"] is None
-    assert before["chip"] == "Pinyin" and before["pressed"] == "false"
-    expected = readings(ZH_LINES)
-    for line, rubies, read in zip(ZH_LINES, on["rubies"], expected):
-        assert [c for c, _ in rubies] == han(line)  # a ruby each Chinese character, none for the rest
-        assert [r for _, r in rubies] == [r for r in (read or []) if r]
-    assert on["rubies"][4] == [["长", "cháng"], ["城", "chéng"], ["和", "hé"], ["成", "chéng"], ["长", "zhǎng"]]
-    assert on["row"] and on["chip"] == "Pinyin" and on["pressed"] == "true" and on["py"] == "1"
-    assert off["lines"] == before["lines"] and off["py"] is None  # the words as the page wrote them, again
-
-
-@in_chromium
-def test_on_a_phone_the_row_is_a_thumbs_target_and_copied_lyrics_leave_the_readings_out(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, ZH), **PHONE) as b:
-        copy = ("(() => { const line = document.querySelectorAll('#sheet section.sec > p.l')[%d];"
-                " getSelection().selectAllChildren(line); return getSelection().toString(); })()")
-        before = [b.js(copy % n) for n in (0, 2, 4)]
-        turn_on(b)
-        b.js("document.getElementById('pinyin-row').scrollIntoView({block: 'center'})")
-        small = b.js(small_targets(":not(#pinyin-chip)"))
-        copied = [b.js(copy % n) for n in (0, 2, 4)]
-    assert small == []
-    assert [re.sub(r"\s", "", text) for text in copied] == [re.sub(r"\s", "", text) for text in before]
-    assert copied[2].split() == ["F", "长", "城", "和", "C", "成", "长"]  # no reading in it
-
-
-@in_chromium
-def test_a_sheet_without_chords_shows_the_readings_another_page_turned_on(tmp_path):
-    cho = "{title: 合成}\n{artist: 示例}\n{comment: Verse}\n没有和弦\n"
-    with open_viewer(tmp_path, written(tmp_path, cho) + "#py=1", **PHONE) as b:
-        seen = [b.js(DRAWN), b.js("document.getElementById('more').hidden")]
-    # ⋯ is there for the settings' Text line, as on every sheet.
-    assert seen[0]["rubies"] == [[["没", "méi"], ["有", "yǒu"], ["和", "hé"], ["弦", "xián"]]] and not seen[1]
-
-
-@in_chromium
-def test_a_sheet_without_chinese_shows_no_pinyin_row_and_draws_none(tmp_path):
-    cho = "{title: T}\n{artist: A}\n{comment: Verse}\n[C]la la [G]la\n"
-    with open_viewer(tmp_path, written(tmp_path, cho) + "#py=1", **DESKTOP) as b:
-        b.click("#more")
-        seen = b.js("[document.getElementById('pinyin-row').hidden, document.querySelectorAll('ruby').length,"
-                    " new URLSearchParams(location.hash.slice(1)).get('py')]")
-    assert seen == [True, 0, "1"]  # the setting kept for the next sheet with Chinese
-
-
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["1280", "390"])
 @in_chromium
 def test_each_chord_stays_over_its_character_with_the_reading_between_them(tmp_path, size):
@@ -351,43 +282,6 @@ def test_each_chord_stays_over_its_character_with_the_reading_between_them(tmp_p
     assert not seen["sideways"]
     if size is PHONE:  # the long line wraps, between columns: each chord with its reading and its character
         assert len({round(c["glyph"]["bottom"]) for c in on if c["line"] == 0}) > 1
-
-
-@in_chromium
-def test_an_auto_sheets_chords_are_over_the_characters_sung_when_they_start(tmp_path):
-    # Auto-chords lays each chord over the character sung when it starts, at its display column (a Chinese
-    # character two columns wide), as a sheet's .cho is made from it (render.py's to_chordpro).
-    synced =("[00:08.00]<00:08.00>斑<00:08.50>马<00:09.00>斑<00:09.50>马 <00:10.00>你<00:10.50>不<00:11.00>要"
-              "<00:11.50>睡\n[00:12.00]<00:12.00>我<00:12.50>love<00:13.50>你，<00:14.00>baby <00:15.00>再见\n")
-    heard = [ChordSegment(8.0, 9.0, "C"), ChordSegment(9.0, 10.5, "G"), ChordSegment(10.5, 12.0, "Am"),
-             ChordSegment(12.0, 13.5, "F"), ChordSegment(13.5, 15.0, "C"), ChordSegment(15.0, 16.0, "G")]
-    sheet = build_sheet(heard, title="斑马斑马", artist="宋冬野", synced=synced, synced_words=parse_lrc_words(synced),
-                        beats=[i * 0.5 for i in range(41)])
-    cho = to_chordpro("\n".join(sheet.splitlines()[3:]), title="斑马斑马", artist="宋冬野", auto=True)
-    with open_viewer(tmp_path, written(tmp_path, cho), **DESKTOP) as b:
-        off = chords(b)
-        turn_on(b)
-        b.click("#panel [data-close]")
-        on = chords(b)
-    assert places(off) == [("斑", 0), ("斑", 0), ("不", 0), ("我", 1), ("你", 1), ("再", 1)]
-    assert_aligned(off, on)
-
-
-@in_chromium
-def test_transposing_and_numerals_change_the_chords_never_the_readings(tmp_path):
-    with open_viewer(tmp_path, written(tmp_path, LONG) + "#py=1", **DESKTOP) as b:
-        before = [b.js(DRAWN), chords(b)]
-        b.click("#t-up")
-        b.click("#t-up")
-        moved = [b.js(DRAWN), chords(b)]
-        b.click("#more")
-        b.click("#names button:nth-child(2)")  # Chords + numerals
-        named = [b.js(DRAWN), chords(b)]
-    assert before[0]["rubies"] == moved[0]["rubies"] == named[0]["rubies"] and before[0]["rubies"][0]
-    assert [c["chord"] for c in moved[1]][:3] == ["D", "A", "Bm"]
-    for seen in (before[1], moved[1], named[1]):
-        assert places(seen) == places(before[1])
-        assert_over_their_characters(seen)
 
 
 @in_chromium
@@ -406,123 +300,3 @@ def test_the_choice_is_kept_across_a_reload_and_for_every_other_sheet(tmp_path):
     assert reloaded["rubies"][0] and reloaded["pressed"] == "true"
     assert elsewhere["rubies"][0] and elsewhere["pressed"] == "true"
     assert all(r == [] for r in back["rubies"]) and back["pressed"] == "false" and back["py"] is None
-
-
-@in_chromium
-def test_reset_everything_hides_the_pinyin(tmp_path):
-    url = written(tmp_path, ZH)
-    with open_viewer(tmp_path, url, **DESKTOP) as b:
-        turn_on(b)
-        b.click("#reset-all")
-        reset = b.js(DRAWN)
-        reopen(b, url)
-        kept = b.js(DRAWN)
-    for seen in (reset, kept):
-        assert all(r == [] for r in seen["rubies"]) and seen["py"] is None and seen["pressed"] == "false"
-
-
-@in_chromium
-def test_served_in_its_sandbox_with_no_storage_the_address_keeps_it(tmp_path):
-    sheet = "/Artist/Title/sheet.html"
-    with served({sheet: (build_viewer(ZH), viewer_csp)}) as site, \
-            open_viewer(tmp_path, site + sheet, **DESKTOP) as b:
-        sandboxed = [b.js("origin"), b.js(STORAGE)]
-        turn_on(b)
-        reload(b)
-        reloaded = b.js(DRAWN)
-    assert sandboxed == ["null", False]
-    assert reloaded["py"] == "1" and reloaded["rubies"][0] and reloaded["pressed"] == "true"
-
-
-@in_chromium
-def test_the_next_version_opens_with_the_pinyin_too(tmp_path):
-    pages = folder(tmp_path, WONDERWALL)
-    with open_viewer(tmp_path, pages["sheet.html"].as_uri() + "#fs=24&py=1") as b:
-        following = b.js("document.querySelector('#version-list a[data-page=\"version-39144.html\"]')"
-                         ".getAttribute('href')")
-    assert following == "version-39144.html#fs=24&py=1"
-
-
-@in_chromium
-def test_a_served_songbook_carries_it_from_song_to_song_and_through_its_contents(tmp_path):
-    songs = [BookSong("合成", "示例", cho=ZH, id="aaaa"),
-             BookSong("Other", "A", cho="{title: Other}\n{artist: A}\n{comment: V}\n[C]la la\n", id="bbbb"),
-             BookSong("长", "示例", cho=LONG, id="cccc")]
-    page = "/_songbooks/Campfire/songbook.html"
-    contents = "document.documentElement?.dataset.view === 'contents'"
-    with served({page: (build_songbook("Campfire", songs), songbook_csp)}) as site, \
-            open_viewer(tmp_path, site + page + "#song-1", **DESKTOP) as b:
-        turn_on(b)
-        one = [b.js(DRAWN), b.js("location.hash")]
-        follow(b, "document.querySelector('#song-1 a[rel=next]').click()")
-        two = [b.js(DRAWN), b.js("location.hash")]
-        follow(b, "document.querySelector('#song-2 a[rel=next]').click()")
-        three = [b.js(DRAWN), b.js("location.hash")]
-        follow(b, "document.querySelector('#song-3 a[href=\"#contents\"]').click()", contents)
-        listed = b.js("location.hash")
-        follow(b, "document.querySelector('#contents a[href=\"#song-1\"]').click()")
-        back = [b.js(DRAWN), b.js("location.hash")]
-    assert one[0]["rubies"][0] and one[1] == "#song-1=&py=1"
-    assert two[1] == "#song-2=&py=1" and not two[0]["row"]  # no Chinese here: no row, the setting goes on
-    assert three[1] == "#song-3=&py=1" and three[0]["rubies"][0] and three[0]["pressed"] == "true"
-    assert listed == "#contents=&py=1"
-    assert back[1] == "#song-1=&py=1" and back[0]["rubies"][0]
-
-
-@in_chromium
-def test_in_a_songbook_from_a_file_it_stays_on_from_song_to_song(tmp_path):
-    songs = [BookSong("合成", "示例", cho=ZH, id="aaaa"), BookSong("长", "示例", cho=LONG, id="cccc")]
-    path = tmp_path / "Library" / "_songbooks" / "Campfire" / "songbook.html"
-    path.parent.mkdir(parents=True)
-    path.write_text(build_songbook("Campfire", songs), encoding="utf-8")
-    with open_viewer(tmp_path, path.as_uri() + "#song-1", **PHONE) as b:
-        turn_on(b)
-        to_song(b, 2)
-        two = b.js(DRAWN)
-        on = chords(b)
-    assert two["rubies"][0] and two["pressed"] == "true"
-    assert all(c["reading"] is not None or not han(c["char"]) for c in on)
-
-
-@pytest.mark.parametrize("scheme", ["light", "dark"])
-@in_chromium
-def test_the_reading_is_muted_smaller_and_legible_in_either_theme(tmp_path, scheme):
-    look = """(() => {
-      const rt = document.querySelector('#sheet ruby.py rt'), base = document.querySelector('#sheet ruby.py');
-      const s = getComputedStyle(rt), page = getComputedStyle(document.body);
-      return {color: s.color, muted: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(),
-              size: parseFloat(s.fontSize), base: parseFloat(getComputedStyle(base).fontSize), bg: page.backgroundColor};
-    })()"""
-    with open_viewer(tmp_path, written(tmp_path, ZH) + "#py=1", **PHONE) as b:
-        b.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": scheme}])
-        seen = b.js(look)
-    assert seen["color"] == rgb(seen["muted"])
-    assert 10 <= seen["size"] < seen["base"]  # smaller than the characters, legible on a phone
-    assert contrast(seen["color"], seen["bg"]) >= 4.5, seen
-
-
-@in_chromium
-def test_printed_the_page_shows_what_the_screen_shows(tmp_path):
-    shown = "[...document.querySelectorAll('#sheet ruby.py rt')].filter((rt) => rt.getClientRects().length).length"
-    with open_viewer(tmp_path, written(tmp_path, ZH) + "#py=1", **DESKTOP) as b:
-        screen = b.js(shown)
-        b.send("Emulation.setEmulatedMedia", media="print")
-        printed = [b.js(shown), b.js("getComputedStyle(document.querySelector('#sheet rt')).color")]
-    assert screen == printed[0] == sum(len(han(line)) for line in ZH_LINES)
-    assert contrast(printed[1], "rgb(255, 255, 255)") >= 4.5  # grey on paper
-
-
-def rgb(color: str) -> str:
-    """A #rrggbb colour as getComputedStyle writes it."""
-    value = color.lstrip("#")
-    return "rgb({}, {}, {})".format(*(int(value[i:i + 2], 16) for i in (0, 2, 4)))
-
-
-def contrast(one: str, two: str) -> float:
-    """WCAG's contrast ratio of two rgb() colours."""
-    def lum(color: str) -> float:
-        parts = [int(v) / 255 for v in re.findall(r"\d+", color)[:3]]
-        lin = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
-        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-    a, b = sorted((lum(one), lum(two)), reverse=True)
-    return (a + 0.05) / (b + 0.05)

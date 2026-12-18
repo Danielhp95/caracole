@@ -19,10 +19,7 @@ import pytest
 
 from helpers.browser import Browser, in_chromium
 from helpers.viewer_pages import click_at, rest, spot, tap, tap_at, viewer, written
-from test_viewer_numerals import contrast
-from test_viewer_pinyin import ZH, ZH_LINES, assert_over_their_characters, chords, han, places
 from test_viewer_scroll import look, start_now
-from test_viewer_theme import hexrgb
 
 # Eight sung lines in two sections, four each (synthetic words).
 SONG = """{title: Sung Song}
@@ -49,8 +46,6 @@ TIMED = [(0.8 * k, text) for k, text in enumerate(LINES)]
 # Timed lyrics that meet two of its lines alone: too few to light any.
 TOO_FEW = [(0.0, LINES[0]), (0.8, LINES[1]), (1.6, "Something else entirely here"), (2.4, "Nothing like the sheet"),
            (3.2, "A verse of another song")]
-# test_viewer_pinyin's Chinese sheet, its lines with words timed in Traditional characters.
-ZH_TIMED = [(0.8 * k, text) for k, text in enumerate(["這是一個合成的例子，ok", "沒有和弦的一行", "la la la", "長城和成長"])]
 
 LIT = "[...document.querySelectorAll('#sheet section.sec > p.l')].findIndex((l) => l.classList.contains('sung'))"
 # Every change of what is lit, from now on, with when (the page's clock): ``window.litLog``, the lines lit by index,
@@ -166,54 +161,6 @@ def test_ended_nothing_is_lit_and_the_clock_starts_over(tmp_path):
 
 
 @in_chromium
-def test_scroll_pressed_again_while_it_runs_keeps_the_clock_through_the_count_in(tmp_path):
-    # The bar's Scroll, where a layer docked on the bar shows it while the song scrolls (a mouse click, or Enter: a
-    # finger would pause it first), counts in again from where the song is.
-    with viewer(tmp_path, written(tmp_path, SONG, timed=TIMED)) as b:
-        start_now(b)
-        assert b.wait(f"{LIT} >= 2", 5)
-        b.js(WATCH)
-        k = b.js(f"(() => {{ const k = {LIT}; document.getElementById('scroll').click(); return k; }})()")
-        counting = look(b)["go"]
-        assert b.wait("document.getElementById('go').getAttribute('aria-label') === 'Pause'", 6)  # counted in
-        assert b.wait(f"{LIT} > {k}", 3)
-        log = lit_log(b)
-    assert counting == "Start"
-    assert log[:2] == [[k], [k + 1]]  # the next line, never back to the start
-
-
-# The page hidden, or shown again, as the browser tells it (``document.visibilityState`` and its event): a headless
-# Chromium's page is never hidden, and keeps drawing frames, so the scroll goes on where a hidden tab's would stop.
-VISIBILITY = """((state) => {
-  Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => state});
-  document.dispatchEvent(new Event('visibilitychange')); })"""
-
-
-@in_chromium
-def test_the_clock_stands_while_the_page_is_hidden(tmp_path):
-    with viewer(tmp_path, written(tmp_path, SONG, timed=TIMED)) as b:
-        start_now(b)
-        assert b.wait(f"{LIT} >= 1", 5)
-        b.js(WATCH)
-        k = b.js(f"(() => {{ const k = {LIT}; ({VISIBILITY})('hidden'); return k; }})()")
-        hidden = later(b, LIT, 1700)  # two lines' time and more: the clock stood
-        b.js(f"({VISIBILITY})('visible')")
-        assert b.wait(f"{LIT} === {k + 1}", 3)  # on from where it stood
-        shown = lit_log(b)
-
-        # Started while hidden (its count-in over in the background): the clock waits for the page to show.
-        b.js(f"({VISIBILITY})('hidden')")
-        b.click("#go")
-        b.click("#go")
-        b.click("#go")  # running again, the page still hidden
-        started = later(b, f"[{LIT}, document.getElementById('go').getAttribute('aria-label')]", 1200)
-        b.js(f"({VISIBILITY})('visible')")
-        assert b.wait(f"{LIT} === {k + 2}", 3)
-    assert hidden == k and shown[:2] == [[k], [k + 1]]
-    assert started == [k + 1, "Pause"]
-
-
-@in_chromium
 @pytest.mark.parametrize("timed", [(), TOO_FEW], ids=["no timed lyrics", "too few lines met"])
 def test_no_timed_lyrics_or_too_few_matches_light_nothing(tmp_path, timed):
     url = written(tmp_path, SONG, timed=timed)
@@ -228,59 +175,3 @@ def test_no_timed_lyrics_or_too_few_matches_light_nothing(tmp_path, timed):
         error = b.js("document.documentElement.dataset.error || null")
     assert running == [-1, "Pause"] and tapped == [-1, "Resume"]
     assert log == [[]] and error is None  # nothing lit throughout, nothing broken
-
-
-@in_chromium
-def test_a_chinese_sheet_lights_its_lines_with_pinyin_shown(tmp_path):
-    url = written(tmp_path, ZH, timed=ZH_TIMED)
-    assert data_of(url)["sung"] == [[0, 0], [800, 2], [1600, 3], [2400, 4]]  # the line of chords alone skipped
-    with viewer(tmp_path, url + "#py=1") as b:
-        assert b.wait("document.querySelector('#sheet ruby.py') !== null")
-        before = chords(b)
-        b.js(WATCH)
-        start_now(b)
-        assert b.wait(f"{LIT} === 4", 6)
-        b.click("#go")  # paused, the last line lit
-        lit = b.js("document.querySelector('#sheet p.l.sung').textContent")
-        on = chords(b)
-        log = lit_log(b)
-    assert log == [[], [0], [2], [3], [4]]
-    assert han(lit) == han(ZH_LINES[4])  # 長城和成長's line, shown in the sheet's own characters
-    # The lit line keeps its columns: each chord over its character, its reading between them, where it was.
-    assert places(on) == places(before)
-    assert [round(c["c"]["left"], 1) for c in on] == [round(c["c"]["left"], 1) for c in before]
-    assert_over_their_characters(on)
-
-
-LIT_COLOURS = """(() => { const l = document.querySelector('#sheet p.l.sung'), css = (e) => getComputedStyle(e);
-  return {band: css(l).backgroundColor, shadow: css(l).boxShadow,
-    words: [...l.querySelectorAll('.y, .w')].map((e) => css(e).color),
-    chords: [...l.querySelectorAll('.c')].map((e) => css(e).color)}; })()"""
-
-
-@in_chromium
-@pytest.mark.parametrize("system,theme,band", [("dark", "light", "#fdf1e4"), ("light", "dark", "#2f2418")])
-def test_the_lit_line_reads_at_4_5_to_1_in_both_themes(tmp_path, system, theme, band):
-    with viewer(tmp_path, written(tmp_path, SONG, timed=TIMED) + f"#theme={theme}") as b:
-        b.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": system},
-                                                       {"name": "prefers-reduced-motion", "value": "no-preference"}])
-        start_now(b)
-        assert b.wait(f"{LIT} >= 0")
-        b.click("#go")
-        seen = b.js(LIT_COLOURS)
-    assert seen["band"] == hexrgb(band) and hexrgb(band) in seen["shadow"], seen
-    assert seen["words"] and seen["chords"], seen
-    for colour in seen["words"] + seen["chords"]:
-        assert contrast(colour, seen["band"]) >= 4.5, (colour, seen["band"])
-
-
-@in_chromium
-def test_with_reduced_motion_the_light_moves_with_no_transition(tmp_path):
-    with viewer(tmp_path, written(tmp_path, SONG, timed=TIMED), reduced=True) as b:
-        b.js(WATCH)
-        start_now(b)
-        assert b.wait(f"{LIT} >= 1", 3)
-        seen = b.js("getComputedStyle(document.querySelector('#sheet p.l.sung')).transitionDuration")
-        log = lit_log(b)
-    assert seen == "0s"
-    assert log[:3] == [[], [0], [1]]

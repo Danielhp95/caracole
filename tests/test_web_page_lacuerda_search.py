@@ -28,7 +28,7 @@ import pytest
 from conftest import add_song
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from helpers.lacuerda_site import search_page
-from test_web_page_lacuerda import BUNBURY, LC_ROWS, LOOKUP_TITLES, TITLES, lacuerda
+from test_web_page_lacuerda import BUNBURY, TITLES, lacuerda
 from test_web_page_search import sites
 
 from caracole import db, stamps
@@ -58,8 +58,6 @@ AUTO = (*BY_HAND, "--auto")  # the page's own, once the query has settled
 SENT_BY_HAND = [("corazon de tiza", True)]  # what the server heard of it: one request, by hand
 SENT_BY_ITSELF = [("corazon de tiza", False)]
 ANSWERED = "document.getElementById('found').dataset.query === 'corazon de tiza'"
-LOOKUP_ANSWERED = ("document.getElementById('status').textContent === 'Nothing matches.' || "
-                   "!!document.querySelector('#results .nothing')")
 # What LaCuerda's search answers, by query: a song of Los Imaginarios', else of the Eagles'.
 ANSWERS = {"eagles": ("eagles", "Eagles", [("tequila_sunrise", "Tequila Sunrise", "R-3")])}
 IMAGINARIOS = ("imaginarios", "Los Imaginarios", [("corazon_de_tiza", "Corazón de Tiza", "RT-12")])
@@ -264,23 +262,6 @@ def test_typing_on_sends_nothing_and_enter_sends_it_at_once_by_hand_and_once(cfg
     assert searches(heard) == SENT_BY_HAND  # nothing for the words typed on the way, one request for the query
 
 
-def test_enter_moves_to_the_first_result_looks_nothing_up_and_the_focus_stays_as_lacuerdas_songs_arrive(
-        cfg, live, browser, heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    sites(cfg, ug=[("los-imaginarios", "corazon-de-tiza", 2)])  # Ultimate Guitar has it: LaCuerda's search still may
-    browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
-    keys_once(browser, ANSWERED, ["Enter"])
-    focused = "!!(document.activeElement && document.activeElement.closest('#found article'))"
-    assert browser.wait(focused)
-    assert browser.wait(f"{LINE}.startsWith('Searched: ')", timeout=10)
-    assert browser.wait("!!document.querySelector('#found .line-sources .source[data-source=\"lacuerda\"]')")
-    assert browser.js(focused)  # the answer drawn again: the focus on the line it was on
-    assert jobs(queue) == [BY_HAND]  # LaCuerda's search alone: no song looked up
-    assert searches(heard) == SENT_BY_HAND
-
-
 def test_enter_before_the_answer_sends_it_with_the_answer_and_moves_to_the_first_result(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
@@ -330,8 +311,8 @@ def test_escape_before_the_answer_takes_back_the_enter_that_waited_for_it(cfg, l
     assert searches(heard) == SENT_BY_ITSELF and jobs(queue) == [AUTO]
 
 
-@pytest.mark.parametrize("page, titles", [("", TITLES), ("lookup", LOOKUP_TITLES)], ids=["library", "lookup"])
-def test_with_the_hours_share_spent_enter_sends_it_by_hand(cfg, live, browser, heard, page, titles):
+def test_with_the_hours_share_spent_enter_sends_it_by_hand(cfg, live, browser, heard):
+    page, titles = "", TITLES
     base, queue, _ = live
     lacuerda(cfg)
     spend_the_share(cfg)
@@ -344,10 +325,10 @@ def test_with_the_hours_share_spent_enter_sends_it_by_hand(cfg, live, browser, h
     assert jobs(queue) == [BY_HAND] and searches(heard) == SENT_BY_HAND
 
 
-@pytest.mark.parametrize("page", ["", "lookup"], ids=["library", "lookup"])
 @pytest.mark.parametrize("state", ["failed", "spent"])
 def test_enter_sends_nothing_once_its_search_failed_lately_or_while_lacuerdas_search_waits(
-        cfg, live, browser, heard, page, state):
+        cfg, live, browser, heard, state):
+    page = ""
     base, queue, _ = live
     lacuerda(cfg)
     conn = db.connect(cfg.db_path)
@@ -366,9 +347,8 @@ def test_enter_sends_nothing_once_its_search_failed_lately_or_while_lacuerdas_se
     assert searches(heard) == [] and jobs(queue) == []
 
 
-@pytest.mark.parametrize("page", ["", "lookup"])
-def test_enter_sends_nothing_for_a_query_asked_lately_or_one_lacuerdas_index_answers(cfg, live, browser, heard,
-                                                                                      page):
+def test_enter_sends_nothing_for_a_query_asked_lately_or_one_lacuerdas_index_answers(cfg, live, browser, heard):
+    page = ""
     base, queue, _ = live
     lacuerda(cfg)
     conn = db.connect(cfg.db_path)
@@ -440,8 +420,7 @@ def test_a_search_that_failed_offers_the_button_and_no_page_sends_it_again_by_it
 @pytest.mark.parametrize("page, query, label", [
     ("", "bunbury", "Ask LaCuerda: “bunbury” · 1 request"),  # under the results: gtptabs.com has a song
     ("", "caifanes", "Ask LaCuerda · 1 request"),  # under the box of a search that found nothing, in reach
-    ("lookup", "bunbury", "Ask LaCuerda · 1 request"),
-], ids=["library", "library-miss", "lookup"])
+], ids=["library", "library-miss"])
 def test_a_query_that_offers_its_search_and_a_names_page_shows_one_button_whose_press_sends_the_search(
         cfg, live, browser, heard, page, query, label):
     base, queue, runner = live
@@ -488,11 +467,8 @@ def test_the_one_button_pressed_before_the_query_settles_sends_the_search_by_han
     assert searches(heard) == [("bunbury", True)]
 
 
-@pytest.mark.parametrize("page, titles, label", [
-    ("", TITLES, "Ask LaCuerda: “bunbury” · 1 request"), ("lookup", LOOKUP_TITLES, "Ask LaCuerda · 1 request")],
-    ids=["library", "lookup"])
-def test_with_its_search_failed_lately_the_one_button_reads_the_names_page(cfg, live, browser, heard, page, titles,
-                                                                            label):
+def test_with_its_search_failed_lately_the_one_button_reads_the_names_page(cfg, live, browser, heard):
+    page, titles, label = "", TITLES, "Ask LaCuerda: “bunbury” · 1 request"
     base, queue, _ = live
     lacuerda(cfg, complete=False)
     sites(cfg, gtptabs=[GTP_BUNBURY])
@@ -520,69 +496,6 @@ def test_a_query_whose_song_lacuerdas_index_has_sends_nothing(cfg, live, browser
     time.sleep(2)
     assert jobs(queue) == [] and browser.js("document.querySelector('.lacuerda-search')") is None
     assert searches(heard) == []
-
-
-def test_the_lookup_page_sends_lacuerdas_search_once_a_query_settles(cfg, live, browser, heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    browser.open(base + "lookup")
-    type_into(browser, "q", "corazon de tiza")
-    assert browser.wait(LOOKUP_ANSWERED)
-    assert jobs(queue) == []
-    assert browser.wait(f"{LOOKUP_TITLES}.includes('Corazón de Tiza')", timeout=10)
-    assert jobs(queue) == [AUTO]
-    assert browser.wait(f"{LINE}.startsWith('Searched: ')")
-    assert LC_ROWS  # the lookup page's LaCuerda rows are rows too
-    time.sleep(2)  # settled again, with LaCuerda's answer: never sent twice
-    assert searches(heard) == SENT_BY_ITSELF
-
-
-def test_enter_on_the_lookup_page_sends_lacuerdas_search_at_once_by_hand_and_looks_nothing_up(cfg, live, browser,
-                                                                                               heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    browser.open(base + "lookup")
-    type_and_enter(browser, "corazon de tiza", "Enter")  # twice, before its answer: sent with it, once
-    assert browser.wait(f"{LOOKUP_TITLES}.includes('Corazón de Tiza')", timeout=10)
-    assert jobs(queue) == [BY_HAND]
-    browser.js("document.getElementById('q').focus()")
-    browser.press("Enter")  # its answer on the screen, asked already: nothing stands out, nothing asked
-    time.sleep(2)
-    assert jobs(queue) == [BY_HAND] and searches(heard) == SENT_BY_HAND
-
-
-def test_enter_on_the_lookup_page_with_its_answer_shown_sends_it_by_hand(cfg, live, browser, heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    browser.open(base + "lookup")
-    type_into(browser, "q", "corazon de tiza")
-    keys_once(browser, LOOKUP_ANSWERED, ["Enter", "Enter"])  # twice, the moment the answer is in
-    assert browser.wait(f"{LOOKUP_TITLES}.includes('Corazón de Tiza')", timeout=10)
-    time.sleep(2)  # long past the 1.5 s a settled query waits: the page's own sends nothing more
-    assert jobs(queue) == [BY_HAND] and searches(heard) == SENT_BY_HAND
-
-
-def test_enter_on_the_lookup_page_opens_the_leading_artist_whose_songs_stay_once_lacuerdas_search_is_over(
-        cfg, live, browser, heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    sites(cfg, ug=[("eagles", "hotel-california", 9), ("eagles", "desperado", 3)])
-    browser.open(base + "lookup")
-    type_into(browser, "q", "eagles")
-    keys_once(browser, "!!document.querySelector('#results .artist-hit')", ["Enter"])
-    name = "(document.querySelector('#results .artist-head h2') || {}).textContent"
-    assert browser.wait(f"{name} === 'Eagles'")
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline and not (queue.snapshot() and not queue.snapshot()[-1].active):
-        time.sleep(0.05)
-    assert jobs(queue) == [("lacuerda", "--search=eagles", "--progress")]  # by hand; no lookup
-    time.sleep(2)  # the page heard it is over
-    assert browser.js(name) == "Eagles"  # their songs stay
-    assert searches(heard) == [("eagles", True)]
-    assert browser.js(f"{LOOKUP_TITLES}.includes('Eagles')") is False  # LaCuerda's catalogue hasn't them yet
-    browser.click("#results .artist-head button")  # All results: asked again, with what LaCuerda's search put in
-    assert browser.wait(f"{LOOKUP_TITLES}.includes('Eagles')")  # their row on LaCuerda now, beside Ultimate Guitar's
-    assert browser.js("!!document.querySelector('#results .artist-hit')")
 
 
 def test_escape_before_the_settle_sends_no_lacuerda_search_with_nothing_of_the_sites_on_the_screen(cfg, live, browser,

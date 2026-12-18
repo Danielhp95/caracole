@@ -4,19 +4,13 @@ from __future__ import annotations
 
 import base64
 import re
-import threading
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 
-import pytest
-from helpers.browser import in_chromium
-from helpers.chromium import Chromium
 
 from caracole.overrides import Overrides
 from caracole.web.app import Request, WebApp
 from caracole.web.jobs import JobQueue
-from caracole.web.security import allowed_hosts
-from caracole.web.server import make_server
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 LINK = re.compile(r'<link rel="icon" type="image/svg\+xml" href="(data:image/svg\+xml;base64,[A-Za-z0-9+/=]+)">')
@@ -123,42 +117,3 @@ def test_caracole_serve_answers_favicon_ico_with_the_mark(cfg):
     assert headers["Content-Type"] == "image/svg+xml"
     assert headers["Content-Security-Policy"].startswith("default-src 'none'")  # opened alone, it runs nothing
     assert headers["X-Content-Type-Options"] == "nosniff"
-
-
-# The icon, as Chromium loads it under the page's own policy: "loaded", or what refused it.
-LOAD_ICON = """new Promise(done => {
-  const refused = [];
-  document.addEventListener("securitypolicyviolation", e => refused.push(e.violatedDirective));
-  const image = new Image();
-  image.onload = () => done(image.naturalWidth > 0 && !refused.length ? "loaded" : "refused: " + refused);
-  image.onerror = () => setTimeout(() => done("refused: " + (refused.join(", ") || "not an image")), 50);
-  image.src = document.querySelector('link[rel="icon"]').href;
-})"""
-
-
-@pytest.fixture
-def served(cfg):
-    app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1"), csrf="tok")
-    server = make_server(app, "127.0.0.1", 0)
-    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()  # stops within 10 ms
-    yield f"http://127.0.0.1:{server.server_address[1]}"
-    server.shutdown()
-    server.server_close()
-
-
-@in_chromium
-def test_chromium_shows_the_icon_of_a_written_and_a_served_page_with_no_violation(tmp_path, conn, cfg, served):
-    from caracole.viewer import build_viewer
-
-    sheet = tmp_path / "Artist" / "Title" / "sheet.html"
-    sheet.parent.mkdir(parents=True)
-    sheet.write_text(build_viewer(CHO), encoding="utf-8")
-    index = tmp_path / "index.html"
-    index.write_text(library_html(conn, cfg), encoding="utf-8")
-    seen = {}
-    with Chromium(tmp_path / "profile") as browser:
-        for url in (sheet.as_uri(), index.as_uri(), f"{served}/", f"{served}/lookup", f"{served}/nothing-here"):
-            tab = browser.open(url)
-            tab.wait_for("document.readyState === 'complete'")
-            seen[url] = tab.eval(LOAD_ICON)
-    assert set(seen.values()) == {"loaded"}, seen

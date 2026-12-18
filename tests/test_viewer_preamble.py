@@ -130,27 +130,6 @@ FOLD = """(() => {
 
 
 @in_chromium
-@pytest.mark.parametrize("size", ["390,844", "1600,800"], ids=["phone", "desktop"])  # beside the rail of necks
-def test_the_preamble_takes_two_small_muted_lines_until_more_opens_it(tmp_path, size):
-    with Chromium(tmp_path / "profile", size=size) as browser:
-        tab = opened(browser, build_viewer(LEGEND), tmp_path)
-        folded = tab.eval(FOLD)
-        tab.click("#sheet .pre summary")
-        unfolded = tab.eval(FOLD)
-        tab.click("#sheet .pre summary")
-        again = tab.eval(FOLD)
-    assert not folded["open"] and not folded["legend"], folded
-    assert folded["clamped"] and folded["peek"] <= 2 * folded["lineHeight"] + 1, folded  # two lines, cut short
-    assert folded["font"] < folded["sheetFont"] and folded["colour"] != folded["textColour"], folded
-    assert 44 <= folded["summary"] and folded["height"] < 80, folded  # a thumb's target, and out of the way
-    assert folded["label"] == "More" and not folded["named"] and not folded["sideways"], folded
-    assert unfolded["open"] and unfolded["legend"] and unfolded["height"] > 200, unfolded
-    assert unfolded["label"] == "Less" and not unfolded["peek"] and not unfolded["sideways"], unfolded
-    assert unfolded["named"], unfolded  # what the open text is, beside Less
-    assert again == folded
-
-
-@in_chromium
 def test_more_opens_the_preamble_without_the_script(tmp_path):
     html = re.sub(r"<script>.*?</script>\n", "", build_viewer(LEGEND), flags=re.S)
     with Chromium(tmp_path / "profile") as browser:
@@ -160,19 +139,6 @@ def test_more_opens_the_preamble_without_the_script(tmp_path):
         unfolded = tab.eval(FOLD)
     assert not folded["open"] and folded["clamped"] and folded["height"] < 80, folded
     assert unfolded["open"] and unfolded["legend"], unfolded
-
-
-@in_chromium
-def test_opening_the_preamble_measures_the_columns_again(tmp_path):
-    # On a wide screen a short song reads in two columns; with forty lines of notes open, it no longer fits.
-    notes = "".join(f"Note number {n} about this made-up version\n" for n in range(1, 41))
-    cho = HEAD + notes + "\n{comment: Verse}\n[G]Tiny [D]words\n\n{comment: Chorus}\n[C]Sing it [G]out\n"
-    with Chromium(tmp_path / "profile", size="1600,800") as browser:  # two columns fit beside the rail of necks
-        tab = opened(browser, build_viewer(cho), tmp_path)
-        before = tab.eval("document.documentElement.dataset.columns")
-        tab.click("#sheet .pre summary")
-        tab.wait_for("document.documentElement.dataset.columns === '1'")
-    assert before == "2"
 
 
 @in_chromium
@@ -198,81 +164,3 @@ def test_the_keyboard_reaches_more_after_the_title_and_opens_it(tmp_path):
     # menus (Sheet for, Showing), its Hide, then one stop for each of the song's six chords (the key's neck is the
     # Harmony pane's).
     assert focused == ["back", "artist", *["bar"] * 6, *["rail"] * (2 + 1 + 6), "more"] and opened_now
-
-
-# Printed: which of the notes' lines a reader sees, and whether the fold's own parts show.
-PRINTED = """(() => {
-  const pre = document.querySelector(".sheet:not([hidden]) .pre, section.song:not([hidden]) .pre");
-  const shown = (el) => Boolean(el && el.checkVisibility());
-  const line = (text) => [...pre.querySelectorAll(".l")].find((l) => l.textContent.includes(text));
-  return {
-    lines: ["This is a made-up note", "Capo 2. fret", "(x32033)", "Dsus4/F#(2x0233)"].map((t) => shown(line(t))),
-    peek: shown(pre.querySelector(".peek")), more: shown(pre.querySelector(".more")), open: pre.open,
-  };
-})()"""
-
-
-def print_preview(tmp_path: Path, html: str, fragment: str = "") -> dict:
-    page = tmp_path / "Library" / "Artist" / "Title" / "sheet.html"
-    page.parent.mkdir(parents=True, exist_ok=True)
-    page.write_text(html, encoding="utf-8")
-    with Browser(tmp_path / "profile", width=1280, height=800) as browser:
-        browser.open(page.as_uri() + fragment)
-        assert browser.wait("document.readyState === 'complete'")
-        browser.send("Emulation.setEmulatedMedia", media="print")
-        return browser.js(PRINTED)
-
-
-@in_chromium
-@pytest.mark.parametrize("page", ["sheet", "sheet-without-script", "songbook"])
-def test_printed_the_notes_print_whole(tmp_path, page):
-    # Paper has no More to press: the chord legend and the rest of the notes print, the peek doesn't.
-    if page == "songbook":
-        html = build_songbook("Campfire", [BookSong("Legend Song", "The Placeholders", cho=LEGEND, id="aaaa")])
-        fragment = "#song-1"
-    else:
-        html = build_viewer(LEGEND)
-        if page == "sheet-without-script":
-            html = re.sub(r"<script>.*?</script>\n", "", html, flags=re.S)
-        fragment = ""
-    seen = print_preview(tmp_path, html, fragment)
-    assert seen["lines"] == [True, True, True, True] and not seen["peek"] and not seen["more"], seen
-    assert not seen["open"], seen  # on the screen, still folded
-
-
-@in_chromium
-def test_where_the_stylesheet_cant_open_the_fold_the_script_opens_it_to_print(tmp_path):
-    # A browser without ::details-content: the script opens the notes for the printout, then folds them again.
-    page = tmp_path / "Library" / "Artist" / "Title" / "sheet.html"
-    page.parent.mkdir(parents=True)
-    page.write_text(build_viewer(LEGEND), encoding="utf-8")
-    with Browser(tmp_path / "profile", width=390, height=844) as browser:
-        browser.send("Page.addScriptToEvaluateOnNewDocument",
-                     source="CSS.supports = (s) => !String(s).includes('details-content');")
-        browser.open(page.as_uri())
-        assert browser.wait("document.documentElement.dataset.ready === '1'")
-        fold = "document.querySelector('#sheet .pre').open"
-        before = browser.js(fold)
-        printing = browser.js(f"(() => {{ dispatchEvent(new Event('beforeprint')); return {fold}; }})()")
-        after = browser.js(f"(() => {{ dispatchEvent(new Event('afterprint')); return {fold}; }})()")
-        browser.click("#sheet .pre summary")  # one you opened yourself stays open
-        browser.js("dispatchEvent(new Event('beforeprint')); dispatchEvent(new Event('afterprint'))")
-        kept = browser.js(fold)
-    assert (before, printing, after, kept) == (False, True, False, True)
-
-
-@in_chromium
-def test_the_open_legend_reads_in_one_size(tmp_path):
-    # "Em7 (022033)", a line of chords, and "Dsus4   (xx0233)", a line of text: the same small size.
-    with Chromium(tmp_path / "profile") as browser:
-        tab = opened(browser, build_viewer(LEGEND), tmp_path)
-        tab.click("#sheet .pre summary")
-        sizes = tab.eval("""(() => {
-          const pre = document.querySelector("#sheet .pre");
-          const size = (el) => parseFloat(getComputedStyle(el).fontSize);
-          const text = [...pre.querySelectorAll(".l")].find((l) => l.textContent.startsWith("Dsus4 "));
-          const line = pre.querySelector(".l.chords");
-          return {text: size(text), chord: size(line.querySelector(".c")), mark: size(line.querySelector(".m")),
-                  pre: size(pre)};
-        })()""")
-    assert sizes["text"] == sizes["chord"] == sizes["mark"] == sizes["pre"], sizes

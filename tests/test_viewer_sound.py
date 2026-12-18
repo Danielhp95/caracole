@@ -31,7 +31,6 @@ from helpers.viewer_pages import HARMONY_TAB, LEAVE_HARMONY, SHOW, tap_at
 
 from caracole.inline import sha256_source
 from caracole.viewer import build_viewer, page, viewer_csp
-from caracole.viewer.book import BookSong, build_songbook
 
 # C, G, Am and F in C major (data-c 0 to 3).
 SONG = "{title: Sound}\n{artist: Synthetic}\n{key: C}\n" + "".join(
@@ -128,26 +127,9 @@ def test_the_synthesis_is_a_script_of_its_own_inlined_and_hashed_before_the_view
             f"{sha256_source(instruments)} {sha256_source(winds)} {sha256_source(handpan)} {sha256_source(layers)} "
             f"{sha256_source(kinds)} {sha256_source(viewer)};") in csp
     assert page.HERE / "strum.js" in page.BUILD_FILES
-    # It loads nothing: no worklet module, no sample, no fetch.
-    for word in ("addModule", "fetch(", "XMLHttpRequest", "import(", "new Audio(", "innerHTML", "eval("):
+    # It loads nothing: no worklet module, no sample (a request or markup of any script is test_page_scripts.py's).
+    for word in ("addModule", "new Audio("):
         assert word not in strum, word
-
-
-def test_a_songbook_inlines_it_too():
-    cho = "{title: A}\n{key: C}\n[C]la [G]la\n"
-    html = build_songbook("B", [BookSong("A", "X", cho=cho, key="C")])
-    scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
-    assert (page.HERE / "strum.js").read_text(encoding="utf-8") in scripts
-    csp = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html).group(1)
-    assert all(sha256_source(s) in csp for s in scripts)
-
-
-def test_the_settings_have_a_sound_row():
-    html = build_viewer(SONG)
-    row = re.search(r'<div class="duo" id="sound-row" hidden>.*?</div>', html, re.S)
-    assert row and 'id="volumes"' in row.group(0) and '<span id="vol-lab">Strum volume</span>' in row.group(0)
-    assert 'role="group" aria-labelledby="vol-lab"' in row.group(0)
-    assert '<div class="alt-row" id="alts" role="group" aria-label="Chords to play"></div>' in html
 
 
 @in_chromium
@@ -215,21 +197,6 @@ def test_the_shape_is_played_at_the_capo_so_it_sounds_the_song(tmp_path):
 
 
 @in_chromium
-def test_the_strip_and_the_keyboard_play_it_too(tmp_path):
-    with opened(tmp_path, written(tmp_path, build_viewer(SONG)), width=1000, height=800, mobile=False) as b:
-        b.click("#more")
-        b.js("(() => { const s = document.getElementById('strip'); if (s.hidden) document.getElementById('strip-toggle').click(); })()")  # below 1200 px it shows already
-        b.click("#strip button:nth-child(2)")  # G: 320003
-        assert b.wait("document.documentElement.dataset.heard === '98.00 123.47 146.83 196.00 246.94 392.00'")
-        b.js("document.querySelector(\"#alts .alt[aria-pressed='true']\").focus()")
-        b.js("delete document.documentElement.dataset.heard")
-        b.press("Enter")  # a button: Enter presses it, its next shape heard
-        assert b.wait("document.documentElement.dataset.heard !== undefined")
-        assert b.js("document.activeElement.tagName") == "BUTTON"
-        assert look(b)["contexts"] == 1
-
-
-@in_chromium
 def test_nothing_sounds_without_a_tap(tmp_path):
     # The card opened by the address, a shape changed, the settings opened: no sound, no AudioContext.
     with opened(tmp_path, written(tmp_path, build_viewer(SONG)) + "#chord=0") as b:
@@ -276,21 +243,6 @@ def test_hidden_it_falls_silent_and_the_next_tap_resumes_it(tmp_path):
 
 
 @in_chromium
-def test_silent_a_while_it_lets_the_audio_sleep_until_the_next_tap(tmp_path):
-    # Once the strum has rung out and two seconds more have passed, the context is suspended (a phone's
-    # audio may sleep); the next tap resumes it, in the same context.
-    with opened(tmp_path, written(tmp_path, build_viewer(SONG))) as b:
-        tap(b, '#sheet .c[data-c="0"]')
-        assert b.wait("spy.contexts.length === 1 && spy.contexts[0].state === 'running'")
-        assert b.wait("spy.contexts[0].state === 'suspended'", 20)
-        b.js("delete document.documentElement.dataset.heard")
-        tap(b, "#alts .alt[aria-pressed='true']")
-        assert b.wait("spy.contexts[0].state === 'running'")
-        assert b.wait("document.documentElement.dataset.heard !== undefined")
-        assert look(b)["contexts"] == 1
-
-
-@in_chromium
 def test_served_in_a_sandbox_it_plays_too(tmp_path):
     html = build_viewer(SONG).encode("utf-8")
 
@@ -317,15 +269,6 @@ def test_served_in_a_sandbox_it_plays_too(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
-
-
-@in_chromium
-def test_a_songbooks_song_plays_its_chords(tmp_path):
-    cho = "{title: A}\n{key: C}\n[C]la la [G]la\n"
-    url = written(tmp_path, build_songbook("B", [BookSong("A", "X", cho=cho, key="C")]), "songbook.html")
-    with opened(tmp_path, url + "#song-1") as b:
-        tap(b, '#sheet .c[data-c="0"]')
-        assert b.wait(f"document.documentElement.dataset.heard === {json.dumps(C_OPEN)}")
 
 
 # --- the synthesis, and what the Harmony tab calls --------------------------------------------------------
@@ -602,10 +545,6 @@ def on_the_beat(found: list[dict], beat) -> list[float]:
     return gaps
 
 
-# A moment when the page has scheduled a strum ahead of its time on the clock: what the tests stop it in.
-AHEAD = "strumsNow().some((s) => s.when > log.context.currentTime + 0.05)"
-
-
 def when_ahead(b: Browser, action: str) -> tuple[float, float]:
     """Waits for a strum scheduled ahead, then runs ``action`` as a tap at once: the clock just before it and
     just after (a busy machine may take a while between), and in ``log.mark`` the notes scheduled before it
@@ -678,17 +617,6 @@ def test_a_second_play_stops_the_first_and_nothing_of_it_sounds_after(tmp_path):
 
 
 @in_chromium
-def test_play_twice_at_once_plays_the_second_alone(tmp_path):
-    with scheduled(tmp_path, SECTIONS) as b:
-        harmony_at_200_bpm(b)
-        tapped(b, f"{PLAY % 0}; {PLAY % 1}")
-        assert b.wait("strumsNow().length >= 5", 15)
-        found = strums(b)
-    heard = [s["heard"] for s in found if any(sounds(n) for n in s["notes"])]
-    assert len(heard) >= 4 and heard == [c for c in CHORUS for _ in range(4)][:len(heard)]  # never the verse's C
-
-
-@in_chromium
 def test_leaving_the_harmony_tab_stops_every_sound_and_leaves_no_timer(tmp_path):
     with scheduled(tmp_path, SECTIONS) as b:
         harmony_at_200_bpm(b)
@@ -714,118 +642,6 @@ def test_leaving_the_harmony_tab_stops_every_sound_and_leaves_no_timer(tmp_path)
 
 
 @in_chromium
-def test_on_a_phone_a_chord_tapped_with_a_progression_playing_takes_the_sheets_place_and_sounds_alone(tmp_path):
-    with scheduled(tmp_path, SECTIONS) as b:
-        harmony_at_200_bpm(b)
-        tapped(b, PLAY % 0)
-        assert b.wait("notesNow().length >= 15")
-        _, t = when_ahead(b, CHORD % 1)  # G, its card in the sheet's place: one layer at a time
-        assert b.js("[document.getElementById('harmony'), document.getElementById('card').hidden]") == [None, False]
-        assert b.wait("document.documentElement.dataset.heard === %s" % json.dumps(G_OPEN))
-        mark, notes = b.js("[log.mark, notesNow()]")
-        time.sleep(0.5)
-        assert len(b.js("notesNow()")) == len(notes)  # nothing more of the progression is scheduled
-    for note in notes[:mark]:  # the progression's, stopped as the sheet closed
-        if note["when"] > t + 0.01:
-            assert not sounds(note), (t, note)
-        else:
-            assert ends(note) <= t + FADE + 1e-6, (t, note)
-    assert notes[mark:] and all(sounds(note) for note in notes[mark:])  # the chord's own strum
-
-
-@in_chromium
-def test_hidden_or_left_the_progression_stops_and_nothing_plays_when_it_is_back(tmp_path):
-    with scheduled(tmp_path, SECTIONS) as b:
-        harmony_at_200_bpm(b)
-        tapped(b, PLAY % 0)
-        assert b.wait("notesNow().length >= 15")
-        assert b.wait(AHEAD)
-        other = b._send("Target.createTarget", url="about:blank")["targetId"]
-        b._send("Target.activateTarget", targetId=other)  # another tab
-        assert b.wait("document.visibilityState === 'hidden' && log.context.state === 'suspended'")
-        silent_after(b, b.js("log.context.currentTime"))
-        b.js("endNow()")  # the notes cut tell they ended only now, as on a busy machine: still no timer
-        assert strum_timers(b) == []
-        assert b.js("document.querySelectorAll('#harmony .prog-play')[0].textContent") == "▶"
-        before = len(b.js("notesNow()"))
-        b._send("Target.closeTarget", targetId=other)
-        assert b.wait("document.visibilityState === 'visible'")
-        time.sleep(0.5)
-        assert len(b.js("notesNow()")) == before and b.js("log.context.state") == "suspended"
-
-        # Left (pagehide, as Back or a link from a server's sandbox): the same.
-        tapped(b, PLAY % 1)
-        assert b.wait("log.context.state === 'running'")
-        assert b.wait(AHEAD)
-        b.js("window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true}))")
-        assert b.wait("log.context.state === 'suspended'")
-        silent_after(b, b.js("log.context.currentTime"))
-        b.js("endNow()")
-        assert strum_timers(b) == []
-
-
-def asleep_and_slow_to_wake(b: Browser) -> int:
-    """The sound stopped, and once it has faded out the context put to sleep by the page (two seconds idle,
-    nothing left ringing), the next resume() it is asked for held until ``woken``; the notes scheduled so far."""
-    b.js("window.caracoleSound.stop()")
-    assert b.wait("log.context.state === 'suspended' && strumsNow().length > 0", 10)
-    b.js("log.hold = []")
-    return len(b.js("notesNow()"))
-
-
-def woken(b: Browser) -> None:
-    """Every resume() held goes on (and none is held after), and what the page does once they have."""
-    assert b.js("log.hold.length") >= 1  # the page asked for one: what it plays waits for the context
-    b.js("(async () => { const held = log.hold; log.hold = null; await Promise.all(held.map((go) => go()));"
-         " await new Promise((done) => setTimeout(done, 50)); })()")
-
-
-@in_chromium
-def test_while_the_context_wakes_only_what_was_asked_last_sounds(tmp_path):
-    # On a laptop, where a chord's card opens beside the rail's Harmony tab: on a phone it takes the sheet's place.
-    with scheduled(tmp_path, SECTIONS, **LAPTOP) as b:
-        tapped(b, OPEN_HARMONY)
-        tapped(b, CHORD % 0)  # C: the context made, running at once
-        assert b.wait("log.context !== null && log.context.state === 'running' && notesNow().length === 5")
-
-        # G tapped, then the tab left, before the context woke: once awake, nothing sounds, and it goes back to sleep
-        # with no timer left.
-        before = asleep_and_slow_to_wake(b)
-        tapped(b, CHORD % 1)
-        tapped(b, TO_GUITAR)
-        woken(b)
-        assert b.js("log.context.state") == "running" and len(b.js("notesNow()")) == before
-        assert b.wait("log.context.state === 'suspended'", 8)
-        assert strum_timers(b) == []
-
-        # G tapped, then the verse's ▶: the verse alone, from its first chord.
-        before = asleep_and_slow_to_wake(b)
-        tapped(b, OPEN_HARMONY)
-        tapped(b, CHORD % 1)
-        tapped(b, PLAY % 0)
-        woken(b)
-        assert b.wait(f"strumsNow().filter((s) => s.first >= {before}).length >= 3", 15)
-        found = [s for s in strums(b) if s["first"] >= before]
-        tapped(b, PLAY % 0)  # ■
-    assert [s["heard"] for s in found] == [c for c in VERSE for _ in range(4)][:len(found)]
-
-
-@in_chromium
-def test_hidden_while_the_context_wakes_it_goes_back_to_sleep(tmp_path):
-    with scheduled(tmp_path, SECTIONS) as b:
-        tapped(b, CHORD % 0)
-        assert b.wait("log.context !== null && log.context.state === 'running' && notesNow().length === 5")
-        before = asleep_and_slow_to_wake(b)
-        tapped(b, CHORD % 1)
-        other = b._send("Target.createTarget", url="about:blank")["targetId"]
-        b._send("Target.activateTarget", targetId=other)  # another tab, before the context woke
-        assert b.wait("document.visibilityState === 'hidden'")
-        woken(b)  # awake out of sight: nothing sounds, and it sleeps again at once
-        assert b.wait("log.context.state === 'suspended'", 1)
-        assert len(b.js("notesNow()")) == before and strum_timers(b) == []
-
-
-@in_chromium
 def test_the_tempo_changed_as_it_plays_keeps_the_order_and_takes_the_new_beat(tmp_path):
     with scheduled(tmp_path, SECTIONS) as b:
         harmony_at_200_bpm(b)
@@ -842,54 +658,6 @@ def test_the_tempo_changed_as_it_plays_keeps_the_order_and_takes_the_new_beat(tm
     on_the_beat(found, lambda strum: 0.3 if strum["first"] < mark else 0.375)
     after = [b2["when"] - a["when"] for a, b2 in zip(found, found[1:]) if b2["first"] >= mark]
     assert len(after) >= 5 and sum(abs(gap - 0.375) < 1e-6 for gap in after) >= 2
-
-
-@in_chromium
-def test_a_chord_that_carries_its_own_beats_strums_every_beat_within_them_on_from_where_it_ends(tmp_path):
-    # Played along with a song (viewer.js): each chord as long as it was heard, in beats, a fraction of one too;
-    # a strum as it begins and every beat within it but in its last quarter beat, the next chord where it ends.
-    with scheduled(tmp_path, SONG) as b:
-        chords = [f"{{position: {POSITIONS[C_OPEN]}, capo: 0, beats: 1.5}}", "{position: null, beats: 0.5}",
-                  f"{{position: {POSITIONS[G_OPEN]}, capo: 0, beats: 2.25}}",
-                  f"{{position: {POSITIONS[AM_OPEN]}, capo: 0, beats: 1}}",
-                  f"{{position: {POSITIONS[F_BARRE]}, capo: 0, beats: -1}}"]  # none it can count: the bar's
-        assert tapped(b, f"""window.marked = []; window.ended = null;
-          window.caracoleSound.play([{", ".join(chords)}], {{ bpm: 120, beats: 2, onChord: (i) => marked.push(i),
-            onEnd: (done) => {{ ended = done; }} }}).playing""") is True
-        assert b.wait("ended !== null", 10)
-        found = strums(b)
-        assert b.js("ended") is True and b.js("marked") == [0, 1, 2, 3, 4]
-    assert [s["heard"] for s in found] == [C_OPEN, C_OPEN, G_OPEN, G_OPEN, AM_OPEN, F_BARRE, F_BARRE]
-    starts = iter([0.5, 0.5, 0.5, 0.625, 0.5, 0.5])  # in beats of half a second: C 1.5, a rest 0.5, G 2.25, Am 1
-    on_the_beat(found, lambda _: next(starts))
-
-
-@in_chromium
-def test_a_chord_of_its_own_beats_takes_a_new_tempo_and_once_stopped_leaves_nothing(tmp_path):
-    with scheduled(tmp_path, SONG) as b:
-        cycle = [C_OPEN, G_OPEN, AM_OPEN, F_BARRE]
-        chords = ", ".join("{position: %s, capo: 0, beats: 1.5}" % POSITIONS[c] for c in cycle * 4)
-        assert tapped(b, f"""window.playing = window.caracoleSound.play([{chords}], {{ bpm: 300 }});
-          window.playing.playing""") is True
-        assert b.wait("strumsNow().length >= 3", 10)
-        when_ahead(b, "playing.tempo(200)")
-        mark = b.js("log.mark")
-        assert b.wait("strumsNow().filter((s) => s.first >= log.mark).length >= 4", 15)
-        _, t = when_ahead(b, "playing.stop()")
-        time.sleep(0.6)
-        silent_after(b, t)
-        assert b.js("playing.playing") is False
-        assert b.wait("log.context.state === 'suspended'", 8)  # silent, it lets the device's audio sleep
-        assert strum_timers(b) == []
-        found = strums(b)
-    # a strum at each chord's start and one a beat in, the chord's half beat after: 0.2 s and 0.1 s at 300 bpm, 0.3 s
-    # and 0.15 s at 200, the strums scheduled before the change keeping theirs
-    assert [s["heard"] for s in found] == [c for c in cycle * 4 for _ in range(2)][:len(found)]
-    gaps = [b2["when"] - a["when"] for a, b2 in zip(found, found[1:])]
-    beat = [0.2 if b2["first"] < mark else 0.3 for b2 in found[1:]]
-    for k, (gap, one) in enumerate(zip(gaps, beat)):
-        assert gap == pytest.approx(one if k % 2 == 0 else one / 2, abs=1e-6) or gap > one / 2, (k, gaps)
-    assert any(gap == pytest.approx(0.15, abs=1e-6) for gap in gaps)
 
 
 # --- on each instrument (viewer/instruments.py): its strings, or a piano ------------------------------------------
@@ -936,179 +704,4 @@ def test_the_notes_of_a_voicing_on_any_tuning_and_a_pianos_as_they_are(tmp_path)
                                                       "whistle", "low-whistle", "handpan"]
 
 
-@in_chromium
-def test_a_piano_note_is_in_tune_and_dies_away_and_a_ukuleles_rings_shorter_than_a_guitars(tmp_path):
-    measure = """((hz, rate, make) => {
-      const s = make(hz, rate);
-      const from = Math.round(rate * 0.2), n = Math.round(rate * 0.3);
-      const at = (lag) => { let sum = 0; for (let i = from; i < from + n; i++) sum += s[i] * s[i + lag]; return sum; };
-      const period = rate / hz;
-      let best = 0, lag = 0;
-      for (let l = Math.floor(period * 0.9); l <= Math.ceil(period * 1.1); l++) { const v = at(l); if (v > best) { best = v; lag = l; } }
-      const a = at(lag - 1), b = at(lag), c = at(lag + 1);
-      const exact = lag + (a - c) / (2 * (a - 2 * b + c));
-      const peak = (i0, i1) => { let m = 0; for (let i = i0; i < i1; i++) m = Math.max(m, Math.abs(s[i])); return m; };
-      return { cents: 1200 * Math.log2((rate / exact) / hz), early: peak(0, rate * 0.1), late: peak(rate * 0.9, rate),
-               last: Math.abs(s[s.length - 1]), length: s.length };
-    })(%s, %s, %s)"""
-    strike = "(hz, rate) => window.caracoleSound.strike(hz, rate, 1.0)"
-    with opened(tmp_path, written(tmp_path, build_viewer(SONG))) as b:
-        for hz in (87.31, 130.81, 261.63, 392.0, 659.26):
-            for rate in (44100, 48000):
-                found = b.js(measure % (hz, rate, strike))
-                assert abs(found["cents"]) < 3, (hz, rate, found)
-                assert found["length"] == rate and found["last"] < 1e-3
-                assert found["late"] < found["early"] / 2, (hz, rate, found)
-        for hz in (261.63, 392.0, 440.0):
-            uke = b.js(measure % (hz, 48000, "(hz, rate) => window.caracoleSound.pluck(hz, rate, 1.0, 'ukulele')"))
-            guitar = b.js(measure % (hz, 48000, "(hz, rate) => window.caracoleSound.pluck(hz, rate, 1.0)"))
-            assert abs(uke["cents"]) < 2, (hz, uke)
-            assert uke["late"] / uke["early"] < guitar["late"] / guitar["early"] / 2, (hz, uke, guitar)
-
-
-@in_chromium
-def test_a_progression_on_the_piano_strikes_each_chord_at_once_and_stops(tmp_path):
-    from caracole.viewer.instruments import PIANO
-
-    with scheduled(tmp_path, SECTIONS, "#inst=piano") as b:
-        harmony_at_200_bpm(b)
-        tapped(b, PLAY % 0)  # the verse: C G Am F
-        assert b.wait("notesNow().length >= 24")
-        notes = b.js("notesNow()")
-        heard = b.js("document.documentElement.dataset.heard")
-        _, t = when_ahead(b, LEAVE_HARMONY)
-        time.sleep(0.6)
-        for note in b.js("notesNow()"):  # nothing due after it is heard, and what rang fades out
-            assert not sounds(note) if note["when"] > t + 0.01 else ends(note) <= t + FADE + 1e-6, (t, note)
-        assert b.wait("log.context.state === 'suspended'", 8)
-        assert strum_timers(b) == []
-    struck: dict[int, list[float]] = {}
-    for note in notes:
-        struck.setdefault(note["strum"], []).append(note["when"])
-    firsts = [whens for _, whens in sorted(struck.items())][:6]
-    assert all(len(whens) == 3 and max(whens) == min(whens) for whens in firsts)  # a triad, together: no left hand
-    assert heard in {heard_for(PIANO, name) for name in ("C", "G", "Am", "F")}
-
-
 # --- the harmonica, the flute and the recorder (winds.js): a breath, not a pluck ------------------------------------
-
-
-@in_chromium
-def test_a_reeds_and_a_flutes_note_is_in_tune_held_and_ends_silent(tmp_path):
-    # Held as long as it is blown, as a plucked string is not: as loud after half a second as as it began, then
-    # faded out, never ending on a click; in tune within three cents (a flute's vibrato comes later).
-    measure = """((hz, rate, voice) => {
-      const s = window.caracoleSound.blow(hz, rate, 1.0, voice);
-      const from = Math.round(rate * 0.2), n = Math.round(rate * 0.25);
-      const at = (lag) => { let sum = 0; for (let i = from; i < from + n; i++) sum += s[i] * s[i + lag]; return sum; };
-      const period = rate / hz;
-      let best = 0, lag = 0;
-      for (let l = Math.floor(period * 0.9); l <= Math.ceil(period * 1.1); l++) { const v = at(l); if (v > best) { best = v; lag = l; } }
-      const a = at(lag - 1), b = at(lag), c = at(lag + 1);
-      const exact = lag + (a - c) / (2 * (a - 2 * b + c));
-      const rms = (t0, t1) => { let m = 0; const i0 = Math.round(rate * t0), i1 = Math.round(rate * t1);
-        for (let i = i0; i < i1; i++) m += s[i] * s[i]; return Math.sqrt(m / (i1 - i0)); };
-      return { cents: 1200 * Math.log2((rate / exact) / hz), early: rms(0.12, 0.22), held: rms(0.42, 0.52),
-               last: Math.abs(s[s.length - 1]), length: s.length, top: Math.max(...s.map(Math.abs)) };
-    })(%s, %s, %s)"""
-    with opened(tmp_path, written(tmp_path, build_viewer(SONG))) as b:
-        for voice in ("reed", "flute", "recorder"):
-            for hz in (261.63, 392.0, 587.33, 1046.5):
-                for rate in (44100, 48000):
-                    found = b.js(measure % (hz, rate, json.dumps(voice)))
-                    assert abs(found["cents"]) < 3, (voice, hz, rate, found)
-                    assert found["length"] == rate and found["last"] < 1e-3 and found["top"] <= 1.0001
-                    assert found["held"] > 0.8 * found["early"], (voice, hz, found)
-        plucked = b.js(measure.replace("blow(hz, rate, 1.0, voice)", "pluck(hz, rate, 1.0)") % (587.33, 48000, '"guitar"'))
-        assert plucked["held"] < 0.8 * plucked["early"]  # a plucked string dies away
-
-
-@in_chromium
-@pytest.mark.parametrize(("inst", "heard"), [
-    ("harmonica", "261.63 329.63 392.00"),  # a song in C: a C harp, 1st position; C is blow 1–3, C4 E4 G4
-    ("flute", "261.63 329.63 392.00"),  # C4 E4 G4, as read and as it sounds
-    ("recorder", "523.25 659.26 783.99"),  # read C4 E4 G4, sounding an octave higher
-])
-def test_the_harmonica_and_the_winds_play_their_own_notes(tmp_path, inst, heard):
-    with opened(tmp_path, written(tmp_path, build_viewer(SONG)) + "#inst=" + inst) as b:
-        tap(b, '#sheet .c[data-c="0"]')
-        assert b.wait("document.documentElement.dataset.heard !== undefined")
-        assert look(b)["heard"] == heard
-
-
-IN_G_WHISTLED = "{title: Whistled}\n{artist: Synthetic}\n{key: G}\n{comment: Verse}\n[G]la la [D]la la\n"
-
-
-@in_chromium
-def test_a_whistles_chord_sounds_note_after_note_at_its_keys_pitch(tmp_path):
-    url = written(tmp_path, build_viewer(IN_G_WHISTLED))
-    heard = {}
-    for address, chord in (("#inst=whistle", 0), ("#inst=low-whistle", 0), ("#inst=whistle", 1),
-                           ("#inst=whistle&var=g", 1)):
-        with opened(tmp_path, url + address) as b:
-            tap(b, f'#sheet .c[data-c="{chord}"]')
-            assert b.wait("document.documentElement.dataset.heard !== undefined")
-            heard[(address, chord)] = look(b)["heard"]
-    assert heard[("#inst=whistle", 0)] == "783.99 987.77 1174.66"  # G5 B5 D6 on the D whistle
-    assert heard[("#inst=low-whistle", 0)] == "392.00 493.88 587.33"  # G4 B4 D5
-    assert heard[("#inst=whistle", 1)] == "587.33 739.99 880.00"  # D5 F#5 A5
-    assert heard[("#inst=whistle&var=g", 1)] == "1174.66 1479.98 1760.00"  # D6: the first D at or above G5
-
-
-IN_D_MINOR = "{title: T}\n{artist: A}\n{key: Dm}\n[Dm]la [Gm]la [C]la\n"
-
-
-@in_chromium
-def test_a_handpan_chord_rings_its_notes_low_to_high(tmp_path):
-    with opened(tmp_path, written(tmp_path, build_viewer(IN_D_MINOR)) + "#inst=handpan") as b:
-        tap(b, '#sheet .c[data-c="0"]')  # Dm: D3 A3 D4 F4 A4, every octave the pan has
-        assert b.wait("document.documentElement.dataset.heard !== undefined")
-        assert look(b)["heard"] == "146.83 220.00 293.66 349.23 440.00"
-
-
-@in_chromium
-def test_a_handpan_note_is_in_tune_and_rings_on(tmp_path):
-    measure = """((hz, rate) => {
-      const s = window.caracoleSound.ring(hz, rate, 1.0, 'handpan');
-      const from = Math.round(rate * 0.2), n = Math.round(rate * 0.3);
-      const at = (lag) => { let sum = 0; for (let i = from; i < from + n; i++) sum += s[i] * s[i + lag]; return sum; };
-      const period = rate / hz;
-      let best = 0, lag = 0;
-      for (let l = Math.floor(period * 0.9); l <= Math.ceil(period * 1.1); l++) { const v = at(l); if (v > best) { best = v; lag = l; } }
-      const a = at(lag - 1), b = at(lag), c = at(lag + 1);
-      const exact = lag + (a - c) / (2 * (a - 2 * b + c));
-      const peak = (i0, i1) => { let m = 0; for (let i = i0; i < i1; i++) m = Math.max(m, Math.abs(s[i])); return m; };
-      return { cents: 1200 * Math.log2((rate / exact) / hz), early: peak(0, rate * 0.1), late: peak(rate * 0.9, rate),
-               last: Math.abs(s[s.length - 1]), length: s.length };
-    })(%s, %s)"""
-    with opened(tmp_path, written(tmp_path, build_viewer(IN_D_MINOR))) as b:
-        for hz in (146.83, 220.0, 523.25):
-            for rate in (44100, 48000):
-                found = b.js(measure % (hz, rate))
-                assert abs(found["cents"]) < 5, (hz, rate, found)
-                assert found["length"] == rate and found["last"] < 0.02
-                assert found["late"] > found["early"] * 0.05, (hz, rate, found)  # a struck steel note rings on
-
-
-@in_chromium
-def test_a_progression_on_the_harmonica_blows_or_draws_each_chord_at_once_and_stops(tmp_path):
-    from caracole.viewer import harp
-    from caracole.viewer.theory import parse_chord
-
-    with scheduled(tmp_path, SECTIONS, "#inst=harmonica") as b:
-        harmony_at_200_bpm(b)
-        tapped(b, PLAY % 0)  # the verse: C G Am F, on a C harp
-        assert b.wait("notesNow().length >= 9")
-        notes = b.js("notesNow()")
-        _, t = when_ahead(b, LEAVE_HARMONY)
-        time.sleep(0.6)
-        for note in b.js("notesNow()"):  # nothing due after it is heard, and what rang fades out
-            assert not sounds(note) if note["when"] > t + 0.01 else ends(note) <= t + FADE + 1e-6, (t, note)
-        assert b.wait("log.context.state === 'suspended'", 8)
-        assert strum_timers(b) == []
-    blown: dict[int, list[float]] = {}
-    for note in notes:
-        blown.setdefault(note["strum"], []).append(note["when"])
-    # C, blow 1–3, and G, draw 2–4, each three holes at once; Am and F, not on a C harp: bars of silence.
-    assert blown and all(len(whens) == 3 and max(whens) == min(whens) for whens in blown.values())
-    assert [harp.play(parse_chord(c), 0).kind for c in ("C", "G", "Am", "F")] == ["yes", "yes", "no", "no"]

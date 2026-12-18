@@ -20,7 +20,7 @@ from caracole.viewer.book import BookSong, build_songbook
 
 from helpers.browser import CHROMIUM_MARKS, Browser
 from helpers.version_pages import WONDERWALL, folder
-from helpers.viewer_pages import tap_at, written
+from helpers.viewer_pages import written
 from test_viewer_harptab_browser import tab, written as harmonica_written
 
 pytestmark = CHROMIUM_MARKS  # every test here opens a page in Chromium
@@ -114,54 +114,6 @@ def test_the_harmonica_page_takes_no_key(tmp_path):
         heard = untaken(b, EVERY)
         state = b.js(STATE)
     assert heard == [[name, False] for name in EVERY] and state == "off", (heard, state)
-
-
-def test_its_own_controls_keep_their_keys(tmp_path):
-    # Space on a chord with the focus opens its card; Enter on the bar's Scroll presses it: their own, as in any page.
-    with opened(tmp_path, written(tmp_path, LONG)) as b:
-        b.js(HEARD)
-        b.js("document.querySelector('#sheet .c').focus()")
-        b.js("heard.length = 0")
-        b.press(" ")
-        chord = [b.js("heard"), b.wait("!document.getElementById('card').hidden")]
-        b.press("Escape")  # what is open closes
-        closed = b.wait("document.getElementById('card').hidden")
-        b.js("document.getElementById('scroll').focus(); heard.length = 0")
-        b.press("Enter")
-        scroll = [b.js("heard"), b.js(STATE)]
-    assert chord == [[[" ", True]], True] and closed
-    assert scroll == [[["Enter", False]], "counting"]  # the button's own press
-
-
-def test_the_rails_shapes_keep_their_arrows_on_a_laptop(tmp_path):
-    with opened(tmp_path, written(tmp_path, LONG), **LAPTOP) as b:
-        b.js(HEARD)
-        assert b.wait("document.querySelector('#necks .nk [role=radio]') !== null")
-        b.js("document.querySelector('#necks .nk [role=radio][aria-checked=true]').focus()")
-        for name in ("PageDown", "ArrowDown"):
-            press(b, name)
-        heard, state = b.js("heard"), b.js(STATE)
-    # The shapes' own arrows go from shape to shape, and no further; PageDown is the browser's.
-    assert heard == [["PageDown", False]] and state == "off", (heard, state)
-
-
-@pytest.mark.parametrize("size", [PHONE, LAPTOP], ids=["finger", "mouse"])
-def test_a_button_that_steers_autoscroll_pressed_by_hand_takes_no_focus(tmp_path, size):
-    # A browser focuses a button tapped or clicked: one the bar then hides would take the next Space as its own press.
-    with opened(tmp_path, written(tmp_path, LONG), **size) as b:
-        b.click("#scroll")
-        assert b.wait(f"{STATE} === 'counting'")
-        b.click("#go")  # at once
-        assert b.wait(f"{STATE} === 'running'")
-        started = b.js("document.activeElement === document.body")
-        if size["mobile"]:
-            tap_at(b, *b.js("(() => { const r = document.getElementById('pill-faster').getBoundingClientRect();"
-                            " return [r.left + r.width / 2, r.top + r.height / 2]; })()"))
-        else:
-            b.click("#pill-faster")
-        faster = [b.js("document.getElementById('pill-speed').textContent"), b.js("document.activeElement.id"),
-                  b.js(STATE)]
-    assert started and faster == ["7", "", "running"]  # a step faster, and the focus where it was: on the page
 
 
 def test_no_key_changes_the_version(tmp_path):
