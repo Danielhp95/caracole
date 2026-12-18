@@ -231,3 +231,9 @@ def test_a_stylesheets_change_runs_the_ui_gate_with_the_tests_its_changed_lines_
                        "presentation: no (src/caracole/viewer/page.py)"]
     assert "tests/test_page.py" in out[2] and "tests/test_viewer_facts.py" in out[2]
     assert out[3].endswith("tests/test_conformance_viewer_pages.py")
+
+
+def test_a_documents_readers_are_the_tests_that_name_it_never_an_agents_md(tmp_path):
+    write(tmp_path, {"tests/test_deploy.py": "read('docs/deploy.md')", "tests/test_notes.py": "AGENTS.md",
+                     "tests/test_other.py": ""})
+    assert gates.doc_readers(["docs/deploy.md", "src/caracole/AGENTS.md"], tmp_path) == ["tests/test_deploy.py"]

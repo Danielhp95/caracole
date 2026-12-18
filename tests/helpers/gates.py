@@ -106,15 +106,14 @@ PRESENTATION = re.compile(
     r"|docs/.*|(.*/)?AGENTS\.md|README\.md)$")
 
 # The ui gate's smoke set: what holds every page whatever its looks (its policy, its icon, its design's version, its
-# assets, the corpus's pages) and opens each kind in Chromium (test_ui_smoke.py). The guard's text test is left out:
-# its scenes hold what a lost rule would break.
+# assets, the corpus's pages) and opens each kind in Chromium (test_ui_smoke.py). Never a test of how a page looks:
+# that is the screenshots', for the owner to see.
 SMOKE = (
     "tests/test_inline.py", "tests/test_page_icon.py", "tests/test_pages_design.py",
     "tests/test_web_pages_design.py", "tests/test_library_assets.py", "tests/test_library_safety.py",
-    "tests/test_page.py", "tests/test_viewer_instruments_guard.py", "tests/test_conformance_viewer_pages.py",
-    "tests/test_conformance_library_page.py", "tests/test_conformance_web.py", "tests/test_ui_smoke.py",
+    "tests/test_page.py", "tests/test_conformance_viewer_pages.py", "tests/test_conformance_library_page.py",
+    "tests/test_conformance_web.py", "tests/test_ui_smoke.py",
 )
-SMOKE_DESELECT = "not test_viewer_css_keeps_every_rule_it_had"
 RELATED = 12  # test files the ui gate runs for what a diff touched, the likeliest first; a release runs the rest
 COMMON = 30  # an identifier more test files than this name says nothing of which ones a change concerns
 UI = Gate("ui", (), None)  # its command made by ``ui_gate`` for the change
@@ -261,9 +260,10 @@ def related_tests(names: set[str], root: Path, *, cap: int = RELATED, leave: tup
 
 
 def doc_readers(paths: list[str], root: Path) -> list[str]:
-    """The test files that name a changed document (docs/, a README, an AGENTS.md) by its file's name."""
+    """The test files that name a changed document (docs/, a README) by its file's name. An AGENTS.md is notes, which
+    no test reads."""
     names = {path.rsplit("/", 1)[-1] for path in paths
-             if path.startswith("docs/") or path.endswith(("README.md", "AGENTS.md"))}
+             if (path.startswith("docs/") or path.endswith("README.md")) and not path.endswith("AGENTS.md")}
     return sorted(path for path, text in _test_files(root).items() if any(name in text for name in names))
 
 
@@ -374,8 +374,8 @@ def _pytest(name: str, files: list[str], *, workers: str, extra: tuple[str, ...]
 
 
 def ui_gate(files: list[str]) -> Gate:
-    """The ui gate for these test files, on four workers, the guard's text test left out."""
-    return dataclasses.replace(_pytest("ui", files, workers="4", extra=("-k", SMOKE_DESELECT)), lane="ui")
+    """The ui gate for these test files, on four workers."""
+    return dataclasses.replace(_pytest("ui", files, workers="4"), lane="ui")
 
 
 def shots_gate(base: str, out: Path) -> Gate:
