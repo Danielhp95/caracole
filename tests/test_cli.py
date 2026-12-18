@@ -4,13 +4,14 @@ import types
 import pytest
 from typer.testing import CliRunner
 
+import caracole
 from caracole import cli, logs
 
 
 def test_version_option():
     result = CliRunner().invoke(cli.app, ["--version"])
     assert result.exit_code == 0
-    assert "caracole 1.1.0" in result.output
+    assert f"caracole {caracole.__version__}" in result.output
 
 
 def test_command_modules_are_discovered(monkeypatch):
