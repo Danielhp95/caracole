@@ -250,14 +250,19 @@ dl.facts .fact::before { content: "·"; content: "·" / ""; }
    page set it. */
 .sheet { margin-top: 18px; font-size: var(--fs); line-height: 1.3; }
 .sec { margin: 0 0 1.05em; break-inside: avoid; }
+/* closer on a sheet (the owner's pick of 2026-12-18), the notes before the song as its sections */
+.sheet:not(.harp-tab) .sec, .sheet:not(.harp-tab) .pre { margin-bottom: .7em; }
 .sec.chorus { margin-left: -14px; padding-left: 11px; border-left: 3px solid var(--accent-soft); }
 .lbl { margin: 0 0 .3em; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em;
   text-transform: uppercase; }
 .l { margin: 0; overflow-wrap: anywhere; }
 .l + .l { margin-top: .12em; }
 /* a sung line's wrapped rows sit together, and the next line stands apart by more (D3): its tail never reads as a
-   line of its own. The harmonica tab's page keeps .12em, the design gives it no line rule. */
+   line of its own. Two rows of bars stand closer, as a chart's (the owner's pick of 2026-12-18). The harmonica tab's
+   page keeps .12em, the design gives it no line rule. */
 .sheet:not(.harp-tab) .l + .l { margin-top: .4em; }
+.sheet:not(.harp-tab) .l:not(.bars) + .l:not(.bars) { margin-top: .22em; }
+.sheet:not(.harp-tab) .l.bars + .l.bars { margin-top: .15em; }
 /* The line being sung while the song scrolls by itself (viewer.js lightSung): a band behind it, reaching a little past
    its edges into the room around it, so nothing on the line moves; it goes from one line to the next at once. */
 .l.sung { background: var(--sung); border-radius: 6px; box-shadow: 0 0 0 .2em var(--sung); }
@@ -469,15 +474,29 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .m { color: var(--muted); font-style: italic; font-weight: 400; }
 .l.chords .m { font-size: .85em; }
 /* A line of chords that writes bars (page.py _bars_html): a row of bar cells, a bar line either side of each (two
-   cells side by side share theirs), each holding its chords and a muted dot for each beat after a chord's first. The
-   cells share the row's width, and the row wraps between two cells, never inside one; a repeat mark before the first
-   or after the last sits outside them. */
-.l.bars { display: flex; flex-wrap: wrap; align-items: baseline; }
-.barcell { display: inline-flex; flex: 1 0 auto; min-width: 4.5em; align-items: baseline; gap: .4em; padding: 0 .4em;
-  border-inline: 2px solid var(--border-strong); }
-.barcell + .barcell { margin-left: -2px; }
-.l.bars > .m { padding: 0 .4em; }
-.l.bars .c { margin-right: 0; }
+   cells side by side share theirs: each cell is drawn over the one before it by a bar line's width, a row's first
+   too, wrapped or not, which the line's padding gives back), each holding its chords and a muted dot for each beat
+   after a chord's first. A bar is a row of beat slots, one for each of its children (a grid, a track each), each
+   the bar's width over its beats, and every mark at the start of its slot, a chord as a dot: from a chord to its
+   first dot is as far as from a dot to the next, and the last dot keeps a whole beat before the bar line. A name
+   too long for its slot widens its own alone, never wrapping, and keeps a little room after it. The cells are at
+   their own width, never stretched over the line, and every bar of a section as wide as its widest (--bar-w on the
+   section: viewer.js barWidths, which measures them and, where a written line's bars would not fit one row even at
+   their closest, marks the section .snug: smaller names; without the script, a bar of four beats at ease, or as
+   wide as its names need), so the bar lines stack down the rows as a chart's and the dots line up; as tall as each
+   other too, a bar of chords alone as one with dots. The row wraps between two cells, never inside one; a repeat
+   mark before the first or after the last sits outside them. The owner's pick of 2026-12-18 (option D). */
+.l.bars { display: flex; flex-wrap: wrap; align-items: stretch; padding-left: 2px; line-height: 1.2; }
+.barcell { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-items: start;
+  align-items: center; flex: 0 0 auto; box-sizing: border-box; width: var(--bar-w, 7em); min-width: min-content;
+  min-height: 1.2em; margin-left: -2px; padding: 0 .3em; border-inline: 2px solid var(--border-strong); }
+.barcell > * { white-space: nowrap; overflow-wrap: normal; }
+.barcell > .beat { min-width: .5em; }
+.l.bars > .m { align-self: center; padding: 0 .4em; }
+.l.bars .c { font-size: .85em; margin-right: .2em; }
+.barcell > .m { margin-right: .2em; }
+.snug > .l.bars .c, .snug > .l.bars .barcell > .m { font-size: .75em; }
+.snug > .l.bars .beat { min-width: .4em; }
 .beat { color: var(--muted); font-weight: 400; -webkit-user-select: none; user-select: none; }
 .tab { margin: .25em 0; padding: .55em .7em; overflow-x: auto; border-radius: 8px; background: var(--raised);
   font: .78em/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -1198,22 +1217,25 @@ a.ver-main .ver-name { color: var(--accent); }
   .page { max-width: 860px; }
   :root:not([data-columns]) .sheet, :root[data-columns="1"] .sheet { font-size: calc(var(--fs) + 3px); }
 }
-/* The columns span the window, 5% of the room each side (the room beside the rail of necks, which
-   moves the body over for it: a padding's percentage is of that room), and share it: the room over
-   widens each column, never the gap, which is narrower between three or more. On the screen alone:
+/* The columns span the window, 2% of the room each side (the room beside the rail of necks, which
+   moves the body over for it: a padding's percentage is of that room; 5% until the owner's pick of 2026-12-18, the
+   room given to the columns), and share it: the room over
+   widens each column, never the gap, which is narrower between three or more, 32 px. On the screen alone:
    printed, the song is one column. */
 @media screen and (min-width: 1100px) {
-  :root[data-columns]:not([data-columns="1"]) .page { max-width: none; padding-left: 5%; padding-right: 5%; }
+  :root[data-columns]:not([data-columns="1"]) .page { max-width: none; padding-left: 2%; padding-right: 2%; }
   :root[data-columns="2"] .sheet { column-count: 2; column-gap: clamp(56px, 4vw, 96px); }
   :root[data-columns="3"] .sheet { column-count: 3; }
   :root[data-columns="4"] .sheet { column-count: 4; }
   :root[data-columns="5"] .sheet { column-count: 5; }
   :root[data-columns="3"] .sheet, :root[data-columns="4"] .sheet, :root[data-columns="5"] .sheet {
-    column-gap: clamp(40px, 2.5vw, 64px); }
+    column-gap: 32px; }
 }
 /* layout() measures each of the song's lines as it would run unwrapped: for a moment, as wide as its
-   content (a row of bar cells with its cells at their own width, a tab as wide as its text). */
+   content (a row of bar cells with its cells at their closest, --bar-min: viewer.js barWidths; a tab as wide as its
+   text). */
 .sheet.measure .sec > .l, .sheet.measure .sec > .tab { width: max-content; }
+.sheet.measure .barcell { width: var(--bar-min, min-content); }
 /* From 900 px wide: the settings a rail beside the song, which moves over for it, and the card a
    popover by its chord, placed in the page by the script (--pop-top, --pop-left). Both may be open. So is
    the versions list, a popover under its line (layers.js placeUnder: 6 px under #ver-now, at its left, within the

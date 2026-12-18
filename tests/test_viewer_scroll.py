@@ -432,7 +432,7 @@ def test_in_columns_it_scrolls_no_further_than_brings_the_sheet_to_the_top_and_p
     # stamp at the end of a song's lyrics (sung nowhere): its time.
     timed = COLUMN_TIMED + ([(10.0, "")] if ending == "empty-stamp" else [])
     url = pages.written(tmp_path, COLUMNS, "Title", timed=timed) + "#speed=30&necks=0"
-    with viewer(tmp_path, url, width=1280, height=900, mobile=False) as b:
+    with viewer(tmp_path, url, width=1280, height=820, mobile=False) as b:  # the song in two columns, just
         assert b.js("document.documentElement.dataset.columns") == "2"
         first = b.js(IN_VIEW)
         b.js(MARKS)

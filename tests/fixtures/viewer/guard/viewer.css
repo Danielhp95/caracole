@@ -422,12 +422,17 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
    cells side by side share theirs), each holding its chords and a muted dot for each beat after a chord's first. The
    cells share the row's width, and the row wraps between two cells, never inside one; a repeat mark before the first
    or after the last sits outside them. */
-.l.bars { display: flex; flex-wrap: wrap; align-items: baseline; }
-.barcell { display: inline-flex; flex: 1 0 auto; min-width: 4.5em; align-items: baseline; gap: .4em; padding: 0 .4em;
-  border-inline: 2px solid var(--border-strong); }
-.barcell + .barcell { margin-left: -2px; }
-.l.bars > .m { padding: 0 .4em; }
-.l.bars .c { margin-right: 0; }
+.l.bars { display: flex; flex-wrap: wrap; align-items: stretch; padding-left: 2px; line-height: 1.2; }
+.barcell { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-items: start;
+  align-items: center; flex: 0 0 auto; box-sizing: border-box; width: var(--bar-w, 7em); min-width: min-content;
+  min-height: 1.2em; margin-left: -2px; padding: 0 .3em; border-inline: 2px solid var(--border-strong); }
+.barcell > * { white-space: nowrap; overflow-wrap: normal; }
+.barcell > .beat { min-width: .5em; }
+.l.bars > .m { align-self: center; padding: 0 .4em; }
+.l.bars .c { font-size: .85em; margin-right: .2em; }
+.barcell > .m { margin-right: .2em; }
+.snug > .l.bars .c, .snug > .l.bars .barcell > .m { font-size: .75em; }
+.snug > .l.bars .beat { min-width: .4em; }
 .beat { color: var(--muted); font-weight: 400; -webkit-user-select: none; user-select: none; }
 .tab { margin: .25em 0; padding: .55em .7em; overflow-x: auto; border-radius: 8px; background: var(--raised);
   font: .78em/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -1084,13 +1089,13 @@ a.ver-main .ver-name { color: var(--accent); }
    widens each column, never the gap, which is narrower between three or more. On the screen alone:
    printed, the song is one column. */
 @media screen and (min-width: 1100px) {
-  :root[data-columns]:not([data-columns="1"]) .page { max-width: none; padding-left: 5%; padding-right: 5%; }
+  :root[data-columns]:not([data-columns="1"]) .page { max-width: none; padding-left: 2%; padding-right: 2%; }
   :root[data-columns="2"] .sheet { column-count: 2; column-gap: clamp(56px, 4vw, 96px); }
   :root[data-columns="3"] .sheet { column-count: 3; }
   :root[data-columns="4"] .sheet { column-count: 4; }
   :root[data-columns="5"] .sheet { column-count: 5; }
   :root[data-columns="3"] .sheet, :root[data-columns="4"] .sheet, :root[data-columns="5"] .sheet {
-    column-gap: clamp(40px, 2.5vw, 64px); }
+    column-gap: 32px; }
 }
 /* layout() measures each of the song's lines as it would run unwrapped: for a moment, as wide as its
    content (a row of bar cells with its cells at their own width, a tab as wide as its text). */

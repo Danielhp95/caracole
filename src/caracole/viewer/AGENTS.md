@@ -80,6 +80,37 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   `p.l.chords`, so the data's `pinyin` keeps its lines. A word a chord falls inside (`_glued`) is one `span.word`,
   which wraps whole; a line's columns are `p.l .s, p.l .w`, nested or not (viewer.js `fit()`, viewer.css's pinyin
   rules), never its children (test_viewer_lines.py).
+- **Bars** (the owner's pick of 2026-12-18, the design canvas's option D, and their words on its first draft, "off by
+  one"; test_viewer_lines.py's bar tests, test_viewer_layout.py's `BARS` tests):
+  - a cell's children are its beats (a chord, a mark or a dot each: `_bars_html` writes nothing else in one, and
+    viewer.js adds nothing), which viewer.css lays as a grid, a track a child, each the bar's width over its beats
+    (`1fr`), every mark at the start of its slot, a chord as a dot: from a chord to its first dot is as far as from a
+    dot to the next, and the last dot keeps a whole beat before the bar line. A name too long for its slot widens its
+    own alone (a track's least is its content), never wrapping;
+  - the cells are at their own width, never stretched over the line, every bar of a section as wide as its widest:
+    viewer.js `barWidths()`, first in `fit()` (so at every render, each trial column of `layout()`, a resize, a
+    preamble unfolded: another key or numerals beside the names measure again), writes `--bar-w` on the rows' parent
+    (a section, or the notes before the song), in em of their text. At ease a beat's slot is `BEAT_EM`'s 1.5 em, or
+    the section's widest name with .45 em after it (2.25 em at most; a longer name has its own slot); the bars are
+    at ease where the column has the room, and closer, down to each beat at its own width, where that keeps a
+    written line's bars and its repeat marks on one row (the owner's first rule for a phone: never a line's bars over
+    two rows where they can fit); where even that doesn't, the section is `.snug` (its names .75 em, its dots
+    closer) if a line more then stays whole; a line of more bars than the column holds wraps between cells, into rows
+    as even as they come, each row's first bar line under the one above (every cell is drawn over the one before it
+    by a bar line's width, which the line's padding gives back);
+  - without the script (and printed from a page whose script never ran) a bar is 7 em, or as wide as its names need;
+    printed, the widths are the screen's last, in em;
+  - `.sheet.measure` (`widest()`) reads a row of bars with its bars at their closest (`--bar-min`, which
+    `barWidths()` writes beside `--bar-w`): the least it runs unwrapped, so columns may be narrower than four bars at
+    ease; `layout()` then fits each trial column of a song with bars (`fitIn`), whose bars follow the column's width;
+    and `mayShowWhole()` counts a row of bars at its own line height (1.2), lower than a line of text;
+  - a row's cells are as tall as each other (`align-items: stretch`, `min-height`), a bar of chords alone as one with
+    dots, their marks centred in them; the playing bar's cell (`.barcell.at`) and its filling bar are positioned
+    pseudo-elements, no tracks of the grid.
+- **A sheet's spacing** (the same pick): sections and the notes before the song .7 em apart, two lines .22 em (a
+  wrapped line's rows still touch: D3's rule at a smaller distance, on a phone too, the owner's word that the tighter
+  spacing reach the app), two rows of bars .15 em, a row of bars and a line .4 em; the harmonica tab's page keeps
+  its own (1.05 em, .12 em).
 - **strum.js**, inlined before viewer.js (and in a songbook), is the one place a page makes sound:
   - a plucked-string synthesis into AudioBuffers, no sample, worklet or request;
   - an AudioContext only on a tap (`navigator.userActivation`), suspended when the page is hidden or silent, resumed
@@ -432,8 +463,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   the song's widest line (`widest()`: each `.sec > .l` and `.tab` as wide as its content, `.sheet.measure`, after
   `fit()`) within `COLUMN_EM`, 16 em at least and 24 em asked at most (a song of long lines as before, the owner's
   narrower columns, D8), the owner's ask of 2026-11-18; at the reader's own text size, never a smaller one, spread
-  across the window with 5 % of the room each side, the room over widening the columns (`column-count`), the gap
-  narrower from three; `data-columns` says how many, which viewer.css keys on (`:not([data-columns="1"])` the wide
+  across the window with 2 % of the room each side (5 % until the owner's pick of 2026-12-18), the room over widening
+  the columns (`column-count`), the gap narrower from three (32 px); `data-columns` says how many, which viewer.css keys on (`:not([data-columns="1"])` the wide
   page, a rule a count); else one column, `--fs` + 3 px, as a harmonica tab's page (no `data-columns`). A trial
   count's `fit()` runs in one column that wide (`fitIn`), never in balanced columns.
   A count is laid out only where the song's height doesn't rule it out (`mayShowWhole()`: its lines, each on one
