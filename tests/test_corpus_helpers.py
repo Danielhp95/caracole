@@ -153,7 +153,7 @@ def test_a_jsonl_vector_is_its_header_then_a_sorted_compact_line_a_record():
     assert text.endswith("\n") and "\r" not in text
     assert json.loads(header) == {"header": True, "corpus": "x/y", "made_by": "tests/t.py",
                                   "versions": corpus.versions()}
-    assert set(corpus.versions()) == {"python", "unicodedata", "sqlite", "pypinyin", "rapidfuzz", "caracole"}
+    assert set(corpus.versions()) == {"python", "unicodedata", "sqlite", "pypinyin", "rapidfuzz"}
     assert line == '{"args":["é",[1,2]],"fn":"f","kw":{},"out":1.5}'
     with pytest.raises(ValueError, match="surrogate"):
         jsonl([{"out": "\ud800"}], corpus="x/y", made_by="t")

@@ -56,7 +56,10 @@ PHONE_SQL = DATA / "schema" / "phone.sql"
 # Every test file that writes a file of the corpus (``writers``): the conformance generators, and the two that test
 # this frame and the HTTP scenario helper, whose vectors' names (``made_by``, a record's ``fn``) the Kotlin side reads.
 GENERATORS = ("tests/test_conformance_*.py", "tests/test_corpus_helpers.py", "tests/test_scenario_helper.py")
-REGENERATE = "CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 " + " ".join(GENERATORS)
+# Two generators read a file another writes (viewer_pages the page icon web writes, lookup_routes the search fixtures
+# search writes): their writers go first, so one pass is enough (pytest runs a path given twice once, at its first).
+WRITERS_FIRST = ("tests/test_conformance_search.py", "tests/test_conformance_web.py")
+REGENERATE = "CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 " + " ".join(WRITERS_FIRST + GENERATORS)
 
 # The base tables a fixture holds, parents first; then the phone's (when they exist) and kv.
 FIXTURE_TABLES = (
@@ -70,17 +73,15 @@ TRIGGER_FILLED = ("ug_keys", "ug_artists", "ug_key_words")
 
 
 def versions() -> dict[str, str]:
-    """What a corpus's answers were computed with: a bump of any makes every file stale."""
+    """What a corpus's answers were computed with: a bump of any makes every file stale. caracole's own version is
+    none of them, so that a release rewrites no vector."""
     import platform
     import unicodedata
 
     import pypinyin
     import rapidfuzz
 
-    import caracole
-
     return {
-        "caracole": caracole.__version__,
         "pypinyin": pypinyin.__version__,
         "python": platform.python_version(),
         "rapidfuzz": rapidfuzz.__version__,
