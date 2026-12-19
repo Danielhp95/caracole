@@ -1132,6 +1132,7 @@ a.link[hidden] { display: none; }
 .hint { flex-basis: 100%; margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
 .hint:empty { display: none; }
 .center { text-align: center; }
+.btn { border-radius: var(--radius-pill); }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* The song card's look (library_assets/card.css, whose classes these are, at this page's tokens): a heading in small
    capitals over a borderless box of rows, a hairline between two; a tile's glyph in a square, its name bold over a short

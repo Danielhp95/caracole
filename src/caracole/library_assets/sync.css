@@ -45,7 +45,7 @@
 .sync-with > :is(.sync-row, .sync-said, .sync-last) { grid-column: 1 / -1; }
 .sync-last { margin: 0; color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
 .sync-last:empty, .sync-said:empty { display: none; }
-.sync-row .btn.primary { padding-inline: 18px; border-radius: 999px; }
+.sync-row .btn.primary { padding-inline: 18px; }
 .sync-row { display: flex; gap: 8px; min-width: 0; }
 .sync-row input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border-radius: var(--radius-m);
   border: 1px solid var(--control-edge); background: var(--bg); color: var(--text); font: inherit; font-size: .95rem; }

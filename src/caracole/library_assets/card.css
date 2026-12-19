@@ -147,7 +147,7 @@ a.tile-source:hover { background: var(--raised); }
 .vrow .note:empty { display: none; }
 .vbtns { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vbtns form { margin: 0; }
-.vrow .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-m, 8px); font-size: .82rem; font-weight: 600; }
+.vrow .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-pill); font-size: .82rem; font-weight: 600; }
 /* A drawer's row: its site's mark, its name (a link, the whole row its target), what you'd choose it by, and its one
    action (Use, ✓, a file's ⬇, a recording's ▶) over the link. */
 .drawer .vrow { position: relative; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: none;
@@ -389,7 +389,7 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
   border-radius: var(--radius-m, 8px); color: var(--muted); }
 a.away:hover { background: var(--raised); color: var(--text); }
 .away svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
-.tile-ends .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-m, 8px); font-size: .82rem;
+.tile-ends .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-pill); font-size: .82rem;
   font-weight: 600; }
 .drawer .vrow.site-row .vmain { flex-direction: column; align-items: flex-start; gap: 1px; }
 .drawer .vrow.site-row .stars { display: none; }

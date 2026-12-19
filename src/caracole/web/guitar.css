@@ -172,7 +172,7 @@
    the track shows 3 px round them as the sheet's does. */
 .gp-seg { display: flex; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--sunk); }
 .gp-seg button { min-width: 44px; height: 44px; margin: 0; padding: 0 6px; border: 3px solid transparent;
-  border-radius: 11px; background: none; background-clip: padding-box; color: var(--muted); font: inherit;
+  border-radius: var(--radius-l); background: none; background-clip: padding-box; color: var(--muted); font: inherit;
   font-size: .88rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .gp-seg button + button { margin-left: -3px; }
 .gp-seg button[aria-pressed="true"] { background: var(--sel); background-clip: padding-box; color: var(--accent); }

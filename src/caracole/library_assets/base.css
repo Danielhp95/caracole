@@ -159,8 +159,9 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 @media (pointer: coarse) {
   .top .app { min-width: 44px; min-height: 44px; justify-content: center; }
 }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 13px;
-  border-radius: var(--radius-m); border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit;
+/* A button with words is a pill, filled with the accent or not; a segment and a glyph's button take --radius-m. */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px;
+  border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit;
   font-size: .9rem; font-weight: 550; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
 .btn:hover { border-color: var(--border-strong); }
 .btn:disabled { color: var(--muted); border-style: dashed; cursor: default; }

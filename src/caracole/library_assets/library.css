@@ -108,7 +108,7 @@ details.name-more > summary::after { margin-inline-start: auto; }
 .fetch-row > input:checked::before { left: auto; right: calc(4 * var(--sp)); background: var(--on-accent); }
 @media (forced-colors: active) { .fetch-row > input { appearance: auto; } }
 .request-go { padding: 10px; }
-.request-go .btn { gap: 8px; width: 100%; border-radius: var(--radius-pill); }
+.request-go .btn { gap: 8px; width: 100%; }
 .request-form > .hint { padding: 8px 14px; }
 .youtube-field + .hint { padding-top: 0; border-top: 0; }
 .youtube-field:has(> input:placeholder-shown) + .hint { display: none; }  /* where its lyrics come from: once there is a video */
