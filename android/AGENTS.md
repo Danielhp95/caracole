@@ -45,6 +45,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - `:server` (plain JVM): web/ on the phone, on Ktor CIO at 127.0.0.1 behind a launch secret: `http/` (app.py,
   security.py, inline.py, the message page), `files/`, `page/` (library_page.py's page, from library_assets/ copied
   byte for byte at build time), `jobs/` (jobs.py, jobs_routes.py), `routes/`, and `Assembly.kt`, the phone whole.
+  Ktor comes without kotlin-reflect (its `exclude`; app/proguard-rules.pro's `-dontwarn`s name where Ktor still
+  reaches for it: a module a config file names, a reload, a module given as a function reference), so `LocalServer`'s
+  module stays a lambda and nothing here reflects beyond `::class.simpleName`.
 - `:app`: the Android app on its own server (`Caracole.kt`: one `Phone` a process, its server on
   `http://127.0.0.1:8738`, the debug build's 8739 (`Caracole.PORT`, BuildConfig's `SERVER_PORT`), else a free port;
   the launch's secret a cookie, `caracole-launch`, set in the WebView, which loads that exact origin alone,
@@ -372,14 +375,25 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   committed bytecode, no host `qjsc` step) by the NDK for both ABIs, libsoxr's reproducibility flags, 16 KB pages, a PIE
   executable named `libqjs.so`, run from the app's native library folder (`Qjs.path(context)`), which needs
   `useLegacyPackaging`, every variant's since Y5.1 (app/build.gradle.kts, and the module's test APK): every native
-  library then compressed in the APK and extracted at install (the release 55.6 MB installed on arm64, Chaquopy's
-  first-start copy of its assets, about 14 MB, on top: android/README.md's Release); yt-dlp is told of it
+  library then compressed in the APK and extracted at install (the release 50.3 MB installed on arm64, Chaquopy's
+  first-start copy of its assets, about 8.8 MB, on top: android/README.md's Release); yt-dlp is told of it
   alone (`--no-js-runtimes --js-runtimes quickjs:<path>`), runs it with `--script FILE` and `--help` (its version), each
   piped. `PinsTest` (JVM) holds the wheels to the pins, yt-dlp-ejs to the version yt-dlp's `METADATA` requires and
   `CARACOLE_QUICKJS_SRC` to the tag; `GlueTest` (JVM) runs the glue with the shell's python3.13 over the wheels;
+  `youtube/trim.json`, cut by `TrimPython` (youtube/build.gradle.kts) as the last action of Chaquopy's asset tasks
+  (so its build.json hashes what is cut, in both builds and the module's test APK; each archive rewritten in its
+  own order, entries as they were, for reproducible APKs): yt-dlp's extractors but YouTube's and `extractor_modules`,
+  the standard library's `stdlib` and `native` modules (Python's sqlite3 among them, yt-dlp's optional; never its
+  SQLite library, which Chaquopy's AndroidPlatform loads by name as Python starts); the CJK codecs kept (the owner's
+  word, 2026-12-18). `YtDlpTrimTest` (JVM) holds the archives to it and
+  runs yt-dlp from them alone with the shell's python3.13 (`src/test/resources/trim_trace.py`: each phone template's
+  YoutubeDL, YouTube's extractors for a watch address and a search, every module of `yt_dlp/extractor/youtube/`,
+  yt-dlp-ejs's scripts, a clip downloaded through the glue), failing on a module the cut left out that an import asked
+  for, but trim.json's `optional`;
   `YtDlpVersionTest` (its own test APK, `YoutubeTestRunner`: `caracole.network=loopback`; `device-test.sh --youtube`)
   Python started, `version()` the pins', yt-dlp's `--version` alone, an exception out of `main` its traceback and 1, and
-  none of the standard library's modules the design leaves out (Chaquopy packages none of them). `QjsTest` (the same
+  none of the standard library's modules the design leaves out (Chaquopy packages none of them; a few of trim.json's
+  too). `QjsTest` (the same
   APK): qjs executable there, its `--version` the tag, a script run, and yt-dlp's `-v` (no URL: its header, exit 2)
   naming `quickjs-ng-<version>` among its runtimes. release-check.sh: the release holds Python for arm64-v8a alone
   (`libpython*`, `libchaquopy_java.so`, `lib*_python.so` and `lib*_chaquopy.so`, classes under `com/chaquo/`,

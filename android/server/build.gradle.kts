@@ -45,7 +45,13 @@ tasks.processResources { dependsOn(copyLibraryAssets, copyGuitarAssets) }
 dependencies {
     api(project(":core"))
     api(project(":viewer"))
-    implementation("io.ktor:ktor-server-cio:3.3.3")
+    // Ktor without kotlin-reflect, which ktor-server-core brings to load a module a config file names and to reload
+    // one (app/proguard-rules.pro says where else it names it): R8 kept a sixth of the app's dex for it, Kotlin's own
+    // Reflection asking for its ReflectionFactoryImpl by name. LocalServer's one module is a lambda, and nothing of
+    // caracole's reflects beyond `::class.simpleName` (the stdlib's). :server's tests run Ktor without it too.
+    implementation("io.ktor:ktor-server-cio:3.3.3") {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
+    }
 
     testImplementation(testFixtures(project(":core")))
     testImplementation("junit:junit:4.13.2")

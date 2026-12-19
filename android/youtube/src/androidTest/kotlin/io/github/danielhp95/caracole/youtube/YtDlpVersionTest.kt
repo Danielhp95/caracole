@@ -44,14 +44,19 @@ class YtDlpVersionTest {
         assertEquals(pins.getJSONObject("ejs").getString("version"), said["ejs"])
     }
 
-    /** The design's §3.4: the standard library's modules yt-dlp never imports are left out of the APK. */
+    /** The design's §3.4: the standard library's modules yt-dlp never imports are left out of the APK, Chaquopy's own
+     * cut and youtube/trim.json's (Python's sqlite3, the debuggers and test frameworks, every other site's extractor),
+     * the CJK codecs and YouTube's extractors kept. */
     @Test
     fun theStandardLibraryHoldsNoneOfTheModulesLeftOut() {
         val util = Python.getInstance().getModule("importlib.util")
-        for (name in listOf("tkinter", "idlelib", "test", "ensurepip", "lib2to3", "pydoc_data")) {
+        for (name in listOf("tkinter", "idlelib", "test", "ensurepip", "lib2to3", "pydoc_data",
+            "unittest", "pdb", "sqlite3", "_sqlite3", "xxlimited", "yt_dlp.extractor.vimeo")) {
             assertNull(name, util.callAttr("find_spec", name))
         }
-        assertNotNull(util.callAttr("find_spec", "json"))
+        for (name in listOf("json", "_codecs_jp", "yt_dlp.extractor.youtube", "yt_dlp.extractor.generic")) {
+            assertNotNull(name, util.callAttr("find_spec", name))
+        }
     }
 
     /** `run` never raises: an exception out of yt-dlp's `main` (replaced here by one that raises, then put back) is its
