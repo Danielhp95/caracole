@@ -45,6 +45,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - `:server` (plain JVM): web/ on the phone, on Ktor CIO at 127.0.0.1 behind a launch secret: `http/` (app.py,
   security.py, inline.py, the message page), `files/`, `page/` (library_page.py's page, from library_assets/ copied
   byte for byte at build time), `jobs/` (jobs.py, jobs_routes.py), `routes/`, and `Assembly.kt`, the phone whole.
+  Ktor comes without kotlin-reflect (its `exclude`; app/proguard-rules.pro's `-dontwarn`s name where Ktor still
+  reaches for it: a module a config file names, a reload, a module given as a function reference), so `LocalServer`'s
+  module stays a lambda and nothing here reflects beyond `::class.simpleName`.
 - `:app`: the Android app on its own server (`Caracole.kt`: one `Phone` a process, its server on
   `http://127.0.0.1:8738`, the debug build's 8739 (`Caracole.PORT`, BuildConfig's `SERVER_PORT`), else a free port;
   the launch's secret a cookie, `caracole-launch`, set in the WebView, which loads that exact origin alone,
