@@ -77,10 +77,27 @@ from caracole.viewer.sheet import parse_sheet
 from conftest import add_song, migrated_database
 from helpers import phone_render as phone
 from helpers import viewer_corpus
-from helpers.corpus import check, dump_fixture, jsonl, phone_schema
+from helpers.corpus import check, dump_fixture, frozen, jsonl, phone_schema
 from helpers.ug_pages import version_dict
 from helpers.viewer_corpus import VIEWER_VECTORS
-from test_viewer_harpfit import LINES, a_tab
+
+# tests/test_viewer_harpfit.py's made-up lyric lines, frozen in tests/conformance/inputs/ (helpers.corpus.frozen):
+# editing that test moves no vector.
+LINES = tuple(frozen("test_conformance_viewer_render", ["test_viewer_harpfit.py"]))
+
+
+def _sung(lyric: str, holes: tuple[str, ...]) -> str:
+    """A row of ``holes``, one over each word of ``lyric``, then the lyric (as tests/test_viewer_harpfit.py's)."""
+    starts = [i for i, ch in enumerate(lyric) if ch != " " and (i == 0 or lyric[i - 1] == " ")]
+    line = [" "] * (len(lyric) + 4)
+    for at, hole in zip(starts, holes):
+        line[at:at + len(hole)] = hole
+    return "".join(line).rstrip() + "\n" + lyric + "\n"
+
+
+def a_tab(rows: int = 4) -> str:
+    """A tab of ``rows`` sung rows, each blowing C E G C E G on a C harp (holes 4 5 6 7 8 9)."""
+    return "\n".join(_sung(LINES[n], ("4", "5", "6", "7", "8", "9")) for n in range(rows))
 
 MADE_BY = "tests/test_conformance_viewer_render.py"
 NOW = "2026-11-05T00:00:00Z"  # every stamp of a fixture, so it is the same on every run

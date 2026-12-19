@@ -1,0 +1,825 @@
+{
+ "test_viewer_keyread.py:CASES": [
+  "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7",
+  "Dm7 G Dm7 G Dm7 G Dm7 G",
+  "C G Am F C G Am F",
+  "G F C G G F C G",
+  "Am G Am G Am G",
+  "Em D C D Em D C D",
+  "Am F C G Am F C G",
+  "Am Dm E7 Am",
+  "Am D Am D",
+  "C D C D",
+  "C Bb F C",
+  "E A E B7 A E"
+ ],
+ "test_viewer_keyread.py:SHAPES": [
+  [
+   "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7"
+  ],
+  [
+   "Dm7 G Dm7 G Dm7 G Dm7 G"
+  ],
+  [
+   "C G Am F C G Am F"
+  ],
+  [
+   "G F C G G F C G"
+  ],
+  [
+   "Am G Am G Am G"
+  ],
+  [
+   "Em D C D Em D C D"
+  ],
+  [
+   "Am F C G Am F C G"
+  ],
+  [
+   "Am Dm E7 Am"
+  ],
+  [
+   "Am D Am D"
+  ],
+  [
+   "C D C D"
+  ],
+  [
+   "C Bb F C"
+  ],
+  [
+   "E A E B7 A E"
+  ],
+  [
+   "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7"
+  ],
+  [
+   "Dm7 G Dm7 G"
+  ],
+  [
+   "C G Am F C G Am F",
+   "F G Em Am F G Em Am",
+   "C G Am F C G Am F",
+   "F G Em Am F G Em Am",
+   "F G Em Am F G Em Am"
+  ],
+  [
+   "C G Am F C G Am F",
+   "F G Em Am F G Em Am",
+   "C G Am F C G Am F",
+   "F G Em Am F G Em Am"
+  ],
+  [
+   "C G Am F C G Am F",
+   "Am F C G",
+   "C G Am F C G Am F",
+   "Am F C G"
+  ],
+  [
+   "C G Am F C G Am F",
+   "Am G F G",
+   "C G Am F C G Am F",
+   "Am G F G"
+  ],
+  [
+   "C G Am F C G Am F",
+   "F C G Am",
+   "C G Am F C G Am F",
+   "F C G Am"
+  ],
+  [
+   "C G Am F C G Am F",
+   "F G C Am",
+   "C G Am F C G Am F",
+   "F G C Am"
+  ],
+  [
+   "C G Am F C G Am F",
+   "F G Am",
+   "C G Am F C G Am F",
+   "F G Am"
+  ],
+  [
+   "C G Am F C G Am F",
+   "Dm G C Am",
+   "C G Am F C G Am F",
+   "Dm G C Am"
+  ],
+  [
+   "C Am F G C Am F G",
+   "Eb Cm Ab Bb Eb Cm Ab Bb Eb",
+   "C Am F G C Am F G"
+  ],
+  [
+   "C G Am F C G Am F Db Ab Bbm Gb Db Ab Bbm Gb"
+  ],
+  [
+   "C G Am F C G Am F",
+   "D A Bm G D A Bm G"
+  ],
+  [
+   "C G Am F C G Am F",
+   "D A Bm G D A Bm G",
+   "C G Am F C G Am F"
+  ],
+  [
+   "C G Am F C G Am F",
+   "D A Bm G D A Bm G",
+   "C G Am F C G Am F",
+   "D A Bm G D A Bm G"
+  ],
+  [
+   "C G Am F C G Am F",
+   "Db Ab Bbm Gb Db Ab Bbm Gb",
+   "D A Bm G D A Bm G"
+  ],
+  [
+   "C G Am F C G Am F",
+   "D A Bm G D A Bm G",
+   "C G Am F C G Am F",
+   "Eb Cm Ab Bb Eb Cm Ab Bb Eb"
+  ],
+  [
+   "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7 Am7 D7 Abm7 Db7 Cmaj7 Cmaj7",
+   "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7 Am7 D7 Abm7 Db7 Cmaj7 Cmaj7",
+   "Gm7 C7 Gm7 C7 Fmaj7 Fmaj7 Am7 D7 Am7 D7 Dm7 G7 Dm7 G7",
+   "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7 Am7 D7 Abm7 Db7 Cmaj7 Cmaj7"
+  ],
+  [
+   "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7",
+   "Am7 D7 Abm7 Db7 Cmaj7 Cmaj7",
+   "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7",
+   "Am7 D7 Abm7 Db7 Cmaj7 Cmaj7",
+   "Gm7 C7 Gm7 C7 Fmaj7 Fmaj7",
+   "Am7 D7 Am7 D7 Dm7 G7 Dm7 G7",
+   "Dm7 G7 Dm7 G7 Em7 A7 Em7 A7",
+   "Am7 D7 Abm7 Db7 Cmaj7 Cmaj7"
+  ],
+  [
+   "Bdim Ddim Fdim"
+  ],
+  [
+   "E7 A Gm E D7"
+  ],
+  [
+   "C A7 Dm7 G7 C A7 Dm7 G7 C A7 Dm7 G7 C A7 Dm7 G7 "
+  ],
+  [
+   "Dm7 G7 Cmaj7 A7 Dm7 G7 Cmaj7 A7 Dm7 G7 Cmaj7 A7 Dm7 G7 Cmaj7 A7 "
+  ],
+  [
+   "G E7 Am7 D7 G E7 Am7 D7 G E7 Am7 D7 G E7 Am7 D7 "
+  ],
+  [
+   "Cmaj7 Am7 Dm7 G7",
+   "Cmaj7 Am7 Dm7 G7",
+   "E7 A7 D7 G7",
+   "Cmaj7 Am7 Dm7 G7"
+  ],
+  [
+   "Am7 Am7 Am7 A7 Dm7 Dm7 Am7 Am7 E7 Dm7 Am7 E7"
+  ],
+  [
+   "A7 A7 A7 A7 D7 D7 A7 A7 E7 D7 A7 E7"
+  ],
+  [
+   "A5 A5 A5 A5 D5 D5 A5 A5 E7 D7 A5 E7"
+  ],
+  [
+   "A5 A5 A5 A5 D5 D5 A5 A5 E5 D5 A5 E5"
+  ],
+  [
+   "Am F G Am F G Am F G"
+  ],
+  [
+   "Am G F G Am G F G"
+  ],
+  [
+   "Am Dm Em Am Am Dm Em Am"
+  ],
+  [
+   "F G Am F G Am"
+  ],
+  [
+   "F G Am F G Am F G Am"
+  ],
+  [
+   "G F Am G F Am"
+  ],
+  [
+   "Am C G Am Am C G Am"
+  ],
+  [
+   "Am G F E Am G F E Am"
+  ],
+  [
+   "Am Dm Am E7 Am Dm E7 Am",
+   "F Dm E7 Am F Dm E7 Am"
+  ],
+  [
+   "Am G F E Am G F E Am",
+   "C G Am F C G F G",
+   "Am G F E Am G F E Am",
+   "C G Am F C G F G",
+   "Am G F E Am G F E Am"
+  ],
+  [
+   "Am G F G Am G F E",
+   "C G Am F C G F G",
+   "Am G F G Am G F E",
+   "C G Am F C G F G",
+   "Am G F G Am G F E"
+  ]
+ ],
+ "test_viewer_sections.py": [
+  "Verse 2",
+  "2nd Verse",
+  "CORO 2:",
+  "Chorus x2",
+  "Estribillo",
+  "Pré-Refrão",
+  "サビ",
+  "Aメロ",
+  "副歌",
+  "Middle 8",
+  "A",
+  "Ending 1",
+  "ODYSSEUS",
+  null,
+  "[サビ]",
+  "[Chorus]",
+  "Pre-Chorus",
+  "Pre Chorus 2",
+  "PRECORO",
+  "Chorus (2x)",
+  "Chorus ×2",
+  "Verse 3 x2",
+  "Coro final",
+  "大サビ",
+  "サビ2",
+  "Bメロ",
+  "B-melo",
+  "B",
+  "E",
+  "a",
+  "Instrumental",
+  "Guitar Solo",
+  "Interludio",
+  "Puente",
+  "",
+  "  ",
+  "1.",
+  "Verse 1/2",
+  "间奏",
+  "間奏",
+  "Couplet 3",
+  "Pre-Hook",
+  "Hook 2",
+  "Outo",
+  "Verse 2: Ren, both",
+  "Verse 3B",
+  "Bridge A",
+  "Final Chorus",
+  "Final Verse",
+  "Final",
+  "Coro final",
+  "FINAL:",
+  "Final Chorus 2",
+  "Final 2"
+ ],
+ "test_viewer_colours.py:CASES": [
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ♭VII IV I",
+   "I V IV I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ♭VII V I",
+   "I vii V I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ♭VII IV I",
+   "I ♭VII V I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "♭VI ♭III ♭VII IV I",
+   "♭VI ♭III ♭VII V I",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i ♭VII ♭VI ♭VII",
+   "i ♭VII ♭VI V",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i ♭VII",
+   "i ♭VI",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "♭VI ♭VII I",
+   "♭VI V I",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "iv ♭VI ♭VII I",
+   "iv ♭VI ♭VII i",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i IV",
+   "i iv",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I II",
+   "I V/V V",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i ♭VII ♭VI V",
+   "i ♭VII ♭VI V",
+   [
+    [
+     0,
+     10,
+     8,
+     7
+    ],
+    [
+     0,
+     10,
+     9,
+     7
+    ]
+   ]
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i ♭VII ♭VI V",
+   "i ♭VII ♭VI v",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I IV iv I",
+   "I IV vi I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ♭VI IV I",
+   "I vi IV I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ii° V I",
+   "I ii V I",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i iv V I",
+   "i iv V i",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i iv V7 I",
+   "i iv V7 V7/iv",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I vi IV V",
+   "I vi ii V",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I V vi IV",
+   "I V vi ii",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "vi IV I V",
+   "vi IV ii V",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i ♭VI ♭III ♭VII",
+   "i ♭VI ♭III V",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "IV V vi I",
+   "IV V iii I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "IV V iii vi",
+   "IV V I vi",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "vi ii V I",
+   "vi ii V IV",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ♭VI IV I",
+   "I vi IV I",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i ♭VI IV i",
+   "i ♭III V i",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ♭VI iv I",
+   "I ♭VI ii I",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i iv IV i",
+   "i v V i",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ii II I",
+   "I ii° II I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I V/vi vi IV",
+   "I iii vi IV",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "ii7 ♭II7 I",
+   "ii7 ♭II I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "iv7 ♭VII7 I",
+   "ii7 ♭VII7 I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "iii7 V7/ii ii7 V7",
+   "iii7 vi7 ii7 V7",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ii V vi",
+   "I ii V iii",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "ii IV V vi",
+   "vi I V",
+   null
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i iv V ♭VI",
+   "♭VI iv V",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I V IV I",
+   "I IV V I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "Imaj7 vi9 IVmaj7 V",
+   "I7 vi7 IV7 V7",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "Isus4 I IV V",
+   "I IV V7 I",
+   null
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I IV V I",
+   "I IV V I",
+   [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     5,
+     0
+    ]
+   ]
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I7 IV7 I7 V7 IV7 I7",
+   "I IV I V IV I",
+   null
+  ]
+ ],
+ "test_viewer_colours.py:NO_THIRD": [
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I Vsus4 vi IV"
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I IVsus2 vi V"
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I IVsus2 vi V"
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I V5 IV I"
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i IVsus4"
+  ],
+  [
+   [
+    9,
+    "aeolian"
+   ],
+   "i iv V I5"
+  ],
+  [
+   [
+    0,
+    "ionian"
+   ],
+   "I ii V vi5"
+  ]
+ ],
+ "test_viewer_colours.py:older": [
+  null,
+  "I V",
+  5,
+  [
+   null
+  ],
+  [
+   "I V"
+  ],
+  [
+   {}
+  ],
+  [
+   {
+    "numerals": null
+   }
+  ],
+  [
+   {
+    "numerals": "I V vi IV"
+   }
+  ],
+  [
+   {
+    "numerals": [
+     1,
+     2
+    ],
+    "repeats": 2
+   }
+  ],
+  [
+   {
+    "numerals": [],
+    "repeats": 2
+   }
+  ],
+  [
+   {
+    "numerals": [
+     "I",
+     "V",
+     "vi",
+     "IV"
+    ],
+    "repeats": "2",
+    "key": "I V vi IV"
+   }
+  ],
+  [
+   {
+    "numerals": [
+     "I",
+     "V",
+     "vi",
+     "IV"
+    ],
+    "repeats": true,
+    "key": 5
+   }
+  ],
+  [
+   {
+    "numerals": [
+     "I",
+     "V",
+     "vi",
+     "IV"
+    ],
+    "repeats": 2.0,
+    "in": 7
+   }
+  ],
+  [
+   {
+    "numerals": [
+     "I",
+     "zzz",
+     "",
+     "IV"
+    ],
+    "repeats": 2,
+    "in": "nothing"
+   }
+  ]
+ ]
+}

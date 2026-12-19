@@ -59,10 +59,6 @@ import random
 from dataclasses import replace
 
 from test_conformance_viewer_harmony import chord_row, key_row
-from test_viewer_keyread import CASES, SHAPES
-from test_viewer_sections import test_a_label_is_its_kind_and_number as _labels_a
-from test_viewer_sections import test_cases_punctuation_and_scripts as _labels_b
-from test_viewer_sections import test_final_names_the_outro_only_when_the_label_names_no_other_kind as _labels_c
 
 from caracole.viewer import keyread, sections as section_labels
 from caracole.viewer.keyread import KeyReading, Lift, read_flat, read_key, section_keys
@@ -70,9 +66,14 @@ from caracole.viewer.sheet import ChordRow, Lyrics, parse_sheet, written
 from caracole.viewer.theory import MODES, Chord, Key, parse_chord
 from caracole.viewer.voicings import chord_legend
 from helpers import viewer_corpus
-from helpers.corpus import VECTORS, check, jsonl
+from helpers.corpus import VECTORS, check, frozen, jsonl
 
 MADE_BY = "tests/test_conformance_harmony_read.py"
+GENERATOR = "test_conformance_harmony_read"
+# The cases of the viewer's tests this reads, frozen in tests/conformance/inputs/ (helpers.corpus.frozen): editing
+# those tests moves no vector. tests/test_viewer_keyread.py's CASES (their chords) and SHAPES (their sections).
+CASES = frozen(GENERATOR, ["test_viewer_keyread.py:CASES"])
+SHAPES = frozen(GENERATOR, ["test_viewer_keyread.py:SHAPES"])
 HELPER = "test_conformance_harmony_read."
 SEED = viewer_corpus.SEED + 300
 SYNTHETIC = 160
@@ -198,11 +199,11 @@ def inputs() -> tuple[tuple[str, tuple], ...]:
     """(fn, sections) in the records' order: the readings, then the flat readings."""
     rng = random.Random(SEED)
     out: list[tuple[str, list]] = []
-    for names, _ in CASES:
+    for names in CASES:
         out.append(("read_key_of", [_ones(names)]))
         heard = [(c, rng.randint(*HEARD)) for c in _chords(names)]
         out += [("read_key_of", [heard]), ("read_flat_of", _ones(names)), ("read_flat_of", heard)]
-    for _, sections, _ in SHAPES:
+    for sections in SHAPES:
         song = [_ones(s) for s in sections]
         out += [("read_key_of", song), ("read_flat_of", [x for s in song for x in s])]
     for song in _edges():
@@ -292,12 +293,8 @@ ODD_LABELS = (
 
 
 def _test_labels() -> list[str | None]:
-    out = []
-    for fn in (_labels_a, _labels_b, _labels_c):
-        for mark in fn.pytestmark:
-            if mark.name == "parametrize":
-                out += [row[0] for row in mark.args[1]]
-    return out
+    """tests/test_viewer_sections.py's labels, frozen."""
+    return frozen(GENERATOR, ["test_viewer_sections.py"])
 
 
 @functools.cache
@@ -430,9 +427,20 @@ def _read_of(sections: list) -> list:
 
 
 def _older_records() -> list:
-    from test_viewer_colours import test_a_record_an_older_caracole_wrote_reads_as_no_colours_and_never_raises as t
+    """tests/test_viewer_colours.py's records an older caracole wrote, frozen."""
+    return frozen(GENERATOR, ["test_viewer_colours.py:older"])
 
-    return [row for mark in t.pytestmark if mark.name == "parametrize" for row in mark.args[1]]
+
+C = Key(0, "ionian")
+Am = Key(9, "aeolian")
+
+
+def loop(text: str, repeats: int = 2, **more) -> dict:
+    """A section of a record playing ``text`` (tests/test_viewer_colours.py's own)."""
+    from caracole.viewer.harmony import progression_key
+
+    numerals = text.split()
+    return {"numerals": numerals, "repeats": repeats, "key": progression_key(numerals), **more}
 
 
 def _sheet_inputs() -> list[tuple]:
@@ -461,16 +469,16 @@ def colour_inputs() -> tuple[tuple, ...]:
     """(sections, key, uncertain, auto, ireal, bass): every rule's case of tests/test_viewer_colours.py with its near
     miss (each case also in doubt, on an auto sheet and on an iReal Pro chart), the cases of no third, each of its
     tests' songs, records of odd types, and the corpus sheets' records."""
-    from test_viewer_colours import CASES, NO_THIRD, Am, C, loop
-
+    cases = [(Key(*key), hit, miss, bass) for key, hit, miss, bass in frozen(GENERATOR, ["test_viewer_colours.py:CASES"])]
+    no_third = [(Key(*key), miss) for key, miss in frozen(GENERATOR, ["test_viewer_colours.py:NO_THIRD"])]
     out: list[tuple] = []
-    for _, key, hit, miss, bass in CASES:
+    for key, hit, miss, bass in cases:
         with_bass, without = bass or ((), ())
         out.append(([loop(hit)], key, False, False, False, [with_bass] if bass else ()))
         out.append(([loop(miss)], key, False, False, False, [without] if bass else ()))
         for flags in ((True, False, False), (False, True, False), (False, False, True)):
             out.append(([loop(hit)], key, *flags, [with_bass] if bass else ()))
-    out += [([loop(miss)], key, False, False, False, ()) for _, key, miss in NO_THIRD]
+    out += [([loop(miss)], key, False, False, False, ()) for key, miss in no_third]
     once = {"numerals": ["I", "♭VII", "IV", "I"], "repeats": 1, "key": "I IV ♭VII"}
     shuttle = {"numerals": ["i", "♭VII", "♭VI", "♭VII"], "repeats": 1, "key": "i ♭VI ♭VII ♭VII"}
     songs = [
