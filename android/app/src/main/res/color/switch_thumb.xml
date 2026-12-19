@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A switch's thumb: on the accent while on, else the box's own colour. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="@color/surface" />
+    <item android:state_checked="true" android:color="@color/on_accent" />
+    <item android:color="@color/surface" />
+</selector>

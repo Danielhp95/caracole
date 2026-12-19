@@ -61,8 +61,8 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
        say) once.
 2. **Open it**: caracole, in the launcher. The first start opens the library, empty, with its Getting started card
    (Download the site catalogues, Look up your first song, Sync with a computer); Settings no longer opens by itself.
-   Its Sync with a computer row (or ⋮ at the end of the tab row) opens Settings at its **Computer** card: type the
-   computer's address there, tap **Sync** under it or Sync at the end of the library page's tab row
+   Its Sync with a computer row (or ⋮ at the end of the tab row) opens Settings at **Computer**: type the
+   computer's address there, tap **Sync** beside it or Sync at the end of the library page's tab row
    ([below](#point-it-at-caracole-serve)). Until then the library page is empty, and its
    pages say caracole, with a Phone badge beside it; the sync brings the computer's settings, among them the
    library's name when its caracole.toml gives one (`name`), which the pages then show after caracole's.
@@ -306,8 +306,8 @@ size goes from 50% to 250%, in steps of 5%, where 100% is the size Android's own
 The text grows or shrinks, and on the library page so do a song's buttons, its line's height, its card's tiles,
 an artist's band and the search bar's buttons, until a song's line fills the screen's width (about 215% on a phone
 412 dp wide): from there the text grows on, each title cut shorter, and the line stays one row with its key on the
-screen. The page reflows to the screen's width, so it never zooms as a picture and never scrolls sideways. The size holds for every page and across restarts. Settings' **Text size** card shows it ("120%"),
-and **Reset** sets it back to 100%. A sheet's own **Aa** still works, and the two multiply.
+screen. The page reflows to the screen's width, so it never zooms as a picture and never scrolls sideways. The size holds for every page and across restarts. Settings' **Text size**, under Reading, shows it ("120%"):
+its **−** and **+** change it ten percent at a time, and **Reset to 100%**, there once it is another size, sets it back. A sheet's own **Aa** still works, and the two multiply.
 
 While the fingers are down, a small label near the top of the page shows the size ("135%"). At a limit it shows
 the limit ("250%", "50%"), so you can see why the text stopped growing. The label fades out about a second after the
@@ -941,19 +941,19 @@ Each is titled by what happened (Android prints the app's name above it) and has
 
 Tapping one opens the library.
 
-**Backups** are in Settings' Your library card, **Backups**: a card for each kind (By hand, Daily, Before a sync),
-each backup a line with its date and size, and its ⋯ for Restore and Save a copy. Each backup is a copy of the phone's library, its songs, their versions,
+**Backups** are in Settings' Your library, **Backups**, which says when the last one was made: a box for each kind (By
+hand, Daily, Before a sync), each backup a row with its date and size, **Restore**, and its ⋯ for Save a copy. Each backup is a copy of the phone's library, its songs, their versions,
 the songbooks, the picks and overrides made on the phone, and the files it keeps (sheets, tabs, Guitar Pro files), each
 file once however many backups hold it. The indexes aren't backed up: they come again from the computer.
 
-- **Back up now**, in the By hand card, makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
+- **Back up now**, at the top, makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
   one before each sync takes anything from the computer. Three of each kind are kept, the oldest going as a new one is
   made; none is made without twice the room it needs (the Journal then says "Not backed up: there isn't room for
   it on the phone").
 - **Save a copy**, under a backup's ⋯, saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
   and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder. It is a copy
   kept outside the phone: the phone can't restore from an exported file yet, only from the backups it lists.
-- **Restore**, under a backup's ⋯ (asked first), puts the library back as that backup has it: the songs, versions, songbooks and files
+- **Restore**, on a backup's row (asked first), puts the library back as that backup has it: the songs, versions, songbooks and files
   changed or added since are gone from the phone. What the phone has learnt of the sites since stays as it is now: each
   site's cooldown, the pace, which searches it asked and which songs it checked, the computer's settings, and what it
   agreed with the computer at the last sync. So the next sync gives the restored library to the computer as the
@@ -1204,7 +1204,7 @@ the emulator (2026-11-27): queued to Ready in 4.9-8.2 s, WCSR 1.0 (majmin and te
 download that failed), or "Waiting for your go-ahead (a metered network)". Download asks first (the size still to
 fetch: a file a failed download kept is none of it), then, on a metered network, again; then it queues the `models`
 job and follows its line. Remove asks, then deletes `files/state/models/` (refused while a sheet is being made from
-them). The debug build's Chords bench is the section's last button. `SettingsChordsTest` downloads the real files from
+them). The debug build's Chords bench is the row after it. `SettingsChordsTest` downloads the real files from
 a GitHub of its own on loopback (CaracoleTestRunner's `Caracole.modelsForTests`, port 8746), sees the library page's
 "+", then removes them:
 

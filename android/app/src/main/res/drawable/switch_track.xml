@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A row's switch (style RowSwitch): its track, the accent while on. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/switch_track" />
+    <size android:width="52dp" android:height="26dp" />
+    <corners android:radius="13dp" />
+</shape>

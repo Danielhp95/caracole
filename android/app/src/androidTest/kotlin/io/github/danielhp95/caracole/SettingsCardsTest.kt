@@ -13,12 +13,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Settings in four cards under the pages' head (the clean design's 5.2), on the device:
+ * Settings' boxes of rows under the pages' head, on the device:
  *
  *     android/scripts/device-test.sh SettingsCardsTest
  *
- * Your library card's Redraw sheets row, the sheets' design said under it; the offline card's site catalogues row, a
- * newer file said and its switch turning the weekly look off and on again.
+ * Your library's Redraw sheets row, the sheets' design said under it; Offline's site catalogues row, a newer file said
+ * and the next row's switch turning the weekly look off and on again; Reading's text size, the one a pinch sets.
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsCardsTest {
@@ -46,10 +46,10 @@ class SettingsCardsTest {
     @Test fun yourLibraryHoldsRedrawSheetsAndSaysTheSheetsDesign() {
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
             val library = on(scenario) { it.findViewById<View>(R.id.card_library) }
-            val redraw = on(scenario) { it.findViewById<TextView>(R.id.pages_redraw) }
+            val redraw = on(scenario) { it.findViewById<BoxRow>(R.id.pages_redraw) }
             on(scenario) {
                 assertTrue(inside(redraw, library))
-                assertEquals("Redraw sheets", redraw.text.toString())
+                assertEquals("Redraw sheets", redraw.name.toString())
             }
             val states = setOf("Sheets in this version's design", "Sheets in an older design")
             waitUntil("the sheets' design said") {
@@ -58,9 +58,33 @@ class SettingsCardsTest {
         }
     }
 
+    /** Reading's − and + set the size a pinch does (Settings.textZoom), and Reset, there once it isn't the pages' own,
+     * puts it back. */
+    @Test fun theTextSizesButtonsSetTheSizeAPinchDoesAndResetPutsItBack() {
+        val settings = Settings(context)
+        val before = settings.textZoom
+        settings.textZoom = TextZoom.DEFAULT
+        try {
+            ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+                fun press(id: Int) = on(scenario) { it.findViewById<View>(id).performClick() }
+                assertTrue("no Reset at 100%", !on(scenario) { it.findViewById<View>(R.id.reset_text_size).isShown })
+                press(R.id.text_larger)
+                assertEquals(110, settings.textZoom)
+                assertEquals("110%", on(scenario) { it.findViewById<TextView>(R.id.text_size).text.toString() })
+                assertTrue("Reset", on(scenario) { it.findViewById<View>(R.id.reset_text_size).isShown })
+                press(R.id.reset_text_size)
+                assertEquals(TextZoom.DEFAULT, settings.textZoom)
+                press(R.id.text_smaller)
+                assertEquals(90, settings.textZoom)
+            }
+        } finally {
+            settings.textZoom = before
+        }
+    }
+
     /**
      * The site catalogues' row says a newer file the weekly look noted, "Newer ones are out (1 Dec · 52 MB)", under its
-     * date; its switch, "Look for newer ones weekly", is on by default, inside the offline card, a 44 px target at
+     * date; its switch, "Look for newer ones weekly", is on by default, inside Offline's box, its row a 44 px target at
      * least; off forgets the note and cancels the work (CataloguesWorker), on schedules it again.
      */
     @Test fun theCataloguesRowSaysANewerFileAndItsSwitchTurnsTheWeeklyLookOff() {
@@ -86,18 +110,19 @@ class SettingsCardsTest {
                 val check = on(scenario) { it.findViewById<android.widget.Switch>(R.id.catalogues_check) }
                 waitUntil("the switch read", 10_000) { on(scenario) { check.isEnabled } }
                 on(scenario) { activity ->
-                    assertEquals("Look for newer ones weekly", check.text.toString())
+                    val row = check.parent as BoxRow  // pressed whole, the switch with it
+                    assertEquals("Look for newer ones weekly", row.name.toString())
                     assertTrue("on by default", check.isChecked)
                     assertTrue(inside(check, activity.findViewById(R.id.card_offline)))
-                    assertTrue("a 44 px target", check.height >= 44 * activity.resources.displayMetrics.density)
+                    assertTrue("a 44 px target", row.height >= 44 * activity.resources.displayMetrics.density)
                 }
                 waitUntil("the work scheduled", 10_000) { scheduled() }
-                on(scenario) { check.performClick() }
+                on(scenario) { (check.parent as BoxRow).performClick() }
                 waitUntil("off kept", 10_000) { phone.parts.database.read { it.kvGet(CataloguesCheck.SWITCH) } == "false" }
                 assertEquals(null, phone.parts.database.read { it.kvGet(CataloguesCheck.NEWER) })
                 waitUntil("the line gone", 10_000) { on(scenario) { !it.findViewById<View>(R.id.catalogues_newer).isShown } }
                 waitUntil("the work cancelled", 10_000) { !scheduled() }
-                on(scenario) { check.performClick() }
+                on(scenario) { (check.parent as BoxRow).performClick() }
                 waitUntil("on kept", 10_000) { phone.parts.database.read { it.kvGet(CataloguesCheck.SWITCH) } == "true" }
                 waitUntil("the work scheduled again", 10_000) { scheduled() }
             }

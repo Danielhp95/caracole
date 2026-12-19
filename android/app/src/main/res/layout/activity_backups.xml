@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The phone's backups (BackupsActivity): the pages' head, one line of what is kept with How backups work ›, what
-     the last action did, and a card for each kind, its backups newest first (the cards made in code, BackupCards). -->
+<!-- The phone's backups (BackupsActivity): the pages' head, one line of what is kept with How backups work › beside Back
+     up now, what the last action did, and a box for each kind, its backups newest first (made in code, BackupCards). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -19,8 +19,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
             android:paddingBottom="16dp">
 
             <LinearLayout
@@ -29,34 +30,49 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/backups_kept"
-                    style="@style/Hint"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/backups_kept" />
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/backups_how"
+                    <TextView
+                        android:id="@+id/backups_kept"
+                        style="@style/Hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/backups_kept" />
+
+                    <TextView
+                        android:id="@+id/backups_how"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="44dp"
+                        android:text="@string/backups_how"
+                        android:textColor="@color/accent"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/backup_now"
+                    style="@style/PillFilled"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="44dp"
-                    android:text="@string/backups_how"
-                    android:textColor="@color/accent"
-                    android:textSize="13sp" />
+                    android:drawableStart="@drawable/glyph_backups"
+                    android:text="@string/backup_now" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/backups_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
                 android:accessibilityLiveRegion="polite"
                 android:textColor="@color/text"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/backups_cards"
