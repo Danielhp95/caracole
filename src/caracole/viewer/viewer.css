@@ -821,8 +821,8 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
    overlay, for which the song's columns keep no room (viewer.js layout()); what is brought into view comes up below
    it (scroll-padding-top). Stuck there, it rests while nothing calls for it (data-idle, layers.js toolbar(): a
    moment after the last scroll, move or touch, never while the pointer is over it, a control of it has the
-   keyboard's focus or a menu of it is open): faded and lifted away, the pointer let through to the song, back at
-   the next scroll, move or touch; in its place under the title it never rests. While autoscroll counts down and
+   focus or a menu of it is open): faded and lifted away, the pointer let through to the song, back at
+   the next scroll, move or touch (the touch's tap the song's, never a tool's); in its place under the title it never rests. While autoscroll counts down and
    runs it is asleep (data-asleep, viewer.js and harptab.js): out of sight with its room kept, so the song doesn't
    jump, the pill under it (--toolbar-bottom: its bottom edge in the window, layers.js), More's box under More. No bar at the foot: --foot is the safe area alone. The full-screen handle stays at the window's foot,
    as at every width, and full screen keeps no room for the toolbar it hides. The key's pill keeps its floor (− and +
@@ -841,12 +841,12 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
   .bar.away { transform: none; }
   .bar[data-asleep] { visibility: hidden; }
   /* Its row reaches right past the song's column to the room's right edge (the body's box between the rails, less
-     24 px), its tools still under the title: the room the head's byline and facts take on it, even beside one
+     24 px: layers.js REACH_EDGE, --reach), its tools still under the title: the room the head's byline and facts take on it, even beside one
      column. */
-  body { container: room / inline-size; }
-  .bar { margin-right: min(0px, calc((100% - 100cqw) / 2 + 24px)); }
+  .bar { margin-right: var(--reach, 0px); }  /* layers.js toolbar() measures it */
   .bar > .bar-in { transition: opacity .2s ease, transform .2s ease; }
   .bar[data-idle] { background: transparent; pointer-events: none; }
+  .bar[data-waking] { pointer-events: none; }  /* the tap a touch woke it with is the song's (layers.js) */
   .bar[data-idle] > .bar-in { opacity: 0; transform: translateY(-12px); transition-duration: .35s; }
   @media (prefers-reduced-motion: reduce) {
     .bar > .bar-in { transition: opacity .15s linear; }

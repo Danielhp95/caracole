@@ -1198,6 +1198,8 @@
     const line = headerLine();
     if (line) fact("inst", String(inst().name || inst().id)).textContent = line;
     own.forEach((f) => box.appendChild(f));
+    // Lent to the toolbar's row, the facts' new words may no longer fit it, or fit it now (layers.js toolbar()).
+    if (doc.dataset.ready === "1") toolbar.place();
   };
   // The key's whole line said to a screen reader as it moves (#key-status, a status line outside the bar: the key is
   // the key list's button, no live region): as − and + move it. Nothing as the page opens (its first line is where it
@@ -1474,6 +1476,29 @@
   };
   const wraps = (kids) => kids.length > 1
     && Math.abs(kids[0].getBoundingClientRect().top - kids[kids.length - 1].getBoundingClientRect().top) > 2;
+  // Whether a step closer could put a wrapped line on one row: the least its columns could take on one row at the
+  // closest step, within the line's width. Each column at its own width (a chord's column its chord's or its words',
+  // with no room fitLine gave it), its text then CLOSEST_SIZE as large, each letter CLOSEST_LETTER em and each space
+  // CLOSEST_WORD em closer, in em of that text (viewer.css .l.close, .l.closer), less a margin. A line longer than
+  // that is left as it is without trying, as no step could save it: each step lays the line's words out again, and
+  // on a phone a song of long lines took 15 times as long when every line tried both.
+  const CLOSEST_SIZE = 0.94, CLOSEST_LETTER = 0.02, CLOSEST_WORD = 0.08, CLOSEST_MARGIN = 0.97;
+  const mayClose = (line, kids) => {
+    let run = 0;
+    for (const kid of kids) {
+      if (!kid.classList.contains("s")) {
+        run += kid.getBoundingClientRect().width;
+        continue;
+      }
+      const words = document.createRange();
+      words.selectNodeContents(kid.lastElementChild);
+      run += Math.max(kid.firstElementChild.offsetWidth, words.getBoundingClientRect().width);
+    }
+    const text = line.textContent, spaces = (text.match(/[ \u00a0]/g) || []).length;
+    const em = parseFloat(getComputedStyle(line).fontSize) * CLOSEST_SIZE;
+    const least = run * CLOSEST_SIZE - (text.length * CLOSEST_LETTER + spaces * CLOSEST_WORD) * em;
+    return least * CLOSEST_MARGIN <= line.getBoundingClientRect().width;
+  };
   const fit = () => {
     barWidths();
     sheetEl.classList.add("tight");
@@ -1484,7 +1509,7 @@
       const kids = fitLine(line, space);
       if (!wraps(kids) || !line.matches(".sheet:not(.harp-tab) .sec > .l:not(.chords):not(.bars)")) continue;
       let whole = false;
-      for (const step of CLOSER) {
+      for (const step of mayClose(line, kids) ? CLOSER : []) {
         line.classList.add(...step);
         unfit(line);
         if (!wraps(fitLine(line, space))) {
@@ -1492,11 +1517,12 @@
           break;
         }
       }
-      if (!whole) {  // as it was: wrapped, its next rows hung under its first
+      if (whole) continue;
+      if (line.classList.contains("close")) {  // as it was: wrapped, its next rows hung under its first
         line.classList.remove("close", "closer");
         unfit(line);
         bare(line, fitLine(line, space));
-      }
+      } else bare(line, kids);  // as fitted, never tried closer
     }
   };
   // The song's widest line, in px, as it would run unwrapped: each line of its sections (sung, of chords, a row of

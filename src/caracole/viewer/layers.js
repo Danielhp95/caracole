@@ -91,15 +91,18 @@
   //                    it is FACTS_ROOM px wide at least, right of the tools in that order, so the head is shorter (the
   //                    owner's asks of 2026-12-18: every pixel above the song counts); each goes back to its place in
   //                    its head on a narrower row (a rail open beside the song: the row is watched, a ResizeObserver),
-  //                    below 1200 px, as another song's head takes the bar, and for print, which hides the bar. Moved,
-  //                    each keeps the focus on its control.
+  //                    below 1200 px, as another song's head takes the bar, and for print, which hides the bar; and
+  //                    where a fact lent would not be seen whole on the row's two rows, the byline first, then the
+  //                    facts. Moved, each keeps the focus on its control. It also measures the row's reach (--reach).
   //                    The toolbar is an overlay (the owner's ask of 2026-12-18): the song's fit keeps no room for it.
   //                    Stuck to the window's top over the song, it rests (bar[data-idle], which the stylesheet fades
   //                    away and lets the pointer through) IDLE_MS after the page last scrolled or the pointer last
   //                    moved or touched, and wakes again at the next; never while it is in its place under the title
   //                    (the page at its top), while the pointer is over it, while one of its controls has the
-  //                    keyboard's focus, while a menu of it is open (a control of it aria-expanded) or while busy()
-  //                    says so (the page's layers open); below 1200 px, in full screen and for print never.
+  //                    focus (the keyboard's or a click's), while a menu of it is open (a control of it
+  //                    aria-expanded) or while busy() says so (the page's layers open); below 1200 px, in full screen
+  //                    and for print never. A touch that wakes it is the song's: its tools take no tap until WAKING_MS
+  //                    after the finger lifts.
   //                    wake() wakes it as those do (the page calls it as autoscroll ends).
   //                    edge() writes --toolbar-bottom on <html> while wide: the
   //                    toolbar's bottom edge in the window, in px, 0 at least (0 where it shows nothing: full screen),
@@ -444,7 +447,9 @@
   const TOOLBAR = "(min-width: 1200px)";
   const FACTS_ROOM = 1000;  // px: the tools with their words (about 560) and the facts on two rows at most beside them
   const FACTS_LEAST = 240;  // px: what the facts keep beside the byline on the row, on two rows at most
+  const REACH_EDGE = 24;  // px: the toolbar's row ends this far left of the room's right edge
   const IDLE_MS = 2500;  // the toolbar stuck over the song rests this long after the last scroll, move or touch
+  const WAKING_MS = 400;  // after a touch woke the resting toolbar, its tools take no tap for this long once it lifts
   const toolbar = (bar, head, busy = () => false) => {
     const doc = document.documentElement, wide = matchMedia(TOOLBAR), screenWide = matchMedia("screen and " + TOOLBAR);
     const home = bar.parentNode, next = bar.nextSibling;  // where the page wrote it
@@ -484,26 +489,54 @@
       const artist = words(el.querySelector(".artist")), line = words(el.querySelector(".vnow"));
       return artist + (line ? line + 24 : 0) + 8;
     };
+    const giveBack = (one) => {
+      const { el, head: from } = one.lent;
+      one.lent = null;
+      move(el, () => one.back(el, from));
+    };
+    // The facts lent seen whole: each of them within the box the row keeps them (two rows, the rest clipped away) and
+    // the row's right edge.
+    const factsSeen = () => {
+      const facts = lends[1].lent;
+      if (!facts) return true;
+      const box = facts.el.getBoundingClientRect(), right = row.getBoundingClientRect().right;
+      return Array.from(facts.el.querySelectorAll(".fact")).every((f) => {
+        if (!f.getClientRects().length) return true;
+        const r = f.getBoundingClientRect();
+        return r.bottom <= box.bottom + 1 && r.top >= box.top - 1 && r.right <= right + 1;
+      });
+    };
+    // What the width rule lent but the facts then didn't fit beside, at the row's width and with the facts' words it
+    // was tried at: not lent again until either changes, so a place() called again moves nothing to and fro.
+    let refused = null;
     const lend = (after) => {
       const width = after && row && screenWide.matches ? row.clientWidth : 0;
-      const fits = (one, el) => width > 0 && el !== null && width >= one.room(el);
-      for (const one of lends) {
-        const to = one.lent && fits(one, one.lent.el) ? after : null;
-        if (one.lent && one.lent.head !== to) {
-          const { el, head: from } = one.lent;
-          one.lent = null;
-          move(el, () => one.back(el, from));
-        }
-      }
+      const facts = lends[1].lent ? lends[1].lent.el : after && lends[1].find(after);
+      const tried = width + "|" + (facts ? facts.textContent : "");
+      const said = refused && refused.tried === tried ? refused.n : 0;  // the first ``said`` lends stay in the head
+      const fits = (one, el, i) => width > 0 && el !== null && width >= one.room(el) && i >= said;
+      lends.forEach((one, i) => {
+        const to = one.lent && fits(one, one.lent.el, i) ? after : null;
+        if (one.lent && one.lent.head !== to) giveBack(one);
+      });
       lends.forEach((one, i) => {
         if (!after || one.lent) return;
         const el = one.find(after);
-        if (!el || !fits(one, el)) return;
+        if (!el || !fits(one, el, i)) return;
         const to = after;
         one.lent = { el, head: to };
         const later = lends.slice(i + 1).find((o) => o.lent);  // before what comes after it in the row
         move(el, () => row.insertBefore(el, later ? later.lent.el : null));
       });
+      // Every fact seen somewhere: where the facts lent don't fit the row's two rows, the byline goes back first,
+      // then the facts themselves, to the head, where they wrap whole.
+      let n = said;
+      for (let i = 0; i < lends.length && !factsSeen(); i++) {
+        if (!lends[i].lent) continue;
+        giveBack(lends[i]);
+        n = Math.max(n, i + 1);
+      }
+      refused = n ? { tried, n } : null;
     };
     let written = null;  // what --toolbar-bottom holds now, as this wrote it: none
     const edge = () => {
@@ -522,14 +555,9 @@
       const gap = parseFloat(getComputedStyle(bar).marginTop) || 0;
       return above.getBoundingClientRect().bottom + gap < bar.getBoundingClientRect().top - 0.5;
     };
-    const keyboardIn = () => {
-      try {
-        return Boolean(bar.querySelector(":focus-visible"));
-      } catch (err) {  // a browser without :focus-visible: any focus counts
-        return bar.contains(document.activeElement);
-      }
-    };
-    const wanted = () => over || keyboardIn() || bar.querySelector('[aria-expanded="true"]') !== null || busy();
+    // A control of it with the focus, the keyboard's or a click's: resting, Enter would press a tool nobody sees.
+    const focusIn = () => bar.contains(document.activeElement);
+    const wanted = () => over || focusIn() || bar.querySelector('[aria-expanded="true"]') !== null || busy();
     const rest = () => {
       resting = 0;
       if (!screenWide.matches || doc.dataset.full || !stuck()) return;  // in its place: shown, until a scroll
@@ -545,7 +573,28 @@
       if (bar.hasAttribute("data-idle")) bar.removeAttribute("data-idle");
       if (wide.matches) resting = setTimeout(rest, IDLE_MS);
     };
-    for (const kind of ["scroll", "touchstart", "wheel"]) window.addEventListener(kind, wake, { passive: true });
+    for (const kind of ["scroll", "wheel"]) window.addEventListener(kind, wake, { passive: true });
+    // A touch wakes it too, but the tap that woke it is the song's: a resting bar lets the pointer through, and stays
+    // let through (data-waking) until WAKING_MS after the finger lifts, so the click that follows is hit where the
+    // finger saw the song, never on a tool that faded in under it.
+    let waking = 0;
+    window.addEventListener("touchstart", () => {
+      if (bar.hasAttribute("data-idle")) {
+        clearTimeout(waking);
+        waking = 0;
+        bar.setAttribute("data-waking", "");
+      }
+      wake();
+    }, { passive: true });
+    for (const kind of ["touchend", "touchcancel"]) {
+      window.addEventListener(kind, () => {
+        if (!bar.hasAttribute("data-waking") || waking) return;
+        waking = setTimeout(() => {
+          waking = 0;
+          bar.removeAttribute("data-waking");
+        }, WAKING_MS);
+      }, { passive: true });
+    }
     window.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "touch") wake();  // a finger's moves scroll the page, which wakes it
     }, { passive: true });
@@ -556,6 +605,25 @@
     });
     bar.addEventListener("focusin", wake);
     bar.addEventListener("focusout", wake);
+    // Its row's reach (viewer.css): from the song's column right to the room's right edge, the body's box between the
+    // rails less REACH_EDGE px, as a margin-right of 0 or less, measured (a container query unit on the body kept
+    // the room's width from before a rail came or went, in Firefox, and the row ran past the window).
+    let reached = null;
+    const reach = () => {
+      let value = null;
+      if (wide.matches && bar.parentElement) {
+        const from = bar.parentElement, f = from.getBoundingClientRect(), fs = getComputedStyle(from);
+        const inner = f.right - (parseFloat(fs.paddingRight) || 0) - (parseFloat(fs.borderRightWidth) || 0);
+        const body = document.body, b = body.getBoundingClientRect(), bs = getComputedStyle(body);
+        const room = Math.min(document.documentElement.clientWidth,
+          b.right - (parseFloat(bs.paddingRight) || 0) - (parseFloat(bs.borderRightWidth) || 0)) - REACH_EDGE;
+        value = Math.min(0, -Math.floor(room - inner)) + "px";
+      }
+      if (value === reached) return;
+      reached = value;
+      if (value === null) bar.style.removeProperty("--reach");
+      else bar.style.setProperty("--reach", value);
+    };
     const place = () => {
       const after = wide.matches ? head() : null;
       if (after ? after.nextSibling !== bar : bar.parentNode !== home || bar.nextSibling !== next) {
@@ -564,12 +632,24 @@
         else home.insertBefore(bar, next);
         if (had && document.activeElement !== had) had.focus({ preventScroll: true });  // the move took it away
       }
+      reach();
       lend(after);
       edge();
       wake();
     };
     screenWide.addEventListener("change", place);  // print: the bar isn't printed, the byline and facts are
-    if (row && typeof ResizeObserver === "function") new ResizeObserver(place).observe(row);
+    if (row && typeof ResizeObserver === "function") {
+      new ResizeObserver(place).observe(row);
+      // The room's width: a rail come or gone (the body's padding), the window resized. Its height, which the song's
+      // layout moves, changes nothing here.
+      let roomWidth = null;
+      new ResizeObserver((entries) => {
+        const width = entries[entries.length - 1].contentRect.width;
+        if (width === roomWidth) return;
+        roomWidth = width;
+        place();
+      }).observe(document.body);
+    }
     const shown = (el) => el instanceof Element && !el.hidden && el.getClientRects().length > 0;
     const room = (pill, docked) => {
       const full = Boolean(doc.dataset.full);
@@ -591,5 +671,6 @@
   };
 
   window.caracoleLayers = Object.freeze({ history: layerHistory, behind, doubleTap, autoFull, placeUnder, toolbar,
-    SHORT, TOOLBAR, FACTS_ROOM, FACTS_LEAST, IDLE_MS, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP, UNDER_EDGE });
+    SHORT, TOOLBAR, FACTS_ROOM, FACTS_LEAST, REACH_EDGE, IDLE_MS, WAKING_MS, DOUBLE_MS, DOUBLE_PX, MARGIN_SKIP, UNDER_GAP,
+    UNDER_EDGE });
 })();

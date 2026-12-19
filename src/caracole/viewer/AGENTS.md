@@ -85,7 +85,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   then `.closer`: a step smaller too), keeping a step only where it puts the line on one row, so a chord never wraps
   to sit under the words of the row before; one that still wraps hangs its next rows 1.5 em in under its first
   (padding and a negative `text-indent`, reset inside its columns), and a next row with no chord keeps no chords' row
-  (`.w.bare`, not on a line with readings): the line reads as one (test_viewer_lines.py).
+  (`.w.bare`, not on a line with readings): the line reads as one (test_viewer_lines.py). A line whose columns, at
+  the closest step's smaller text and spacing (`mayClose`, its `CLOSEST_*` the stylesheet's `.close` and `.closer`),
+  could never run on one row is not tried: each try lays its words out again, and a phone's song of long lines took
+  15 times as long (test_viewer_toolbar_overlay.py).
 - **Bars** (the owner's pick of 2026-12-18, the design canvas's option D, and their words on its first draft, "off by
   one"; test_viewer_lines.py's bar tests):
   - a cell's children are its beats (a chord, a mark or a dot each: `_bars_html` writes nothing else in one, and
@@ -164,8 +167,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - From 1200 px, on a screen, the facts are on the toolbar's row, right of the tools (and the byline where the row
     has room for it whole and `FACTS_LEAST` more) (layers.js `toolbar()` puts
     the head's `dl.facts` last in `.bar-in`; viewer.css), while that row is `FACTS_ROOM` (1000) px wide at least: on
-    one row or two within the tools' height, a third cut away, so the toolbar keeps its 56 px (`--toolbar`). On a
-    narrower row (a rail open beside the song), below 1200 px, and for print (the bar isn't printed) they are back
+    one row or two within the tools' height, a third cut away, so the toolbar keeps its 56 px (`--toolbar`). Every
+    fact is seen somewhere: where a fact lent would be cut away or run past the row's end (`factsSeen`), the byline
+    goes back to the head first, then the facts (kept so at that row width and those words, so another `place()`
+    moves nothing to and fro; `drawFacts` calls `place()` as their words change). On a narrower row (a rail open beside the song), below 1200 px, and for print (the bar isn't printed) they are back
     at the end of their head. A harmonica tab's page (`p.facts`) is left as it was.
   - None of it is part of `article.sheet`: nothing of it is in what `layout()` measures (the owner's word: it takes
     none of the song's room), so a song chooses the same columns with and without it.
@@ -420,14 +425,18 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     less the foot alone). In its place under the title (the page at its top) it always shows; stuck over the song it
     rests (`bar[data-idle]`: `.bar-in` faded and lifted, reduced motion a fade alone, the pointer let through)
     `IDLE_MS` (2.5 s) after the last scroll, pointer move, wheel or touch, and wakes at the next, never while the
-    pointer is over it, a control of it has the keyboard's focus (`:focus-visible`), a menu of it is open (a control
-    `aria-expanded`) or the page's `busy()` (a layer open); `wake()` as autoscroll pauses or ends. `room()`'s top is
+    pointer is over it, a control of it has the focus (a click's too: resting, Enter would press an unseen tool), a menu of it is open (a control
+    `aria-expanded`) or the page's `busy()` (a layer open); `wake()` as autoscroll pauses or ends. A touch that
+    wakes it is the song's: `bar[data-waking]` lets the pointer through until `WAKING_MS` (400 ms) after the finger
+    lifts, so the tap's click never lands on a tool that faded in under it. `room()`'s top is
     0 while it shows nothing (resting, asleep, full screen). Below 1200 px the bar at the foot is as it was (it slides
     away as you read down and back on a scroll up or a tap: the owner's overlay already, and no columns there);
   - the head's byline (artist, the version line, the kinds kept) is lent the toolbar's row too, between the tools and
     the facts, while the row has the room for the tools, the byline on one line and `FACTS_LEAST` (240) px more,
     back under the title on a narrower row, as the facts are; from 1200 px the row reaches right past the song's
-    column to the room's right edge less 24 px (`body`'s container `room`, `100cqw`), so a song in one column has
+    column to the room's right edge less `REACH_EDGE` (24) px, a `margin-right` of `--reach`, which `place()` measures
+    (the body's box between the rails; the body observed, so a rail's coming or going moves it: a container query unit
+    on the body kept a stale width in Firefox, and the row ran past the window), so a song in one column has
     the one-row head too (`lend()`; a sheet's and a harmonica tab's page alike);
   - it never slides away (the scroll handlers slide the bar below 1200 px alone); while autoscroll counts down and runs
     it is `bar[data-asleep]` (`visibility: hidden`, its room kept: viewer.js `dock()`, harptab.js `showScroll()`, at
