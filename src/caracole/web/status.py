@@ -37,6 +37,8 @@ ran. So a job of other commands reads the same way:
   Make this my version (``jobs.EXPORTING``, export_routes.py), none of its
   song's own requests, what it made: "Your version", with a link to the
   song's sheet;
+  a Redraw of every sheet (``caracole render --redraw --progress``, pages_routes.py), no song's, its command's
+  last words ("Sheets redrawn · 312 songs"), in the Journal as at the page's foot;
   a songbook's change (songbooks.py), which has no song, what it did:
   "Made", "Moved", "Changed", "Renamed"…, "Made" and "Added" with a link to
   the songbook's page ("Open songbook") once caracole has written it (a move,
@@ -110,6 +112,7 @@ from caracole.web.jobs import (
     LYRICS_PICK,
     PEER,
     READING,
+    REDRAW_COMMAND,
     REMOVING,
     TRANSCRIBE,
     YOUTUBE_SHEET,
@@ -260,6 +263,22 @@ def peer_kind(job: Job) -> str | None:
     return PEER_KINDS.get(args[1]) if len(args) > 1 and args[0] == PEER else None
 
 
+REDRAW_KIND = "redraw"  # the view's kind of a Redraw (web/pages_routes.py), the phone's PhoneKinds.REDRAW's word
+
+
+def redraws(job: Job) -> bool:
+    """Whether a job is a Redraw of every sheet (``caracole render --redraw --progress``, pages_routes.py)."""
+    args = tuple(job.steps[0].args) if job.steps else ()
+    return args[:2] == REDRAW_COMMAND and "--progress" in args
+
+
+def redrawn(job: Job) -> Line:
+    """A Redraw's line once it is done: its stage's last words ("Sheets redrawn · 312 songs"), as the phone's
+    PhoneKinds.REDRAW says its own."""
+    stage = next((s for s in job.stages if s.name == "redraw"), None)
+    return Line("ready", stage.detail if stage is not None and stage.detail else "Done")
+
+
 def details_href(job_id: int) -> str:
     """The job's output in the library page's Requests tab, open (relative to the library page, as every link here
     is: ``/`` before it from any other page)."""
@@ -299,6 +318,8 @@ def job_line(job: Job, song: SongFacts | None, *, ahead: int = 0, songbook_page:
     kind = peer_kind(job)
     if kind is not None:  # no song's: what it took, gave and left
         return _peer_done(job, kind, details)
+    if redraws(job):  # no song's: what its command said at its end, never a song's "Added"
+        return redrawn(job)
     if job.song_key.startswith(REMOVING):  # no song to read once it is done: that is what it did
         return Line("removed", "Removed")
     if job.song_key.startswith(EXPORTING):  # Make this my version, none of the song's own requests: what it made

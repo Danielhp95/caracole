@@ -23,6 +23,7 @@ from caracole.overrides import Overrides
 from caracole.viewer import page
 from caracole.web.app import Request, WebApp
 from caracole.web.jobs import JobQueue
+from caracole.web.jobs_routes import journal
 from caracole.web.pages_routes import NOT_NOW, REDRAW, not_now_steps, redraw_steps
 
 from conftest import add_song
@@ -256,3 +257,25 @@ def test_a_redraw_shows_how_far_it_has_got_where_it_was_asked_then_its_end(serve
         runner.go.release()
         assert page.wait("said.includes('Sheets redrawn · 3 songs')"), page.js("said")
         assert not page.js("!!document.querySelector('#say-box progress')")
+
+
+def test_the_journal_says_what_a_finished_redraw_did(cfg, queue):
+    """The foot's end of a Redraw links to the Journal (#tab=requests&job=N), whose line of that request says what the
+    Redraw did, as the foot does, never a song's "Added"."""
+    from caracole.get import progress_line
+
+    app = WebApp(cfg, queue, allowed=ALLOWED, csrf="tok")
+
+    def runner(args, emit):
+        emit(progress_line({"stage": "redraw", "state": "running", "detail": "Redrawing sheets · 3 of 3",
+                            "done": 3, "total": 3}))
+        emit(progress_line({"stage": "redraw", "state": "done", "detail": "Sheets redrawn · 3 songs"}))
+        return 0
+
+    queue._runner = runner
+    post(app, "/pages/redraw")
+    queue.run_pending()
+    [request] = journal(app, queue.snapshot(), set())["groups"][0]["requests"]
+    said = (request["says"]["text"], request.get("reason"))
+    assert "Added" not in said[0] and "tonight" not in str(said[1]), said
+    assert "redrawn" in said[0], said
