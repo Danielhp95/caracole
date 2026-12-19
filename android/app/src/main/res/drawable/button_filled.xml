@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The text size's − and + (style RowButton.Step): raised, a thin border, 8dp corners; a ripple when pressed. -->
+<!-- The pages' primary button (style ButtonFilled): the accent, 8dp corners; a ripple when pressed. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?android:attr/colorControlHighlight">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/raised" />
-            <stroke android:width="1dp" android:color="@color/border" />
+            <solid android:color="@color/accent_fill" />
             <corners android:radius="8dp" />
         </shape>
     </item>

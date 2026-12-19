@@ -422,7 +422,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     (before `#pill`) while narrow, the focus kept on the control that had it: at load, and as `wide` changes; the tab
     order changes with it (the toolbar right after the title);
   - viewer.css's `@media screen and (min-width: 1200px)` block: sticky at the window's top once the title scrolls
-    away, on the page's background, `z-index` 6 (over the song, under every layer and popover), a row of pills in the
+    away, on the page's background, `z-index` 6 (over the song, under every layer and popover), a row of buttons in the
     phone's order, none pushed to the end, 56 px tall (`--toolbar`); `--foot` is the safe area alone there, and
     `html:not([data-full])`'s `scroll-padding-top` keeps what is brought into view below it; the bar's
     `html[data-panel]` inset is below 1200 px alone;

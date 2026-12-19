@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A row's button (style RowButton): raised, a thin border, a pill as every button with words is; a ripple when pressed. -->
+<!-- A row's button (style RowButton): raised, a thin border, 8dp corners as every button's (base.css --radius-b); a ripple when pressed. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?android:attr/colorControlHighlight">
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/raised" />
             <stroke android:width="1dp" android:color="@color/border" />
-            <corners android:radius="999dp" />
+            <corners android:radius="8dp" />
         </shape>
     </item>
 </ripple>

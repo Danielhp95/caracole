@@ -236,7 +236,7 @@ span.step-value { display: grid; place-items: center; }
 }
 .pick { display: none; }
 .selecting .pick { flex: none; position: relative; display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: var(--radius-l); border: 2px solid var(--control-edge); background: var(--surface); cursor: pointer; }
+  border-radius: var(--radius-b); border: 2px solid var(--control-edge); background: var(--surface); cursor: pointer; }
 .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pick-n { font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -312,7 +312,7 @@ span.step-value { display: grid; place-items: center; }
    "Make songbook" button in their place, which unfolds them under the line (.open), the bar growing upwards. */
 .pickbar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 1320px; margin: 0 auto; }
 .pick-done { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px; padding: 0;
-  border: 0; border-radius: var(--radius-l); background: none; color: var(--muted); font: inherit; font-size: 1.5rem;
+  border: 0; border-radius: var(--radius-b); background: none; color: var(--muted); font: inherit; font-size: 1.5rem;
   line-height: 1; cursor: pointer; }
 .pick-done:hover { background: var(--raised); color: var(--text); }
 .pick-count { margin: 0 auto 0 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

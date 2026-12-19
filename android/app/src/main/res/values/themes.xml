@@ -75,15 +75,14 @@
 
     <!-- The text size's − and +. -->
     <style name="RowButton.Step">
-        <item name="android:background">@drawable/step_button</item>
         <item name="android:paddingStart">0dp</item>
         <item name="android:paddingEnd">0dp</item>
         <item name="android:textSize">20sp</item>
     </style>
 
-    <!-- The accent-filled pill, a screen's first action, its glyph before its words. -->
-    <style name="PillFilled" parent="RowButton">
-        <item name="android:background">@drawable/pill_filled</item>
+    <!-- The accent-filled button, a screen's first action, its glyph before its words. -->
+    <style name="ButtonFilled" parent="RowButton">
+        <item name="android:background">@drawable/button_filled</item>
         <item name="android:paddingStart">16dp</item>
         <item name="android:paddingEnd">18dp</item>
         <item name="android:textColor">@color/on_accent</item>

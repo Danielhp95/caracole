@@ -640,7 +640,7 @@ It is rows.js's, shared by both pages:
   byte in the order of `library_page.STYLESHEETS`, `SCRIPTS` and `TEMPLATES`, where a new file is listed
   (test_library_assets.py).
 - **Four corner radii** (stage 1f; base.css `:root`): `--radius-s` 4 px, `--radius-m` 8 px, `--radius-l` 12 px and
-  `--radius-pill` 999 px, besides square and 50 %; every stylesheet takes its radii from them, caracole serve's own pages' too (base.css inlined first).
+  `--radius-pill` 999 px, besides square and 50 %, and every button, its track or a field beside it from `--radius-b` 8 px (`--radius-b-in` 5 px inside a track; the owner's pick of 2026-12-19, "not fully round"), round alone a play button's disc, a switch, a count's badge and the scroll's pill; every stylesheet takes its radii from them, caracole serve's own pages' too (base.css inlined first).
 - **The text's pixel** (base.css `--sp`, the owner's ask of 2026-11-22: on the phone a pinch that grew the text alone
   left the tiles and the chevrons as they were): the Android app's pinch sets the WebView's text zoom, which sizes the
   text and its line heights, never a length in px or rem (WebView 133, measured: `1rem` stays 16px at 200 %), so what

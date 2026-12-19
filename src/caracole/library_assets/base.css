@@ -6,8 +6,9 @@
   --radius-m: 8px;
   --radius-l: 12px;
   --radius-pill: 999px;
-  /* A button's corners, every one's: its own, and in a track (a segment, a stepper) a little less, as it sits inside. */
-  --radius-b: 999px; --radius-b-in: max(2px, calc(var(--radius-b) - 3px));
+  /* A button's corners, every one's (8 px, the owner's pick of 2026-12-19), and in a track (a segment, a stepper) a
+     little less, as it sits inside. Round still: a play button's disc, a switch, a count's badge, the scroll's pill. */
+  --radius-b: 8px; --radius-b-in: 5px;
   /* A pixel at the text's size, as Android's sp is: 1px at the pages' own size, twice that with the text shown twice as
      large. A zoom of the text alone (the Android app's pinch, the WebView's text zoom; a browser's Zoom text only)
      sizes the text and its line heights, never a length in px or rem: the root's line height, 16px (html, below),
@@ -161,7 +162,7 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 @media (pointer: coarse) {
   .top .app { min-width: 44px; min-height: 44px; justify-content: center; }
 }
-/* A button with words is a pill, filled with the accent or not; a segment and a glyph's button take --radius-m. */
+/* Every button's corners are --radius-b, filled with the accent or not. */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px;
   border-radius: var(--radius-b); border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit;
   font-size: .9rem; font-weight: 550; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }

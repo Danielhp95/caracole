@@ -91,7 +91,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `queued`; the reader's own wheel, touch move or scrolling key while one is owed lets the place go, but a key a
     focused control takes as its own: Space on a button, a summary or a link, the arrows, Home and End on a range).
     Under 1200 px Tempo, View and More open a panel, a popover or a sheet over the bar, one at a time (Settings over the
-    tab, never growing the bar); from 1200 px (the viewer's wide break) the bar is one row of pills holding the slider
+    tab, never growing the bar); from 1200 px (the viewer's wide break) the bar is one row of buttons holding the slider
     and the track chips (`#tracks`, each muted on its own with `changeTrackMute`, one row scrolling sideways in its own
     box, the track shown brought into it by its `scrollLeft`). Play scrolls nothing: alphaTab's `ScrollMode` stays Off,
     and guitar.js `follow` (on `playedBeatChanged`) scrolls the window only when the bar played leaves the room between
