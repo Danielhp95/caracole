@@ -999,7 +999,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 12px; }
 .opts-lab { color: var(--muted); font-size: .8rem; font-weight: 600; }
 /* Pills, for one of many: the modes, the capos, the easy keys, an instrument's own choices. The one chosen has the
-   accent's edge and fill; what a pill adds in small (a capo's shapes) follows its name. Among the modes the song's
+   look of what is picked (--sel); what a pill adds in small (a capo's shapes) follows its name. Among the modes the song's
    own (orig) has a 2 px edge in a lighter grey and a lighter fill, and takes the look of what is picked (--sel) when it is chosen too. */
 #panel .chips { gap: 6px; }
 #panel .chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; min-height: 32px; padding: 0 12px;
