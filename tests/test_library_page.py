@@ -1398,13 +1398,13 @@ def test_a_found_songs_menu_looks_it_up_again_served_and_never_on_the_file(conn,
                                cards.card_of(dom, title), re.S)
              for title in ("Como Camarón", "Creep", "Flaca", "Hijo de la Luna", "Wonderwall")}
     camaron = forms["Como Camarón"]
-    # Fetch again an icon in the foot (named and titled); Use LaCuerda's sheet a row of the sheet's drawer, made as
+    # Look everything up again a row of its Find or make; Use LaCuerda's sheet a row of the sheet's drawer, made as
     # the drawer opens (the card pass of 2026-12-01), below.
-    assert len(camaron) == 1 and 'title="Fetch again"' in camaron[0]
+    assert len(camaron) == 1
     assert all('name="csrf" value="tok"' in f and f'name="song" value="{found.id}"' in f for f in camaron)
     assert 'name="lacuerda"' not in camaron[0]
-    assert 'aria-label="Fetch Como Camarón by Estopa again"' in camaron[0]
-    assert len(forms["Creep"]) == 1 and "Fetch again" in forms["Creep"][0]  # LaCuerda has none of it that we know
+    assert 'aria-label="Look everything up again for Como Camarón by Estopa"' in camaron[0]
+    assert len(forms["Creep"]) == 1  # LaCuerda has none of it that we know
     assert forms["Flaca"] == []  # a wanted song: its LaCuerda sheet a tile of its own, its drawer's row
     assert '<div class="tile tile-lacuerda">' in cards.card_of(dom, "Flaca"), cards.card_of(dom, "Flaca")
     from test_library_card import KIT

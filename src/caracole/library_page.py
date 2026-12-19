@@ -52,7 +52,7 @@ counted), LaCuerda's (``lacuerdaVersions``), the auto sheet beside a human one
 (``autoSheet``), a source's files; which sites have it, had nothing for it or weren't asked yet (``sites``,
 song_sites.py: a site's mark each, rows.js ``siteMarks``); its progressions, its search
 and buy links, Add to a songbook… (the Select mode, the song picked) and, served,
-Fetch again and Use LaCuerda's sheet (``lacuerdaSheet``, or the search's LaCuerda
+Look everything up again and Use LaCuerda's sheet (``lacuerdaSheet``, or the search's LaCuerda
 row of it: each the ``POST /lookup`` the lookup page sends for the song) and
 Remove. Served, a Guitar Pro file caracole serve shows in the browser (its
 ``guitarPage``, ``guitar_pages``) opens there from its tile and its drawer

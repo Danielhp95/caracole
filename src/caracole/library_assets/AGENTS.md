@@ -354,7 +354,7 @@ It is rows.js's, shared by both pages:
     `render`, the lines above it where they were, the focus on it to the next line, else the one before, else the
     empty list's words); under any other Status the line stays, a line a filter now hides there until the next search
     (test_library_review_leaves.py).
-- A song of yours' Fetch again (its card's foot) and its LaCuerda sheet's Use (a row of its sheet tile's
+- A song of yours' Look everything up again (its card's Find or make) and its LaCuerda sheet's Use (a row of its sheet tile's
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
   search's LaCuerda row of it, only where that drawer lists no Use for that page: card.js
   `lacuerdaInDrawer`, one way each; a wanted song with no sheet tile a tile of its own, "LaCuerda's sheet") post
@@ -780,7 +780,7 @@ It is rows.js's, shared by both pages:
   2026-12-18; steps.css, test_web_page_made.py); a songbook's "Fetch the N missing songs" from two (songbooks.js), its
   `fileLabels` never the Traditional PDF's (songbook_section.py `TRADITIONAL`), so a songbook made keeps its row; no
   Test beside Sync (sync-panel.html, its `#sync-said` the tab's own load failure alone).
-- The play buttons', the foot's and the opened card's box's rules are card.css's; where the buttons sit on a line (a
+- The play buttons', the sections' and the opened card's box's rules are card.css's; where the buttons sit on a line (a
   selector ending `.line-title > .line-plays`, rows.css and library.css) and the laptop's pane (`#card-pane …`,
   library.css) are lane 1's: test_library_assets.py.
 - A song of yours closes to a line: its title, then, at the line's end, left of its action and its key (the owner's
@@ -809,32 +809,32 @@ It is rows.js's, shared by both pages:
   - its parts in the phone's order, at every width: `cardHead` (`.card-head` > `.card-head-in` > `h2.card-name`, the
     key at the line's right end, `.card-key`, a rows.js `tapTip` "Bm" in the accent whose words, "Key B minor (from
     the tab)", are its name, its hover's popover and a tap's, and `.card-close`; `aria-hidden` and the key and close
-    tabindex -1 in place), the tiles (first, the owner's ask of 2026-11-30), the facts (chips, `div.facts`: the
-    transposition, the lyrics' state "lyrics pending", the day "22 Oct", its year when not this one, its whole date a
-    tapTip's, rows.js `caracoleDay`/`dayLong`, and "with" its other artists; the owner's pick 3.a and card pass of
-    2026-12-01), what needs you, the foot (icons, 44 px at every pointer, each named and titled: Fetch again, Add to a
-    songbook, Remove a red trash bin "Remove <title>", touching; no ⋯ and no info.json; at its end `.foot-sites`,
-    every site's mark, 22 px (its letters 10 px), in its state's look, each a tapTip of its words, its target 22 px
-    wide and 44 tall at a 24 px pitch: one row with the three icons from a 360 px phone, the marks taking the in-place
-    card's 8 px right padding, every part of the foot inside the card's box; the marks a row of their own under them
-    at 320: card.js `sitesOf`),
-    Lyrics under another name (served), the Files group (never info.json), Elsewhere, Harmony
-    (test_library_card_place.py); under a progression's or a colour's filter, the band first, right under the head; a song with no lyrics has its lyrics' search in what
-    needs you instead, above Transcribe the lyrics, a row: "Lyrics not found" muted and Search manually, its
-    summary, which opens the fields (`lyricsPanel`, `details.lyrics-missing`, web/lyrics_routes.py's; the owner's pick
-    of 2026-12-04, test_web_page_lyrics_search.py);
+    tabindex -1 in place), then its sections, a heading each (`section`, `section.card-sect` > `p.card-label`, the sheet
+    settings' look; the owner's pick of 2026-12-19, mockup B with its Add or fix split by what its rows do; one whose
+    parts a request took away shows no heading, card.css): Play (the tiles); what needs you, with no heading (a
+    review's picker or its note, the YouTube route's note, a LaCuerda pick, Look in the index); Find or make (a box of
+    rows, `rowsOf`, `.card-rows`: Make a sheet, Lyrics under another name, its fields under its row, Look everything up
+    again; then the transcription offers); Elsewhere; Your library (Add to a songbook; Remove, red); Harmony; Files
+    (never info.json); About (`aboutOf`, `dl.about`, a line a fact: its other artists, the PDF's transposition, the
+    lyrics' state, the day "22 Oct", its year when not this one, its whole date a tapTip's, rows.js
+    `caracoleDay`/`dayLong`, the video its auto sheet's chords came from, `chordsVideo`, and every site's mark, card.js
+    `sitesOf`, `.card-sites`, 22 px in its state's look, each a tapTip of its words at a 24 px pitch)
+    (test_library_card_place.py); under a progression's or a colour's filter, the band first, right under the head; a
+    song with no lyrics has in that row's place "Lyrics not found" muted and Search manually, its summary, which opens
+    the fields (`lyricsPanel`, `details.lyrics-missing`, web/lyrics_routes.py's; the owner's pick of 2026-12-04,
+    test_web_page_lyrics_search.py);
   - a sheet from a video or an audio file is one row, Make a sheet (library.js `makeSheet`, `.make-open`: its line
-    "From a YouTube video or an audio file", or the one offered), whose dialog (`dialog.audio-sheet.make-sheet`, in
+    "From YouTube or a file", or the one offered), whose dialog (`dialog.audio-sheet.make-sheet`, in
     the card so each form's line is its song's) holds the video's field and Make sheet, "or", Choose an audio file
     (which closes it and opens the "+"'s chooser for the song) and what the sheet is made of (`sheetWords`); a step of
     history while open (`{ make: 1 }`, search's marker beside it in search mode), closed by ×, Escape, Back and a form
     sent (`postInPlace`'s `before`, so the line takes the focus) (test_web_page_youtube.py, test_web_page_audio.py);
     for any song not ignored (the owner's choice of 2026-12-04), a song with a human sheet (`hasSheet`, by its `files`)
     getting its auto chords beside it in words of their own: the row Make auto chords, its line "Beside its sheet, from
-    a YouTube video or an audio file" (or the one offered), the dialog "Auto chords for <title>", its button Make auto
+    YouTube or a file" (or the one offered), the dialog "Auto chords for <title>", its button Make auto
     chords, the buttons' names "Make auto chords of …"; after the song's own tiles, as every song's row;
-  - the YouTube route's note says its words, then on a line of its own the video by its title alone; a finger held
-    on it (`holdToCopy`: 500 ms, not moved) copies its address and says "Link copied" at the foot (message.js),
+  - the video its chords came from, under About by its title alone (the YouTube route's note says its words only
+    where there is no auto sheet from it yet); a finger held on it (`holdToCopy`: 500 ms, not moved) copies its address and says "Link copied" at the foot (message.js),
     neither following it nor giving the browser's menu; a mouse's right click keeps the browser's menu
     (test_library_page.py);
   - in place, its head takes no room and sticks under the search bar (`--bar-h` on `:root`, the bar's border box,

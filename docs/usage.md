@@ -2101,20 +2101,15 @@ under the line.
 
 From top to bottom, a card has:
 
-1. The title line ends with the key (`Am`): hover or tap it for where it came from. Under the tiles,
-   chips: your transposition, the state of the lyrics when it needs one (`lyrics pending`) and the
-   day the song was added (`22 Oct`, with the year when it isn't this one; hover or tap it for the
-   whole date).
-2. What needs you: a review's candidates, or where the song stands when caracole takes its audio
-   from YouTube.
-3. A tile for each thing to play from, and one for the lyrics.
-4. The foot, icons with a tooltip each: **Fetch again** (served), **Add to a songbook** and, served,
-   **Remove** (the red bin). At its end, a mark for each site: in colour where the site has the song,
-   grey where caracole asked and it had nothing, faint where caracole hasn't asked yet; hover or tap
-   a mark for which.
-5. Files: the song's other files.
-6. Elsewhere: for a song without a sheet, links to where you can search for it or buy it.
-7. Harmony: the song's progressions, as it plays them; click one to see your songs that play it
+1. The title line. It ends with the key (`Am`): hover or tap it for where it came from.
+2. **Play**: a tile for each thing to play from, and one for the lyrics.
+3. What needs you, if anything does: a review's candidates, or where the song stands when caracole
+   takes its audio from YouTube.
+4. **Find or make** (served): **Make a sheet**, from YouTube or a file; **Lyrics under another
+   name**; and **Look everything up again**, which asks the sites again.
+5. **Elsewhere**: for a song without a sheet, links to where you can search for it or buy it.
+6. **Your library**: **Add to a songbook** and, served, **Remove**.
+7. **Harmony**: the song's progressions, as it plays them; click one to see your songs that play it
    too. A progression with a harmonic colour that is a chip (see `caracole search --colour`) carries
    it as a tag at its end (`I–V–vi–IV [Axis]`); hover the tag for how the colour is often heard,
    click it to see your songs with that colour. Four progressions show, those with a colour first,
@@ -2123,6 +2118,12 @@ From top to bottom, a card has:
    were "similar" to most songs. The address `#like=` followed by a song's identity still lists
    your songs whose chords move in the most of the same rare steps, the key aside, likest first;
    choosing another sort lists every song again.
+8. **Files**: the song's other files.
+9. **About**: your PDF's transposition, the state of the lyrics when it needs saying (`Pending`), the
+   song's other artists, the day it was added (`22 Oct`, with the year when it isn't this one; hover
+   or tap it for the whole date), the video an auto sheet's chords came from, and a mark for each
+   site: in colour where the site has the song, grey where caracole asked and it had nothing, faint
+   where caracole hasn't asked yet; hover or tap a mark for which.
 
 Under `#prog=` or `#colour=`, a card opens with a band at its top: **In this song** (or **Axis in
 this song**), each progression of the song that plays it, and its parts; click a part to open the
@@ -2340,8 +2341,8 @@ left out of the notes on the page; the `.cho` and the PDF keep it ("Tempo: 136 b
 wide the facts sit on the toolbar's row, right of **More**, so the song starts a line higher; with a
 rail open beside the song and no room there, they stay under the title.
 
-A song's card says "Auto sheet from YouTube" and, on a line of its own, the video by its title. Hold a
-finger on that link to copy its address ("Link copied" at the foot); a tap opens it.
+Under **About**, a song's card names the video its auto sheet's chords came from ("Chords from"). Hold
+a finger on that link to copy its address ("Link copied" at the foot); a tap opens it.
 
 The tab's notes before its first section are folded to two lines, and **More** opens the rest. In
 a window 1100 px wide or more, a song that fits whole in two to five columns is shown that way.
@@ -3234,9 +3235,9 @@ rows and the same row of marks. `/lookup?q=WORDS` opens it with that search, and
 without JavaScript lands there. Here your song keeps its own row with Fetch again, and each site's
 row of it has its own Fetch again.
 
-#### Fetch again, and Use LaCuerda's sheet
+#### Look everything up again, and Use LaCuerda's sheet
 
-In a song's card, **Fetch again** looks the song up anew (one `caracole get`). A LaCuerda sheet the
+In a song's card, **Look everything up again** looks the song up anew (one `caracole get`). A LaCuerda sheet the
 sheet tile's list doesn't have yet (the one you picked, `[lacuerda]`, or one the search found) is a
 row of that list, "LaCuerda · your pick" or "LaCuerda · found by your search", with its own **Use
 this one**, which looks the song up keeping that sheet, as `caracole get --lacuerda` does. A song

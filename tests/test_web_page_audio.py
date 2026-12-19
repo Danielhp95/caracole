@@ -300,7 +300,7 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     assert browser.wait(f"document.querySelector({json.dumps(card + ' button.make-open')}) !== null")
     # Make a sheet's line names the audio file alone where no sheet from a video is made (no auto-chords route here).
     assert browser.js(f"document.querySelector({json.dumps(card + ' .make-from')}).textContent") in (
-        "From an audio file", "From a YouTube video or an audio file")
+        "From a file", "From YouTube or a file")
     cards.make_sheet(browser, card)
     assert browser.js(f"document.querySelector({json.dumps(entry)}).textContent") == "Choose an audio file"
     browser.click(entry)

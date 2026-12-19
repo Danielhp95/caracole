@@ -433,17 +433,6 @@ section.artist.folded .line-by, section.flat .line-by { flex: 0 1 auto; color: v
 /* A song caracole removed while the page was open: it says so, and nothing more, until the page is loaded again. */
 .line.gone { align-content: start; }  /* kept as tall as it was: its lines stay where they were */
 .gone h3 { color: var(--muted); }
-/* A song's facts, its card's chips (library.js factsOf): the key in the accent, the rest muted. */
-.facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.facts .chip { display: inline-flex; align-items: center; min-height: calc(24 * var(--sp)); padding: 0 calc(10 * var(--sp));
-  border-radius: var(--radius-pill); background: var(--raised); color: var(--muted); font-size: .82rem; font-weight: 550;
-  white-space: nowrap; }
-/* The day added, a tap tip (rows.js tapTip): its chip is what the button shows, the button a thumb's target round it. */
-.facts .tap-tip.chip { min-height: 0; padding: 0; background: none; }
-.facts .chip > .tap-tip-btn { color: var(--muted); }
-.facts .chip .tap-tip-shown { display: inline-flex; align-items: center; min-height: calc(24 * var(--sp));
-  padding: 0 calc(10 * var(--sp)); border-radius: var(--radius-pill); background: var(--raised); }
-.facts .chip.transpose { color: var(--text); font-weight: 650; }
 .note { margin: 0; color: var(--review); font-size: .85rem; }
 .progress { margin: 0; color: var(--muted); font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
 .progress::before { content: ""; display: inline-block; width: calc(8 * var(--sp)); height: calc(8 * var(--sp)); margin-right: calc(7 * var(--sp));

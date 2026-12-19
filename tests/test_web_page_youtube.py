@@ -232,7 +232,7 @@ def test_a_songs_card_makes_its_sheet_from_the_video_pasted_and_its_line_follows
     opener = json.dumps(card + " button.make-open")
     assert browser.wait(f"document.querySelector({opener}) !== null")
     assert browser.js(f"document.querySelector({opener}).textContent") == (
-        "Make a sheetFrom a YouTube video or an audio file")
+        "Make a sheetFrom YouTube or a file")
     assert browser.js(f"document.querySelector({json.dumps(card + ' form.youtube-sheet')}).checkVisibility()") is False
     cards.make_sheet(browser, card)
     dialog = f"document.querySelector({json.dumps(card + ' dialog.make-sheet')})"

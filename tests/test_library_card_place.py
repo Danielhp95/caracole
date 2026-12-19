@@ -148,7 +148,7 @@ def test_add_to_a_songbook_from_the_pane_starts_select_with_the_song(serve, cfg,
     runner = FakeCaracole(cfg)
     b, creep = _served_pane(serve, cfg, conn, tmp_path, runner)
     try:
-        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => x.title === 'Add to a songbook').dataset.pressMe = '1'")
+        b.js("[...document.querySelectorAll('#card-pane button')].find((x) => / to a songbook$/.test(x.getAttribute('aria-label'))).dataset.pressMe = '1'")
         b.click("#card-pane button[data-press-me]")
         assert b.wait("document.body.classList.contains('selecting')")
         assert b.wait(f"(() => {{ const box = document.querySelector({json.dumps(_line(creep))} "

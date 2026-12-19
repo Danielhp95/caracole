@@ -30,8 +30,8 @@ file, and none of it loads anything from the network.
 - card.css and card.js (``caracoleCard``): a song of yours opened on index.html, a card under its line, or from 1200 px
   in the pane beside the list (library.js ``cardFor`` puts its parts in the line's panel, the first time it opens,
   under the line or in the pane: ``selectLine``): what you play from it as tiles, each with its drawer under the row
-  of tiles that holds it (one list of rows, a version or a file each), its progressions, where else to find it, and
-  its foot (Fetch again, Add to a songbook, Remove, then every site's mark). Drawn from the page's data alone: a tile
+  of tiles that holds it (one list of rows, a version or a file each), then its sections
+  (Find or make, Your library, Harmony, About and the rest). Drawn from the page's data alone: a tile
   or a drawer asks nothing of anyone; what a drawer's rows do (Use, Unpin, Fetch them, ▶) library.js makes, served.
 - library.css, library-screens.css and library.js: index.html's own. library.css sets the bands: ``--band-h`` (34 px,
   an artist's, one line, their count on its right) and ``--fold-h`` (a folded line's: an artist of one line, library.js

@@ -736,14 +736,14 @@ const caracoleCard = (icons, rows) => {
     a.title = page ? aim.said : was.said;
   };
 
-  // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks), at the foot's far end, no heading (the
-  // owner's card pass of 2026-12-01): every site's mark, in its colours where it has it, grey where it had nothing,
+  // Which sites have the song (``sites``, song_sites.py, rows.js siteMarks), a line of the card's About:
+  // every site's mark, in its colours where it has it, grey where it had nothing,
   // fainter on a dashed edge where it wasn't asked yet; each a tap tip (rows.js tapTip) whose words are its own ("UG:
   // has it"), named so, its hover's and a tap's. None: null.
   const sitesOf = (sites) => {
     const marks = siteMarks(sites);
     if (!marks.childNodes.length) return null;
-    const box = el("span", "foot-sites line-sites");
+    const box = el("span", "card-sites line-sites");
     for (const mark of Array.from(marks.childNodes)) {
       const said = mark.title;
       mark.removeAttribute("title");
@@ -869,18 +869,6 @@ const caracoleCard = (icons, rows) => {
     }
     return box;
   };
-  // The card's foot (the owner's card pass of 2026-12-01, option B: no ⋯): what changes the song, as icons
-  // (``actions``, Fetch again; ``book``, Add to a songbook…; ``remove``, Remove, a red trash bin), then, at its far
-  // end, ``sites``, every site's mark.
-  const foot = (s, parts) => {
-    const p = parts || {};
-    const box = el("div", "foot");
-    for (const node of listOf(p.actions)) if (node) box.appendChild(node);
-    if (p.book) box.appendChild(p.book);
-    if (p.remove) box.appendChild(p.remove);
-    if (p.sites) box.appendChild(p.sites);
-    return box.childNodes.length ? box : null;
-  };
   // Whether the song's sheet tile's drawer offers ``url``, a LaCuerda sheet, its own Use (lacuerdaRows):
   // a sheet tile, no UG [pin] over it, and that page among the LaCuerda sheets caracole met, not the one kept. Where it
   // does, the drawer is the one way to keep it (the owner's ask of 2026-12-01: never two side by side).
@@ -891,6 +879,6 @@ const caracoleCard = (icons, rows) => {
     if (s.versions && s.versions.pinned) return false;
     return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
   };
-  return { plays, aimSheet, sheetPage, opensHere, tiles, sites: sitesOf, harmony, band, findElsewhere, foot,
+  return { plays, aimSheet, sheetPage, opensHere, tiles, sites: sitesOf, harmony, band, findElsewhere,
     lacuerdaInDrawer };
 };
