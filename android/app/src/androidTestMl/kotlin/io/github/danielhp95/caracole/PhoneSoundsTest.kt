@@ -47,6 +47,9 @@ class PhoneSoundsTest {
     @Test fun anMkvsMp3() = taken("video/mp3.mkv", "MP3")
     @Test fun aSoundShorterThanThePicture() = taken("video/short.mkv", "M4A", seconds = 1.0)
 
+    @Test fun aSoundThatStartsAfterThePicture() = taken("video/late.mkv", "M4A")
+    @Test fun aSoundAloneThatStartsLate() = taken("video/late.mka", "M4A")
+
     @Test fun aWebmsOpus() {
         Assume.assumeTrue("no Ogg muxer before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         taken("video/opus.webm", "Ogg")
