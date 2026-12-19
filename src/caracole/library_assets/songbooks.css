@@ -235,13 +235,16 @@ span.step-value { display: grid; place-items: center; }
   .add-results .line-action .btn { min-width: 44px; }
 }
 .pick { display: none; }
-.selecting .pick { flex: none; position: relative; display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: var(--radius-b); border: 2px solid var(--control-edge); background: var(--surface); cursor: pointer; }
+.selecting .pick { position: relative; display: grid; place-items: center start; cursor: pointer; }
 .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
-.pick-n { font-weight: 750; font-variant-numeric: tabular-nums; }
+/* The box drawn: a third of a button's size (the owner's ask of 2026-12-19), its place in the songbook in it, wider
+   for three digits; the label round it takes the line's whole height. */
+.pick-n { box-sizing: border-box; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0 2px;
+  border: 1.5px solid var(--control-edge); border-radius: var(--radius-s); background: var(--surface);
+  font-size: 10px; font-weight: 750; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pick:focus-within .pick-n { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Picked, while selecting: out of the mode the picks wait, unseen, for when it is on again. */
-.picked .pick { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.picked .pick-n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 /* While selecting, a song's line is one target: a tap anywhere on it lands on it, and the Select script picks it
    or lets it go; only its box takes a tap of its own. What opens a file or acts on the song is put away (its
    action, its chevron and what that holds), and so are the links of its request's line (which still says how the
@@ -257,9 +260,9 @@ span.step-value { display: grid; place-items: center; }
 .selecting [data-picker] button.artist { min-height: 0; }  /* no target of its own: the line is */
 /* A line's box comes first, beside its title (its buttons with it), its key and what is under it (both lines on a
    phone); its action and its chevron wait. */
-.selecting .line { grid-template-columns: 44px minmax(0, 1fr) auto;
+.selecting .line { grid-template-columns: 22px minmax(0, 1fr) auto;
   grid-template-areas: "pick title key" "pick meta meta"; }
-.selecting .line > .pick { grid-area: pick; align-self: center; }
+.selecting .line > .pick { grid-area: pick; align-self: stretch; }
 .selecting .line.picked { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
 /* The laptop's pane is put away with the rest of what a line opens (its card is the selected line's), and that line
    reads as any other until it is picked. */
@@ -268,29 +271,29 @@ span.step-value { display: grid; place-items: center; }
 /* A line its one-song artist folded into (library.css): on a phone the box beside its artist's overline and its title,
    its buttons and its key beside both; from 720 px its artist in the column a title-sorted line names its own in.
    Its columns in the text's pixels, as library.css's: the title keeps 64 of them (less the 6 px between columns). In
-   the lists, the box takes 44 px and a gap from the room the text's pixel is capped by (base.css --sp: a title, a
+   the lists, the box takes 22 px and a gap from the room the text's pixel is capped by (base.css --sp: a title, a
    button and a key in 152 of them, less 82 px), so a phone's line still keeps all three on one row, its key on the
    screen; the bar and the rest of the page keep theirs. */
 @supports (height: 1rlh) {
-  .selecting .list, .selecting #found { --sp: min(calc(1rlh / 16), max(1px, calc((100vw - 132px) / 152))); }
+  .selecting .list, .selecting #found { --sp: min(calc(1rlh / 16), max(1px, calc((100vw - 110px) / 152))); }
 }
 @media (max-width: 719px) {
   .selecting section.artist.folded .line, .selecting section.flat .line {
-    grid-template-columns: 44px minmax(calc(64 * var(--sp) - 6px), 1fr) auto auto;
+    grid-template-columns: 22px minmax(calc(64 * var(--sp) - 6px), 1fr) auto auto;
     grid-template-areas: "pick meta plays key" "pick name plays key"; }
 }
 @media (min-width: 720px) {
-  .selecting .line { grid-template-columns: 44px minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) calc(44 * var(--sp));
+  .selecting .line { grid-template-columns: 22px minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) calc(44 * var(--sp));
     grid-template-areas: "pick title by status key"; }
   .selecting section.artist.folded .line:not(.hit):not(.miss), .selecting section.flat .line:not(.hit):not(.miss) {
-    grid-template-columns: 44px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
+    grid-template-columns: 22px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
       minmax(0, 1fr) calc(104 * var(--sp)) auto calc(44 * var(--sp)); grid-template-areas: "pick name by . status plays key"; }
   /* Its title's least, as library.css's; the key's column the text's pixels, as every other line's (base.css --sp). */
-  .selecting section.artist:not(.folded) .line { grid-template-columns: 44px minmax(calc(64 * var(--sp)), 1fr)
+  .selecting section.artist:not(.folded) .line { grid-template-columns: 22px minmax(calc(64 * var(--sp)), 1fr)
     calc(104 * var(--sp)) auto calc(44 * var(--sp)); grid-template-areas: "pick title status plays key"; }
   /* A band's line's buttons under its title where they would wrap beside it (library.css). */
   .selecting section.artist:not(.folded) .line.plays-under:not(.hit):not(.miss) {
-    grid-template-columns: 44px minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp));
+    grid-template-columns: 22px minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp));
     grid-template-areas: "pick title status key" "pick plays plays ."; }
 }
 /* Beside the laptop's pane, a folded or flat line's buttons under its title where they don't fit beside it
@@ -298,10 +301,12 @@ span.step-value { display: grid; place-items: center; }
 @media (min-width: 1200px) {
   .selecting section.artist.folded .line.plays-under:not(.hit):not(.miss),
   .selecting section.flat .line.plays-under:not(.hit):not(.miss) {
-    grid-template-columns: 44px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
+    grid-template-columns: 22px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
       minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp));
     grid-template-areas: "pick name by . status key" "pick plays plays plays plays ."; }
 }
+/* What was just requested holds no song to pick: put away while picking. */
+.selecting #requested { display: none; }
 .selecting .page { padding-bottom: 104px; }
 .selecting:has(.pickbar.open, .pick-command:not([hidden])) .page { padding-bottom: 300px; }
 .pickbar { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--border);
