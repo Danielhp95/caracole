@@ -3269,7 +3269,7 @@ Request. caracole then makes the sheet from the video instead of a lookup:
 linked, has **Make a sheet** in its card: it opens a sheet with **From a YouTube video** (paste the
 link, then Make sheet), "or", and **Choose an audio file**. Its Make sheet replaces any YouTube
 audio the song had. ×, Escape or Back close it. A song that has a sheet has **Make auto chords**
-instead, "From YouTube or a file", under Find or make: its dialog,
+instead, "Beside its sheet, from YouTube or a file", under Find or make: its dialog,
 "Auto chords for …", makes the auto sheet beside the one it has, which stays the song's sheet; the
 card's Auto chords row then opens it.
 
