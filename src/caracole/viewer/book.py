@@ -1,7 +1,7 @@
 """songbook.html: a songbook as one page for the phone, each song in the sheet viewer.
 
-The page opens on the contents, every song in the songbook's order, each with its artist,
-key and capo on a line under its title; a song without a sheet is named there as missing,
+The page opens on the contents, every song in the songbook's order, each its artist over its title,
+its key and capo at the right, under the songbook's files as tiles; a song without a sheet is named there as missing,
 and has no page. Each song with a sheet is a section
 built the way ``page.build_viewer`` builds a sheet.html, with its own data block (its
 key, its ``[transpose]``, the version it starts in, its chords in every mode); the fingerings,
@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from html import escape
 from typing import Any
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, quote
 
 from caracole.inline import json_block
 from caracole.viewer import page as viewer_page
@@ -143,8 +143,9 @@ def build_songbook(name: str, songs: list[BookSong], *, pdf: str | None = None, 
     body = (
         '<div class="page">\n<header class="head book-head">\n'
         f'<a class="back" href="{LIBRARY_PAGE}" aria-label="Library" title="Library">‹</a>\n'
-        f"<h1>{escape(name)}</h1>\n<p class=\"artist\">Songbook · {count}</p>\n</header>\n"
-        + _contents(songs, about, files, names)
+        f"<h1>{escape(name)}</h1>\n<p class=\"artist\">{count}</p>\n</header>\n"
+        + _tiles([(pdf, "PDF", "To print", _PAPER, pdf_traditional), (cho, "ChordPro", "For other apps", _ARROW, None)])
+        + _contents(songs, about, names)
         + "".join(sections)
         + json_block("voicings", voicings)
         + (json_block("easy", easy) if easy is not None else "")
@@ -159,28 +160,46 @@ def build_songbook(name: str, songs: list[BookSong], *, pdf: str | None = None, 
                  head_scripts=(_screen(),))
 
 
-def _contents(songs: list[BookSong], about: dict[int, str], files: str,
-              shown: dict[str, dict[str, str]] | None = None) -> str:
-    """The contents: each song's number and title, and on a line under it, its artist and, for a song
-    with a sheet, its key and capo (``about``, by number); a name the page's names convert marked so (``shown``)."""
+# The tiles' glyphs, paths on a 24-unit grid: kinds.js's chord sheet, and an arrow down onto a line.
+_PAPER = ("M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z", "M14 2.5v5h5",
+          "M8.7 17a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0", "M12.3 17v-6.2l2.7.9")
+_ARROW = ("M12 4v11", "M7.5 11l4.5 4.5 4.5-4.5", "M5 20h14")
+
+
+def _tiles(files: list[tuple[str | None, str, str, tuple[str, ...], str | None]]) -> str:
+    """The songbook's files as tiles under its name, over its contents: each its name beside the page (None: not
+    made, no tile), what it is, what it is for, its glyph, and its twin in Traditional characters (page.py
+    ``pdf_line``'s ``data-trad``)."""
+    tiles = [f'<a class="pdf file-tile" href="{escape(quote(name))}"'
+             + (f' data-trad="{escape(quote(twin))}"' if twin else "")
+             + '><span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+               'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+             + "".join(f'<path d="{d}"/>' for d in glyph)
+             + f'</svg></span><span class="tile-words"><span class="tile-name">{label}</span> '
+               f'<span class="tile-from">{use}</span></span></a>\n'
+             for name, label, use, glyph, twin in files if name]
+    return f'<div class="files">\n{"".join(tiles)}</div>\n' if tiles else ""
+
+
+def _contents(songs: list[BookSong], about: dict[int, str], shown: dict[str, dict[str, str]] | None = None) -> str:
+    """The contents: a row a song, its number, its artist over its title, and at the right, for a song with a sheet,
+    its key and capo (``about``, by number); a name the page's names convert marked so (``shown``)."""
     items = []
     for n, song in enumerate(songs, start=1):
-        artist = (f"<span{mark}>{escape(song.artist)}</span>" if (mark := zh_attr(song.artist, shown))
-                  else escape(song.artist))
-        line = " · ".join(part for part in (artist, about.get(n, "")) if part)
-        names = (f'<span class="n">{n}</span><span class="t"{zh_attr(song.title, shown)}>{escape(song.title)}</span>'
-                 + (f'<span class="a">{line}</span>' if line else ""))
+        names = (f'<span class="n">{n}</span> '
+                 + (f'<span class="a"{zh_attr(song.artist, shown)}>{escape(song.artist)}</span> ' if song.artist else "")
+                 + f'<span class="t"{zh_attr(song.title, shown)}>{escape(song.title)}</span>'
+                 + (f' <span class="k">{about[n]}</span>' if about.get(n) else ""))
         if song.cho is None:
             why = escape(song.missing or "no sheet yet")
-            items.append(f'<li class="missing"><span class="row">{names}<span class="why">Missing · {why}</span>'
+            items.append(f'<li class="missing"><span class="row">{names} <span class="why">Missing · {why}</span>'
                          "</span></li>")
         else:
             items.append(f'<li><a class="row" href="#song-{n}" data-id="{escape(song.id)}">{names}</a></li>')
-    files_row = f'<p class="files">\n{files}</p>\n' if files else ""
     return (
         '<nav class="toc" id="contents" aria-labelledby="contents-title">\n'
-        '<h2 class="lbl" id="contents-title">Contents</h2>\n'
-        f'<ol class="toc-list">\n{chr(10).join(items)}\n</ol>\n{files_row}</nav>\n'
+        '<h2 class="vh" id="contents-title">Contents</h2>\n'
+        f'<ol class="toc-list">\n{chr(10).join(items)}\n</ol>\n</nav>\n'
     )
 
 
@@ -220,15 +239,15 @@ def _opens_in(song: BookSong) -> Version:
 
 
 def _key_and_capo(key: Key | None, version: Version, capo_sheet: int | None) -> str:
-    """"Em · capo 2", as the contents give a song: the key of the shapes the viewer opens it in (``version``,
+    """Em and "capo 2", as the contents give a song, the capo in a span of its own: the key of the shapes the viewer opens it in (``version``,
     as the songbook's PDF plays it: ``version.played_key``) and its capo. A screen reader hears "key Em"."""
     shown, capo = played_key(version, key, capo_sheet)
     parts = []
     if shown is not None:
         parts.append(f'<span class="vh">key </span>{escape(key_name(shown))}')
     if capo:
-        parts.append(f"capo {capo}")
-    return " · ".join(parts)
+        parts.append(f'<span class="cap">capo {capo}</span>')
+    return " ".join(parts)
 
 
 def _pager(label: str, prev: tuple[int, str] | None, nxt: tuple[int, str] | None,

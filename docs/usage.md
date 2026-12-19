@@ -3881,7 +3881,7 @@ book to print. caracole makes each one into three files in `Library/_songbooks/<
 | File | What it is |
 |---|---|
 | `songbook.pdf` | A title page, the contents, then every song's sheet. |
-| `songbook.html` | One page for the phone: the contents, then each song in the [sheet viewer](#the-sheet-viewer). It loads nothing, so it opens from the synced folder. |
+| `songbook.html` | One page for the phone: its PDF and ChordPro file as tiles, the contents (each song's artist, title and key), then each song in the [sheet viewer](#the-sheet-viewer). It loads nothing, so it opens from the synced folder. |
 | `songbook.cho` | Every song's ChordPro with its `{key}` and `{capo}`, split by `{new_song}`, for an app such as SongbookPro or OnSong. |
 
 All three show each song as the songbook plays it: in its setting there

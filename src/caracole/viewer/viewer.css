@@ -21,6 +21,7 @@
   --focus: #1f6feb;
   --mark: #fde8cd;
   --star: #7a4c00;  /* a version's rating */
+  --artist: #7a4219;  /* an artist over a song's title, the library's */
   --sung: #fdf1e4;  /* the line being sung, behind its words and chords (4.5:1 for both) */
   --fs: 18px;
   --p1: #b4441e;
@@ -62,6 +63,7 @@
     --focus: #6ea8fe;
     --mark: #4d3416;
     --star: #f2c46e;
+    --artist: #e3b48a;
     --sung: #2f2418;
     --p1: #f0895c;
     --p2: #6ea8fe;
@@ -105,6 +107,7 @@
     --focus: #6ea8fe;
     --mark: #4d3416;
     --star: #f2c46e;
+    --artist: #e3b48a;
     --sung: #2f2418;
     --p1: #f0895c;
     --p2: #6ea8fe;
@@ -427,7 +430,7 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .prog.playing { background: color-mix(in srgb, var(--accent) 5%, var(--box)); }
 .prog-body { grid-column: 2; min-width: 0; padding: 0 0 calc(4px * var(--nk)); }
 .prog-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(10px * var(--nk)); }
-.part { min-width: calc(32px * var(--nk)); min-height: calc(44px * var(--nk)); padding: 0; border: 0; background: none;
+.part { min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk)); padding: 0; border: 0; background: none;
   color: var(--text); font: inherit; font-size: .88em; font-weight: 650; text-align: start; cursor: pointer;
   overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
 .part[aria-pressed="true"] { color: var(--accent); }
