@@ -170,7 +170,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         canMake()
         val params = PyUrl.query(request.target)
         val card = cardSong(params)
-        val turn = store.begin()  // a file chosen from here on is the one to keep
+        val turn = store.begin()  // a file chosen from here on is the one to keep, once it is staged
         val up = try {
             store.sweep(::named)
             store.stage(input, params["name"].orEmpty(), turn, ::named)

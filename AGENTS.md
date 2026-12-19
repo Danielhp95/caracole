@@ -1348,7 +1348,8 @@ picks one).
   and locked, and folders swept, under an flock of `cache_dir` itself; `caracole audio FILE` makes such a folder too,
   for the sound alone); and an upload staged in `state_dir/audio/`
   (audio_store.py: 0700, `.upload-<16 hex><ext>` and its `.upload-<id>.json` 0600, one no job names at a time, 128 MiB
-  at most, of a video its sound alone; an upload begun before another stages nothing and lets go of nothing), which `caracole audio --upload` moves into place as the song's audio, dropped (`POST /audio/drop`), let go
+  at most, of a video its sound alone; an upload begun before the newest staged stages nothing and
+  lets go of nothing), which `caracole audio --upload` moves into place as the song's audio, dropped (`POST /audio/drop`), let go
   as another is staged, or swept an hour after unless a waiting or running job names it; nothing is served back from
   the folder. Everything else stays a queued command's.
 - The copies of the indexes the queued `peer sync` and `peer import` work on are theirs, in `cache_dir/peer/`

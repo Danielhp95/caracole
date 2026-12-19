@@ -133,6 +133,7 @@ NOT_A_STORE = "{path} isn't a folder of caracole's own (a symbolic link, say): n
 # (``held``) across what it reads of the queue and what it changes here.
 _lock = threading.RLock()
 _begun = 0  # the uploads begun (``begin``)
+_newest = 0  # the number of the newest one staged
 
 
 def held() -> threading.RLock:
@@ -145,7 +146,7 @@ def held() -> threading.RLock:
 
 def begin() -> int:
     """An upload's number, taken as its request begins: while its bytes come and a video's sound is taken out of it,
-    another may begin, which is the file chosen since (``stage``'s ``turn``)."""
+    another may begin and be staged, which is the file chosen since (``stage``'s ``turn``)."""
     global _begun
     with _lock:
         _begun += 1
@@ -504,8 +505,9 @@ def stage(cfg: Config, data: bytes | IO[bytes], name: str, *, named: Collection[
           size: int | None = None, turn: int | None = None, gone: Callable[[], bool] = lambda: False) -> Staged:
     """An upload's bytes (``data``, or a stream of ``size`` of them), sent under ``name``, staged in the folder until a
     job keeps them as a song's audio (``keep(move=True)``): of a video, its sound alone (``_audio_of``, ended where
-    ``gone`` says its client went away). ``turn``, its number (``begin``; its own now by default): once another has
-    begun, this one stages nothing and lets go of nothing (``GONE``, 404), as the file was chosen again since. The bytes
+    ``gone`` says its client went away). ``turn``, its number (``begin``; its own now by default): once one
+    begun after it is staged, this one stages nothing and lets go of nothing (``GONE``, 404), as the file was chosen
+    again since; one refused or given up before that replaces nothing. The bytes
     are read (their format, length and digest) before the store's lock is taken; under it, first every other staged
     upload goes that ``named`` (the ids the waiting and running jobs name, or a function giving them, called under the
     lock: as they are then) doesn't hold, so that at most one no job names waits. AudioError, nothing written: no name
@@ -514,14 +516,15 @@ def stage(cfg: Config, data: bytes | IO[bytes], name: str, *, named: Collection[
     shown = _display_name(name)
     if not shown:
         raise AudioError(NO_NAME)
+    global _newest
     turn = begin() if turn is None else turn
     if isinstance(data, bytes):
         data, size = io.BytesIO(data), len(data)
-    data = _audio_of(cfg, data, size, lambda: turn != _begun, lambda: turn != _begun or gone())
+    data = _audio_of(cfg, data, size, lambda: turn < _newest, lambda: turn < _newest or gone())
     found = _examine(io.BytesIO(data))
     digest = hashlib.sha256(data).hexdigest()
     with _lock:
-        if turn != _begun:
+        if turn < _newest:
             raise AudioError(GONE, 404)
         root = _store(cfg)
         for upload_id in _staged_ids(root) - _ids(named):
@@ -544,6 +547,7 @@ def stage(cfg: Config, data: bytes | IO[bytes], name: str, *, named: Collection[
         except BaseException:
             _drop_pieces(root, upload_id)
             raise
+        _newest = turn
     return up
 
 

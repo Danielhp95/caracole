@@ -73,6 +73,7 @@ class AudioStore(
     private val sounds: Sounds = Sounds { _, _, _ -> null },
 ) {
     private val begun = AtomicLong()
+    private val newest = AtomicLong()  // the number of the newest upload staged
     private val extracting = ReentrantLock()
 
     /** audio_store.begin: an upload's number, taken as its request begins ([stage]'s `turn`). */
@@ -198,8 +199,8 @@ class AudioStore(
      * (one video at a time) into another partial file, staged in its place; past [AUDIO_MAX], `sound_too_big` (413).
      * With no picture it is the M4A it says it is, [AUDIO_MAX] at most.
      *
-     * [turn]: the upload's number ([begin]; its own now by default). Once another has begun it stages nothing and lets
-     * go of nothing, [GONE] (404): that file was chosen since.
+     * [turn]: the upload's number ([begin]; its own now by default). Once one begun after it is staged, it stages nothing
+     * and lets go of nothing, [GONE] (404): that file was chosen since. One refused before that replaces nothing.
      *
      * A refusal before the stream's end leaves the rest of [input] unread, and [stage] never closes it: its caller
      * (the upload route) drains or closes it. A read that returns 0 bytes into a buffer with room is a broken stream:
@@ -211,7 +212,7 @@ class AudioStore(
         held { store() }
         var (id, spool) = partial()
         var moved = false
-        fun older() = turn != begun.get()
+        fun older() = turn < newest.get()
         try {
             var digest = MessageDigest.getInstance("SHA-256")
             val head = ByteArray(HEAD)
@@ -300,6 +301,7 @@ class AudioStore(
                     dropPieces(id)
                     throw e
                 }
+                newest.set(turn)
                 up
             }
         } finally {

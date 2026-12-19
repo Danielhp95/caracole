@@ -2079,7 +2079,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - A video (`mayBeVideo`: video.sniff's) is spooled the same way up to `VIDEO_MAX` and handed to the app's `Sounds`, one
   at a time, which writes its sound into a second partial file, the video deleted then: that file is the upload, its
   tags the video's. `Sounds` answers null for an M4A (no picture track), read as before. Each upload has a number
-  (`begin`, taken as the route starts): once another has begun, an older one stages nothing and lets go of nothing
+  (`begin`, taken as the route starts): once one begun after it is staged, an older one stages nothing and lets go of nothing
   (`gone`), and its extraction is told to `stop`. The app's `PhoneSounds` (src/ml; src/noMl's none) copies by
   MediaExtractor and MediaMuxer, never decoding: AAC to an M4A, MP3 as frames, Opus to an Ogg (Android 10); any other is
   refused in its `CANT`, where the computer's ffmpeg makes a FLAC. `Mp4.hasPicture` tells a video from an M4A.

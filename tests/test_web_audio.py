@@ -523,20 +523,44 @@ def test_a_real_video_sent_over_a_socket_is_staged_as_its_sound_and_a_cut_one_re
     assert list(cfg.cache_dir.glob("video-*")) == []
 
 
-def test_a_video_still_arriving_stops_once_another_upload_begins(able, extractor):
+def test_a_video_still_arriving_stops_once_another_upload_is_staged(able, extractor):
     class Arriving(io.BytesIO):
         reads = 0
 
         def read(self, size=-1):
             self.reads += 1
             if self.reads == 3:
-                audio_store.begin()
+                audio_store.stage(able, audio("WAV"), "b.wav", named=())
             return super().read(min(size, 4096))
 
     body = Arriving(MKV + b"x" * 1_000_000)
     with pytest.raises(audio_store.AudioError, match="another file was chosen"):
         audio_store.stage(able, body, "a.mkv", named=(), size=len(body.getvalue()))
     assert body.reads <= 4 and extractor.heard == [] and list(able.cache_dir.glob("video-*")) == []
+    assert len(staged_ids(able)) == 1
+
+
+@pytest.mark.parametrize("newer, name", [(b"hello there, no audio", "notes.txt"), (b"", "b.mkv"), (MKV, "")])
+def test_a_newer_upload_that_is_refused_ends_no_older_one(able, queue, extractor, newer, name):
+    app = app_for(able, queue)
+    extractor.go.clear()
+    first: list = []
+    sending = threading.Thread(target=lambda: first.append(upload(app, MKV, "a.mkv")))
+    sending.start()
+    assert extractor.started.wait(10)
+    assert upload(app, newer, name).status in (400, 415)
+    assert not extractor.ended.wait(0.1)
+    extractor.go.set()
+    sending.join(10)
+    assert first[0].status == 200 and staged_ids(able) == {answer(first[0])["upload"]}
+
+
+def test_an_older_upload_ends_though_the_newer_one_was_let_go_since(able, extractor):
+    first, second = audio_store.begin(), audio_store.begin()
+    audio_store.drop(able, audio_store.stage(able, audio("WAV"), "b.wav", named=(), turn=second).id)
+    with pytest.raises(audio_store.AudioError, match="another file was chosen"):
+        audio_store.stage(able, MKV, "a.mkv", named=(), turn=first)
+    assert staged_ids(able) == set()
 
 
 @pytest.mark.parametrize("data", [MKV, audio("M4A", 3.0)], ids=["video", "m4a"])

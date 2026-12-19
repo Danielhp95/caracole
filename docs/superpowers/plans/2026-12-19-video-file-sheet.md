@@ -47,7 +47,7 @@ code as getting music from an audio file, essentially audio extraction -> same p
    One extraction at a time, behind a lock of its own.
 7. **The newest upload wins.** An extraction takes seconds to minutes, in which another file may be chosen: each upload
    takes a number as its request begins (`audio_store.begin`), and under the store's lock one older than the newest
-   begun stages nothing and deletes nothing ("That upload is gone…"), on both sides. serve also stops one whose client
+   staged stages nothing and deletes nothing ("That upload is gone…"), on both sides. serve also stops one whose client
    went away.
 8. **Where the video lies meanwhile.** `cache_dir/video-<16 hex>/`, 0700, its files 0600, held by an flock, deleted
    with its request or command; one a killed process left, which nothing holds, goes at the next extraction and
