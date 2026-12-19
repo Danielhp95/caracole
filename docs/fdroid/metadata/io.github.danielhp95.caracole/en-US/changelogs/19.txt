@@ -1,0 +1,6 @@
+- A smaller app: about 23.5 MB to download, down from 29 MB
+- A sheet with long, wrapped lines lays out ten times faster
+- A sheet's toolbar fits its row, shows a made sheet's details whole, and the tap that wakes it no longer presses a tool
+- Search no longer takes a song made meanwhile for its match, nor shows a requested song twice
+- The Redraw count leaves other messages alone and stays out of the request tray
+- The Journal words a Redraw better, and says "1 song"
