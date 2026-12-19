@@ -26,6 +26,8 @@ from typer.testing import CliRunner
 from caracole.cli import build_app
 
 ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / "nix").is_dir():  # the package check's tree: pyproject.toml, README.md, LICENSE, src/, tests/
+    pytest.skip("nix/ is not in this tree", allow_module_level=True)
 PACKAGE = (ROOT / "nix/package.nix").read_text("utf-8")
 MODULE = (ROOT / "nix/module.nix").read_text("utf-8")
 SRC = "\n".join(p.read_text("utf-8") for p in sorted((ROOT / "src/caracole").rglob("*.py")))

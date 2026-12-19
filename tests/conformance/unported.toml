@@ -122,6 +122,14 @@ fetch_due = { unrun = 1, why = "a guard: todo.py, its one caller, passes over ig
 [unreachable."ug/directory.py"]
 artist_page_for = { unrun = 1, why = "a guard: the query returns only rows that hold the key as a whole form (or under it), keys being lower-case slugs with no % or _, which LIKE could fold or match otherwise" }
 
+[[computer_only]]
+module = "web/status.py"
+why = "a Redraw of every sheet is the computer's command (caracole render --redraw --progress): the phone's own redraw is a job of its kind, worded by PhoneKinds.REDRAW, never through job_line"
+functions = ["redrawn"]
+
+[unreachable."web/status.py"]
+job_line = { unrun = 1, why = "the phone's job_line port never meets a Redraw's command: its own redraw is PhoneKinds.REDRAW's job, worded by JobViews" }
+
 [unreachable."ug/link.py"]
 _cached_name = { unrun = 3, why = "a guard: it is asked only once _read_at found a copy of the same lists, in the same order, that parses" }
 _song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }
