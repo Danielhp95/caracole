@@ -178,7 +178,7 @@ YouTube, or a video you paste on the library page. See [autochords.md](autochord
   services.caracole.autochords.enable = true;
 ```
 
-This builds the `autochords` package, about 3 GB more: torch, librosa, beat_this, and yt-dlp with
+This builds the `autochords` package, about 6 GB more: torch, librosa, beat_this, and yt-dlp with
 ffmpeg and deno. It uses the two model files `nix/autochords.nix` fetches, checked by their hashes.
 JKU's server is sometimes down: see [When something is wrong](#when-something-is-wrong). Then:
 
@@ -199,7 +199,7 @@ transcription can run on it:
   services.caracole.autochords.cuda = true;
 ```
 
-This uses the flake's `autochords-cuda` build (about 6.7 GiB, unfree CUDA libraries). Whisper runs
+This uses the flake's `autochords-cuda` build (about 10 GB, unfree CUDA libraries). Whisper runs
 on CUDA and demucs-rs on Vulkan. Only caracole-web and `caracole-admin` get the GPU devices; the
 nightly units don't, and the chord models stay on the CPU. So with this build the nightly
 auto-chords unit hears no words (its separator needs the GPU it doesn't see), and the to-do page

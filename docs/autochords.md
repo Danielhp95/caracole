@@ -107,8 +107,8 @@ bytes are a new file. A file touched (its time on the disk changed) still has it
 ## Install
 
 ```sh
-nix profile add 'github:Danielhp95/caracole#autochords'        # about 3 GB
-nix profile add 'github:Danielhp95/caracole#autochords-cuda'   # for an NVIDIA GPU, about 7 GB
+nix profile add 'github:Danielhp95/caracole#autochords'        # about 6.7 GB
+nix profile add 'github:Danielhp95/caracole#autochords-cuda'   # for an NVIDIA GPU, about 10 GB
 ```
 
 On NixOS, set `services.caracole.autochords.enable = true`, and `.cuda = true` for the GPU

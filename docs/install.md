@@ -18,8 +18,8 @@ network you trust ([usage.md](usage.md#caracole-serve)).
 ```sh
 nix run github:Danielhp95/caracole -- --help                  # once, without installing
 nix profile add github:Danielhp95/caracole                    # caracole on your PATH
-nix profile add 'github:Danielhp95/caracole#autochords'       # or with auto-chords (about 3 GB)
-nix profile add 'github:Danielhp95/caracole#autochords-cuda'  # auto-chords on torch-bin, for an NVIDIA GPU (about 7 GB, unfree CUDA libraries)
+nix profile add 'github:Danielhp95/caracole#autochords'       # or with auto-chords (about 6.7 GB)
+nix profile add 'github:Danielhp95/caracole#autochords-cuda'  # auto-chords on torch-bin, for an NVIDIA GPU (about 10 GB, unfree CUDA libraries)
 ```
 
 On NixOS, the module's `services.caracole.autochords.cuda = true` picks the CUDA package and lets
