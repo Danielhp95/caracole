@@ -64,7 +64,7 @@ def test_a_lookup_waiting_for_a_slot_counts_the_lane_ahead_and_a_queued_request_
     assert [jobs[n].state for n in range(1, 6)] == ["running", "running", "queued", "queued", "queued"]
     queue = list(jobs.values())
     assert [jobs_routes.view(jobs[n], queue, None, None)["line"]["text"] for n in (3, 5, 4)] == [
-        "Queued · 1 request ahead…", "Queued · 2 requests ahead…", "Queued · 4 requests ahead…"]
+        "Queued · 1 request ahead", "Queued · 2 requests ahead", "Queued · 4 requests ahead"]
 
 
 def test_queued_requests_say_their_place_in_their_lane_and_every_running_one_is_now():
@@ -82,8 +82,8 @@ def test_with_no_lane_every_request_counts_and_places_as_one_queue():
     assert not any(job.lane for job in jobs.values())
     queue = list(jobs.values())
     assert [jobs_routes.view(jobs[n], queue, None, None)["line"]["text"] for n in (2, 3, 4, 5)] == [
-        "Queued · 1 request ahead…", "Queued · 2 requests ahead…", "Queued · 3 requests ahead…",
-        "Queued · 4 requests ahead…"]
+        "Queued · 1 request ahead", "Queued · 2 requests ahead", "Queued · 3 requests ahead",
+        "Queued · 4 requests ahead"]
     shown = by_id(feed(queue, {}, now=datetime.now(UTC)))
     assert [shown[n]["says"]["text"] for n in (2, 3, 4, 5)] == ["Queued · next", "Queued · 2nd", "Queued · 3rd",
                                                                 "Queued · 4th"]

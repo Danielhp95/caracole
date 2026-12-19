@@ -1183,7 +1183,7 @@ class SyncEngineTest {
         val said = stages.filter { it.first == "index" && it.second == "running" }.map { it.third }
         val bytes = export.length()
         // Each step's words as the stage's detail, one "…" at their end left off: its line puts its own after them
-        // (Status.stageLine, "Updating the site catalogues · Tidying the database…").
+        // (Status.stageLine, "Updating the site catalogues · Tidying the database").
         val steps = listOf("gtptabs", "The computer is copying its catalogues",
                            "Downloading the computer's catalogues · ${CataloguesSizes.of(0, bytes)}",
                            "Comparing with the phone's catalogues",

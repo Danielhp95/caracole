@@ -659,7 +659,7 @@ const caracoleRows = (icons, does) => {
             if (!job || typeof job !== "object") {
               resolve({ error: "Request lost. caracole serve may have restarted." });
             } else if (job.active) {
-              said(job.state === "queued" ? "Waiting for the one before…" : words.running);
+              said(job.state === "queued" ? "Waiting for the one before" : words.running);
               setTimeout(follow, 700);
             } else {
               resolve({ job });
@@ -677,17 +677,17 @@ const caracoleRows = (icons, does) => {
     const w = who && typeof who === "object" ? who : {};
     if (w.ugPage) {
       return queueAndFollow("ug/link", new URLSearchParams({ csrf: String(csrf || ""), url: String(w.ugPage) }),
-        said, { asking: "Asking…", running: "Reading their page on UG…", failed: "Page not read." });
+        said, { asking: "Asking", running: "Reading their page on UG", failed: "Page not read." });
     }
     if (w.harptabs) {
       return queueAndFollow("harptabs/artist", new URLSearchParams({ csrf: String(csrf || ""), path: String(w.harptabs) }),
-        said, { asking: "Asking…", running: "Reading harptabs…",
+        said, { asking: "Asking", running: "Reading harptabs",
           failed: "Page not read." });
     }
     const body = new URLSearchParams(w.slug ? { csrf: String(csrf || ""), slug: String(w.slug) }
       : { csrf: String(csrf || ""), name: String(w.name || "") });
-    return queueAndFollow("lacuerda/artist", body, said, { asking: "Asking…",
-      running: "Reading LaCuerda…", failed: "Page not read." });
+    return queueAndFollow("lacuerda/artist", body, said, { asking: "Asking",
+      running: "Reading LaCuerda", failed: "Page not read." });
   };
   // LaCuerda's own search for a query, now (POST lacuerda/search: caracole lacuerda --search, a job in the queue),
   // sent by the page by itself, or ``byHand`` (its button); then the job followed, as readArtistPage does.
@@ -708,7 +708,7 @@ const caracoleRows = (icons, does) => {
   // ``leave()``, the results left before that answer, takes such an Enter back. Never twice for one query in a page.
   // State "button", the hour's share of such searches spent: "Ask LaCuerda for “…” (1 request)", by hand; state
   // "failed", its search failed lately (or three did): the gate's ``why``, and the button. While it runs the line
-  // says so ("Searching LaCuerda for “…”…"), then what LaCuerda answered, or why the search was refused, and
+  // says so ("Searching LaCuerda for “…”"), then what LaCuerda answered, or why the search was refused, and
   // ``done(query)`` asks the page's search again, whose answer the job's end left fresh: that query's line stays
   // under its results, with the button when the gate offers it now (a search refused or failed: the words name it).
   // ``show(gate, query, asks)`` gives the line to put under them, or null. One LaCuerda button at a time: where the

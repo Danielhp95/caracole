@@ -59,7 +59,7 @@ class OpeningStepsTest {
 
     @Test
     fun aMigrationTheWalHoldsIsNoUpdate() {
-        // The file's header says 16, but SQLite reads the WAL's 17: nothing to migrate, "Opening your library…".
+        // The file's header says 16, but SQLite reads the WAL's 17: nothing to migrate, "Opening your library".
         assertEquals(17, OpeningSteps.userVersion(withWal("migrated")))
         assertFalse(OpeningSteps.updating(withWal("migrated"), schema = 17))
         assertTrue(OpeningSteps.updating(withWal("migrated"), schema = 18))

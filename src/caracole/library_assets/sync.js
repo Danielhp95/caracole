@@ -521,7 +521,7 @@
     compared = null;
     docs.clear();
     source = { address };
-    say(said ? [said, " Comparing again…"] : "Comparing with " + address + "…", said ? "failed" : "running");
+    say(said ? [said, " Comparing again."] : "Comparing with " + address + "…", said ? "failed" : "running");
     drawWhat();
     post("sync/compare", [["address", address]]).then((answer) => onCompared(answer, mine, said),
                                                        () => onCompared({ ok: false, status: 0, body: null }, mine, said));
@@ -532,7 +532,7 @@
     compared = null;
     docs.clear();
     source = { import: id, file };
-    say(said ? [said, " Comparing again…"] : "Reading the file…", said ? "failed" : "running");
+    say(said ? [said, " Comparing again."] : "Reading the file", said ? "failed" : "running");
     drawWhat();
     post("sync/import/compare", [["import", id]]).then((answer) => onCompared(answer, mine, said),
                                                         () => onCompared({ ok: false, status: 0, body: null }, mine,
@@ -562,7 +562,7 @@
       const list = box.querySelector(".sync-lines");
       if (!shown) {
         list.dataset.state = "reading";
-        list.replaceChildren(el("dd", null, "Reading both versions…"));
+        list.replaceChildren(el("dd", null, "Reading both versions"));
       } else if (shown.error) {
         list.dataset.state = "failed";
         list.replaceChildren(el("dd", null, shown.error));
@@ -647,7 +647,7 @@
     posting = true;
     setView("going");
     title.textContent = syncingWith();
-    goingLine.textContent = "Sending the sync…";
+    goingLine.textContent = "Sending the sync";
     goingLine.dataset.tone = "running";
     goingDetail.textContent = "";
     cancel.hidden = true;
@@ -712,16 +712,15 @@
     title.textContent = sent && sent.title ? sent.title : "Syncing with " + (shown || "another caracole");
     sub.textContent = sent && sent.compared && source && source.address ? source.address : "";
     const line = job && objOf(job.line) ? job.line : {};
-    const said = String(line.text || (job ? job.state : "") || "Sending the sync…");
+    const said = String(line.text || (job ? job.state : "") || "Sending the sync");
     goingLine.textContent = said;
     goingLine.dataset.tone = String(line.tone || (job && job.state) || "running");
     const steps = listOf(job && job.steps).filter((s) => objOf(s));
     const now = steps.find((s) => s.state === "running") || steps.find((s) => s.state === "failed" && s.detail);
-    // A long stage's line ends with what it is doing already (status.py's "… · 600,000 of 1,367,059 tabs…"): its
+    // A long stage's line ends with what it is doing already (status.py's "… · 600,000 of 1,367,059 tabs"): its
     // detail is said once, there.
     const detail = now && now.detail ? String(now.detail) : "";
-    const bare = (text) => text.replace(/…$/, "");
-    goingDetail.textContent = detail && !bare(said).endsWith(bare(detail)) ? detail : "";
+    goingDetail.textContent = detail && !said.endsWith(detail) ? detail : "";
     say("");
     cancel.hidden = true;
     go.hidden = false;
@@ -1018,7 +1017,7 @@
     const parts = ticked();
     busy = true;
     drawWhat();
-    say("Making the file…", "running");
+    say("Making the file", "running");
     send("sync/export", JSON.stringify({ parts }), "application/json").then((answer) => {
       if (mine !== turn) return;
       busy = false;

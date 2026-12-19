@@ -5,7 +5,7 @@ unit (peer_sync.py; the design: docs/superpowers/specs/2026-10-31-phone-server-s
   every one the two hold differently (a song, a removal, a songbook, an artist's alias or UG page, a blocked tab),
   each with the side it would come from, "here" or "there", or a conflict for you to settle. It changes nothing on
   either side and takes no lock, as ``caracole search`` takes none. ``--json`` prints the comparison as data.
-- ``caracole peer pull ADDRESS --unit ID…`` takes those units from the caracole at ADDRESS: under caracole's lock,
+- ``caracole peer pull ADDRESS --unit ID`` takes those units from the caracole at ADDRESS: under caracole's lock,
   waiting for the nightly run as a lookup does, after a backup of the database; keeps what it took as agreed; then
   renders the songs it took, makes the songbooks and writes the pages, and keeps what the two now agree on. caracole
   serve's ``POST /peer/pull`` queues it.

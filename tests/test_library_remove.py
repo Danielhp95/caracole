@@ -1,6 +1,6 @@
 """A song removed on the library page leaves the list (the owner's ask of 2026-11-26, from the phone: "the tile should
 dissapear, now it just hangs there, and I'm unable to interact with it"). Through the five seconds with Undo nothing
-moves; as the removal is sent its card closes, so its line alone waits ("Removing…"); once its job is done the line
+moves; as the removal is sent its card closes, so its line alone waits ("Removing"); once its job is done the line
 says Removed for a moment, then leaves, the list drawn as a fresh page would draw it, and nothing dead is left behind.
 
 The phone's page is the computer's assets served with the Android app's controls (``WebControls(in_app=True,
@@ -93,7 +93,7 @@ def library(conn):
     return creep, karma
 
 
-# What the page does from the tap on: the line's texts (window.lines), when it is sent ("Removing…", its card then
+# What the page does from the tap on: the line's texts (window.lines), when it is sent ("Removing", its card then
 # closed and the line its own height alone), when it says Removed, when it leaves; and each text a live region (an
 # aria-live element or a role=status line) comes to hold, with whether the line had left by then (window.said).
 WATCH = """(() => {

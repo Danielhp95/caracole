@@ -309,7 +309,7 @@ span.step-value { display: grid; place-items: center; }
   padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left)); }
 /* One line: the way out, the count, then the songbook's menu, its name and the buttons; on a phone a
-   "Make songbook…" button in their place, which unfolds them under the line (.open), the bar growing upwards. */
+   "Make songbook" button in their place, which unfolds them under the line (.open), the bar growing upwards. */
 .pickbar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 1320px; margin: 0 auto; }
 .pick-done { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px; padding: 0;
   border: 0; border-radius: var(--radius-l); background: none; color: var(--muted); font: inherit; font-size: 1.5rem;

@@ -904,7 +904,7 @@ def test_the_versions_cases_meet_what_they_name(made):
     assert out[("GET /versions", "base", "the sheet 'Nobody/Nothing/sheet.html'")]["status"] == 404
     assert out[("GET /versions", "base", "a job that is no number")]["status"] == 400
     assert out[("GET /versions", "base", "eleven fields")]["status"] == 400
-    assert "Fetching the version…" in out[("GET /versions", "base", "keep, running")]["page"]
+    assert "Fetching the version" in out[("GET /versions", "base", "keep, running")]["page"]
     assert 'http-equiv="refresh"' in out[("GET /versions", "base", "keep, queued")]["page"]
     assert 'http-equiv="refresh"' not in out[("GET /versions", "base", "keep, failed")]["page"]
     assert "Done · the one now." in out[("GET /versions", "chosen", "choose, done: the one now")]["page"]

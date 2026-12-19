@@ -339,7 +339,7 @@ def test_the_served_page_has_the_request_form_and_its_token(conn, cfg):
     found = add_song(conn, "Soda Stereo", "De Música Ligera")
     update_song(conn, found.id, status="found")
     job = {"id": 4, "display": "Radiohead - Creep", "songId": wanted.id, "state": "running", "fetching": True,
-           "line": {"tone": "running", "text": "Fetching from UG…", "link": None},
+           "line": {"tone": "running", "text": "Fetching from UG", "link": None},
            "details": "jobs?job=4#job-4"}
     controls = WebControls(csrf='t0k"<en', busy=frozenset({wanted.id}), active=2, removing=frozenset({found.id}),
                            jobs=(job,))
@@ -1390,7 +1390,7 @@ def test_the_served_page_offers_a_remove_on_every_line(conn, cfg, tmp_path):
     assert all('name="csrf" value="tok"' in f and 'title="Remove' in f for f in forms)  # an icon, named and titled
     assert 'aria-label="Remove Creep"' in shown
     going = line_with_card(dom, "Wonderwall")
-    assert "Removing…" in going and "/remove" not in going
+    assert "Removing" in going and "/remove" not in going
     assert "/fetch" not in going  # a fetch now would run before the removal and fetch for nothing
     # The page on disk has no server to remove anything.
     path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW))
@@ -1528,7 +1528,7 @@ def test_the_served_picker_of_a_song_being_fetched_is_read_only_until_its_reques
     assert choices and re.findall(r'<span class="choice-name">([^<]*)</span>', choices.group(1)) == [
         "1. Radiohead – Creep", "2. Jeff Buckley – Creep", "3. Misc Musicals – Creep The Musical"]
     assert '<p class="pick-hint">This song is being fetched. Pick once it ends.</p>' in picker
-    assert "Fetching…" in card
+    assert "Fetching" in card
 
 
 # --- where each file came from: the sites' icons ----------------------------------------------

@@ -112,7 +112,7 @@ def test_the_running_lookup_comes_first_with_its_stages_as_steps():
     assert [r["id"] for r in now] == [6, 7]  # the running one, then the queue in order
     card = now[0]
     assert (card["display"], card["state"], card["ago"]) == ("Muse - Hysteria", "running", "started 12 s ago")
-    assert card["says"] == {"tone": "running", "text": "Making the PDF…"}
+    assert card["says"] == {"tone": "running", "text": "Making the PDF"}
     assert [(c["name"], c["site"], c["state"]) for c in card["steps"]] == [
         ("Song", "", "done"), ("Match", "Ultimate Guitar", "done"), ("Sheet", "Ultimate Guitar", "done"),
         ("PDF", "", "running"),
@@ -125,7 +125,7 @@ def test_the_running_steps_say_a_song_ultimate_guitars_index_lacks_plainly_and_w
                                               "match": ("done", MATCH_NOT_FOUND),
                                               "sheet": ("running", SHEET_FROM["lacuerda"])}, state="running")
     [card] = requests(feed([estopa], {8: job_line(estopa, None)}, now=NOW), "Now")
-    assert card["says"]["text"] == "Fetching from LaCuerda…"
+    assert card["says"]["text"] == "Fetching from LaCuerda"
     assert card["steps"][:3] == [{"name": "Song", "site": "", "state": "done", "found": "in the library"},
                                  {"name": "Match · not on UG", "site": "", "state": "plain", "found": ""},
                                  {"name": "Sheet", "site": "LaCuerda", "state": "running", "found": ""}]
@@ -404,7 +404,7 @@ def test_try_again_queues_the_same_steps_and_needs_the_token(cfg, conn):
     queue.run_pending()
     assert queue.snapshot()[0].state == "done"
     view = answer(post(app, "/jobs/again", {"job": "2"}, accept="application/json"))["job"]
-    assert (view["id"], view["display"], view["line"]["text"]) == (3, "Radiohead - Creep", "Queued…")
+    assert (view["id"], view["display"], view["line"]["text"]) == (3, "Radiohead - Creep", "Queued")
 
 
 def test_trying_a_lacuerda_artists_read_again_lets_go_of_the_searches_kept_once_it_is_read(app, queue):
@@ -537,16 +537,16 @@ def test_a_lookups_progress_shows_in_the_tab_and_on_its_songs_line(cfg, conn, mo
     post(app, "/request", {"artist": "Radiohead", "title": "Creep", "fetch": "1"})
     queue.run_pending()
     [card] = requests(seen[0], "Now")
-    assert card["says"]["text"] == "Fetching from UG…" and card["ago"].startswith("started ")
+    assert card["says"]["text"] == "Fetching from UG" and card["ago"].startswith("started ")
     assert card["steps"][:3] == [{"name": "Song", "site": "", "state": "done", "found": "in the library"},
                                  {"name": "Match", "site": "Ultimate Guitar", "state": "done",
                                   "found": "matched to radiohead/creep"},
                                  {"name": "Sheet", "site": "Ultimate Guitar", "state": "running", "found": ""}]
     asking, lyrics = views
-    assert asking["line"]["text"] == "Fetching from UG…" and asking["count"] == "3 of 7"
+    assert asking["line"]["text"] == "Fetching from UG" and asking["count"] == "3 of 7"
     assert asking["steps"] == card["steps"]
     # Once done, the sheet says where the song's sheet came from: its version's site, as the library has it.
-    assert lyrics["line"]["text"] == "Fetching lyrics…" and lyrics["count"] == "5 of 7"
+    assert lyrics["line"]["text"] == "Fetching lyrics" and lyrics["count"] == "5 of 7"
     sheet = {"name": "Sheet", "site": "Ultimate Guitar", "state": "done", "found": "tab 1 from Ultimate Guitar"}
     assert lyrics["steps"][2] == sheet and requests(seen[1], "Now")[0]["steps"][2] == sheet
     # Over, and Ready: the steps fold away from the song's line.
@@ -631,7 +631,7 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
             assert page.wait(SAYS.format(n=2) + " === 'Queued · next'"), page.js("document.body.innerText")
             assert page.js("location.hash") == "#tab=requests" and page.js("document.getElementById('library-view')"
                                                                            ".hidden") is True
-            assert page.js(SAYS.format(n=1)) == "Adding to the library…"
+            assert page.js(SAYS.format(n=1)) == "Adding to the library"
             assert page.js("document.querySelector('#req-1 form')") is None  # the running one: never stopped
             # Cancel, posted with the form token, the page staying where it is.
             page.click("#req-2 form button")

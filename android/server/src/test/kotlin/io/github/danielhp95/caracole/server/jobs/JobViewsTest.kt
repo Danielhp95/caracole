@@ -50,13 +50,13 @@ class JobViewsTest {
         val queue = queue()
         val gate = CompletableDeferred<Unit>()
         val first = queue.submit(JobSpec("Add a", "a", "add", emptyList()) { gate.await() }).first
-        assertEquals(listOf("queued", "Queued…", null), line(JobViews.view(first, queue)))
+        assertEquals(listOf("queued", "Queued", null), line(JobViews.view(first, queue)))
         val second = queue.submit(JobSpec("Add b", "b", "add", emptyList()) {}).first
         val third = queue.submit(JobSpec("Add c", "c", "add", emptyList()) {}).first
         runCurrent()
-        assertEquals(listOf("queued", "Queued · 1 request ahead…", null),
+        assertEquals(listOf("queued", "Queued · 1 request ahead", null),
                      line(JobViews.view(queue.job(second.id)!!, queue)))
-        assertEquals("Queued · 2 requests ahead…", JobViews.line(queue.job(third.id)!!, 2).text)
+        assertEquals("Queued · 2 requests ahead", JobViews.line(queue.job(third.id)!!, 2).text)
         gate.complete(Unit)
     }
 
@@ -183,7 +183,7 @@ class JobViewsTest {
         runCurrent()
         val now = queue.job(job.id)!!.startedAt!!.plusSeconds(5)
         val view = JobViews.view(queue.job(job.id)!!, queue, facts = SongFacts(), now = now)
-        assertEquals("Waiting for the library…", view["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        assertEquals("Waiting for the library", view["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals(listOf("at", "count", "waits"), view.keys.filter { it in setOf("at", "count", "waits") })
         assertEquals(JsonPrimitive("1 of 7"), view["count"])
         assertEquals(JsonPrimitive(true), view["waits"])

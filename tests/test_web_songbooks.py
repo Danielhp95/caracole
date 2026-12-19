@@ -369,7 +369,7 @@ def test_a_songbook_form_from_the_pages_script_is_answered_with_its_job(app, set
     view = json.loads(response.body)["job"]
     assert view["kind"] == "songbook" and view["songId"] is None and view["state"] == "queued"
     assert view["songbook"] == {"action": "move", "name": "Campfire", "after": "Campfire"}  # as songbooks.toml has it
-    assert view["line"]["text"] == "Queued…" and view["display"] == 'Move Muse - Hysteria to 1 in "Campfire"'
+    assert view["line"]["text"] == "Queued" and view["display"] == 'Move Muse - Hysteria to 1 in "Campfire"'
     # A refusal is a sentence, as data.
     refused = post(app, "/songbook/rename", {"name": "Campfire", "new": ".hidden"}, accept=JSON)
     assert refused.status == 400 and "dot" in json.loads(refused.body)["error"]
@@ -396,13 +396,13 @@ def test_a_songbook_change_says_what_runs_then_what_it_did(setup, campfire):
     songs = setup[3]
     app = WebApp(setup[1], JobQueue(lambda args, emit: 0), allowed=ALLOWED, csrf="tok")
     for path, fields, running, done in [
-        ("/songbook/make", {"name": "Picnic", "songs": str(songs["creep"].id)}, "Making the songbook…", "Made"),
-        ("/songbook/add", {"name": "Campfire", "songs": str(songs["soda"].id)}, "Adding to the songbook…", "Added"),
-        ("/songbook/move", {"name": "Campfire", "song": "Muse - Hysteria", "position": "1"}, "Moving the song…",
+        ("/songbook/make", {"name": "Picnic", "songs": str(songs["creep"].id)}, "Making the songbook", "Made"),
+        ("/songbook/add", {"name": "Campfire", "songs": str(songs["soda"].id)}, "Adding to the songbook", "Added"),
+        ("/songbook/move", {"name": "Campfire", "song": "Muse - Hysteria", "position": "1"}, "Moving the song",
          "Moved"),
-        ("/songbook/remove", {"name": "Campfire", "song": "Muse - Hysteria"}, "Taking the song out…", "Taken out"),
-        ("/songbook/rename", {"name": "Campfire", "new": "Beach"}, "Renaming the songbook…", "Renamed"),
-        ("/songbook/delete", {"name": "Campfire"}, "Deleting the songbook…", "Deleted"),
+        ("/songbook/remove", {"name": "Campfire", "song": "Muse - Hysteria"}, "Taking the song out", "Taken out"),
+        ("/songbook/rename", {"name": "Campfire", "new": "Beach"}, "Renaming the songbook", "Renamed"),
+        ("/songbook/delete", {"name": "Campfire"}, "Deleting the songbook", "Deleted"),
     ]:
         assert post(app, path, fields).status == 303, path
         job = app.queue.snapshot()[0]
@@ -557,7 +557,7 @@ def test_a_setting_change_says_what_runs_then_what_it_did(setup, campfire):
     job = app.queue.snapshot()[0]
     assert job.title == 'Play Muse - Hysteria with capo 3, in "Campfire"'  # a capo it plays with, said
     job.state, job.steps[0].state = "running", "running"
-    assert job_line(job, None).text == "Changing where it plays…"
+    assert job_line(job, None).text == "Changing where it plays"
     job.state, job.steps[0].state = "done", "done"
     assert (job_line(job, None).tone, job_line(job, None).text, job_line(job, None).link) == ("ready", "Changed", None)
 
@@ -747,11 +747,11 @@ def test_a_number_past_what_is_read_as_one_is_a_refused_form_never_a_bug(app, se
 def test_the_pages_script_gets_the_songbooks_job_and_each_lookup(app, setup, queue, gig):
     queue._limit = 10
     data = json.loads(post(app, "/songbook/get", {"name": "Gig"}, accept=JSON).body)
-    assert data["job"]["kind"] == "songbook" and data["job"]["line"]["text"] == "Queued · 2 requests ahead…"
+    assert data["job"]["kind"] == "songbook" and data["job"]["line"]["text"] == "Queued · 2 requests ahead"
     assert data["job"]["songbook"] == {"action": "render", "name": "Gig", "after": "Gig"}
     assert [(v["kind"], v["songId"], v["display"], v["line"]["text"]) for v in data["jobs"]] == [
-        ("song", gig["hysteria"].id, "Muse - Hysteria", "Queued…"),
-        ("song", gig["uprising"].id, "Muse - Uprising", "Queued · 1 request ahead…")]
+        ("song", gig["hysteria"].id, "Muse - Hysteria", "Queued"),
+        ("song", gig["uprising"].id, "Muse - Uprising", "Queued · 1 request ahead")]
     assert data["left"] == 0
 
 

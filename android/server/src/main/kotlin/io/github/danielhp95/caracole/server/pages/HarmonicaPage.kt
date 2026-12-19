@@ -200,7 +200,7 @@ internal object HarmonicaPage {
                 "<a href=\"/$details\">Output</a></p>\n"
         }
         if (job.state != Job.DONE) {
-            val state = if (job.state == Job.QUEUED) "Queued · runs after those ahead." else "Reading it as you set it…"
+            val state = if (job.state == Job.QUEUED) "Queued · runs after those ahead." else "Reading it as you set it."
             return "<p class=\"says ${job.state}\">${esc(state)}</p>\n"
         }
         val clearing = "--clear" in job.steps[0].args

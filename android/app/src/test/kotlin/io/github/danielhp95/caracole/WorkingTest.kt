@@ -53,7 +53,7 @@ class WorkingTest {
         val first = submit("sync", "Sync with Daniel's library", sync)
         running(first.id)
         assertEquals(Working.Shown("Syncing with Daniel's library", ""), Working.shownOf(queue.snapshot()),
-                     "its title alone, never \"Starting…\"")
+                     "its title alone, never \"Starting\"")
         assertEquals("", Working.lineOf(queue.snapshot()), "the line is the notification's text")
         val add = CompletableDeferred<Unit>()
         submit("add", "Estopa - Tu calorro", add)
@@ -73,15 +73,15 @@ class WorkingTest {
         assertEquals(1.2 to 2.5, Working.counted("Downloading · 1.2 of 2.5 GB"))
         assertEquals(1204.0 to 10428.0, Working.counted("Remaking pages · 1,204 of 10,428"))
         assertEquals(3.0 to 10.0, Working.counted("Remaking pages · 3 of 10"))
-        assertNull(Working.counted("Backing up the library…"))
+        assertNull(Working.counted("Backing up the library"))
         assertNull(Working.counted("Importing · Ultimate Guitar"))
         assertNull(Working.counted("12 of 10"), "more done than there is: no bar")
         assertNull(Working.counted("0 of 0"))
         // A count opens what a stage says, or follows its " · ": never digits inside a name it says.
-        assertNull(Working.counted("Filing Top 10 of 2020.gp5…"))
-        assertNull(Working.counted("Filing Top 10 of 2020 (2).gp5…"))
-        assertNull(Working.counted("Filing Live 1 of 2 - Song.gp5…"))
-        assertNull(Working.counted("Filing x10 of 20y.gp5…"))
+        assertNull(Working.counted("Filing Top 10 of 2020.gp5"))
+        assertNull(Working.counted("Filing Top 10 of 2020 (2).gp5"))
+        assertNull(Working.counted("Filing Live 1 of 2 - Song.gp5"))
+        assertNull(Working.counted("Filing x10 of 20y.gp5"))
         assertNull(Working.counted("Taken 3 of 12."))
         assertEquals(3.0 to 12.0, Working.counted("3 of 12 changes · 2 waiting"))
         assertEquals(3.0 to 12.0, Working.counted("3 of 12."))
@@ -97,10 +97,10 @@ class WorkingTest {
     @Test
     fun `a service start that comes once the work is over stops at once, never left saying Working`() {
         val looking = Working.Shown("Looking up Estopa - Tu calorro", "Lyrics… · step 5 of 9")
-        assertEquals(looking to false, SyncService.atStart(looking, "Working…"))
+        assertEquals(looking to false, SyncService.atStart(looking, "Working"))
         // The line went before the start was delivered: the watcher heard it under the earlier start, which this
         // one kept the service past; a start with no line must stop itself.
-        assertEquals(Working.Shown("Working…", "") to true, SyncService.atStart(null, "Working…"))
+        assertEquals(Working.Shown("Working", "") to true, SyncService.atStart(null, "Working"))
     }
 
     /** A lookup's job of its real commands ([JobCommands]'s), run by [lookups]' runners, until its gate opens. */

@@ -78,7 +78,7 @@ def test_an_offered_song_queues_one_caracole_transcribe(able, queue, conn, tmp_p
     assert response.status == 200, response.body
     view = answer(response)["job"]
     assert (view["kind"], view["songId"], view["identity"]) == ("song", song.id, song.key)
-    assert view["line"] == {"tone": "queued", "text": "Queued…", "link": None, "details": None}
+    assert view["line"] == {"tone": "queued", "text": "Queued", "link": None, "details": None}
     [job] = queue.snapshot()
     assert job.song_key == TRANSCRIBE + song.key and job.display == "Nick Cani - Vikingos veganos"
     assert job.title == "Lyrics from the audio: Nick Cani - Vikingos veganos"
@@ -119,7 +119,7 @@ def test_two_songs_asked_at_once_queue_one_after_the_other(able, conn, tmp_path)
     first = answer(post(app, {"song": str(one.id), "identity": one.key}))["job"]
     second = answer(post(app, {"song": str(two.id), "identity": two.key}))["job"]
     assert first["id"] != second["id"]
-    assert second["line"]["text"] == "Queued · 1 request ahead…"
+    assert second["line"]["text"] == "Queued · 1 request ahead"
     jobs = queue.snapshot()
     later = next(j for j in jobs if j.id == second["id"])
     assert [j.lane for j in jobs] == [False, False] and ahead(jobs, later) == 1

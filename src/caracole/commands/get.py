@@ -231,7 +231,7 @@ class _Lines:
             self.flush()
             if self.ticker is not None:
                 label = _SHORT.get(name, name)
-                self.ticker.show(f"{label} · {detail}" if detail else f"{label}…")
+                self.ticker.show(f"{label} · {detail}" if detail else f"{label}")
             return
         said = detail or state
         if state != "done" and detail:

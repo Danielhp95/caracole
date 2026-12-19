@@ -745,7 +745,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 - The log goes to stderr, set up once by the root callback (logs.py: `-v`, `-vv`, `-q`, journal priorities; under
   systemd, the information of `JOURNAL_INFO`'s loggers too at the default verbosity: page_log.py's, pipeline.py's
   step lines and `caracole.progress`'s; `logs.level`; `clears_first`, a live line taken off stderr before a record).
-- While it goes, the run says where it is (pipeline.py `_run`): "[6/19] lyrics…" as a step starts, "[6/19] lyrics:
+- While it goes, the run says where it is (pipeline.py `_run`): "[6/19] lyrics" as a step starts, "[6/19] lyrics:
   <status> (1 min 2 s)" as it ends, one line for a step that doesn't run; between them its `Ticker` (progress.py,
   `StepContext.ticker`) says how far the step is, its last word the unit's status line (`_last_word`).
 

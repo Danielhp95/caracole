@@ -214,7 +214,7 @@ def test_make_sheet_queues_one_job_by_id_never_by_path(able, queue, conn):
     response = post(app, {"upload": up, "artist": NICK[0], "title": NICK[1]})
     assert response.status == 200, response.body
     view = answer(response)["job"]
-    assert view["kind"] == "song" and view["line"]["text"] == "Queued…"
+    assert view["kind"] == "song" and view["line"]["text"] == "Queued"
     [job] = queue.snapshot()
     assert job.song_key == AUDIO_SHEET + identity_key(*NICK) and job.display == "Nick Cani - Vikingos veganos"
     assert job.title == "Sheet from an audio file: Nick Cani - Vikingos veganos"

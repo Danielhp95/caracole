@@ -565,7 +565,7 @@
     api.render();
   };
   api.error.on(failed);
-  say("Drawing the tab…");
+  say("Drawing the tab");
   // A new size or theme keeps the bar in view where it was: before the drawing, the first bar whose box ends below the
   // window's top and its top's place in the window (alphaTab's bounds, in the surface's pixels, as follow reads them);
   // once the drawing it asked for is over (postRenderFinished), that bar back at that place, 12 px under the window's
@@ -636,7 +636,7 @@
   });
   drawAgain = () => {
     keepPlace();
-    say("Drawing the tab…");
+    say("Drawing the tab");
     redraw();
   };
 
@@ -714,7 +714,7 @@
   const showTracks = (indexes) => {
     shown = indexes;
     mark();
-    say("Drawing the tab…");
+    say("Drawing the tab");
     look(api.settings);
     api.updateSettings();
     ask();
@@ -936,7 +936,7 @@
   api.renderFinished.on(() => {
     drawn += 1;
     root.dataset.rendered = String(drawn);
-    say(ready ? "" : "Loading the sound…");
+    say(ready ? "" : "Loading the sound");
   });
   api.playerReady.on(() => {
     ready = true;
@@ -1023,7 +1023,7 @@
   for (const view of views) {
     view.addEventListener("change", () => {
       viewMenu.open = false;
-      say("Drawing the tab…");
+      say("Drawing the tab");
       redraw();
     });
   }

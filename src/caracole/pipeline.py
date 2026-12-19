@@ -31,7 +31,7 @@ message the run sends uses the summary's words. A new step plugs in by
 returning one; a step that returns a line of text, or nothing, still works.
 
 While it goes, it says what it is doing. Each step that runs is logged as it
-starts ("[6/19] lyrics…") and as it ends, with its status line and how long it
+starts ("[6/19] lyrics") and as it ends, with its status line and how long it
 took ("[6/19] lyrics: 37 found, … (1 min 2 s)"); a step that doesn't run, once
 ("[3/19] index: skipped: …"). The journal shows those lines at the default
 verbosity (logs.py ``JOURNAL_INFO``). In between, the run's ``Ticker``
@@ -950,7 +950,7 @@ def _run(cfg: Config, conn: sqlite3.Connection, services: Services, steps: list[
         result = _skipped(cfg, conn, report, step, now)
         took = ""
         if result is None:
-            log.info("%s…", label)
+            log.info("%s", label)
             ticker.begin(label)
             began = clock()
             result = _run_step(ctx, step)

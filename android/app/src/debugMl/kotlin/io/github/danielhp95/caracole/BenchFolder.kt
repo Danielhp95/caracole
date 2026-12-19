@@ -105,7 +105,7 @@ internal object BenchModels {
                 }
                 { folder.open(entry) }
             }
-            say("copying $name (${pin.getLong("bytes") / 1_000_000} MB)…")
+            say("copying $name (${pin.getLong("bytes") / 1_000_000} MB)")
             val part = File(dir, "$name.part")
             source().use { input -> part.outputStream().use { input.copyTo(it, 1 shl 20) } }
             if (sha256(part.inputStream()) != pin.getString("sha256")) {

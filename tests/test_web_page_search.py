@@ -419,7 +419,7 @@ NAME = "{} > .line-title h3"
 OPEN = ("(() => {{ const m = document.querySelector(\"{} > .line-more\"); const p = m && "
         "document.getElementById(m.getAttribute('aria-controls')); return Boolean(p && !p.hidden && "
         "m.getAttribute('aria-expanded') === 'true'); }})()")
-# The page's fetch, each POST noted (its path and form) and never sent: its line stays "Sending…".
+# The page's fetch, each POST noted (its path and form) and never sent: its line stays "Sending".
 NOTE_POSTS = ("(() => { window.posts = []; const real = window.fetch; window.fetch = (url, init) => { "
               "if (init && init.method === 'POST') { window.posts.push([String(url), String(init.body)]); "
               "return new Promise(() => {}); } return real(url, init); }; })()")

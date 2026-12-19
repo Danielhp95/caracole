@@ -47,7 +47,7 @@ The models, the sheet half and its re-lay, the words' hearing, the export for th
   it (`versions.asked_for`). One made before 2026-12-11 has no such word, and goes as a stand-in does.
 - btc.py (with the vendored btc_model.py and LICENSE-BTC) and beats.py need torch, librosa and beat_this; run.py runs
   them over the library (`autochords_pending`), logging each song it works on and its place among those due
-  ("Working out the chords of A - T (3 of 12)…", `_count_due`), and telling `on_step` each step (`STEPS`: the models
+  ("Working out the chords of A - T (3 of 12)", `_count_due`), and telling `on_step` each step (`STEPS`: the models
   set up, a song's chords, beats and sheet, then a song's vocals and words), which a staged job's chords stage says.
   - Before a song's chords, `autochords_pending(hearing=, transcriptions=)` hears its words (hearing.py, `_Listening`):
     up to `transcriptions` songs a run (`[autochords] transcribe_per_run`, 3; the command passes 0 with `transcribe`

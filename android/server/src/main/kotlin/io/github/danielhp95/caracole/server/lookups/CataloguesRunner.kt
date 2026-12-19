@@ -59,13 +59,13 @@ import java.time.Instant
  *    52 MB" as it goes;
  * 6. the lookups queued meanwhile let go first again, then, in one write, merged (IndexTransfer.merge, `notAfter` the
  *    clock and a day, as a sync's merge: no record dated later is newer than the phone's), saying each step of it
- *    (MergeProgress.words: "Comparing with the phone's index…", "Importing · Ultimate Guitar · 600,000 of 1,521,145
- *    tabs", "Importing · harptabs.com", "Making the search index ready…"), kv [Catalogues.IMPORTED] its name once the
+ *    (MergeProgress.words: "Comparing with the phone's index", "Importing · Ultimate Guitar · 600,000 of 1,521,145
+ *    tabs", "Importing · harptabs.com", "Making the search index ready"), kv [Catalogues.IMPORTED] its name once the
  *    merge took it and what the file read of each site recorded in that write (MergedIndexes: the next sync with the
  *    computer asks it only for a site newer than the catalogues), and "Catalogues of DATE", with a sentence for the
  *    sites the file holds that this version doesn't know (caracole_export's `sites` as the merge read them,
  *    Merged.listed, against [IndexTransfer.SITES], [unknown]); once the merge has begun, whatever came of it, the WAL
- *    checkpointed ("Tidying the database…") and the search's answers forgotten ([forget]). No lookup runs inside the
+ *    checkpointed ("Tidying the database") and the search's answers forgotten ([forget]). No lookup runs inside the
  *    merge's write.
  *
  * Its words while it runs come at most once a second of [ticks] within a step, each step's first and last at once
@@ -247,7 +247,7 @@ class CataloguesRunner(
 
         private const val STAGE = "catalogues"
         private const val THE_FILE = "the file"
-        private const val LISTING = "Asking GitHub for the catalogues…"
+        private const val LISTING = "Asking GitHub for the catalogues"
 
         /** The download's step, whatever its count says (Paced). */
         private const val DOWNLOADING = "downloading"

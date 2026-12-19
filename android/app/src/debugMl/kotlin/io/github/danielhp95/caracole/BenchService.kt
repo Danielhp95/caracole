@@ -230,7 +230,7 @@ class BenchService : Service() {
                 return
             }
             for (entry in songs + records) {
-                say("copying ${entry.name}…")
+                say("copying ${entry.name}")
                 folder.open(entry).use { input -> File(local, entry.name).outputStream().use { input.copyTo(it) } }
             }
             val made = Instant.now().truncatedTo(ChronoUnit.SECONDS)

@@ -144,8 +144,8 @@ class SameCaracole(message: String) : Exception(message)
  *      computer's it merged, kv `sync:cut:<computer id>`; the whole, `GET /api/peer/index`, from a computer older than
  *      the route), and merged (IndexTransfer.merge) inside Database.write, the records brought up to date once the
  *      file is the part asked for, then the WAL checkpointed; the stage says each step as it goes
- *      ("The computer is copying its catalogues…" until the answer begins, "Downloading the computer's catalogues · 120 of
- *      274 MB", the merge's MergeProgress.words, "Tidying the database…"), a count at most once a second ([ticks]),
+ *      ("The computer is copying its catalogues" until the answer begins, "Downloading the computer's catalogues · 120 of
+ *      274 MB", the merge's MergeProgress.words, "Tidying the database"), a count at most once a second ([ticks]),
  *      each step's words the stage's detail with one "…" at their end left off ([detail]: its line adds its own);
  *    - then, merged or not (whatever came of that, a failure too), the pages the phone's lookups stored since the
  *      last push to that computer (Reads.since: what they read, never a time window, since UG's stamp moves with the
@@ -185,7 +185,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
     /** A stage's running words, paced (Paced): each step's first at once, a count at most once a second; each its
      * [detail], one "…" at its end left off. */
     private fun paced(stage: (String, String, String) -> Unit, name: String): Paced =
-        Paced({ words -> stage(name, RUNNING, detail(words)) }, ticks = ticks)
+        Paced({ words -> stage(name, RUNNING, words) }, ticks = ticks)
 
     /** The latest time an index merged here may say it was read at (IndexTransfer.merge's `notAfter`): the clock and
      * a day more, for another device's clock ahead of the phone's. */
@@ -406,7 +406,7 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
      *    the file speaks for, and each conflict answered "keep mine" remembered (SyncFiles.recordImport); skipped for
      *    an index export, or a file of neither the library nor the songbooks.
      * 5. **index**: its indexes merged (IndexTransfer.merge), each site counted before and after, a `.caracole` file's
-     *    copied out first ("Copying the file's catalogues out…"), the merge's steps said as the computer's are.
+     *    copied out first ("Copying the file's catalogues out"), the merge's steps said as the computer's are.
      * A file takes nothing back: nothing is given. The report's `with` is the file's library, of kind `"file"`.
      */
     private suspend fun applyFile(c: Comparison, choices: Map<String, Side>, prefer: Side?, parts: List<String>,
@@ -1157,19 +1157,13 @@ class SyncEngine(val database: Database, val store: LibraryStore, val stateDir: 
 
         /** The index stage's words as the computer exports its indexes (no byte sent yet), as they come ([downloading]),
          * and as a file's are copied out of it. */
-        const val COPYING_THERE = "The computer is copying its catalogues…"
-        const val COPYING_OUT = "Copying the file's catalogues out…"
+        const val COPYING_THERE = "The computer is copying its catalogues"
+        const val COPYING_OUT = "Copying the file's catalogues out"
         private const val DOWNLOADING = "downloading"
 
         /** What a merge's refusal calls the file it refused, in place of its copy's path ([namingFileAs]). */
         private const val THE_COMPUTERS = "The computer's file of site catalogues"
         private const val THE_FILE = "The file"
-
-        /** A step's [words] as a stage's running detail: one "…" at their end left off ("Tidying the database…",
-         * the merge's "Making the search index ready…"), since a long stage's line puts its own after its detail
-         * (Status.stageLine: "Updating the indexes · Tidying the database…"). The catalogues job's words keep theirs:
-         * there the detail is the whole line. */
-        fun detail(words: String): String = words.removeSuffix("…")
 
         /** "Downloading the computer's catalogues · 120 of 274 MB"; with no total ([total] -1, an answer of no
          * Content-Length), the bytes so far alone: "· 3.4 MB so far". */

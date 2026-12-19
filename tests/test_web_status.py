@@ -22,20 +22,20 @@ READY = SongFacts(sheet="Radiohead/Creep/sheet.pdf")
 
 
 def test_a_queued_request_says_how_many_wait_before_it():
-    assert job_line(job(), None) == Line("queued", "Queued…")
-    assert job_line(job(), None, ahead=1) == Line("queued", "Queued · 1 request ahead…")
-    assert job_line(job(), None, ahead=3).text == "Queued · 3 requests ahead…"
+    assert job_line(job(), None) == Line("queued", "Queued")
+    assert job_line(job(), None, ahead=1) == Line("queued", "Queued · 1 request ahead")
+    assert job_line(job(), None, ahead=3).text == "Queued · 3 requests ahead"
 
 
 def test_a_running_request_says_its_running_steps_label_whatever_the_command():
     running = job("running", states=["done", "done", "running", "waiting"])
-    assert job_line(running, None) == Line("running", "Fetching from UG…")
+    assert job_line(running, None) == Line("running", "Fetching from UG")
     # A job of any other commands reads the same way: the label is the line.
     other = job("running", [("Searching every site", ("get", "Radiohead - Creep"))], states=["running"])
-    assert job_line(other, None).text == "Searching every site…"
+    assert job_line(other, None).text == "Searching every site"
     # Between two steps, the one about to run.
     between = job("running", states=["done", "waiting", "waiting", "waiting"])
-    assert job_line(between, None).text == "Matching…"
+    assert job_line(between, None).text == "Matching"
 
 
 def test_a_removal_says_removing_while_it_runs_then_removed():
@@ -46,7 +46,7 @@ def test_a_removal_says_removing_while_it_runs_then_removed():
         made.song_key = REMOVING + "radiohead/creep"
         return made
 
-    assert job_line(removal("running", ["running"]), None) == Line("running", "Removing from the library…")
+    assert job_line(removal("running", ["running"]), None) == Line("running", "Removing from the library")
     # Its song is gone once it is done: that is what it did, not a request that added the song.
     assert job_line(removal("done", ["done"]), None) == Line("removed", "Removed")
     failed = removal("failed", ["failed"])
@@ -207,7 +207,7 @@ def test_a_long_error_is_cut_to_a_short_sentence():
 def test_a_line_as_json():
     assert Line("ready", "Ready", ("Open", "a/b.pdf")).as_json() == {
         "tone": "ready", "text": "Ready", "link": {"label": "Open", "href": "a/b.pdf"}, "details": None}
-    assert Line("queued", "Queued…").as_json() == {"tone": "queued", "text": "Queued…", "link": None,
+    assert Line("queued", "Queued").as_json() == {"tone": "queued", "text": "Queued", "link": None,
                                                     "details": None}
     # Details: the request's output in the library page's Requests tab, after the line's own link.
     assert Line("failed", "No.", details="#tab=requests&job=2").as_json()["details"] == "#tab=requests&job=2"
@@ -231,16 +231,16 @@ def lookup_job(state="running", stages=None):
 
 def test_a_running_lookup_says_its_running_stage_as_a_steps_label_would():
     # One `caracole get` does what match, fetch and render did: the card still says which part runs.
-    assert job_line(lookup_job(), SongFacts()) == Line("running", "Finding the song…")
-    assert job_line(lookup_job(), None) == Line("running", "Adding to the library…")  # a song new to the library
+    assert job_line(lookup_job(), SongFacts()) == Line("running", "Finding the song")
+    assert job_line(lookup_job(), None) == Line("running", "Adding to the library")  # a song new to the library
     sheet = lookup_job(stages={"song": ("done", "in the library"), "match": ("done", "matched to radiohead/creep"),
                                "sheet": ("running", "")})
-    assert job_line(sheet, None) == Line("running", "Fetching from UG…")
+    assert job_line(sheet, None) == Line("running", "Fetching from UG")
     pdf = lookup_job(stages={"song": ("done", ""), "match": ("done", ""), "sheet": ("done", ""),
                              "pdf": ("running", "")})
-    assert job_line(pdf, None).text == "Making the PDF…"
+    assert job_line(pdf, None).text == "Making the PDF"
     lyrics = lookup_job(stages={name: ("done", "") for name in ("song", "match", "sheet", "pdf")})
-    assert job_line(lyrics, None).text == "Fetching lyrics…"  # between two: the one about to run
+    assert job_line(lyrics, None).text == "Fetching lyrics"  # between two: the one about to run
 
 
 def test_a_lookups_sheet_stage_says_lacuerda_while_it_asks_lacuerda_for_the_sheet():
@@ -250,22 +250,22 @@ def test_a_lookups_sheet_stage_says_lacuerda_while_it_asks_lacuerda_for_the_shee
 
     before = {"song": ("done", "in the library"), "match": ("done", "matched to radiohead/creep")}
     lacuerda = lookup_job(stages={**before, "sheet": ("running", SHEET_FROM["lacuerda"])})
-    assert job_line(lacuerda, None) == Line("running", "Fetching from LaCuerda…")
+    assert job_line(lacuerda, None) == Line("running", "Fetching from LaCuerda")
     back = lookup_job(stages={**before, "sheet": ("running", SHEET_FROM["ug"])})
-    assert job_line(back, None) == Line("running", "Fetching from UG…")
+    assert job_line(back, None) == Line("running", "Fetching from UG")
 
 
 def test_a_lookup_remaking_a_songbook_names_it():
     done = {name: ("done", "") for name in ("song", "match", "sheet", "pdf", "lyrics", "ug", "lacuerda", "gtptabs",
                                               "pages")}
     remaking = lookup_job(stages={**done, "songbooks": ("running", "Campfire")})
-    assert job_line(remaking, None).text == "Remaking songbook Campfire…"
+    assert job_line(remaking, None).text == "Remaking songbook Campfire"
 
 
 def test_a_lookup_waiting_for_the_lock_says_so():
     waiting = lookup_job(stages={"song": ("running", "waiting for the library (pid 42: run); a fetch goes first "
                                                      "at its next pause")})
-    assert job_line(waiting, None).text == "Waiting for the library…"
+    assert job_line(waiting, None).text == "Waiting for the library"
 
 
 def test_a_refused_lookup_says_why_in_its_stages_words():
@@ -295,13 +295,13 @@ def youtube_job(state="running", stages=None):
 
 
 def test_a_sheet_from_youtube_says_its_running_stage():
-    lines = {"song": "Adding to the library…", "audio": "Getting the audio…",
-             "lyrics": "Fetching lyrics…", "chords": "Working out the chords…",
-             "pdf": "Making the PDF…"}
+    lines = {"song": "Adding to the library", "audio": "Getting the audio",
+             "lyrics": "Fetching lyrics", "chords": "Working out the chords",
+             "pdf": "Making the PDF"}
     for name, text in lines.items():
         assert job_line(youtube_job(stages={name: ("running", "")}), None) == Line("running", text)
     waiting = youtube_job(stages={"song": ("running", "waiting for the library (pid 9: run)")})
-    assert job_line(waiting, None).text == "Waiting for the library…"
+    assert job_line(waiting, None).text == "Waiting for the library"
 
 
 def test_a_sheet_from_youtube_is_ready_once_its_chords_are_made():
@@ -335,14 +335,14 @@ def transcribe_job(state="running", stages=None):
 
 def test_a_transcription_says_its_running_stage():
     song = SongFacts()  # a song of the library: a transcription never adds one
-    lines = {"song": "Finding the song…", "vocals": "Finding where the singing is…",
-             "words": "Transcribing the lyrics…", "chords": "Working out the chords…", "pdf": "Making the PDF…",
-             "pages": "Writing the library page…"}
+    lines = {"song": "Finding the song", "vocals": "Finding where the singing is",
+             "words": "Transcribing the lyrics", "chords": "Working out the chords", "pdf": "Making the PDF",
+             "pages": "Writing the library page"}
     for name, text in lines.items():
         assert job_line(transcribe_job(stages={name: ("running", "")}), song) == Line("running", text)
     waiting = transcribe_job(stages={"song": ("done", "in the library"),
                                      "vocals": ("running", "waiting for the library (pid 9: run)")})
-    assert job_line(waiting, song).text == "Waiting for the library…"
+    assert job_line(waiting, song).text == "Waiting for the library"
 
 
 def test_a_long_stage_says_how_far_it_is_on_the_line():
@@ -355,19 +355,19 @@ def test_a_long_stage_says_how_far_it_is_on_the_line():
     song = SongFacts()
     said = {"vocals": "2 of ~12 min", "words": "1:20 of 3:45",
             "chords": "finding the beats"}
-    lines = {"vocals": "Finding where the singing is · 2 of ~12 min…",
-             "words": "Transcribing the lyrics · 1:20 of 3:45…",
-             "chords": "Working out the chords · finding the beats…"}
+    lines = {"vocals": "Finding where the singing is · 2 of ~12 min",
+             "words": "Transcribing the lyrics · 1:20 of 3:45",
+             "chords": "Working out the chords · finding the beats"}
     for name, text in lines.items():
         assert job_line(transcribe_job(stages={name: ("running", said[name])}), song) == Line("running", text)
     assert job_line(youtube_job(stages={"song": ("done", ""), "audio": ("running", "downloading the video's audio")}),
-                    song).text == "Getting the audio · downloading the video's audio…"
-    assert job_line(youtube_job(stages={"lyrics": ("running", "from LRCLIB")}), song).text == "Fetching lyrics…"
+                    song).text == "Getting the audio · downloading the video's audio"
+    assert job_line(youtube_job(stages={"lyrics": ("running", "from LRCLIB")}), song).text == "Fetching lyrics"
     waiting = transcribe_job(stages={"vocals": ("running", "waiting for the library (pid 9: run)")})
-    assert job_line(waiting, song).text == "Waiting for the library…"
+    assert job_line(waiting, song).text == "Waiting for the library"
     # Between two stages, the next one's line, with nothing it said yet.
     assert job_line(transcribe_job(stages={"song": ("done", "in the library"), "vocals": ("done", "sung")}),
-                    song).text == "Transcribing the lyrics…"
+                    song).text == "Transcribing the lyrics"
 
 
 def test_a_syncs_take_s_and_a_merges_long_stages_say_what_they_do_on_the_line():
@@ -381,16 +381,16 @@ def test_a_syncs_take_s_and_a_merges_long_stages_say_what_they_do_on_the_line():
     sync = peer_job("sync", "running", {"compare": ("done", "4 differences"), "take": ("done", "took 1"),
                                         "give": ("done", "gave 1"), "agree": ("done", "12 units"),
                                         "index": ("running", "taking 2, giving 1")})
-    assert job_line(sync, None).text == "Updating the site catalogues · taking 2, giving 1…"
+    assert job_line(sync, None).text == "Updating the site catalogues · taking 2, giving 1"
     take = peer_job("peer-push", "running", {"check": ("done", "1 change"), "take": ("done", "took 1"),
                                              "render": ("running", "12 of 20 songs")})
-    assert job_line(take, None).text == "Making pages of what was taken · 12 of 20 songs…"
+    assert job_line(take, None).text == "Making pages of what was taken · 12 of 20 songs"
     merge = peer_job("index-merge", "running", {"merge": ("running", "Ultimate Guitar · 600,000 of 1,367,059 tabs")})
     assert job_line(merge, None).text == ("Merging the other caracole's catalogue pages · Ultimate Guitar · 600,000 of "
                                           "1,367,059 tabs…")
     mirror = [Stage("compare", "Comparing", "done"), Stage("mirror", "Copying", "running", "120 of 640 pages")]
-    assert _stage_line(mirror) == "Copying the computer's pages · 120 of 640 pages…"
-    assert job_line(peer_job("sync", "running", {"index": ("running", "")}), None).text == "Updating the site catalogues…"
+    assert _stage_line(mirror) == "Copying the computer's pages · 120 of 640 pages"
+    assert job_line(peer_job("sync", "running", {"index": ("running", "")}), None).text == "Updating the site catalogues"
 
 
 def test_it_is_ready_once_its_chords_are_made():
@@ -442,7 +442,7 @@ def test_an_import_of_a_file_is_a_sync_and_says_its_stages_and_once_over_synced(
     assert peer_kind(made) == "sync"
     assert [(s.name, s.label) for s in made.stages] == list(PEER_IMPORT_STAGES)
     made.state, made.stages[0].state = "running", "running"
-    assert job_line(made, None).text == "Checking for changes since the compare…"
+    assert job_line(made, None).text == "Checking for changes since the compare"
     made.state = "done"
     for s in made.stages:
         s.state = "done"
@@ -467,7 +467,7 @@ def lyrics_search_job(state="running", said=None):
 
 def test_a_lyrics_search_ends_in_its_last_lines_words():
     # No stages and no song: while it runs, its step's label; over, what its last line says, as LaCuerda's search's.
-    assert job_line(lyrics_search_job(), None) == Line("running", f"Looking for lyrics under “{YEREN}”…")
+    assert job_line(lyrics_search_job(), None) == Line("running", f"Looking for lyrics under “{YEREN}”")
     details = details_href(3)
     searched = f"Searched: LRCLIB and AZLyrics list 3 records for “{YEREN}”."
     assert job_line(lyrics_search_job("done", searched), None) == Line("added", searched)
@@ -511,8 +511,8 @@ OPEN = SongFacts(sheet="%E5%AD%9F%E7%BB%B4%E6%9D%A5/%E9%87%8E%E4%BA%BA/sheet%20%
 
 
 def test_a_lyrics_pick_is_ready_once_its_lyrics_are_kept():
-    lines = {"song": "Finding the song…", "lyrics": "Fetching lyrics…", "chords": "Working out the chords…",
-             "pdf": "Making the PDF…", "pages": "Writing the library page…"}
+    lines = {"song": "Finding the song", "lyrics": "Fetching lyrics", "chords": "Working out the chords",
+             "pdf": "Making the PDF", "pages": "Writing the library page"}
     for name, text in lines.items():
         assert job_line(lyrics_pick_job(stages={name: ("running", "")}), SongFacts()) == Line("running", text)
     assert job_line(lyrics_pick_job("done", TAKEN), OPEN) == Line("ready", "Ready", ("Open", OPEN.sheet))
@@ -576,7 +576,7 @@ def lyrics_clear_job(state="running", output=()):
 def test_a_lyrics_clear_says_the_commands_one_line_and_a_refusal_has_nothing_to_clear():
     # No stages: while it runs its step's label; done, its command's one line, to its first "; " (whatever sheet the
     # song has: a clear makes no sheet); refused for a song with no record picked, nothing to clear, no failure.
-    assert job_line(lyrics_clear_job(), OPEN) == Line("running", "Clearing the lyrics record you picked…")
+    assert job_line(lyrics_clear_job(), OPEN) == Line("running", "Clearing the lyrics record you picked")
     done = lyrics_clear_job("done", ["Wrote index.html", CLEARED])
     assert job_line(done, OPEN) == Line("added", "Cleared the record you picked for 孟维来 - 野人 (官方MV) (lrclib "
                                                  "28399373).")

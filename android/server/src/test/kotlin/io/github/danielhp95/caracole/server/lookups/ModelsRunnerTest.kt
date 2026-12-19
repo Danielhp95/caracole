@@ -205,9 +205,9 @@ class ModelsRunnerTest {
         gate.complete(Unit)
         val over = runBlocking { withTimeout(30_000) { phone.queue.await(job.id) } }
         assertEquals("Chord models ready · 0.8 MB", detail(over))
-        assertEquals("Asking GitHub for the chord models…", said.first())
-        assertTrue(said.all { it == "Asking GitHub for the chord models…" || it.startsWith("Downloading the chord models · ") ||
-                              it == "Checking the chord models…" }, "$said")
+        assertEquals("Asking GitHub for the chord models", said.first())
+        assertTrue(said.all { it == "Asking GitHub for the chord models" || it.startsWith("Downloading the chord models · ") ||
+                              it == "Checking the chord models" }, "$said")
     }
 
     // --- one at a time ------------------------------------------------------------------------------------------------

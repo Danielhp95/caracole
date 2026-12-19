@@ -686,8 +686,8 @@
   // A change posted; ``spot``, a line it shows on as well (a set list's song, an Add a song result).
   const change = (path, body, spot, lookups) => {
     const name = bookName;
-    if (status) showLine(status, { line: { tone: "queued", text: "Sending…" } });
-    if (spot) showLine(lineIn(spot), { line: { tone: "queued", text: "Sending…" } });
+    if (status) showLine(status, { line: { tone: "queued", text: "Sending" } });
+    if (spot) showLine(lineIn(spot), { line: { tone: "queued", text: "Sending" } });
     return postTo(path, body).then((reply) => {
       const view = reply.ok && reply.body && reply.body.job;
       if (!view || typeof view !== "object") {
@@ -1211,7 +1211,7 @@
       for (const li of book.querySelectorAll(".set-line")) {
         const entry = listOf((books().find((b) => b.name === bookName) || {}).set)
           .find((x) => x && String(x.entry) === li.dataset.entry);
-        if (entry && entry.get) showLine(lineIn(li), { line: { tone: "queued", text: "Sending…" } });
+        if (entry && entry.get) showLine(lineIn(li), { line: { tone: "queued", text: "Sending" } });
       }
     }
     for (const control of form.querySelectorAll("button")) control.disabled = true;
@@ -1459,7 +1459,7 @@
       found.hidden = !hits.length;
       note.textContent = !q.trim() ? "" : hits.length ? ""
         : server && enough(q) && !a ? (failedFor === q ? "No answer from the search. Type on to ask again."
-          : "Searching your songs and the site catalogues…") : "Nothing found yet.";
+          : "Searching your songs and the site catalogues") : "Nothing found yet.";
     };
     const ask = (q) => {
       clearTimeout(timer);
@@ -1507,7 +1507,7 @@
       const entry = { n: places().length + 1, entry: hit.artist + " - " + hit.title, key: hit.key, title: hit.title,
                       artist: hit.artist, id: hit.id, pending: true };
       const spot = setLine(entry, entry.n, false);
-      showLine(lineIn(spot), { line: { tone: "queued", text: "Sending…" } });  // its height, from the tap
+      showLine(lineIn(spot), { line: { tone: "queued", text: "Sending" } });  // its height, from the tap
       list.appendChild(spot);
       renumber();
       // a song of yours by its id, with its identity key where the page has it (web/app.py ``same_song``)

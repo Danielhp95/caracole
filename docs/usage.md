@@ -3187,7 +3187,7 @@ the Journal), when all of these hold:
 - LaCuerda isn't cooling down after a block;
 - fewer than 20 such searches went in the last hour, within the hour's 60 lookup requests.
 
-A line under the results says "Searching LaCuerda for “…”…", then what came back, and the songs
+A line under the results says "Searching LaCuerda for “…”", then what came back, and the songs
 join their artists' groups. **Enter** sends it at once, even past the hourly 20 (but within the
 hour's lookups). Once the 20 are spent, the line offers **Ask LaCuerda for “…” (1 request)**. A
 search that failed isn't sent by itself again for an hour, and none is while three failed in the
@@ -3325,7 +3325,7 @@ name say, and whether you have it, with the audio the file would replace (bought
 file given before). A file sent and never used is deleted when the next one comes, or after an
 hour.
 
-A video's sound is taken out of it once it has arrived ("Taking the sound out of “clip.mov”…"), and the
+A video's sound is taken out of it once it has arrived ("Taking the sound out of “clip.mov”"), and the
 video deleted: only its sound is kept, 128 MiB of it at most. Choosing another file meanwhile, or
 Cancel, stops that. A computer does it with ffmpeg, which the `autochords` package has; without one,
 only audio files are offered, MOV, MKV and WebM are refused, and an MP4 is read as the audio file it
@@ -3506,9 +3506,9 @@ stopped, and says why. When its sheet is made, the line gets a tick and an orang
 wash, then leaves "Just requested" for its artist's songs, in the list or in the search's results
 (as their first song, under a band of its own); the results then count it among your songs. The
 wash lasts until your next search. From two requests, a list in the corner
-("2 of 3 requests to go", with a link to the Journal) takes its place. You see "Queued…" (or "Queued · 2 requests
-ahead…"), then what runs: "Adding to the library…" for a request without Fetch, or a lookup's stage
-("Finding the song…", "Fetching from UG…", "Making the PDF…", "Fetching lyrics…"). "Waiting for
+("2 of 3 requests to go", with a link to the Journal) takes its place. You see "Queued" (or "Queued · 2 requests
+ahead…"), then what runs: "Adding to the library" for a request without Fetch, or a lookup's stage
+("Finding the song", "Fetching from UG", "Making the PDF", "Fetching lyrics"). "Waiting for
 the book…" means a nightly run holds the lock until its next pause.
 
 Once a lookup has run for a second, its line becomes a bar of steps: Song, Match (in UG's offline
@@ -3718,7 +3718,7 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
 - **⋯**, beside the songbook's name, renames it, or, once you tick the box, deletes it and the files
   caracole made of it.
 
-The status line under the songbook's name says how each change goes ("Moving the song…",
+The status line under the songbook's name says how each change goes ("Moving the song",
 "Moved"; once made, **Open songbook**). A lookup's line shows under its song. Select's Make
 songbook (or a card's Songbook) runs `caracole songbook make NAME "ARTIST - TITLE"...` (or `add`)
 in the order you ticked, and opens the tab on the songbook. A change that can't be made (a name

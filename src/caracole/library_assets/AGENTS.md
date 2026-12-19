@@ -377,7 +377,7 @@ It is rows.js's, shared by both pages:
     the line;
   - as the removal is sent its card closes (`sendRemoval`, `closeForGood`: its ⋯ menu closed, its history entry taken
     back as card.js does; from 1200 px the pane let go, `unselect`), and its line alone, one line tall, says
-    "Removing…", then Removed once its job is done (a song removed elsewhere and learnt of as below says Removed
+    "Removing", then Removed once its job is done (a song removed elsewhere and learnt of as below says Removed
     too), for `GONE_AFTER` (2 s, the timers' `gone`), then leaves (`leaveSoon`);
   - leaving, the list is drawn again by `render` (a fresh page's bands, folds, runs, counts and A-Z strip, no removed
     song), the lines above where they were on the screen (`steady`), the focus on it given to the next line of its
@@ -771,7 +771,7 @@ It is rows.js's, shared by both pages:
   as a bar across its foot (`.step-segs`, steps.css: done green, the one in hand amber, to come grey; the owner's pick
   5B of 2026-12-19), none while the server names no steps, with the step in hand and its place, "Chords · 3 of 6",
   which a song the library hasn't got yet has at its title's right (`.line-step`, library.js `stepTwin`), as its
-  "Queued…" and Cancel are;
+  "Queued" and Cancel are;
   its sheet made (the view done, its line's tone `ready`), a tick after its title and an orange wash with the
   accent's edge (`.line.made`), and 1.4 s on the line leaves "Just requested" for its artist's songs, by title, in
   the list's band or the sites' results' group (a folded artist's band unfolded), washed until the next search; an

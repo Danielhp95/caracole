@@ -157,7 +157,7 @@ object Syncs {
             status.value = SyncState.Idle
             throw e
         } catch (e: Exception) {
-            // Anything, the unexpected too: a failed outcome, never "Syncing…" left up.
+            // Anything, the unexpected too: a failed outcome, never "Syncing" left up.
             Outcome(System.currentTimeMillis(), false, words(e))
         }
         return ended(settings, outcome)

@@ -338,7 +338,7 @@ class BenchRun(
             if (pause > 0) clock.sleep(pause)
             val cacheDir = folders.cache
             startedAt = utc(clock.now())
-            say("${kind}${cache?.let { " ($it)" } ?: ""} of “$song”…")
+            say("${kind}${cache?.let { " ($it)" } ?: ""} of “$song”")
             val gate = gates.open(observe)
             uid0 = probe.uidBytes()
             val peaks = probe.sample()

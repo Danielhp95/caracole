@@ -33,7 +33,7 @@ once, and looks a song of the indexes up first, as Get it does (``search_routes.
 A job's key is its command (``KEY``, then the command's words; a setting's, its songbook and song before its
 setting, as ``songbook_of`` reads every key), so the same change sent twice
 is queued once; ``songbook_of`` reads back which songbook it changes, by its name before and
-after, for the page that follows it (jobs_routes.py) and for its line (status.py): "Moving the song…",
+after, for the page that follows it (jobs_routes.py) and for its line (status.py): "Moving the song",
 its step's label, while it runs; "Moved" once it is done (``DONE``); "Made" and "Added" with its
 songbook's page to open (``songbook_page``, ``OPENS``), as a song's "Ready" has its sheet.
 
@@ -177,7 +177,7 @@ def _book(books: list[Songbook], name: str) -> Songbook:
 
 
 def _job(title: str, label: str, action: str, *args: str) -> SongbookJob:
-    """The job of one ``caracole songbook`` command; its label is its line while it runs ("Moving the song…")."""
+    """The job of one ``caracole songbook`` command; its label is its line while it runs ("Moving the song")."""
     command = ("songbook", action, "--", *args)
     return SongbookJob(title, KEY + "\x1f".join(command), [(label, command)])
 

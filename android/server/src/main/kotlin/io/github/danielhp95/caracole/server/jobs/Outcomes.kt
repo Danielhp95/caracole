@@ -351,7 +351,7 @@ object Outcomes {
     }
 
     /** Whether the stage that runs waits for the library (outcome._waits_for_the_book): its detail begins as
-     * [Status.WAITING], as [Status.stageLine] reads it for "Waiting for the library…". The phone takes no lock, so none of
+     * [Status.WAITING], as [Status.stageLine] reads it for "Waiting for the library". The phone takes no lock, so none of
      * its own lookups waits; the rule is Python's, held by the vectors. */
     internal fun waitsForTheBook(stages: List<Stage>): Boolean =
         stages.firstOrNull { it.state == Job.RUNNING }?.detail?.startsWith(Status.WAITING) == true

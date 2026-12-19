@@ -10,7 +10,7 @@ internal object SongbooksStage {
     /**
      * [read] songbooks.toml's songbooks (a [SongbookError] its words, nothing made), [leaves] the lookup's
      * `--no-songbooks`, [listing] the names of those that list the song, [running] the second running event with
-     * them (for the line's "Remaking songbook X…"), [render] them made again: the stage's end, get.py's.
+     * them (for the line's "Remaking songbook X"), [render] them made again: the stage's end, get.py's.
      */
     fun <B> end(read: () -> List<B>, leaves: Boolean, listing: (List<B>) -> List<String>,
                 running: (String) -> Unit, render: (Set<String>) -> SongbookStats): StageEnd {

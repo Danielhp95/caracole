@@ -99,7 +99,7 @@ def test_mine_queues_make_this_my_version_and_still_answers_the_pdf(app, queue, 
     assert answered.status == 200 and answered.body.startswith(b"%PDF")
     assert unquote(header(answered, "content-disposition").split("''")[1]) == NAME
     [queued] = answer(get_json(app, "/jobs.json"))["jobs"]
-    assert (queued["kind"], queued["songId"], queued["line"]["text"]) == ("export", None, "Queued…")
+    assert (queued["kind"], queued["songId"], queued["line"]["text"]) == ("export", None, "Queued")
     assert not cfg.overrides_file.exists()  # written by the command, under caracole's lock: never by the server
     queue.run_pending()
     assert recorder.calls == [["render", f"--song={song.display}", "--version=t=2&capo=0", "--mine"]]

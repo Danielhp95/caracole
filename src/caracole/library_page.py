@@ -221,7 +221,7 @@ server's answer to the question, ``removal.brief``: caracole's files of the
 song, its record, its wanted.txt line; never Music/). Nothing else is sent for
 those five seconds, and Undo stops it ("Not removed", the focus back on
 Remove); then the page posts the removal with the song's key, and the line
-follows it ("Removing…", "Removing from caracole…", then "Removed"), as tall as
+follows it ("Removing", "Removing from caracole", then "Removed"), as tall as
 it was. The song's line is then a ``gone`` one, its name alone, as tall as it was and
 its request line where it was, until the page is loaded again. Without JavaScript,
 Remove's question is a page of the server's; Remove it, and Keep it, come back

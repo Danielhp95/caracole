@@ -87,7 +87,7 @@ internal object BenchHearings {
                 heard += HeardSong(file.name, null, emptyMap(), null, null, STOPPED)
                 continue
             }
-            say("hearing ${file.name} whole…")
+            say("hearing ${file.name} whole")
             work.deleteRecursively()
             val chords = MlChordModels(context, models, work)
             val started = System.nanoTime()

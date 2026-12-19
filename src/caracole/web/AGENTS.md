@@ -275,7 +275,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     it reads the GET once; only its Search (or Enter in its fields) posts `/lyrics/search`, never the card opening,
     typing or a timer. The search, a job of no song's, is followed on `/api/jobs/N` (`followSearch`, kept by song id
     in `lyricsSearches`, so a card drawn again meanwhile follows it), its live line (`p.lyrics-said`, a status
-    region kept in the accessibility tree while empty) "Asking LRCLIB, Megalobiz and AZLyrics under “…”…", then the
+    region kept in the accessibility tree while empty) "Asking LRCLIB, Megalobiz and AZLyrics under “…”", then the
     GET read again and drawn with its words as given, none composed on the page but its controls' and the search's
     progress: `search.line`, `search.asked`, `picked_note`, `search.notes` (lyrics_search.py `notes`, the command's
     own lines) and each row's `facts`. Its form is the pasted
@@ -440,7 +440,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   after the lookups" while a lane job runs or waits (feed.py `AFTER_LOOKUPS`), every running one under Now in the
   order they were asked (feed.py; test_web_feed.py); with no lane, as one queue, the phone's, to the byte.
 - The one line a request shows is status.py's, read from the job's steps and the song's state, never from which
-  commands ran: a step's label is that line while it runs ("Adding to the library…").
+  commands ran: a step's label is that line while it runs ("Adding to the library").
 - The library page's Requests tab (its label Journal), its last, says that line its own way (outcome.py): `#tab=requests`,
   library_assets/requests.js, drawn from `/requests.json`: web/feed.py; no page of its own, every link and redirect to
   a request is `/#tab=requests&job=N`, status.py `details_href`.
@@ -497,12 +497,12 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     leave, `flex: 1 1 0`; under 400 px its bar's place a screen reader's alone, `.step-count` clipped, and its own
     " · " left out, `.step-sep`, so 320 px shows it whole; for the eye alone, `aria-hidden`, changed in place on the
     same bar, `sayDoing`, so the line's live region never reads each of Whisper's windows). status.py's line says
-    every long stage's words after its own ("Transcribing the lyrics · 1:20 of 3:45…"), a sync's or an import's
+    every long stage's words after its own ("Transcribing the lyrics · 1:20 of 3:45"), a sync's or an import's
     `index`, the phone's `mirror`, an index `merge` and a take's or an import's `render` too, which have no bar,
-    their line the Journal's and the tray's ("Making pages of what was taken · 12 of 20 songs…"); the phone's
+    their line the Journal's and the tray's ("Making pages of what was taken · 12 of 20 songs"); the phone's
     `Status.LONG_STAGES` and `Outcomes.progress` alike. `waits`, true, while that step's running stage waits for the
     book (`outcome._waits_for_the_book`: its detail begins as status.py's `_WAITING`, the test `_stage_line` makes
-    for "Waiting for the library…"; the phone's `Outcomes.waitsForTheBook`, by the same rule though it takes no lock).
+    for "Waiting for the library"; the phone's `Outcomes.waitsForTheBook`, by the same rule though it takes no lock).
   - Each step (`outcome.Chip`, `{name, site, state, found}`) names its site in full (`site`, `outcome.SITE_NAMES`
     of its tag: "Ultimate Guitar", "LaCuerda", "YouTube"; a tag it lacks as it is) and what it found (`found`,
     `outcome._found`: its stages done in their words, one failed in the outcome's words where they parse, else in

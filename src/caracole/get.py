@@ -120,7 +120,7 @@ _FIRST_PAGES = 1  # versions pages read before the first sheet is kept: the firs
 _FIRST_SCORED = 1  # sheets fetched for it: the best rated
 SHEETS_SHARE = 0.5  # of an hour's lookup requests to a site, kept for sheets: what follows one spends the rest
 # A running sheet stage's detail, once it asks a site: the site it asks now, which caracole serve's line follows
-# (web/status.py), "Fetching from LaCuerda…" rather than Ultimate Guitar's, and its Sheet step ("Sheet LaCuerda").
+# (web/status.py), "Fetching from LaCuerda" rather than Ultimate Guitar's, and its Sheet step ("Sheet LaCuerda").
 SHEET_FROM = {"lacuerda": "from LaCuerda", "ug": "from UG", "ireal": "from iReal Pro"}
 # How the match stage begins for a song the offline index lacks, which caracole serve's Match step reads
 # ("Match: not on UG").
@@ -1133,7 +1133,7 @@ class _Lookup:
             return "skipped", "in no songbook"
         names = ", ".join(b.name for b in mine)
         # The stage began as "running" without detail (self.stage); this second event is deliberate: it carries the
-        # names for caracole serve's "Remaking songbook X…", and Job.stages updates the stage's detail in place.
+        # names for caracole serve's "Remaking songbook X", and Job.stages updates the stage's detail in place.
         self.progress.stage("songbooks", "running", names)
         stats = render_songbooks(self.conn, self.cfg, self.overrides, runner=self.runner,
                                  only=[b.name for b in mine])

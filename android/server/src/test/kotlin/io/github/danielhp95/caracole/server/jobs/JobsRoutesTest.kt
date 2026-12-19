@@ -144,7 +144,7 @@ class JobsRoutesTest {
             val waiting = views.getValue(again.id).jsonObject
             assertEquals(JsonPrimitive(id), waiting["songId"])  // jobs_routes.song_of: by its key, queued or not
             assertEquals(JsonPrimitive("radiohead/creep"), waiting["identity"])
-            assertEquals("Queued · 1 request ahead…", waiting["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+            assertEquals("Queued · 1 request ahead", waiting["line"]!!.jsonObject["text"]!!.jsonPrimitive.content)
             assertNull(waiting["card"])  // not over: no card, no songbooks
             assertNull(waiting["songbooks"])
             val new = views.getValue(fresh.id).jsonObject

@@ -144,7 +144,7 @@ class ChordsBenchActivity : Activity() {
 
     private fun begin() {
         val uri = folder() ?: return
-        BenchSession.say("starting…")
+        BenchSession.say("starting")
         ContextCompat.startForegroundService(this, Intent(this, BenchService::class.java).apply {
             putExtra(BenchService.FOLDER, uri.toString())
             putExtra(BenchService.MODELS, models.filterValues { it.isChecked }.keys.toTypedArray())
@@ -159,7 +159,7 @@ class ChordsBenchActivity : Activity() {
 
     private fun hearSongs() {
         val uri = folder() ?: return
-        BenchSession.say("starting the whole pipeline…")
+        BenchSession.say("starting the whole pipeline")
         ContextCompat.startForegroundService(this, Intent(this, BenchService::class.java).apply {
             putExtra(BenchService.FOLDER, uri.toString())
             putExtra(BenchService.HEARINGS, true)
