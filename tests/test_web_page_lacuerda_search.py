@@ -375,7 +375,7 @@ def test_with_the_hours_share_spent_the_page_offers_the_button(cfg, live, browse
     assert browser.wait(f"!!document.querySelector('{GO}')", timeout=5)
     time.sleep(2)
     assert jobs(queue) == [] and searches(heard) == []
-    assert browser.js(BUTTONS) == ["Ask LaCuerda: “corazon de tiza” · 1 request"]  # the one button, its search
+    assert browser.js(BUTTONS) == ["Ask LaCuerda “corazon de tiza” · 1 request"]  # the one button, its search
     browser.click(GO)
     assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
     assert jobs(queue) == [BY_HAND] and searches(heard) == SENT_BY_HAND
@@ -393,7 +393,7 @@ def test_a_search_the_route_refuses_for_the_spent_share_offers_the_button_its_re
     spend_the_share(cfg)
     assert browser.wait(f"!!document.querySelector('{GO}')", timeout=6)
     assert "Ask LaCuerda asks anyway" in browser.js(LINE) and jobs(queue) == []
-    assert browser.js(BUTTONS) == ["Ask LaCuerda: “corazon de tiza” · 1 request"]
+    assert browser.js(BUTTONS) == ["Ask LaCuerda “corazon de tiza” · 1 request"]
     browser.click(GO)
     assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
     assert jobs(queue) == [BY_HAND]
@@ -418,8 +418,8 @@ def test_a_search_that_failed_offers_the_button_and_no_page_sends_it_again_by_it
 
 
 @pytest.mark.parametrize("page, query, label", [
-    ("", "bunbury", "Ask LaCuerda: “bunbury” · 1 request"),  # under the results: gtptabs.com has a song
-    ("", "caifanes", "Ask LaCuerda · 1 request"),  # under the box of a search that found nothing, in reach
+    ("", "bunbury", "Ask LaCuerda “bunbury” · 1 request"),  # under the results: gtptabs.com has a song
+    ("", "caifanes", "Ask LaCuerda 1 request, songs in Spanish"),  # where the search found nothing
 ], ids=["library", "library-miss"])
 def test_a_query_that_offers_its_search_and_a_names_page_shows_one_button_whose_press_sends_the_search(
         cfg, live, browser, heard, page, query, label):
@@ -460,7 +460,7 @@ def test_the_one_button_pressed_before_the_query_settles_sends_the_search_by_han
         f"const ask = document.querySelector('{ASK}'); "
         "if (!ask) { if (performance.now() > until) done(null); else setTimeout(go, 5); return; } "
         f"const shown = {BUTTONS}; ask.click(); done(shown); }}; go(); }})")
-    assert pressed == ["Ask LaCuerda: “bunbury” · 1 request"]
+    assert pressed == ["Ask LaCuerda “bunbury” · 1 request"]
     assert browser.wait(f"{LINE}.startsWith('Searched: ')", timeout=10)
     time.sleep(2)  # long past the 1.5 s a settled query waits
     assert jobs(queue) == [("lacuerda", "--search=bunbury", "--progress")]
@@ -468,7 +468,7 @@ def test_the_one_button_pressed_before_the_query_settles_sends_the_search_by_han
 
 
 def test_with_its_search_failed_lately_the_one_button_reads_the_names_page(cfg, live, browser, heard):
-    page, titles, label = "", TITLES, "Ask LaCuerda: “bunbury” · 1 request"
+    page, titles, label = "", TITLES, "Ask LaCuerda “bunbury” · 1 request"
     base, queue, _ = live
     lacuerda(cfg, complete=False)
     sites(cfg, gtptabs=[GTP_BUNBURY])

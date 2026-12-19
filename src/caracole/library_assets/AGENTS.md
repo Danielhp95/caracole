@@ -68,8 +68,8 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   once), when `/api/search`'s `youtube` says `auto` (`youtube_search.gate`).
   - `POST /youtube/search`, a queued `caracole youtube --search --progress`, one yt-dlp run and the video's thumbnail.
   - The video found has no card and no button of its own (the owner's pick 2B of 2026-12-18: one way to request):
-    one quiet line, "A video was found on YouTube", in `nothingFound`'s box under its words, or under the results
-    where the sites found something (library.js `ytPlace`), and only where the request form has its YouTube field.
+    one quiet line, "A video was found on YouTube", under the request form, gone while that form is open and shows it
+    (library.css), and only where the form has its YouTube field.
   - It is inside the request form, picked already (library.js `pickVideo`, from `/api/search`'s `youtube.video`): a
     tile in the field's place, "Sheet from this video", its thumbnail (`/youtube/thumb/<id>.jpg`, checked by
     `YT_THUMB`), its title a link to the video, its channel and length, and a ×, "Don't use this video", which drops
@@ -109,8 +109,9 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     and a search refused or failed has the button its
     words name: test_web_page_lacuerda_search.py.
   - One LaCuerda button on the screen at a time, worded Ask LaCuerda:
-    - the search's own, "Ask LaCuerda: “…” · 1 request", only where the results offer no name's page;
-    - where they do (`lacuerda_unlisted`), Ask LaCuerda's under `nothingFound`'s box or in
+    - the search's own (both the tile rows.js `askTile`, its name over "“…” · 1 request"), only where the
+      results offer no name's page;
+    - where they do (`lacuerda_unlisted`), Ask LaCuerda's in
       `notesLine` stands for both, sending the search while its gate says `auto` or `button` (the searcher's `ask`,
       which the pages' `does.ask` tries first) and reading the name's page else, the search's line then its words
       alone.
@@ -212,19 +213,15 @@ It is rows.js's, shared by both pages:
   turned off saying nothing (the owner's choice); the line's live region and the box's description, a
   screen reader's alone once the marks said it, and where no mark shows (every count 0) the row takes no room
   (`.counts-row.counted`).
-- `nothingFound`: a query that found nothing on the sites:
-  - a group of its own (`section.nothing`, the owner's pick 1A of 2026-12-18), an outlined box with a dashed edge and
-    no fill (`article.miss-box`) that says where it looked, muted ("Nothing for “q” in your songs or the site
-    catalogues", or "… in the site catalogues" alone when `does.yours`, the songs of yours the search shows, is above
-    0; the group is made again when that number changes), with Request (`.miss-request`, the one filled button) at
-    the right of that same line, on a phone too, where the words wrap; the one Request then, no marks of its own;
-  - when songs of yours match, two labelled groups: the page puts "In your songs · N" over them (library.js
-    `drawGroups`, `p.subhead.yours-head`) and the box has its own subhead, "On the sites · 0", 20 px under them; with
-    none of yours, neither subhead;
-  - `.miss-text`, the box's words, takes one quiet line of the page's under them (YouTube's "A video was found…");
-  - under the box (`.miss-more`), always shown, Ask LaCuerda and `unseen`, "Why isn't it found?", folded
-    (tests/test_web_page_search.py).
-- `notesLine`: those two under results.
+- `nothingFound`: a query that found nothing on the sites, a group of its own, last (`section.nothing`, the owner's
+  pick 3B of 2026-12-19): its heading alone, "Nothing found in your songs or the site catalogues", or "… in the site
+  catalogues" where songs of yours show, under "In your songs · N" (library.js `drawGroups`, `p.yours-head`).
+- Under every answer, the same three tiles in the same order, `#found`'s:
+  - the request form (request.html, `#request-box`, moved there by library.js), the one Request on the screen: open by
+    itself once a query where neither your songs nor the sites have anything (`openRequest`), the focus left in the
+    box; folded again by an answer that found something, unless you are in it or typed in it;
+  - Ask LaCuerda, and under it what LaCuerda's search or its page's read says (`lcBox`);
+  - `unseen`, "Why isn't it found?", folded (`notesLine`, library.js `drawNotes`; tests/test_web_page_search.py).
 - The library page draws a suggestion as an artist's band of its own, first, a song suggested a line in it
   (`indexLine`, or your own line), which leaves the miss's line in place (library.js `mergeSites`, `foundNothing`,
   `tailOf`); the line under the box names the first (`meantName`).
@@ -755,9 +752,11 @@ It is rows.js's, shared by both pages:
   hidden so their live regions still speak, their controls out of the tab order meanwhile (library.js `trayTabs`,
   each tabindex kept in `data-tray-tab`), while a line the tray doesn't list (Sending…, refused, unreachable:
   `.untaken`, library.js `sendRequest`) shows under its heading (library.css; test_web_page.py's tray tests);
-  a request by name sent, the form closes and its line there takes the focus; while it runs the line draws one thin
-  bar (`progress.step-fill`, 4 px, the accent on the border's colour) under the step in hand and its place, "Chords ·
-  3 of 6", which a song the library hasn't got yet has at its title's right (`.line-step`, library.js `stepTwin`);
+  a request by name sent, the form closes and its line there takes the focus; while it runs the line draws its steps
+  as a bar across its foot (`.step-segs`, steps.css: done green, the one in hand amber, to come grey; the owner's pick
+  5B of 2026-12-19), none while the server names no steps, with the step in hand and its place, "Chords · 3 of 6",
+  which a song the library hasn't got yet has at its title's right (`.line-step`, library.js `stepTwin`), as its
+  "Queued…" and Cancel are;
   its sheet made (the view done, its line's tone `ready`), a tick after its title and an orange wash with the
   accent's edge (`.line.made`), and 1.4 s on the line leaves "Just requested" for its artist's songs, by title, in
   the list's band or the sites' results' group (a folded artist's band unfolded), washed until the next search; an

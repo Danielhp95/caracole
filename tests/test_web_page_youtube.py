@@ -267,9 +267,7 @@ def test_the_request_form_sends_its_youtube_video(able, live, sheet, browser):
     sites(able, ug=[("radiohead", "creep", 4)])
     browser.open(base)
     search(browser, "Nick Cani - Vikingos veganos")
-    request = "document.querySelector('#results section.nothing .miss-request')"
-    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {request} !== null")
-    browser.js(f"{request}.click()")
+    assert browser.wait(answer_to("Nick Cani - Vikingos veganos"))
     assert browser.wait("document.getElementById('request-box').open")
     fields = browser.js("['artist', 'title'].map((n) => document.querySelector(`form.request-form [name=${n}]`).value)")
     assert fields == ["Nick Cani", "Vikingos veganos"]
@@ -316,8 +314,8 @@ PICKED = """(() => {
            drop: tile.querySelector('button.yt-drop').getAttribute('aria-label'),
            field: field.closest('label').checkVisibility(), sends: field.value };
 })()"""
-# Every button under the results that requests or makes something, by its words: one Request where the sites found
-# nothing, the form's own once it is open, and no Make sheet.
+# Every button under the results that requests or makes something, by its words: the form's Request
+# while it is open, and no Make sheet.
 ASKS = ("[...document.querySelectorAll('#results button')].filter((b) => b.checkVisibility() && "
         "/Request|Make/.test(b.textContent)).map((b) => b.textContent.trim())")
 
@@ -325,8 +323,8 @@ ASKS = ("[...document.querySelectorAll('#results button')].filter((b) => b.check
 def test_a_search_with_no_sheet_finds_youtubes_first_video_and_the_request_form_has_it_picked(able, live, sheet,
                                                                                             browser):
     # The owner's pick 2B of 2026-12-18. The query settles: the page asks YouTube once (POST /youtube/search, a job);
-    # the video found has no card and no button of its own: one quiet line in the box of what found nothing says so,
-    # and Request opens the form with the video picked in it, its thumbnail from caracole serve.
+    # the video found has no card and no button of its own: the request form, open as nothing was
+    # found, has it picked, its thumbnail from caracole serve, and one quiet line says so while the form is folded.
     from test_web_page_search import answer_to, search, sites
 
     base, posted = live
@@ -338,11 +336,7 @@ def test_a_search_with_no_sheet_finds_youtubes_first_video_and_the_request_form_
     assert sheet.searches == ["Nick Cani - Vikingos veganos"]
     assert [p for p, _ in posted] == ["/youtube/search"]
     assert browser.js(f"{FOUND}.textContent") == "A video was found on YouTube"
-    assert browser.js(f"{FOUND}.parentElement.matches('#found section.nothing .miss-box .miss-text')")
     assert browser.js(f"{FOUND}.querySelector('button, a') === null")
-    assert browser.js("document.querySelector('#found .youtube-row, #found .youtube-box > *') === null")
-    assert browser.js(ASKS) == ["Request"]  # the miss's, the one way
-    browser.click("#found section.nothing .miss-request")
     assert browser.wait("document.getElementById('request-box').open")
     fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
                         "document.querySelector(`form.request-form [name=${n}]`).value)")
@@ -352,7 +346,7 @@ def test_a_search_with_no_sheet_finds_youtubes_first_video_and_the_request_form_
     assert browser.js(PICKED) == {"tile": True, "thumb": f"/youtube/thumb/{VIKINGOS}.jpg", "served": 480,
                                   "title": address, "meta": "kintanedu · 3:42", "drop": "Don't use this video",
                                   "field": False, "sends": address}
-    assert browser.js(ASKS) == ["Request", "Request"]  # and the form's own, which sends it
+    assert browser.js(ASKS) == ["Request"]  # the one way
     assert len(posted) == 1  # nothing sent until you press Request
     # ×: the video dropped, the plain field back, empty, the focus in it; the search's next answer picks it no more.
     browser.click("form.request-form .yt-drop")
@@ -374,7 +368,7 @@ def test_a_search_with_no_sheet_finds_youtubes_first_video_and_the_request_form_
 
 
 def test_the_one_request_sends_the_video_picked_and_the_form_closes(able, live, sheet, browser):
-    # Request in the box, then the form's Request: POST /request with the names and the video found; the form closes,
+    # The form's Request: POST /request with the names and the video found; the form closes,
     # nothing stays picked, and the song's line under "Just requested" says how it goes.
     from test_web_page_search import answer_to, search, sites
 
@@ -383,7 +377,6 @@ def test_the_one_request_sends_the_video_picked_and_the_form_closes(able, live, 
     browser.open(base)
     search(browser, "Nick Cani - Vikingos veganos")
     assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20)
-    browser.click("#found section.nothing .miss-request")
     assert browser.wait(f"document.getElementById('request-box').open && {PICKED}.tile")
     browser.click('form.request-form button[type="submit"]')
     path, fields = posted.next(1)
@@ -508,7 +501,6 @@ def test_the_owners_silvana_estrada_never_comes_out_as_silvana_and_estrada(able,
     assert browser.wait(f"{answer_to(query)} && {FOUND} !== null", timeout=20), \
         browser.js("document.getElementById('found').textContent")
     assert browser.wait("(document.querySelector('form.request-form [name=artist]') || {}).value === 'Silvana Estrada'")
-    browser.click("#found section.nothing .miss-request")
     assert browser.wait("document.getElementById('request-box').open")
     assert browser.js(PICKED)["meta"] == "Silvana Estrada · 3:26"
     fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
@@ -546,7 +538,6 @@ def test_names_typed_by_hand_for_another_song_are_not_sent_with_the_video_found_
     assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20)
     names = browser.js("['artist', 'title'].map((n) => document.querySelector(`form.request-form [name=${n}]`).value)")
     assert names == ["Radiohead", "Creep"]  # left as typed
-    browser.click("#found section.nothing .miss-request")
     assert browser.wait("document.getElementById('request-box').open")
     browser.click('form.request-form button[type="submit"]')
     path, fields = posted.next(1)

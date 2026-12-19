@@ -29,7 +29,6 @@ pytestmark = CHROMIUM_MARKS  # every test here drives the pages in Chromium
 PANEL = "document.querySelector('#found .link-panel')"
 PANEL_FIELDS = f"['artist', 'title'].map((n) => {PANEL}.querySelector(`input[name=${{n}}]`).value)"
 YOUTUBE_FOUND = "document.querySelector('#found .youtube-found')"  # the line that says YouTube has a video for it
-OPEN_FORM = "#results section.nothing .miss-request, #request-box > summary"  # Request, where the page offers it
 ESTOPA_VIDEO = {"id": "Wq3F0vFeYbU", "title": "Estopa - Como Camarón [Videoclip Oficial] HD", "channel": "EstopaVEVO",
                 "duration": 214.0}
 CREEP_VIDEO = {"id": "XFkzRNyygfk", "title": "Creep", "channel": "Radiohead - Topic", "duration": 238.0}
@@ -74,14 +73,13 @@ def test_the_video_suggested_for_a_query_gives_the_same_names_everywhere(live, s
     sheet.example = SILVANA_VIDEO
     query, names = "silvana estrada que problema", ["Silvana Estrada", "que problema"]
     on_the_library_page(browser, base, query, names, video=True)
-    browser.click(OPEN_FORM)  # Request: the form, the video picked in it
+    # The form, open by itself as nothing was found, the video picked in it.
     assert browser.wait("document.getElementById('request-box').open && "
                         "!!document.querySelector('form.request-form .yt-picked')")
     assert browser.js(REQUEST_FIELDS) == names
     # "creep", whose video is Radiohead's "Creep" from "Radiohead - Topic": the video is the query's song.
     sheet.example = CREEP_VIDEO
     on_the_library_page(browser, base, "creep", ["Radiohead", "creep"], video=True)
-    browser.click(OPEN_FORM)
     assert browser.wait("document.getElementById('request-box').open && "
                         "!!document.querySelector('form.request-form .yt-picked')")
     assert browser.js(REQUEST_FIELDS) == ["Radiohead", "creep"]
@@ -109,15 +107,13 @@ def test_a_fans_song_dash_band_turns_round_everywhere_once_the_band_is_known(abl
 
 
 def test_a_field_you_typed_into_keeps_what_you_typed(live, sheet, browser):  # noqa: F811
-    # The sites find nothing: the page's Request opens its form, the artist typed in, then another search.
+    # The sites find nothing: the form is open, the artist typed in, then another search.
     base, posted = live
     browser.open(base)
     search(browser, "Que problema")
-    opener = "#results section.nothing .miss-request"
-    assert browser.wait(f"document.querySelector({json.dumps(opener)}) !== null && "
+    assert browser.wait("document.getElementById('request-box').open && "
                         f"{same(REQUEST_FIELDS, ['', 'Que problema'])}"), browser.js(REQUEST_FIELDS)
-    browser.click(opener)
-    assert browser.wait("document.activeElement === document.querySelector('form.request-form [name=artist]')")
+    browser.click("form.request-form [name=artist]")
     browser.type("Nick Cani")
     search(browser, "Silvana Estrada – Tregua")
     assert browser.wait(same(REQUEST_FIELDS, ["Nick Cani", "Tregua"])), browser.js(REQUEST_FIELDS)

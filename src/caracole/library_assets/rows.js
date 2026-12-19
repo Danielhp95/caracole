@@ -71,6 +71,7 @@ const caracoleRows = (icons, does) => {
       "M12 7v6M9 10h6"],
     trash: ["M4 6.5h16", "M9.5 6.5v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2",
       "M6 6.5l1 13a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5l1-13", "M10 10.5v6.5M14 10.5v6.5"],
+    question: ["M9 9a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1-1.4 2.1v.4", "M12 17.6v.01"],
     info: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M12 11v5.5", "M12 7.5v.01"],
     check: ["M5 12.5l4.5 4.5L19 7.5"],
     close: ["M6 6l12 12M18 6L6 18"],
@@ -707,6 +708,30 @@ const caracoleRows = (icons, does) => {
   // that one's press asks ``ask(query, go)`` first, which sends the search by hand when the gate lets one go
   // (``searchable``) and none is on its way, else leaves the press to the name's page.
   const SETTLE = 1500;
+  // Ask LaCuerda, the one LaCuerda button on the screen, a tile: what it asks for, ``name``, and that it is one
+  // request; with ``quiet``, under a search that found nothing, what LaCuerda has in the name's place (the box says it).
+  const askTile = (name, cls, onclick, quiet) => {
+    const go = el("button", "card-row ask-tile " + cls);
+    go.type = "button";
+    go.setAttribute("aria-label", "Ask LaCuerda for “" + name + "”, 1 request");
+    go.append(icoOf("search"), wordsOf("Ask LaCuerda", quiet ? "1 request, songs in Spanish" : "“" + name + "” · 1 request"),
+      glyph("chevron"));
+    go.addEventListener("click", onclick);
+    return go;
+  };
+  // A tile's glyph square and its words: its name over a short muted line, if any.
+  const icoOf = (name) => {
+    const ico = el("span", "tile-ico");
+    ico.setAttribute("aria-hidden", "true");
+    ico.appendChild(glyph(name));
+    return ico;
+  };
+  const wordsOf = (name, said) => {
+    const words = el("span", "tile-words");
+    words.appendChild(el("span", "tile-name", name));
+    if (said) words.append(" ", el("span", "tile-from", said));
+    return words;
+  };
   // Whether a gate lets LaCuerda's search go by hand now: "auto" (the page would send it by itself) or "button".
   const searchable = (gate) => Boolean(gate && typeof gate === "object" && (gate.state === "auto" ||
     gate.state === "button"));
@@ -766,10 +791,10 @@ const caracoleRows = (icons, does) => {
         line.replaceChildren(...(why ? [el("p", "hint lacuerda-search-said", why)] : []));
       }
       if (!go && !asks) {
-        go = button("Ask LaCuerda: “" + query + "” · 1 request", "small lacuerda-search-go", () => {
+        go = askTile(query, "lacuerda-search-go", () => {
           go.disabled = true;
           send(gate, query, true);
-        }, "Ask LaCuerda for “" + query + "”, 1 request");
+        });
         go.title = "LaCuerda's own search, 1 request. Adding to its catalogue";
         line.appendChild(go);
       }
@@ -1095,7 +1120,8 @@ const caracoleRows = (icons, does) => {
     const u = unseen && typeof unseen === "object" ? unseen : null;
     if (!u) return null;
     const fold = el("details", "why-unseen");
-    fold.appendChild(el("summary", null, "Why isn't it found?"));
+    const head = fold.appendChild(el("summary", "card-row"));
+    head.append(icoOf("question"), wordsOf("Why isn't it found?"));
     if (u.said) {
       fold.appendChild(el("p", null, String(u.said)));
       return fold;
@@ -1116,80 +1142,57 @@ const caracoleRows = (icons, does) => {
     return fold;
   };
   // The read of a name LaCuerda's listings don't reach yet (``lacuerda_unlisted``: { name, letter }), one request:
-  // ``ask(button, box)``; ``named``, the button says the name (beside results, which may name others). The one
+  // ``ask(button)``; ``quiet`` (askTile): the tile leaves the name out, the search having found nothing. The one
   // LaCuerda button on the screen: the page's ``ask`` sends LaCuerda's search first, while its gate lets one go
   // (lacuerdaSearcher's ``ask``), as the tooltip says when the answer's gate does (``search``, the query).
-  const askLaCuerda = (unlisted, ask, box, named, search) => {
+  const askLaCuerda = (unlisted, ask, quiet, search) => {
     const u = unlisted && typeof unlisted === "object" ? unlisted : null;
     if (!u) return null;
     const name = String(u.name || "");
     const letter = String(u.letter || "");
-    const go = button(named ? "Ask LaCuerda: “" + name + "” · 1 request" : "Ask LaCuerda · 1 request",
-      "small ask-lacuerda", (e) => ask(e.currentTarget, box),
-      "Ask LaCuerda for “" + name + "”, 1 request");
+    const go = askTile(name, "ask-lacuerda", (e) => ask(e.currentTarget), quiet);
     go.title = search
       ? "LaCuerda's own search for “" + search + "”, 1 request. Its songs join our copy of its catalogue. " +
         "Once asked, we read its page for “" + name + "” instead: its list doesn't reach " + letter + " yet."
       : "LaCuerda's list doesn't reach " + letter + " yet. We read its page for “" + name + "”, 1 request.";
     return go;
   };
-  // A search that found nothing on the sites (``data``, for ``query``), as a group of its own, apart from what it
-  // found of yours (the owner's pick 1A of 2026-12-18): under "On the sites · 0" (said only where songs of yours show,
-  // ``does.yours``, which have their own subhead, the page's) an outlined box, dashed, with no fill: its words, muted,
-  // "Nothing for “query” in the site catalogues" ("in your songs or the site catalogues" with none of yours), and at
-  // the same line's right the request by name (``does.request``), the one filled button. ``.miss-text`` takes a quiet line of the page's under the words
-  // (the library page's: a video found on YouTube). Where caracole looked is the row of marks under the box
-  // (countMarks), each site at 0, and no more here. Under the box, a quiet line (``.miss-more``, none when it would be
-  // empty): Ask LaCuerda while LaCuerda's listings don't reach the name (``does.ask(button, box)``, LaCuerda's search
-  // first while its gate, ``data.lacuerda_search``, lets one go), and why caracole may not see an artist, folded;
-  // ``does.unfolded``: that fold open from the start (the same query drawn again, where it was open).
-  const nothingFound = (data, query, does) => {
-    const d = data && typeof data === "object" ? data : {};
+  // A search that found nothing on the sites, as a group of its own, last: its heading alone, "Nothing found in your
+  // songs or the site catalogues" ("in the site catalogues" where songs of yours show, ``yours``, under a heading of
+  // their own), Enter's place as a result's line is. What may find more are the page's tiles under it: the request by
+  // name, and notesLine's. Where caracole looked is the row of marks under the box (countMarks).
+  const nothingFound = (query, yours) => {
     const box = el("section", "nothing");
     box.dataset.query = String(query);
     rowSerial += 1;
-    if (does.yours) box.appendChild(el("p", "subhead miss-head", "On the sites · 0"));
     const line = el("article", "miss-box");
-    line.tabIndex = -1;  // Enter's place, as a result's line is
-    const text = el("div", "miss-text");
-    const head = el("h2", "miss-said",
-      "Nothing for “" + query + "” in " + (does.yours ? "" : "your songs or ") + "the site catalogues");
+    line.tabIndex = -1;
+    const head = el("h2", "card-label miss-said", "Nothing found");
+    head.append(" ", el("em", null, "in " + (yours ? "" : "your songs or ") + "the site catalogues"));
     head.id = "nothing-" + rowSerial;
     box.setAttribute("aria-labelledby", head.id);
-    text.appendChild(head);
-    const said = "Request “" + query + "” by name";
-    const request = button("Request", "small primary miss-request", () => does.request(), said);
-    request.title = said + ": opens the form, filled from the search";
-    line.append(text, request);
+    line.appendChild(head);
     box.appendChild(line);
-    const rest = el("div", "row-group miss-more");
-    const actions = el("div", "actions");
-    const ask = d.lacuerda_unlisted && does.ask
-      ? askLaCuerda(d.lacuerda_unlisted, does.ask, rest, false, searchable(d.lacuerda_search) ? query : null) : null;
-    if (ask) actions.appendChild(ask);
-    const why = whyUnseen(d.unseen, query);
-    if (why) {
-      why.open = Boolean(does.unfolded);
-      actions.appendChild(why);
-    }
-    rest.appendChild(actions);
-    if (actions.childNodes.length) box.appendChild(rest);
     return box;
   };
-  // Under results, what may find more: Ask LaCuerda while its listings don't reach the name, and the fold for an
-  // artist the index may not see. None when neither: null. (Where caracole looked, and what it found there, is the
-  // row of marks under the box: countMarks.)
+  // Under the results and the request by name, what may find more, a tile each: Ask LaCuerda while its listings don't
+  // reach the name (``does.ask(button)``, LaCuerda's search first while its gate, ``data.lacuerda_search``, lets
+  // one go), and why caracole may not see an artist, folded (``does.unfolded``: open from the start, the same query
+  // drawn again); ``does.quiet``: the search found nothing (askTile). None when neither: null.
   const notesLine = (data, query, does) => {
     const d = data && typeof data === "object" ? data : {};
     const ask = Boolean(d.lacuerda_unlisted && does.ask);
     if (!ask && !d.unseen) return null;
     const line = el("div", "notes-line");
     if (ask) {
-      line.appendChild(askLaCuerda(d.lacuerda_unlisted, does.ask, line, true,
+      line.appendChild(askLaCuerda(d.lacuerda_unlisted, does.ask, does.quiet,
         searchable(d.lacuerda_search) ? query : null));
     }
     const why = whyUnseen(d.unseen, query);
-    if (why) line.appendChild(why);
+    if (why) {
+      why.open = Boolean(does.unfolded);
+      line.appendChild(why);
+    }
     return line;
   };
   return { resultRow, sourceMark, siteMarks, glyph, link, safeHref, titleLink, artistSearch, button, fetchIcon, many,

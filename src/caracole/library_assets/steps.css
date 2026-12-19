@@ -43,25 +43,30 @@
   .step-segs > .seg.running { animation: step-pulse 1.2s ease-in-out infinite; }
   @keyframes step-pulse { 50% { opacity: .2; } }
 }
-/* A request by name, its line under "Just requested" (the owner's pick 3B of 2026-12-18). While it runs: one thin bar
-   in the segments' place (library.js fillOf, ``progress.step-fill``: 4 px, the accent on the border's colour), across
-   the line, under the step in hand and its place, "Chords · 3 of 6"; on the line of a song the library hasn't got yet
-   (``pending``) those words are at the title's right (library.js stepTwin, ``.line-step``, for the eye alone), the
-   request line's own a screen reader's. Its sheet made (``made``, library.js madeNow): a tick after its title, an
-   orange wash and the accent's edge, which the line keeps as it joins its artist's songs, until the next search. */
+/* A request by name, its line under "Just requested" (the owner's pick 5B of 2026-12-19). While it runs, its segments
+   across the line's foot: done green, the one in hand amber, those to come grey; on the line of a song the library
+   hasn't got yet (``pending``) the step and its place, "Chords · 3 of 6", at the title's right (library.js stepTwin,
+   ``.line-step``, for the eye alone), the request line's own a screen reader's; ended otherwise than Ready, the same
+   bar frozen. No steps yet, or none ever (a request that waits, or looks nothing up): no bar, its words at the title's
+   right, with Cancel while it can be cancelled. Its sheet made (``made``, library.js madeNow): a tick after its title,
+   an orange wash and the accent's edge, which the line keeps as it joins its artist's songs, until the next search. */
 .step-fill { display: none; }
-#requested .progress.barred { flex-wrap: wrap; row-gap: 4px; margin-top: 4px; padding-bottom: 4px; }
-#requested .progress.barred > .step-segs { display: none; }
-#requested .progress.barred > .step-fill { display: block; order: 9; flex: 0 0 100%; width: 100%; height: 4px;
-  appearance: none; border: 0; border-radius: 2px; background: var(--border); color: var(--accent); overflow: hidden; }
-.step-fill::-webkit-progress-bar { border-radius: 2px; background: transparent; }
-.step-fill::-webkit-progress-value { border-radius: 2px; background: var(--accent); }
-.step-fill::-moz-progress-bar { border-radius: 2px; background: var(--accent); }
+#requested :is(.progress.barred, .step-bar) { flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; padding-bottom: 2px; }
+#requested .step-segs { order: 9; flex: 1 0 100%; gap: 4px; }
+#requested .step-segs > .seg:not(.failed) { height: 4px; border-radius: 2px; }
+#requested .step-segs > .seg:is(.done, .plain) { background: var(--found); }
+#requested .step-segs > .seg.running { background: var(--wanted); opacity: 1; }
 #requested .line.pending > .progress.barred { position: relative; }
-#requested .line.pending > .progress.barred > :not(.step-fill) { position: absolute; width: 1px; height: 1px;
+#requested .line.pending > .progress.barred > :not(.step-segs) { position: absolute; width: 1px; height: 1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.line > .line-step { grid-area: act; justify-self: end; color: var(--muted); font-size: .81rem; font-weight: 500;
+.line > .line-step { grid-area: act; justify-self: end; color: var(--wanted); font-size: .85rem; font-weight: 600;
   white-space: nowrap; }
+#requested .line.pending > .progress:is([data-tone="queued"], [data-tone="running"], [data-tone="cancelled"]):not(.barred) {
+  display: flex; grid-area: act; align-items: center; justify-content: flex-end; gap: 10px; max-width: 56vw; margin: 0;
+  font-weight: 600; text-align: right; }
+#requested .progress:has(> .cancel) > .dot { display: none; }
+#requested .progress > .cancel { min-height: 44px; padding: 0 13px; border: 1px solid var(--border); background: var(--raised);
+  color: var(--text); font-size: .9rem; font-weight: 600; text-decoration: none; }
 .line.made, #results .line.made { background: color-mix(in srgb, var(--accent) 22%, var(--bg));
   box-shadow: inset 4px 0 0 var(--accent); }
 .line.made h3::after { content: " ✓"; color: var(--accent); font-weight: 800; }

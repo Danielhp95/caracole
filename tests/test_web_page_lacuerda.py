@@ -175,7 +175,7 @@ def test_a_name_under_a_letter_lacuerda_hasnt_listed_yet_is_read_on_asking_then_
     assert browser.wait(f"{answer_to('bunbury')} && !!document.querySelector('{ask}')")
     offer = browser.js(f"document.querySelector('{ask}').title")
     assert offer.startswith("LaCuerda's list doesn't reach B yet") and "“bunbury”" in offer
-    assert browser.js(f"document.querySelector('{ask}').textContent") == "Ask LaCuerda: “bunbury” · 1 request"
+    assert browser.js(f"document.querySelector('{ask}').textContent") == "Ask LaCuerda “bunbury” · 1 request"
     assert queue.snapshot() == []  # the search asked nothing: reading the page is the button's
     browser.click(ask)
     assert browser.wait(f"{TITLES}.length === 2", timeout=20)
@@ -184,13 +184,13 @@ def test_a_name_under_a_letter_lacuerda_hasnt_listed_yet_is_read_on_asking_then_
     header = browser.js(GROUPS)[0]  # a group of their own, first, which counts their songs on gtptabs.com too
     assert header.startswith("Bunbury · LaCuerda") and header.endswith(" · Guitar Pro 1"), header
     assert browser.js("document.querySelector('#results .ask-lacuerda')") is None
-    # A name LaCuerda has no page for, which nothing else has either: Ask LaCuerda, under the box of what found
-    # nothing, says what LaCuerda answered, there, and rests.
+    # A name LaCuerda has no page for, which nothing else has either: Ask LaCuerda, under the request form,
+    # says what LaCuerda answered, there, and rests.
     search(browser, base, "caifanes")
-    ask = "#results .nothing .ask-lacuerda"
+    ask = "#results:has(.nothing) .ask-lacuerda"
     assert browser.wait(f"{answer_to('caifanes')} && !!document.querySelector('{ask}')")
     browser.click(ask)
-    assert browser.wait("!!document.querySelector('#results .nothing .read-outcome')", timeout=20)
+    assert browser.wait("!!document.querySelector('#results .notes-line .read-outcome')", timeout=20)
     said = browser.js("document.querySelector('#results .read-outcome').textContent")
     assert said.startswith("Not found: LaCuerda has no artist page for caifanes.") and "See it in the Journal" in said
     assert browser.js(f"document.querySelector('{ask}').disabled")

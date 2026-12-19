@@ -15,7 +15,6 @@
   .jump button { min-width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .plus span { transition: transform .15s; }
   .progress[data-tone="running"]::before { animation: pulse 1.2s ease-in-out infinite; }
 }
 @keyframes pulse { 50% { opacity: .25; } }

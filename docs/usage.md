@@ -3152,12 +3152,12 @@ sitemaps or a thread. When nothing is found anywhere, the row is gone.
 
 ##### When nothing is found
 
-The list ends with an outlined box, "Nothing for “…” in the site catalogues", with a **Request**
-button at its right, which opens the request form filled in from the query. When songs of yours
-match, they come first under "In your songs · N", and the box under "On the sites · 0". Under
-the box:
+The list ends with **Nothing found**, over a tile for each thing that may find more. When songs of
+yours match, they come first under "In your songs · N".
 
-- **Ask LaCuerda · 1 request**, while LaCuerda's listings don't yet reach that letter;
+- **Request it by name**: the request form, filled in from the query, open by itself when no song of
+  yours matches either (see [Request a song](#request-a-song));
+- **Ask LaCuerda**, 1 request, while LaCuerda's listings don't yet reach that letter;
 - **Why isn't it found?**: UG's sitemaps name some artists only by a number (Joaquín Sabina,
   Maná, 宋冬野), so caracole can't see their tabs. It shows the `[artist_url]` lines to paste into
   overrides.toml, or `caracole add ARTIST "lynrd"` for a title.
@@ -3245,22 +3245,22 @@ neither, and the file on disk never does.
 
 #### Request a song
 
-Under the results, "Not in the list? Request it by name" opens a form with the artist, the title
-and, optionally, the album and length. It is filled in from your search until you type into a
+Under the results, **Request it by name** opens a form with the artist, the song and, folded under
+**Album and length**, those two, both optional. It is filled in from your search until you type into a
 field, with the names read as [one text](#one-text-read-as-a-songs-name) is: "Muse - Hysteria",
 "Qué problema by Silvana Estrada". `POST /request` and `POST /lookup` also take one text, `q`, and
 refuse one whose artist isn't clear. The song goes into wanted.txt at once, as
 `caracole add ARTIST TITLE` writes it, then `caracole add` runs.
 
-With **Fetch** ticked (the default), the song is looked up at once instead, as `caracole get`
+With **Fetch it now** on (the default), the song is looked up at once instead, as `caracole get`
 does: its sheet in seconds, then the PDF, the lyrics and the rest. Each wanted song's line has
 Fetch too, except a song that needs review, which has **Pick** instead.
 
 #### A sheet from a YouTube video
 
 Where caracole can make chords from audio (`packages.autochords`, its model files and yt-dlp, and
-YouTube not turned off), the request form has a **YouTube video** field. Search for "Nick Cani -
-Vikingos veganos", press Request, paste `https://www.youtube.com/watch?v=lzN7Thn3FV4`, and
+YouTube not turned off), the request form has a **YouTube** field. Search for "Nick Cani -
+Vikingos veganos", paste `https://www.youtube.com/watch?v=lzN7Thn3FV4`, and
 Request. caracole then makes the sheet from the video instead of a lookup:
 `caracole youtube --sheet --progress` (see A sheet from a video, now, under
 [Audio from YouTube](#audio-from-youtube)). A song you have, not ignored and with no purchase
@@ -3492,8 +3492,10 @@ what goes, with Remove it and Keep.
 #### How it goes, on the page
 
 A request leaves you where you are: the form closes, and the song's line says how it goes. A song
-new to the library gets a "Just requested" line under the search box, with the step in hand
-("Chords · 3 of 6") over a thin bar. When its sheet is made, the line gets a tick and an orange
+new to the library gets a line in a box under the search box, "Just requested": while it waits, its
+place in the queue and **Cancel**; while it runs, the step in hand ("Chords · 3 of 6") over a bar of
+the steps, green when done, amber for the one in hand. One that fails keeps the bar, red where it
+stopped, and says why. When its sheet is made, the line gets a tick and an orange
 wash, then leaves "Just requested" for its artist's songs, in the list or in the search's results
 (as their first song, under a band of its own); the results then count it among your songs. The
 wash lasts until your next search. From two requests, a list in the corner

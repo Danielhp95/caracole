@@ -93,7 +93,7 @@ def test_a_song_asked_for_where_the_sites_found_nothing_is_under_its_artist_ther
         page.js(typed.format("high and dry"))
         assert page.wait("document.body.classList.contains('searching-all') && "
                          "!!document.querySelector('#found section.nothing')", timeout=20)
-        assert page.js(said) == "Nothing for “high and dry” in your songs or the site catalogues"
+        assert page.js(said) == "Nothing found in your songs or the site catalogues"
         request(page, "Radiohead", "High and Dry")
         there = "document.querySelector('#found .groups > section.artist article.line.made')"
         assert page.wait(f"{there} !== null", timeout=20), page.js("document.getElementById('results').innerText")
@@ -101,10 +101,9 @@ def test_a_song_asked_for_where_the_sites_found_nothing_is_under_its_artist_ther
         assert page.js(f"{MADE}({there})") == {"made": True, "wash": True, "edge": True, "tick": True,
                                                "heard": "Ready"}
         assert page.js("[...document.querySelector('#found .groups').children].map((n) => n.className)") == [
-            "subhead yours-head", "artist folded", "nothing"]
+            "card-label yours-head", "artist folded", "nothing"]
         assert page.js("document.querySelector('#found .yours-head').textContent") == "In your songs · 1"
-        assert page.js(said) == "Nothing for “high and dry” in the site catalogues"
-        assert page.js("document.querySelector('#found .miss-head').textContent") == "On the sites · 0"
+        assert page.js(said) == "Nothing found in the site catalogues"
         assert page.js("document.getElementById('requested').hidden") is True
         # The search left: with Radiohead's songs in the list, by title, once, the wash over.
         page.js(typed.format(""))
@@ -175,7 +174,8 @@ def test_a_song_made_while_another_query_is_searched_is_not_counted_as_a_song_of
         request(page, "Radiohead", "High and Dry")
         assert page.wait("!document.getElementById('request-box').open")
         page.js(TYPED.format("wonderwall oasis"))  # the next song, searched while the first is fetched
-        assert page.wait(f"{MISS} !== null && {MISS}.textContent.includes('wonderwall oasis')", timeout=20)
+        assert page.wait("(document.querySelector('#found section.nothing') || { dataset: {} }).dataset.query "
+                         "=== 'wonderwall oasis'", timeout=20)
         runner.hold.set()
         assert page.wait("document.querySelector('article.line.made') !== null", timeout=20)
         page.wait("false", timeout=1.5)  # past its moment under "Just requested"
