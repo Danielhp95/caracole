@@ -27,7 +27,8 @@ import java.nio.channels.WritableByteChannel
  * - A file cut short is refused, as on the computer: its sound ends before its track says it does. Matroska states one
  *   length for the whole file, where a sound really shorter than the picture is no damage: then the picture has to
  *   reach that length.
- * - Its tags are the video's, as [PhoneExaminer] reads a file's.
+ * - Its tags are the video's, as [PhoneExaminer] reads a file's: an MP4's alone, Android reading none of a MOV's, an
+ *   MKV's or a WebM's, whose song the file's name gives.
  */
 internal object PhoneSounds : AudioStore.Sounds {
     const val CANT = "This phone finds no sound it can take out of that video. Give it the sound as an audio file, " +
