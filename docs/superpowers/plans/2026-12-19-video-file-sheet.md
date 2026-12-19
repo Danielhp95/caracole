@@ -39,7 +39,10 @@ code as getting music from an audio file, essentially audio extraction -> same p
    `-protocol_whitelist file`, `-map_chapters -1 -vn -sn -dn`, `+bitexact` (the same video, the same bytes).
 5. **A damaged video is refused.** ffmpeg exits 0 on one cut short. The sound's length is held against the track's own
    (ffprobe's, or Matroska's DURATION tag): short by more than 0.5 s and 2 %, refused. Where only the container's
-   length is known, a track may really be shorter than the picture: refused only if ffmpeg complained too.
+   length is known, a track may really be shorter than the picture: refused only if ffmpeg complained too. Matroska
+   states when a track ends, so the time of its first packet is taken off; a length ffprobe guessed is none, and a file
+   that states none is refused only where ffmpeg met its end early. A FLAC is written again, never copied: it would
+   state the length it had before a cut.
 6. **Where it runs.** In the upload's own request, with no store lock held; `caracole audio FILE` before caracole.lock.
    One extraction at a time, behind a lock of its own.
 7. **The newest upload wins.** An extraction takes seconds to minutes, in which another file may be chosen: each upload

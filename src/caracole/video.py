@@ -4,10 +4,12 @@
 - **What may be a video** is read from a file's first bytes (``sniff``): Matroska or WebM, or an ``ftyp`` file (MP4, MOV,
   and an M4A, which ffprobe's tracks tell apart: one with no picture but a cover is the audio file it is).
 - **Its sound** is its first audio track (``sound_of``), copied as it is where the store keeps its codec (``COPIES``),
-  else as 16-bit FLAC of two channels at most; ``audio_store.MAX_SECONDS`` and a second of it at most, so that a film
+  else as 16-bit FLAC of two channels at most (a FLAC too: copied, it would state the length it had before a cut); ``audio_store.MAX_SECONDS`` and a second of it at most, so that a film
   costs no more than a long song and is refused as too long. The same video gives the same bytes.
 - **A video cut short** is refused: ffmpeg ends well on one, so the sound's length is held against the track's own, or,
-  where only the whole file's is known (a track may be shorter than the picture), against that if ffmpeg complained.
+  where only the whole file's is stated (a track may be shorter than the picture), against that if ffmpeg complained of
+  the file; one that states neither is whole unless ffmpeg met its end early (``_cut_short``). Matroska states where a
+  track ends, not how long it is: the time of its first packet is taken off.
 - **ffmpeg and ffprobe** (``Config.ffmpeg_bin``, its ffprobe beside it) run with an argument list and no shell, one
   extraction at a time, the file named by ``file:`` and its whole path, the demuxer the one its bytes say and no
   protocol but ``file``: the bytes are anyone's. Polled, so that a run is killed at its time, as caracole is interrupted,
@@ -44,6 +46,7 @@ from caracole.audio_store import (
     EXPIRES,
     GONE,
     MAX_SECONDS,
+    NO_ROOM,
     NO_SOUND,
     UNREAD_VIDEO,
     AudioError,
@@ -54,7 +57,7 @@ log = logging.getLogger(__name__)
 
 DEMUXERS = {"MP4": "mov", "Matroska": "matroska"}  # ``sniff``'s answers, and ffmpeg's demuxer of each
 # A codec the store keeps as it is: the sound's extension and ffmpeg's muxer of it.
-COPIES = {"aac": (".m4a", "ipod"), "alac": (".m4a", "ipod"), "mp3": (".mp3", "mp3"), "flac": (".flac", "flac"),
+COPIES = {"aac": (".m4a", "ipod"), "alac": (".m4a", "ipod"), "mp3": (".mp3", "mp3"),
           "opus": (".ogg", "ogg"), "vorbis": (".ogg", "ogg")}
 UPLOAD_TIMEOUT = 120.0  # seconds an upload's extraction may take, its request waiting
 FILE_TIMEOUT = 600.0  # a file of your own's, of any size
@@ -62,6 +65,8 @@ PROBE_TIMEOUT = 30.0
 SLICE = 0.25  # seconds between two looks at a run: its client gone, its time over
 OVER = 4 * 1024 * 1024  # bytes past AUDIO_MAX an upload's sound is written to, so that one too big shows (``-fs``)
 SHORT_S, SHORT_PART = 0.5, 0.02  # how much shorter than its track a whole sound may be: seconds, and a part of it
+_ENDED = re.compile(r"ended prematurely|partial file")  # ffmpeg of a file whose bytes end before it does
+_OF_THE_FILE = re.compile(r"^\[(?:in#|matroska|mov)", re.M)  # ffmpeg's complaints of what it reads, not what it writes
 _FOLDER = re.compile(r"video-[0-9a-f]{16}")
 _OWNER = ".owner"  # flocked while its folder is in use
 _CLOCK = re.compile(r"(\d+):(\d{2}):(\d{2}(?:\.\d+)?)")  # Matroska's DURATION tag
@@ -153,8 +158,9 @@ class _Tracks:
     picture: bool  # a picture track that is no cover
     codec: str | None  # the first audio track's; None: no sound
     channels: int
-    length: float | None  # that track's own length, where the file says it
-    whole: float | None  # the whole file's
+    length: float | None  # that track's own length, where the file states it
+    whole: float | None  # the whole file's, from where that track starts
+    delay: float  # seconds that track starts after the file does
 
 
 def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, upload: bool = True,
@@ -171,7 +177,7 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
         if gone():
             raise AudioError(GONE, 404)
     try:
-        tracks = _probe(ffprobe, source, DEMUXERS[kind], gone)
+        tracks = _probe(ffprobe, source, kind, gone)
         if audio and (tracks is None or not tracks.picture):
             return None
         if tracks is None:
@@ -185,16 +191,18 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
             out = into / f"sound{ext}"
             args = [ffmpeg, "-nostdin", "-hide_banner", "-v", "error", "-y", "-protocol_whitelist", "file",
                     "-f", DEMUXERS[kind], "-i", source, "-map", "0:a:0", "-map_chapters", "-1", "-vn", "-sn", "-dn",
-                    "-t", str(MAX_SECONDS + 1), *(["-fs", str(AUDIO_MAX + OVER)] if upload else []), *codec,
+                    "-t", str(MAX_SECONDS + 1 + tracks.delay), "-avoid_negative_ts", "make_zero", *(["-fs", str(AUDIO_MAX + OVER)] if upload else []), *codec,
                     "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", muxer, f"file:{os.path.abspath(out)}"]
             code, _, said = _run(args, until - time.monotonic(), gone)
             if code == 0 and _size(out) > 0:
                 # One stopped at the size's bound is too big, whatever its length: the store says so.
                 if not (upload and _size(out) > AUDIO_MAX) and _cut_short(
-                        tracks, _length(ffprobe, out, muxer, gone), bool(said.strip())):
+                        tracks, _length(ffprobe, out, muxer, gone), said):
                     log.warning("A video's sound is shorter than the video says: %s", said.strip()[-300:])
                     raise AudioError(UNREAD_VIDEO, 415)
                 return out
+            if "No space left on device" in said:
+                raise AudioError(NO_ROOM, 507)
             log.info("ffmpeg gave no %s of a video's sound: %s", ext, said.strip()[-300:])
             out.unlink(missing_ok=True)
         raise AudioError(UNREAD_VIDEO, 415)
@@ -202,21 +210,21 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
         _one.release()
 
 
-def _cut_short(tracks: _Tracks, got: float | None, complained: bool) -> bool:
-    stated = tracks.length if tracks.length is not None else tracks.whole if complained else None
-    if got is None:
-        return True
-    if stated is None:
-        return False
+def _cut_short(tracks: _Tracks, got: float | None, said: str) -> bool:
+    """Whether a sound of ``got`` seconds is only the beginning of its track; ``said``, ffmpeg's errors. A length that
+    isn't known is no damage."""
+    stated = tracks.length if tracks.length is not None else tracks.whole if _OF_THE_FILE.search(said) else None
+    if got is None or stated is None:
+        return _ENDED.search(said) is not None
     stated = min(stated, MAX_SECONDS + 1)
     return stated - got > max(SHORT_S, SHORT_PART * stated)
 
 
-def _probe(ffprobe: str, source: str, demuxer: str, gone: Callable[[], bool]) -> _Tracks | None:
+def _probe(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> _Tracks | None:
     """The file's tracks; None for one ffprobe can't read."""
-    code, out, _ = _run([ffprobe, "-v", "error", "-protocol_whitelist", "file", "-f", demuxer, "-show_entries",
-                         "stream=codec_type,codec_name,channels,duration:stream_disposition=attached_pic:"
-                         "stream_tags:format=duration", "-of", "json", source], PROBE_TIMEOUT, gone)
+    code, out, _ = _run([ffprobe, "-v", "error", "-protocol_whitelist", "file", "-f", DEMUXERS[kind],
+                         "-show_entries", "stream=codec_type,codec_name,channels,duration:stream_disposition=attached_pic:"
+                         "stream_tags:format=duration,start_time", "-of", "json", source], PROBE_TIMEOUT, gone)
     try:
         found = json.loads(out) if code == 0 else None
     except (ValueError, RecursionError):
@@ -227,13 +235,34 @@ def _probe(ffprobe: str, source: str, demuxer: str, gone: Callable[[], bool]) ->
     picture = any(s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")
                   for s in streams)
     sound = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    whole = _seconds((found.get("format") or {}).get("duration"))
     if sound is None:
-        return _Tracks(picture, None, 0, None, whole)
+        return _Tracks(picture, None, 0, None, None, 0.0)
+    whole, length = _seconds((found.get("format") or {}).get("duration")), _seconds(sound.get("duration"))
+    first = _first(ffprobe, source, kind, gone)
+    delay = max(0.0, first - (_number((found.get("format") or {}).get("start_time")) or 0.0))
     tags = {str(k).upper(): v for k, v in (sound.get("tags") or {}).items()}
     tagged = next((v for k, v in tags.items() if k == "DURATION" or k.startswith("DURATION-")), None)
-    return _Tracks(picture, str(sound.get("codec_name") or "unknown"), int(sound.get("channels") or 1),
-                   _seconds(sound.get("duration")) or _seconds(tagged), whole)
+    if kind == "Matroska":
+        # It gives no track a length but by that tag, the time the track ends at. One ffprobe gives all the same is
+        # its guess from the bit rate, as the whole file's is then (or a FLAC's, of when it ends).
+        if length is not None and tagged is None:
+            whole = None
+        length = _seconds(tagged)
+        length = length - first if length is not None and length > first else None
+    whole = whole - first if whole is not None and whole > first else None
+    return _Tracks(picture, str(sound.get("codec_name") or "unknown"), int(sound.get("channels") or 1), length, whole,
+                   delay)
+
+
+def _first(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> float:
+    """When the first audio track's first packet plays, which ffprobe's ``start_time`` of a FLAC doesn't say."""
+    _, out, _ = _run([ffprobe, "-v", "error", "-protocol_whitelist", "file", "-f", DEMUXERS[kind], "-select_streams",
+                      "a:0", "-read_intervals", "%+#1", "-show_entries", "packet=pts_time", "-of", "json", source],
+                     PROBE_TIMEOUT, gone)
+    try:
+        return _number(json.loads(out)["packets"][0]["pts_time"]) or 0.0
+    except (ValueError, KeyError, IndexError, TypeError, RecursionError):
+        return 0.0
 
 
 def _length(ffprobe: str, path: Path, demuxer: str, gone: Callable[[], bool]) -> float | None:
@@ -254,6 +283,14 @@ def _seconds(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return found if 0 < found < float("inf") else None
+
+
+def _number(value: Any) -> float | None:
+    try:
+        found = float(value)
+    except (TypeError, ValueError):
+        return None
+    return found if abs(found) < float("inf") else None
 
 
 def _size(path: Path) -> int:
@@ -289,4 +326,6 @@ def _run(args: list[str], seconds: float, gone: Callable[[], bool]) -> tuple[int
     finally:
         if proc.poll() is None:
             proc.kill()
-            proc.communicate()
+            for pipe in (proc.stdout, proc.stderr):  # never read to their end: a wrapper's child may hold them still
+                pipe.close()
+            proc.wait()

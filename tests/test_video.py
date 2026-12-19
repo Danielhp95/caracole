@@ -2,6 +2,7 @@
 
 import os
 import stat
+import subprocess
 import time
 from dataclasses import replace
 
@@ -98,6 +99,48 @@ def test_a_video_cut_short_is_refused_and_a_track_shorter_than_the_picture_is_no
         assert found.duration == pytest.approx(1, abs=0.1)
 
 
+def delayed(path, sound, *extra, seconds=3, delay="2"):
+    """A picture and, from ``delay`` on, ``seconds`` of a tone."""
+    run("-f", "lavfi", "-i", "testsrc=s=64x64:r=5:d=6", "-itsoffset", delay, "-f", "lavfi", "-i", f"sine=d={seconds}",
+        "-c:v", "libvpx" if path.suffix == ".webm" else "mpeg4", "-c:a", sound, *extra, path)
+    return path
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name, codec", [("a.mkv", "aac"), ("a.mkv", "ac3"), ("a.mkv", "flac"), ("a.mkv", "libmp3lame"),
+                                         ("a.mkv", "libopus"), ("a.webm", "libvorbis"), ("a.mp4", "aac")])
+def test_a_sound_that_starts_late_or_whose_clock_does_is_whole(with_ffmpeg, tmp_path, name, codec):
+    for path in (delayed(tmp_path / name, codec),
+                 delayed(tmp_path / f"on-{name}", codec, "-output_ts_offset", "1000")):
+        assert taken(with_ffmpeg, path)[0].duration == pytest.approx(3, abs=0.1), path.name
+    if not name.endswith(".mp4"):
+        with pytest.raises(AudioError, match="damaged"):
+            taken(with_ffmpeg, cut(tmp_path / name, 0.6))
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("codec", ["libmp3lame", "ac3", "flac", "aac", "libopus"])
+def test_a_video_that_states_no_length_is_whole_unless_its_bytes_end_early(with_ffmpeg, tmp_path, codec):
+    path = tmp_path / "live.mkv"
+    with open(path, "wb") as f:  # to a pipe: no length, as a recording still being written has none
+        subprocess.run([FFMPEG, "-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:r=5:d=5", "-f", "lavfi",
+                        "-i", "sine=d=3", "-c:v", "mpeg4", "-c:a", codec, "-f", "matroska", "pipe:1"], stdout=f,
+                       check=True)
+    assert taken(with_ffmpeg, path)[0].duration == pytest.approx(3, abs=0.1)
+    with pytest.raises(AudioError, match="damaged"):
+        taken(with_ffmpeg, cut(path, 0.4))
+
+
+@needs_ffmpeg
+def test_a_flac_says_the_length_of_what_was_taken(with_ffmpeg, tmp_path, monkeypatch):
+    path = clip(tmp_path / "a.mkv", "flac", seconds=6)
+    monkeypatch.setattr(video, "MAX_SECONDS", 2)
+    assert taken(with_ffmpeg, path)[0].duration == pytest.approx(3, abs=0.1)
+    monkeypatch.undo()
+    with pytest.raises(AudioError, match="damaged"):
+        taken(replace(with_ffmpeg), cut(path, 0.5))
+
+
 @needs_ffmpeg
 def test_no_more_than_the_longest_song_is_taken(with_ffmpeg, tmp_path, monkeypatch):
     monkeypatch.setattr(video, "MAX_SECONDS", 1)
@@ -168,6 +211,21 @@ def test_one_extraction_runs_at_a_time_and_one_waiting_ends_with_its_client(cfg,
     with pytest.raises(AudioError) as e:  # let go of: the next one runs
         taken(cfg, tmp_path / "a.mkv")
     assert str(e.value) == audio_store.UNREAD_VIDEO
+
+
+@pytest.mark.slow
+def test_a_disk_that_fills_is_said_so_and_a_killed_programs_child_holds_nothing_up(cfg, tmp_path, monkeypatch):
+    (tmp_path / "a.mkv").write_bytes(b"\x1a\x45\xdf\xa3")
+    full = replace(cfg, ffmpeg_bin=stub(tmp_path / "full", "echo 'x: No space left on device' >&2; exit 228"))
+    with pytest.raises(AudioError) as e:
+        taken(full, tmp_path / "a.mkv")
+    assert (str(e.value), e.value.status) == (audio_store.NO_ROOM, 507)
+    monkeypatch.setattr(video, "UPLOAD_TIMEOUT", 0.3)
+    wrapped = replace(cfg, ffmpeg_bin=stub(tmp_path / "wrapped", "sleep 8"))
+    started = time.monotonic()
+    with pytest.raises(AudioError):
+        taken(wrapped, tmp_path / "a.mkv")
+    assert time.monotonic() - started < 5
 
 
 def test_its_folder_is_private_and_one_a_killed_process_left_goes_an_hour_after(cfg):
