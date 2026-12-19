@@ -242,7 +242,7 @@ def test_searching_says_it_asks_then_lists_one_row_a_record_best_fit_first(able,
     assert (path, fields) == ("/lyrics/search", {"csrf": "tok", "song": str(song.id), "identity": song.key,
                                                  "artist": ARTIST, "title": "野人"})
     said = text_of(card, "p.lyrics-said")
-    assert browser.wait(f"{said} === 'Asking LRCLIB, Megalobiz and AZLyrics under “孟维来 - 野人”…'"), browser.js(said)
+    assert browser.wait(f"{said} === 'Asking LRCLIB, Megalobiz and AZLyrics under “孟维来 - 野人”'"), browser.js(said)
     # Waiting, Search stays where the focus can be (aria-disabled), and refuses a press.
     assert browser.js(f"document.querySelector({panel_of(card)} + ' form.link-form button')"
                       ".getAttribute('aria-disabled')") == "true"

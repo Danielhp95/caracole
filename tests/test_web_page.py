@@ -622,7 +622,7 @@ COUNTDOWN = """(() => {
     const p = window.song.querySelector('.progress');
     if (!p) return;
     if (window.lines[window.lines.length - 1] !== p.textContent) window.lines.push(p.textContent);
-    if (window.sentAt === undefined && p.textContent.startsWith('Removing…')) {  // sent: Undo gone, its card closed
+    if (window.sentAt === undefined && /^Removing(?! in )/.test(p.textContent)) {  // sent: Undo gone, its card closed
       window.sentAt = performance.now();
       const card = cardOf(window.song);
       window.cardAtSend = Boolean(card && card.checkVisibility());

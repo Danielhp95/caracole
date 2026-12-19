@@ -55,7 +55,7 @@ def test_a_chosen_theme_wins_over_the_system_on_screen(tmp_path):
             for theme in ("light", "dark"):
                 b.js(f"document.documentElement.dataset.theme = '{theme}'")
                 chosen[system, theme] = b.js(PALETTE)
-    assert own["light"]["vars"]["--bg"] == "#f7f6f3" and own["dark"]["vars"]["--bg"] == "#131312"
+    assert own["light"]["vars"]["--bg"] == "#f6f5f1" and own["dark"]["vars"]["--bg"] == "#131312"
     for (system, theme), seen in chosen.items():
         assert seen["vars"] == own[theme]["vars"], (system, theme)  # one dark palette, one light
         assert seen["scheme"] == theme
@@ -63,7 +63,7 @@ def test_a_chosen_theme_wins_over_the_system_on_screen(tmp_path):
 
 # --- Aa: Auto, Light or Dark, kept for every page ------------------------------------------------------------------
 
-DARK, LIGHT = "rgb(19, 19, 18)", "rgb(247, 246, 243)"  # the body's --bg in each palette
+DARK, LIGHT = "rgb(19, 19, 18)", "rgb(246, 245, 241)"  # the body's --bg in each palette
 READY = "document.documentElement.dataset.ready === '1'"
 # What the page shows of the theme: the attribute, the body's background and the root's scheme, the Aa box's buttons
 # pressed, what the browser keeps ("refused" where it keeps nothing) and the address.

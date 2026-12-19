@@ -1696,10 +1696,10 @@ def test_each_step_says_when_it_starts_and_how_it_ended_and_a_skipped_step_once(
     with caplog.at_level(logging.INFO, logger="caracole.pipeline"):
         run_pipeline(cfg, conn=conn, services=services(Outbox()), steps=steps, now=NOW)
     assert [r.getMessage() for r in caplog.records if r.name == "caracole.pipeline"] == [
-        "[1/3] sync…",
+        "[1/3] sync",
         "[1/3] sync: 2 new songs (2.5 s)",
         "[2/3] index: skipped: ug cooling down until 2026-10-19 03:30 UTC",  # nothing ran: one line
-        "[3/3] lyrics…",
+        "[3/3] lyrics",
         "[3/3] lyrics: ok (1 min 2 s)",
     ]
 
@@ -1717,9 +1717,9 @@ def test_a_terminal_sees_the_step_under_way_and_the_line_is_gone_before_the_summ
     steps = [step("sync"), Step("lyrics", lyrics, provider="lrclib"), step("todo")]
     run_pipeline(cfg, conn=conn, services=services(Outbox()), steps=steps, now=NOW, ticker=ticker)
     assert seen == ["[2/3] lyrics · LRCLIB · 3 of up to 200 requests"]
-    assert screen.shown() == ["[1/3] sync…", "[2/3] lyrics…", "[2/3] lyrics · LRCLIB · 3 of up to 200 requests",
-                              "[3/3] todo…"]
-    assert screen.out.getvalue().endswith("\r" + " " * len("[3/3] todo…") + "\r")  # cleared: the summary's turn
+    assert screen.shown() == ["[1/3] sync", "[2/3] lyrics", "[2/3] lyrics · LRCLIB · 3 of up to 200 requests",
+                              "[3/3] todo"]
+    assert screen.out.getvalue().endswith("\r" + " " * len("[3/3] todo") + "\r")  # cleared: the summary's turn
 
 
 def test_the_runs_clients_count_their_requests_on_its_ticker(conn, cfg, monkeypatch):
@@ -1744,7 +1744,7 @@ def test_the_runs_clients_count_their_requests_on_its_ticker(conn, cfg, monkeypa
 
 
 def test_the_run_ends_with_a_last_status_line_so_no_step_looks_under_way(conn, cfg, monkeypatch):
-    # systemctl status caracole, after the run: what it came to, never "[20/19] backup…".
+    # systemctl status caracole, after the run: what it came to, never "[20/19] backup".
     import caracole.pipeline as pipeline
     from caracole.progress import Ticker
 
@@ -1755,7 +1755,7 @@ def test_the_run_ends_with_a_last_status_line_so_no_step_looks_under_way(conn, c
     report = run_pipeline(cfg, conn=conn, services=services(Outbox()), steps=[step("sync", result="2 new songs")],
                           now=NOW, ticker=ticker)
     first = next(line for line in report.summary().splitlines() if line.strip())
-    assert told == ["[1/1] sync…", f"Finished in 2 min 5 s · {first}"]
+    assert told == ["[1/1] sync", f"Finished in 2 min 5 s · {first}"]
     told.clear()
     failing = run_pipeline(cfg, conn=conn, services=services(Outbox()), now=NOW, ticker=ticker,
                            steps=[step("match", result=RuntimeError("boom"))])
