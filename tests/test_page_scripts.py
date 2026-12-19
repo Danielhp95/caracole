@@ -6,14 +6,17 @@ serves"); the library page's scripts ask caracole serve alone, whose paths test_
 tests hold.
 """
 
+import re
 from pathlib import Path
 
 import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "caracole"
 SCRIPTS = sorted(SRC.rglob("*.js"))
-UNSAFE = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "setTimeout(\"",
-          "setInterval(\"")
+UNSAFE = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function",
+          "createContextualFragment", "srcdoc", "DOMParser", "parseFromString")
+# A timer given a text in place of a function runs it as code, whichever quote it is in.
+TIMER_TEXT = re.compile(r"""set(?:Timeout|Interval)\(\s*["'`]""")
 NETWORK = ("fetch(", "XMLHttpRequest", "import(", "WebSocket", "EventSource", "sendBeacon", "importScripts")
 # The scripts of the library page, which caracole serve serves too, alone ask it for anything.
 ASKS_CARACOLE_SERVE = SRC / "library_assets"
@@ -26,7 +29,16 @@ def test_there_are_scripts_to_read():
 @pytest.mark.parametrize("path", SCRIPTS, ids=[str(p.relative_to(SRC)) for p in SCRIPTS])
 def test_no_script_puts_markup_in_from_a_text_or_runs_a_text_as_code(path):
     script = path.read_text(encoding="utf-8")
-    assert [word for word in UNSAFE if word in script] == []
+    assert [word for word in UNSAFE if word in script] + TIMER_TEXT.findall(script) == []
+
+
+@pytest.mark.parametrize("text", ["setTimeout('go()', 5)", 'setInterval( "tick()", 5)', "setTimeout(`x`)"])
+def test_a_timer_given_a_text_is_found_whatever_its_quote(text):
+    assert TIMER_TEXT.findall(text)
+
+
+def test_a_timer_given_a_function_is_not():
+    assert TIMER_TEXT.findall("setTimeout(() => go(), 5); setInterval(tick, 5)") == []
 
 
 @pytest.mark.parametrize("path", [p for p in SCRIPTS if ASKS_CARACOLE_SERVE not in p.parents],
