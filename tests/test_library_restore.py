@@ -230,7 +230,8 @@ def test_a_load_and_a_reload_ask_nothing(serving, tmp_path):
 def restored(page: Browser) -> None:
     """The library come back alive: its document the one left, its pageshow persisted."""
     assert page.wait(LIBRARY_AGAIN)
-    assert page.js("window.caracoleLeftHere === true"), "the library wasn't restored from the back/forward cache"
+    assert page.js("window.caracoleLeftHere === true"), ("the library wasn't restored from the back/forward cache",
+                                                        not_cached(page))
     assert page.js(SHOWN)[-1].endswith(":true"), page.js(SHOWN)
 
 
@@ -372,6 +373,30 @@ def test_a_failed_ask_neither_reloads_nor_says_anything(conn, serving, tmp_path)
 # --- unsent text ----------------------------------------------------------------------------------------------------
 
 ARTIST = "#sync-address"  # the Sync tab's computer's address, a form's field
+# The address field focused as the library is restored alive, before its showing asks anything (a task of its own,
+# after the pageshow), and whether it then had the focus: a page left with a text field focused is kept out of
+# Chromium's back/forward cache about half the time (IgnoreEventAndEvict), however long the focus was held before, so
+# the case gives the field its focus at the showing and leaves the page with none.
+FOCUS_AT_SHOWING = f"""addEventListener('pageshow', (e) => {{
+  const field = e.persisted && document.querySelector({json.dumps(ARTIST)});
+  if (!field) return;
+  field.focus();
+  sessionStorage.setItem('focused', String(document.activeElement === field && !field.value));
+}});"""
+
+
+def blurred(page: Browser, before: str = "") -> None:
+    """The focused field let go (after ``before``, a script), and two frames drawn since: the renderer tells the
+    browser a text field lost the focus on the frame after, and a page that tells it once left is evicted from the
+    back/forward cache as it was put there (IgnoreEventAndEvict)."""
+    page.js(f"""{before}; document.activeElement.blur();
+      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))""")
+
+
+def not_cached(page: Browser) -> list:
+    """Why Chromium kept each page out of its back/forward cache, as it said (``Page.backForwardCacheNotUsed``)."""
+    return [e["params"].get("notRestoredExplanations") for e in page.events
+            if e.get("method") == "Page.backForwardCacheNotUsed"]
 
 
 @pytest.mark.parametrize(("how", "waits"), [("typed", True), ("focused", False), ("search", False), ("query", False)])
@@ -382,19 +407,21 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
     address, which a reload keeps, or one like the Songbooks tab's Add a song, which keeps its query."""
     served = serving()
     with browser(tmp_path) as page:
+        if how == "focused":
+            page.send("Page.addScriptToEvaluateOnNewDocument", source=FOCUS_AT_SHOWING)
         opened_library(page, served.url)
         link = link_of(page, SHEET_SONG[1], "h.endsWith('sheet.html')")
         sheet = page.js(f"document.querySelector('{link}').href")
         if how == "search":
             page.js("document.getElementById('q').focus()")
             page.type("Pine")
-            page.js("document.activeElement.blur()")
+            blurred(page)
         elif how == "query":  # a query box of its own, as songbooks.js's #add-q: type search, in no form
             page.js("""(() => { const box = document.body.insertBefore(document.createElement('input'),
               document.body.firstChild); box.type = 'search'; box.id = 'test-query'; box.focus(); })()""")
             page.type("Muse")
             assert page.js("document.getElementById('test-query').value") == "Muse"
-            page.js("document.activeElement.blur()")
+            blurred(page)
         else:
             page.js("location.hash = '#tab=sync'")
             assert page.wait("document.body.dataset.tab === 'sync'")
@@ -403,7 +430,7 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
             if how == "typed":
                 page.type("Muse")
                 assert page.js(f"document.querySelector('{ARTIST}').value") == "Muse"
-                page.js("document.activeElement.blur()")
+            blurred(page)  # focused: again as the page is shown (FOCUS_AT_SHOWING)
         page.js("window.caracoleLeftHere = true")
         page.leave(f"location.assign({json.dumps(sheet)})")
         assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
@@ -412,7 +439,9 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
         back(page)
         if not waits:
             assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
-            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
+            assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"], not_cached(page)
+            if how == "focused":
+                assert page.js("sessionStorage.getItem('focused')") == "true"  # reloaded with the field focused
             return
         restored(page)
         assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
@@ -420,7 +449,7 @@ def test_a_restored_page_with_unsent_text_waits_for_its_next_showing(conn, servi
         assert page.js("window.caracoleLeftHere === true")  # kept, with what was typed
         assert page.js(SHOWN) == ["navigate:false", "navigate:true"]
         assert page.js(f"document.querySelector('{ARTIST}').value") == ("Muse" if how == "typed" else "")
-        page.js(f"document.querySelector('{ARTIST}').value = ''; document.activeElement.blur()")  # sent, or let go
+        blurred(page, f"document.querySelector('{ARTIST}').value = ''")  # sent, or let go
         page.leave(f"location.assign({json.dumps(sheet)})")
         assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
         back(page)
@@ -457,7 +486,7 @@ def test_a_request_the_server_refused_keeps_its_typed_text_unsent(conn, serving,
                          "document.querySelector('#requested .progress').textContent.includes('nope')"), \
             (page.js("document.getElementById('requested').innerHTML"), served.asked[-5:])
         assert page.js("document.querySelector('form.request-form input[name=artist]').value") == "Muse"
-        page.js("document.activeElement.blur()")
+        blurred(page)
         page.js("window.caracoleLeftHere = true")
         page.leave(f"location.assign({json.dumps(sheet)})")
         assert page.wait("location.pathname.endsWith('/sheet.html') && document.readyState === 'complete'")
