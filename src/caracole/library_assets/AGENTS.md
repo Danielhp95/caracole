@@ -814,7 +814,7 @@ It is rows.js's, shared by both pages:
     parts a request took away shows no heading, card.css): Play (the tiles); what needs you, with no heading (a
     review's picker or its note, the YouTube route's note, a LaCuerda pick, Look in the index); Find or make (a box of
     rows, `rowsOf`, `.card-rows`: Make a sheet, Lyrics under another name, its fields under its row, Look everything up
-    again; then the transcription offers); Elsewhere; Your library (Add to a songbook; Remove, red); Harmony; Files
+    again; then the transcription offers); Elsewhere; Your library (on one line: Songbook, which adds it to one; Remove, red); Harmony; Files
     (never info.json); About (`aboutOf`, `dl.about`, a line a fact: its other artists, the PDF's transposition, the
     lyrics' state, the day "22 Oct", its year when not this one, its whole date a tapTip's, rows.js
     `caracoleDay`/`dayLong`, the video its auto sheet's chords came from, `chordsVideo`, and every site's mark, card.js
