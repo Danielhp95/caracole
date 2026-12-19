@@ -13,10 +13,10 @@
 - **ffmpeg and ffprobe** (``Config.ffmpeg_bin``, its ffprobe beside it) run with an argument list and no shell, one
   extraction at a time, the file named by ``file:`` and its whole path, the demuxer the one its bytes say and no
   protocol but ``file``: the bytes are anyone's. Polled, so that a run is killed at its time, as caracole is interrupted,
-  or once the client that sent the video has gone; in caracole's own process group, so that a Ctrl-C or systemd's stop
+  once the client that sent the video has gone, or as caracole serve stops (``serving``); in caracole's own process group, so that a Ctrl-C or systemd's stop
   ends it too.
 - **Its folder** is ``cache_dir/video-<16 hex>/`` (``folder``: 0700, held by an flock), deleted as its work ends; one a
-  killed process left goes an hour after its last write (``sweep``), at the next one and as caracole serve starts.
+  killed process left, which nothing holds, goes at the next one and as caracole serve starts (``sweep``).
 
 Imported by audio_store.py inside its functions: no page build and no start loads it.
 """
@@ -43,7 +43,6 @@ from typing import Any
 
 from caracole.audio_store import (
     AUDIO_MAX,
-    EXPIRES,
     GONE,
     MAX_SECONDS,
     NO_ROOM,
@@ -71,7 +70,11 @@ _FOLDER = re.compile(r"video-[0-9a-f]{16}")
 _OWNER = ".owner"  # flocked while its folder is in use
 _CLOCK = re.compile(r"(\d+):(\d{2}):(\d{2}(?:\.\d+)?)")  # Matroska's DURATION tag
 
+STOP_WAIT = 5.0  # seconds ``serving`` waits, as it stops, for the extraction running to be ended
+
 _one = threading.Lock()  # one extraction at a time
+_stopping = threading.Event()  # ``serving`` ending: no extraction goes on
+_open: set[Path] = set()  # this process's folders
 
 
 def sniff(head: bytes) -> str | None:
@@ -98,42 +101,71 @@ def programs(cfg: Config) -> tuple[str, str] | None:
 def folder(cfg: Config) -> Iterator[Path]:
     """A folder for one video and its sound, deleted with all it holds however the work ends."""
     cfg.cache_dir.mkdir(parents=True, exist_ok=True)
-    sweep(cfg.cache_dir)
     path = cfg.cache_dir / f"video-{secrets.token_hex(8)}"
-    os.mkdir(path, 0o700)
     fd = -1
+    _open.add(path)
     try:
-        fd = os.open(path / _OWNER, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        with _alone(cfg.cache_dir):
+            _sweep(cfg.cache_dir)
+            os.mkdir(path, 0o700)
+            fd = os.open(path / _OWNER, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            fcntl.flock(fd, fcntl.LOCK_EX)
         yield path
     finally:
         shutil.rmtree(path, ignore_errors=True)
+        _open.discard(path)
         if fd >= 0:
             os.close(fd)
 
 
-def sweep(cache_dir: Path, now: float | None = None) -> list[str]:
-    """Delete each video folder in ``cache_dir`` that no process holds and nothing was written in for ``EXPIRES``; the
-    names deleted."""
-    now = time.time() if now is None else now
-    gone = []
+@contextmanager
+def _alone(cache_dir: Path) -> Iterator[None]:
+    """An flock of ``cache_dir`` itself, held while a folder is made and locked and while folders are swept: so that no
+    sweep, of this process or another, meets one made and not locked yet."""
+    fd = os.open(cache_dir, os.O_RDONLY | os.O_DIRECTORY)
     try:
-        entries = list(os.scandir(cache_dir))
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def sweep(cache_dir: Path) -> list[str]:
+    """Delete each video folder in ``cache_dir`` that no process holds; the names deleted."""
+    try:
+        with _alone(cache_dir):
+            return _sweep(cache_dir)
     except OSError:
         return []
-    for entry in entries:
+
+
+def _sweep(cache_dir: Path) -> list[str]:
+    gone = []
+    for entry in list(os.scandir(cache_dir)):
         try:
-            if not _FOLDER.fullmatch(entry.name) or not entry.is_dir(follow_symlinks=False):
-                continue
-            times = [entry.stat(follow_symlinks=False).st_mtime]
-            times += [f.stat(follow_symlinks=False).st_mtime for f in os.scandir(entry.path)]
-            if now - max(times) <= EXPIRES or _held(Path(entry.path)):
+            if not _FOLDER.fullmatch(entry.name) or not entry.is_dir(follow_symlinks=False) or _held(Path(entry.path)):
                 continue
             shutil.rmtree(entry.path)
             gone.append(entry.name)
         except OSError:
             continue
     return gone
+
+
+@contextmanager
+def serving(cache_dir: Path) -> Iterator[None]:
+    """caracole serve's run: the folders nobody holds swept as it starts; as it stops, the extraction running ended, its
+    program killed, and this process's folders deleted, as its requests' threads end with it wherever they are."""
+    sweep(cache_dir)
+    try:
+        yield
+    finally:
+        _stopping.set()
+        if _one.acquire(timeout=STOP_WAIT):
+            _one.release()
+        for path in list(_open):
+            shutil.rmtree(path, ignore_errors=True)
+        _stopping.clear()
 
 
 def _held(path: Path) -> bool:
@@ -173,6 +205,7 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
     assert both is not None, "no ffmpeg: the caller asks first"
     ffmpeg, ffprobe = both
     source = f"file:{os.path.abspath(video)}"
+    left, gone = gone, lambda: _stopping.is_set() or left()
     while not _one.acquire(timeout=SLICE):
         if gone():
             raise AudioError(GONE, 404)
@@ -306,6 +339,8 @@ def _run(args: list[str], seconds: float, gone: Callable[[], bool]) -> tuple[int
     is gone; killed and reaped then, and on whatever else ends the wait (a Ctrl-C)."""
     from caracole.youtube import ytdlp_env
 
+    if gone():
+        raise AudioError(GONE, 404)
     until = time.monotonic() + seconds
     try:
         proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

@@ -50,8 +50,8 @@ code as getting music from an audio file, essentially audio extraction -> same p
    begun stages nothing and deletes nothing ("That upload is gone…"), on both sides. serve also stops one whose client
    went away.
 8. **Where the video lies meanwhile.** `cache_dir/video-<16 hex>/`, 0700, its files 0600, held by an flock, deleted
-   with its request or command; one a killed process left goes an hour after its last write, at the next extraction
-   and as serve starts. The sound is read from there and written into the store as any upload is (0600), never
+   with its request or command; one a killed process left, which nothing holds, goes at the next extraction and
+   as serve starts; as serve stops, it ends the extraction running and deletes its folder. The sound is read from there and written into the store as any upload is (0600), never
    renamed. On the phone, the store's spool, under the sweep it has.
 9. **Limits.** An uploaded video 1 GiB (`VIDEO_MAX`), on both sides; `caracole audio FILE` any size. What an upload
    leaves staged stays `AUDIO_MAX`: a video's sound past it is refused (`-fs` just above it bounds the file). Room is

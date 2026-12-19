@@ -14,7 +14,8 @@ closed; a client gone mid-answer is a line in the log. A body shorter than its
 Content-Length (a connection cut short) is refused, never acted on. The queue's worker starts with the server and stops with it, ending the
 command it was running: on Ctrl-C, and on SIGTERM, which is how systemd stops
 the unit. As it starts, the pushes another caracole left an hour ago are deleted
-(``peer_push.sweep``), and the video folders a killed process left (``video.sweep``).
+(``peer_push.sweep``), and the video folders a killed process left; as it stops, the
+extraction running is ended and its folder deleted (``video.serving``).
 """
 
 from __future__ import annotations
@@ -178,18 +179,18 @@ def serve(app: WebApp, address: str, port: int, *, announce: Callable[[str], Non
 
     server = make_server(app, address, port)
     peer_push.sweep(app.cfg.state_dir)
-    video.sweep(app.cfg.cache_dir)
-    if threading.current_thread() is threading.main_thread():
-        signal.signal(signal.SIGTERM, _interrupt)
-    app.queue.start()
-    try:
-        announce(f"caracole serve: {url_for(address, server.server_address[1])} (Ctrl-C stops it)")
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
-        app.queue.stop()
+    with video.serving(app.cfg.cache_dir):
+        if threading.current_thread() is threading.main_thread():
+            signal.signal(signal.SIGTERM, _interrupt)
+        app.queue.start()
+        try:
+            announce(f"caracole serve: {url_for(address, server.server_address[1])} (Ctrl-C stops it)")
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+            app.queue.stop()
 
 
 def _interrupt(signum: int, frame: object) -> None:
