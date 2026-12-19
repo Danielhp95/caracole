@@ -969,7 +969,7 @@ def test_a_change_on_its_way_when_the_page_loads_shows_on_its_songbook(serve, cf
     url, _ = serve(Fake(cfg, hold=hold), before=move)
     with opened(tmp_path) as page:
         page.open(url + CAMPFIRE)
-        assert page.js(STATUS) in ("Queued…", "Moving the song…")
+        assert page.js(STATUS) in ("Queued", "Moving the song")
         hold.set()
         assert page.wait(f"{STATUS} === 'Moved'", timeout=20), page.js(STATUS)
         assert page.js(TITLES) == ["Creep", "De Música Ligera", "Hysteria"]

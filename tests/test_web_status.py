@@ -387,7 +387,7 @@ def test_a_syncs_take_s_and_a_merges_long_stages_say_what_they_do_on_the_line():
     assert job_line(take, None).text == "Making pages of what was taken · 12 of 20 songs"
     merge = peer_job("index-merge", "running", {"merge": ("running", "Ultimate Guitar · 600,000 of 1,367,059 tabs")})
     assert job_line(merge, None).text == ("Merging the other caracole's catalogue pages · Ultimate Guitar · 600,000 of "
-                                          "1,367,059 tabs…")
+                                          "1,367,059 tabs")
     mirror = [Stage("compare", "Comparing", "done"), Stage("mirror", "Copying", "running", "120 of 640 pages")]
     assert _stage_line(mirror) == "Copying the computer's pages · 120 of 640 pages"
     assert job_line(peer_job("sync", "running", {"index": ("running", "")}), None).text == "Updating the site catalogues"
