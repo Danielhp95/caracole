@@ -147,9 +147,9 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
   .line.hit .line-status { grid-column: 1 / -1; }
   .line.hit .line-holds { grid-area: plays; }
   section.artist:not(.folded) .line.hit { grid-template-areas: "title plays act key"; }  /* its band names the artist */
-  .line.hit > .line-title > h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-    white-space: normal; overflow-wrap: anywhere; }  /* a long name on two lines */
 }
+.line.hit > .line-title > h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  white-space: normal; overflow-wrap: anywhere; }  /* a long name on two lines */
 /* The key, plain muted bold text, centred in its column; where a site's song came from, its sites' marks. */
 .line-key { grid-area: key; justify-self: center; min-width: var(--key-w, calc(36 * var(--sp))); color: var(--muted); font-size: .8rem;
   font-weight: 700; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -224,11 +224,14 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 @media (min-width: 720px) {
   .line { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) auto calc(44 * var(--sp));
     grid-template-areas: "title by status act key"; padding: 0 4px 0 12px; }
-  /* A site's song: its name, its artist right after it as on a line of yours, then whatever room is left, so that
-     neither is cut while there is any; the title gives way first, the artist at 16rem. */
-  .line.hit { grid-template-columns: minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
-    minmax(0, 1fr) auto auto calc(72 * var(--sp)) calc(44 * var(--sp));
-    grid-template-areas: "title by . status src act key"; }
+  /* A site's song: its name, its artist and its glyphs in columns as wide on every line, so that the artists start at one
+     place (the owner's ask of 2026-12-19); a name longer than its column goes on a second line, never cut before it. A
+     badge (Removed, In your library) takes the glyphs' place. */
+  .line.hit { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp))
+    calc(44 * var(--sp)); grid-template-areas: "title by src act key"; column-gap: 10px; }
+  .line.hit > .line-title, .line.hit .line-by { padding-block: 3px; }
+  .line.hit .line-status { grid-area: src; }
+  .line.hit:has(.line-status > .badge:not(.instrument)) .line-holds { display: none; }
   .line-meta { display: contents; }
   .line-by { grid-area: by; justify-self: start; max-width: 100%; }
   .line-status { grid-area: status; }

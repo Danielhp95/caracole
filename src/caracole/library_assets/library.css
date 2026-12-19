@@ -346,9 +346,9 @@ section.artist:not(.folded) .line-by { display: none; }
     grid-template-areas: "title status act key" "parts parts parts ." "plays plays plays ."; }
   section.artist:not(.folded) .line.plays-under.lens-line:not(.hit):not(.miss) > .line-parts { grid-area: parts; }
   /* A site's line has no key: its status and its glyphs as wide as they are, its title the rest (rows.css). */
-  section.artist:not(.folded) .line.hit { grid-template-columns: minmax(0, 1fr) auto auto
-    calc(72 * var(--sp)) calc(44 * var(--sp));
-    grid-template-areas: "title status src act key"; }
+  section.artist:not(.folded) .line.hit { grid-template-columns: minmax(0, 1fr) calc(104 * var(--sp))
+    calc(44 * var(--sp)) calc(44 * var(--sp));
+    grid-template-areas: "title src act key"; }
 }
 /* An artist of one line folded into it (library.js artistGroup): no band, its heading a screen reader's alone; their
    name the line's overline, small capitals in their colour, as wide as it is and cut with an ellipsis at its column,
@@ -363,6 +363,11 @@ section.artist.folded:focus-visible { outline: 3px solid var(--focus); outline-o
 section.artist.folded .line-by, section.flat .line-by { flex: 0 1 auto; color: var(--artist); font-size: .72rem; font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; max-width: 100%; }
+@media (min-width: 720px) {  /* a site's song's artist in its column (rows.css): a long name on two lines */
+  section.artist.folded .line.hit .line-by, section.flat .line.hit .line-by,
+  section.artist.folded .line.hit .line-by .artist-name, section.flat .line.hit .line-by .artist-name {
+    text-align: start; white-space: normal; overflow-wrap: anywhere; }
+}
 @media (pointer: coarse) { section.artist.folded .line-by, section.flat .line-by { min-height: calc(24 * var(--sp)); } }
 /* From 720 px, a line that names its artist on it reads on one row: the title, their name, then (past a gap that takes
    what is left) the status, the play tiles, the action and the key, the tiles at the line's end (rows.css). The
