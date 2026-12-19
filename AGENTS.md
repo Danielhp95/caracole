@@ -1343,11 +1343,13 @@ picks one).
 - And for a sheet from an audio file (audio_routes.py), nothing else: an uploaded video's folder while its sound is
   taken out of it (`cache_dir/video-<16 hex>/`, video.py: 0700, its files 0600, the video 1 GiB at most, refused where
   the disk would keep less than `audio_store.ROOM` free, one extraction at a time), deleted as the request ends however
-  it ends, held by an flock meanwhile, and one a killed process left swept an hour after its last write, never one held,
-  as serve starts and as the next one is made (`video.sweep`; `caracole audio FILE` makes such a folder too, for the
-  sound alone); and an upload staged in `state_dir/audio/`
+  it ends, and as serve stops, its extraction ended (`video.serving`), held by an flock meanwhile, and one a killed
+  process left, which nothing holds, swept as serve starts and as the next one is made (`video.sweep`: a folder is made
+  and locked, and folders swept, under an flock of `cache_dir` itself; `caracole audio FILE` makes such a folder too,
+  for the sound alone); and an upload staged in `state_dir/audio/`
   (audio_store.py: 0700, `.upload-<16 hex><ext>` and its `.upload-<id>.json` 0600, one no job names at a time, 128 MiB
-  at most, of a video its sound alone; an upload begun before another stages nothing and lets go of nothing), which `caracole audio --upload` moves into place as the song's audio, dropped (`POST /audio/drop`), let go
+  at most, of a video its sound alone; an upload begun before the newest staged stages nothing and
+  lets go of nothing), which `caracole audio --upload` moves into place as the song's audio, dropped (`POST /audio/drop`), let go
   as another is staged, or swept an hour after unless a waiting or running job names it; nothing is served back from
   the folder. Everything else stays a queued command's.
 - The copies of the indexes the queued `peer sync` and `peer import` work on are theirs, in `cache_dir/peer/`

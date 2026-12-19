@@ -172,7 +172,7 @@ def upload(app: WebApp, params: dict[str, list[str]], data: Body) -> Response:
 
     _can_make(app)
     card = _card_song(app, params)
-    turn = audio_store.begin()  # a file chosen from here on is the one to keep
+    turn = audio_store.begin()  # a file chosen from here on is the one to keep, once it is staged
 
     def named() -> set[str]:  # the jobs' uploads, read under the store's lock
         return uploads_named(app.queue.snapshot())

@@ -73,6 +73,7 @@ class AudioStore(
     private val sounds: Sounds = Sounds { _, _, _ -> null },
 ) {
     private val begun = AtomicLong()
+    private val newest = AtomicLong()  // the number of the newest upload staged
     private val extracting = ReentrantLock()
 
     /** audio_store.begin: an upload's number, taken as its request begins ([stage]'s `turn`). */
@@ -185,7 +186,7 @@ class AudioStore(
      * them ([keep]). [NO_NAME] (400) before a byte is read. Spooled into `.upload-<id>.part`, a chunk at a time, and
      * refused as soon as it is known, the partial file deleted each time: [NOT_AUDIO] (415) once the first [HEAD]
      * bytes are in and [sniff] names no format; [TOO_BIG] (413) at the first byte past [AUDIO_MAX]; [NO_ROOM] (507),
-     * checked every MiB, as soon as the disk's free bytes and those of every staged upload a stage may let go (the
+     * checked every MiB (a video's with the bytes spooled counted spent, which are never kept), as soon as the disk's free bytes and those of every staged upload a stage may let go (the
      * folder listed again at each check) are fewer than the bytes spooled and [ROOM] (a condition Python's check
      * needs: free before ≥ 2 × size + ROOM implies free now ≥ size + ROOM, so it refuses nothing Python accepts);
      * [EMPTY] (400) with none. Then read as
@@ -198,8 +199,8 @@ class AudioStore(
      * (one video at a time) into another partial file, staged in its place; past [AUDIO_MAX], `sound_too_big` (413).
      * With no picture it is the M4A it says it is, [AUDIO_MAX] at most.
      *
-     * [turn]: the upload's number ([begin]; its own now by default). Once another has begun it stages nothing and lets
-     * go of nothing, [GONE] (404): that file was chosen since.
+     * [turn]: the upload's number ([begin]; its own now by default). Once one begun after it is staged, it stages nothing
+     * and lets go of nothing, [GONE] (404): that file was chosen since. One refused before that replaces nothing.
      *
      * A refusal before the stream's end leaves the rest of [input] unread, and [stage] never closes it: its caller
      * (the upload route) drains or closes it. A read that returns 0 bytes into a buffer with room is a broken stream:
@@ -211,7 +212,7 @@ class AudioStore(
         held { store() }
         var (id, spool) = partial()
         var moved = false
-        fun older() = turn != begun.get()
+        fun older() = turn < newest.get()
         try {
             var digest = MessageDigest.getInstance("SHA-256")
             val head = ByteArray(HEAD)
@@ -248,7 +249,7 @@ class AudioStore(
                     if (size - checked >= ROOM_EVERY) {
                         checked = size
                         if (older()) throw refusal("gone")
-                        if (freeSpace(root) + freeable() < size + ROOM) throw refusal("no_room")
+                        if (freeSpace(root) + freeable() < (if (video) 0L else size) + ROOM) throw refusal("no_room")
                     }
                 }
             }
@@ -300,6 +301,7 @@ class AudioStore(
                     dropPieces(id)
                     throw e
                 }
+                newest.set(turn)
                 up
             }
         } finally {

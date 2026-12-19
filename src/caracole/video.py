@@ -4,17 +4,19 @@
 - **What may be a video** is read from a file's first bytes (``sniff``): Matroska or WebM, or an ``ftyp`` file (MP4, MOV,
   and an M4A, which ffprobe's tracks tell apart: one with no picture but a cover is the audio file it is).
 - **Its sound** is its first audio track (``sound_of``), copied as it is where the store keeps its codec (``COPIES``),
-  else as 16-bit FLAC of two channels at most; ``audio_store.MAX_SECONDS`` and a second of it at most, so that a film
+  else as 16-bit FLAC of two channels at most (a FLAC too: copied, it would state the length it had before a cut); ``audio_store.MAX_SECONDS`` and a second of it at most, so that a film
   costs no more than a long song and is refused as too long. The same video gives the same bytes.
 - **A video cut short** is refused: ffmpeg ends well on one, so the sound's length is held against the track's own, or,
-  where only the whole file's is known (a track may be shorter than the picture), against that if ffmpeg complained.
+  where only the whole file's is stated (a track may be shorter than the picture), against that if ffmpeg complained of
+  the file; one that states neither is whole unless ffmpeg met its end early (``_cut_short``). Matroska states where a
+  track ends, not how long it is: the time of its first packet is taken off.
 - **ffmpeg and ffprobe** (``Config.ffmpeg_bin``, its ffprobe beside it) run with an argument list and no shell, one
   extraction at a time, the file named by ``file:`` and its whole path, the demuxer the one its bytes say and no
   protocol but ``file``: the bytes are anyone's. Polled, so that a run is killed at its time, as caracole is interrupted,
-  or once the client that sent the video has gone; in caracole's own process group, so that a Ctrl-C or systemd's stop
+  once the client that sent the video has gone, or as caracole serve stops (``serving``); in caracole's own process group, so that a Ctrl-C or systemd's stop
   ends it too.
 - **Its folder** is ``cache_dir/video-<16 hex>/`` (``folder``: 0700, held by an flock), deleted as its work ends; one a
-  killed process left goes an hour after its last write (``sweep``), at the next one and as caracole serve starts.
+  killed process left, which nothing holds, goes at the next one and as caracole serve starts (``sweep``).
 
 Imported by audio_store.py inside its functions: no page build and no start loads it.
 """
@@ -41,9 +43,9 @@ from typing import Any
 
 from caracole.audio_store import (
     AUDIO_MAX,
-    EXPIRES,
     GONE,
     MAX_SECONDS,
+    NO_ROOM,
     NO_SOUND,
     UNREAD_VIDEO,
     AudioError,
@@ -54,7 +56,7 @@ log = logging.getLogger(__name__)
 
 DEMUXERS = {"MP4": "mov", "Matroska": "matroska"}  # ``sniff``'s answers, and ffmpeg's demuxer of each
 # A codec the store keeps as it is: the sound's extension and ffmpeg's muxer of it.
-COPIES = {"aac": (".m4a", "ipod"), "alac": (".m4a", "ipod"), "mp3": (".mp3", "mp3"), "flac": (".flac", "flac"),
+COPIES = {"aac": (".m4a", "ipod"), "alac": (".m4a", "ipod"), "mp3": (".mp3", "mp3"),
           "opus": (".ogg", "ogg"), "vorbis": (".ogg", "ogg")}
 UPLOAD_TIMEOUT = 120.0  # seconds an upload's extraction may take, its request waiting
 FILE_TIMEOUT = 600.0  # a file of your own's, of any size
@@ -62,11 +64,17 @@ PROBE_TIMEOUT = 30.0
 SLICE = 0.25  # seconds between two looks at a run: its client gone, its time over
 OVER = 4 * 1024 * 1024  # bytes past AUDIO_MAX an upload's sound is written to, so that one too big shows (``-fs``)
 SHORT_S, SHORT_PART = 0.5, 0.02  # how much shorter than its track a whole sound may be: seconds, and a part of it
+_ENDED = re.compile(r"ended prematurely|partial file")  # ffmpeg of a file whose bytes end before it does
+_OF_THE_FILE = re.compile(r"^\[(?:in#|matroska|mov)", re.M)  # ffmpeg's complaints of what it reads, not what it writes
 _FOLDER = re.compile(r"video-[0-9a-f]{16}")
 _OWNER = ".owner"  # flocked while its folder is in use
 _CLOCK = re.compile(r"(\d+):(\d{2}):(\d{2}(?:\.\d+)?)")  # Matroska's DURATION tag
 
+STOP_WAIT = 5.0  # seconds ``serving`` waits, as it stops, for the extraction running to be ended
+
 _one = threading.Lock()  # one extraction at a time
+_stopping = threading.Event()  # ``serving`` ending: no extraction goes on
+_open: set[Path] = set()  # this process's folders
 
 
 def sniff(head: bytes) -> str | None:
@@ -93,42 +101,71 @@ def programs(cfg: Config) -> tuple[str, str] | None:
 def folder(cfg: Config) -> Iterator[Path]:
     """A folder for one video and its sound, deleted with all it holds however the work ends."""
     cfg.cache_dir.mkdir(parents=True, exist_ok=True)
-    sweep(cfg.cache_dir)
     path = cfg.cache_dir / f"video-{secrets.token_hex(8)}"
-    os.mkdir(path, 0o700)
     fd = -1
+    _open.add(path)
     try:
-        fd = os.open(path / _OWNER, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        with _alone(cfg.cache_dir):
+            _sweep(cfg.cache_dir)
+            os.mkdir(path, 0o700)
+            fd = os.open(path / _OWNER, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            fcntl.flock(fd, fcntl.LOCK_EX)
         yield path
     finally:
         shutil.rmtree(path, ignore_errors=True)
+        _open.discard(path)
         if fd >= 0:
             os.close(fd)
 
 
-def sweep(cache_dir: Path, now: float | None = None) -> list[str]:
-    """Delete each video folder in ``cache_dir`` that no process holds and nothing was written in for ``EXPIRES``; the
-    names deleted."""
-    now = time.time() if now is None else now
-    gone = []
+@contextmanager
+def _alone(cache_dir: Path) -> Iterator[None]:
+    """An flock of ``cache_dir`` itself, held while a folder is made and locked and while folders are swept: so that no
+    sweep, of this process or another, meets one made and not locked yet."""
+    fd = os.open(cache_dir, os.O_RDONLY | os.O_DIRECTORY)
     try:
-        entries = list(os.scandir(cache_dir))
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def sweep(cache_dir: Path) -> list[str]:
+    """Delete each video folder in ``cache_dir`` that no process holds; the names deleted."""
+    try:
+        with _alone(cache_dir):
+            return _sweep(cache_dir)
     except OSError:
         return []
-    for entry in entries:
+
+
+def _sweep(cache_dir: Path) -> list[str]:
+    gone = []
+    for entry in list(os.scandir(cache_dir)):
         try:
-            if not _FOLDER.fullmatch(entry.name) or not entry.is_dir(follow_symlinks=False):
-                continue
-            times = [entry.stat(follow_symlinks=False).st_mtime]
-            times += [f.stat(follow_symlinks=False).st_mtime for f in os.scandir(entry.path)]
-            if now - max(times) <= EXPIRES or _held(Path(entry.path)):
+            if not _FOLDER.fullmatch(entry.name) or not entry.is_dir(follow_symlinks=False) or _held(Path(entry.path)):
                 continue
             shutil.rmtree(entry.path)
             gone.append(entry.name)
         except OSError:
             continue
     return gone
+
+
+@contextmanager
+def serving(cache_dir: Path) -> Iterator[None]:
+    """caracole serve's run: the folders nobody holds swept as it starts; as it stops, the extraction running ended, its
+    program killed, and this process's folders deleted, as its requests' threads end with it wherever they are."""
+    sweep(cache_dir)
+    try:
+        yield
+    finally:
+        _stopping.set()
+        if _one.acquire(timeout=STOP_WAIT):
+            _one.release()
+        for path in list(_open):
+            shutil.rmtree(path, ignore_errors=True)
+        _stopping.clear()
 
 
 def _held(path: Path) -> bool:
@@ -153,8 +190,9 @@ class _Tracks:
     picture: bool  # a picture track that is no cover
     codec: str | None  # the first audio track's; None: no sound
     channels: int
-    length: float | None  # that track's own length, where the file says it
-    whole: float | None  # the whole file's
+    length: float | None  # that track's own length, where the file states it
+    whole: float | None  # the whole file's, from where that track starts
+    delay: float  # seconds that track starts after the file does
 
 
 def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, upload: bool = True,
@@ -167,11 +205,12 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
     assert both is not None, "no ffmpeg: the caller asks first"
     ffmpeg, ffprobe = both
     source = f"file:{os.path.abspath(video)}"
+    left, gone = gone, lambda: _stopping.is_set() or left()
     while not _one.acquire(timeout=SLICE):
         if gone():
             raise AudioError(GONE, 404)
     try:
-        tracks = _probe(ffprobe, source, DEMUXERS[kind], gone)
+        tracks = _probe(ffprobe, source, kind, gone)
         if audio and (tracks is None or not tracks.picture):
             return None
         if tracks is None:
@@ -185,16 +224,18 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
             out = into / f"sound{ext}"
             args = [ffmpeg, "-nostdin", "-hide_banner", "-v", "error", "-y", "-protocol_whitelist", "file",
                     "-f", DEMUXERS[kind], "-i", source, "-map", "0:a:0", "-map_chapters", "-1", "-vn", "-sn", "-dn",
-                    "-t", str(MAX_SECONDS + 1), *(["-fs", str(AUDIO_MAX + OVER)] if upload else []), *codec,
+                    "-t", str(MAX_SECONDS + 1 + tracks.delay), "-avoid_negative_ts", "make_zero", *(["-fs", str(AUDIO_MAX + OVER)] if upload else []), *codec,
                     "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", muxer, f"file:{os.path.abspath(out)}"]
             code, _, said = _run(args, until - time.monotonic(), gone)
             if code == 0 and _size(out) > 0:
                 # One stopped at the size's bound is too big, whatever its length: the store says so.
                 if not (upload and _size(out) > AUDIO_MAX) and _cut_short(
-                        tracks, _length(ffprobe, out, muxer, gone), bool(said.strip())):
+                        tracks, _length(ffprobe, out, muxer, gone), said):
                     log.warning("A video's sound is shorter than the video says: %s", said.strip()[-300:])
                     raise AudioError(UNREAD_VIDEO, 415)
                 return out
+            if "No space left on device" in said:
+                raise AudioError(NO_ROOM, 507)
             log.info("ffmpeg gave no %s of a video's sound: %s", ext, said.strip()[-300:])
             out.unlink(missing_ok=True)
         raise AudioError(UNREAD_VIDEO, 415)
@@ -202,21 +243,21 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
         _one.release()
 
 
-def _cut_short(tracks: _Tracks, got: float | None, complained: bool) -> bool:
-    stated = tracks.length if tracks.length is not None else tracks.whole if complained else None
-    if got is None:
-        return True
-    if stated is None:
-        return False
+def _cut_short(tracks: _Tracks, got: float | None, said: str) -> bool:
+    """Whether a sound of ``got`` seconds is only the beginning of its track; ``said``, ffmpeg's errors. A length that
+    isn't known is no damage."""
+    stated = tracks.length if tracks.length is not None else tracks.whole if _OF_THE_FILE.search(said) else None
+    if got is None or stated is None:
+        return _ENDED.search(said) is not None
     stated = min(stated, MAX_SECONDS + 1)
     return stated - got > max(SHORT_S, SHORT_PART * stated)
 
 
-def _probe(ffprobe: str, source: str, demuxer: str, gone: Callable[[], bool]) -> _Tracks | None:
+def _probe(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> _Tracks | None:
     """The file's tracks; None for one ffprobe can't read."""
-    code, out, _ = _run([ffprobe, "-v", "error", "-protocol_whitelist", "file", "-f", demuxer, "-show_entries",
-                         "stream=codec_type,codec_name,channels,duration:stream_disposition=attached_pic:"
-                         "stream_tags:format=duration", "-of", "json", source], PROBE_TIMEOUT, gone)
+    code, out, _ = _run([ffprobe, "-v", "error", "-protocol_whitelist", "file", "-f", DEMUXERS[kind],
+                         "-show_entries", "stream=codec_type,codec_name,channels,duration:stream_disposition=attached_pic:"
+                         "stream_tags:format=duration,start_time", "-of", "json", source], PROBE_TIMEOUT, gone)
     try:
         found = json.loads(out) if code == 0 else None
     except (ValueError, RecursionError):
@@ -227,13 +268,34 @@ def _probe(ffprobe: str, source: str, demuxer: str, gone: Callable[[], bool]) ->
     picture = any(s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")
                   for s in streams)
     sound = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    whole = _seconds((found.get("format") or {}).get("duration"))
     if sound is None:
-        return _Tracks(picture, None, 0, None, whole)
+        return _Tracks(picture, None, 0, None, None, 0.0)
+    whole, length = _seconds((found.get("format") or {}).get("duration")), _seconds(sound.get("duration"))
+    first = _first(ffprobe, source, kind, gone)
+    delay = max(0.0, first - (_number((found.get("format") or {}).get("start_time")) or 0.0))
     tags = {str(k).upper(): v for k, v in (sound.get("tags") or {}).items()}
     tagged = next((v for k, v in tags.items() if k == "DURATION" or k.startswith("DURATION-")), None)
-    return _Tracks(picture, str(sound.get("codec_name") or "unknown"), int(sound.get("channels") or 1),
-                   _seconds(sound.get("duration")) or _seconds(tagged), whole)
+    if kind == "Matroska":
+        # It gives no track a length but by that tag, the time the track ends at. One ffprobe gives all the same is
+        # its guess from the bit rate, as the whole file's is then (or a FLAC's, of when it ends).
+        if length is not None and tagged is None:
+            whole = None
+        length = _seconds(tagged)
+        length = length - first if length is not None and length > first else None
+    whole = whole - first if whole is not None and whole > first else None
+    return _Tracks(picture, str(sound.get("codec_name") or "unknown"), int(sound.get("channels") or 1), length, whole,
+                   delay)
+
+
+def _first(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> float:
+    """When the first audio track's first packet plays, which ffprobe's ``start_time`` of a FLAC doesn't say."""
+    _, out, _ = _run([ffprobe, "-v", "error", "-protocol_whitelist", "file", "-f", DEMUXERS[kind], "-select_streams",
+                      "a:0", "-read_intervals", "%+#1", "-show_entries", "packet=pts_time", "-of", "json", source],
+                     PROBE_TIMEOUT, gone)
+    try:
+        return _number(json.loads(out)["packets"][0]["pts_time"]) or 0.0
+    except (ValueError, KeyError, IndexError, TypeError, RecursionError):
+        return 0.0
 
 
 def _length(ffprobe: str, path: Path, demuxer: str, gone: Callable[[], bool]) -> float | None:
@@ -256,6 +318,14 @@ def _seconds(value: Any) -> float | None:
     return found if 0 < found < float("inf") else None
 
 
+def _number(value: Any) -> float | None:
+    try:
+        found = float(value)
+    except (TypeError, ValueError):
+        return None
+    return found if abs(found) < float("inf") else None
+
+
 def _size(path: Path) -> int:
     try:
         entry = os.lstat(path)
@@ -269,6 +339,8 @@ def _run(args: list[str], seconds: float, gone: Callable[[], bool]) -> tuple[int
     is gone; killed and reaped then, and on whatever else ends the wait (a Ctrl-C)."""
     from caracole.youtube import ytdlp_env
 
+    if gone():
+        raise AudioError(GONE, 404)
     until = time.monotonic() + seconds
     try:
         proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -289,4 +361,6 @@ def _run(args: list[str], seconds: float, gone: Callable[[], bool]) -> tuple[int
     finally:
         if proc.poll() is None:
             proc.kill()
-            proc.communicate()
+            for pipe in (proc.stdout, proc.stderr):  # never read to their end: a wrapper's child may hold them still
+                pipe.close()
+            proc.wait()

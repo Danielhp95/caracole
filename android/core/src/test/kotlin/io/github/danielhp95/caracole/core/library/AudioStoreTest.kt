@@ -239,6 +239,17 @@ class AudioStoreTest {
         assertEquals(kept, w.store.staged(kept.id))
     }
 
+    @Test
+    fun aNewerUploadThatIsRefusedEndsNoOlderOne() {
+        val w = World()
+        val first = w.store.begin()
+        for ((data, name) in listOf("no audio at all".toByteArray() to "notes.txt", ByteArray(0) to "b.mp3", mp3 to "")) {
+            assertTrue(runCatching { w.stage(data, name) }.exceptionOrNull() is AudioError)
+        }
+        val kept = w.store.stage(ByteArrayInputStream(mp3), "first.mp3", first) { emptySet() }
+        assertEquals(kept, w.store.staged(kept.id))
+    }
+
     // --- a video ----------------------------------------------------------------------------------------------------
 
     private val mkv = bytes("\u001A\u0045\u00DF\u00A3")
@@ -265,6 +276,25 @@ class AudioStoreTest {
             assertEquals(listOf(up.file.name, ".upload-${up.id}.json").sorted(), w.names())
         }
     }
+
+    @Test
+    fun aVideoNeedsNoMoreRoomThanItTakesAndTheRoomKept() {
+        val w = World()
+        fun said(free: Long): String? {
+            fun used() = w.store.root.listFiles().orEmpty().sumOf { it.length() }
+            val before = used()
+            val store = AudioStore(w.state, examiner, { free + before - used() }, { clock }, sounds = { _, into, _ ->
+                into.writeBytes(flac)
+                emptyMap()
+            })
+            return runCatching { store.stage(video(20L shl 20), "a.mkv", emptySet()) }.exceptionOrNull()?.message
+        }
+        assertEquals(null, said(AudioStore.ROOM + (21L shl 20)))
+        assertEquals(AudioStore.WORDS["no_room"], said(AudioStore.ROOM + (18L shl 20)))
+    }
+
+    /** A Matroska file's first bytes, and zeros up to [size]. */
+    private fun video(size: Long): InputStream = java.io.SequenceInputStream(ByteArrayInputStream(mkv), generated(size - mkv.size))
 
     @Test
     fun aVideoWithNothingToTakeOutOfItIsRefusedAndAnM4aIsTheFileItIs() {

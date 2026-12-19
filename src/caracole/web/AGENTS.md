@@ -185,7 +185,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     what it leaves unread dropped by server.py for `DRAIN` seconds at most once it is answered; `audio_store.VIDEO_MAX`,
     1 GiB, one body, an audio file's 128 MiB the store's to hold: the form token in its header, the cross-origin check,
     refused unread past it): the bytes staged, a video's sound in its place, taken out within the request and stopped
-    once its client is gone (`Body.gone`) or another upload begins (`audio_store.begin`, as the route starts) (`audio_store.stage`, `named` the uploads
+    once its client is gone (`Body.gone`) (an end of input alone is no client gone: `_gone` sends the answer's first
+    byte, which a closed connection resets) or an upload begun after it is staged (`audio_store.begin`, as the route starts) (`audio_store.stage`, `named` the uploads
     the waiting and running jobs name, `jobs.uploads_named`, so a new one lets go of every other; `sweep` first), the
     answer its id, name (a name to show alone), size, format, length, tags, the song they name (`guess`,
     audio_sheet.py `names_of`) and the library's song of it (`song`: `has_sheet`, `sheet`, and `audio`, "purchase",

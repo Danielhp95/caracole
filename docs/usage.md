@@ -1600,7 +1600,7 @@ minutes at most), or from a video's sound (MP4, M4V, MOV, MKV or WebM), now:
   into wanted.txt with the file's album and length, so LRCLIB is asked with that length.
 - Of a video, the first sound track is taken out first (`Took the sound out of clip.mov.`) and is the
   file kept; the video never is. It needs `ffmpeg` and `ffprobe` (`ffmpeg_bin`; the `autochords`
-  package has both). A sound of a kind caracole keeps is copied as it is, any other made FLAC. A
+  package has both). AAC, ALAC, MP3, Opus and Vorbis are copied as they are, any other made FLAC. A
   video with no sound, or one that is cut short, is refused and exits 1.
 - A copy of the file is kept in the state folder's `audio/`, as `<song id>-<digest>.<ext>`, private
   to caracole and never synced. It becomes the song's audio, whatever the song had: a purchase stays

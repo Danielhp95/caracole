@@ -39,16 +39,19 @@ code as getting music from an audio file, essentially audio extraction -> same p
    `-protocol_whitelist file`, `-map_chapters -1 -vn -sn -dn`, `+bitexact` (the same video, the same bytes).
 5. **A damaged video is refused.** ffmpeg exits 0 on one cut short. The sound's length is held against the track's own
    (ffprobe's, or Matroska's DURATION tag): short by more than 0.5 s and 2 %, refused. Where only the container's
-   length is known, a track may really be shorter than the picture: refused only if ffmpeg complained too.
+   length is known, a track may really be shorter than the picture: refused only if ffmpeg complained too. Matroska
+   states when a track ends, so the time of its first packet is taken off; a length ffprobe guessed is none, and a file
+   that states none is refused only where ffmpeg met its end early. A FLAC is written again, never copied: it would
+   state the length it had before a cut.
 6. **Where it runs.** In the upload's own request, with no store lock held; `caracole audio FILE` before caracole.lock.
    One extraction at a time, behind a lock of its own.
 7. **The newest upload wins.** An extraction takes seconds to minutes, in which another file may be chosen: each upload
    takes a number as its request begins (`audio_store.begin`), and under the store's lock one older than the newest
-   begun stages nothing and deletes nothing ("That upload is gone…"), on both sides. serve also stops one whose client
+   staged stages nothing and deletes nothing ("That upload is gone…"), on both sides. serve also stops one whose client
    went away.
 8. **Where the video lies meanwhile.** `cache_dir/video-<16 hex>/`, 0700, its files 0600, held by an flock, deleted
-   with its request or command; one a killed process left goes an hour after its last write, at the next extraction
-   and as serve starts. The sound is read from there and written into the store as any upload is (0600), never
+   with its request or command; one a killed process left, which nothing holds, goes at the next extraction and
+   as serve starts; as serve stops, it ends the extraction running and deletes its folder. The sound is read from there and written into the store as any upload is (0600), never
    renamed. On the phone, the store's spool, under the sweep it has.
 9. **Limits.** An uploaded video 1 GiB (`VIDEO_MAX`), on both sides; `caracole audio FILE` any size. What an upload
    leaves staged stays `AUDIO_MAX`: a video's sound past it is refused (`-fs` just above it bounds the file). Room is
