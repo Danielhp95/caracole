@@ -10,9 +10,11 @@
       python = pkgs.python3;
       runtimeDeps = ps: with ps; [ httpx selectolax rapidfuzz typer click mutagen tomlkit pypinyin opencc ];
       testDeps = ps: with ps; [ pytest pytest-xdist pytest-rerunfailures ];
-      autochordsDeps = ps: with ps; [ torch torchaudio torchcodec beat-this librosa numpy scipy soundfile pyyaml openai-whisper onnx ];
-      # For the model tests alone, in `.#autochords`: ONNX Runtime runs export.py's graphs, mir_eval scores them.
+      autochordsDeps = ps: with ps; [ torch torchaudio torchcodec beat-this librosa numpy scipy soundfile pyyaml openai-whisper ];
+      # For the model tests alone, in `.#autochords`: pyproject's `export` extra (onnx) writes export.py's graphs, ONNX
+      # Runtime runs them, mir_eval scores them.
       autochordsTestDeps = ps: [
+        ps.onnx
         ps.onnxruntime
         # python-soxr (librosa's resampler), whose answers the phone's libsoxr is held to (vectors/autochords/soxr.jsonl).
         ps.soxr
@@ -21,14 +23,18 @@
       ];
       # A second nixpkgs, whose python takes its torch from torch-bin (prebuilt CUDA; plain torch is
       # CPU-only), package-wide: one dependency on the CPU torch and buildEnv meets two torch builds.
-      # triton-bin, too: nixpkgs' source triton cannot find libcuda for its JIT, which openai-whisper's
-      # kernels need. torch-bin's CUDA libraries are unfree: only those it needs are admitted.
+      # torch-bin's CUDA libraries are unfree: only those it needs are admitted.
+      # No Triton (1.4 GB with the nvcc and gcc it brings): nothing caracole runs compiles with torch, and
+      # openai-whisper's two word-timing kernels, Triton's one use here, never linked on NixOS anyway (no libcuda
+      # folder for their launcher, no C compiler in caracole-web's unit): Whisper falls back to its PyTorch ones,
+      # 4-6 s a song (src/caracole/autochords/transcribe.py). Both wheels name it in their metadata, so both drop it.
       cudaUnfree = [
         "cccl"
         "cuda_compat"
         "cuda_crt"
         "cuda_cudart"
         "cuda_cupti"
+        # Named by cuda_cudart's disallowedRequisites alone: evaluated, never in the closure.
         "cuda_nvcc"
         "cuda_nvml_dev"
         "cuda_nvrtc"
@@ -50,7 +56,6 @@
         "libnvshmem"
         "libnvvm"
         "torch"
-        "triton"
       ];
       pkgsCuda = import nixpkgs {
         inherit system;
@@ -59,12 +64,19 @@
           (final: prev: {
             python3 = prev.python3.override {
               self = final.python3;
-              packageOverrides = pyFinal: pyPrev: {
-                torch = pyFinal.torch-bin;
-                torchaudio = pyFinal.torchaudio-bin;
-                torchvision = pyFinal.torchvision-bin;
-                triton = pyFinal.triton-bin;
-              };
+              packageOverrides = pyFinal: pyPrev:
+                let
+                  withoutTriton = old: {
+                    dependencies = builtins.filter (dep: (dep.pname or "") != "triton") old.dependencies;
+                    pythonRemoveDeps = (old.pythonRemoveDeps or [ ]) ++ [ "triton" ];
+                  };
+                in {
+                  torch = pyFinal.torch-bin;
+                  torch-bin = pyPrev.torch-bin.overridePythonAttrs withoutTriton;
+                  torchaudio = pyFinal.torchaudio-bin;
+                  torchvision = pyFinal.torchvision-bin;
+                  openai-whisper = pyPrev.openai-whisper.overridePythonAttrs withoutTriton;
+                };
             };
           })
         ];
@@ -72,7 +84,7 @@
       pythonCuda = pkgsCuda.python3;
       devPython = python.withPackages (ps: runtimeDeps ps ++ testDeps ps);
       devPythonAutochords = python.withPackages (ps: runtimeDeps ps ++ testDeps ps ++ autochordsDeps ps ++ autochordsTestDeps ps);
-      devPythonAutochordsCuda = pythonCuda.withPackages (ps: runtimeDeps ps ++ testDeps ps ++ autochordsDeps ps);
+      devPythonAutochordsCuda = pythonCuda.withPackages (ps: runtimeDeps ps ++ testDeps ps ++ autochordsDeps ps ++ [ ps.onnx ]);
       # The chordpro the package's wrapper runs, without its GUI (about 130 MiB, not 1 GiB),
       # so the PDF tests here run the program the package does.
       devTools = [ caracole.chordpro pkgs.ruff pkgs.sqlite ];
