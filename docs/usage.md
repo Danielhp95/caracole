@@ -3331,7 +3331,8 @@ only audio files are offered, MOV, MKV and WebM are refused, and an MP4 is read 
 may be.
 
 The phone copies the sound out of an MP4, MKV or WebM with Android's own reader: AAC and MP3, and Opus
-from Android 10 on. Any other sound is refused in words, and whether it reads your MOV is Android's to say.
+from Android 10 on. Any other sound is refused in words. Of an MP4
+alone it reads the artist and title tags: any other video's song is named by its file's name.
 
 Asking for the sheet queues `caracole audio --upload ID --song "ARTIST - TITLE" --progress`, a song
 new to the library first going into wanted.txt with the file's album and length. The bar shows Song,

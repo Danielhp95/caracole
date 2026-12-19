@@ -30,17 +30,18 @@ class PhoneSoundsTest {
     private fun refused(name: String): String =
         assertThrows(name, AudioStore.AudioError::class.java) { stage(name) }.message.orEmpty()
 
-    private fun taken(name: String, format: String, seconds: Double = 3.0) {
+    private fun taken(name: String, format: String, seconds: Double = 3.0, tagged: Boolean = false) {
         val up = stage(name)
         assertEquals(name, format, up.format)
         assertEquals("$name's length", seconds, up.durationS, 0.1)  // a frame or two off the computer's
-        assertEquals(name, "Nick Cani", up.tags["artist"])
-        assertEquals(name, "Vikingos veganos", up.tags["title"])
+        // Android reads an MP4's tags alone: a song from any other video is named by its file's name.
+        assertEquals(name, if (tagged) "Nick Cani" else null, up.tags["artist"])
+        assertEquals(name, if (tagged) "Vikingos veganos" else null, up.tags["title"])
         assertEquals(name, up.size, up.file.length())
         assertEquals(emptyList<String>(), store.root.list().orEmpty().filter { it.endsWith(".part") })
     }
 
-    @Test fun anMp4sSound() = taken("video/aac.mp4", "M4A")
+    @Test fun anMp4sSound() = taken("video/aac.mp4", "M4A", tagged = true)
     @Test fun aMovsSound() = taken("video/aac.mov", "M4A")
     @Test fun anMkvsAac() = taken("video/aac.mkv", "M4A")
     @Test fun anMkvsMp3() = taken("video/mp3.mkv", "MP3")
