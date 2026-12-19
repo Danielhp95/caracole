@@ -6614,7 +6614,7 @@
   // there: that one takes the wash, and this one goes. The wash lasts until the next search (``madeAt``: the query,
   // the sites' results, the Status). The list and the results are drawn from the songs the page was loaded with, so
   // this line is put back under its artist each time either is drawn (``rejoin``, after render and drawGroups), and
-  // the results that found nothing count it as yours (``madeInResults``): "In your songs · 1", and "Nothing for “q”
+  // the results that found nothing count it as yours (``madeInResults``): "In your songs · 1", and "Nothing found
   // in the site catalogues", the song being yours now. Results of the sites count it and show it only where it was
   // asked for (``asked``: the moment its request was sent) or where the query finds it (``inResults``): a song made
   // while the next one is searched for is none of that search's.
