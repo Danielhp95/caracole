@@ -9,8 +9,9 @@
 // window.caracoleMessage.ask(text, [{label, act}, …]): a question, a button an answer, that waits for one with no
 // timer (library.js asks Redraw or Not now after an upgrade that draws sheets in a new design: server.redraw).
 // window.caracoleMessage.going(words, bar): a job on its way, its words and its bar under them (a node of the caller's,
-// library.js's progress.step-fill), with no timer, changed in place as it goes, until a say or an ask takes its place
-// (library.js follows a Redraw so: "120 / 312 sheets redrawn", then its end said).
+// library.js's progress.step-fill), with no timer, changed in place as it goes (library.js follows a Redraw so: "120 /
+// 312 sheets redrawn", then its end said). A say or an ask takes its place for as long as it shows, the job's words
+// kept meanwhile and shown again once it leaves; going(null) ends the job, as its end is about to be said.
 (() => {
   "use strict";
   const region = document.getElementById("say");
@@ -23,7 +24,8 @@
   let pointed = false;
   let focused = false;
   let answers = [];  // a question's buttons (ask), while it waits for one
-  let bar = null;  // a job's bar (going), while it is on its way
+  let bar = null;  // a job's bar (going), while it shows
+  let job = null;  // a job on its way (going): its last words and bar, shown again once another message leaves
   const stop = () => {
     clearTimeout(timer);
     timer = 0;
@@ -46,6 +48,7 @@
     go.removeAttribute("href");
     document.body.classList.remove("saying");
     document.documentElement.style.removeProperty("--say-h");
+    if (job) going(job.words, job.node);  // a job on its way: back in the place the other message left
   };
   const count = () => {
     stop();
@@ -95,8 +98,14 @@
   // A job on its way: its words, and its bar under them, the box's width (message.css .going); shown again, both
   // changed in place, the words only where they changed (the region reads each change).
   const going = (words, node) => {
+    if (words === null) {  // over: nothing to come back to
+      job = null;
+      return;
+    }
     const said = String(words == null ? "" : words);
-    if (box.hidden || !bar) say(said, null, null);
+    job = { words: said, node: node instanceof Node ? node : job && job.node };
+    if (!box.hidden && !bar) return;  // another message shows: it stays its time, the job's words after it
+    if (box.hidden) say(said, null, null);
     else if (text.textContent !== said) text.textContent = said;
     box.classList.add("going");
     if (node instanceof Node && node !== bar) {

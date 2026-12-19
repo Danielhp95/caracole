@@ -75,7 +75,8 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     tile in the field's place, "Sheet from this video", its thumbnail (`/youtube/thumb/<id>.jpg`, checked by
     `YT_THUMB`), its title a link to the video, its channel and length, and a ×, "Don't use this video", which drops
     it for that query and gives the plain field back, empty; meanwhile the field, out of sight, holds the video's
-    address, which the form's one Request sends. A field you typed in yourself is never replaced; leaving the
+    address, which the form's one Request sends. A field you typed in yourself is never replaced, and while the
+    artist or the title is typed by hand (another song's, perhaps) no video is picked for them; leaving the
     results, a pasted link or a query with no video found unpicks it; nothing is sent until Request
     (test_web_page_youtube.py).
 - **A YouTube video's link** typed or pasted into that box (library.js `youtubeVideo`, youtube_urls.py's shapes) is no
@@ -434,9 +435,10 @@ It is rows.js's, shared by both pages:
     Not now, each posted to `/pages/redraw` or `/pages/not-now` with the form token, its words naming `here` ("this
     phone" adds "You can also do it later in Settings."); the file never asks (test_web_pages_design.py).
   - `window.caracoleMessage.going(text, bar)`: a job on its way, its words and a bar under them (`.going`), no timer,
-    changed in place, until a say or an ask takes its place. Redraw answered (or a Redraw waiting or running as the
+    changed in place; a say or an ask takes its place for as long as it shows, the job's words coming back once it
+    leaves, and `going(null)` ends the job before its end is said. Redraw answered (or a Redraw waiting or running as the
     page loads: `server.jobs`, kind `redraw`, which then asks nothing), library.js follows its job on `/jobs.json`
-    (`followRedraw`, tracked quiet), saying its view's `count` ("120 / 312 sheets redrawn": `jobs_routes.redraw_progress`,
+    (`followRedraw`, tracked quiet; the tray leaves out kind `redraw`, found as the page loads too), saying its view's `count` ("120 / 312 sheets redrawn": `jobs_routes.redraw_progress`,
     the phone's `JobViews.redrawProgress`, from its stage's `done` and `total`) over `fillOf`'s bar of its one step,
     then its line once over ("Sheets redrawn · 312 songs") with the Journal.
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
@@ -766,10 +768,14 @@ It is rows.js's, shared by both pages:
   the list's band or the sites' results' group (a folded artist's band unfolded), washed until the next search; an
   artist with no band there gets one made for it in their place (`makeBand`: the owner's word of 2026-12-18, a song
   made is always under its artist). In the sites' results the groups are drawn again as of a library that has the
-  song (`madeInResults`): "In your songs · N" counts it and the box says the site catalogues alone had nothing. The
+  song (`madeInResults`): "In your songs · N" counts it and the box says the site catalogues alone had nothing, in the
+  results of the search its request was sent in (`askedIn`, `sendRequest`) or of a query that finds it, never in
+  those of a search made while it was fetched. The
   list and the results are drawn from the songs the page loaded with, so the line is put back under its artist each
   time either is drawn (`rejoin`): always in the whole list and in the search it was made in, under another query of
-  your songs where the query finds it, and in no other results of the sites. Its fade as it lands and its scroll
+  your songs where the query finds it, and in no other results of the sites; its controls back in the tab order as it
+  leaves "Just requested" (`trayBack`). Asked for again, that line says how the new request goes, where it is, never a
+  second line (`spotOf`). Its fade as it lands and its scroll
   into view only where motion is welcome (the owner's pick 3B of
   2026-12-18; steps.css, test_web_page_made.py); a songbook's "Fetch the N missing songs" from two (songbooks.js), its
   `fileLabels` never the Traditional PDF's (songbook_section.py `TRADITIONAL`), so a songbook made keeps its row; no
