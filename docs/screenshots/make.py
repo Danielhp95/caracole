@@ -102,11 +102,11 @@ SHOTS = (
         ("wait", "document.querySelector('#sheet ruby') !== null"),
     ), None),
     ("songbooks", "#tab=songbooks", DESKTOP, (
-        ("wait", "document.querySelector('#songbooks button.plays.set') !== null"),
-        ("js", "document.querySelector('#songbooks button.plays.set').id = 'chip'"),  # Amazing Grace, set in A
-        ("click", "#chip"),  # its key, mode and capo, open
-        ("js", "document.activeElement.blur()"),  # no focus ring on its Key menu
-        ("wait", "document.querySelector('#songbooks .set-line.editing select') !== null"),
+        ("wait", "document.querySelector('#songbooks .set-head:has(.plays.set) .set-open') !== null"),
+        ("js", "document.querySelector('#songbooks .set-head:has(.plays.set) .set-open').id = 'song'"),  # Amazing Grace, set in A
+        ("click", "#song"),  # its card: its key, capo and instrument
+        ("js", "document.activeElement.blur()"),  # no focus ring on its row
+        ("wait", "document.querySelector('#songbooks .set-card select') !== null"),
     ), below("#songbooks article.book")),
     ("guitar-pro", "guitar?file=Traditional%2FGreensleeves%2Fguitar-1.gp", DESKTOP, (
         ("wait", "document.documentElement.dataset.player === 'ready'"),

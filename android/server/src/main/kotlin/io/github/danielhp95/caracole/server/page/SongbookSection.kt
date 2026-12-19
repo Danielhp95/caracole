@@ -136,6 +136,7 @@ object SongbookSection {
                 "id" to (song?.id?.let(::JsonPrimitive) ?: JsonNull), "missing" to text(e.missing),
                 "get" to JsonPrimitive(song != null && song.id in getting), "plays" to text(plays),
                 "own" to JsonPrimitive(e.setting == null || e.setting == Setting()), "at" to (at ?: JsonNull),
+                "home" to home(e),
                 "href" to (if (song != null && e.cho?.isNotEmpty() == true) {
                     text(primaryHref(opened[song.id]) ?: sheetHref(libraryDir, song))
                 } else JsonNull),
@@ -164,6 +165,14 @@ object SongbookSection {
             if (attrs.isRegularFile) found[name] = attrs.lastModifiedTime().toInstant()
         }
         return found
+    }
+
+    /** songbook_section._home: where a song with a setting of its own here would play without it, its `plays` and its
+     * `at`; null for one with no setting, or no sheet. */
+    private fun home(entry: Entry): JsonElement {
+        if (entry.setting == null || entry.setting == Setting() || entry.cho == null) return JsonNull
+        val (plays, at) = plays(entry.copy(version = entry.own, transpose = entry.own.t, setting = null))
+        return JsonObject(linkedMapOf("plays" to text(plays), "at" to (at ?: JsonNull)))
     }
 
     /** songbook_section._plays: where the songbook plays the song in words, and for the setting's menus the key of

@@ -1,7 +1,8 @@
 // The Songbooks tab (songbook_section.py gives its data): the songbooks as lines, and the one opened as a set list.
-// Served, each song can be dragged (or moved with ↑ and ↓ on its grip), played elsewhere (its chip: key, mode,
-// capo, instrument), taken out (×) or got now (Get it); the songbook gets its missing songs, a song from your library or the
-// indexes (Add a song), another name, or deleted. Each is one form posted with fetch(), queued as a caracole
+// Served, each song can be dragged (or moved with ↑ and ↓ on its grip) or got now (Fetch), and a tap opens it as a card
+// in the list: its sheet, where the songbook plays it (key, mode, capo, instrument: applied at once, sent once the taps
+// settle), and Remove; the songbook gets its missing songs, a song from your library or the
+// indexes (Add a song), another name, or deleted (its ⋯). Each is one form posted with fetch(), queued as a caracole
 // songbook command; the songbook's status line says how it goes, a lookup's line its song's, and once a change, a
 // lookup or a removal is over /jobs.json brings the songbooks as they are now (library.js tells: "caracole:songbooks").
 // The file on disk shows them read-only, with the commands that change them. Every text is put in with textContent.
@@ -36,6 +37,13 @@
   const server = data.server && typeof data.server === "object" ? data.server : null;
   const lib = window.caracoleLibrary || null;  // library.js: track a job, write a request's line
   const rows = window.caracole || null;  // rows.js, through library.js: a line
+  const kit = typeof caracoleRows === "function" ? caracoleRows({}) : null;  // rows.js: its glyphs
+  // A glyph in its square (card.css): a tile's or a row's.
+  const icon = (name, cls) => {
+    const box = el("span", cls || "row-ico");
+    if (kit) box.appendChild(kit.glyph(name));
+    return box;
+  };
   const isActive = (view) => Boolean(view) && (view.state === "queued" || view.state === "running");
   const plural = (n, word) => n + " " + word + (Number(n) === 1 ? "" : "s");
   const shellQuote = (text) => "'" + String(text).replace(/'/g, "'\\''") + "'";
@@ -120,7 +128,7 @@
   const failure = (reply) => (reply.body && reply.body.error) || "caracole serve answered " + reply.status +
     ". Reload the page.";
   const postTo = (path, body) => fetch(path, {
-    method: "POST", body, headers: { Accept: "application/json" },
+    method: "POST", body, headers: { Accept: "application/json" }, keepalive: true,  // sent though the page goes
   }).then((r) => r.json().catch(() => null).then((answer) => ({ ok: r.ok, status: r.status, body: answer })));
   const fields = (book, more) => {
     const body = new URLSearchParams({ csrf: String(server && server.csrf || ""), name: String(book) });
@@ -148,12 +156,15 @@
   const sideError = el("p", "sb-error");
   sideError.setAttribute("role", "alert");
   const sideEmpty = el("p", "hint book-none");
-  const newBook = button("+ New songbook", "btn small new-book", () => {
+  const newBook = button(null, "card-row new-book", () => {
     showTab("library");
     document.dispatchEvent(new CustomEvent("caracole:new-songbook"));
   });
+  newBook.append(icon("plus"), el("span", "row-name", "New songbook"));
   newBook.title = "Pick its songs in the library, then name it";
-  side.append(lines, sideEmpty, sideError, newBook);
+  const shelfBox = el("div", "card-rows book-shelf");
+  shelfBox.append(lines, newBook);
+  side.append(shelfBox, sideEmpty, sideError);
   inner.appendChild(side);
   panel.appendChild(inner);
   const wide = window.matchMedia ? window.matchMedia("(min-width: 900px)") : { matches: true };
@@ -192,7 +203,9 @@
       const [counts, day] = metaOf(b);
       const meta = el("span", "book-meta");
       meta.append(el("span", "", counts), el("span", "visually-hidden", " · "), el("span", "", day));
-      go.append(el("span", "book-name", name), meta);
+      const words = el("span", "book-words");
+      words.append(el("span", "book-name", name), meta);
+      go.append(words, icon("chevron", "book-go"));
       if (name === open) go.setAttribute("aria-current", "true");
       const focused = li.contains(document.activeElement);
       li.replaceChildren(go);
@@ -247,7 +260,6 @@
     return !found || found[2] !== false;
   };
   const titleOf = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
-  const editSerial = { n: 0 };
   // The songbook locked while a change of it waits or runs: each control it disables is marked (``sbLocked``), and
   // unlocked, only those come back, so one off for its own reason (a capo on the piano, a pending line's) stays off.
   const lockBook = (on) => {
@@ -295,6 +307,19 @@
     a.appendChild(guitarGlyph());
     return a;
   };
+  // Where a song plays, as its line says it: its key, short ("Am", "G Dorian"), then under it what else there is to say
+  // ("capo 2 · piano"); in the accent where the songbook sets it.
+  const shortKey = (words) => words.replace(/ Minor$/, "m").replace(/ Major$/, "");
+  const playsMark = (e) => {
+    const [first, ...rest] = wordsOf(e).split(", ");
+    const mark = el("span", "plays" + (nowOf(e).own ? "" : " set"));
+    mark.appendChild(el("span", "plays-key", shortKey(first)));
+    if (rest.length) mark.appendChild(el("span", "plays-more", rest.join(" · ")));
+    mark.title = nowOf(e).own ? "The song's own key" : "Where this songbook plays it";
+    return mark;
+  };
+  // A song's line: its grip, its place, its artist over its title, its key at the end. Served, the title is a button as
+  // wide as the line, which opens the song as a card (``toggle``); on the file, a link to its sheet.
   const setLine = (e, total, readOnly) => {
     const title = String(e.title || "");
     const li = el("li", "set-line");
@@ -302,6 +327,7 @@
     li.dataset.key = String(e.key || "");
     if (e.id !== null && e.id !== undefined) li.dataset.song = String(e.id);
     if (e.pending) li.classList.add("pending");
+    const head = el("div", "set-head");
     if (!readOnly) {
       const grip = button(null, "grip", null, "Move " + title + ", " + e.n + " of " + total +
         ": drag, or press ↑ or ↓");
@@ -310,79 +336,61 @@
       dots.setAttribute("aria-hidden", "true");
       grip.appendChild(dots);
       if (e.pending) grip.disabled = true;
-      li.appendChild(grip);
+      head.appendChild(grip);
     }
-    const name = el("div", "set-name");
-    name.appendChild(el("span", "set-n", e.n));
-    const heading = el("h3", null, title);
+    head.appendChild(el("span", "set-n", e.n));
+    const words = el("div", "set-words");
+    const over = el("div", "set-over");
+    over.appendChild(el("span", "set-by", e.artist || ""));
+    if (e.missing) over.appendChild(el("span", "set-missing", titleOf(e.missing)));
+    const heading = el("h3");
     heading.title = title;
-    let titled = el("div", "set-title");
-    if (e.href) {
-      titled = el("a", "set-title");
-      titled.href = /^[a-z][a-z0-9+.-]*:/i.test(String(e.href)) || String(e.href).startsWith("/") ? "#" : String(e.href);
+    if (readOnly || e.pending) {
+      const name = e.href && !e.pending ? el("a", "set-title", title) : el("span", "set-title", title);
+      if (name.tagName === "A") name.href = relativeHref(String(e.href));
+      heading.appendChild(name);
+    } else {
+      const open = button(title, "set-open", (ev) => toggle(lineOf(ev)), title + (e.artist ? " by " + e.artist : "") +
+        (e.plays ? ", plays in " + wordsOf(e) + (nowOf(e).own ? ", its own key" : " here") : "") +
+        (e.missing ? ", " + e.missing : "") + (e.at ? ": change" : ": open"));
+      open.setAttribute("aria-expanded", "false");
+      heading.appendChild(open);
     }
-    titled.appendChild(heading);
-    name.appendChild(titled);
+    words.append(over, heading);
+    head.appendChild(words);
     const gp = guitarMark(e);
-    if (gp) name.appendChild(gp);
-    li.appendChild(name);
-    const meta = el("div", "set-meta");
-    meta.appendChild(el("span", "set-by", e.artist || ""));
+    if (gp) head.appendChild(gp);
+    if (e.get && server && !readOnly) {
+      const get = button("Fetch", "btn small set-get", (ev) => getOne(lineOf(ev), e), "Fetch " + title);
+      get.title = "Fetches it, as caracole get does, then remakes the songbook";
+      head.appendChild(get);
+    }
     const slot = el("span", "set-plays");
-    if (e.plays) {
-      const where = String(e.plays);
-      const whose = e.own ? where + ", its own version" : where + " here";
-      if (readOnly || !e.at) {
-        const chip = el("span", "plays", where);
-        chip.title = e.own ? "Its own version" : "Where this songbook plays it";
-        slot.appendChild(chip);
-      } else {
-        const chip = button(where, "plays" + (e.own ? "" : " set"), (ev) => edit(lineOf(ev), e),
-          title + " plays in " + whose + ": change");
-        chip.title = "Key, mode, capo and instrument here";
-        chip.setAttribute("aria-expanded", "false");
-        if (e.pending) chip.disabled = true;
-        slot.appendChild(chip);
-      }
-    } else if (e.missing) {
-      slot.appendChild(el("span", "badge missing", titleOf(e.missing)));
-    } else if (e.pending) {
-      slot.appendChild(el("span", "plays pending", "…"));
-    }
-    meta.appendChild(slot);
-    li.appendChild(meta);
-    if (!readOnly) {
-      const act = el("div", "set-act");
-      if (e.get && server) {
-        const get = button("Fetch", "btn small set-get", (ev) => getOne(lineOf(ev), e), "Fetch " + title);
-        get.title = "Fetches it, as caracole get does, then remakes the songbook";
-        act.appendChild(get);
-      }
-      li.appendChild(act);
-      const out = button(null, "set-out", (ev) => takeOut(lineOf(ev), e), "Take " + title + " out of " + bookName);
-      out.title = "Take it out";
-      const cross = el("span", null, "×");
-      cross.setAttribute("aria-hidden", "true");
-      out.appendChild(cross);
-      if (e.pending) out.disabled = true;
-      li.appendChild(out);
-    }
+    if (e.plays) slot.appendChild(playsMark(e));
+    else if (e.pending) slot.appendChild(el("span", "plays pending", "…"));
+    head.append(slot, icon("chevron", "set-fold"));
+    li.appendChild(head);
     return li;
   };
-  // A line drawn again as fresh where it is: its own request line kept (a live region, read out to the last), the
+  // A line drawn again as fresh where it is: its own request line kept (a live region, read out to the last), its card
+  // open still, what its controls say drawn again in place (a tap under way lands), the
   // focus kept on what had it (the grip after ↑, say).
   const refill = (old, fresh) => {
-    const kept = old.querySelector(":scope > .progress");
+    const head = old.querySelector(":scope > .set-head");
     const at = document.activeElement;
-    const focused = at && at !== old && old.contains(at) && (!kept || !kept.contains(at)) ? at.classList[0] : "";
-    old.replaceChildren(...Array.from(fresh.childNodes));
-    if (kept) old.appendChild(kept);
+    const focused = head && head.contains(at) ? at.classList[0] : "";
+    const open = old.classList.contains("open");
+    const again = fresh.querySelector(":scope > .set-head");
+    if (head) head.replaceWith(again);
+    else old.prepend(again);
     old.className = fresh.className;
     for (const name of Object.keys(old.dataset)) delete old.dataset[name];
     Object.assign(old.dataset, fresh.dataset);
+    if (open) openCard(old);
     if (focused) {
-      const again = old.querySelector("." + focused);
-      if (again && !again.disabled) again.focus({ preventScroll: true });
+      const control = old.querySelector("." + focused);
+      const kept = old.querySelector(":scope > .progress");
+      if (control && !control.disabled) control.focus({ preventScroll: true });
       else if (kept && lib) lib.focusOn(kept);
     }
     return old;
@@ -411,15 +419,15 @@
       const was = byEntry.get(String(e.entry)) || (e.key ? byKey.get(String(e.key)) : null);
       if (!was) return fresh;
       byEntry.delete(was.dataset.entry);
-      if (was.classList.contains("editing")) return was;  // its menus open: as you left them
       return refill(was, fresh);
     });
     for (const li of byEntry.values()) {  // taken out: it says so where it was, until your next click or key
       if (!gone.has(li)) {
-        const left = el("div", "set-name");
+        const left = el("div", "set-head");
         left.appendChild(el("h3", null, li.querySelector("h3") ? li.querySelector("h3").textContent : ""));
         const kept = li.querySelector(":scope > .progress");
-        li.replaceChildren(left, el("span", "set-gone", li.classList.contains("pending") ? "Not added" : "Taken out"));
+        left.appendChild(el("span", "set-gone", li.classList.contains("pending") ? "Not added" : "Taken out"));
+        li.replaceChildren(left);
         if (kept) li.appendChild(kept);
         li.className = "set-line gone";
         gone.add(li);
@@ -457,18 +465,27 @@
     box.appendChild(list);
     return box;
   };
+  // A file of the songbook's, a tile: its glyph and its name ("Phone page" is Phone there, whole to a screen reader).
+  const FILE_GLYPHS = { "Phone page": "phone", ChordPro: "download" };
+  const fileTile = (tag, label) => {
+    const tile = el(tag, "tile file-tile");
+    const short = label === "Phone page" ? "Phone" : label;
+    if (short !== label) tile.setAttribute("aria-label", label);
+    tile.append(icon(FILE_GLYPHS[label] || "sheet", "tile-ico"), el("span", "tile-name", short));
+    return tile;
+  };
   const drawFiles = (b, readOnly) => {
     const row = book.querySelector(".book-files");
     const links = listOf(b.files).filter((f) => f && typeof f === "object").map((f) => {
-      const a = el("a", "btn small", f.label);
-      a.href = /^[a-z][a-z0-9+.-]*:/i.test(String(f.href)) || String(f.href).startsWith("/") ? "#" : String(f.href);
+      const a = fileTile("a", String(f.label));
+      a.href = relativeHref(String(f.href));
       return a;
     });
     // On its way (Select's make): the files it will have, and its button to get the songs without a sheet, there
     // already, not to be used until it is made, so that nothing under them moves then.
     const coming = Boolean(b.pending) && !b.failed && !links.length && listOf(shelf.fileLabels).length > 0;
     const soon = (label) => {
-      const go = el("button", "btn small", label);
+      const go = fileTile("button", label);
       go.type = "button";
       go.disabled = true;
       go.title = "Its files come once it's made.";
@@ -504,16 +521,18 @@
     }
     if (was && gone.has(was)) parts.push(was);
     if (toGet >= 2 && server && !readOnly) {
-      const label = "Fetch the " + toGet + " missing songs";
+      const go = el("button", "card-row");
+      go.append(icon("download"), el("span", "row-name", "Fetch the " + toGet + " missing songs"));
       if (coming) {
-        const box = el("div", "get-missing");  // as the form will hold it
-        box.appendChild(soon(label));
+        const box = el("div", "get-missing card-rows");  // as the form will hold it
+        go.type = "button";
+        go.disabled = true;
+        box.appendChild(go);
         parts.push(box);
       } else {
-        const form = el("form", "get-missing");
+        const form = el("form", "get-missing card-rows");
         form.method = "post";
         form.setAttribute("action", "/songbook/get");
-        const go = el("button", "btn small", label);
         go.type = "submit";
         go.title = "Fetches each, as caracole get does, then remakes the songbook";
         form.appendChild(go);
@@ -523,8 +542,9 @@
     row.replaceChildren(...parts);
   };
   const moreForms = (name) => {
-    const more = el("details", "book-more");
-    more.appendChild(el("summary", null, "Rename or delete"));
+    const more = el("div", "book-more card-rows");
+    more.id = "book-more";
+    more.hidden = true;
     const rename = el("form", "book-rename");
     rename.method = "post";
     rename.setAttribute("action", "/songbook/rename");
@@ -547,13 +567,14 @@
     box.type = "checkbox";
     box.required = true;
     sure.append(box, document.createTextNode(" Delete it and the files we made of it"));
-    const drop = el("button", "btn small", "Delete " + name);
+    const drop = el("button", "btn small drop", "Delete songbook");
     drop.type = "submit";
     del.append(sure, drop);
     more.append(rename, del);
     return more;
   };
   const openBook = (name, focus) => {
+    flush();
     sweep();
     state.book = name;
     save();
@@ -582,27 +603,47 @@
     if (!book || !book.isConnected) {
       book = el("article", "book" + (readOnly ? " read-only" : ""));
       book.setAttribute("aria-labelledby", "book-title");
-      const back = button("‹ Songbooks", "btn small book-back", () => {
+      const back = button(null, "book-tool book-back", () => {
+        flush();
         const was = state.book;
         state.book = "";
         save();
         draw();
         const line = lines.querySelector('.book-line[data-book="' + CSS.escape(was) + '"]');
         if (line) line.focus({ preventScroll: true });
-      });
+      }, "Songbooks");
+      back.title = "Songbooks";
+      back.appendChild(icon("chevron", "back-ico"));
       const head = el("header", "book-head");
+      const titles = el("div", "book-titles");
       const h2 = el("h2");
       h2.id = "book-title";
       h2.tabIndex = -1;
-      head.append(h2, el("p", "book-meta"));
+      titles.append(h2, el("p", "book-meta"));
+      head.append(back, titles);
+      const more = readOnly ? null : moreForms(b.name);
+      if (more) {
+        const opens = button(null, "book-tool book-more-open", () => {
+          more.hidden = !more.hidden;
+          opens.setAttribute("aria-expanded", String(!more.hidden));
+        }, "Rename or delete");
+        opens.title = "Rename or delete";
+        opens.setAttribute("aria-expanded", "false");
+        opens.setAttribute("aria-controls", more.id);
+        const dots = el("span", null, "⋯");
+        dots.setAttribute("aria-hidden", "true");
+        opens.appendChild(dots);
+        head.appendChild(opens);
+      }
       status = el("p", "progress book-status");
       status.setAttribute("role", "status");
-      const files = el("div", "book-files actions");
+      const files = el("div", "book-files");
       const set = el("ol", "set");
       set.setAttribute("aria-label", "Its songs, in order");
-      book.append(back, head, status, files, set, said);
-      if (readOnly) book.appendChild(fileCommands(b));
-      else book.append(addSong(), moreForms(b.name));
+      book.append(head, status);
+      if (more) book.appendChild(more);
+      book.append(files, set, said);
+      book.appendChild(readOnly ? fileCommands(b) : addSong());
       inner.appendChild(book);
       bookName = b.name;
       const view = newest.get(b.name);
@@ -612,7 +653,7 @@
     bookName = b.name;
     book.dataset.songbook = b.name;
     showTitle(b.name);
-    book.querySelector(".book-meta").textContent = metaOf(b)[0];  // its counts: the day is the list's
+    book.querySelector(".book-meta").textContent = metaOf(b).join(" · ");
     drawFiles(b, readOnly);
     if (!moving) drawSet(b, readOnly);
     const adder = book.querySelector(".add-song");
@@ -620,12 +661,6 @@
     if (b.failed) lockBook(true);
     const rename = book.querySelector(".book-rename input[name=new]");
     if (rename && document.activeElement !== rename) rename.value = b.name;
-    const del = book.querySelector(".book-delete button");
-    if (del) del.textContent = "Delete " + b.name;
-    for (const out of book.querySelectorAll(".set-out")) {
-      const h3 = out.closest(".set-line").querySelector("h3");
-      out.setAttribute("aria-label", "Take " + (h3 ? h3.textContent : "it") + " out of " + b.name);
-    }
   };
   const showTitle = (name) => {
     const h2 = book && book.querySelector("h2");
@@ -690,6 +725,11 @@
       const lookup = spot ? lookupViews.get(Number(spot.dataset.lookup)) : null;
       const looking = lookup && (lookup.state === "queued" || lookup.state === "running");
       if (spot && spot.isConnected && !looking) showLine(lineIn(spot), view);
+      const asked = Array.from(asks.values()).find((a) => a.job === Number(view.id));
+      if (asked && !isActive(view)) {
+        if (view.state !== "done") unset(asked, view);
+        else if (!view.songbooks) over(asked);  // else once the songbooks it brings are the page's (below)
+      }
     } else if (view.kind === "song") {
       const spot = placed.get(Number(view.id));
       if (spot) {  // a song added here: its line, even before the lookup has found the song (no songId yet)
@@ -731,6 +771,8 @@
       }
     }
     shelf = withUnmade(shelf);
+    const asked = view && Array.from(asks.values()).find((a) => a.job === Number(view.id));
+    if (asked) (view.state === "done" ? over : (a) => unset(a, view))(asked);
     if (view && view.state === "done" && view.songbook) {
       if (view.songbook.action === "rename") {  // its line in the list, where it was, under its new name
         const li = Array.from(lines.children).find((x) => x.dataset.book === was);
@@ -751,7 +793,7 @@
         if (tall) book.style.minHeight = tall + "px";
         const back = book.querySelector(".book-back");
         if (back) back.style.visibility = "hidden";
-        for (const part of book.querySelectorAll(".book-files, .set, .add-song, .book-more")) part.remove();
+        for (const part of book.querySelectorAll(".book-files, .set, .add-song, .book-more, .book-more-open")) part.remove();
         if (status) showLine(status, view);
         book.classList.add("gone");
         gone.add(book);
@@ -769,6 +811,11 @@
 
   // Each song's controls.
   const takeOut = (li, e) => {
+    const asked = asks.get(askKey(bookName, e.entry));
+    if (asked) {  // a change of where it plays, not sent yet: gone with it
+      clearTimeout(asked.timer);
+      asks.delete(askKey(asked.book, asked.entry));
+    }
     li.classList.add("leaving");
     change("/songbook/remove", fields(bookName, { song: e.entry })).then((view) => {
       if (!view) li.classList.remove("leaving");
@@ -782,125 +829,358 @@
       if (!view && go) go.disabled = false;
     });
   };
-  const edit = (li, e) => {
-    const open = li.querySelector(":scope > .set-edit");
-    const chip = li.querySelector(".plays");
-    if (open) {
-      open.remove();
-      li.classList.remove("editing");
-      if (chip) chip.setAttribute("aria-expanded", "false");
+  // --- a song's card: where the songbook plays it ---------------------------------------------------------------
+  // A change of its key, mode, capo or instrument shows at once, here and on its line, and is sent a moment after the
+  // last tap (``SETTLE``), so that + + + + is one command: an ask, one a song. While its command waits or runs, what is
+  // tapped meanwhile waits for its end and goes as one more. Over, the song says what the songbook has; failed, why, on
+  // its line, and what it had.
+  const SETTLE = 700;
+  const asks = new Map();  // a songbook and its entry -> {book, entry, at, own, timer, sending, job, again, turn}
+  const askKey = (name, entry) => String(name) + "\x1f" + String(entry);
+  const entryIn = (name, entry) => listOf((books().find((b) => b.name === name) || {}).set)
+    .find((e) => e && String(e.entry) === String(entry)) || null;
+  const entryOf = (li) => entryIn(bookName, li.dataset.entry);
+  const lineFor = (a) => (book && bookName === a.book ? Array.from(book.querySelectorAll(".set > .set-line:not(.gone)"))
+    .find((li) => li.dataset.entry === a.entry) || null : null);
+  // Where the song plays as the page shows it: what was asked last, else what the songbook has.
+  const nowOf = (e) => {
+    const a = asks.get(askKey(bookName, e.entry));
+    return a ? { at: a.at, own: a.own } : { at: e.at, own: Boolean(e.own) };
+  };
+  // A key's name as the chord sheets spell it in its mode (viewer/theory.py _spelling's tonic): G# minor, Ab major.
+  const LETTERS = "CDEFGAB";
+  const NATURAL = [0, 2, 4, 5, 7, 9, 11];
+  const keyWords = (tonic, mode) => {
+    const degree = Math.max(0, modes.findIndex((m) => String(m[0]) === mode));
+    const major = "CDDEEFFGAABB"[(tonic - NATURAL[degree] + 12) % 12];  // its relative major's letter
+    const letter = (LETTERS.indexOf(major) + degree) % 7;
+    const accidental = ((tonic - NATURAL[letter] + 18) % 12) - 6;
+    const spelt = LETTERS[letter] + (accidental > 0 ? "#" : "b").repeat(Math.abs(accidental));
+    const name = { "E#": "F", "B#": "C", Fb: "E", Cb: "B" }[spelt] || spelt;
+    return name + " " + String((modes[degree] || [])[1] || "");
+  };
+  // Where it plays in words, as the songbook's data says it ("E Minor, capo 2", "A Major, piano").
+  const wordsOf = (e) => {
+    const a = asks.get(askKey(bookName, e.entry));
+    if (!a) return String(e.plays || "");
+    if (a.own && e.home) return String(e.home.plays || "");
+    const at = a.at;
+    const said = [at.tonic === null ? String(e.plays || "").split(", ")[0] : keyWords(at.tonic, at.mode)];
+    if (takesCapo(at.inst) && at.capo) said.push("capo " + at.capo);
+    if (at.inst !== "guitar") {
+      const name = String((instruments.find((i) => String(i[0]) === at.inst) || [])[1] || "");
+      const variant = variantsOf(at.inst).find((v) => String(v[0]) === at.variant);
+      said.push(name.charAt(0).toLowerCase() + name.slice(1) + (variant ? " " + variant[1] : ""));
+    }
+    return said.join(", ");
+  };
+  // Its line and its card, drawn again from where it plays now.
+  const repaint = (li) => {
+    const e = li && entryOf(li);
+    if (e) refill(li, setLine(Object.assign({}, e, { n: places().indexOf(li) + 1 }), places().length, !server));
+  };
+  const failedHere = new WeakSet();  // the lines that say a change of where they play failed
+  const clearFailed = (li) => {
+    if (!li || !failedHere.delete(li)) return;
+    const line = li.querySelector(":scope > .progress");
+    if (line) line.remove();
+  };
+  const dropAsk = (a) => {
+    clearTimeout(a.timer);
+    asks.delete(askKey(a.book, a.entry));
+    repaint(lineFor(a));
+  };
+  // Its command is over: what was tapped meanwhile goes now; with nothing more, the song is as the songbook has it.
+  const over = (a) => {
+    a.job = null;
+    a.sending = false;
+    if (a.timer) return;
+    if (a.again) settle(a);
+    else dropAsk(a);
+  };
+  const unset = (a, view) => {
+    const li = lineFor(a);
+    if (li && !a.timer && !a.again) {
+      showLine(lineIn(li), view);
+      failedHere.add(li);
+    }
+    over(a);
+  };
+  // What was asked sent, unless it is what the songbook has; ``leaving``, the page or the songbook is left: sent now,
+  // whatever runs.
+  const settle = (a, leaving) => {
+    clearTimeout(a.timer);
+    a.timer = 0;
+    const going = a.sending || a.job !== null;
+    if (going && !leaving) {
+      a.again = true;
       return;
     }
-    const form = el("form", "set-edit");
-    form.method = "post";
-    form.setAttribute("action", "/songbook/set");
-    editSerial.n += 1;
-    form.id = "set-edit-" + editSerial.n;
-    const at = e.at && typeof e.at === "object" ? e.at : {};
-    const menu = (label, name, options, chosen, off) => {
-      const box = el("label", "f", label);
-      const select = el("select");
-      select.name = name;
-      for (const [value, text] of options) select.appendChild(new Option(text, value));
-      select.value = chosen;
-      select.disabled = Boolean(off);
-      box.appendChild(select);
-      form.appendChild(box);
-    };
-    const keyless = at.tonic === null || at.tonic === undefined;
-    menu("Key", "key", keys.map((k) => [String(k), String(k)]), keyless ? "" : String(keys[Number(at.tonic)] || ""),
-      keyless);
-    menu("Mode", "mode", modes.map((m) => [String(m[0]), String(m[1])]), String(at.mode || ""), keyless);
-    const capos = [["0", "No capo"]];
-    for (let n = 1; n <= capoMax; n += 1) capos.push([String(n), "Capo " + n]);
-    const playsOn = String(at.inst || "guitar");  // the instrument it is played on now
-    menu("Capo", "capo", capos, String(Number(at.capo) || 0), !takesCapo(playsOn));
-    const keySelect = form.querySelector("select[name=key]");
-    const capoSelect = form.querySelector("select[name=capo]");
-    // The variant its setting names (a whistle's key), "" for none: the player's own whistle
-    const playsVar = typeof at.variant === "string" ? at.variant : "";
-    // An instrument that comes in several: a menu of its variants, named for it, right after the instrument's, Default
-    // first (none named: the player's own), on the one its setting names (on another instrument, Default), made again
-    // as the instrument changes; none for one with none.
-    let variantBox = null;
-    const variantMenu = (id, chosen) => {
-      if (variantBox) variantBox.remove();
-      variantBox = null;
-      const list = variantsOf(id), found = instruments.find((i) => String(i[0]) === id);
-      if (!list.length || !found) return;
-      variantBox = el("label", "f", String(found[1]));
-      const select = el("select");
-      select.name = "variant";
-      select.appendChild(new Option("Default", ""));
-      for (const [value, text] of list) select.appendChild(new Option(String(text), String(value)));
-      select.value = list.some((v) => String(v[0]) === chosen) ? chosen : "";
-      variantBox.appendChild(select);
-      const after = form.querySelector("select[name=instrument]");
-      if (after) after.parentNode.after(variantBox);
-      else form.appendChild(variantBox);
-    };
-    if (instruments.length > 1) {
-      menu("Instrument", "instrument", instruments.map((i) => [String(i[0]), String(i[1])]), playsOn, false);
-      // Another instrument: one with no capo plays the key the song sounds in, its capo menu off; back on one that
-      // takes a capo, the key and the capo it plays at now (those it sounds in, from an instrument that takes none)
-      form.querySelector("select[name=instrument]").addEventListener("change", (ev) => {
-        const chosen = ev.currentTarget.value;
-        const fromShapes = takesCapo(chosen) && takesCapo(playsOn);
-        if (!keyless) keySelect.value = String(keys[Number(fromShapes ? at.tonic : at.sounds)] || keySelect.value);
-        capoSelect.value = fromShapes ? String(Number(at.capo) || 0) : "0";
-        capoSelect.disabled = !takesCapo(chosen);
-        variantMenu(chosen, chosen === playsOn ? playsVar : "");
-      });
+    a.again = false;
+    const e = entryIn(a.book, a.entry);
+    if (!e || !e.at) {
+      dropAsk(a);
+      return;
     }
-    variantMenu(playsOn, playsVar);
-    const actions = el("div", "actions");
-    const go = el("button", "btn small primary", "Play here");
-    go.type = "submit";
-    actions.appendChild(go);
-    if (!e.own) {
-      actions.appendChild(button("Its own version", "btn small as-own", () => {
-        close();
-        if (chip) chip.focus();
-        change("/songbook/set", fields(bookName, { song: e.entry, clear: "1" }));
-      }, "Play " + e.title + " in its own version here"));
+    const at = a.at, has = e.at;
+    const otherInstrument = at.inst !== has.inst || (at.variant || "") !== (has.variant || "");
+    const same = a.own ? Boolean(e.own)
+      : !otherInstrument && at.tonic === has.tonic && at.mode === has.mode && at.capo === has.capo;
+    if (same && !going) {
+      dropAsk(a);
+      return;
     }
-    actions.appendChild(button("Cancel", "btn small edit-cancel", () => {
-      close();
-      if (chip) chip.focus();
-    }));
-    form.appendChild(actions);
-    if (keyless) form.appendChild(el("p", "hint", "No key we can read in its sheet: capo only."));
-    const close = () => {
-      form.remove();
-      li.classList.remove("editing");
-      if (chip) chip.setAttribute("aria-expanded", "false");
-    };
-    form.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      const body = fields(bookName, { song: e.entry });
-      for (const [k, v] of new FormData(form).entries()) body.set(k, String(v));
+    const said = { song: a.entry };
+    if (a.own) {
+      said.clear = "1";
+    } else {
+      if (at.tonic !== null) Object.assign(said, { key: keys[at.tonic], mode: at.mode });
+      if (takesCapo(at.inst)) said.capo = at.capo;
       // An instrument only once it or its variant changes, and the variant with it then, none for Default (the
       // instrument alone names none: the player's own)
-      const sameVar = !body.has("variant") || body.get("variant") === playsVar;
-      if (body.get("instrument") === playsOn && sameVar) {
-        body.delete("instrument");
-        body.delete("variant");
-      } else {
-        if (body.has("variant") && body.get("instrument") === null) body.set("instrument", playsOn);
-        if (body.get("variant") === "") body.delete("variant");
-      }
-      close();
-      if (chip) chip.focus();
-      change("/songbook/set", body);
-    });
-    li.classList.add("editing");
-    const progress = li.querySelector(":scope > .progress");
-    li.insertBefore(form, progress);
-    if (chip) {
-      chip.setAttribute("aria-expanded", "true");
-      chip.setAttribute("aria-controls", form.id);
+      if (otherInstrument || going) Object.assign(said, { instrument: at.inst, variant: at.variant || "" });
     }
-    form.querySelector("select:not(:disabled)").focus();
+    a.sending = true;
+    a.turn += 1;
+    const turn = a.turn;
+    change("/songbook/set", fields(a.book, said)).then((view) => {
+      if (a.turn !== turn || asks.get(askKey(a.book, a.entry)) !== a) return;
+      a.sending = false;
+      if (view) a.job = Number(view.id);
+      else unset(a, { line: { tone: "failed", text: status ? status.textContent : UNREACHABLE } });
+    });
+  };
+  const flush = () => {
+    for (const a of Array.from(asks.values())) if (a.timer || a.again) settle(a, true);
+  };
+  window.addEventListener("pagehide", flush);
+  // A song's card asks for another place to play it: ``move`` changes it (its ``at``), or says its own (true).
+  const ask = (li, move) => {
+    const e = entryOf(li);
+    if (!e || !e.at) return;
+    const key = askKey(bookName, e.entry);
+    const a = asks.get(key) || { book: bookName, entry: String(e.entry), at: Object.assign({}, e.at), own: Boolean(e.own),
+      timer: 0, sending: false, job: null, again: false, turn: 0 };
+    asks.set(key, a);
+    a.own = move(a.at, e) === true;
+    if (a.own) a.at = Object.assign({}, e.own ? e.at : (e.home && e.home.at) || e.at);
+    clearTimeout(a.timer);
+    a.timer = setTimeout(() => settle(a), SETTLE);
+    clearFailed(li);
+    repaint(li);
+    said.textContent = String(e.title || "") + ": " + wordsOf(e);
+  };
+  // Another instrument: one with no capo plays the key the song sounds in; back on one that takes a capo before that was
+  // sent, the capo it had, else none, in the key it sounds in.
+  const toInstrument = (at, id) => {
+    const had = takesCapo(at.inst), has = takesCapo(id);
+    if (had && !has) {
+      at.shapes = { sounds: at.tonic === null ? null : (at.tonic + at.capo) % 12, capo: at.capo };
+      at.tonic = at.shapes.sounds;
+      at.capo = 0;
+    } else if (!had && has && at.shapes && at.shapes.sounds === at.tonic) {
+      at.capo = at.shapes.capo;
+      if (at.tonic !== null) at.tonic = (at.tonic - at.capo + 12) % 12;
+    }
+    if (id !== at.inst) at.variant = "";
+    at.inst = id;
+  };
+  // A row of the card: its name (and a muted line under it), then its control.
+  const row = (name, under, ...controls) => {
+    const box = el("div", "set-row");
+    const words = el("span", "tile-words");
+    words.appendChild(el("span", "row-name", name));
+    if (under) words.appendChild(el("span", "row-under", under));
+    box.append(words, ...controls);
+    return box;
+  };
+  // − value +: at an end (or with nothing to change) a step stays in the tab order and does nothing.
+  const stepper = (value, less, more, act) => {
+    const box = el("span", "steps-of");
+    const step = (glyphName, label, by) => {
+      const b = button(null, "step-" + glyphName, () => {
+        if (b.getAttribute("aria-disabled") !== "true") act(by);
+      }, label);
+      b.appendChild(icon(glyphName, "step-ico"));
+      return b;
+    };
+    const down = step("minus", less, -1), up = step("plus", more, 1);
+    box.append(down, value, up);
+    return { box, down, up };
+  };
+  const off = (control, on) => {
+    if (on) control.setAttribute("aria-disabled", "true");
+    else control.removeAttribute("aria-disabled");
+  };
+  const cards = new WeakMap();  // an open line -> {shape, node, paint}
+  // What a card is made of: the same, its controls are only painted again, so that a tap under way lands.
+  const shapeOf = (e) => JSON.stringify([e.entry, Boolean(e.at), Boolean(e.at) && e.at.tonic === null, e.href || "",
+    e.guitar && e.guitar.href || "", e.guitar && e.guitar.page || ""]);
+  const makeCard = (li, e) => {
+    const title = String(e.title || "");
+    const node = el("div", "set-card");
+    const paints = [];
+    const box = (...rowsIn) => {
+      const made = el("div", "card-rows");
+      made.append(...rowsIn);
+      node.appendChild(made);
+      return made;
+    };
+    // What it opens: its sheet, its Guitar Pro tab (its line's mark's link).
+    const opens = [];
+    if (e.href) {
+      const sheet = el("a", "card-row set-sheet");
+      sheet.href = relativeHref(String(e.href));
+      sheet.setAttribute("aria-label", "Open sheet of " + title);
+      sheet.append(icon("sheet"), el("span", "row-name", "Open sheet"));
+      opens.push(sheet);
+    }
+    const gp = guitarMark(e);
+    if (gp) {
+      gp.className = "card-row";
+      gp.replaceChildren(icon("guitar"), el("span", "row-name", "Guitar Pro"));
+      opens.push(gp);
+    }
+    if (opens.length) box(...opens).classList.add("beside");
+    if (e.at) {
+      const settings = box();
+      if (e.at.tonic === null) {
+        settings.appendChild(row("Key", "No key we can read in its sheet."));
+      } else {
+        const mode = el("select", "step-value set-mode");
+        mode.setAttribute("aria-label", "Key and mode of " + title);
+        mode.title = "Another mode";
+        for (const m of modes) mode.appendChild(new Option("", String(m[0])));
+        mode.addEventListener("change", () => ask(li, (at) => { at.mode = mode.value; }));
+        const key = stepper(mode, "A semitone lower", "A semitone higher", (by) => ask(li, (at) => {
+          at.tonic = (at.tonic + by + 12) % 12;
+        }));
+        settings.appendChild(row("Key", "", key.box));
+        paints.push((at) => {
+          for (const o of mode.options) {
+            const words = keyWords(at.tonic, o.value);
+            if (o.textContent !== words) o.textContent = words;
+          }
+          mode.value = at.mode;
+        });
+      }
+      const fret = el("span", "step-value set-capo");
+      const capo = stepper(fret, "Capo down a fret", "Capo up a fret", (by) => ask(li, (at) => { at.capo += by; }));
+      settings.appendChild(row("Capo", "", capo.box));
+      paints.push((at) => {
+        const none = !takesCapo(at.inst);
+        fret.textContent = at.capo && !none ? String(at.capo) : "None";
+        off(capo.down, none || at.capo <= 0);
+        off(capo.up, none || at.capo >= capoMax);
+      });
+      if (instruments.length > 1) {
+        // The first two a switch, every other one in the menu at its end, which says the one it is.
+        const pick = el("span", "set-switch");
+        pick.setAttribute("role", "group");
+        pick.setAttribute("aria-label", "Instrument");
+        const choose = (id) => ask(li, (at) => toInstrument(at, id));
+        const first = instruments.slice(0, 2).map((i) => {
+          const b = button(String(i[1]), "switch-" + String(i[0]), () => {
+            if (b.getAttribute("aria-pressed") !== "true") choose(String(i[0]));
+          });
+          return [String(i[0]), b];
+        });
+        const others = el("select", "set-inst");
+        others.setAttribute("aria-label", "Another instrument");
+        const none = new Option("More", "");
+        none.hidden = true;
+        others.appendChild(none);
+        for (const i of instruments.slice(2)) others.appendChild(new Option(String(i[1]), String(i[0])));
+        others.addEventListener("change", () => {
+          if (others.value) choose(others.value);
+        });
+        pick.append(...first.map(([, b]) => b), others);
+        settings.appendChild(row("Instrument", "", pick));
+        // One that comes in several (a whistle's keys): a menu of them, Default first (none named: the player's own).
+        const which = el("select", "set-variant");
+        const variants = row("", "", which);
+        settings.appendChild(variants);
+        which.addEventListener("change", () => ask(li, (at) => { at.variant = which.value; }));
+        let listed = "";
+        paints.push((at) => {
+          for (const [id, b] of first) b.setAttribute("aria-pressed", String(id === at.inst));
+          others.value = first.some(([id]) => id === at.inst) ? "" : at.inst;
+          others.classList.toggle("on", Boolean(others.value));
+          const list = variantsOf(at.inst);
+          variants.hidden = !list.length;
+          if (list.length && listed !== at.inst) {
+            listed = at.inst;
+            const name = String((instruments.find((i) => String(i[0]) === at.inst) || [])[1] || "");
+            variants.querySelector(".row-name").textContent = name;
+            which.setAttribute("aria-label", name);
+            which.replaceChildren(new Option("Default", ""), ...list.map(([id, text]) => new Option(String(text),
+              String(id))));
+          }
+          which.value = at.variant || "";
+        });
+      }
+      const own = button(null, "card-row as-own", () => {
+        if (own.getAttribute("aria-disabled") !== "true") ask(li, () => true);
+      });
+      const under = el("span", "row-under");
+      const words = el("span", "tile-words");
+      words.append(el("span", "row-name", "Use the song's own key"), under);
+      own.append(words, icon("chevron", "row-go"));
+      settings.appendChild(own);
+      paints.push((at, isOwn, fresh) => {
+        under.textContent = String((fresh.home ? fresh.home.plays : fresh.plays) || "");
+        off(own, isOwn);
+      });
+    }
+    const out = button(null, "card-row remove set-out", () => takeOut(li, e), "Remove " + title + " from this songbook");
+    out.append(icon("trash"), el("span", "row-name", "Remove from this songbook"));
+    box(out);
+    return { shape: shapeOf(e), node, paint: (fresh) => {
+      const now = nowOf(fresh);
+      for (const p of paints) p(now.at, now.own, fresh);
+    } };
+  };
+  const cardSerial = { n: 0 };
+  // The line's card, open: made the first time, or when the song has other things to show, else painted where it is.
+  const openCard = (li) => {
+    const e = entryOf(li);
+    const open = li.querySelector(".set-open");
+    let card = cards.get(li);
+    if (!e || !open) {
+      if (card) card.node.remove();
+      cards.delete(li);
+      return;
+    }
+    if (!card || card.shape !== shapeOf(e)) {
+      const made = makeCard(li, e);
+      const at = document.activeElement;
+      const focused = card && card.node.contains(at) ? at.classList[at.classList.length - 1] : "";
+      cardSerial.n += 1;
+      made.node.id = "set-card-" + cardSerial.n;
+      if (card) card.node.replaceWith(made.node);
+      else li.querySelector(":scope > .set-head").after(made.node);
+      card = made;
+      cards.set(li, card);
+      const again = focused && card.node.querySelector("." + focused);
+      if (again) again.focus({ preventScroll: true });
+    }
+    li.classList.add("open");
+    open.setAttribute("aria-expanded", "true");
+    open.setAttribute("aria-controls", card.node.id);
+    card.paint(e);
+  };
+  const toggle = (li) => {
+    const card = cards.get(li);
+    if (!card) {
+      openCard(li);
+      return;
+    }
+    card.node.remove();
+    cards.delete(li);
+    li.classList.remove("open");
+    const open = li.querySelector(".set-open");
+    open.setAttribute("aria-expanded", "false");
+    open.removeAttribute("aria-controls");
   };
 
   // The forms of the songbook (Get the missing songs now, Rename, Delete) and the Select bar's Make songbook (or Add
@@ -918,6 +1198,7 @@
       fromSelect(form, action);
       return;
     }
+    flush();  // what a song's card changed goes first, under the name the songbook has now
     const body = fields(bookName, Object.fromEntries(new FormData(form).entries()));
     const renamed = /\/rename$/.test(action) ? bookName : null;
     if (renamed !== null) {  // its new name as caracole keeps it (songbook.check_name), at once
@@ -1086,25 +1367,27 @@
   // Add a song's id, sent with each search: one typed on stops this box's older ones alone (web/search_routes.py).
   const SEARCH_BOX = Math.random().toString(36).slice(2, 12) || "songbook";
   function addSong() {
-    const box = el("div", "add-song");
-    const label = el("label", "add-label", "Add a song");
-    const field = el("div", "field");
+    const box = el("div", "add-song card-rows");
+    const label = el("label", "add-label");  // the whole row lands in its field
+    const name = el("span", "row-name", "Add a song");
+    const field = el("span", "add-field");
     const input = el("input");
     input.type = "search";
     input.id = "add-q";
     label.htmlFor = input.id;
-    input.placeholder = "Your songs, or any the site catalogues have";
+    input.placeholder = "Yours, or any the sites have";
     input.autocomplete = "off";
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("autocorrect", "off");
     input.spellcheck = false;
     input.setAttribute("enterkeyhint", "search");
-    field.appendChild(input);
+    field.append(name, input);
+    label.append(icon("plus", "tile-ico"), field);
     const note = el("p", "bar-status add-status");
     note.setAttribute("aria-live", "polite");
     const found = el("div", "lines add-results");
     found.hidden = true;
-    box.append(label, field, note, found);
+    box.append(label, note, found);
     let timer = 0;
     let asking = null;
     let asked = 0;

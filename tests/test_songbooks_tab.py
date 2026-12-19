@@ -2,7 +2,7 @@
 ``Fake``, caracole's commands done here with no request), and as the file on disk.
 
 On the left the songbooks as lines, on the right the one opened as a set list: drag a song (or move it with
-the keyboard), change where it plays (its chip), take it out, get the songs without a sheet, add a song from
+the keyboard), open it as a card to change where it plays or take it out, get the songs without a sheet, add a song from
 your library or the offline indexes, rename or delete the songbook, open its files. Each change is one
 ``caracole songbook`` command, and the tab says how it goes on the songbook and on the song.
 """
@@ -106,7 +106,7 @@ class Fake:
             said = dict(zip(options[::2], options[1::2]))
             setting = None if "--clear" in options else Setting(
                 said.get("--key"), said.get("--mode"), int(said["--capo"]) if "--capo" in said else None,
-                said.get("--instrument"))
+                said.get("--instrument"), said.get("--variant"))
             set_song_setting(toml, name, others[0], setting)
         elif action == "rename":
             rename_songbook(toml, name, others[0])
@@ -208,7 +208,7 @@ BOOKS = """Array.from(document.querySelectorAll('#songbooks .book-line'))
   .map((b) => [b.querySelector('.book-name').textContent, b.querySelector('.book-meta').textContent])"""
 SET = """Array.from(document.querySelectorAll('#songbooks .book .set-line:not(.gone)')).map((li) => [
   li.querySelector('.set-n').textContent, li.querySelector('h3').textContent, li.querySelector('.set-by').textContent,
-  (li.querySelector('.plays, .badge.missing') || {}).textContent || ''])"""
+  (li.querySelector('.plays, .set-missing') || {}).textContent || ''])"""
 TITLES = "Array.from(document.querySelectorAll('#songbooks .book .set-line:not(.gone) h3')).map((h) => h.textContent)"
 # The titles as they show, top to bottom: a drag moves the lines it passes before it moves any in the page.
 SEEN = """Array.from(document.querySelectorAll('#songbooks .book .set-line:not(.gone)'))
@@ -284,14 +284,15 @@ def test_opening_a_songbook_shows_its_set_list_with_each_songs_setting(serve, cf
         page.click('#songbooks .book-line[data-book="Campfire"]')
         assert page.js(SET) == [["1", "Creep", "Radiohead", "G Dorian"],
                                 ["2", "Hysteria", "Muse", "No sheet yet"],
-                                ["3", "De Música Ligera", "Soda Stereo", "A Minor"]]
-        # Creep plays where the songbook says; De Música Ligera as its own version: its chip says so to a reader.
-        said = page.js("Array.from(document.querySelectorAll('#songbooks .set-line .plays'))"
-                       ".map((c) => c.getAttribute('aria-label'))")
-        assert said == ["Creep plays in G Dorian here: change",
-                        "De Música Ligera plays in A Minor, its own version: change"], said
-        assert page.js("document.querySelector('#songbooks .set-line .set-title').getAttribute('href')") == \
-            "Radiohead/Creep/sheet.html"  # its title opens its sheet
+                                ["3", "De Música Ligera", "Soda Stereo", "Am"]]
+        # Creep plays where the songbook says; De Música Ligera as its own version: its line says so to a reader.
+        said = page.js("Array.from(document.querySelectorAll('#songbooks .set-open')).map((c) => c.ariaLabel)")
+        assert "G Dorian" in said[0] and "own" not in said[0] and "A Minor, its own key" in said[2], said
+        page.click("#songbooks .set-line .set-open")  # a tap opens the song: its sheet, and where it plays
+        assert page.js("document.querySelector('#songbooks .set-card .set-sheet').getAttribute('href')") == \
+            "Radiohead/Creep/sheet.html"
+        page.click("#songbooks .set-line .set-open")  # and closes it
+        assert page.js("document.querySelector('#songbooks .set-card')") is None
         assert "book=Campfire" in page.js("location.hash")
         page.js("window.before = true; location.reload()")
         assert page.wait("window.before === undefined && document.readyState === 'complete'")
@@ -373,137 +374,181 @@ def test_a_drag_the_browser_cancels_puts_the_line_back_and_sends_nothing(serve, 
         assert books_toml(cfg)[0].texts[0] == "Radiohead - Creep"
 
 
+CREEP = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
+# Where Creep plays, as its line says it, whole, to a screen reader.
+PLAYS = f"document.querySelector('{CREEP} .set-open').ariaLabel.match(/plays in (.*?)(, its own key| here)/)[1]"
+MODE = f"document.querySelector('{CREEP} .set-mode')"
+
+
+def choose(page, control, value):
+    """A menu of Creep's card set to ``value``, as a hand sets it."""
+    page.js(f"""(() => {{ const s = document.querySelector('{CREEP} {control}'); s.value = {json.dumps(value)};
+        s.dispatchEvent(new Event('change', {{ bubbles: true }})); }})()""")
+
+
+def settings(posted):
+    return [fields for where, fields in posted if where == "/songbook/set"]
+
+
+def until(true, timeout=20.0):
+    """Waits for ``true()``, what the server was sent or wrote; returns what it said last."""
+    deadline = time.monotonic() + timeout
+    while not true() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    return true()
+
+
 @PHONE
-def test_a_settings_chip_changes_that_songs_key_mode_and_capo(serve, cfg, library, tmp_path, size):
+def test_a_songs_card_changes_its_key_mode_and_capo_at_once(serve, cfg, library, tmp_path, size):
     url, posted = serve(Fake(cfg))
-    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
-    chip = f"document.querySelector('{creep} .plays').textContent"
     with opened(tmp_path, *size) as page:
         page.open(url + CAMPFIRE)
+        assert page.js(PLAYS) == "A Minor"
+        page.click(f"{CREEP} .set-open")
         assert page.js(SHIFTS)
-        assert page.js(chip) == "A Minor"
-        page.click(f"{creep} .plays")
-        # The menus start where it plays now: A, minor, no capo.
-        assert page.js(f"""Array.from(document.querySelectorAll('{creep} .set-edit select'))
-            .map((s) => s.options[s.selectedIndex].textContent)""") == ["A", "Minor", "No capo", "Guitar"]
-        page.js(f"""(() => {{ const form = document.querySelector('{creep} .set-edit');
-            form.elements.key.value = 'G'; form.elements.mode.value = 'dorian'; form.elements.capo.value = '0'; }})()""")
-        page.click(f"{creep} .set-edit button[type=submit]")
-        assert page.js(f"document.activeElement === document.querySelector('{creep} .plays')")  # the keyboard stays
-        assert page.wait(f"{chip} === 'G Dorian'", timeout=20), page.js(chip)  # no capo: none said
-        assert ("/songbook/set", {"name": "Campfire", "song": "Radiohead - Creep", "key": "G", "mode": "dorian",
-                                  "capo": "0"}) in posted
-        assert books_toml(cfg)[0].songs[0].setting == Setting("G", "dorian", 0)
-        assert not page.js(f"{SHOWN}('{creep} .set-edit')")  # put away once sent
-        # A capo it plays with is said.
-        page.click(f"{creep} .plays")
-        page.js(f"document.querySelector('{creep} .set-edit').elements.capo.value = '2'")
-        page.click(f"{creep} .set-edit button[type=submit]")
-        assert page.wait(f"{chip} === 'G Dorian, capo 2'", timeout=20), page.js(chip)
-        assert books_toml(cfg)[0].songs[0].setting == Setting("G", "dorian", 2)
-        # Back to its own version: the setting goes.
-        page.click(f"{creep} .plays")
-        page.click(f"{creep} .set-edit .as-own")
-        assert page.js(f"document.activeElement === document.querySelector('{creep} .plays')")
-        assert page.wait(f"{chip} === 'A Minor'", timeout=20), page.js(chip)
-        assert ("/songbook/set", {"name": "Campfire", "song": "Radiohead - Creep", "clear": "1"}) in posted
-        assert books_toml(cfg)[0].songs[0].setting is None
+        for _ in range(2):  # A, down to G
+            page.click(f"{CREEP} .steps-of:has(.set-mode) .step-minus")
+        choose(page, ".set-mode", "dorian")
+        page.click(f"{CREEP} .steps-of:has(.set-capo) .step-plus")
+        assert page.js(PLAYS) == "G Dorian, capo 1"  # said at once, nothing answered yet
+        assert page.wait(f"{STATUS} === 'Changed'", timeout=20), page.js(STATUS)
+        assert settings(posted) == [{"name": "Campfire", "song": "Radiohead - Creep", "key": "G", "mode": "dorian",
+                                     "capo": "1"}]  # four taps, one command
+        assert books_toml(cfg)[0].songs[0].setting == Setting("G", "dorian", 1)
+        assert page.js(PLAYS) == "G Dorian, capo 1" and page.js(f"{MODE}.value") == "dorian"
+        # Back to the song's own key: the setting goes.
+        page.click(f"{CREEP} .as-own")
+        assert page.js(PLAYS) == "A Minor"
+        assert until(lambda: books_toml(cfg)[0].songs[0].setting is None)
+        assert settings(posted)[1:] == [{"name": "Campfire", "song": "Radiohead - Creep", "clear": "1"}]
+        assert page.wait(f"{STATUS} === 'Changed'", timeout=20), page.js(STATUS)
         page.js(STILL)
         assert page.js(MOVED) == [], page.js("window.shifts")
-
-
-def test_a_settings_chip_plays_that_song_on_another_instrument(serve, cfg, library, tmp_path):
-    # On an instrument with no capo the key is the key the song sounds in: G dorian at capo 2 is A dorian on the
-    # piano, its capo menu off; the instrument is sent once it changes
-    url, posted = serve(Fake(cfg))
-    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
-    chip = f"document.querySelector('{creep} .plays').textContent"
-    form = f"document.querySelector('{creep} .set-edit')"
-    with opened(tmp_path, 390, 844) as page:
-        page.open(url + CAMPFIRE)
-        page.click(f"{creep} .plays")
-        page.js(f"(() => {{ const f = {form}; f.elements.key.value = 'G'; f.elements.mode.value = 'dorian'; "
-                "f.elements.capo.value = '2'; })()")
-        page.click(f"{creep} .set-edit button[type=submit]")
-        assert page.wait(f"{chip} === 'G Dorian, capo 2'", timeout=20), page.js(chip)
-        assert not any("instrument" in fields for _, fields in posted)  # the guitar still: none sent
-        page.click(f"{creep} .plays")
-        page.js(f"(() => {{ const s = {form}.elements.instrument; s.value = 'piano'; "
-                "s.dispatchEvent(new Event('change')); })()")
-        assert page.js(f"[{form}.elements.key.value, {form}.elements.capo.disabled]") == ["A", True]
-        page.click(f"{creep} .set-edit button[type=submit]")
-        assert page.wait(f"{chip} === 'A Dorian, piano'", timeout=20), page.js(chip)
-        assert ("/songbook/set", {"name": "Campfire", "song": "Radiohead - Creep", "key": "A", "mode": "dorian",
-                                  "instrument": "piano"}) in posted
-        assert books_toml(cfg)[0].songs[0].setting == Setting("A", "dorian", None, "piano")  # no capo sent
-        # its menus start there; back on a ukulele, which takes a capo, from the key it sounds in, with none
-        page.click(f"{creep} .plays")
-        assert page.js(f"""Array.from({form}.querySelectorAll('select'))
-            .map((s) => s.options[s.selectedIndex].textContent)""") == ["A", "Dorian", "No capo", "Piano"]
-        page.js(f"(() => {{ const s = {form}.elements.instrument; s.value = 'ukulele'; "
-                "s.dispatchEvent(new Event('change')); })()")
-        assert page.js(f"[{form}.elements.key.value, {form}.elements.capo.value, {form}.elements.capo.disabled]") == [
-            "A", "0", False]
-        page.click(f"{creep} .set-edit button[type=submit]")
-        assert page.wait(f"{chip} === 'A Dorian, ukulele'", timeout=20), page.js(chip)
-        assert books_toml(cfg)[0].songs[0].setting == Setting("A", "dorian", 0, "ukulele")
         assert page.js("document.documentElement.scrollWidth <= innerWidth")
 
 
-def test_a_songs_chip_offers_the_variants_of_its_instrument(serve, cfg, library, tmp_path):
-    # A whistle comes in several keys: a menu named for it, on its default, D; another key posts it with the
-    # instrument; an instrument with none has no such menu
+def test_keys_are_spelt_at_once_as_the_songbook_spells_them(serve, cfg, library, tmp_path):
+    from caracole.viewer.theory import MODES, Key, spelling
+    from caracole.viewer.version import MODE_NAMES
+
+    url, _ = serve(Fake(cfg, hold=threading.Event()))
+    with opened(tmp_path) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{CREEP} .set-open")
+        seen = {}
+        for n in range(1, 13):
+            page.js(f"document.querySelector('{CREEP} .steps-of:has(.set-mode) .step-plus').click()")
+            seen[(9 + n) % 12] = page.js(f"[...{MODE}.options].map((o) => o.textContent)")
+    assert seen == {t: [f"{spelling(Key(t, m))[t]} {MODE_NAMES[m]}" for m in MODES] for t in range(12)}
+
+
+def test_taps_while_a_change_runs_go_as_one_more(serve, cfg, library, tmp_path):
+    hold = threading.Event()
+    url, posted = serve(Fake(cfg, hold=hold))
+    up = f"document.querySelector('{CREEP} .steps-of:has(.set-mode) .step-plus').click()"
+    with opened(tmp_path) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{CREEP} .set-open")
+        page.js(up)
+        assert until(lambda: len(settings(posted)) == 1)
+        for _ in range(3):  # each after the one before has settled, the first still running
+            page.js(up)
+            time.sleep(0.8)
+        assert len(settings(posted)) == 1 and page.js(PLAYS) == "C# Minor"
+        hold.set()
+        assert until(lambda: (books_toml(cfg)[0].songs[0].setting or Setting()).key == "C#")
+        assert [x["key"] for x in settings(posted)] == ["Bb", "C#"]
+        assert page.wait(f"{STATUS} === 'Changed'", timeout=20) and page.js(PLAYS) == "C# Minor"
+
+
+def test_a_change_there_and_back_sends_nothing(serve, cfg, library, tmp_path):
     url, posted = serve(Fake(cfg))
-    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
-    form = f"document.querySelector('{creep} .set-edit')"
+    with opened(tmp_path) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{CREEP} .set-open")
+        page.click(f"{CREEP} .steps-of:has(.set-mode) .step-plus")
+        page.click(f"{CREEP} .steps-of:has(.set-mode) .step-minus")
+        time.sleep(1)  # a change, if one were sent, is posted by now
+        assert posted == [] and page.js(PLAYS) == "A Minor"
+
+
+def test_a_change_that_fails_says_so_on_its_song_and_shows_what_the_songbook_has(serve, cfg, library, tmp_path):
+    why = "songbooks.toml can't be written: read-only file system."
+    url, _ = serve(Fake(cfg, fail={"Campfire": why}))
+    with opened(tmp_path) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{CREEP} .set-open")
+        page.click(f"{CREEP} .steps-of:has(.set-mode) .step-plus")
+        assert page.js(PLAYS) == "Bb Minor"
+        assert page.wait(f"(document.querySelector('{CREEP} .progress') || {{}}).textContent?.includes("
+                         f"{json.dumps(why)})", timeout=20), page.js(STATUS)
+        assert page.js(PLAYS) == "A Minor" and why in page.js(STATUS)
+        assert page.js(f"{MODE}.options[{MODE}.selectedIndex].textContent") == "A Minor"
+
+
+def test_leaving_the_page_or_renaming_sends_a_change_not_sent_yet(serve, cfg, library, tmp_path):
+    url, posted = serve(Fake(cfg))
+    with opened(tmp_path) as page:
+        page.open(url + CAMPFIRE)
+        page.click(f"{CREEP} .set-open")
+        page.click(f"{CREEP} .steps-of:has(.set-mode) .step-plus")
+        page.js(f"document.querySelector('{CREEP} .set-sheet').click()")  # its sheet, at once
+        assert until(lambda: settings(posted)) and settings(posted)[0]["key"] == "Bb"
+        assert until(lambda: (books_toml(cfg)[0].songs[0].setting or Setting()).key == "Bb")
+        page.open(url + CAMPFIRE)
+        page.click(f"{CREEP} .set-open")
+        page.js(f"""(() => {{ document.querySelector('{CREEP} .steps-of:has(.set-mode) .step-plus').click();
+            const form = document.querySelector('#songbooks form[action="/songbook/rename"]');
+            form.elements.new.value = 'Beach nights'; form.requestSubmit(); }})()""")
+        assert until(lambda: books_toml(cfg)[0].name == "Beach nights")
+        assert [where for where, _ in posted] == ["/songbook/set", "/songbook/set", "/songbook/rename"]
+        assert books_toml(cfg)[0].songs[0].setting.key == "B"
+
+
+def test_a_songs_card_plays_it_on_another_instrument(serve, cfg, library, tmp_path):
+    # On an instrument with no capo the key is the key the song sounds in: G dorian at capo 2 is A dorian on the
+    # piano, with no capo to set; the instrument is sent once it changes
+    set_song_setting(songbooks_file(cfg.library_dir), "Campfire", "Radiohead - Creep", Setting("G", "dorian", 2))
+    url, posted = serve(Fake(cfg))
+    capo_off = f"document.querySelector('{CREEP} .steps-of:has(.set-capo) .step-plus').ariaDisabled === 'true'"
     with opened(tmp_path, 390, 844) as page:
         page.open(url + CAMPFIRE)
-        page.click(f"{creep} .plays")
-        guitar = page.js(f"{form}.querySelector('select[name=variant]') === null")
-        page.js(f"(() => {{ const s = {form}.elements.instrument; s.value = 'whistle'; "
-                "s.dispatchEvent(new Event('change')); })()")
-        menu = page.js(f"""(() => {{ const s = {form}.querySelector('select[name=variant]');
-          return [s.parentNode.firstChild.textContent, [...s.options].map((o) => o.textContent),
-                  s.options[s.selectedIndex].textContent]; }})()""")
-        page.js(f"{form}.elements.variant.value = 'c'")
-        page.click(f"{creep} .set-edit button[type=submit]")
-        for _ in range(400):  # the post, as the server receives it
-            if any(path == "/songbook/set" and fields.get("variant") == "c" for path, fields in posted):
-                break
-            time.sleep(0.05)
-        sent = [fields for path, fields in posted if path == "/songbook/set"]
-        page.click(f"{creep} .plays")
-        page.js(f"(() => {{ const s = {form}.elements.instrument; s.value = 'guitar'; "
-                "s.dispatchEvent(new Event('change')); })()")
-        back = page.js(f"{form}.querySelector('select[name=variant]') === null")
-    assert guitar is True and back is True
-    assert menu == ["Tin whistle", ["Default", "in C", "in D", "in Eb", "in F", "in G", "in A", "in Bb"], "Default"]
-    assert sent and sent[-1]["instrument"] == "whistle" and sent[-1]["variant"] == "c"
+        page.click(f"{CREEP} .set-open")
+        choose(page, ".set-inst", "piano")
+        assert page.js(PLAYS) == "A Dorian, piano" and page.js(capo_off)
+        assert page.wait(f"{STATUS} === 'Changed'", timeout=20), page.js(STATUS)
+        assert settings(posted) == [{"name": "Campfire", "song": "Radiohead - Creep", "key": "A", "mode": "dorian",
+                                     "instrument": "piano"}]
+        assert books_toml(cfg)[0].songs[0].setting == Setting("A", "dorian", None, "piano")  # no capo sent
+        # on a ukulele, which takes a capo, from the key it sounds in, with none
+        page.click(f"{CREEP} .switch-ukulele")
+        assert page.js(PLAYS) == "A Dorian, ukulele" and not page.js(capo_off)
+        assert until(lambda: books_toml(cfg)[0].songs[0].setting == Setting("A", "dorian", 0, "ukulele"))
+        assert page.js("document.documentElement.scrollWidth <= innerWidth")
 
 
-def test_a_songs_whistle_on_default_is_sent_with_no_variant(serve, cfg, library, tmp_path):
-    # Default: the song plays the player's own whistle; it is sent as the instrument alone, and from a whistle in C
-    # it takes the C off
-    from caracole.songbook import set_song_setting, songbooks_file
-
-    set_song_setting(songbooks_file(cfg.library_dir), "Campfire", "Radiohead - Creep",
-                     Setting(instrument="whistle", variant="c"))
+def test_a_songs_card_offers_the_variants_of_its_instrument(serve, cfg, library, tmp_path):
+    # A whistle comes in several keys: a menu of them, on its default; one is sent with the instrument, Default as the
+    # instrument alone, which takes the key off; an instrument with none has no such menu
     url, posted = serve(Fake(cfg))
-    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
-    form = f"document.querySelector('{creep} .set-edit')"
+    shown = f"{SHOWN}('{CREEP} .set-variant')"
     with opened(tmp_path, 390, 844) as page:
         page.open(url + CAMPFIRE)
-        page.click(f"{creep} .plays")
-        chosen = page.js(f"{form}.elements.variant.options[{form}.elements.variant.selectedIndex].textContent")
-        page.js(f"{form}.elements.variant.value = ''")
-        page.click(f"{creep} .set-edit button[type=submit]")
-        for _ in range(400):
-            if any(path == "/songbook/set" for path, _ in posted):
-                break
-            time.sleep(0.05)
-    sent = [fields for path, fields in posted if path == "/songbook/set"]
-    assert chosen == "in C"
-    assert sent and sent[-1]["instrument"] == "whistle" and "variant" not in sent[-1]
+        page.click(f"{CREEP} .set-open")
+        assert not page.js(shown)
+        choose(page, ".set-inst", "whistle")
+        menu = page.js(f"""(() => {{ const s = document.querySelector('{CREEP} .set-variant');
+          return [[...s.options].map((o) => o.textContent), s.options[s.selectedIndex].textContent]; }})()""")
+        assert menu == [["Default", "in C", "in D", "in Eb", "in F", "in G", "in A", "in Bb"], "Default"]
+        choose(page, ".set-variant", "c")
+        assert until(lambda: books_toml(cfg)[0].songs[0].setting is not None)
+        assert page.wait(f"{STATUS} === 'Changed'", timeout=20), page.js(STATUS)
+        assert settings(posted)[0]["instrument"] == "whistle" and settings(posted)[0]["variant"] == "c"
+        choose(page, ".set-variant", "")
+        assert until(lambda: len(settings(posted)) == 2)
+        assert settings(posted)[1]["instrument"] == "whistle" and "variant" not in settings(posted)[1]
+        choose(page, ".set-inst", "piano")
+        assert not page.js(shown)
 
 
 def index(cfg, *songs):
@@ -552,7 +597,7 @@ def test_add_a_song_searches_everything_and_a_site_song_is_looked_up_then_added(
                                                   "ug": "oasis/wonderwall"})]
         assert [c[0] for c in runner.calls] == ["get", "songbook"]  # looked up, then put in the songbook
         assert runner.calls[1][:2] == ["songbook", "add"]
-        assert page.wait(f"{SET}[3][3] === 'A Minor'", timeout=10), page.js(SET)
+        assert page.wait(f"{SET}[3][3] === 'Am'", timeout=10), page.js(SET)
         assert page.js(SET)[3][:3] == ["4", "Wonderwall", "Oasis"]
         assert books_toml(cfg)[0].texts[-1] == "Oasis - Wonderwall"
         page.js(STILL)
@@ -570,7 +615,7 @@ def test_exports_are_the_pdf_the_phone_page_and_chordpro(serve, cfg, library, tm
         links = page.js("Array.from(document.querySelectorAll('#songbooks .book-files a'))"
                         ".map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')])")
         assert links == [["PDF", "_songbooks/Campfire/songbook.pdf", None],
-                         ["Phone page", "_songbooks/Campfire/songbook.html", None],
+                         ["Phone", "_songbooks/Campfire/songbook.html", None],
                          ["ChordPro", "_songbooks/Campfire/songbook.cho", None]]  # each in the same tab
         statuses = page.js("Promise.all(Array.from(document.querySelectorAll('#songbooks .book-files a'))"
                            ".map((a) => fetch(a.href).then((r) => r.status)))")
@@ -584,15 +629,16 @@ def test_the_file_page_shows_the_songbooks_read_only_with_their_commands(conn, c
     path = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW))
     with opened(tmp_path, *size) as page:
         page.open(path.as_uri() + CAMPFIRE)
-        assert page.js(SET) == [["1", "Creep", "Radiohead", "A Minor"],
+        assert page.js(SET) == [["1", "Creep", "Radiohead", "Am"],
                                 ["2", "Hysteria", "Muse", "No sheet yet"],
-                                ["3", "De Música Ligera", "Soda Stereo", "A Minor"]]
-        # Nothing on it changes anything: no grip, chip to edit, ×, Get it, search to add, nor any form.
-        assert page.js("document.querySelectorAll('#songbooks form, #songbooks .grip, #songbooks button.plays, "
-                       "#songbooks .set-out, #songbooks .set-get, #songbooks .add-song').length") == 0
-        assert page.js("document.querySelectorAll('#songbooks span.plays').length") == 2
+                                ["3", "De Música Ligera", "Soda Stereo", "Am"]]
+        # Nothing on it changes anything, and a song is a link to its sheet.
+        assert page.js("document.querySelectorAll('#songbooks .book :is(form, input, select, .grip, .set-open, "
+                       ".set-get, .book-more-open)').length") == 0
+        assert page.js("Array.from(document.querySelectorAll('#songbooks a.set-title')).map((a) => "
+                       "a.getAttribute('href'))")[0] == "Radiohead/Creep/sheet.html"
         assert page.js("Array.from(document.querySelectorAll('#songbooks .book-files a'))"
-                       ".map((a) => a.textContent)") == ["PDF", "Phone page", "ChordPro"]
+                       ".map((a) => a.textContent)") == ["PDF", "Phone", "ChordPro"]
         commands = page.js("Array.from(document.querySelectorAll('#songbooks .book-commands code'))"
                            ".map((c) => c.textContent)")
         assert commands == [
@@ -736,7 +782,7 @@ def test_select_adds_to_a_songbook_there_is_and_the_tab_opens_on_it(serve, cfg, 
         hold.set()
         assert page.js(TITLES) == ["De Música Ligera", "Creep"]  # at its end, at once
         assert page.wait(f"{STATUS} === 'Added·Open songbook'", timeout=20), page.js(STATUS)
-        assert page.js(SET)[1] == ["2", "Creep", "Radiohead", "A Minor"]
+        assert page.js(SET)[1] == ["2", "Creep", "Radiohead", "Am"]
         assert posted == [("/songbook/add", {"name": "Road trip", "songs": str(library["Creep"].id)})]
         page.js(STILL)
         assert page.js(OWN_MOVES.format(moved=MOVED, tab=tab)) == [], page.js("window.shifts")
@@ -854,7 +900,7 @@ def test_renaming_then_deleting_a_songbook_stay_on_the_tab(serve, cfg, library, 
     with opened(tmp_path) as page:
         page.open(url + CAMPFIRE)
         assert page.js(SHIFTS)
-        page.click("#songbooks details.book-more > summary")
+        page.click("#songbooks .book-more-open")
         page.click('#songbooks form[action="/songbook/rename"] input[name="new"]')
         page.js("document.querySelector('#songbooks form[action=\"/songbook/rename\"] input[name=\"new\"]').select()")
         page.type("Beach nights")
@@ -865,8 +911,8 @@ def test_renaming_then_deleting_a_songbook_stay_on_the_tab(serve, cfg, library, 
         assert "book=Beach+nights" in page.js("location.hash")
         assert page.js("Array.from(document.querySelectorAll('.pick-into option')).map((o) => o.value)") == [
             "", "Beach nights", "Road trip"]
-        if not page.js("document.querySelector('#songbooks details.book-more').open"):
-            page.click("#songbooks details.book-more > summary")
+        if page.js("document.querySelector('#songbooks .book-more').hidden"):
+            page.click("#songbooks .book-more-open")
         page.click('#songbooks form[action="/songbook/delete"] input[type="checkbox"]')
         page.click('#songbooks form[action="/songbook/delete"] button')
         assert page.wait(f"{STATUS} === 'Deleted'", timeout=20), page.js(STATUS)
@@ -881,7 +927,7 @@ def test_a_refused_change_says_why_where_it_was_asked(serve, cfg, library, tmp_p
     url, _ = serve(Fake(cfg))
     with opened(tmp_path) as page:
         page.open(url + CAMPFIRE)
-        page.click("#songbooks details.book-more > summary")
+        page.click("#songbooks .book-more-open")
         page.js("document.querySelector('#songbooks form[action=\"/songbook/rename\"] input[name=\"new\"]').value = "
                 "'.hidden'")
         page.click('#songbooks form[action="/songbook/rename"] button')
@@ -894,6 +940,7 @@ def test_a_failed_change_says_why_on_its_songbook_with_its_details(serve, cfg, l
     url, _ = serve(Fake(cfg, fail={"Campfire": "songbooks.toml can't be written: read-only file system."}))
     with opened(tmp_path) as page:
         page.open(url + CAMPFIRE)
+        page.click('#songbooks .set-line[data-entry="Muse - Hysteria"] .set-open')
         page.click('#songbooks .set-line[data-entry="Muse - Hysteria"] .set-out')
         assert page.wait(f"{STATUS}.includes(\"songbooks.toml can't be written\")", timeout=20), page.js(STATUS)
         assert "Details" in page.js(STATUS)
@@ -929,7 +976,7 @@ def test_get_the_missing_songs_looks_each_up_then_makes_the_songbook_again(serve
     get = "#songbooks .book form.get-missing button"
     lines = """Array.from(document.querySelectorAll('#songbooks .set-line')).map((li) => [
       li.querySelector('h3').textContent, (li.querySelector('.progress') || {}).textContent || '',
-      (li.querySelector('.plays, .badge.missing') || {}).textContent || ''])"""
+      (li.querySelector('.plays, .set-missing') || {}).textContent || ''])"""
     with opened(tmp_path, *size) as page:
         page.open(url + CAMPFIRE)
         assert page.js(f"document.querySelector({json.dumps(get)}).textContent") == "Fetch the 2 missing songs"
@@ -940,7 +987,7 @@ def test_get_the_missing_songs_looks_each_up_then_makes_the_songbook_again(serve
         shown = page.js(lines)
         assert [s[0] for s in shown] == ["Creep", "Hysteria", "De Música Ligera", "Debaser", "Uprising"]
         assert shown[1][1].startswith("Ready") and shown[4][1].startswith("Ready"), shown
-        assert shown[1][2] == "A Minor" and shown[3][2] == "Not in the library", shown
+        assert shown[1][2] == "Am" and shown[3][2] == "Not in the library", shown
         # Nothing left to get: its button goes (its room kept until your next click, so nothing moves).
         assert page.js(f"((b) => !b || getComputedStyle(b).visibility === 'hidden')(document.querySelector("
                        f"{json.dumps(get)}))")
@@ -973,7 +1020,7 @@ def test_a_song_fetched_from_the_library_shows_with_its_sheet_in_its_songbooks(s
         page.click(f"{line} form.fetch button")
         assert page.wait(f"document.querySelector('{line} .progress').textContent.startsWith('Ready')", timeout=30)
         page.click("#tab-songbooks")
-        assert page.js(SET)[1] == ["2", "Hysteria", "Muse", "A Minor"], page.js(SET)
+        assert page.js(SET)[1] == ["2", "Hysteria", "Muse", "Am"], page.js(SET)
         assert page.js(f"document.querySelector('{hysteria} .set-get') === null")
         assert page.js(f"((b) => !b || getComputedStyle(b).visibility === 'hidden')(document.querySelector("
                        f"{json.dumps(get)}))")
@@ -1006,27 +1053,22 @@ def test_a_set_lists_get_it_looks_that_song_up(serve, cfg, library, tmp_path):
         assert [c[0] for c in runner.calls] == ["get", "songbook"]
 
 
-def test_a_change_over_gives_back_only_the_controls_its_lock_took(serve, cfg, library, tmp_path):
-    # Creep on the piano: its capo menu is off for its own reason, and stays off once a rename's lock is over; the
-    # Rename button stays off while the rename waits or runs (songbooks.js lockBook).
+def test_a_rename_locks_the_songbook_until_it_is_over_and_a_card_stays_open(serve, cfg, library, tmp_path):
     set_song_setting(songbooks_file(cfg.library_dir), "Campfire", "Radiohead - Creep",
                      Setting("A", "dorian", None, "piano"))
     url, _ = serve(Fake(cfg))
-    creep = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
-    capo_off = f"document.querySelector('{creep} .set-edit').elements.capo.disabled"
+    capo = f"document.querySelector('{CREEP} .steps-of:has(.set-capo) .step-plus')"
     form = '#songbooks form[action="/songbook/rename"]'
     with opened(tmp_path) as page:
         page.open(url + CAMPFIRE)
-        page.click(f"{creep} .plays")
-        assert page.js(capo_off) is True
-        page.click("#songbooks details.book-more > summary")
+        page.click(f"{CREEP} .set-open")
+        page.click("#songbooks .book-more-open")
         page.js(f"document.querySelector('{form} input[name=\"new\"]').value = 'Beach nights'")
         page.click(f"{form} button")
         assert page.wait("document.querySelector('#songbooks .book').classList.contains('sb-busy')")
         time.sleep(0.2)  # its POST answered: the rename waits or runs, the songbook locked
-        locked = page.js(f"[document.querySelector('#songbooks .book').classList.contains('sb-busy'), "
-                         f"document.querySelector('{form} button').disabled]")
+        locked = page.js(f"[{capo}.disabled, document.querySelector('{form} button').disabled]")
         assert page.wait(f"{STATUS} === 'Renamed'", timeout=20), page.js(STATUS)
-        after = page.js(capo_off)
+        after = page.js(f"[{capo}.disabled, {capo}.ariaDisabled]")  # no capo on a piano, still
     assert locked == [True, True]
-    assert after is True
+    assert after == [False, "true"]

@@ -24,7 +24,7 @@ the page's data, in the order picked; ``song`` is a song as songbooks.toml write
 ("Artist - Title"), so a song gone from the library can be moved or taken out too. ``--``
 ends the command's options, so a name may start with "-".
 
-A setting (``set``) comes from a song's chip in the tab, which always sends the capo with a key or a mode, as
+A setting (``set``) comes from a song's card in the tab, which always sends the capo with a key or a mode, as
 ``caracole songbook set`` keeps it: the setting names where the song plays, so a sheet that takes its place
 plays there too; and the instrument once it is another than the one the song plays on (on one with no capo, no
 capo: its key is the key it sounds in). The page's Add a song (``add-song``, songbook_routes.py) adds a song of your library at

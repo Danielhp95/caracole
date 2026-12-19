@@ -601,6 +601,7 @@ It is rows.js's, shared by both pages:
   (songbook_section.py):
   - each songbook's set list, where it plays each song as `songbook.plays_in` says it;
   - each song's Guitar Pro mark, `guitar`: a file kept, else none;
+  - where a song with a setting would play without it, `home`;
   - and the setting's menus' names, the theory's, and the instruments.
 - `/jobs.json` gives them again once a job is over (`jobs_routes.views`: a songbook's change, a lookup, which makes
   the songbooks its song is in again, or a removal; a LaCuerda artist's read changes none).
@@ -610,8 +611,15 @@ It is rows.js's, shared by both pages:
 - library.js posts the Select bar's songbook too, and gives the bar its ticks back when that make fails
   (`caracole:unmade`; the songbook stays on the tab until it is made, under its name or with those ticks under
   another, or its Forget is pressed: songbooks.js `letGo`).
-- A song's chip sends the capo with the key and the mode (`/songbook/set`, as `caracole songbook set` keeps it), and
-  the instrument once it changes (on one with no capo, the key it sounds in, `at.sounds`, its capo menu off).
+- A tap on a song opens it as a card in the list (songbooks.js `makeCard`, card.css's rows). A change of where it plays
+  shows at once and is sent `SETTLE` ms after the last tap, one command at a time a song (`ask`, `settle`): what is
+  tapped while its command runs goes as one more once it is over, one not sent yet goes as the page or the songbook is
+  left or the songbook renamed (`flush`), and a failed one is said on the song, which shows what the songbook has.
+  - It sends the capo with the key and the mode (`/songbook/set`, as `caracole songbook set` keeps it), and the
+    instrument once it changes (on one with no capo, the key it sounds in, with no capo to set).
+  - "Use the song's own key" names where the song plays without its setting, the data's `home`
+    (songbook_section.py `_home`, SongbookSection.kt).
+  - While a card is open, the line drawn again paints its controls where they are (`openCard`), so a tap under way lands.
 - Add a song looks a song the library hasn't got up first (`/songbook/add-song`: `search_routes.lookup_request`, then
   `caracole songbook add`, both or neither: `JobQueue.submit_all`).
 - A change that ends seconds after its tap moves nothing on the screen: what it took away says so where it was until

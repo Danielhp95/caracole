@@ -37,11 +37,12 @@ import java.nio.file.attribute.BasicFileAttributes
 /** songbook.Entry: one song of a songbook as it is rendered: its sheet's ChordPro ([cho]) as caracole wrote it beside
  * the song's pages, or why it has none ([missing]); [setting] the songbook's for it, [version] where the songbook plays
  * it (in that setting, else in the song's own version on that sheet), [transpose] that version's `t`; [keepsKey]
- * whether the song's own version is kept by its key, which a sheet with no key can't take. */
+ * whether the song's own version is kept by its key, which a sheet with no key can't take; [own] that version, where
+ * the song plays with the setting taken off. */
 data class Entry(val text: String, val title: String, val artist: String, val song: SongRow? = null,
                  val cho: String? = null, val missing: String? = null, val transpose: Int = 0,
                  val version: Version = Version(), val key: String? = null, val keySource: String? = null,
-                 val setting: Setting? = null, val keepsKey: Boolean = false)
+                 val setting: Setting? = null, val keepsKey: Boolean = false, val own: Version = Version())
 
 /**
  * songbook.py's entries and where each plays, on the phone (lane songbook-entries), function for function, each
@@ -126,9 +127,10 @@ object SongbookEntries {
         val found = if (name == AUTO_CHO) auto else human
         val key = found?.key
         val source = found?.source
-        val version = playedIn(cho, key, source, Versions.ownVersion(overrides, song, cho, key, source), setting)
+        val own = Versions.ownVersion(overrides, song, cho, key, source)
+        val version = playedIn(cho, key, source, own, setting)
         return Entry(text, title, song.artist, song, cho = cho, transpose = version.t, version = version, key = key,
-                     keySource = source, setting = setting, keepsKey = keepsKey(overrides, song))
+                     keySource = source, setting = setting, keepsKey = keepsKey(overrides, song), own = own)
     }
 
     /** songbook._played_in: where the songbook plays the song ([Versions.inSetting]), [key] being its sheet's and
