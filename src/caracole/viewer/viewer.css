@@ -779,7 +779,7 @@ html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { disp
   height: 4px; border-radius: 2px; pointer-events: none;
   background: linear-gradient(to right, var(--accent) calc(var(--along, 0) * 100%), var(--accent-soft) 0); }
 /* An auto sheet's chart row lit (the owner's picks of 2026-12-07, 4.B and 5.B: viewer.js lightSung): washed as any
-   line lit, the bar playing in a darker cell (--accent-soft, 6 px corners, inside its bar lines: a layer under its
+   line lit, the bar playing in a darker cell (--accent-soft, --radius-s corners, inside its bar lines: a layer under its
    chords, the cell its own stacking context over the wash), and while the chords play along a short bar under that
    cell alone, 4 px, its track a shade darker, the accent filling it over the bar's beats (its --along), in place of
    the line's. */
@@ -1000,7 +1000,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 .opts-lab { color: var(--muted); font-size: .8rem; font-weight: 600; }
 /* Pills, for one of many: the modes, the capos, the easy keys, an instrument's own choices. The one chosen has the
    accent's edge and fill; what a pill adds in small (a capo's shapes) follows its name. Among the modes the song's
-   own (orig) has a 2 px edge in a lighter grey and a lighter fill, and a 2 px accent edge when it is chosen too. */
+   own (orig) has a 2 px edge in a lighter grey and a lighter fill, and takes the look of what is picked (--sel) when it is chosen too. */
 #panel .chips { gap: 6px; }
 #panel .chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; min-height: 32px; padding: 0 12px;
   border: 1px solid var(--border); border-radius: var(--radius-pill); background: none; color: var(--text); font-size: .84rem;
@@ -1010,7 +1010,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 #panel .chip.orig { padding: 0 11px; border: 2px solid var(--orig-edge); background: var(--orig-bg); }
 #panel .chip.orig[aria-pressed="true"] { border-color: transparent; background: var(--sel); }
 /* The key list (#key-list): the twelve keys four a row, as written first across its row, in the song's own mode's
-   look (.chip.orig's edge and fill); the key played in the accent's edge. A key's name wraps at its space where four
+   look (.chip.orig's edge and fill); the key played in the look of what is picked (--sel). A key's name wraps at its space where four
    don't fit a row ("Ab" over "mixolydian"), a little smaller where even that is too long (viewer.js fitKeys). Each
    44 px tall, a finger's 48 on a touch screen. */
 .keys12 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 2px; }

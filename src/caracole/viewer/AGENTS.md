@@ -508,7 +508,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   nothing; sung.py `chart_lines`: a row `x3` its bars three times, a break inside a bar dropped, a whole chart over
   plain lyrics its rows alone, `[end, null]` after a row where nothing starts within a bar, the median bar). viewer.js
   `lightSung` washes the row as any line and marks the bar playing (`cellOf`: the entry's place in its row's run,
-  modulo its `.barcell`s) `.barcell.at`, a `--accent-soft` cell of 6 px corners (its `::before`, the cell its own
+  modulo its `.barcell`s) `.barcell.at`, a `--accent-soft` cell of `--radius-s` corners (its `::before`, the cell its own
   stacking context over the wash); while ♪ plays the filling bar is that cell's (`.barcell.at[data-along]::after`,
   4 px, a track a shade darker), never the line's; none on paper. Nothing is stored: no raw, relay or input changes.
 - **No page takes a key** (the owner's choice of 2026-11-22, for Vimium: "Remove the keybindings that caracole takes
