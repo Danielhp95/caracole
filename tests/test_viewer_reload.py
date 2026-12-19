@@ -71,11 +71,11 @@ def test_the_instrument_kept_for_every_page_is_the_one_a_sheet_comes_back_on(tmp
         sheet_for(b, "ukulele")  # on sheet A: the ukulele, for every page
         b.leave(f"location.href = {json.dumps(other)}")  # on to sheet B
         assert b.wait(READY)
-        on_b = b.js("document.getElementById('necks-sheet-for').value")
+        on_b = b.js("document.getElementById('necks-sheet-for').dataset.now")
         sheet_for(b, "guitar")  # on sheet B: the guitar, for every page
         b.leave("history.back()")  # back to sheet A, its address saying the ukulele
         assert b.wait(READY)
-        back = b.js("document.getElementById('necks-sheet-for').value")
+        back = b.js("document.getElementById('necks-sheet-for').dataset.now")
     assert on_b == "ukulele"
     assert back == "guitar"  # the one kept for every page
 

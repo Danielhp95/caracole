@@ -281,13 +281,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     in use solid, the others faint,
     each a radio named in full (`neckLabels`: "2 · fret 3"), one Tab stop a chord and the arrows from shape to shape,
     then its neck, whose dots a tap picks too (test_viewer_necks.py). `.nk-head` is the rail's own sticky head;
-  - its head two menus, Sheet for (the instrument the sheet is drawn for: `state.inst`) and Showing (the pane open:
+  - its top two choices, Sheet for (the instrument the sheet is drawn for: `state.inst`) and Showing (the pane open:
     `showing`, the page's alone, reset to the sheet's instrument by each page and by a new Sheet for), every
     instrument, then Harmony; a harmonica tab's page Showing alone, Harmonica and Guitar (test_viewer_overlay.py).
-    The entry chosen has a little icon before its name (overlay.js `ICONS`, `iconOf`: 16 px, currentColor,
-    `aria-hidden`; the guitar's, ukulele's and harmonica's rows.js's paths; the owner's ask of 2026-12-04).
-    Each a native select under its phrase ("Sheet for: Guitar ▾", `.ov-menu`, the select `#necks-sheet-for` and
-    `#necks-showing` over the whole of it), one line where the pair fits, Showing under Sheet for where it doesn't;
+    An entry's little icon is overlay.js's (`ICONS`, `iconOf`: currentColor, `aria-hidden`, a word under those that
+    share one, `MARK_OF`; the guitar's, ukulele's and harmonica's rows.js's paths; the owner's ask of 2026-12-04).
+    Each a row of one box (`.ov-choice`), its name, the one chosen's (`.ov-val`), and a radio group of icons
+    (`#necks-sheet-for`, `#necks-showing`, `.ov-seg`, an entry's id its `data-id`, its name its `aria-label`), or of
+    names where there are two, one Tab stop, the arrows going round; scrolled sideways on the phone's sheet;
     overlay.js's `page` is `menus()`, `setSheetFor`, `setShowing`, `instrument(id)`. An instrument's pane is its own
     drawing where its script registers ``rail`` (the winds, the whistles, the handpan: viewer.js `instrumentPane`,
     `viewFor(it)` where that instrument would play the song, `shiftFor`, overlay.js `draw`, the pane marked
@@ -308,13 +309,16 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`: a row a progression (the spec's 4B),
     `li.prog` a group of the mode's rows whose numerals as shown agree, in the order of each group's first part
     (`data-n`, the part its ▶ plays: `drawPlaying` keys the row by it), "×N" only where every part's repeats and
-    variations agree; one muted line, `.prog-about`, the first part's colours, `.prog-colour` "Axis · often heard as
-    …" each, then `.prog-what`, its name, what it contains and how it ends; its parts as chips, `button.part.sm`
-    (`data-part`, its place; named by `partName`, the data's `parts`), which `setFound` the row's parts (its words
+    variations agree; its parts by name, `button.part` (`data-part`, its place; named by `partName`, the data's
+    `parts`), then `.prog-brief`, its name, colours and ending in short; a chip a chord, `.prog-ch`, the chord as the
+    page shows it (`label`) with its numeral `.pn`, the one playing `.on`, past `LONG_CYCLE` (16) folded (`.over`);
+    and `.prog-fold`, which unfolds `.prog-more` (kept while the page is open, `unfolded`): `.prog-about`, the first
+    part's colours, `.prog-colour` "Axis · often heard as …" each, then `.prog-what`, its name, what it contains and
+    how it ends, and its songs. A part's button does `setFound` the row's parts (its words
     the first colour's name, else the numerals joined by "–", cut at 40 code points as `lens` is: `wordsOf`), that one current, "jump", the pane left as it is: a
     chip of the current part again only goes back there; `drawPartChips` (drawn with the marks) lights, by
     `aria-pressed`, every chip whose part is in the found set, whichever row holds it, and the current one's
-    `aria-current` (ringed, not told by colour alone); a songbook's song marks nothing, its chips only go there, with
+    `aria-current` (underlined, not told by colour alone); a songbook's song marks nothing, its chips only go there, with
     no `aria-pressed`; and Songs with each colour the library offers as a chip, `.prog-col`, `#colour=`), each
     control with a `data-f` the
     focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in

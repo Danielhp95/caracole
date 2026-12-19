@@ -47,10 +47,11 @@ BOARDS = """((boards) => [...boards].map((svg) => {
            on: lit.filter((k) => k.dataset.role === 'on').map((k) => Number(k.dataset.note)).sort((a, b) => a - b),
            keys: svg.querySelectorAll('rect').length };
 }))"""
-# Sheet for's options (the Instruments sheet's, overlay.js), each with whether it is the one chosen; what follows the
+# Sheet for's entries (the Instruments sheet's, overlay.js), each with whether it is the one chosen; what follows the
 # instrument in the settings, the header's facts and the address.
 SETTINGS = """(() => ({
-  chips: [...document.getElementById('necks-sheet-for').options].map((o) => [o.textContent, o.selected ? 'true' : 'false']),
+  chips: [...document.querySelectorAll('#necks-sheet-for [role=radio]')].map((o) =>
+    [o.getAttribute('aria-label') || o.textContent, o.getAttribute('aria-checked')]),
   capo: !document.getElementById('capo-row').hidden, easy: !document.getElementById('easy-row').hidden,
   facts: [...document.querySelectorAll('#facts .fact')].map((r) => [r.dataset.fact, r.querySelector('dd').textContent]),
   hash: location.hash,
@@ -90,8 +91,8 @@ def choose(b: Browser, name: str) -> None:
     """The instrument ``name`` chosen in Sheet for, as a hand picks it (the phone's sheet opened for it and closed
     again); then the settings open, where its Capo and Easy keys follow it."""
     def pick() -> None:
-        value = b.js(f"""[...document.getElementById('necks-sheet-for').options]
-          .find((o) => o.textContent === {json.dumps(name)}).value""")
+        value = b.js(f"""[...document.querySelectorAll('#necks-sheet-for [role=radio]')]
+          .find((o) => (o.getAttribute('aria-label') || o.textContent) === {json.dumps(name)}).dataset.id""")
         b.js(f"({SHEET_FOR})({json.dumps(value)})")
         assert b.wait(f"document.querySelector('#necks .ov-pane[data-tab={json.dumps(value)}]') !== null")
     _with_sheet_for(b, pick)
@@ -174,15 +175,6 @@ def test_the_piano_draws_each_chord_as_a_keyboard_its_notes_lit_c4_to_b5_and_no_
 
 
 # --- the rail of necks --------------------------------------------------------------------------------------
-
-
-# Each of the rail's two menus, its words, and whether it lies whole inside the rail's head, beside Hide.
-MENUS_FIT = """(() => { const hide = document.querySelector('#necks .nk-hide, #necks .ov-close').getBoundingClientRect();
-  const rail = document.getElementById('necks').getBoundingClientRect();
-  return [...document.querySelectorAll('#necks .ov-menu')].map((m) => { const r = m.getBoundingClientRect();
-    return [[...m.childNodes].filter((n) => n.nodeName !== 'SELECT').map((n) => n.textContent).join('')
-      .replace(/\\s+/g, ' ').trim(), r.left >= rail.left && m.scrollWidth <= m.clientWidth + 0.5
-      && (r.bottom <= hide.top || r.top >= hide.bottom || r.right <= hide.left)]; }); })()"""
 
 
 # --- kept, carried, in the address -----------------------------------------------------------------------------

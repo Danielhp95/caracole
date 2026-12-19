@@ -95,19 +95,23 @@ DENIED = """(() => {
   } } });
 })()"""
 
-# The Instruments sheet's two menus (overlay.js), at any width: from 1200 px the rail's head; narrower, the bar's neck
+# The Instruments sheet's two choices (overlay.js), at any width: from 1200 px the rail's head; narrower, the bar's neck
 # first, unless the necks' sheet is open already. Showing (``SHOW``) opens a pane, Sheet for (``SHEET_FOR``) draws the
-# sheet for an instrument; each as a hand sets it, the select focused, its value set and a bubbling change. Functions of
+# sheet for an instrument; each as a hand sets it, the entry of that id focused and clicked. Functions of
 # the id, for ``b.js`` as for a tap's (test_viewer_sound.py's ``tapped``).
 _MENU = """((f) => (id) => {
   if (!matchMedia('(min-width: 1200px)').matches && !document.querySelector('#necks[data-sheet]')) {
     document.getElementById('necks-open').click();
   }
-  const s = document.getElementById('necks-' + f);
-  s.focus({preventScroll: true});
-  s.value = id;
-  s.dispatchEvent(new Event('change', {bubbles: true}));
+  const entry = document.querySelector('#necks-' + f + ' [data-id="' + id + '"]');
+  entry.focus({preventScroll: true});
+  entry.click();
 })"""
+# The two choices as they stand, [what, the entry chosen] each; and every entry's name of one, by ``which`` ("showing").
+CHOSEN = """[...document.querySelectorAll('#necks .ov-choice')].map((c) => { const on = c.querySelector('[aria-checked=true]');
+  return [c.querySelector('[role=radiogroup]').getAttribute('aria-label'), on.getAttribute('aria-label') || on.textContent]; })"""
+ENTRIES = """((which) => [...document.querySelectorAll('#necks-' + which + ' [role=radio]')]
+  .map((o) => o.getAttribute('aria-label') || o.textContent))"""
 SHOW = _MENU + "('showing')"
 SHEET_FOR = _MENU + "('sheet-for')"
 # The overlay's Harmony pane shown, at any width: Showing's last entry. An expression.

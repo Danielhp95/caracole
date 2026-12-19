@@ -2503,8 +2503,8 @@ Instruments shows and hides. On a smaller screen it slides up over half the scre
 or drag it, to take it to the whole screen and back; drag it well below half, or flick it down, to
 close it.
 
-Two menus head it, on one line where they fit: **Sheet for: Guitar ▾** and **Showing: Guitar ▾**.
-Tap either phrase to choose. **Sheet for** is the instrument the sheet is drawn and heard for (see
+Two choices top it, each a row of little icons, the name of the one chosen written beside them; on a phone the
+row scrolls sideways. **Sheet for** is the instrument the sheet is drawn and heard for (see
 Sheet for, above), kept for every page. **Showing** is what the overlay shows: any instrument, then
 Harmony. It starts on the sheet's instrument on each page, and looking at another never changes
 the sheet: show a friend the harmonica's part while the sheet stays a guitar's.
@@ -2526,17 +2526,18 @@ key's scale on its ten holes and the holes for each chord. Transposing moves eve
 capo doesn't. It opens on the harp of the song's harmonica tab, if the song has one.
 
 **Harmony**, last under Showing, is there when caracole can tell the song's key. It shows the key's scale on a neck,
-then each progression once, in numerals, with how often it is played ("I–V–vi–IV ×4") when every part plays it as
-often. A muted line under it says its colours and what each is often heard as, its name when it has a common one,
-and how it ends (an authentic, plagal, half or deceptive cadence). caracole knows more than twenty named
-progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the 12-bar blues and the Andalusian cadence. A
-longer progression says which of them it holds ("contains the pop progression ×2"). The same loop started from
-another chord is another row.
+then, under **Progressions**, the tempo and a row for each progression: the parts that play it (`Chorus 1`,
+`Chorus 3`), in short its colours, its name when it has a common one and how it ends ("ends V–I"), and its chords,
+each with its numeral, as the sheet shows them now, with how often it is played ("×4") when every part plays it as
+often. caracole knows more than twenty named progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the
+12-bar blues and the Andalusian cadence. A longer progression says which of them it holds ("contains the pop
+progression ×2"). The same loop started from another chord is another row.
 
-Under it, a chip for each part that plays it (`Chorus 1`, `Chorus 3`). Tap one to mark those parts in the sheet, as
-a link from the library does, and go to it; its chips light, the one you are at ringed. **▶** plays the first
-part's progression, one chord per bar, at the tempo above the list (80 bpm at first), and **■** stops it. **Songs
-with this progression** opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
+Tap a part's name to mark those parts in the sheet, as a link from the library does, and go to it; their names
+light, the one you are at underlined. **▶** plays the first part's progression, one chord per bar, at the tempo
+above the rows (80 bpm at first), the chord playing filled in, and **■** stops it. A row's chevron opens the rest:
+all the chords of one longer than 16, what each colour is often heard as, its cadence in full, and **Songs
+with this progression**, which opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
 
 #### The version line
 

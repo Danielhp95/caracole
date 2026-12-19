@@ -39,7 +39,7 @@ HARMONY = """(() => { const h = document.querySelector('#necks #harmony'); if (!
     return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right)}; };
   const rail = document.getElementById('necks'), kn = h.querySelector('.kn');
   return {box: box(h), rail: box(rail), sheet: rail.dataset.sheet || null,
-    showing: rail.querySelector('#necks-showing') ? rail.querySelector('#necks-showing').value : null,
+    showing: rail.querySelector('#necks-showing') ? rail.querySelector('#necks-showing').dataset.now : null,
     key: document.getElementById('harmony-key').textContent,
     neck: kn ? kn.querySelector('.kn-name').textContent : null,
     // the key's neck first, before the tempo and the progressions
@@ -89,10 +89,10 @@ def test_play_asks_the_synthesis_for_the_progression_and_marks_the_chord_playing
         shown = b.js(HARMONY)
         b.js(PLAY)
         asked = b.js("window.asked")
-        marked = b.js("[...document.querySelectorAll('#harmony .prog')[0].querySelectorAll('.pn.on')].map((n) => n.textContent)")
+        marked = b.js("[...document.querySelectorAll('#harmony .prog')[0].querySelectorAll('.prog-ch.on .pn')].map((n) => n.textContent)")
         label = b.js(SAID)
         b.js("window.playing.onChord(5)")
-        later = b.js("[...document.querySelectorAll('#harmony .prog')[0].querySelectorAll('.pn.on')].map((n) => n.textContent)")
+        later = b.js("[...document.querySelectorAll('#harmony .prog')[0].querySelectorAll('.prog-ch.on .pn')].map((n) => n.textContent)")
         shapes = b.js("""(() => { const d = JSON.parse(document.getElementById('song').textContent);
           const rep = d.chords[0]; return d.voicings[rep[3]][rep[0]][0]; })()""")
         b.click("#bpm-up")
@@ -158,7 +158,7 @@ def test_leaving_the_tab_stops_the_progression(tmp_path):
 
 # SONG as an auto sheet's head states its tempo: a line alone before its first section (viewer/sheet.py _TEMPO).
 TIMED = SONG.replace("{key: C}\n", "{key: C}\nTempo: 96 bpm\n", 1)
-WORDS = "document.querySelector('#tempo-row .hint-inline').textContent"
+WORDS = "document.querySelector('#tempo-words').textContent"
 
 
 @in_chromium
@@ -180,11 +180,11 @@ def test_play_starts_at_the_tempo_the_sheet_states_and_says_it_is_the_songs(tmp_
         said.append([b.js("document.getElementById('bpm').textContent"), b.js(WORDS)])
         b.click("#bpm-down")
         said.append([b.js("document.getElementById('bpm').textContent"), b.js(WORDS)])
-    assert plain[0]["bpm"] == "80" and plain[1:] == ["bpm · 1 chord a bar", 80]  # no tempo stated: as ever
+    assert plain[0]["bpm"] == "80" and plain[1:] == ["1 chord a bar", 80]  # no tempo stated: as ever
     assert shown["bpm"] == "96" and asked == 96
     assert [r["parts"] for r in shown["rows"]] == [r["parts"] for r in plain[0]["rows"]]  # the line plays nothing
-    assert said == ["bpm · the song's · 1 chord a bar", ["101", "bpm · 1 chord a bar"],
-                    ["96", "bpm · the song's · 1 chord a bar"]]
+    assert said == ["the song's · 1 chord a bar", ["101", "1 chord a bar"],
+                    ["96", "the song's · 1 chord a bar"]]
 
 
 # --- a row a progression, its parts as chips (the spec's 4B) ---------------------------------------------------------
@@ -246,3 +246,34 @@ def test_a_chips_words_are_cut_as_an_addresss_so_a_reload_shows_the_same(tmp_pat
         reloaded = tags(b)
     assert len(numerals) > 40, numerals  # the case this is about
     assert pressed == reloaded == [numerals[:40]] * 2, (pressed, reloaded)
+
+
+# Each chip of the first row that shows, as it reads: the chord, then its numeral.
+CHIPS = """[...document.querySelector('#harmony .prog').querySelectorAll('.prog-ch')].filter((c) => c.checkVisibility())
+  .map((c) => c.textContent)"""
+
+
+@in_chromium
+def test_each_chord_shows_with_its_numeral_and_follows_the_transposition(tmp_path):
+    with harmony_open(tmp_path, SONG) as b:
+        first = b.js(CHIPS)
+        b.js("document.getElementById('t-up').click()")
+        up = b.js(CHIPS)
+    assert first == ["C I", "G V", "Am vi", "F IV"]
+    assert up == ["C# I", "G# V", "A#m vi", "F# IV"] or up == ["Db I", "Ab V", "Bbm vi", "Gb IV"]
+
+
+@in_chromium
+def test_a_rows_chevron_unfolds_its_songs_and_the_rest_of_a_long_progression(tmp_path):
+    long = "{title: T}\n{key: C}\n{comment: Verse}\n" + LOOP + "[G]o [Em]p [Dm]q [Am]r\n"
+    songs = "document.querySelector('#harmony .prog-songs').checkVisibility()"
+    fold = "document.querySelector('#harmony .prog-fold')"
+    with harmony_open(tmp_path, long) as b:
+        folded = [len(b.js(CHIPS)), b.js(songs), b.js(f"{fold}.getAttribute('aria-expanded')")]
+        b.js(f"{fold}.click()")
+        b.js("document.getElementById('bpm-up').click()")
+        unfolded = [len(b.js(CHIPS)), b.js(songs), b.js(f"{fold}.getAttribute('aria-expanded')")]
+        show(b, "guitar")
+        harmony_tab(b)
+        back = b.js(songs)
+    assert folded == [16, False, "false"] and unfolded == [18, True, "true"] and back

@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  // The overlay: the rail on the left of a wide screen (from 1200 px, viewer.css), headed by two menus, Sheet for (the
+  // The overlay: the rail on the left of a wide screen (from 1200 px, viewer.css), topped by two choices, Sheet for (the
   // instrument the sheet is drawn for) and Showing (the pane open: every instrument, then Harmony on a sheet whose key
   // the page can tell), for the sheet viewer and a songbook (viewer.js) and a harmonica tab's page (harptab.js: Showing
   // alone, Harmonica and Guitar), which inline it before their own script; narrower, the phone's sheet, the same overlay
@@ -12,10 +12,9 @@
   // window.caracoleOverlay:
   //   NECKS                    the browser's name for whether the rail shows ("shown", "hidden"): the screen's
   //                            choice, kept once for every page that has the rail; the sheet has no such choice
-  //   ICONS                    the menus' little icons, each a list of paths on a 24-unit grid, by name (guitar,
-  //                            ukulele, piano, harmonica, flute, recorder, whistle, handpan, harmony); the menus draw
-  //                            the chosen entry's before its name (the guitar's, the ukulele's, the harmonica's
-  //                            rows.js's)
+  //   ICONS                    the choices' little icons, each a list of paths on a 24-unit grid, by name (guitar,
+  //                            ukulele, piano, harmonica, flute, recorder, whistle, handpan, harmony; the guitar's, the
+  //                            ukulele's, the harmonica's rows.js's)
   //   keyNeck(spec)            the key's neck, a <section class="kn">: its scale, or its pentatonic box, across 15
   //                            frets, the tonic marked; ``spec``: {name ("Am"), tonic (its pitch class), tonicName,
   //                            scale and pentatonic (steps above the tonic), pentaName ("minor pentatonic"), tuning
@@ -28,11 +27,11 @@
   //                            pane Showing names, as the rail or as the sheet (page.sheet()), its scroll kept unless
   //                            Showing changed; the page shows or hides the aside itself. Returns {draw(), empty()
   //                            (nothing in it, the rail's again: as the page hides it), landing() (where the focus
-  //                            goes as the sheet opens: Showing, else its handle)}. ``page``:
-  //     menus()                the head's two menus: {sheetFor: {now, items} or null (none: a harmonica tab's page),
+  //                            goes as the sheet opens: Showing's choice, else its handle)}. ``page``:
+  //     menus()                the two choices: {sheetFor: {now, items} or null (none: a harmonica tab's page),
   //                            showing: {now, items}}, each ``items`` a list of [id, name] and ``now`` the id chosen;
-  //                            each a native select under its phrase ("Sheet for: Guitar ▾"), the whole phrase its
-  //                            target, shown where it offers more than one; with neither, Showing's name alone
+  //                            each a row of one box, its name and the name chosen, and a radio group of icons (their
+  //                            names where there are two), shown where it offers more than one
   //     setSheetFor(id)        Sheet for chosen: the sheet drawn for the instrument ``id``
   //     setShowing(id)         Showing chosen: the pane ``id`` open, the sheet as it was
   //     instrument(id)         the pane of the instrument ``id`` (any Showing's id but "harmonica" and "harmony"), or
@@ -92,8 +91,8 @@
     b.addEventListener("click", onClick);
     return b;
   };
-  // The menus' little icons (the owner's ask of 2026-12-04): an instrument's silhouette on a 24-unit grid, stroked in
-  // the text's colour, before the name chosen in Sheet for and Showing. The guitar's, the ukulele's and the harmonica's
+  // The choices' little icons (the owner's asks of 2026-12-04 and 2026-12-19): an instrument's silhouette on a 24-unit
+  // grid, stroked in the text's colour, a segment of Sheet for and Showing. The guitar's, the ukulele's and the harmonica's
   // are the library card's (rows.js GLYPHS, as kinds.js copies them), so caracole has one guitar.
   const frozen = (paths) => Object.freeze(paths);
   const ICONS = Object.freeze({
@@ -120,10 +119,11 @@
     // Harmony, no instrument: a Roman numeral, IV, as the numerals name a chord's place in the key
     harmony: frozen(["M3.5 5h5M6 5v14M3.5 19h5", "M11.5 5l4.5 14 4.5-14"]),
   });
-  // Each entry of the menus by its id: the icon it is shown with (the ukuleles one, the whistles one).
+  // Each entry by its id: the icon it is shown with (the ukuleles one, the whistles one, told apart by a word, MARK_OF).
   const ICON_OF = Object.freeze({ guitar: "guitar", ukulele: "ukulele", "ukulele-low-g": "ukulele",
     baritone: "ukulele", piano: "piano", harmonica: "harmonica", flute: "flute", recorder: "recorder",
     whistle: "whistle", "low-whistle": "whistle", handpan: "handpan", harmony: "harmony" });
+  const MARK_OF = Object.freeze({ "ukulele-low-g": "low G", baritone: "bari.", "low-whistle": "low" });
   const iconOf = (id) => {
     const name = own.call(ICON_OF, id) ? ICON_OF[id] : null;
     if (!name) return null;
@@ -239,6 +239,22 @@
   // The highest fret a position reaches up the neck (0 for open strings alone).
   const topFret = (position) => Math.max(0, ...Array.from(String(position[0])).filter((c) => c !== "x" && c !== "0")
     .map((c) => Number(c) + (Number(position[2]) || 1) - 1));
+  // The key's picture's head, its neck's and its keyboard's: "Scale", and which of the two it shows, the scale or the
+  // pentatonic (``box``), a switch naming each; returns what is shown in words.
+  const keySwitch = (group, spec, box, penta) => {
+    el("h3", "kn-name card-label", group, "Scale");
+    const names = [spec.name + " scale", spec.name + " " + penta];
+    const seg = el("div", "ov-seg words kn-switch", group);
+    seg.dataset.f = "kn";
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", "Scale");
+    for (const [k, words, which] of [[0, names[0], "scale"], [1, penta.charAt(0).toUpperCase() + penta.slice(1), "penta"]]) {
+      const b = chip(words, box === Boolean(k), () => spec.onSwitch(which));
+      b.className = "";  // a segment, not a chip
+      seg.appendChild(b);
+    }
+    return names[box ? 1 : 0];
+  };
   // The key's neck: its scale, or its pentatonic box, across the frets, the tonic marked. In the key of the shapes
   // played: with a capo, the frets count from it, as the chords' necks do. The Harmony pane's first (viewer.js draws it
   // there), or a neck's pane's where Harmony is not (a harmonica tab's page). Scale or the pentatonic
@@ -248,15 +264,11 @@
     const steps = (box ? spec.pentatonic : spec.scale) || [];
     const group = el("section", "kn");
     const penta = String(spec.pentaName || "pentatonic");
-    const head = el("p", "kn-name", group, spec.name + " " + (box ? penta : "scale"));
-    const chips = el("div", "chips kn-switch", group);
-    chips.dataset.f = "kn";
-    chips.appendChild(chip("Scale", !box, () => spec.onSwitch("scale")));
-    chips.appendChild(chip(penta.charAt(0).toUpperCase() + penta.slice(1), box, () => spec.onSwitch("penta")));
+    const said = keySwitch(group, spec, box, penta);
     const tuning = spec.tuning || [], strings = tuning.length, last = strings - 1;
     const frets = 15, left = 14, top = 9, cell = 19, gap = 9;
     const root = svg("svg", { class: "neck key-neck", viewBox: "0 0 " + (left + cell * frets + 4) + " " + (top * 2 + gap * last),
-      role: "img", "aria-label": head.textContent + ", tonic " + spec.tonicName + " marked" }, group);
+      role: "img", "aria-label": said + ", tonic " + spec.tonicName + " marked" }, group);
     fretboard(root, strings, frets);
     for (let s = 0; s < strings; s++) {
       for (let f = 0; f <= frets; f++) {
@@ -278,14 +290,10 @@
     const steps = (box ? spec.pentatonic : spec.scale) || [];
     const group = el("section", "kn pn-scale");
     const penta = String(spec.pentaName || "pentatonic");
-    const head = el("p", "kn-name", group, spec.name + " " + (box ? penta : "scale"));
-    const chips = el("div", "chips kn-switch", group);
-    chips.dataset.f = "kn";
-    chips.appendChild(chip("Scale", !box, () => spec.onSwitch("scale")));
-    chips.appendChild(chip(penta.charAt(0).toUpperCase() + penta.slice(1), box, () => spec.onSwitch("penta")));
+    const said = keySwitch(group, spec, box, penta);
     const BLACK = [1, 3, 6, 8, 10], white = 20, height = 48, blackWidth = 12, blackHeight = 30;
     const root = svg("svg", { class: "kb scale", viewBox: "0 0 " + (14 * white + 1) + " " + (height + 1), role: "img",
-      "aria-label": head.textContent + ", tonic " + spec.tonicName + " marked" }, group);
+      "aria-label": said + ", tonic " + spec.tonicName + " marked" }, group);
     const at = {};  // each key's middle and whether it is black
     let k = 0;
     for (let n = 60; n <= 83; n++) {
@@ -597,32 +605,63 @@
     const railName = aside.getAttribute("aria-label") || "Instruments";
     const sheetNow = () => (typeof page.sheet === "function" ? page.sheet() : null);
     let slim = null, circle = null, head = null, shown = null;  // shown: Showing's id, as last drawn
-    // A menu of the head, as plain text: its phrase, the one chosen in the accent, ▾; over the whole of it, unseen, a
-    // native select (the phone's own picker, a select's own arrows), so the phrase is the target.
-    const menuOf = (parent, f, words, menu) => {
-      const label = el("label", "ov-menu", parent);
-      const phrase = el("span", "ov-phrase", label);  // one line of text, its spaces kept
-      el("span", "ov-lab", phrase, words + ":");
-      phrase.appendChild(document.createTextNode(" "));
+    // A choice, a row of the box under the head: its name over the name chosen, and its entries, a radio group of icons
+    // (each named, and titled, for what it is; two alone are words), one Tab stop, the arrows from one to the next. More
+    // than the row holds scroll sideways in it on the phone's sheet, and wrap in the rail (viewer.css).
+    const choiceOf = (parent, f, words, menu) => {
+      const row = el("div", "ov-choice", parent);
       const now = menu.items.find((item) => item[0] === menu.now);
-      const val = el("span", "ov-val", phrase);
-      const icon = now ? iconOf(String(now[0])) : null;  // the one chosen, before its name; unheard: the name says it
-      if (icon) val.appendChild(icon);
-      val.appendChild(document.createTextNode(now ? String(now[1]) : ""));
-      phrase.appendChild(document.createTextNode(" "));
-      el("span", "ov-caret", phrase, "▾").setAttribute("aria-hidden", "true");
-      const pick = el("select", "ov-pick", label);
-      pick.id = aside.id + "-" + f;
-      pick.dataset.f = f;
-      pick.autocomplete = "off";  // never the browser's restored choice on Back: the page's own
-      pick.setAttribute("aria-label", words);
-      for (const [id, name] of menu.items) el("option", "", pick, String(name)).value = id;
-      pick.value = menu.now;
+      const said = el("div", "ov-said", row);
+      el("span", "ov-lab", said, words);
+      const few = menu.items.length < 3;
+      if (!few) el("span", "ov-val", said, now ? String(now[1]) : "").setAttribute("aria-hidden", "true");
+      const seg = el("div", "ov-seg" + (few ? " words" : ""), row);
+      seg.id = aside.id + "-" + f;
+      seg.dataset.f = f;
+      seg.dataset.now = menu.now;
+      seg.setAttribute("role", "radiogroup");
+      seg.setAttribute("aria-label", words);
+      for (const [id, name] of menu.items) {
+        const b = el("button", "", seg);
+        const on = id === menu.now;
+        b.type = "button";
+        b.dataset.id = id;
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", on ? "true" : "false");
+        b.tabIndex = on ? 0 : -1;
+        const icon = few ? null : iconOf(String(id));
+        if (icon) {
+          b.appendChild(icon);
+          b.setAttribute("aria-label", String(name));
+          b.title = String(name);
+          if (own.call(MARK_OF, id)) el("span", "ov-mark", b, MARK_OF[id]);
+        } else {
+          b.textContent = String(name);
+        }
+      }
     };
-    // The rail's head, kept at its top as it scrolls: the two menus (a long pair on two lines, viewer.css), or, with
-    // nothing to choose, the pane's name, and Hide; under it, once the circle has scrolled out of the rail, the slim
-    // bar naming the harp, with Change harp. The sheet's has its handle across its top, which reaches down under the
-    // menus' row (viewer.css), and ✕ in place of Hide.
+    const choicesOf = (menus) => {
+      const offered = MENUS.filter(([, , key]) => menus[key] && menus[key].items.length > 1);
+      if (!offered.length) return null;
+      const box = el("div", "card-rows ov-choices");
+      for (const [f, words, key] of offered) choiceOf(box, f, words, menus[key]);
+      return box;
+    };
+    // The chosen ones in sight in their rows, each row scrolled as it was (``was``, by its data-f) or no further than
+    // that takes.
+    const chosenInSight = (was) => {
+      for (const seg of aside.querySelectorAll(".ov-choice > .ov-seg")) {
+        seg.scrollLeft = was[seg.dataset.f] || 0;
+        const on = seg.querySelector('[aria-checked="true"]');
+        if (!on) continue;
+        const box = seg.getBoundingClientRect(), r = on.getBoundingClientRect(), room = 24;  // the next one seen past it
+        if (r.right + room > box.right) seg.scrollLeft += r.right + room - box.right;
+        else if (r.left - room < box.left) seg.scrollLeft -= box.left - (r.left - room);
+      }
+    };
+    // The rail's head, kept at its top as it scrolls: its name (with nothing to choose, the pane's) and Hide; under it,
+    // once the circle has scrolled out of the rail, the slim bar naming the harp, with Change harp. The sheet's has its
+    // handle across it (viewer.css), and ✕ in place of Hide.
     const headOf = (menus, m, how) => {
       const box = el("header", "nk-head");  // not a div: the chords' necks are the rail's divs
       if (how) {
@@ -634,14 +673,8 @@
         el("span", "ov-grip", handle).setAttribute("aria-hidden", "true");
       }
       const row = el("div", "nk-row", box);
-      const offered = MENUS.filter(([, , key]) => menus[key] && menus[key].items.length > 1);
-      if (offered.length) {
-        const list = el("div", "ov-menus", row);
-        for (const [f, words, key] of offered) menuOf(list, f, words, menus[key]);
-      } else {
-        const now = menus.showing.items.find((item) => item[0] === menus.showing.now);
-        el("p", "nk-title", row, now ? String(now[1]) : "");
-      }
+      const now = menus.showing.items.length > 1 ? null : menus.showing.items[0];
+      el("h2", "nk-title card-label", row, now ? String(now[1]) : SHEET);
       if (how) {
         const close = el("button", "x ov-close", row, "×");
         close.type = "button";
@@ -694,6 +727,8 @@
       shown = tab;
       const m = tab === "harmonica" ? page.harmonica() : null;
       const how = sheetNow();
+      const rowsAt = {};
+      for (const seg of aside.querySelectorAll(".ov-choice > .ov-seg")) rowsAt[seg.dataset.f] = seg.scrollLeft;
       if (how) {
         aside.dataset.sheet = how;
         aside.setAttribute("role", "dialog");
@@ -704,6 +739,9 @@
       slim = circle = null;
       aside.textContent = "";
       head = aside.appendChild(headOf(menus, m, how));
+      const choices = choicesOf(menus);
+      if (choices) aside.appendChild(choices);
+      chosenInSight(rowsAt);
       const pane = el("div", "ov-pane", aside);
       pane.id = aside.id + "-pane";
       pane.dataset.tab = tab;
@@ -738,13 +776,11 @@
       unmark();
     };
     aside.addEventListener("scroll", slide, { passive: true });
-    // A menu chosen: Sheet for or Showing, by its data-f; the page draws the rail again.
-    aside.addEventListener("change", (e) => {
-      const pick = e.target instanceof Element ? e.target.closest(".ov-pick") : null;
-      if (!pick) return;
-      if (pick.dataset.f === "sheet-for") page.setSheetFor(pick.value);
-      else page.setShowing(pick.value);
-    });
+    // Sheet for or Showing chosen; the page draws the rail again.
+    const choose = (b) => {
+      if (b.parentElement.dataset.f === "sheet-for") page.setSheetFor(b.dataset.id);
+      else page.setShowing(b.dataset.id);
+    };
     aside.addEventListener("click", (e) => {
       const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
@@ -768,6 +804,11 @@
         aside.scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
         const harp = aside.querySelector('.hw-harp[aria-checked="true"]');
         if (harp) harp.focus({ preventScroll: true });
+        return;
+      }
+      const entry = target.closest(".ov-choice [role=radio]");
+      if (entry) {
+        choose(entry);
         return;
       }
       const harp = target.closest(".hw-harp");
@@ -884,11 +925,14 @@
         return;
       }
       if (!own.call(STEPS, e.key)) return;
-      const radio = target.closest(".nk [role=radio]");
-      if (!radio && !harp) return;
+      const radio = target.closest(".nk [role=radio]"), entry = target.closest(".ov-choice [role=radio]");
+      if (!radio && !harp && !entry) return;
       e.preventDefault();
       e.stopPropagation();  // in a songbook the arrows go from song to song (book.js), but not from here
-      if (radio) {
+      if (entry) {
+        const all = Array.from(entry.parentElement.children);
+        choose(all[(all.indexOf(entry) + STEPS[e.key] + all.length) % all.length]);
+      } else if (radio) {
         const all = radio.parentElement.querySelectorAll("[role=radio]").length;
         page.pick(radio.closest(".nk").dataset.name, (Number(radio.dataset.p) + STEPS[e.key] + all) % all);
       } else {
@@ -898,7 +942,7 @@
       }
     });
     return Object.freeze({ draw, empty,
-      landing: () => aside.querySelector('.ov-pick[data-f="showing"]') || aside.querySelector(".ov-handle") || null });
+      landing: () => aside.querySelector('[data-f="showing"] [aria-checked="true"]') || aside.querySelector(".ov-handle") || null });
   };
 
   window.caracoleOverlay = Object.freeze({ NECKS, ICONS, keyNeck, keyKeys, rail });
