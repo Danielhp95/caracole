@@ -643,22 +643,24 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
             assert page.wait(SAYS.format(n=3) + " === 'Failed'", timeout=20), page.js("document.body.innerText")
             assert page.wait("document.querySelector('#tab-requests .n').textContent === ''")
             assert page.js("document.querySelector('#req-3 .req-reason').textContent") == "It broke."
+            # What needs you first, open; another row opens as it is pressed, and stays so as the list is drawn again.
+            opened = "Array.from(document.querySelectorAll('#requests [aria-expanded=true][data-focus=row]')).map((b) => b.closest('li').id)"
+            assert "req-3" in page.js(opened) and "req-2" not in page.js(opened)
+            page.click("#req-2 [data-focus=row]")
+            assert "req-2" in page.js(opened)
             # Its Output, folded: opened, it brings what each command printed.
-            page.click("#req-3 .req-output > summary")
+            page.click("#req-3 [data-focus=output]")
             assert page.wait("(document.querySelector('#req-3 .req-output pre') || {}).textContent === "
                              "'ran add for Fail - Me\\nerror: It broke.'")
-            assert page.js("document.querySelector('#req-3 .req-output').open") is True
-            # Open, it takes the whole request's width, under its line.
-            output, item = page.js("[document.querySelector('#req-3 .req-output').getBoundingClientRect().width, "
-                                   "document.querySelector('#req-3').getBoundingClientRect().width]")
-            assert output > 0.9 * item - 40, (output, item)
+            assert page.js("document.querySelector('#req-3 .req-output').hidden") is False
             # Try again: the same command queued again, a request of its own, drawn first.
-            page.click("#req-3 .req-next form button")
+            page.click('#req-3 form[action="/jobs/again"] button')
             assert page.wait(SAYS.format(n=4) + " === 'Failed'", timeout=20), page.js("document.body.innerText")
             assert [c for c in runner.calls if c[-2:] == ["Fail", "Me"]] == [["add", "--", "Fail", "Me"]] * 2
             assert page.js("Array.from(document.querySelectorAll('#requests li.req')).map((li) => li.id)")[:2] == [
                 "req-4", "req-3"]
-            assert page.js("document.querySelector('#req-3 .req-output').open") is True  # as you left it
+            assert page.js("document.querySelector('#req-3 .req-output').hidden") is False  # as you left it
+            assert {"req-2", "req-3"} <= set(page.js(opened))
             # A link to another tab of the page (a request line's Details) stays on the page; one to the library's own
             # words (Request by name) shows the library, searched.
             page.click("#tab-library")  # the step out of the library taken back: shown once Back is
@@ -679,7 +681,7 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
                     " a.textContent = 'Details'; document.getElementById('list').prepend(a); window.here = 1; })()")
             page.click("#to-4")
             assert page.wait("document.querySelector('#req-4 .req-output pre') !== null"
-                             " && document.querySelector('#req-4 .req-output').open")
+                             " && !document.querySelector('#req-4 .req-output').hidden")
             assert page.js("window.here") == 1 and page.js("document.activeElement.id") == "req-4"
             assert page.js("location.hash") == "#tab=requests"
             page.js("(() => { const a = document.createElement('a'); a.id = 'by-name'; a.href = '/#q=Creep';"
@@ -693,7 +695,7 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
             # its Output already: what job=3 brings is the fresh answer's draw, which focuses it and drops job.
             page.open(url + "#tab=requests&job=3")
             shown = ("[document.querySelector('#req-3 .req-output pre') !== null, "
-                     "document.querySelector('#req-3 .req-output').open, document.activeElement.id, location.hash]")
+                     "!document.querySelector('#req-3 .req-output').hidden, document.activeElement.id, location.hash]")
             assert page.wait(shown + ".join() === [true, true, 'req-3', '#tab=requests'].join()"), page.js(shown)
     finally:
         runner.go.set()
@@ -709,7 +711,7 @@ KEEP_LINKS = """(() => {
 
 @in_chromium
 def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tmp_path):  # noqa: F811
-    """"Export for debugging" at the Journal tab's head, "Export this request" in a request's Output, each with the
+    """"Export for debugging" at the Journal tab's end, "Export this request" in a request's Output, each with the
     line that says what a file holds: each makes its file (web/journal_export_routes.py) and follows the link to it,
     which the browser saves and the phone hands to its share sheet. Every control a thumb's size."""
     from caracole.web.debug_export import HOLDS, JOURNAL_ACTION, REQUEST_ACTION
@@ -721,15 +723,16 @@ def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tm
         page.js(KEEP_LINKS)
         assert page.wait(SAYS.format(n=1) + " === 'Added' && " + SAYS.format(n=2) + " === 'Added'"), page.js(
             "document.body.innerText")
-        assert page.js("document.querySelector('#requests .reqs-export .btn').textContent") == JOURNAL_ACTION
-        assert page.js("document.querySelector('#requests .reqs-export .hint').textContent") == HOLDS
-        page.click("#requests .reqs-export .btn")
+        assert page.js("document.querySelector('#requests .reqs-export .row-name').textContent") == JOURNAL_ACTION
+        assert page.js("document.querySelector('#requests .reqs-export .req-holds').textContent") == HOLDS
+        page.click("#requests .reqs-export button")
         assert page.wait("window.kept.length === 1"), page.js("document.body.innerText")
         href, name = page.js("window.kept[0]")
         assert href.startswith("api/journal/export?export=") and name.startswith("caracole-journal-")
         whole = page.js(f"fetch({json.dumps(href)}).then((r) => r.json())")
         assert [r["request"]["id"] for r in whole["requests"]] == [2, 1] and whole["side"] == "computer"
-        page.click("#req-1 .req-output > summary")
+        page.click("#req-1 [data-focus=row]")
+        page.click("#req-1 [data-focus=output]")
         assert page.wait("document.querySelector('#req-1 .req-output pre') !== null")  # what it printed, drawn
         assert page.js("document.querySelector('#req-1 .req-export .btn').textContent") == REQUEST_ACTION
         assert page.js("document.querySelector('#req-1 .req-export .hint').textContent") == HOLDS

@@ -11,7 +11,7 @@
   - ``{"fn": "caracole.web.feed._ordinal", "args": [n], "out"}`` and ``{"fn": "caracole.web.feed._ago", "args":
     [then, now], "out"}`` (times as history.py writes them, ``isoformat``);
   - ``{"fn": "caracole.library_page._requests_tab", "active", "out"}``: the tab for a count;
-  - ``{"fn": "caracole.web.feed.feed", "note", "tz", "now", "jobs", "lines", "outcomes", "steps", "picks", "opened",
+  - ``{"fn": "caracole.web.feed.feed", "note", "tz", "now", "jobs", "lines", "outcomes", "steps", "picks", "songs", "opened",
     "out"}``: the Requests tab's answer (``out``: its text, as ``json_response`` writes it, so its key order too)
     under ``TZ=<tz>`` (UTC and Europe/Madrid), for ``jobs`` newest first, each as history.py's line holds it
     (``_record``, its output whole), which JobHistory.jobOf reads; ``lines``, status.py's line of each by its id
@@ -20,7 +20,7 @@
     jobs_routes.requests_json gives them; ``steps``, the chips (``outcome.steps``, ``Chip.as_json``) of the running one
     and of each over one ``outcome.lists_steps`` takes, which feed.py works out of the job and its song's facts;
     ``picks``, the songs that wait for a pick by key (``song_id``, ``search``: ``pages.Pick``'s fields feed.py reads);
-    ``opened``, the requests whose output comes with what each command printed.
+    ``songs``, the artist and title of a request's song in the library, by its id; ``opened``, the requests whose output comes with what each command printed.
 
 Regenerate with ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_requests.py`` after a
 change to feed.py, stamps.py's ``said`` (whose own records are test_conformance_dates.py's), library_page.py's
@@ -261,7 +261,8 @@ def outcome_json(said: Outcome | None) -> dict[str, Any] | None:
 
 
 def feed_record(note: str, zone: str, now: str, found: list[tuple[Job, SongFacts | None, int | None]],
-                picks: dict[str, Pick], opened: list[int], *, outcomes: dict[int, Outcome] | None = None,
+                picks: dict[str, Pick], opened: list[int], *, songs: dict[int, tuple[str, str]] | None = None,
+                outcomes: dict[int, Outcome] | None = None,
                 lines: dict[int, Line] | None = None) -> dict[str, Any]:
     """The Requests tab's answer for ``found`` (jobs newest first, with their songs' facts and ids), as
     jobs_routes.requests_json makes it: each job's line, each over one's outcome, under ``TZ=zone``; ``outcomes``
@@ -277,14 +278,15 @@ def feed_record(note: str, zone: str, now: str, found: list[tuple[Job, SongFacts
     chips = {j.id: [chip.as_json() for chip in steps(j, facts.get(j.id))] for j in jobs
              if j.state == "running" or lists_steps(j)}
     with local_zone(zone):
-        out = feed(jobs, made_lines, outcomes=said, facts=facts, picks=picks, opened=opened, now=at(now))
+        out = feed(jobs, made_lines, outcomes=said, facts=facts, picks=picks, songs=songs, opened=opened,
+                   now=at(now))
     return {"fn": "caracole.web.feed.feed", "note": note, "tz": zone, "now": now,
             "jobs": [_record(j, WHOLE, WHOLE) for j in jobs],
             "lines": {str(i): line.as_json() for i, line in made_lines.items()},
             "outcomes": {str(i): outcome_json(o) for i, o in said.items()},
             "steps": {str(i): chips_of for i, chips_of in chips.items()},
             "picks": {key: {"song_id": pick.song_id, "search": pick.search} for key, pick in picks.items()},
-            "opened": opened, "out": json.dumps(out, ensure_ascii=False, separators=(",", ":"))}
+            "songs": {str(i): list(song) for i, song in (songs or {}).items()}, "opened": opened, "out": json.dumps(out, ensure_ascii=False, separators=(",", ":"))}
 
 
 # Outcomes made up, for what outcome.py's never are: an action of neither link nor form, a form's fields twice the
@@ -315,8 +317,43 @@ def feed_records() -> list[dict[str, Any]]:
         records.append(feed_record("summer: daylight time", zone, now, found, picks, [42]))
         now, found, picks = starting()
         records.append(feed_record("a request running with no time yet", zone, now, found, picks, []))
+        now, found, songs = failures()
+        records.append(feed_record("failures: what needs you, and what each request is about", zone, now, found, {}, [],
+                                   songs=songs))
     records.extend(bare_records())
     return records
+
+
+def failures() -> tuple[str, list[tuple[Job, SongFacts | None, int | None]], dict[int, tuple[str, str]]]:
+    """Requests that failed, some whose later request for the same thing is done, and one of each kind of thing a
+    request is about; the songs the library names. Newest first."""
+    now = "2026-11-03T12:00:00+00:00"
+    broke = [("failed", ["error: something broke"], 0)]
+    asked = {  # id: title, key, commands, state, display
+        87: ("Look up A - Later", "a/later", lookup_steps("A", "Later"), "failed", "A - Later"),
+        86: ("Look up A - Again", "a/again", lookup_steps("A", "Again"), "done", "A - Again"),
+        85: ("Look up A - Again", "a/again", lookup_steps("A", "Again"), "failed", "A - Again"),
+        84: ("Look up A - Later", "a/later", lookup_steps("A", "Later"), "done", "A - Later"),
+        83: ("Delete the songbook", "songbook\x1fdelete\x1f--\x1fx",
+             [("Deleting the songbook", ("songbook", "delete", "--", "x"))], "failed", "Delete the songbook"),
+        82: ("Remove A - B - C", "remove:a b/c", remove_steps("A - B - C"), "failed", "A - B - C"),
+        81: ("Sync with http://x:8737", "sync:http://x:8737", [("Syncing", ("peer", "sync", "--progress", "http://x:8737"))],
+             "failed", "Sync with http://x:8737"),
+        80: ("Sheet from YouTube", "youtube:a b/c", [("Making the sheet", ("youtube", "--sheet", "--progress"))], "done",
+             "A - B - C"),
+        79: ("Transcribe", "transcribe:a b/c", [("Transcribing the lyrics", ("transcribe", "--progress"))], "done",
+             "A - B - C"),
+        78: ("Redraw the sheets", "pages:redraw", [("Redrawing", ("render", "--redraw", "--progress"))], "done",
+             "Redraw the sheets"),
+        77: ("Search LaCuerda", "lacuerda-search:x", lacuerda_search_steps("x", auto=False), "failed", "“x” on LaCuerda"),
+    }
+    found = []
+    for job_id, (title, key, made, state, display) in asked.items():
+        day = "2026-11-02" if job_id < 84 else "2026-11-03"
+        ended = f"{day}T10:{job_id - 70:02d}:00+00:00"
+        found.append((job(job_id, made, title=title, key=key, state=state, queued=ended, started=ended, finished=ended,
+                          display=display, steps_said=broke if state == "failed" else [("done", [], 0)]), None, None))
+    return now, found, {n: ("A - B", "C") for n in (82, 80, 79)}
 
 
 def bare_records() -> list[dict[str, Any]]:
@@ -333,7 +370,7 @@ def bare_records() -> list[dict[str, Any]]:
             out = feed(jobs, {}, now=at(now))
         records.append({"fn": "caracole.web.feed.feed", "note": "no line, no outcome", "tz": zone, "now": now,
                         "jobs": [_record(j, WHOLE, WHOLE) for j in jobs], "lines": {}, "outcomes": {},
-                        "steps": {"63": [chip.as_json() for chip in steps(jobs[0])]}, "picks": {}, "opened": [],
+                        "steps": {"63": [chip.as_json() for chip in steps(jobs[0])]}, "picks": {}, "songs": {}, "opened": [],
                         "out": json.dumps(out, ensure_ascii=False, separators=(",", ":"))})
     return records
 
@@ -398,7 +435,7 @@ def test_the_feed_records_cover_what_the_tab_draws():
     feeds = [r for r in records() if r["fn"] == "caracole.web.feed.feed"]
     drawn = [json.loads(r["out"]) for r in feeds]
     groups = {g["name"] for d in drawn for g in d["groups"]}
-    assert groups == {"Now", "Today", "Earlier"}
+    assert groups == {"Needs you", "Now", "Today", "Earlier"}
     requests = [req for d in drawn for g in d["groups"] for req in g["requests"]]
     assert {req["state"] for req in requests} == {"queued", "running", "done", "failed", "cancelled", "interrupted"}
     assert any(req.get("ago") for req in requests) and any("ago" not in req for req in requests

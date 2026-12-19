@@ -80,6 +80,11 @@ const caracoleRows = (icons, does) => {
     pause: ["M8.5 5.5v13", "M15.5 5.5v13"],
     // an index read in part: a pie with a slice cut
     part: ["M12 3v9h9", "M21 12a9 9 0 1 1-9-9"],
+    // the Journal's and the Sync tab's: one that waits, a file sent out, another computer
+    clock: ["M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0", "M12 7.5V12l3 2"],
+    upload: ["M12 14.5v-11", "M7.5 8L12 3.5 16.5 8", "M4.5 14v4.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V14"],
+    computer: ["M4.5 4h15A1.5 1.5 0 0 1 21 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 14.5v-9A1.5 1.5 0 0 1 4.5 4z",
+      "M8.5 20h7M12 16v4"],
   };
   const SVG = "http://www.w3.org/2000/svg";
   // A glyph (``name``, of GLYPHS) as inline SVG, a text's height unless a stylesheet sizes it: named ``label`` for a

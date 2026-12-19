@@ -18,7 +18,8 @@ import java.time.ZonedDateTime
  * library_assets/requests.js draws it (`GET /requests.json`, RequestsRoutes). vectors/web/requests.jsonl holds it to
  * Python's answers, byte for byte (RequestsReplay).
  *
- * Under **Now**, the request that runs, with how long ago it started, its line and its steps (the chips the library
+ * Under **Needs you**, newest first, the finished requests that failed and still offer a next step, until a later request
+ * for the same thing (its key) is done; then, in place of its day's. Under **Now**, the request that runs, with how long ago it started, its line and its steps (the chips the library
  * page draws under a song's line), and those queued under it in order ("Queued · next", "Queued · 2nd"), each with
  * Cancel (`POST /jobs/cancel`); then the finished ones, newest first under **Today** and **Earlier** (by when each
  * ended, in the phone's time zone), each with its outcome (a word in its tone, a reason, its next step and the one
@@ -26,7 +27,9 @@ import java.time.ZonedDateTime
  * (Outcomes.listsSteps: one that started), and when it ended ("3 Dec, 14:05": core.web.Dates, stamps.said). A next step is a link (`href`) or a form the tab posts
  * with the form token (`post` and its `fields`); the ones that are the request's way on are `primary` ([PRIMARY]).
  *
- * Every request keeps what it ran (`output`): its title and when it was asked for ("3 Dec, 14:05", in the phone's
+ * Every request says what it is about (`about`: [about], whose mark the tab draws) and, for a song's, the song as data
+ * (`song`: its artist and its title, as its command, its request or the library names them, never split out of its
+ * display). It keeps what it ran (`output`): its title and when it was asked for ("3 Dec, 14:05", in the phone's
  * zone), a lookup's stages, each with its state and why, and each command it ran with
  * its state; what each command printed (`lines`) only for the requests the tab has opened. A request that stopped only
  * because its song needs a pick first says so ("Waits for a pick") rather than failed, and a song not found in the
@@ -59,7 +62,27 @@ object Feed {
     const val PICK_STEP = "Not fetched: caracole fetch waits for the match. Pick it, with Fetch ticked, and we fetch " +
         "it then."
 
-    private val GROUPS = listOf("Now", "Today", "Earlier")
+    private val GROUPS = listOf("Needs you", "Now", "Today", "Earlier")
+
+    /** What a request of commands is about, by how its key begins (feed.ABOUT); a sync's is told by its command, any
+     * other is a song's. */
+    private val ABOUT: List<Pair<String, String>> = listOf(
+        JobCommands.REMOVING to "remove", JobCommands.SONGBOOK to "songbook", JobCommands.LYRICS_SEARCH to "lyrics",
+        JobCommands.LYRICS_PICK to "lyrics", JobCommands.LYRICS_CLEAR to "lyrics", JobCommands.TRANSCRIBE to "lyrics",
+        JobCommands.YOUTUBE_SHEET to "sheet", JobCommands.AUDIO_SHEET to "sheet", JobCommands.EXPORTING to "sheet",
+        JobCommands.READING to "sheet", "pages:" to "pages",
+    ) + JobCommands.INDEX_READS.map { it to "search" }
+
+    /** What the phone's own requests (of no command) are about, by their kind. */
+    private val OWN_ABOUT: Map<String, String> = mapOf(
+        "sync" to "sync", "peer-push" to "sync", Status.INDEX_MERGE_KIND to "sync", "index" to "sync",
+        "remove" to "remove", PhoneKinds.RENDER.kind to "pages", PhoneKinds.REDRAW.kind to "pages",
+        PhoneKinds.CATALOGUES.kind to "download", PhoneKinds.MODELS.kind to "download",
+        PhoneKinds.INBOX.kind to "file", PhoneKinds.BACKUP.kind to "file", PhoneKinds.RESTORE.kind to "file",
+    )
+
+    /** The commands whose words are a song's artist and title. */
+    private val NAMES_ITS_SONG = setOf("add", "get", "versions")
 
     /** pages.Pick, as feed.py reads it: the song a finished request waits for a pick of, and whether its pick is what
      * `caracole search` finds (a song not found) rather than a review's candidates. */
@@ -67,17 +90,18 @@ object Feed {
 
     /**
      * Every request remembered ([jobs], newest first), as the tab draws it: `active`, how many wait or run (the tab's
-     * count), and `groups`, Now, Today and Earlier, each that has a request, with its `requests`.
+     * count), and `groups`, Needs you, Now, Today and Earlier, each that has a request, with its `requests`.
      *
      * [lines] are Status's, by job id; [outcomes] each finished one's (Outcomes.outcome; else read from its line);
      * [steps] the chips of the running one and of each over one Outcomes.listsSteps takes (Outcomes.steps; else the
      * job's alone), any other's never drawn; [picks] the songs of finished requests that wait for a pick now, by song
-     * key; [opened], the requests whose output comes with what each command printed; [now], the answer's time; [zone],
+     * key; [songs], the artist and title of each one's song in the library, by job id, for one whose command doesn't
+     * name them apart; [opened], the requests whose output comes with what each command printed; [now], the answer's time; [zone],
      * the phone's, whose days Today and Earlier are and whose clock the times are shown on.
      */
     fun feed(jobs: List<Job>, lines: Map<Int, Line>, outcomes: Map<Int, Outcome> = emptyMap(),
              steps: Map<Int, List<Chip>> = emptyMap(), picks: Map<String, Pick> = emptyMap(),
-             opened: Set<Int> = emptySet(), now: Instant = Instant.now(),
+             songs: Map<Int, Pair<String, String>> = emptyMap(), opened: Set<Int> = emptySet(), now: Instant = Instant.now(),
              zone: ZoneId = ZoneId.systemDefault()): JsonObject {
         val pending = waitingPicks(jobs, picks)
         val active = jobs.filter { it.active }.sortedWith(compareBy({ it.state != Job.RUNNING }, { it.id }))
@@ -86,21 +110,27 @@ object Feed {
         for (job in active) {
             val shown = if (job.state == Job.RUNNING) running(job, lines[job.id], steps[job.id] ?: Outcomes.steps(job), now)
                         else queued(job, queued.indexOf(job) + 1)
-            groups.getValue("Now") += plus(shown, "output" to output(job, opened = job.id in opened, now, zone))
+            groups.getValue("Now") += plus(plus(shown, about(job, songs[job.id])), "output" to output(job, opened = job.id in opened, now, zone))
         }
         val today = now.atZone(zone).toLocalDate()
         val over = jobs.filter { !it.active }.sortedWith(
             compareByDescending<Job> { it.finishedAt ?: it.queuedAt }.thenByDescending { it.id })
+        val ends = over.associate { job -> job.id to (outcomes[job.id] ?: lines[job.id]?.let { Outcomes.outcome(job, it) }) }
+        val done = HashMap<String, Int>()  // the newest request of each thing that is done
+        for (job in over) {
+            if (job.state == Job.DONE && ends[job.id]?.tone != Job.FAILED) done[job.key] = maxOf(job.id, done[job.key] ?: 0)
+        }
         for (job in over) {
             val ended = (job.finishedAt ?: job.queuedAt).atZone(zone)
-            val day = ended.toLocalDate() != today
             val pick = pending[job.id]
             val picking = pick != null && waitsForPick(job, pick)
-            val said = outcomes[job.id] ?: lines[job.id]?.let { Outcomes.outcome(job, it) }
+            val said = ends[job.id]
             val chips = if (Outcomes.listsSteps(job)) steps[job.id] ?: Outcomes.steps(job) else null
-            groups.getValue(if (day) "Earlier" else "Today") += plus(
-                finished(job, said, ended, pick, chips, now, zone),
-                "output" to output(job, opened = job.id in opened, now, zone, picking = picking))
+            val shown = finished(job, said, ended, pick, chips, now, zone)
+            val needs = (said?.tone ?: job.state) == Job.FAILED && "actions" in shown && (done[job.key] ?: 0) < job.id
+            val group = if (needs) "Needs you" else if (ended.toLocalDate() == today) "Today" else "Earlier"
+            groups.getValue(group) += plus(plus(shown, about(job, songs[job.id])),
+                                           "output" to output(job, opened = job.id in opened, now, zone, picking = picking))
         }
         return JsonObject(linkedMapOf(
             "active" to JsonPrimitive(jobs.count { it.active }),
@@ -163,6 +193,26 @@ object Feed {
         "id" to JsonPrimitive(job.id), "display" to JsonPrimitive(job.display), "state" to JsonPrimitive(job.state),
         "says" to JsonObject(linkedMapOf("tone" to JsonPrimitive(tone), "text" to JsonPrimitive(text))),
     )
+
+    /** What a request is about (`about`: "song", "sync", or [ABOUT]'s and [OWN_ABOUT]'s) and the song it names
+     * (`song`: its artist and title apart, its command's words or its request's, else [song], the library's), none for
+     * one of no song's (feed._about). */
+    private fun about(job: Job, song: Pair<String, String>?): JsonObject {
+        val own = if (job.steps.isEmpty()) OWN_ABOUT[job.spec.kind] else null
+        val about = own ?: if (Status.peerKind(job.steps) != null) "sync"
+                           else ABOUT.firstOrNull { job.key.startsWith(it.first) }?.second ?: "song"
+        val words = job.steps.firstNotNullOfOrNull { step ->
+            if (step.args.firstOrNull() !in NAMES_ITS_SONG || "--" !in step.args) null
+            else step.args.drop(step.args.indexOf("--") + 1).takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }
+        val named = words ?: job.spec.song?.let { it.artist to it.title } ?: song
+        val shown = linkedMapOf<String, JsonElement>("about" to JsonPrimitive(about))
+        if (named != null) {
+            shown["song"] = JsonObject(linkedMapOf("artist" to JsonPrimitive(named.first),
+                                                   "title" to JsonPrimitive(named.second)))
+        }
+        return JsonObject(shown)
+    }
 
     /** A next step as the tab draws it: a link, or a form it posts with the form token; null for none. [primary]:
      * drawn as the request's way on when it is one ([PRIMARY]). Its fields are a dict: a name given twice keeps its
@@ -281,6 +331,8 @@ object Feed {
         val failed = job.steps.filter { it.state == Job.FAILED }
         return failed.size == 1 && failed[0].args.firstOrNull() == "fetch" && failed[0].output.any { NEEDS_REVIEW in it }
     }
+
+    private fun plus(shown: JsonObject, more: JsonObject): JsonObject = JsonObject(LinkedHashMap(shown).apply { putAll(more) })
 
     private fun plus(shown: JsonObject, member: Pair<String, JsonElement>): JsonObject =
         JsonObject(LinkedHashMap(shown).apply { put(member.first, member.second) })

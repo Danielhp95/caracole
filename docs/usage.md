@@ -3547,7 +3547,15 @@ The library page's last tab, **Journal** (`#tab=requests`), shows what runs now 
 from `/requests.json`. It refreshes every 1.5 seconds while something waits or runs, otherwise
 every 10, and only while the tab shows. The tab counts the requests that wait or run.
 
-**Now** lists running requests as cards (the queue's one and up to three lookups), with when each
+Each request is a row: a mark of what it is about, its artist over its title, how it stands over when
+it ended, and a chevron. Tap it to open it: its reason, its steps, its next step and its **Output**.
+A row you open or close stays so while the tab refreshes.
+
+**Needs you** comes first while something does: the requests that failed and still offer a next step
+(**Try again**, **Compare again**), newest first, the first one open. A failure leaves it once a later
+request for the same thing is done, and is then under its day.
+
+**Now** lists running requests, open (the queue's one and up to three lookups), with when each
 started, its line and its steps. A lookup's steps are Song, Match, Sheet, PDF, Lyrics, Extras (UG's
 second pass and its tab, LaCuerda's sheet, gtptabs.com's Guitar Pro file, harptabs.com's tab) and
 Songbooks. Queued requests follow ("Queued · next", "Queued · 2nd", "Queued · next, after the
@@ -3556,8 +3564,8 @@ lookups"), each with **Cancel** (`POST /jobs/cancel`). A cancelled request stays
 Remove the song if you don't want it. A songbook's Add a song for a song you haven't got queues
 two requests, and cancelling either cancels both.
 
-**Today** and **Earlier** (in the server's time zone) list finished requests, newest first, with
-the outcome, the reason, a lookup's steps, the time and a next step:
+**Today** and **Earlier** (in the server's time zone) list the other finished requests, newest
+first, with the outcome, the reason, a lookup's steps, the time and a next step:
 
 - **Ready** · **Open**. A reason may say what waits for tonight ("LRCLIB answered 503: the lyrics
   wait for tonight's run.").
@@ -3576,7 +3584,7 @@ the outcome, the reason, a lookup's steps, the time and a next step:
 - **Interrupted**: caracole serve stopped while the request ran or waited. **Try again** queues it
   again. Its Output keeps what it printed, the step it was in marked Cut short.
 
-Every request keeps its **Output**, folded: when it was asked, the commands it ran and what each
+Every request keeps its **Output**: when it was asked, the commands it ran and what each
 printed (at `-v`), and a lookup's stages. A Details link on the library page opens it
 (`#tab=requests&job=N`). A request that ended in review (`caracole add` found only candidates)
 says Needs your pick, which is not a failure.
@@ -3592,9 +3600,9 @@ config) refuses to start, "another caracole serve runs on this state folder", un
 The tab's first line counts the songs wanted and those that need review, "14 wanted · 11 need
 review"; each opens the Library with that Status. It goes when both are zero.
 
-**Export for debugging**, at the tab's head, saves the whole Journal as one JSON file
+**Export for debugging**, the tab's last row, saves the whole Journal as one JSON file
 (`caracole-journal-<day>.json`); **Export this request**, in a request's Output, saves that request
-alone (`caracole-request-<id>-<day>.json`). Beside each a line says what a file holds: "Your songs'
+alone (`caracole-request-<id>-<day>.json`). With each a line says what a file holds: "Your songs'
 names, the sites' addresses asked and this device's records of them. No password or token." Each
 file starts with when and where it was made (`side`: computer or phone, caracole's version, the
 schema, key and sheet-design versions), then each site (on or off, its cooldown, the requests sent

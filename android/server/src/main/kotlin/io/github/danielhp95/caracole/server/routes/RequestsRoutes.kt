@@ -17,6 +17,7 @@ import io.github.danielhp95.caracole.server.http.Route
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.jobs.Feed
 import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.JobNotOver
 import io.github.danielhp95.caracole.server.jobs.JobNotRepeatable
 import io.github.danielhp95.caracole.server.jobs.JobQueue
@@ -83,11 +84,15 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
         val now = clock()
         var songs: Map<Int, Pair<Long?, SongFacts?>> = emptyMap()
         var books: Map<Int, String?> = emptyMap()
+        var names: Map<Int, Pair<String, String>> = emptyMap()
         try {
             parts.database.read { db ->
                 ended.forget(jobs)
                 songs = jobs.associate { it.id to ended.songOf(db, it, parts.cards, now) }
                 books = jobs.associate { it.id to JobsRoutes.songbookPage(db, it) }
+                names = jobs.mapNotNull { job ->
+                    Songs.byKey(db, JobCommands.songOfJob(job.key))?.let { job.id to (it.artist to it.title) }
+                }.toMap()
             }
         } catch (e: Exception) {  // the lines say only how the jobs went, then (what was read before it, as Python's)
             if (!unreadable(e)) throw e
@@ -103,7 +108,7 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
         }
         val steps = jobs.filter { it.state == Job.RUNNING || Outcomes.listsSteps(it) }
             .associate { job -> job.id to Outcomes.steps(job, facts[job.id]) }
-        return Feed.feed(jobs, lines, outcomes, steps, picksWaiting(jobs), opened, now, zone())
+        return Feed.feed(jobs, lines, outcomes, steps, picksWaiting(jobs), names, opened, now, zone())
     }
 
     /**

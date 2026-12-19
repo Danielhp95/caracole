@@ -444,6 +444,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
 - The library page's Requests tab (its label Journal), its last, says that line its own way (outcome.py): `#tab=requests`,
   library_assets/requests.js, drawn from `/requests.json`: web/feed.py; no page of its own, every link and redirect to
   a request is `/#tab=requests&job=N`, status.py `details_href`.
+  - Its first group, Needs you, holds the failed requests (their outcome's tone) that still have a next step, newest
+    first, until a later request with the same `song_key` is done without failing; then they are their day's. An
+    interrupted one is its day's. Each request says what it is `about` (feed.py `ABOUT`; the phone's own kinds
+    `Feed.OWN_ABOUT`) and its `song`, artist and title apart, from its command's words or the library, or none.
   - Its finished requests keep their steps (feed.py `_finished`, `"steps"` right after `"reason"`): a lookup's, a
     sheet from a YouTube video's, a transcription's, a sheet from an audio file's or a lyrics pick's that started
     (`outcome.lists_steps`; the phone's

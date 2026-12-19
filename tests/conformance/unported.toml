@@ -127,9 +127,6 @@ module = "web/status.py"
 why = "a Redraw of every sheet is the computer's command (caracole render --redraw --progress): the phone's own redraw is a job of its kind, worded by PhoneKinds.REDRAW, never through job_line"
 functions = ["redrawn"]
 
-[unreachable."web/status.py"]
-job_line = { unrun = 1, why = "the phone's job_line port never meets a Redraw's command: its own redraw is PhoneKinds.REDRAW's job, worded by JobViews" }
-
 [unreachable."ug/link.py"]
 _cached_name = { unrun = 3, why = "a guard: it is asked only once _read_at found a copy of the same lists, in the same order, that parses" }
 _song_of = { unrun = 2, why = "a version's song_id always names a song (versions.song_id REFERENCES songs ON DELETE CASCADE)" }

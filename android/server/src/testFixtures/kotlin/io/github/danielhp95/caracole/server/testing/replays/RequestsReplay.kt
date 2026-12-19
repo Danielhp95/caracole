@@ -81,8 +81,11 @@ object RequestsReplay : AreaReplay {
         val picks = x.getValue("picks").jsonObject.mapValues { (_, pick) ->
             Feed.Pick(pick.jsonObject.getValue("song_id").jsonPrimitive.long, pick.jsonObject.getValue("search").jsonPrimitive.boolean)
         }
+        val songs = x.getValue("songs").jsonObject.entries.associate { (id, song) ->
+            id.toInt() to song.jsonArray.map { it.jsonPrimitive.content }.let { it[0] to it[1] }
+        }
         val opened = x.getValue("opened").jsonArray.map { it.jsonPrimitive.int }.toSet()
-        val shown = Feed.feed(jobs, lines, outcomes, steps, picks, opened, time(x.getValue("now").jsonPrimitive.content),
+        val shown = Feed.feed(jobs, lines, outcomes, steps, picks, songs, opened, time(x.getValue("now").jsonPrimitive.content),
                               ZoneId.of(zone(r)))
         return PyJson.dumps(shown, compact = true)
     }
