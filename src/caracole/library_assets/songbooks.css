@@ -95,15 +95,20 @@ a.file-tile:hover { background: var(--raised); }
 .set-missing { flex: none; color: var(--wanted); }
 .set-line h3 { min-width: 0; margin: 0; overflow: hidden; font-size: 1rem; font-weight: 600; line-height: 1.35;
   white-space: nowrap; text-overflow: ellipsis; }
-/* The title is the row's: a press anywhere on it opens the song, but on its grip, its Guitar Pro mark and its Fetch. */
-.set-open, .set-title { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
-  text-decoration: none; cursor: pointer; }
-.set-open, .set-title { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-span.set-title { cursor: inherit; }
-.set-open::after, a.set-title::after { content: ""; position: absolute; inset: 0; }
-.set-open:focus-visible, a.set-title:focus-visible { outline: none; }
-.set-head:has(.set-open:focus-visible, a.set-title:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px;
-  border-radius: var(--radius-l); }
+/* The title is its sheet's link, the artist's line over it pressed with it; the rest of the row opens the song's card, but
+   its grip, its Guitar Pro mark and its Fetch. In the file, where no card opens, the whole row is the link. */
+.set-title { display: block; width: fit-content; max-width: 100%; overflow: hidden; color: inherit; text-decoration: none;
+  white-space: nowrap; text-overflow: ellipsis; }
+.set-words:has(a.set-title) { z-index: 1; pointer-events: none; }
+.set-line h3:has(a.set-title) { overflow: visible; }
+a.set-title { position: relative; margin: calc(-22 * var(--sp)) 0 calc(-8 * var(--sp));
+  padding: calc(22 * var(--sp)) 0 calc(8 * var(--sp)); pointer-events: auto; }
+a.set-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.book.read-only a.set-title { position: static; }
+.book.read-only a.set-title::after { content: ""; position: absolute; inset: 0; }
+.set-open { position: absolute; inset: 0; padding: 0; border: 0; border-radius: var(--radius-l); background: none;
+  cursor: pointer; }
+.set-open:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 /* A song's Guitar Pro mark, after its title: a file caracole keeps, solid in the accent. */
 .set-gp { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 28px; height: 28px;
   border-radius: var(--radius-s); color: var(--accent); }
@@ -116,7 +121,7 @@ span.set-title { cursor: inherit; }
 .plays > * { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .plays-more { font-size: .72rem; font-weight: 500; }
 .plays.set { color: var(--accent); }  /* a setting of the songbook's own */
-.set-fold { display: none; color: var(--accent); transform: rotate(180deg); }
+.set-fold { display: grid; flex: none; color: var(--muted); pointer-events: none; }
 .set-fold svg.glyph { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); }
 .set-get { position: relative; z-index: 1; flex: none; border-color: transparent; background: transparent;
   color: var(--accent); font-weight: 650; }
@@ -143,7 +148,7 @@ span.set-title { cursor: inherit; }
 .set-line.open > .set-head:hover { background: none; }
 .set-line.open > .set-head > :is(.grip, .set-n, .set-gp, .set-plays) { display: none; }
 .set-line.open .set-words { margin-left: 0; }
-.set-line.open .set-fold { display: grid; }
+.set-line.open .set-fold { color: var(--accent); transform: rotate(180deg); }
 .set-line.open > .progress { padding-left: 12px; white-space: normal; }
 .set-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 2px 12px 12px; }
 .set-card a.card-row { text-decoration: none; }

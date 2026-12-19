@@ -345,19 +345,19 @@
     if (e.missing) over.appendChild(el("span", "set-missing", titleOf(e.missing)));
     const heading = el("h3");
     heading.title = title;
-    if (readOnly || e.pending) {
-      const name = e.href && !e.pending ? el("a", "set-title", title) : el("span", "set-title", title);
-      if (name.tagName === "A") name.href = relativeHref(String(e.href));
-      heading.appendChild(name);
-    } else {
-      const open = button(title, "set-open", (ev) => toggle(lineOf(ev)), title + (e.artist ? " by " + e.artist : "") +
+    // Its title opens its sheet; the rest of its row, its card.
+    const name = e.href && !e.pending ? el("a", "set-title", title) : el("span", "set-title", title);
+    if (name.tagName === "A") name.href = relativeHref(String(e.href));
+    heading.appendChild(name);
+    words.append(over, heading);
+    head.appendChild(words);
+    if (!readOnly && !e.pending) {
+      const open = button("", "set-open", (ev) => toggle(lineOf(ev)), title + (e.artist ? " by " + e.artist : "") +
         (e.plays ? ", plays in " + wordsOf(e) + (nowOf(e).own ? ", its own key" : " here") : "") +
         (e.missing ? ", " + e.missing : "") + (e.at ? ": change" : ": open"));
       open.setAttribute("aria-expanded", "false");
-      heading.appendChild(open);
+      head.appendChild(open);
     }
-    words.append(over, heading);
-    head.appendChild(words);
     const gp = guitarMark(e);
     if (gp) head.appendChild(gp);
     if (e.get && server && !readOnly) {
@@ -368,7 +368,8 @@
     const slot = el("span", "set-plays");
     if (e.plays) slot.appendChild(playsMark(e));
     else if (e.pending) slot.appendChild(el("span", "plays pending", "…"));
-    head.append(slot, icon("chevron", "set-fold"));
+    head.appendChild(slot);
+    if (!readOnly && !e.pending) head.appendChild(icon("chevron", "set-fold"));
     li.appendChild(head);
     return li;
   };

@@ -2282,9 +2282,10 @@ downloads the song's Guitar Pro file.
 
 From the folder, the tab changes nothing, and a song's row opens its sheet. It lists the commands
 that change a songbook (`caracole songbook add`, `move`, `set … --key G --mode dorian --capo 0`,
-`remove`, `rename`, `delete`), or you can edit songbooks.toml. Served, a tap on a song opens it as a
-card, with **Open sheet**, where the songbook plays it, and **Remove from this songbook**. You can
-also drag songs into place, fetch the missing ones, **Add a song**, and rename or delete the songbook
+`remove`, `rename`, `delete`), or you can edit songbooks.toml. Served, a tap on a song's title
+opens its sheet, and a tap on the rest of its row opens it as a card, with **Open sheet**, where the
+songbook plays it, and **Remove from this songbook**. You can also drag songs into place, fetch the
+missing ones, **Add a song**, and rename or delete the songbook
 behind **⋯**. See [caracole serve](#caracole-serve).
 
 #### The Sites tab
