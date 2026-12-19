@@ -173,14 +173,12 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
    Chaquopy's `buildPython`, the two wheels from `youtube/pins.json` by URL and SHA-256 into `CARACOLE_YTDLP_WHEELS`
    (pure Python, no build), QuickJS-NG's tree at pins.json's commit as `CARACOLE_QUICKJS_SRC`, NDK r28c and CMake
    3.31, and `AntiFeatures: NonFreeNet` (docs/fdroid/metadata/).
-3. Before the first release that carries the chord models, and again whenever the runtime or `:ml` changes, install
-   that signed release once on an arm64 phone (`adb install -r --user 0 …/app-release.apk`, over F-Droid's own: the
-   same key), download the models in Settings › Chords from audio and make one song's sheet from an audio file. The
-   release's R8 output and its arm64 libraries run nowhere else before it is published (the emulator takes debug
-   builds alone, the Chords bench is a debug build's). Its yt-dlp likewise, before the first release that carries it
-   and again whenever `youtube/pins.json` or `:youtube` changes: paste one video and take it to Ready on Wi-Fi, and the
-   next day read in the Journal one sheet the phone made by itself (after a lookup found no sheet on the sites, or its
-   daily pass). Both fit in the day's 50 runs.
+3. No check on a phone before publishing: the owner's choice of 2026-12-18 ("publish before phone check. Remove the
+   need for a phone check"). The release's R8 output, its arm64 libraries and its yt-dlp run on no device before it is
+   published (the emulator takes debug builds alone, the Chords bench is a debug build's); the owner finds a fault
+   there on their own phone, after F-Droid updates it, and a fix comes with the next release. To try one first, by
+   hand: `adb install -r --user 0 …/app-release.apk` on an arm64 phone (over F-Droid's own: the same key), then make
+   one song's sheet from an audio file and take one pasted video to Ready.
 4. Add it to the repository and sign the index (the repository's own key and its passwords are
    `docs/fdroid/keystore.p12` and `docs/fdroid/config.yml`, kept out of git):
 
