@@ -1,7 +1,8 @@
 """caracole serve's sheet from an audio file: a song's auto sheet, made now from a file uploaded from the library page.
 
-    POST /audio/upload?name=   the file's bytes, one body (``bytes``, ``audio_store.AUDIO_MAX`` at most, the form token
-                          in its header), staged in ``state_dir/audio/`` (audio_store.py ``stage``): its id, the
+    POST /audio/upload?name=   the file's bytes, one body (``bytes``, the form token in its header; an audio file of
+                          ``audio_store.AUDIO_MAX`` at most, or a video of ``VIDEO_MAX``, of which its sound alone is
+                          kept, taken out of it within the request: video.py), staged in ``state_dir/audio/`` (audio_store.py ``stage``): its id, the
                           name it was sent under, size, format, length and tags, the song its tags or its name
                           name (``guess``, audio_sheet.py ``names_of``), and the library's song of it (``song``: its
                           id, identity, whether it has a human sheet and its link, and the audio it has: "purchase",
@@ -33,7 +34,8 @@ nothing is served back from the folder but a song's own audio, by the song's id 
 (``jobs.uploads_named``), and one left an hour is swept. Refused, as data to the page's script (``pages.Refused``),
 in audio_store.py's words where they are its: a caracole that makes no chords (409, "No sheets from audio files
 here: …", ``youtube_fetch.autochords_problem``; neither YouTube nor yt-dlp is needed), a file with no name or no bytes
-(400), past the limit (413, unread: server.py), not an audio file caracole reads (415), longer than 30 minutes (422),
+(400), past the limit (413, unread: server.py), not an audio file caracole reads, or a video
+with no sound it can take out (415), longer than 30 minutes (422),
 no room (507); an upload that isn't staged (400 not an id, 404 gone); a song an audio file's sheet isn't for (409:
 ignored; a purchase linked or YouTube's audio is no refusal, as the file replaces it, the owner's decision of
 2026-11-25, nor a human sheet, beside which the auto sheet is made, the owner's of 2026-12-04), as the command refuses
@@ -49,9 +51,10 @@ from __future__ import annotations
 import sqlite3
 from typing import TYPE_CHECKING, Any
 
-from caracole.audio_store import AUDIO_MAX
+from caracole.audio_store import VIDEO_MAX
 from caracole.web.app import (
     MAX_BODY,
+    Body,
     Request,
     Response,
     Route,
@@ -78,7 +81,7 @@ NOT_NAMED = 'Which upload? {"upload": "<its id>"}, as POST /audio/upload named i
 
 ROUTES = (
     Route("POST", "/audio/upload", lambda app, asked, data: upload(app, query(asked), data), body="bytes",
-          limit=AUDIO_MAX),
+          limit=VIDEO_MAX, spool=True),
     Route("POST", "/audio", lambda app, asked, form: sheet_from_audio(app, form)),
     Route("POST", "/audio/drop", lambda app, asked, doc: drop(app, doc), body="json", limit=MAX_BODY),
     Route("GET", "/audio/song", lambda app, asked: song_audio(app, asked)),
@@ -160,7 +163,7 @@ def _refused(e: AudioError, title: str) -> Refused:
     return Refused(e.status, title, str(e))
 
 
-def upload(app: WebApp, params: dict[str, list[str]], data: bytes) -> Response:
+def upload(app: WebApp, params: dict[str, list[str]], data: Body) -> Response:
     """``POST /audio/upload``: the file staged, and what it is and names (see the module docstring)."""
     from caracole import audio_store
     from caracole.audio_sheet import names_of
@@ -169,13 +172,15 @@ def upload(app: WebApp, params: dict[str, list[str]], data: bytes) -> Response:
 
     _can_make(app)
     card = _card_song(app, params)
+    turn = audio_store.begin()  # a file chosen from here on is the one to keep
 
     def named() -> set[str]:  # the jobs' uploads, read under the store's lock
         return uploads_named(app.queue.snapshot())
 
     try:
         audio_store.sweep(app.cfg, named)
-        up = audio_store.stage(app.cfg, data, (params.get("name") or [""])[0], named=named)
+        up = audio_store.stage(app.cfg, data, (params.get("name") or [""])[0], named=named,
+                               size=data.size, turn=turn, gone=data.gone)
     except audio_store.AudioError as e:
         raise _refused(e, "Not taken") from None
     except OSError as e:

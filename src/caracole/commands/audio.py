@@ -4,9 +4,10 @@
 audio, whatever it had (a purchase, whose file stays in Music/, or YouTube's), and makes its auto sheet from it
 (audio_sheet.py): its lyrics from the lyrics sites, else its words heard from the file where this caracole can
 transcribe and ``[autochords] transcribe`` is on, the chords from the file, its PDF and viewer, then the pages.
-``caracole audio --upload ID`` takes a file caracole serve staged there instead, moved into place (the library page's
-"+"). The song is ``--song "ARTIST - TITLE"``, else what the file names (``audio_sheet.names_of``: its tags, else its
-own name), said as it is read; a song new to the library goes into wanted.txt with the file's album and length.
+Of a video file, its sound is taken out first (video.py, which needs ffmpeg), and is that audio file; the video is
+never kept. ``caracole audio --upload ID`` takes a file caracole serve staged there instead, moved into place (the
+library page's "+"). The song is ``--song "ARTIST - TITLE"``, else what the file names (``audio_sheet.names_of``: its
+tags, else its own name), said as it is read; a song new to the library goes into wanted.txt with the file's album and length.
 ``--progress`` adds a JSON line per stage, which caracole serve reads, as ``caracole get --progress`` does; without
 it, what a long stage is doing goes on progress.py's ticker.
 
@@ -23,6 +24,7 @@ command.
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -44,7 +46,8 @@ def register(app: typer.Typer) -> None:
         ctx: typer.Context,
         file: Path | None = typer.Argument(
             None, metavar="FILE", exists=True, dir_okay=False,
-            help="The audio file (MP3, M4A, FLAC, WAV, Ogg or AIFF): copied into caracole's own folder.",
+            help="The audio file (MP3, M4A, FLAC, WAV, Ogg or AIFF), copied into caracole's own folder; or a video "
+                 "(MP4, MOV, MKV, WebM), of which its sound alone is.",
         ),
         song: str | None = typer.Option(
             None, "--song", metavar='"ARTIST - TITLE"',
@@ -63,14 +66,10 @@ def register(app: typer.Typer) -> None:
 
 
 def _audio(cfg: Config, file: Path | None, upload: str | None, display: str | None, *, progress: bool) -> None:
-    """The song's auto sheet from the file now (audio_sheet.py), said a stage a line, as ``caracole get`` says its own;
-    nothing is read or asked when this caracole makes no chords, nor written when the file is no audio it reads."""
+    """``_sheet`` of the file or the upload, once this caracole is known to make chords; of a video, of its sound, taken
+    out before caracole's lock is asked for (``audio_store.given``)."""
     from caracole import audio_store
-    from caracole.audio_sheet import AudioRequest, make_audio_sheet
-    from caracole.commands.get import _Lines
-    from caracole.logs import plural, provider_name
     from caracole.overrides import OverridesError, override_key
-    from caracole.progress import ticker
     from caracole.youtube_fetch import autochords_problem
 
     if display is not None:
@@ -82,6 +81,31 @@ def _audio(cfg: Config, file: Path | None, upload: str | None, display: str | No
     if problem is not None:
         hint = f"; {NOT_BUILT}" if "built without" in problem else ""
         fail(NO_CHORDS.format(problem=problem + hint))
+    if file is None:
+        _sheet(cfg, None, upload, display, progress=progress)
+        return
+    with ExitStack() as held:
+        try:
+            sound = held.enter_context(audio_store.given(cfg, file))
+        except audio_store.AudioError as e:
+            fail(str(e))
+        except OSError as e:
+            fail(f"can't read {file}: {e.strerror or e}")
+        if sound != file:
+            typer.echo(f"Took the sound out of {file.name}.")
+        _sheet(cfg, sound, None, display, progress=progress, name=file.name)
+
+
+def _sheet(cfg: Config, file: Path | None, upload: str | None, display: str | None, *, progress: bool,
+           name: str = "") -> None:
+    """The song's auto sheet from the file now (audio_sheet.py), given under ``name``, said a stage a line, as ``caracole
+    get`` says its own; nothing is written when the file is no audio it reads."""
+    from caracole import audio_store
+    from caracole.audio_sheet import AudioRequest, make_audio_sheet
+    from caracole.commands.get import _Lines
+    from caracole.logs import plural, provider_name
+    from caracole.progress import ticker
+
     reading: object = file if upload is None else f"the upload {upload}"  # what an OSError couldn't read
     try:
         given = _given_already(cfg, upload, display)
@@ -94,7 +118,7 @@ def _audio(cfg: Config, file: Path | None, upload: str | None, display: str | No
             name, duration, tags = up.name, up.duration, up.tags
         else:  # FILE, the one of the two given
             found = audio_store.examine(file)
-            name, duration, tags = file.name, found.duration, found.tags
+            duration, tags = found.duration, found.tags
     except audio_store.AudioError as e:
         fail(str(e), 2 if e.status == 400 else 1)
     except OSError as e:
@@ -104,7 +128,7 @@ def _audio(cfg: Config, file: Path | None, upload: str | None, display: str | No
     else:
         artist, title = _named(cfg, name, tags)
     request = AudioRequest(artist.strip(), title.strip(), file=file, upload=upload, album=tags.get("album"),
-                           duration=duration)
+                           duration=duration, name=name if file is not None else None)
     with _Lines(cfg.library_dir, show=False, json_lines=progress, ticker=None if progress else ticker()) as reporter:
         result = make_audio_sheet(cfg, request, reporter)
         sent = ", ".join(plural(n, f"{provider_name(p)} request") for p, n in result.requests.items() if n)

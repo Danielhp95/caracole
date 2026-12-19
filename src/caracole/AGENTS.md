@@ -424,6 +424,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - The command reads the file first (`audio_store.examine`, an upload's staged record) and refuses, before the lock,
     what isn't audio it reads, as it refuses a caracole that makes no chords (`youtube_fetch.autochords_problem`:
     neither YouTube nor yt-dlp needed); a file that names no artist with no `--song` exits 2.
+  - Of a video the file read is its sound, taken out of it before the lock (`audio_store.given`, video.py), kept under
+    the video's name (`AudioRequest.name`).
   - caracole serve's "+" runs it (web/audio_routes.py), `--upload ID`.
   - A moved upload leaves its marker, `.upload-<id>.kept` (0600, the kept file's name and the song's id), written
     before the data's move; the staged record goes only once the song's row names the kept file. So the same job
@@ -767,6 +769,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 | normalize.py | keys, pinyin, `name_forms`; `name_words`, `holds_run` and `PINYIN_PARTIAL_SCALE`, Chinese in pinyin only as whole words, for search.py and lacuerda_index.py |
 | song_names.py | the artist and the title a free text names, the one parser of it (below) |
 | inline.py | what a page holds inline: a script or a style by its hash, a JSON data block; the standard library alone |
+| video.py | a video file's sound, taken out with ffmpeg for the audio store alone (`sound_of`, its docstring the rules: codecs copied or made FLAC, one cut short refused, one run at a time, killed at its time or once its client is gone); its folder in the cache (`folder`, `sweep`); `programs` None with no ffmpeg |
 | pdf_fonts.py | the fonts every PDF is set in (below) |
 | page_log.py | the library page's line in the log, one a build (below) |
 | page_icon.py | caracole's logo (docs/logo/) drawn in SVG, its black and its copper traced by docs/logo/trace.py: every page's tab (`LINK`, a `data:` URI for a page's head; `SVG`, caracole serve's `/favicon.ico`) and bar (`mark`); the standard library alone |

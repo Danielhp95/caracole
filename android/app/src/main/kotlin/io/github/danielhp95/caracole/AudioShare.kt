@@ -33,7 +33,14 @@ internal object AudioShare {
     }
 
     /** The picker's types for a file input that accepts [accept] (FileChooserParams.acceptTypes: types or names'
-     * extensions): the audio family and [TYPES] for one that asks for audio, else null (any file). */
-    fun chooser(accept: Array<String>?): List<String>? =
-        if (accept.orEmpty().any { it.trim().lowercase().startsWith("audio/") }) TYPES else null
+     * extensions): [TYPES] for one that asks for audio, and any video where it takes videos too, else null (any
+     * file). */
+    fun chooser(accept: Array<String>?): List<String>? {
+        val asked = accept.orEmpty().map { it.trim().lowercase() }
+        if (asked.none { it.startsWith("audio/") }) return null
+        return if (asked.any { it.startsWith("video/") }) TYPES + VIDEO else TYPES
+    }
+
+    /** Every video type, as a picker's: a provider names an MKV's in more ways than one. */
+    const val VIDEO = "video/*"
 }

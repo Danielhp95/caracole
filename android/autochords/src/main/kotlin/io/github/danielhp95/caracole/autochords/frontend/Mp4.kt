@@ -104,6 +104,14 @@ object Mp4 {
         Track(movie.first, movie.second, movie.first, emptyList(), sound = false)
     }
 
+    /** Whether the file has a picture track (a `trak` whose handler is `vide`; an M4A's cover is none): a video, whose
+     * sound is taken out of it. False for one whose boxes can't be read. */
+    fun hasPicture(file: File): Boolean = RandomAccessFile(file, "r").use { f ->
+        children(topLevel(f, "moov") ?: return false, "trak").any { trak ->
+            child(trak, "mdia")?.let { child(it, "hdlr") }?.let { named(it, 8, "vide") } == true
+        }
+    }
+
     /** A `trak`'s `tkhd` track_ID, or null. */
     private fun trackId(trak: ByteBuffer): Long? {
         val tkhd = child(trak, "tkhd") ?: return null

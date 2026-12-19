@@ -59,6 +59,7 @@ user_agent = "caracole/0.1 (personal tab library)"
 chordpro_bin = "chordpro"         # the program that renders PDFs
 ytdlp_bin = "yt-dlp"              # or $CARACOLE_YTDLP_BIN; see "Audio from YouTube"
 demucs_bin = "demucs"             # or $CARACOLE_DEMUCS_BIN (demucs-rs)
+ffmpeg_bin = "ffmpeg"             # or $CARACOLE_FFMPEG_BIN; its ffprobe beside it (a video's sound)
 # pdf_fonts = "/path/to/folder"   # or $CARACOLE_PDF_FONTS; see "Fonts in the PDFs"
 # cjk_font = "/path/to/font.ttf"  # or $CARACOLE_CJK_FONT; see "Fonts for Chinese sheets"
 
@@ -1585,7 +1586,7 @@ that line once a minute. `--progress` writes a JSON line per stage instead, for 
     caracole audio --upload ID [--song "ARTIST - TITLE"] [--progress]
 
 Makes a song's auto sheet from an audio file of yours (MP3, M4A, FLAC, WAV, Ogg or AIFF, 30
-minutes at most), now:
+minutes at most), or from a video's sound (MP4, M4V, MOV, MKV or WebM), now:
 
     $ caracole audio "03 - Nick Cani - Vikingos veganos.flac"
     Read “03 - Nick Cani - Vikingos veganos.flac” as Nick Cani - Vikingos veganos.
@@ -1597,6 +1598,10 @@ minutes at most), now:
 - The song is `--song`, else the file's artist and title tags, else its name, less its track number.
   A file that names no artist asks for `--song` and exits 2. A song the library doesn't have goes
   into wanted.txt with the file's album and length, so LRCLIB is asked with that length.
+- Of a video, the first sound track is taken out first (`Took the sound out of clip.mov.`) and is the
+  file kept; the video never is. It needs `ffmpeg` and `ffprobe` (`ffmpeg_bin`; the `autochords`
+  package has both). A sound of a kind caracole keeps is copied as it is, any other made FLAC. A
+  video with no sound, or one that is cut short, is refused and exits 1.
 - A copy of the file is kept in the state folder's `audio/`, as `<song id>-<digest>.<ext>`, private
   to caracole and never synced. It becomes the song's audio, whatever the song had: a purchase stays
   in Music/ but is no longer its audio, YouTube's audio is let go of at the next youtube step, and a
@@ -3295,8 +3300,9 @@ One runs at a time per song. Where chords can't be made, the form has no video f
 #### A sheet from an audio file
 
 Where caracole can make chords from audio (`packages.autochords` and its model files; no YouTube, no
-yt-dlp), the search bar has a **+** ("Make a sheet from an audio file"). Press it and choose a file,
-or drop one on the Library. A song you have that isn't ignored has **Choose an audio file** in its
+yt-dlp), the search bar has a **+** ("Make a sheet from an audio or video file"). Press it and choose a file,
+or drop one on the Library: an audio file, or a video (MP4, M4V, MOV, MKV, WebM), whose sound alone is
+taken. A song you have that isn't ignored has **Choose an audio or video file** in its
 card's Make a sheet (or Make auto chords, beside a sheet it has) too, under From a YouTube video, even
 with a purchase linked.
 
@@ -3311,12 +3317,21 @@ none has them only where this caracole transcribes and `[autochords] transcribe`
 the page is never opened in its place. The file on disk has no +.
 
 The file goes up in one
-request, 128 MiB at most (`caracole audio FILE` takes any size), and waits in the state folder's
+request, 128 MiB at most, a video 1 GiB (`caracole audio FILE` takes any size), and waits in the state folder's
 `audio/` until its sheet is asked for. caracole reads what it is from its bytes, never its name:
 MP3, M4A, FLAC, WAV, Ogg or AIFF, 30 minutes at most. It answers the song the file's tags or its
 name say, and whether you have it, with the audio the file would replace (bought, YouTube's, or a
 file given before). A file sent and never used is deleted when the next one comes, or after an
 hour.
+
+A video's sound is taken out of it once it has arrived ("Taking the sound out of “clip.mov”…"), and the
+video deleted: only its sound is kept, 128 MiB of it at most. Choosing another file meanwhile, or
+Cancel, stops that. A computer does it with ffmpeg, which the `autochords` package has; without one,
+only audio files are offered, MOV, MKV and WebM are refused, and an MP4 is read as the audio file it
+may be.
+
+The phone copies the sound out of an MP4, MKV or WebM with Android's own reader: AAC and MP3, and Opus
+from Android 10 on. Any other sound is refused in words, and whether it reads your MOV is Android's to say.
 
 Asking for the sheet queues `caracole audio --upload ID --song "ARTIST - TITLE" --progress`, a song
 new to the library first going into wanted.txt with the file's album and length. The bar shows Song,
@@ -3326,8 +3341,9 @@ meanwhile, the one queued is the answer and the second file is deleted.
 
 - Refused before anything is queued: an ignored song. A purchase linked is no refusal: the file
   replaces it as the song's audio; nor a human sheet: the auto sheet is made beside it.
-- Refused as it is sent: "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF).",
-  "That file is too big: …", "That file is longer than 30 minutes.", "No room to keep it here.".
+- Refused as it is sent: "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a
+  video.", "That file is too big: …", "That file is longer than 30 minutes.", "No room to keep it
+  here.", "That video has no sound.", "That video's sound can't be read: the file may be damaged.".
 - Where chords can't be made: "No sheets from audio files here: auto-chords isn't installed.".
 
 The phone does the same, in the release too, once Settings › Chords from audio has downloaded the

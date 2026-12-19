@@ -141,6 +141,7 @@ import io.github.danielhp95.caracole.mirror.SyncEngine as MirrorSync
  * ChordModels.phoneProblem.
  * [examiner]: the reader of an audio file's length and tags the audio store needs (the app's, E24's); by default one
  * that reads none ([NO_EXAMINER]: every file refused as audio caracole doesn't read here).
+ * [sounds]: what takes the sound out of a video the owner gives (the app's, beside the examiner's); by default none.
  */
 data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir: File, val mirror: Mirror?,
                      val scope: CoroutineScope, val settings: SyncSettings, val secret: String, val csrf: String,
@@ -151,7 +152,8 @@ data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir:
                      val metered: () -> Boolean = { false },
                      val youtube: YouTubeEngine? = null,
                      val models: ModelsSource? = ModelFiles.carried()?.let { pins -> ModelsSource(pins = { pins }) },
-                     val chords: ChordModels? = null, val examiner: AudioStore.Examiner = NO_EXAMINER) {
+                     val chords: ChordModels? = null, val examiner: AudioStore.Examiner = NO_EXAMINER,
+                     val sounds: AudioStore.Sounds = AudioStore.Sounds { _, _, _ -> null }) {
     companion object {
         /** An examiner that reads no audio: what it is handed is refused (AudioStore's NOT_AUDIO), as a phone whose app
          * gave none reads no file. */
@@ -254,7 +256,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         models = ModelsRunner(parts, deps.models, metered = deps.metered)
         models.sweep()  // what a download killed in its middle left beside the models' folder
         commands[ModelsRunner.COMMAND] = models
-        audio = AudioStore(deps.stateDir, deps.examiner)
+        audio = AudioStore(deps.stateDir, deps.examiner, sounds = deps.sounds)
         commands[AudioRunner.COMMAND] = AudioRunner(parts, deps.chords, audio, problem = ::audioProblem,
                                                     names = models::names,
                                                     hold = { hearing -> models.holding(hearing) })

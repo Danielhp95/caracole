@@ -35,7 +35,9 @@ How the tests are laid out, browser tests, and the programs and models they need
   test_conformance_ireal_lookup.py its lookup (vectors/lookup/ireal.jsonl), for core.sites.IRealFetch.
 - fixtures/ holds samples of what each site answers (real response shapes, trimmed) and synthetic lyrics, sheets and
   files; fixtures/audio/ the MP3s whose length a reader guesses wrong and three every reader agrees on, written once by
-  its make.sh with FFmpeg (no test runs it).
+  its make.sh with FFmpeg (no test runs it); fixtures/video/ the small videos PhoneSoundsTest takes the sound out of on
+  a device, by its make.sh. No test finds the machine's ffmpeg by name (conftest.py `_no_found_ffmpeg`):
+  test_video.py's, `slow`, name its whole path (helpers/videos.py).
 
 ## What the corpus runs of the phone's ports
 
@@ -108,5 +110,5 @@ How the tests are laid out, browser tests, and the programs and models they need
 | torch, librosa, beat_this, and `CARACOLE_BTC_WEIGHTS` with `CARACOLE_BEAT_CHECKPOINT`, or `CARACOLE_MODELS_DIR` (searched for `btc_model_large_voca.pt` and `final0.ckpt`) | the tests marked `autochords` | `.#autochords` |
 | those and onnx, onnxruntime and mir_eval | test_autochords_export.py's and test_conformance_autochords_models.py's tests marked `autochords` | `.#autochords` |
 | `CARACOLE_BTC_MAJMIN_WEIGHTS`, or `btc_model.pt` under `CARACOLE_MODELS_DIR` | `test_the_major_minor_model_loads_too` | neither |
-| `ffmpeg` on PATH | `test_btc_reads_aac_from_the_itunes_store` | neither |
+| `ffmpeg` on PATH | `test_btc_reads_aac_from_the_itunes_store`, test_video.py's (`helpers.videos.needs_ffmpeg`) | both shells |
 | `chromium` on PATH | the tests marked `@in_chromium` (Browser tests, above): the pages caracole writes and serves, in a real browser | neither |

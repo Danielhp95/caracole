@@ -2,6 +2,7 @@
  "folder": "audio",
  "name_key": "audio:name:",
  "audio_max": 134217728,
+ "video_max": 1073741824,
  "max_seconds": 1800,
  "room": 1073741824,
  "expires": 3600.0,
@@ -65,7 +66,7 @@
   "at"
  ],
  "words": {
-  "not_audio": "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF).",
+  "not_audio": "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a video.",
   "too_big": "That file is too big: an audio file is 128 MiB at most; `caracole audio FILE` takes any.",
   "too_long": "That file is longer than 30 minutes.",
   "no_room": "No room to keep it here.",
@@ -74,7 +75,11 @@
   "which": "Which upload? Its id is 16 hex.",
   "gone": "That upload is gone: it was left over an hour, or another file was chosen since. Choose it again.",
   "not_in_book": "{song} isn't in the library any more.",
-  "not_a_store": "{path} isn't a folder of caracole's own (a symbolic link, say): no audio file is kept there."
+  "not_a_store": "{path} isn't a folder of caracole's own (a symbolic link, say): no audio file is kept there.",
+  "video_too_big": "That video is too big: 1 GiB at most; `caracole audio FILE` takes any.",
+  "sound_too_big": "That video's sound is too big to keep: 128 MiB at most.",
+  "no_sound": "That video has no sound.",
+  "unread_video": "That video's sound can't be read: the file may be damaged."
  },
  "statuses": {
   "not_audio": 415,
@@ -86,7 +91,11 @@
   "which": 400,
   "gone": 404,
   "not_in_book": 404,
-  "not_a_store": 500
+  "not_a_store": 500,
+  "video_too_big": 413,
+  "sound_too_big": 413,
+  "no_sound": 415,
+  "unread_video": 415
  },
  "removal": {
   "goes": "the audio file you gave it, from caracole's own folder",

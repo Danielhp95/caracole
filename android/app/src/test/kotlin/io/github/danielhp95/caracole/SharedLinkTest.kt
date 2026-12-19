@@ -83,6 +83,7 @@ class SharedLinkTest {
     fun `the picker takes the audio types for an input that asks for audio, any file else`() {
         assertEquals(AudioShare.TYPES,
                      AudioShare.chooser(arrayOf("audio/*", ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".aif", ".aiff")))
+        assertEquals(AudioShare.TYPES + "video/*", AudioShare.chooser(arrayOf("audio/*", ".mp3", "video/*", ".mkv")))
         assertNull(AudioShare.chooser(arrayOf(".caracole", ".sqlite")))
         assertNull(AudioShare.chooser(arrayOf("")))
         assertNull(AudioShare.chooser(null))
