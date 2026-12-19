@@ -274,14 +274,16 @@ def test_make_this_the_one_from_a_versions_served_page(config, sites, conn, tmp_
     browser.open(base + quote(f"{FOLDER}/version-103.html"))
     assert browser.wait("document.querySelector('#ver-line').textContent !== ''")
     seen = browser.js(SWITCHER)
-    assert seen["acts"] == [["Make this the one", f"/versions?sheet={quote(FOLDER + '/version-103.html', safe='')}"
-                                                  "&tab=103&do=choose"]]
-    assert seen["keep"] == [["Keep", f"/versions?sheet={quote(FOLDER + '/version-103.html', safe='')}"
-                                        "&tab=104&do=keep"]]
+    # Use on the version kept beside the sheet that this is, and on the other; Keep on the one not kept
+    def does(tab, do):
+        return f"/versions?sheet={quote(FOLDER + '/version-103.html', safe='')}&tab={tab}&do={do}"
+
+    assert ["Use", does(103, "choose")] in seen["keep"] and ["Keep", does(104, "keep")] in seen["keep"]
+    assert seen["acts"] == []
     browser.click("#ver-now")  # the list, where it is offered
     assert browser.wait("!document.querySelector('#version-list').hidden")
     browser.js("window.before = true")
-    browser.click("#ver-acts a")
+    browser.click('#ver-items a[href*="tab=103"][href$="do=choose"]')
     assert browser.wait("!window.before && location.pathname === '/versions' && document.forms.length === 1")
     browser.js("window.before = true")
     browser.click("form.confirm button[type=submit]")
@@ -321,8 +323,8 @@ def test_make_this_the_one_from_a_versions_served_page(config, sites, conn, tmp_
     assert browser.wait("document.querySelector('#ver-line').textContent !== ''")
     browser.click("#ver-now")
     assert browser.wait("!document.querySelector('#version-list').hidden")
-    assert browser.js(SWITCHER)["acts"] == [["Back to our pick", f"/versions?sheet={quote(FOLDER + '/sheet.html', safe='')}"
-                                                                        "&do=clear"]]
+    assert ["Default", f"/versions?sheet={quote(FOLDER + '/sheet.html', safe='')}&do=clear"] in (
+        browser.js(SWITCHER)["keep"])  # caracole's own pick, your choice taken out
     browser.js("window.before = true")
     browser.click("#ver-items > li:nth-child(4) .ver-acts a")
     assert browser.wait("!window.before && location.pathname === '/versions' && document.forms.length === 1")

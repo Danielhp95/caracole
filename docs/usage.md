@@ -2543,17 +2543,19 @@ with this progression** opens the library page on the songs that have it (`index
 The line beside the artist, with no box round it, says what you are reading: "Chords · Ver 7 of 13 · acoustic · ★ 4.80
 (1,204)", or "Chords · LaCuerda's sheet". Tap it for the list.
 
-**Chords** has every version Ultimate Guitar lists, in rank order, each with its rating. It marks
-the sheet, the kept versions and the one you are reading. The song's other files follow: a
+Each kind of file is a tile that opens to its rows; the kind you are reading is open. **Chords** has every version
+Ultimate Guitar lists, in rank order, each with its rating and how much of the lyrics it has. **✓ Default** marks the
+song's sheet, and the one you are reading is tinted. The song's other files follow: a
 harmonica tab opens its page, a score's PDF opens the file, and a Guitar Pro file downloads, or
 opens in the browser with `caracole serve`. A text tab opens the file, or with `caracole serve` the
 same page as a Guitar Pro file, which plays it. A tab that names no tempo plays at the song's
 tempo when its sheet names one (an auto sheet's "Tempo: N bpm", the tempo heard).
 
-With `caracole serve`, the list has **Keep** on a version not kept, **Make this the one** on a
-kept version's page, and **Back to our pick** while a `[pin]` of yours chooses the sheet. From the
-folder, each shows the [`caracole versions`](#caracole-versions) command to copy instead, and a
-version not kept links to its UG page.
+With `caracole serve`, **Use** on a kept version makes it the song's sheet, **Keep** keeps one not
+kept, and while a `[pin]` of yours chooses the sheet, **Default** on caracole's own pick goes back
+to it. From the folder there is no Use: **Keep**, **Make this the one** (on a kept version's page)
+and **Back to our pick** each show the [`caracole versions`](#caracole-versions) command to copy
+instead, and a version not kept links to its UG page.
 
 #### Auto-scroll
 
@@ -3647,9 +3649,9 @@ a reading that doesn't exist 400, and a tab already read that way, or no pin to 
 
 #### A sheet's versions
 
-The sheet viewer runs in a sandbox and can't send forms, so its **Make this the one** and
-**Keep** open `/versions?sheet=…&tab=…&do=choose|keep` in the same tab, and `do=clear` is **Back
-to our pick**. The page names the version ("Ver 2 of 13 · 4.85★ (12,629)") and the song's current
+The sheet viewer runs in a sandbox and can't send forms, so its **Use** and **Keep** open
+`/versions?sheet=…&tab=…&do=choose|keep` in the same tab, and `do=clear` is **Default** on caracole's
+own pick. The page names the version ("Ver 2 of 13 · 4.85★ (12,629)") and the song's current
 sheet, with one button:
 
 - **Make this the one** queues `caracole versions SONG --choose TAB`, which looks the song up with

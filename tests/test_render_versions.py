@@ -243,7 +243,8 @@ def test_every_page_carries_the_songs_versions_marking_its_own(conn, cfg):
         assert data["sheet"] == "ug"
         assert [v["tab"] for v in data["list"]] == [v["tab"] for v in expected["list"]]
         assert [v["tab"] for v in data["list"] if v["this"]] == [str(own)]
-        assert [{k: v[k] for k in v if k != "this"} for v in data["list"]] == expected["list"]
+        assert [{k: v[k] for k in v if k not in ("this", "coverage")} for v in data["list"]] == expected["list"]
+        assert [v["coverage"] for v in data["list"]] == [v.coverage for v in versions]
     listed = {v["tab"]: v for v in page_data(folder / "sheet.html")["versions"]["list"]}
     assert listed[str(SHEET_TAB)]["page"] == "sheet.html" and listed[str(SHEET_TAB)]["chosen"]
     assert listed[str(B)]["page"] == version_names(str(B))[2] and listed[str(B)]["kept"]

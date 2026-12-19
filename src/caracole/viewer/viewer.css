@@ -20,6 +20,7 @@
   --press: 16%;  /* a pressed link's tint: how much of --accent lies over it */
   --focus: #1f6feb;
   --mark: #fde8cd;
+  --star: #7a4c00;  /* a version's rating */
   --sung: #fdf1e4;  /* the line being sung, behind its words and chords (4.5:1 for both) */
   --fs: 18px;
   --p1: #b4441e;
@@ -60,6 +61,7 @@
     --press: 24%;
     --focus: #6ea8fe;
     --mark: #4d3416;
+    --star: #f2c46e;
     --sung: #2f2418;
     --p1: #f0895c;
     --p2: #6ea8fe;
@@ -102,6 +104,7 @@
     --press: 24%;
     --focus: #6ea8fe;
     --mark: #4d3416;
+    --star: #f2c46e;
     --sung: #2f2418;
     --p1: #f0895c;
     --p2: #6ea8fe;
@@ -696,7 +699,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   .keys .step:hover, .bar button.now:not(:disabled):not([aria-expanded="true"]):hover { background: var(--border); }
   .pill .go:hover { background: var(--accent); }
   .sizes button[aria-disabled="true"]:hover { background: none; }
-  .vnow:hover, a.ver-main:hover { background: var(--raised); }  /* a sheet's versions */
+  .vnow:hover, a.ver-main:hover, .kind-head:hover { background: var(--raised); }  /* a sheet's versions */
 }
 /* Scrolling by itself: the pill that steers it, above the bar's place (--foot) whether the bar is there
    or not, and above a sheet docked on the bar (from 1200 px under the toolbar, below). Its first button counts
@@ -906,6 +909,9 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
    reach: over the list's padding above it, and its sides, so that no row shows round it. */
 #version-list .ui-head { position: sticky; z-index: 1; top: -6px; margin: -6px -16px 0; padding: 6px 16px;
   background: var(--surface); }
+#version-list .ui-head h2 { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ui-count { margin-left: auto; color: var(--muted); font-size: .8rem; }
+.ui-count + .x { margin: 0 -10px 0 0; }
 .ui-head h2:focus { outline: none; }  /* where focus lands as it opens; not a control */
 .x { flex: none; margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none;
   color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
@@ -1114,29 +1120,50 @@ a.link[hidden] { display: none; }
 .hint:empty { display: none; }
 .center { text-align: center; }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
-/* The list: a group a kind, its heading the kind's glyph, its name and how many; in each a row each, in rank order,
-   this page's shaded and ticked; what to do with one under it. */
-.kind-group + .kind-group { margin-top: 10px; }
-.kind-head { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: var(--muted); font-size: .75rem;
-  font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+/* The song card's look (library_assets/card.css, whose classes these are, at this page's tokens): a heading in small
+   capitals over a borderless box of rows, a hairline between two; a tile's glyph in a square, its name bold over a short
+   muted line. What is selected is the accent on a wash of it (--sel). */
+:root { --sel: color-mix(in srgb, var(--accent) 14%, var(--surface)); --box: var(--sunk); }
+.card-label { margin: 0 0 8px; color: var(--text); font-size: 12.5px; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; }
+.card-rows { overflow: hidden; border-radius: 12px; background: var(--box); }
+.card-rows > * + * { border-top: 1px solid var(--border); }
+.tile-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px;
+  background: var(--raised); color: var(--accent); }
+.tile-ico svg { width: 20px; height: 20px; }
+.tile-words { flex: 1 1 0; display: grid; min-width: 0; text-align: start; }
+.tile-name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.tile-from { color: var(--muted); font-size: .8rem; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+/* The versions list: a tile a kind, its head opening its rows; a row a version or a file, the one being read tinted, one
+   thing at its end. */
+.tile { overflow: hidden; border-radius: 12px; background: var(--box); }
+.kind-group + .kind-group { margin-top: 8px; }
+.kind-group > h3 { margin: 0; font-size: 1rem; }
+.kind-head { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 54px; margin: 0; padding: 8px 14px 8px 10px;
+  border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.kind-head:focus-visible, .ver-main:focus-visible { outline-offset: -3px; }
+.kind-head > .glyph-chevron { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.kind-head[aria-expanded="true"] > .glyph-chevron { color: var(--accent); transform: rotate(180deg); }
 .vers { margin: 0; padding: 0; list-style: none; }
-.ver { display: flex; flex-wrap: wrap; align-items: center; padding: 2px 0; border-top: 1px solid var(--border); }
-.ver-main { flex: 1 1 9em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 44px; padding: 10px 8px;
-  border-radius: 10px; color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.ver-main[aria-current] { background: var(--raised); }
-.ver-main > .glyph-check { flex: none; align-self: center; color: var(--accent); }
-.ver-name { font-weight: 650; }
-a.ver-main .ver-name { color: var(--accent); }
-.ver-rate { color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
-.ver-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
-.tag { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-size: .75rem;
-  font-weight: 650; }
-.tag.one { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
-.ver-note { flex-basis: 100%; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
-.ver-acts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-left: auto; padding: 0 4px; }
-.ver > .vcmd { padding: 0 8px 8px; }
-.vrow:empty { display: none; }
-.vcmd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; padding-bottom: 4px; }
+.ver { display: flex; flex-wrap: wrap; align-items: center; min-height: 56px; border-top: 1px solid var(--border); }
+.ver:has(> .ver-main[aria-current]) { background: color-mix(in srgb, var(--home) 11%, var(--box)); }
+.ver-main { flex: 1 1 0; display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 1px 8px; min-width: 0;
+  min-height: 56px; padding: 8px 6px 8px 14px; color: var(--text); text-decoration: none;
+  -webkit-tap-highlight-color: transparent; }
+.ver-name { flex-basis: 100%; font-weight: 600; overflow-wrap: anywhere; }
+.ver-rate { color: var(--star); font-size: .84rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ver-fact, .ver-note { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.ver-note { flex-basis: 100%; }
+.ver-acts { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 4px; }
+.ver-use { display: inline-flex; align-items: center; gap: 5px; color: var(--home); font-size: .88rem; font-weight: 650; }
+.ver-use > svg { width: 17px; height: 17px; stroke-width: 2.4; }
+.ver-do { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--raised); color: var(--text); font: inherit;
+  font-size: .88rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.ver-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); }
+.vcmd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+.ver > .vcmd { padding: 0 10px 10px 14px; }
 /* The card (the owner's pick of 2026-12-01, 6 G): its head; one row of small diagrams, the chord as written first,
    then the chords to play instead, wrapping, nothing off the edge; the shape's note; Play … for every …, its line kept
    so the card holds still as it comes and goes; and one line of the chord's notes and its solo scale. It holds 320 px

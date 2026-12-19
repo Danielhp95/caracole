@@ -316,6 +316,7 @@ def test_the_served_sheet_viewer_offers_the_guitar_pro_tab_in_its_version_list(c
         page.js("document.getElementById('theme-dark').click()")  # Dark, chosen on the sheet
         page.js("document.getElementById('awake-up').click()")  # and the screen kept on 15 minutes, not 10
         page.click("#ver-now")
+        page.click("section.kind-group[data-kind='guitar'] .kind-head")  # its tile opened
         link = "document.querySelector('section.kind-group[data-kind=\"guitar\"] a')"
         assert page.wait(f"{link} && {link}.offsetParent !== null")
         assert "in the browser" in page.js(f"{link}.textContent")
