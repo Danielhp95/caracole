@@ -1,0 +1,8 @@
+- A cleaner look across the app: songbooks, Journal, Sync, Sites, Settings and Backups
+- A search result opens as a song's card, artist over title
+- Change a song's key, capo or instrument in a songbook with a tap
+- The Journal puts what needs you first
+- Harmony shows each chord with its numeral, lit as it plays
+- Pick an instrument by its icon
+- A sheet's versions are grouped, the one in use marked
+- Text size has its own buttons in Settings
