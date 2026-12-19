@@ -101,7 +101,7 @@ lock. For a device, not run here: a new `VideoSoundTest` (`device-test.sh --ml`)
 - **1 GiB.** At usual phone bitrates a 4-minute song is about 0.5 GB in 1080p, but about 1.4 GB in 4K, which would be
   refused from the page. 2 GiB or more needs the phone's `Route.limit` to become a Long.
 - **Extracting in the request, not in the job.** The dialog needs the length, the tags and any refusal, and a copy
-  takes seconds. But a WebM or PCM re-encode, or a slow disk, holds the request with no progress to show.
+  takes seconds. But a re-encode to FLAC (PCM, AC-3), or a slow disk, holds the request with no progress to show.
 - **The phone's fallback to WAV.** Two channels at 48 kHz reach 128 MiB in 11.6 minutes, where the computer's FLAC goes on.
   It is also the least tested part: only a device can run it. Dropping it would refuse Vorbis WebM and PCM MOV.
 - **MediaMuxer's AAC** may write an edit list or a brand that shifts the length or the decode slightly against the
