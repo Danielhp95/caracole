@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.page
 
 import io.github.danielhp95.caracole.core.testing.Corpus
+import io.github.danielhp95.caracole.core.testing.InlineHashes
 import io.github.danielhp95.caracole.core.testing.Masked
 import io.github.danielhp95.caracole.core.web.Inline
 import io.github.danielhp95.caracole.core.sync.Behind
@@ -112,6 +113,9 @@ class LibraryPageTest {
         assertTrue("<style>${page.assets.styles}</style>" in made && page.assets.scripts in made)
         assertTrue(Inline.sha256Source(page.assets.styles) in page.csp, "the style's hash")
         assertTrue(Inline.sha256Source(page.assets.scripts) in page.csp, "the script's hash")
+        // each under its own directive, as the page's bytes hold them
+        assertEquals(emptyList(), InlineHashes.unallowed(made, page.csp))
+        assertEquals(1, InlineHashes.inlined(made).scripts.size)
     }
 
     @Test

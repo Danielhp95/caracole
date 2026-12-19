@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.inbox.GuitarFiles
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.Versions
+import io.github.danielhp95.caracole.core.testing.InlineHashes
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.http.LibraryName
@@ -164,6 +165,26 @@ class GuitarPageTest {
             val raised = assertFailsWith<IllegalArgumentException> { test.database.read { db -> GuitarFiles.of(db) } }
             assertTrue("Exceeds the limit (4300 digits)" in raised.message!!, raised.message)
         }
+    }
+
+    /** The served page's policy allows each script and style it inlines by that text's hash, under script-src and
+     * style-src: the corpus masks every hash (Masked), so only this sees one made of other bytes. A text tab's page
+     * too, the same frame. */
+    @Test fun thePolicyAllowsEveryScriptAndStyleThePageInlinesByItsOwnHash() {
+        val at = AlphaTabBundle.fromRecord(JsonObject(mapOf(
+            "name" to JsonPrimitive("alphatab-1.8.4-0123456789abcdef.js"), "integrity" to JsonPrimitive("sha256-x"),
+            "script_source" to JsonPrimitive("'sha256-x'"), "font_face" to JsonPrimitive("'sha256-y'"),
+        )))
+        library(alphaTab = at) { test, path ->
+            val page = test.get(target(path))
+            assertEquals(200, page.status)
+            val inlined = InlineHashes.inlined(page.text)
+            assertEquals(3, inlined.scripts.size, "the theme's, textab.js and guitar.js")
+            assertEquals(2, inlined.styles.size, "the page's and alphaTab's stub")
+            assertEquals(emptyList(), InlineHashes.unallowed(page.text, page.header("Content-Security-Policy")!!))
+        }
+        val text = GuitarPage.build("T", "A", 1, "A/T/tab.txt", "Tab", "e|--0--|".toByteArray(), at, kind = "text")
+        assertEquals(emptyList(), InlineHashes.unallowed(text, GuitarPage.policy(at)))
     }
 
     /** A library of one song keeping the synthetic Guitar Pro file, served by GuitarRoutes alone with [alphaTab] (none:

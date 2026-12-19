@@ -46,8 +46,11 @@ These keep a change that is not logic from moving a vector:
 
 - A page is held masked (`helpers.corpus.masked`, `core.testing.Masked` on the phone): each stylesheet or script it
   inlines from src/caracole is its mark, `\0asset:NAME\0`, and each hash of its policy `'sha256-\0hash\0'`. A CSS
-  or JS edit moves none; what the marks stand for is checked once a page kind (theory_assets.jsonl, the phone's
-  policy hashes against the bytes it inlines).
+  or JS edit moves none. What the marks stand for is checked once a page kind, on the phone, its policy against the
+  bytes it inlines: `core.testing.InlineHashes` holds each inline style's and running script's hash to `style-src`
+  and `script-src` (LibraryPageTest, GuitarPageTest, MessagePageTest), and the viewer's pages are unmasked only by
+  the hashes their policy names (`ViewerMasked`), so an asset its policy hashes wrongly stays in the page and
+  differs from Python's.
 - The literals the viewer generators read from the Python tests are frozen in `inputs/` (`helpers.corpus.frozen`): an
   edit to those tests moves none; a new case is added to the input file by hand, at its end.
 - No header names caracole's version, and a generator that gives a version gives a fixed one: a release moves none.
