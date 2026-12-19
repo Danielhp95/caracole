@@ -833,6 +833,18 @@
     });
     return row;
   };
+  // Its card moved between the pane and its line (the window crossed 1200 px) while it was open: a dialog taken out of
+  // the page is modal no more, so it is opened again where it is now, its field as it was; closed where its card is.
+  const keepSheetModal = () => {
+    const sheet = makingSheet && makingSheet.dialog;
+    if (!sheet || !sheet.open || sheet.matches(":modal")) return;
+    if (!sheet.isConnected || !sheet.parentElement.checkVisibility()) {
+      makingSheet.close(false);
+      return;
+    }
+    sheet.removeAttribute("open");
+    sheet.showModal();
+  };
   window.addEventListener("popstate", () => {
     if (makingSheet && !(history.state && history.state.make)) makingSheet.close(true);
   });
@@ -3293,11 +3305,8 @@
   if (paneWide) {
     paneWide.addEventListener("change", () => {
       placePlays();
-      if (!paneWide.matches) {
-        unselect({ keepOpen: true });
-        return;
-      }
-      toWide();
+      if (paneWide.matches) toWide(); else unselect({ keepOpen: true });
+      keepSheetModal();
     });
   }
   if ("ResizeObserver" in window) {  // the list's width, or the text's size (its lines' height): placed again

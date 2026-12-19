@@ -335,6 +335,34 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
                       ".getAttribute('aria-label')") == "Make auto chords of Creep by Radiohead from an audio file"
 
 
+def test_make_a_sheets_dialog_stays_modal_as_its_card_moves_between_the_pane_and_its_line(able, live, browser):
+    base, _ = live
+    conn = db.connect(able.db_path)
+    try:
+        song = add_song(conn, *NICK)
+        conn.commit()
+    finally:
+        conn.close()
+
+    def width(pixels):
+        browser.send("Emulation.setDeviceMetricsOverride", width=pixels, height=900, deviceScaleFactor=1, mobile=False)
+
+    line = f'article.line[data-id="{song.id}"]'
+    width(1280)
+    browser.open(base)
+    assert browser.wait(f"document.querySelector({json.dumps(line + ' .line-more')}) !== null")
+    browser.click(cards.name_of(line))
+    cards.make_sheet(browser, cards.open_card(browser, line))
+    modal = "document.querySelectorAll('dialog.make-sheet:modal').length"
+    in_pane = "document.querySelector('dialog.make-sheet').closest('#card-pane') !== null"
+    assert browser.wait(f"{modal} === 1 && {in_pane}")
+    for pixels, there in ((1000, "false"), (1280, "true")):
+        width(pixels)
+        assert browser.wait(f"{in_pane} === {there} && {modal} === 1"), pixels
+    browser.js("document.querySelector('dialog.make-sheet:modal').dispatchEvent(new Event('cancel'))")
+    assert browser.wait("document.querySelector('dialog.make-sheet[open]') === null")
+
+
 def test_a_file_dropped_on_the_open_dialog_after_a_refusal_starts_the_new_upload(able, live, browser, tmp_path):
     base, posted = live
     browser.open(base)
