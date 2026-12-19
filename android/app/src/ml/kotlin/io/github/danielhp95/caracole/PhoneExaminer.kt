@@ -24,7 +24,8 @@ internal object PhoneExaminer : AudioStore.Examiner {
         return AudioStore.Audio(format, length, tags(file))
     }
 
-    private fun tags(file: File): Map<String, List<String>> = try {
+    /** The tags Android reads of the file, an audio file's or a video's (PhoneSounds). */
+    fun tags(file: File): Map<String, List<String>> = try {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(file.path)

@@ -635,15 +635,19 @@ def audio_member(cfg: Config) -> dict[str, Any]:
     auto-chords and its model files, ``youtube_fetch.autochords_problem``; neither YouTube nor yt-dlp), why not
     (``why``, in a few words), and the most an upload takes (``limit``, ``audio_store.AUDIO_MAX``; 0 where none is
     taken), and the upload route's words for a file past it (``too_big``, ``audio_store.TOO_BIG``, which the page
-    says before sending one). Where it is, the bar has its "+" and a song's card Sheet from an audio file… (library.js ``audioSheet``).
+    says before sending one); a video's the same (``video_limit``, ``VIDEO_MAX``, 0 where no ffmpeg takes the sound out
+    of one; ``video_too_big``). Where it is, the bar has its "+" and a song's card Sheet from an audio file… (library.js ``audioSheet``).
     The phone's (LibraryPage.kt) is the same shape, its ``why`` the phone's own (Phone.audioProblem)."""
-    from caracole.audio_store import AUDIO_MAX, TOO_BIG
+    from caracole import video
+    from caracole.audio_store import AUDIO_MAX, TOO_BIG, VIDEO_MAX, VIDEO_TOO_BIG
     from caracole.youtube_fetch import autochords_problem, autochords_reason
 
     problem = autochords_problem(cfg)
     if problem is not None:
-        return {"ok": False, "why": autochords_reason(problem), "limit": 0, "too_big": ""}
-    return {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG}
+        return {"ok": False, "why": autochords_reason(problem), "limit": 0, "too_big": "", "video_limit": 0,
+                "video_too_big": ""}
+    return {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG,
+            "video_limit": VIDEO_MAX if video.programs(cfg) else 0, "video_too_big": VIDEO_TOO_BIG}
 
 
 def assemble_page(data: Mapping[str, Any] | str, controls: WebControls | None, *, problem: str | None,

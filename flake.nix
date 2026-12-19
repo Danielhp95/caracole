@@ -86,8 +86,8 @@
       devPythonAutochords = python.withPackages (ps: runtimeDeps ps ++ testDeps ps ++ autochordsDeps ps ++ autochordsTestDeps ps);
       devPythonAutochordsCuda = pythonCuda.withPackages (ps: runtimeDeps ps ++ testDeps ps ++ autochordsDeps ps ++ [ ps.onnx ]);
       # The chordpro the package's wrapper runs, without its GUI (about 130 MiB, not 1 GiB),
-      # so the PDF tests here run the program the package does.
-      devTools = [ caracole.chordpro pkgs.ruff pkgs.sqlite ];
+      # so the PDF tests here run the program the package does; and its ffmpeg, for a video's sound (test_video.py).
+      devTools = [ caracole.chordpro pkgs.ffmpeg-headless pkgs.ruff pkgs.sqlite ];
       caracole = pkgs.callPackage ./nix/package.nix { };
       # The same program with the `autochords` extra (torch, beat-this, librosa),
       # its wrapper pointing at the model files from nix/autochords.nix.

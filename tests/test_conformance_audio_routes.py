@@ -18,6 +18,9 @@ chords-on-the-phone design's §8.2, the plan's E24) to answer as caracole serve 
     JSON wanted);
   - ``audio``: for an upload, what the store's reader made of its bytes (``audio_store._examine``'s ``{format,
     duration, tags}``), which the phone's examiner answers; null: the reader refused the file; absent: never read;
+  - ``sound``: for a video's upload, what is taken out of it (ffmpeg's work, the test's here; the phone's ``Sounds``
+    answers it): ``{bytes}`` the sound's file, base64, or a refusal's name in audio_store.json; absent: nothing takes a
+    sound out here, the file read as audio;
   - ``status`` and ``out``, the answer as JSON (a refusal's ``{error}``, and ``reload``), each staged upload's id
     written ``<upload N>`` in the order they were staged, a job queued's view cut to its ``id``.
   ``can``: whether this caracole makes sheets from audio files (``audio_routes.audio_reason``); where it doesn't, its
@@ -207,9 +210,12 @@ class Scene:
         shown = {k: real.get(str(v), str(v)) for k, v in query.items()}
         return f"{path}?{urlencode(shown)}" if shown else path
 
-    def _ask(self, method: str, target: str, kind: str, body: bytes, headers: dict[str, str | None]) -> tuple[int, Any]:
+    def _ask(self, method: str, target: str, kind: str, body: bytes | int, headers: dict[str, str | None]) -> tuple[int, Any]:
+        """``body`` an int: a body of so many bytes, none of them there to read."""
+        import io
+
         from caracole.web import audio_routes
-        from caracole.web.app import Request, WebApp
+        from caracole.web.app import Body, Request, WebApp
 
         sent = {"host": HOST, "accept": JSON, "sec-fetch-site": "same-origin", "origin": f"http://{HOST}"}
         if kind == "form":
@@ -223,14 +229,18 @@ class Scene:
                 sent[name] = value
         reason = None if self.can else REASON
         with mock.patch.object(audio_routes, "audio_reason", lambda cfg: reason):
-            answer = WebApp.finish(self.app.handle(Request(method, target, sent, body)))
+            request = (Request(method, target, sent, stream=Body(io.BytesIO(), body)) if isinstance(body, int)
+                       else Request(method, target, sent, body))
+            answer = WebApp.finish(self.app.handle(request))
         return answer.status, json.loads(answer.body)
 
     def upload(self, data: bytes, name: str | None, *, audio: Any = "read", headers: dict[str, str | None] | None = None,
-               oversized: int | None = None, **query: Any) -> dict[str, Any]:
+               oversized: int | None = None, sound: bytes | str | None = None, **query: Any) -> dict[str, Any]:
         """POST /audio/upload of ``data`` sent under ``name`` (None: no name in the query), with ``query`` (a card's
-        ``song`` and ``identity``); ``audio`` what the store's reader reads of it, ``"read"`` mutagen's own."""
-        from caracole import audio_store
+        ``song`` and ``identity``); ``audio`` what the store's reader reads of it, ``"read"`` mutagen's own;
+        ``sound`` what is taken out of a video (video.sound_of's answer, ffmpeg's work): the file's bytes, or the
+        refusal's name; None: nothing here takes one."""
+        from caracole import audio_store, video
 
         read: list[Any] = []
         real = audio_store._examine
@@ -254,19 +264,30 @@ class Scene:
             return found
 
         asked = ({"name": name} if name is not None else {}) | query
-        body = bytes(oversized) if oversized is not None else data
+        body = oversized if oversized is not None else data
+
+        def sound_of(cfg, path, into, kind, **kw):
+            if isinstance(sound, str):
+                raise audio_store.AudioError(getattr(audio_store, sound), 415)
+            (into / "sound").write_bytes(sound)
+            return into / "sound"
+
         before = set(audio_store._staged_ids(self.lib.cfg.state_dir / "audio"))
-        with mock.patch.object(audio_store, "_examine", examined):
+        with (mock.patch.object(audio_store, "_examine", examined),
+              mock.patch.object(video, "programs", lambda cfg: None if sound is None else ("ffmpeg", "ffprobe")),
+              mock.patch.object(video, "sound_of", sound_of)):
             status, out = self._ask("POST", self.target("/audio/upload", **asked), "bytes", body, headers or {})
         if status == 200:
             self.ids[out["upload"]] = f"<upload {len(self.ids) + 1}>"
         assert set(audio_store._staged_ids(self.lib.cfg.state_dir / "audio")) <= before | set(self.ids)
         ask = {"method": "POST", "target": self.mask(self.target("/audio/upload", **asked)), "kind": "bytes",
-               "body": {"length": len(body)} if oversized is not None else base64.b64encode(data).decode("ascii"),
+               "body": {"length": oversized} if oversized is not None else base64.b64encode(data).decode("ascii"),
                "headers": headers or {}}
         step = {"ask": ask, "status": status, "out": self.mask(out), "keys": key_order(out)}
         if read and read[0] != "refused":
             step["audio"] = read[0]
+        if sound is not None:
+            step["sound"] = sound.lower() if isinstance(sound, str) else {"bytes": base64.b64encode(sound).decode("ascii")}
         self.steps.append(step)
         return out
 
@@ -361,10 +382,22 @@ def scenes(library: Library, tmp: Path) -> list[dict[str, Any]]:
     from helpers.audio_files import mp4
 
     s.upload(mp4(1.0, video=True), "clip.m4a")
-    s.upload(b"", "huge.mp3", oversized=128 * 1024 * 1024 + 1)
+    s.upload(b"", "huge.mp3", oversized=1024 ** 3 + 1)
     s.upload(audio("FLAC", 1.0), "token.flac", headers={"x-caracole-form-token": None})
     s.upload(audio("FLAC", 1.0), "type.flac", headers={"content-type": "audio/mpeg"})
     s.upload(audio("FLAC", 1.0), "other.flac", headers={"origin": "http://elsewhere.example", "sec-fetch-site": "cross-site"})
+    out.append(s.record())
+
+    mkv = b"\x1a\x45\xdf\xa3" + b"a picture and its sound" * 20
+    s = scene("a video: its sound alone staged, named by the video's tags or its name; and one that gives none")
+    s.upload(mkv, "holiday.mkv", sound=tagged("MP3", files, artist="Calla Lake", title="River Road"))
+    s.upload(mp4(2.0, video=True), "Nobody Knows - First Light.mp4", sound=audio("M4A", 1.0))
+    s.upload(mkv, "Old Pines - Cedar Hill.webm", sound=audio("Ogg", 1.0), song=river.id, identity=river.key)
+    s.upload(mkv, "silent.mkv", sound="NO_SOUND")
+    s.upload(mkv, "cut.mkv", sound="UNREAD_VIDEO")
+    s.upload(mkv, "long.mkv", sound=audio("FLAC", 1.0), audio={"format": "FLAC", "duration": 1801.0,
+                                                              "tags": {"artist": None, "title": None, "album": None}})
+    s.form("/audio", [("upload", "<upload 3>"), ("song", str(river.id)), ("identity", river.key)])
     out.append(s.record())
 
     s = scene("a caracole that makes no sheets from audio files", can=False)
@@ -442,7 +475,8 @@ def limits() -> dict[str, Any]:
 def member(cfg) -> dict[str, Any]:
     from caracole import library_page
 
-    with mock.patch("caracole.youtube_fetch.autochords_problem", lambda cfg: None):
+    with (mock.patch("caracole.youtube_fetch.autochords_problem", lambda cfg: None),
+          mock.patch("caracole.video.programs", lambda cfg: ("ffmpeg", "ffprobe"))):
         return {"fn": "caracole.library_page.audio_member", "out": library_page.audio_member(cfg)}
 
 

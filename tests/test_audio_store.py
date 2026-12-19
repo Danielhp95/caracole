@@ -207,7 +207,7 @@ def test_whatever_a_hostile_file_makes_the_tag_reader_raise_is_a_refusal(conn, c
 
 def test_a_file_named_mp3_that_isnt_one_is_refused(conn, cfg, tmp_path):
     said = refused(415, stage, cfg, b"not really audio, whatever its name says" * 10, "song.mp3", named=())
-    assert str(said) == NOT_AUDIO == "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF)."
+    assert str(said) == NOT_AUDIO == "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a video."
     refused(415, stage, cfg, b"ID3\x04\x00\x00\x00\x00\x00\x00" + b"junk" * 100, "song.mp3", named=())  # no frame
     refused(415, stage, cfg, audio("WAV", 0), "silence.wav", named=())  # mutagen reads no length
     assert names(cfg) == []

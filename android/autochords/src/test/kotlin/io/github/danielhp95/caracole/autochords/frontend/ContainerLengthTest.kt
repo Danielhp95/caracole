@@ -13,6 +13,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -273,5 +274,14 @@ class ContainerLengthTest {
         assertNull(MpegHeader.statedLength(wav))
         assertNull(Ogg.stream(wav))
         assertNull(Mp4.audioTrack(tmp.newFile("tiny").apply { writeBytes(ByteBuffer.allocate(3).array()) }))
+    }
+
+    /** tests/fixtures/video's: a picture track is a video's, whatever its sound; an M4A has none. */
+    @Test
+    fun aPictureTrackIsToldFromItsHandler() {
+        fun fixture(name: String) = tmp.newFile().apply { writeBytes(Corpus.fixture(name)) }
+        for (name in listOf("video/aac.mp4", "video/aac.mov", "video/silent.mp4")) assertTrue(Mp4.hasPicture(fixture(name)), name)
+        for (name in listOf("audio/tone.m4a", "video/aac.mkv", "audio/cbr.mp3")) assertFalse(Mp4.hasPicture(fixture(name)), name)
+        assertEquals(false, Mp4.audioTrack(fixture("video/silent.mp4"))!!.sound)
     }
 }

@@ -2,7 +2,7 @@
 vectors, so that the phone stages and keeps a file the computer's way.
 
 **Data** (``data/caracole/library/audio_store.json``, ``audio_store_json``): every constant of audio_store.py the
-phone's store reads (the folder, ``NAME_KEY``, ``AUDIO_MAX``, ``MAX_SECONDS``, ``ROOM``, ``EXPIRES``, ``MARKED``,
+phone's store reads (the folder, ``NAME_KEY``, ``AUDIO_MAX``, ``VIDEO_MAX``, ``MAX_SECONDS``, ``ROOM``, ``EXPIRES``, ``MARKED``,
 ``HEAD``, ``_RECORD_MAX``, ``FORMATS`` in order, ``_MP4_BRANDS``, ``DISPLAY_MOST``, ``TAGS``), its name patterns
 (``ID``, ``_PIECE``, ``_STAGED_AUDIO``, ``_MARKER``, ``KEPT``, ``_PART``, ``_SHA256`` and ``_SPLIT``: Python's, for
 ``PyRegex``), the names it builds them of, the members of a staged upload's record and of a marker (``MARKER_FIELDS``),
@@ -15,6 +15,7 @@ gave (``UPLOADED_GOES``, ``UPLOADED_BRIEF``).
 - ``sniff``, ``_mpeg_frame``, ``_mp4_audio``: ``args`` ``[head base64]``, ``out`` the answer, over every head
   tests/test_audio_store.py builds (its parametrized heads, each format's file made by helpers/audio_files.py and the
   same tagged, cut to ``HEAD``) and the edges of ``EDGE_HEADS``.
+- ``video.sniff``: ``args`` the same heads, ``out`` whether the file may be a video (video.py), its sound to take out.
 - ``_display_name``: ``args`` ``[name]``, ``out`` the name to show, over the test's names and ``EDGE_NAMES``.
 - ``names``: ``args`` ``[name]``, ``out`` ``{id, piece, staged_audio, marker, kept, part}``: whether ``ID``, ``KEPT``
   and ``_PART`` match the name whole, and ``_PIECE``'s ``[id, ext]``, ``_STAGED_AUDIO``'s and ``_MARKER``'s id (null:
@@ -50,7 +51,7 @@ from helpers.audio_files import FORMATS as MADE
 from helpers.audio_files import audio, write
 from helpers.corpus import DATA, VECTORS, check, jsonl
 
-from caracole import audio_store, removal
+from caracole import audio_store, removal, video
 from caracole.audio_store import FORMATS, HEAD, Staged
 
 MADE_BY = "tests/test_conformance_audio_store.py"
@@ -64,7 +65,7 @@ def _pattern(p: re.Pattern[str]) -> str:
 
 
 WORDS = ("NOT_AUDIO", "TOO_BIG", "TOO_LONG", "NO_ROOM", "EMPTY", "NO_NAME", "WHICH", "GONE", "NOT_IN_BOOK",
-         "NOT_A_STORE")
+         "NOT_A_STORE", "VIDEO_TOO_BIG", "SOUND_TOO_BIG", "NO_SOUND", "UNREAD_VIDEO")
 
 
 def statuses(tmp_path: Path) -> dict[str, int]:
@@ -105,6 +106,18 @@ def statuses(tmp_path: Path) -> dict[str, int]:
         refusal("EMPTY", lambda: audio_store.stage(cfg, b"", "a.mp3", named=()))
         refusal("NO_NAME", lambda: audio_store.stage(cfg, audio("MP3"), "\x00/", named=()))
         refusal("WHICH", lambda: audio_store.staged(cfg, "nope"))
+        # A video's, by ffprobe's and ffmpeg's answers as they would be (no test of the corpus asks this machine's).
+        mkv = b"\x1a\x45\xdf\xa3" + b"a video" * 10
+        with mock.patch.object(video, "programs", lambda cfg: ("ffmpeg", "ffprobe")):
+            for name, probed in (("NO_SOUND", (0, '{"streams": [{"codec_type": "video"}]}', "")),
+                                 ("UNREAD_VIDEO", (1, "", "Invalid data"))):
+                with mock.patch.object(video, "_run", lambda args, seconds, gone, probed=probed: probed):
+                    refusal(name, lambda: audio_store.stage(cfg, mkv, "a.mkv", named=()))
+            with mock.patch.object(audio_store, "VIDEO_MAX", 10):
+                refusal("VIDEO_TOO_BIG", lambda: audio_store.stage(cfg, mkv, "a.mkv", named=()))
+            with (mock.patch.object(audio_store, "AUDIO_MAX", 10),
+                  mock.patch.object(video, "sound_of", lambda cfg, path, *args, **kw: path)):
+                refusal("SOUND_TOO_BIG", lambda: audio_store.stage(cfg, mkv, "a.mkv", named=()))
         refusal("GONE", lambda: audio_store.staged(cfg, "0123456789abcdef"))
         song = add_song(conn, "Radiohead", "Creep")
         conn.execute("DELETE FROM songs WHERE id = ?", (song.id,))
@@ -131,6 +144,7 @@ def audio_store_json(tmp_path: Path) -> str:
         "folder": audio_store.FOLDER,
         "name_key": audio_store.NAME_KEY,
         "audio_max": audio_store.AUDIO_MAX,
+        "video_max": audio_store.VIDEO_MAX,
         "max_seconds": audio_store.MAX_SECONDS,
         "room": audio_store.ROOM,
         "expires": audio_store.EXPIRES,
@@ -186,6 +200,7 @@ EDGE_HEADS = [
     _ftyp(b"m4a ", b"MP42"), _ftyp(b"mp42")[:11], b"\x00\x00\x00\x18ftyp", b"\x00\x00\x00\x18ftypM4A",
     (_ftyp(b"qt  ", *[b"qt  "] * 20) + b"x" * 8)[:HEAD] + b"tail", _ftyp(b"qt  ", *[b"qt  "] * 11, b"M4A "),
     b"RIFF\x00\x00\x00\x00WAVE", b"RIFF\x00\x00\x00\x00WAV", b"RIFF\x00\x00\x00\x00wave", b"RIFX\x00\x00\x00\x00WAVE",
+    b"\x1a\x45\xdf\xa3", b"\x1a\x45\xdf", b"\x1a\x45\xdf\xa3" + b"\x01" * 60, b"\x00\x00\x00\x14ftypqt  ",
     b"OggS", b"Ogg", b"oggS\x00", b"fLaC", b"fLa", b"FLAC",
     b"FORM\x00\x00\x00\x00AIFF", b"FORM\x00\x00\x00\x00AIFC", b"FORM\x00\x00\x00\x00AIF", b"FORM\x00\x00\x00\x00aiff",
     b"", b"\x00" * 64, bytes(range(64)), bytes(range(255, 191, -1)),
@@ -211,6 +226,7 @@ def head_records(tmp_path: Path) -> list[dict]:
         arg = [base64.b64encode(head).decode("ascii")]
         out.append({"fn": "sniff", "args": arg, "out": audio_store.sniff(head)})
         out.append({"fn": "_mpeg_frame", "args": arg, "out": audio_store._mpeg_frame(head)})
+        out.append({"fn": "video.sniff", "args": arg, "out": video.sniff(head) is not None})
         out.append({"fn": "_mp4_audio", "args": arg, "out": audio_store._mp4_audio(head)})
     return out
 

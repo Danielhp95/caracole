@@ -196,6 +196,7 @@ class Config:
     chordpro_bin: str = "chordpro"
     ytdlp_bin: str = "yt-dlp"
     demucs_bin: str = "demucs"
+    ffmpeg_bin: str = "ffmpeg"  # its ffprobe beside it (video.py)
     cjk_font: Path | None = None
     # The folder of fonts the PDFs are set in (pdf_fonts.py: nix/pdf-fonts.nix's Adwaita Sans and Mono); None
     # without one, when they keep ChordPro's built-in Helvetica and Courier.
@@ -227,7 +228,7 @@ class Config:
 _TOP_KEYS = {
     "name", "data_dir", "library_dir", "music_dir", "state_dir", "cache_dir", "overrides_file",
     "wanted_file",
-    "user_agent", "chordpro_bin", "ytdlp_bin", "demucs_bin", "cjk_font", "pdf_fonts",
+    "user_agent", "chordpro_bin", "ytdlp_bin", "demucs_bin", "ffmpeg_bin", "cjk_font", "pdf_fonts",
     "providers", "match", "rank", "ug_directory", "ntfy", "autochords",
 }
 _PROVIDER_KEYS = {"budget", "delay", "lookup_delay", "lookup_requests", "lookup_per_hour"}
@@ -492,6 +493,7 @@ def load_config(path: Path | None = None, env: Mapping[str, str] | None = None) 
     pdf_fonts_value = _optional_string(data, "pdf_fonts", "pdf_fonts") or env.get("CARACOLE_PDF_FONTS")
     ytdlp_bin = _optional_string(data, "ytdlp_bin", "ytdlp_bin") or env.get("CARACOLE_YTDLP_BIN") or "yt-dlp"
     demucs_bin = _optional_string(data, "demucs_bin", "demucs_bin") or env.get("CARACOLE_DEMUCS_BIN") or "demucs"
+    ffmpeg_bin = _optional_string(data, "ffmpeg_bin", "ffmpeg_bin") or env.get("CARACOLE_FFMPEG_BIN") or "ffmpeg"
     alphatab_value = env.get("CARACOLE_ALPHATAB_DIR")
 
     return Config(
@@ -506,6 +508,7 @@ def load_config(path: Path | None = None, env: Mapping[str, str] | None = None) 
         chordpro_bin=_string(data.get("chordpro_bin", "chordpro"), "chordpro_bin"),
         ytdlp_bin=ytdlp_bin,
         demucs_bin=demucs_bin,
+        ffmpeg_bin=ffmpeg_bin,
         cjk_font=paths.resolve(cjk_font_value) if cjk_font_value else None,
         pdf_fonts=paths.resolve(pdf_fonts_value) if pdf_fonts_value else None,
         alphatab_dir=paths.resolve(alphatab_value) if alphatab_value else None,

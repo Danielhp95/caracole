@@ -92,7 +92,7 @@ find a program or file it needs skips:
 | `CARACOLE_PDF_FONTS` (Adwaita's four files) | the real PDFs in Adwaita Sans, and the two-column estimates in its widths |
 | `CARACOLE_ALPHATAB_DIR` (alphaTab's three files) | caracole serve's Guitar Pro page in a browser |
 | torch, librosa and beat_this, or `CARACOLE_BTC_WEIGHTS` and `CARACOLE_BEAT_CHECKPOINT` | the model tests (marked `autochords`) |
-| `ffmpeg`, `chromium` | one `.m4a` test; the pages in a browser |
+| `ffmpeg`, `chromium` | a video's sound (test_video.py) and one `.m4a` test; the pages in a browser |
 
 [AGENTS.md](../AGENTS.md#development) lists every such test and variable.
 

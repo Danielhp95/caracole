@@ -24,6 +24,9 @@ promise is that losing it costs only requests: a file you gave can't be fetched 
   guess). The extension is caracole's, from the format. An upload is ``AUDIO_MAX`` at most (a file of your own,
   ``keep(move=False)``, any size, read first as ``examine`` reads it); either is refused when the disk would keep less
   than ``ROOM`` beside twice it.
+- **A video** (MP4, MOV, MKV, WebM) has its sound taken out first (video.py; ``stage`` an upload's, ``given`` a file of
+  your own's), which is then the audio file above: the video, ``VIDEO_MAX`` at most uploaded, lies in a folder of the
+  cache meanwhile and is never kept here.
 - **The client never chooses a path**: the name an upload is sent under is a name to show (its last part, control
   characters out, 255 characters at most); a staged upload is named by its 16-hex id, checked whole, and resolved to
   exactly one regular file of the folder, never through a symbolic link; every file is made with ``O_CREAT | O_EXCL |
@@ -48,7 +51,8 @@ import stat
 import threading
 import time
 import unicodedata
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from shutil import disk_usage
@@ -66,9 +70,11 @@ FOLDER = "audio"  # in the state directory
 # song (songs._PER_SONG_KV), and with the file at a merge (songs._given_audio); no sync carries it, the raw does.
 NAME_KEY = "audio:name:"
 AUDIO_MAX = 128 * 1024 * 1024  # an upload's bytes, at most; a file of your own is any size
+VIDEO_MAX = 1024 * 1024 * 1024  # an uploaded video's; its sound, which alone is kept, AUDIO_MAX
 MAX_SECONDS = 30 * 60  # an audio file's length, at most
 ROOM = 1024 ** 3  # bytes the disk keeps free beside twice the file, at least
 EXPIRES = 3600.0  # seconds a staged upload no job names is left before it is swept
+_CHUNK = 1 << 20
 HEAD = 64  # the bytes ``sniff`` reads
 FORMATS = {"MP3": ".mp3", "M4A": ".m4a", "FLAC": ".flac", "WAV": ".wav", "Ogg": ".ogg", "AIFF": ".aiff"}
 # The mutagen classes that read each format, tried in order.
@@ -107,8 +113,13 @@ DISPLAY_MOST = 255  # a name to show's characters, at most
 TAGS = ("artist", "title", "album")  # the tags an audio file's are read as
 MARKER_FIELDS = ("kept", "song", "at")  # a marker's members, in the order it is written
 
-NOT_AUDIO = "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF)."
+NOT_AUDIO = "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a video."
 TOO_BIG = "That file is too big: an audio file is 128 MiB at most; `caracole audio FILE` takes any."
+VIDEO_TOO_BIG = "That video is too big: 1 GiB at most; `caracole audio FILE` takes any."
+SOUND_TOO_BIG = "That video's sound is too big to keep: 128 MiB at most."
+NO_SOUND = "That video has no sound."
+UNREAD_VIDEO = "That video's sound can't be read: the file may be damaged."
+NO_FFMPEG = "No sound is taken out of a video here: ffmpeg isn't installed. Give caracole an audio file."
 TOO_LONG = "That file is longer than 30 minutes."
 NO_ROOM = "No room to keep it here."
 EMPTY = "That file is empty."
@@ -121,6 +132,7 @@ NOT_A_STORE = "{path} isn't a folder of caracole's own (a symbolic link, say): n
 # One change at a time to the staged uploads, of caracole serve's threads; re-entrant, so that a route may hold it
 # (``held``) across what it reads of the queue and what it changes here.
 _lock = threading.RLock()
+_begun = 0  # the uploads begun (``begin``)
 
 
 def held() -> threading.RLock:
@@ -129,6 +141,15 @@ def held() -> threading.RLock:
     jobs' uploads, which they call under it. So no upload lets go of a file a job is being queued for, and none
     holds the store while it reads a file."""
     return _lock
+
+
+def begin() -> int:
+    """An upload's number, taken as its request begins: while its bytes come and a video's sound is taken out of it,
+    another may begin, which is the file chosen since (``stage``'s ``turn``)."""
+    global _begun
+    with _lock:
+        _begun += 1
+        return _begun
 
 
 class AudioError(ValueError):
@@ -395,24 +416,113 @@ def _ids(named: Collection[str] | Callable[[], Collection[str]]) -> set[str]:
     return set(named() if callable(named) else named)
 
 
-def stage(cfg: Config, data: bytes, name: str, *,
-          named: Collection[str] | Callable[[], Collection[str]]) -> Staged:
-    """An upload's bytes, sent under ``name``, staged in the folder until a job keeps them as a song's audio
-    (``keep(move=True)``). The bytes are read (their format, length and digest) before the store's lock is taken;
-    under it, first every other staged upload goes that ``named`` (the ids the waiting and running jobs name, or a
-    function giving them, called under the lock: as they are then) doesn't hold, so that at most one no job names waits. AudioError, nothing written: no name or no bytes
-    (400), past ``AUDIO_MAX`` (413), not an audio file caracole reads (415), longer than ``MAX_SECONDS`` (422), no
+def _read_whole(read: IO[bytes], most: int) -> bytes:
+    """What is left of ``read``, ``most`` bytes of it at most (a stream may give less than it is asked)."""
+    pieces = []
+    while most > 0 and (piece := read.read(min(most, _CHUNK))):
+        pieces.append(piece)
+        most -= len(piece)
+    return b"".join(pieces)
+
+
+def _cache_room(cfg: Config, size: int) -> None:
+    """Room for ``size`` more bytes in the cache, where a video lies while its sound is taken out."""
+    cfg.cache_dir.mkdir(parents=True, exist_ok=True)
+    if disk_usage(cfg.cache_dir).free < size + ROOM:
+        raise AudioError(NO_ROOM, 507)
+
+
+def _audio_of(cfg: Config, read: IO[bytes], size: int | None, older: Callable[[], bool],
+              gone: Callable[[], bool]) -> bytes:
+    """The audio file an upload's bytes are, or the sound of the video they are (video.py), never past ``AUDIO_MAX``:
+    refused by the first bytes and the stated ``size`` where they say enough, the rest unread. Only what may be a video
+    is written to the disk, where ffmpeg is there to read it; without it an MP4 of an audio brand is an M4A, whole, and
+    any other video refused."""
+    from caracole import video
+
+    head = _read_whole(read, HEAD)
+    if not head:
+        raise AudioError(EMPTY)
+    kind, fmt = video.sniff(head), sniff(head)
+    if kind is not None and video.programs(cfg) is None:
+        if fmt is None:
+            raise AudioError(NO_FFMPEG, 415)
+        kind = None
+    if kind is None:
+        if fmt is None:
+            raise AudioError(NOT_AUDIO, 415)
+        if size is not None and size > AUDIO_MAX:
+            raise AudioError(TOO_BIG, 413)
+        data = head + _read_whole(read, AUDIO_MAX + 1 - len(head))
+        if len(data) > AUDIO_MAX:
+            raise AudioError(TOO_BIG, 413)
+        return data
+    if size is not None and size > VIDEO_MAX:
+        raise AudioError(VIDEO_TOO_BIG, 413)
+    _cache_room(cfg, size or 0)
+    with video.folder(cfg) as into:
+        path, written = into / "video", 0
+        with open(_create(path), "wb") as f:
+            piece = head
+            while piece:
+                written += len(piece)
+                if written > VIDEO_MAX:
+                    raise AudioError(VIDEO_TOO_BIG, 413)
+                _cache_room(cfg, len(piece))
+                f.write(piece)
+                if older():  # a client gone meanwhile shows as a body cut short
+                    raise AudioError(GONE, 404)
+                piece = read.read(_CHUNK)
+        sound = video.sound_of(cfg, path, into, kind, audio=fmt is not None, gone=gone)
+        if gone():
+            raise AudioError(GONE, 404)
+        if (sound or path).stat().st_size > AUDIO_MAX:
+            raise AudioError(TOO_BIG if sound is None else SOUND_TOO_BIG, 413)
+        return (sound or path).read_bytes()
+
+
+@contextmanager
+def given(cfg: Config, path: Path) -> Iterator[Path]:
+    """The audio file a file of your own is: itself, or for a video its sound, there until the end (video.py). A video
+    of any size; AudioError as an upload's."""
+    from caracole import video
+
+    with open(os.open(path, os.O_RDONLY | os.O_NONBLOCK), "rb") as f:
+        head = f.read(HEAD) if stat.S_ISREG(os.fstat(f.fileno()).st_mode) else b""
+    kind, fmt = video.sniff(head), sniff(head)
+    if kind is None or (video.programs(cfg) is None and fmt is not None):
+        yield path
+        return
+    if video.programs(cfg) is None:
+        raise AudioError(NO_FFMPEG, 415)
+    _cache_room(cfg, 0)
+    with video.folder(cfg) as into:
+        yield video.sound_of(cfg, path, into, kind, audio=fmt is not None, upload=False) or path
+
+
+def stage(cfg: Config, data: bytes | IO[bytes], name: str, *, named: Collection[str] | Callable[[], Collection[str]],
+          size: int | None = None, turn: int | None = None, gone: Callable[[], bool] = lambda: False) -> Staged:
+    """An upload's bytes (``data``, or a stream of ``size`` of them), sent under ``name``, staged in the folder until a
+    job keeps them as a song's audio (``keep(move=True)``): of a video, its sound alone (``_audio_of``, ended where
+    ``gone`` says its client went away). ``turn``, its number (``begin``; its own now by default): once another has
+    begun, this one stages nothing and lets go of nothing (``GONE``, 404), as the file was chosen again since. The bytes
+    are read (their format, length and digest) before the store's lock is taken; under it, first every other staged
+    upload goes that ``named`` (the ids the waiting and running jobs name, or a function giving them, called under the
+    lock: as they are then) doesn't hold, so that at most one no job names waits. AudioError, nothing written: no name
+    or no bytes (400), past ``AUDIO_MAX`` (413), not an audio file caracole reads (415), longer than ``MAX_SECONDS`` (422), no
     room (507)."""
     shown = _display_name(name)
     if not shown:
         raise AudioError(NO_NAME)
-    if not data:
-        raise AudioError(EMPTY)
-    if len(data) > AUDIO_MAX:
-        raise AudioError(TOO_BIG, 413)
+    turn = begin() if turn is None else turn
+    if isinstance(data, bytes):
+        data, size = io.BytesIO(data), len(data)
+    data = _audio_of(cfg, data, size, lambda: turn != _begun, lambda: turn != _begun or gone())
     found = _examine(io.BytesIO(data))
     digest = hashlib.sha256(data).hexdigest()
     with _lock:
+        if turn != _begun:
+            raise AudioError(GONE, 404)
         root = _store(cfg)
         for upload_id in _staged_ids(root) - _ids(named):
             _drop_pieces(root, upload_id)
@@ -687,10 +797,12 @@ def _hash(f: IO[bytes], into: IO[bytes] | None = None) -> str:
     return digest.hexdigest()
 
 
-def keep(cfg: Config, conn: sqlite3.Connection, song: Song, source: Path, *, move: bool) -> Path:
+def keep(cfg: Config, conn: sqlite3.Connection, song: Song, source: Path, *, move: bool,
+         name: str | None = None) -> Path:
     """The file at ``source`` kept as the song's audio, whatever it had (an upload always wins), and its path in the
     folder, ``<song id>-<sha256 16 hex><ext>``: a staged upload moved there (``move``: its record goes too), or a file
-    of your own copied there, read as an upload is read. The song's ``audio_path`` and ``audio_mtime`` name it, and
+    of your own copied there, read as an upload is read (``name``: the one it was given under, where ``source`` is a
+    video's sound and not the file itself). The song's ``audio_path`` and ``audio_mtime`` name it, and
     the file it had there before goes (a purchase's in Music/ never: only an upload). The same file again is the
     song's audio already: the path it has, nothing changed.
 
@@ -749,7 +861,7 @@ def keep(cfg: Config, conn: sqlite3.Connection, song: Song, source: Path, *, mov
                 _unlink(part)
                 raise
     _sync(root)
-    return _named(conn, root, current, kept, staged_audio.group("id") if move else None, source.name)
+    return _named(conn, root, current, kept, staged_audio.group("id") if move else None, name or source.name)
 
 
 def given_name(conn: sqlite3.Connection, song: Song) -> str | None:

@@ -213,7 +213,7 @@ def test_audio_auto_chords_cant_read_exits_1(tmp_path, config, conn, lrclib, mod
 
 @pytest.mark.parametrize("data,said", [
     (b"not really audio, whatever its name says" * 10,
-     "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF)."),
+     "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a video."),
     (audio("FLAC", audio_store.MAX_SECONDS + 1), "That file is longer than 30 minutes."),
 ], ids=["not audio", "too long"])
 def test_a_file_caracole_doesnt_read_is_said_before_anything_and_exits_1(tmp_path, config, lrclib, models, data,
@@ -351,3 +351,37 @@ def test_an_mp3_whose_first_frame_names_no_length_is_kept_as_long_as_its_frames(
     assert "Audio: kept as its audio: MP3, 0:10." in result.output.splitlines()
     assert "Nick Cani - Vikingos veganos | 0:10" in (tmp_path / "lib" / "wanted.txt").read_text(encoding="utf-8")
     assert ("get", {"artist_name": "Nick Cani", "track_name": "Vikingos veganos", "duration": "10"}) in lrclib.requests
+
+
+@pytest.mark.slow
+def test_a_videos_sound_is_the_songs_audio_and_the_video_is_never_kept(tmp_path, config, conn, lrclib, models,
+                                                                       monkeypatch):
+    from caracole import video
+    from caracole.songs import list_songs
+
+    film = tmp_path / "Nick Cani - Vikingos veganos.mov"
+    film.write_bytes(MOV)
+
+    def sound_of(cfg, path, into, kind, *, audio, upload=True, gone=None):
+        assert not upload and path == film
+        return write(into / "sound.flac", "FLAC", 200.0)
+
+    monkeypatch.setattr(video, "programs", lambda cfg: ("ffmpeg", "ffprobe"))
+    monkeypatch.setattr(video, "sound_of", sound_of)
+    result = invoke(config, str(film))
+    assert result.exit_code == 0, result.output
+    song, = list_songs(conn)
+    assert song.display == "Nick Cani - Vikingos veganos" and audio_store.given_name(conn, song) == film.name
+    kept, = kept_files(tmp_path)
+    assert kept.endswith(".flac") and kept in models
+    assert list((tmp_path / "cache").glob("video-*")) == [] and film.exists()
+
+
+def test_a_video_with_no_ffmpeg_to_read_it_is_refused(tmp_path, config, lrclib, models):
+    film = tmp_path / "a - b.mov"
+    film.write_bytes(MOV)
+    result = invoke(config, str(film))
+    assert result.exit_code == 1 and "ffmpeg" in result.output and models == []
+
+
+MOV = b"\x00\x00\x00\x14ftypqt  \x00\x00\x02\x00qt  "

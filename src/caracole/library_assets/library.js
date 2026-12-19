@@ -721,6 +721,9 @@
   // upload's id) in place, the song's line then saying how it goes.
   const AUDIO = server && server.audio && typeof server.audio === "object" && server.audio.ok === true
     ? server.audio : null;
+  // A video's sound too, where it can be taken out (``video_limit``: none on a computer with no ffmpeg).
+  const VIDEOS = Boolean(AUDIO && Number(AUDIO.video_limit) > 0);
+  const A_FILE = VIDEOS ? "an audio or video file" : "an audio file";
   let openAudio = null;  // (song, form): the chooser for a song's card; set once the dialog is made
   const HUMAN = ["sheet.txt", "sheet.pdf"];
   const hasSheet = (s) => listOf(s.files).some((f) => f && HUMAN.indexOf(f.name) >= 0);  // a human sheet of its own
@@ -733,11 +736,11 @@
   const audioSheet = (s, row, before, beside) => {
     const form = songForm("audio-sheet", "/audio", s);
     form.appendChild(hidden("upload", ""));
-    const go = el("button", "btn", "Choose an audio file");
+    const go = el("button", "btn", "Choose " + A_FILE);
     go.prepend(glyph("score"));
     go.type = "button";
     go.setAttribute("aria-label", (beside ? "Make auto chords of " : "Make the sheet of ") + String(s.title) +
-      " by " + String(s.artist) + " from an audio file");
+      " by " + String(s.artist) + " from " + A_FILE);
     go.addEventListener("click", () => openAudio(s, form, before()));
     form.appendChild(go);
     postInPlace(form, go, s, null, row);
@@ -869,21 +872,22 @@
     const plus = el("button", "tool", "+");
     plus.type = "button";
     plus.id = "add-audio";
-    plus.setAttribute("aria-label", "Make a sheet from an audio file");
-    plus.title = "Make a sheet from an audio file";
+    plus.setAttribute("aria-label", "Make a sheet from " + A_FILE);
+    plus.title = "Make a sheet from " + A_FILE;
     plus.setAttribute("aria-haspopup", "dialog");
     tools.insertBefore(plus, filter);
     const chooser = el("input");
     chooser.type = "file";
     chooser.id = "audio-file";
     chooser.hidden = true;
-    chooser.accept = "audio/*,.mp3,.m4a,.flac,.wav,.ogg,.aif,.aiff";
+    chooser.accept = "audio/*,.mp3,.m4a,.flac,.wav,.ogg,.aif,.aiff" +
+      (VIDEOS ? ",video/*,.mp4,.m4v,.mov,.mkv,.webm" : "");
     chooser.tabIndex = -1;
     tools.appendChild(chooser);
     const dialog = el("dialog", "audio-sheet");
     dialog.id = "audio-sheet";
     dialog.setAttribute("aria-labelledby", "audio-head");
-    const head = el("h2", "audio-head", "Sheet from an audio file");
+    const head = el("h2", "audio-head", "Sheet from " + A_FILE);
     head.id = "audio-head";
     const line = el("p", "audio-line");
     const said = el("span", "audio-said");  // the live region: an upload's start, its answer or its refusal
@@ -1058,9 +1062,10 @@
       const no = button("Cancel");
       no.addEventListener("click", cancel);
       acts.replaceChildren(no);
-      const limit = Number(AUDIO.limit) || 0;
+      const video = VIDEOS && (/^video\//.test(file.type) || /\.(mp4|m4v|mov|mkv|webm)$/i.test(String(file.name)));
+      const limit = Number(video ? AUDIO.video_limit : AUDIO.limit) || 0;
       if (limit && file.size > limit) {
-        refuse(String(AUDIO.too_big || "That file is too big."));
+        refuse(String((video ? AUDIO.video_too_big : AUDIO.too_big) || "That file is too big."));
         return;
       }
       const name = String(file.name || "audio");
@@ -1082,6 +1087,12 @@
       sending.upload.onprogress = (e) => {
         if (xhr === sending) count.textContent = " · " + MB(e.loaded) + " of " +
           MB(e.lengthComputable ? e.total : file.size) + " MB";
+      };
+      // A video's bytes are all there: its sound is taken out of it before the answer.
+      if (video) sending.upload.onload = () => {
+        if (xhr !== sending) return;
+        said.textContent = "Taking the sound out of “" + name + "”…";
+        count.textContent = "";
       };
       sending.onload = () => {
         if (xhr !== sending) return;

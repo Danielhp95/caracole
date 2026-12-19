@@ -39,10 +39,11 @@ object AudioStoreReplay : AreaReplay {
         try {
             for ((n, record) in records.withIndex()) {
                 when (record.fn) {
-                    "sniff", "_mpeg_frame", "_mp4_audio" -> misses.expect(record) {
+                    "sniff", "video.sniff", "_mpeg_frame", "_mp4_audio" -> misses.expect(record) {
                         val head = Base64.getDecoder().decode(record.args[0].jsonPrimitive.content)
                         when (record.fn) {
                             "sniff" -> AudioStore.sniff(head)
+                            "video.sniff" -> AudioStore.mayBeVideo(head)
                             "_mpeg_frame" -> AudioStore.mpegFrame(head)
                             else -> AudioStore.mp4Audio(head)
                         }

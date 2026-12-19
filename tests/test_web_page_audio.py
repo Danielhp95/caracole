@@ -122,6 +122,8 @@ def serve(cfg, runner):
     answer = app.handle
 
     def handle(request):
+        if request.stream is not None:  # an upload's, read here to be kept for the test
+            request = replace(request, body=request.stream.read(), stream=None)
         if request.method == "POST":
             posted.append(SimpleNamespace(target=request.target, headers=dict(request.headers), body=request.body))
         else:
@@ -430,3 +432,35 @@ def drop_on(page: Browser, selector: str, files: list[tuple[str, str]]) -> list[
       const drop = new DragEvent("drop", {{ dataTransfer: t, bubbles: true, cancelable: true }});
       at.dispatchEvent(drop);
       return [over.defaultPrevented, drop.defaultPrevented]; }})()""")
+
+
+def test_a_video_is_sent_and_its_sound_shown_and_one_past_its_own_limit_is_refused_unsent(able, live, browser, tmp_path,
+                                                                                       monkeypatch):
+    from caracole import video
+
+    taken = threading.Event()
+
+    def sound_of(cfg, path, into, kind, **kw):
+        assert taken.wait(30)
+        return mp3(tmp_path, "sound.mp3", artist=NICK[0], title=NICK[1])
+
+    monkeypatch.setattr(video, "programs", lambda cfg: ("ffmpeg", "ffprobe"))
+    monkeypatch.setattr(video, "sound_of", sound_of)
+    member = library_page.audio_member(able)
+    monkeypatch.setattr(library_page, "audio_member", lambda cfg: member | {"limit": 1000, "video_limit": 3000})
+    base, posted = live
+    browser.open(base)
+    assert browser.wait("document.getElementById('audio-file') !== null")
+    assert "video/*" in browser.js("document.getElementById('audio-file').accept")
+    film = tmp_path / "files" / "clip.mkv"
+    film.parent.mkdir(parents=True, exist_ok=True)
+    film.write_bytes(b"\x1a\x45\xdf\xa3" + b"x" * 2500)
+    choose(browser, film)
+    assert browser.wait(f"{SAID}.startsWith('Taking the sound out')"), browser.js(SAID)
+    taken.set()
+    assert browser.wait(f"{SAID} === 'clip.mkv · MP3 · 3:18'"), browser.js(SAID)
+    assert browser.js(FIELDS) == list(NICK) and posted[0].body == film.read_bytes()
+    film.write_bytes(b"\x1a\x45\xdf\xa3" + b"x" * 3000)
+    choose(browser, film)
+    assert browser.wait(f"{SAID} === {json.dumps(audio_store.VIDEO_TOO_BIG)}"), browser.js(SAID)
+    assert not [p for p in posted[1:] if p.target.startswith("/audio/upload")]

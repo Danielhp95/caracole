@@ -46,8 +46,9 @@ import java.time.Instant
  * A sheet from an audio file, on the phone as on caracole serve (web/audio_routes.py; the chords-on-the-phone
  * design's §8.2): the library page's "+" and a card's Sheet from an audio file….
  *
- *     POST /audio/upload?name=   the file's bytes (`bytes`, spooled: never held whole, AudioStore.AUDIO_MAX at most,
- *                          refused unread past it by its Content-Length; the form token in its header), staged in
+ *     POST /audio/upload?name=   the file's bytes (`bytes`, spooled: never held whole, AudioStore.AUDIO_MAX of audio
+ *                          at most, VIDEO_MAX of a video, whose sound alone is kept; refused unread past that by its
+ *                          Content-Length; the form token in its header), staged in
  *                          `stateDir/audio/` (AudioStore.stage, a chunk at a time): its id, name, size, format,
  *                          length and tags, the song they name (`guess`, audio_sheet.names_of: [namesOf]) and the
  *                          library's song of it (`song`: its human sheet and its link, and the audio the file
@@ -86,7 +87,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
                   private val measure: (File) -> Long = { it.length() }) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("POST", "/audio/upload", "an audio file uploaded for its song's auto sheet, staged (name; song, identity)",
-              body = Route.BYTES, limit = AudioStore.AUDIO_MAX.toInt(), spool = true,
+              body = Route.BYTES, limit = AudioStore.VIDEO_MAX.toInt(), spool = true,
               document = DocumentAnswer { request, body -> (body as InputStream).use { upload(request, it) } }),
         Route("POST", "/audio", "a song's auto sheet from a staged upload, queued (upload; song, identity | artist, title)",
               post = PostAnswer { _, form -> sheetFromAudio(form) }),
@@ -169,9 +170,10 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         canMake()
         val params = PyUrl.query(request.target)
         val card = cardSong(params)
+        val turn = store.begin()  // a file chosen from here on is the one to keep
         val up = try {
             store.sweep(::named)
-            store.stage(input, params["name"].orEmpty(), ::named)
+            store.stage(input, params["name"].orEmpty(), turn, ::named)
         } catch (e: AudioStore.AudioError) {
             throw Refused(e.status, "Not taken", e.message.orEmpty())
         } catch (e: IOException) {
@@ -301,7 +303,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
     fun stageShared(input: InputStream, name: String): AudioStore.Staged {
         canMake()
         store.sweep(::named)
-        return store.stage(input, name, ::named)
+        return store.stage(input, name, named = ::named)
     }
 
     /**

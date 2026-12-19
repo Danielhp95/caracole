@@ -2023,7 +2023,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   job's line) and Done, never the store's gone (`AudioRoutes.keptView`, `AudioStore.marked`); where no
   sheet is made, `?name=` and why, naming Settings; each audio file of a share of several "Share one audio file at a
   time." (ShareAudioTest, AudioSharePageTest). The page's file input that asks for audio (the "+") opens the picker on
-  the audio types (`FileChooser`, `AudioShare.chooser`).
+  the audio types, and any video (`FileChooser`, `AudioShare.chooser`); a video shared to the app is no audio file.
 - server's `InboxShare.share`: the file's name (core.inbox's `InboxFolder.nameFor`: its display name's last part, an
   extension from its bytes, `GtpTabsFetch.sniff`, or its type when it has none inbox.py files), staged in
   `stateDir/inbox/` (`InboxFolder`: one file a name, " (2)" before a second's extension, which parse_download_name
@@ -2054,7 +2054,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 
 ### An audio file given to the phone
 
-- core.library's `AudioStore(stateDir, examiner)` is audio_store.py (`stateDir/audio/`, 0700, each file 0600), its
+- core.library's `AudioStore(stateDir, examiner, sounds=)` is audio_store.py (`stateDir/audio/`, 0700, each file 0600), its
   constants, name patterns (PyRegex), record and marker members and every refusal's words and status data,
   data/caracole/library/audio_store.json (tests/test_conformance_audio_store.py): `sniff`, `displayName`, `stage`,
   `staged`, `gone`, `drop`, `sweep`, `marked`, `keep`, `adopt`, `uploaded`, `givenName`, `tidy`, `keptIn`,
@@ -2076,6 +2076,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   key order; an M4A with no sound track thrown), the store judging the rest (the format the bytes said, a length over
   0 and finite, `MAX_SECONDS`, music._first's stripped tag); whatever it throws a refusal, but an IOException of a
   file kept on the disk.
+- A video (`mayBeVideo`: video.sniff's) is spooled the same way up to `VIDEO_MAX` and handed to the app's `Sounds`, one
+  at a time, which writes its sound into a second partial file, the video deleted then: that file is the upload, its
+  tags the video's. `Sounds` answers null for an M4A (no picture track), read as before. Each upload has a number
+  (`begin`, taken as the route starts): once another has begun, an older one stages nothing and lets go of nothing
+  (`gone`), and its extraction is told to `stop`. The app's `PhoneSounds` (src/ml; src/noMl's none) copies by
+  MediaExtractor and MediaMuxer, never decoding: AAC to an M4A, MP3 as frames, Opus to an Ogg (Android 10); any other is
+  refused in its `CANT`, where the computer's ffmpeg makes a FLAC. `Mp4.hasPicture` tells a video from an M4A.
+  PhoneSoundsTest, on a device alone: `device-test.sh --models PhoneSoundsTest`, over tests/fixtures/video/.
 - A removal deletes the song's given file, none another song's row names (`LibraryStore(libraryDir, audioDir)`,
   `Removal.uploadedAudio`, `Result.audioDeleted`), and its question says so in removal.py's words
   (`AudioStore.REMOVAL_GOES`, `REMOVAL_BRIEF`); the re-keying merge keeps a file given (`Rekey.givenAudio`,
@@ -2188,7 +2196,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   stream on every end. A song by name is the job's to add (the phone writes no wanted.txt, so its note is none).
   `namesOf` is audio_sheet.names_of (`bareName`: pathlib's stem, music.py's track number). `server.audio`
   (`ServerControls.audio`, `Phone.audioProblem()`): `audio_member`'s shape, `ok` true with `AUDIO_MAX` and
-  `too_big` where it is null. vectors/web/audio_routes.jsonl (tests/test_conformance_audio_routes.py, area `web`; each step's `keys` its
+  `too_big`, `VIDEO_MAX` and `video_too_big`, where it is null. vectors/web/audio_routes.jsonl (tests/test_conformance_audio_routes.py, area `web`; each step's `keys` its
   answer's members in Python's order, `out` being written with sorted keys):
   each route over scenes of one library (a sheet, ignored, a purchase, YouTube's audio, a file given), the computer's
   reader's reads recorded for the phone's fake examiner, the routes' limits, `audio_member` where it makes sheets,

@@ -6,6 +6,7 @@ caracole that can make chords of audio: auto-chords' packages taken to be there,
 """
 
 import http.client
+import io
 import json
 import threading
 from dataclasses import replace
@@ -15,6 +16,7 @@ from urllib.parse import quote, urlencode
 import pytest
 from conftest import add_song
 from helpers.audio_files import audio, given, write
+from helpers.videos import FFMPEG, clip, cut, needs_ffmpeg
 from test_peer_push import Served
 from test_web_youtube import keep_human_sheet
 
@@ -121,11 +123,11 @@ def test_an_upload_needs_the_form_token_and_is_refused_unread_past_the_limit(abl
     serving = Served(app)
     try:
         conn = http.client.HTTPConnection("127.0.0.1", serving.server.server_address[1], timeout=10)
-        try:  # 128 MiB and a byte, claimed: answered at once, unread
+        try:  # a video's 1 GiB and a byte, claimed: answered at once, unread
             conn.putrequest("POST", "/audio/upload?name=big.wav")
             conn.putheader("Content-Type", BYTES)
             conn.putheader("X-Caracole-Form-Token", "tok")
-            conn.putheader("Content-Length", str(audio_store.AUDIO_MAX + 1))
+            conn.putheader("Content-Length", str(audio_store.VIDEO_MAX + 1))
             conn.endheaders()
             assert conn.getresponse().status == 413
         finally:
@@ -369,3 +371,169 @@ def test_an_upload_holds_the_store_only_to_read_the_jobs_uploads_and_let_go_of_t
         go_on.set()
         sending.join(10)
     assert len(staged_ids(able)) == 1
+
+
+# --- a video ----------------------------------------------------------------------------------------------------
+
+
+MKV = b"\x1a\x45\xdf\xa3" + b"a picture and its sound" * 400
+
+
+@pytest.fixture
+def extractor(monkeypatch, able):
+    """ffmpeg's work done by the test: ``said`` the sound's bytes (None: an audio file as it is), ``heard`` what was on
+    the disk; it waits for ``go``, unless ``gone`` says to end."""
+    from caracole import video
+
+    it = SimpleNamespace(said=audio("MP3", 5.0), heard=[], folders=[], started=threading.Event(), go=threading.Event(),
+                         ended=threading.Event())
+    it.go.set()
+
+    def sound_of(cfg, path, into, kind, *, audio, upload=True, gone=lambda: False):
+        it.heard.append((path.read_bytes(), kind, audio))
+        it.folders.append(into)
+        it.started.set()
+        while not it.go.wait(0.01):
+            if gone():
+                it.ended.set()
+                raise audio_store.AudioError(audio_store.GONE, 404)
+        if it.said is None:
+            return None
+        out = into / "sound.mp3"
+        out.write_bytes(it.said)
+        return out
+
+    monkeypatch.setattr(video, "programs", lambda cfg: ("ffmpeg", "ffprobe"))
+    monkeypatch.setattr(video, "sound_of", sound_of)
+    return it
+
+
+def sent_raw(data: bytes, length: int) -> bytes:
+    return (f"POST /audio/upload?name=a.mkv HTTP/1.1\r\nHost: localhost\r\nContent-Type: {BYTES}\r\n"
+            f"X-Caracole-Form-Token: tok\r\nContent-Length: {length}\r\n\r\n").encode() + data
+
+
+def test_a_video_is_staged_as_its_sound_alone(able, queue, extractor):
+    response = upload(app_for(able, queue), MKV, "Nick Cani - Vikingos veganos.mkv")
+    said = answer(response)
+    assert response.status == 200, said
+    assert extractor.heard == [(MKV, "Matroska", False)]
+    assert (said["format"], said["size"]) == ("MP3", len(extractor.said))
+    assert said["name"] == "Nick Cani - Vikingos veganos.mkv"
+    assert said["guess"] == {"artist": NICK[0], "title": NICK[1]}
+    kept = [p for p in (able.state_dir / "audio").iterdir() if p.suffix == ".mp3"]
+    assert [p.read_bytes() for p in kept] == [extractor.said] and kept[0].stat().st_mode & 0o777 == 0o600
+    assert not any(p.exists() for p in extractor.folders)
+
+
+def test_an_m4a_with_no_picture_is_staged_as_it_is(able, queue, extractor):
+    extractor.said = None
+    data = audio("M4A", 3.0)
+    said = answer(upload(app_for(able, queue), data, "song.m4a"))
+    assert (said["format"], said["size"]) == ("M4A", len(data)) and extractor.heard[0][2] is True
+
+
+def test_what_is_kept_of_a_video_is_no_bigger_than_an_audio_file(able, queue, extractor, monkeypatch):
+    app = app_for(able, queue)
+    monkeypatch.setattr(audio_store, "AUDIO_MAX", len(extractor.said) - 1)
+    response = upload(app, MKV, "a.mkv")
+    assert (response.status, answer(response)["error"]) == (413, audio_store.SOUND_TOO_BIG)
+    monkeypatch.setattr(audio_store, "VIDEO_MAX", len(MKV) - 1)
+    response = upload(app, MKV, "a.mkv")
+    assert (response.status, answer(response)["error"]) == (413, audio_store.VIDEO_TOO_BIG)
+    assert len(extractor.heard) == 1 and staged_ids(able) == set()
+
+
+def test_with_no_ffmpeg_a_video_is_refused_and_an_mp4_of_sound_read_as_before(able, queue):
+    app = app_for(able, queue)
+    response = upload(app, MKV, "a.mkv")
+    assert (response.status, answer(response)["error"]) == (415, audio_store.NO_FFMPEG)
+    assert upload(app, audio("M4A"), "a.mp4").status == 200
+    assert len(staged_ids(able)) == 1
+
+
+def test_a_video_with_no_room_for_it_is_refused_before_it_is_read(able, queue, extractor, monkeypatch):
+    monkeypatch.setattr(audio_store, "disk_usage",
+                        lambda path: SimpleNamespace(total=10**15, used=0, free=audio_store.ROOM + len(MKV) - 1))
+    response = upload(app_for(able, queue), MKV, "a.mkv")
+    assert (response.status, answer(response)["error"]) == (507, audio_store.NO_ROOM)
+    assert extractor.heard == []
+
+
+def test_a_video_still_being_read_gives_way_to_the_file_chosen_after_it(able, queue, extractor):
+    app = app_for(able, queue)
+    extractor.go.clear()
+    first: list = []
+    sending = threading.Thread(target=lambda: first.append(upload(app, MKV, "a.mkv")))
+    sending.start()
+    assert extractor.started.wait(10)
+    chosen = answer(upload(app, audio("WAV"), "b.wav"))["upload"]
+    sending.join(10)
+    assert (first[0].status, answer(first[0])["error"]) == (404, audio_store.GONE)
+    assert extractor.ended.is_set() and staged_ids(able) == {chosen}
+
+
+def test_a_video_whose_client_went_away_is_let_go(able, queue, extractor):
+    import socket
+
+    extractor.go.clear()
+    serving = Served(app_for(able, queue))
+    try:
+        with socket.create_connection(("127.0.0.1", serving.server.server_address[1])) as client:
+            client.sendall(sent_raw(MKV, len(MKV)))
+            assert extractor.started.wait(10)
+            assert not extractor.ended.wait(0.1)
+        assert extractor.ended.wait(10) and staged_ids(able) == set()
+    finally:
+        serving.close()
+
+
+def test_a_refusal_is_read_though_its_body_is_on_its_way_and_a_body_cut_short_stages_nothing(able, queue, extractor):
+    import socket
+
+    serving = Served(app_for(able, queue))
+    try:
+        status, _, body = serving.ask("POST", "/audio/upload?name=a.txt", b"only words " * 2_000_000, kind=BYTES)
+        assert status == 415 and json.loads(body)["error"] == audio_store.NOT_AUDIO
+        for data in (MKV, audio("MP3", 10.0)):
+            with socket.create_connection(("127.0.0.1", serving.server.server_address[1]), timeout=10) as client:
+                client.sendall(sent_raw(data, len(data) + 1))
+                client.shutdown(socket.SHUT_WR)
+                assert b" 400 " in client.makefile("rb").readline()
+    finally:
+        serving.close()
+    assert extractor.heard == [] and staged_ids(able) == set()
+    assert list(able.cache_dir.glob("video-*")) == []
+
+
+@needs_ffmpeg
+def test_a_real_video_sent_over_a_socket_is_staged_as_its_sound_and_a_cut_one_refused(able, queue, tmp_path):
+    cfg = replace(able, ffmpeg_bin=FFMPEG)
+    film = clip(tmp_path / "clip.mov", seconds=3)
+    serving = Served(app_for(cfg, queue))
+    try:
+        status, _, body = serving.ask("POST", "/audio/upload?name=clip.mov", film.read_bytes(), kind=BYTES)
+        said = json.loads(body)
+        assert (status, said["format"], said["guess"]) == (200, "M4A", {"artist": NICK[0], "title": NICK[1]}), said
+        status, _, body = serving.ask("POST", "/audio/upload?name=a.mkv",
+                                      cut(clip(tmp_path / "a.mkv", seconds=3), 0.5).read_bytes(), kind=BYTES)
+        assert (status, json.loads(body)["error"]) == (415, audio_store.UNREAD_VIDEO)
+    finally:
+        serving.close()
+    assert list(cfg.cache_dir.glob("video-*")) == []
+
+
+def test_a_video_still_arriving_stops_once_another_upload_begins(able, extractor):
+    class Arriving(io.BytesIO):
+        reads = 0
+
+        def read(self, size=-1):
+            self.reads += 1
+            if self.reads == 3:
+                audio_store.begin()
+            return super().read(min(size, 4096))
+
+    body = Arriving(MKV + b"x" * 1_000_000)
+    with pytest.raises(audio_store.AudioError, match="another file was chosen"):
+        audio_store.stage(able, body, "a.mkv", named=(), size=len(body.getvalue()))
+    assert body.reads <= 4 and extractor.heard == [] and list(able.cache_dir.glob("video-*")) == []
