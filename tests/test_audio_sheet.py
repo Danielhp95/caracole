@@ -329,7 +329,7 @@ def test_a_file_caracole_doesnt_read_fails_and_nothing_is_kept(setup, conn, site
     fake.write_bytes(b"not really audio, whatever its name says" * 10)
     recognizer = Recognizer()
     result, heard = make(setup, AudioRequest(*NICK, file=fake), recognizer=recognizer)
-    said = "not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF)"  # as a stage says it
+    said = "not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a video"  # as a stage says it
     assert not result.ok and result.failed == said
     assert heard.ends()["audio"] == ("failed", said)
     assert heard.ends()["chords"] == ("skipped", "no audio") and heard.ends()["pdf"][0] == "skipped"

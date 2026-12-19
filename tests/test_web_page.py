@@ -600,7 +600,7 @@ SHIFTS = """(() => {
 
 
 def press_remove(page, item):
-    """Remove, the red trash bin at the card's foot, pressed."""
+    """Remove, the card's red row, pressed."""
     card = cards.open_card(page, item)
     page.click(f"{card} form.remove button")
 

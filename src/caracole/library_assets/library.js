@@ -506,8 +506,12 @@
   // The song has no human sheet, and caracole takes its audio from YouTube (youtube_fetch.py): where
   // that stands, and on a line of its own the video its audio came from, named by its title (the owner's pick of
   // 2026-12-04), which a finger held on copies (``holdToCopy``).
+  // The video its auto sheet's chords were heard from, a line of the card's About; none: null.
+  // ``heard`` (library_page.py): a newer video's audio, its chords still to work out, is the note's to say.
+  const chordsVideo = (s) => (s.auto === true && s.youtube && s.youtube.heard === true && s.youtube.video &&
+    typeof s.youtube.video === "object" ? s.youtube.video : null);
   const youtubeNote = (s) => {
-    if (!s.youtube || typeof s.youtube.text !== "string") return null;
+    if (!s.youtube || typeof s.youtube.text !== "string" || chordsVideo(s)) return null;
     const note = el("p", "youtube", s.youtube.text);
     if (s.youtube.video && typeof s.youtube.video === "object") {
       note.appendChild(document.createElement("br"));
@@ -717,6 +721,9 @@
   // upload's id) in place, the song's line then saying how it goes.
   const AUDIO = server && server.audio && typeof server.audio === "object" && server.audio.ok === true
     ? server.audio : null;
+  // A video's sound too, where it can be taken out (``video_limit``: none on a computer with no ffmpeg).
+  const VIDEOS = Boolean(AUDIO && Number(AUDIO.video_limit) > 0);
+  const A_FILE = VIDEOS ? "an audio or video file" : "an audio file";
   let openAudio = null;  // (song, form): the chooser for a song's card; set once the dialog is made
   const HUMAN = ["sheet.txt", "sheet.pdf"];
   const hasSheet = (s) => listOf(s.files).some((f) => f && HUMAN.indexOf(f.name) >= 0);  // a human sheet of its own
@@ -729,11 +736,11 @@
   const audioSheet = (s, row, before, beside) => {
     const form = songForm("audio-sheet", "/audio", s);
     form.appendChild(hidden("upload", ""));
-    const go = el("button", "btn", "Choose an audio file");
+    const go = el("button", "btn", "Choose " + A_FILE);
     go.prepend(glyph("score"));
     go.type = "button";
     go.setAttribute("aria-label", (beside ? "Make auto chords of " : "Make the sheet of ") + String(s.title) +
-      " by " + String(s.artist) + " from an audio file");
+      " by " + String(s.artist) + " from " + A_FILE);
     go.addEventListener("click", () => openAudio(s, form, before()));
     form.appendChild(go);
     postInPlace(form, go, s, null, row);
@@ -762,7 +769,7 @@
     const video = offersVideo(s), file = offersFile(s);
     if (!video && !file) return null;
     const beside = hasSheet(s);
-    const from = video && file ? "a YouTube video or an audio file" : video ? "a YouTube video" : "an audio file";
+    const from = video && file ? "YouTube or a file" : video ? "YouTube" : "a file";
     const row = el("div", "make-sheet");
     const open = el("button", "make-open");
     open.type = "button";
@@ -826,6 +833,18 @@
     });
     return row;
   };
+  // Its card moved between the pane and its line (the window crossed 1200 px) while it was open: a dialog taken out of
+  // the page is modal no more, so it is opened again where it is now, its field as it was; closed where its card is.
+  const keepSheetModal = () => {
+    const sheet = makingSheet && makingSheet.dialog;
+    if (!sheet || !sheet.open || sheet.matches(":modal")) return;
+    if (!sheet.isConnected || !sheet.parentElement.checkVisibility()) {
+      makingSheet.close(false);
+      return;
+    }
+    sheet.removeAttribute("open");
+    sheet.showModal();
+  };
   window.addEventListener("popstate", () => {
     if (makingSheet && !(history.state && history.state.make)) makingSheet.close(true);
   });
@@ -865,21 +884,22 @@
     const plus = el("button", "tool", "+");
     plus.type = "button";
     plus.id = "add-audio";
-    plus.setAttribute("aria-label", "Make a sheet from an audio file");
-    plus.title = "Make a sheet from an audio file";
+    plus.setAttribute("aria-label", "Make a sheet from " + A_FILE);
+    plus.title = "Make a sheet from " + A_FILE;
     plus.setAttribute("aria-haspopup", "dialog");
     tools.insertBefore(plus, filter);
     const chooser = el("input");
     chooser.type = "file";
     chooser.id = "audio-file";
     chooser.hidden = true;
-    chooser.accept = "audio/*,.mp3,.m4a,.flac,.wav,.ogg,.aif,.aiff";
+    chooser.accept = "audio/*,.mp3,.m4a,.flac,.wav,.ogg,.aif,.aiff" +
+      (VIDEOS ? ",video/*,.mp4,.m4v,.mov,.mkv,.webm" : "");
     chooser.tabIndex = -1;
     tools.appendChild(chooser);
     const dialog = el("dialog", "audio-sheet");
     dialog.id = "audio-sheet";
     dialog.setAttribute("aria-labelledby", "audio-head");
-    const head = el("h2", "audio-head", "Sheet from an audio file");
+    const head = el("h2", "audio-head", "Sheet from " + A_FILE);
     head.id = "audio-head";
     const line = el("p", "audio-line");
     const said = el("span", "audio-said");  // the live region: an upload's start, its answer or its refusal
@@ -1054,9 +1074,10 @@
       const no = button("Cancel");
       no.addEventListener("click", cancel);
       acts.replaceChildren(no);
-      const limit = Number(AUDIO.limit) || 0;
+      const video = VIDEOS && (/^video\//.test(file.type) || /\.(mp4|m4v|mov|mkv|webm)$/i.test(String(file.name)));
+      const limit = Number(video ? AUDIO.video_limit : AUDIO.limit) || 0;
       if (limit && file.size > limit) {
-        refuse(String(AUDIO.too_big || "That file is too big."));
+        refuse(String((video ? AUDIO.video_too_big : AUDIO.too_big) || "That file is too big."));
         return;
       }
       const name = String(file.name || "audio");
@@ -1075,10 +1096,24 @@
       sending.setRequestHeader("Content-Type", "application/octet-stream");
       sending.setRequestHeader("Accept", "application/json");
       sending.setRequestHeader("X-Caracole-Form-Token", String(server.csrf || ""));
-      sending.upload.onprogress = (e) => {
-        if (xhr === sending) count.textContent = " · " + MB(e.loaded) + " of " +
-          MB(e.lengthComputable ? e.total : file.size) + " MB";
+      // A video's bytes are all sent: its sound is taken out of it before the answer. Its last progress says so, as
+      // Firefox gives the upload's load only with the answer.
+      let sent = false;
+      const allSent = () => {
+        if (xhr !== sending || sent) return;
+        sent = true;
+        said.textContent = "Taking the sound out of “" + name + "”…";
+        count.textContent = "";
       };
+      sending.upload.onprogress = (e) => {
+        if (xhr !== sending || sent) return;
+        if (video && e.lengthComputable && e.loaded >= e.total) {
+          allSent();
+          return;
+        }
+        count.textContent = " · " + MB(e.loaded) + " of " + MB(e.lengthComputable ? e.total : file.size) + " MB";
+      };
+      if (video) sending.upload.onload = allSent;
       sending.onload = () => {
         if (xhr !== sending) return;
         xhr = null;
@@ -1365,7 +1400,12 @@
     const panel = el("details", "lyrics-search" + (missing ? " lyrics-missing" : ""));
     // A song with no lyrics: a row, "Lyrics not found" muted and Search manually at its right (the owner's pick of
     // 2026-12-04, option B), the fields under it once pressed; a song with lyrics, its fold.
-    const summary = el("summary", null, missing ? null : "Lyrics under another name");
+    const summary = el("summary");
+    if (!missing) {
+      const ico = el("span", "row-ico");
+      ico.appendChild(glyph("lyrics"));
+      summary.append(ico, el("span", "row-name", "Lyrics under another name"));
+    }
     if (missing) {
       const manual = el("span", "lyrics-manual");
       manual.append(glyph("search"), document.createTextNode("Search manually"));
@@ -1628,19 +1668,27 @@
     const url = String(s.lacuerdaSheet || lacuerdaFound.get(Number(s.id)) || "");
     return /^https:[/][/]/i.test(url) ? url : "";
   };
-  // Under a song's chevron, served: Fetch again, for a song with its sheet (a wanted one has Fetch now), and Use
+  // Under a song's chevron, served: Look everything up again, for a song with its sheet (a wanted one has Fetch now), and Use
   // LaCuerda's sheet, when LaCuerda has one of it that its sheet tile's drawer doesn't list with its own Use
   // (card.js lacuerdaInDrawer: one way each); neither for an ignored song, nor while a request of it waits or runs
   // (its line says how that goes, and the line is drawn again once it is over).
-  // Fetch again is an icon in the foot (the owner's pick 3.a of 2026-12-01: its name and tooltip its words); Use
-  // LaCuerda's sheet a row of the sheet tile's drawer (``lacuerda``: { href, from }, the card pass of 2026-12-01).
+  // A row of a card's sections: ``go``, a button, as wide as the card, its glyph (``icon``) and its name.
+  const cardRow = (go, icon, name) => {
+    const ico = el("span", "row-ico");
+    ico.appendChild(glyph(icon));
+    go.className = "card-row";
+    go.replaceChildren(ico, el("span", "row-name", name));
+    return go;
+  };
+  // Look everything up again, a row of Find or make; Use LaCuerda's sheet a row of the sheet tile's drawer
+  // (``lacuerda``: { href, from }, the card pass of 2026-12-01).
   const againActions = (s) => {
     if (s.status === "ignored") return null;
     const names = String(s.title) + " by " + String(s.artist);
     const box = el("div", "actions again");
     if (s.status === "found") {
-      const form = lookupForm(s, "", "Fetch " + names + " again", "Fetch again", "", "refresh");
-      form.querySelector("button").classList.add("icon");
+      const form = lookupForm(s, "", "Look everything up again for " + names, "Ask the sites again", "");
+      cardRow(form.querySelector("button"), "refresh", "Look everything up again");
       box.appendChild(form);
     }
     // A UG version you chose (a [pin]) outranks a LaCuerda sheet: none here then, the default row's Use the way.
@@ -1725,9 +1773,9 @@
       e.preventDefault();
       startRemoval(s, itemOf(form));
     });
-    // A red trash bin in the card's foot, beside Add to a songbook (the owner's card pass of 2026-12-01).
-    const go = el("button", "btn small icon remove");
-    go.appendChild(glyph("trash"));
+    // A red row under Your library, below Add to a songbook (the owner's card sections of 2026-12-19).
+    const go = cardRow(el("button"), "trash", "Remove");
+    go.classList.add("remove");
     go.type = "submit";
     go.setAttribute("aria-label", "Remove " + String(s.title));
     go.title = "Remove " + String(s.title);
@@ -1794,7 +1842,7 @@
       showLine(p, view);
     }
     for (const b of r.held) b.disabled = false;
-    // Remove, in the card's foot, takes the focus back.
+    // Remove, in the card, takes the focus back.
     const go = focusBack && from ? inItem(from, "form.remove button") : null;
     if (go && go.checkVisibility()) go.focus();
   };
@@ -2695,46 +2743,55 @@
     score: "Score" };
   const INST_SAID = { sheet: "chord sheet", guitar: "guitar tab", ukulele: "ukulele chords",
     harmonica: "harmonica tab", score: "score" };
-  // A song's facts, its card's chips (the owner's pick 3.a of 2026-12-01; its key the head's since the card pass): the
-  // PDF's transposition, the lyrics' state where it needs one, the day it came ("22 Oct", its year when not this one;
-  // its whole date a tap tip's, rows.js tapTip), and its other artists. None: null.
-  const LYRICS_CHIP = { pending: "lyrics pending", missing: "no lyrics found", instrumental: "instrumental" };
-  const chip = (cls, shown, said, title) => {
-    const c = el("span", "chip " + cls);
-    if (said && said !== shown) {
-      const seen = el("span", null, shown);
-      seen.setAttribute("aria-hidden", "true");
-      c.append(seen, el("span", "visually-hidden", said));
-    } else {
-      c.textContent = shown;
-    }
-    if (title) c.title = title;
-    return c;
-  };
-  const factsOf = (s) => {
-    const facts = el("div", "facts");  // the key is the head's (cardHead)
+  // A song's facts, its card's last section, About (the owner's card sections of 2026-12-19): a line each, its name and
+  // its value: the PDF's transposition, the lyrics' state where it needs one, its other artists, the day it came ("22
+  // Oct", its year when not this one; its whole date a tap tip's, rows.js tapTip), the video its auto sheet's chords
+  // were heard from, and every site's mark (card.js sites). None: null.
+  const LYRICS_STATE = { pending: "Pending", missing: "Not found", instrumental: "Instrumental" };
+  const aboutOf = (s, sites) => {
+    const box = el("dl", "about");
+    const add = (name, value) => {
+      const dd = el("dd");
+      dd.append(value);
+      box.append(el("dt", null, name), dd);
+    };
+    const others = listOf(s.artists).slice(1).map(String);
+    if (others.length) add("With", others.join(", "));
     const shift = Number(s.transpose) || 0;
     if (shift) {
-      facts.appendChild(chip("transpose", (shift > 0 ? "+" : "−") + Math.abs(shift), "",
-        "PDF transposed " + (shift > 0 ? "up " : "down ") + Math.abs(shift) + " semitone" +
-        (Math.abs(shift) === 1 ? "" : "s")));
+      add("PDF transposed", (shift > 0 ? "up " : "down ") + Math.abs(shift) + " semitone" +
+        (Math.abs(shift) === 1 ? "" : "s"));
     }
-    if (label(LYRICS_CHIP, s.lyrics)) facts.appendChild(chip("lyrics", label(LYRICS_CHIP, s.lyrics)));
-    if (s.added) facts.appendChild(rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "chip added"));
-    const others = listOf(s.artists).slice(1).map(String);
-    if (others.length) facts.appendChild(chip("with", "with " + others.join(", ")));
-    return facts.childNodes.length ? facts : null;
+    if (label(LYRICS_STATE, s.lyrics)) add("Lyrics", label(LYRICS_STATE, s.lyrics));
+    if (s.added) add("Added", rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "added"));
+    const video = chordsVideo(s);
+    if (video) add("Chords from", holdToCopy(link(video, null, true)));
+    if (sites) add("Sites", sites);
+    return box.childNodes.length ? box : null;
+  };
+  // A card's section: its heading (card.css .card-label) over its parts, those there are; none: null.
+  const section = (name, parts) => {
+    const shown = listOf(parts).filter(Boolean);
+    if (!shown.length) return null;
+    const box = el("section", "card-sect");
+    box.append(el("p", "card-label", name), ...shown);
+    return box;
+  };
+  // What a section does, a row each, in one box; none: null.
+  const rowsOf = (parts, beside = false) => {  // ``beside``: side by side, on one line
+    const shown = listOf(parts).filter(Boolean);
+    if (!shown.length) return null;
+    const box = el("div", beside ? "card-rows beside" : "card-rows");
+    box.append(...shown);
+    return box;
   };
   // Under a line's chevron: Select, the song picked, and its bar to put it in a songbook there is or a new one
   // (select.js, which hears "caracole:pick"). Select knows the songs the page was loaded with: a song new to the
   // library since (Get it, a request) has none until the page is loaded again, as it would do nothing.
   const bookButton = (s) => {
-    const go = button("", "small icon", () => {
+    return cardRow(button("", "", () => {
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
-    }, "Add " + String(s.title) + " by " + String(s.artist) + " to a songbook");
-    go.appendChild(glyph("book"));
-    go.title = "Add to a songbook";
-    return go;
+    }, "Add to a songbook: " + String(s.title) + " by " + String(s.artist)), "book", "Songbook");
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or
   // /keep-more), ``fields`` beside it; sent by the page's script, its request followed on the song's line.
@@ -2831,15 +2888,16 @@
         "Fetches the song and keeps this LaCuerda sheet", String(x.href)) : null),
     };
   };
-  // A song's card (card.js), under its line's chevron, which its title opens too, its parts in the phone's order: its
-  // head (cardHead), what you play from it as tiles and their versions' drawer (the owner's ask of 2026-11-30: what a
-  // card is opened for, first), its facts, then what needs you (its picker or what to do about its match, where its
-  // audio comes from, a LaCuerda pick, Look in the index), its foot
-  // (Fetch again, Add to a songbook…, Remove, every site's mark; LaCuerda's sheet a row of its sheet's drawer), its
-  // other files, where else to find it and its progressions. Made the first time the chevron opens it (rows.js foldMore), once a
-  // line, from the song and its request as they are then: a card first opened while the song's request waits or runs
-  // has no Fetch again and a picker that only lists; one first opened while its removal counts down has its forms'
-  // buttons waiting with the line's (countdownIn). ``chevron``: its line's, which its head's close presses.
+  // A song's card (card.js), under its line's chevron, which its title opens too, in sections, a heading each (the
+  // owner's pick of 2026-12-19, "B", its Add or fix split by what its rows do): its head (cardHead); Play, what you play
+  // from it as tiles and their versions' drawer; what needs you, with no heading (its picker or what to do about its
+  // match, where its audio stands, a LaCuerda pick, Look in the index); Find or make (Make a sheet, Lyrics under another
+  // name, the transcription offers, Look everything up again; LaCuerda's sheet a row of its sheet's drawer); Elsewhere;
+  // Your library (Add to a songbook, Remove); Harmony; its other files; About (aboutOf). Made the first time the chevron
+  // opens it (rows.js foldMore), once a line, from the song and its request as they are then: a card first opened while
+  // the song's request waits or runs has no Look everything up again and a picker that only lists; one first opened while
+  // its removal counts down has its forms' buttons waiting with the line's (countdownIn). ``chevron``: its line's, which
+  // its head's close presses.
   const cardFor = (s, chevron) => {
     const id = Number(s.id);
     const more = [cardHead(s, chevron)];
@@ -2852,9 +2910,7 @@
     const again = server && !removing.has(id) && !busy.has(id) && !(asked && isActive(asked)) ? againActions(s) : null;
     const shown = card.tiles(s, { guitar: Boolean(server && server.guitar), acts: drawerActs(s), claimed,
       lacuerdaExtra: again && again.lacuerda });
-    if (shown) more.push(shown);
-    const facts = factsOf(s);
-    if (facts) more.push(facts);
+    if (shown) more.push(section("Play", [shown]));
     // The picker, or the note that says why there is none.
     const picker = SHOWS.review(s) && listOf(s.candidates).length > 0 ? makePicker(s) : null;
     if (picker) {
@@ -2869,15 +2925,6 @@
     }
     const fromYouTube = youtubeNote(s);
     if (fromYouTube) more.push(fromYouTube);
-    const making = server ? makeSheet(s) : null;  // from a video or an audio file: one row, its dialog
-    if (making) more.push(making);
-    // The lyrics sites before Whisper: their search above Transcribe the lyrics.
-    const lyricsHere = server && s.lyrics === "missing" ? lyricsPanel(s, true) : null;
-    if (lyricsHere) more.push(lyricsHere);
-    const transcribe = server ? transcribeOffer(s) : null;
-    if (transcribe) more.push(transcribe);
-    const override = server ? overrideOffer(s) : null;
-    if (override) more.push(override);
     const picked = lacuerdaNote(s);
     if (picked) more.push(picked);
     if (server && s.notFound && s.status === "wanted" && !removing.has(id)) {
@@ -2885,25 +2932,33 @@
       look.appendChild(lookLink(s, "btn small"));
       more.push(look);
     }
+    // Find or make: the lyrics sites before Whisper, their search above Transcribe the lyrics.
+    const finding = section("Find or make", [rowsOf([
+      server ? makeSheet(s) : null,  // from a video or an audio file: one row, its dialog
+      server ? lyricsPanel(s, s.lyrics === "missing") : null,
+      again && again.again]), server ? transcribeOffer(s) : null, server ? overrideOffer(s) : null]);
+    if (finding) more.push(finding);
+    const elsewhere = card.findElsewhere([{ heading: "Find the chords", links: s.links },
+      { heading: "Buy the track, for an auto sheet", links: s.buy }]);
+    if (elsewhere) more.push(elsewhere);
+    const yours = section("Your library", [rowsOf([byIndex.has(id) ? bookButton(s) : null,
+      server && !removing.has(id) ? removeForm(s) : null], true)]);  // removing: its action says so
+    if (yours) more.push(yours);
+    const harmony = harmonyOf(s);
+    if (harmony) more.push(harmony);
     const info = listOf(s.files).find((f) => f && f.name === "info.json") || null;  // no link of the card's
-    const foot = card.foot(s, { actions: [again && again.again], book: byIndex.has(id) ? bookButton(s) : null,
-      remove: server && !removing.has(id) ? removeForm(s) : null,  // removing: its action says so
-      sites: card.sites(listOf(s.sites)) });  // every site's mark, at the foot's far end
-    if (foot) more.push(foot);
-    // Lyrics of its own under another name, folded right under the foot: a row of its own, so the foot stays one.
-    const lyricsElse = server && s.lyrics !== "missing" ? lyricsPanel(s, false) : null;
-    if (lyricsElse) more.push(lyricsElse);
     const others = listOf(s.files).filter((f) => f && !claimed.has(f) && f !== info);
-    if (others.length) more.push({ heading: "Files", links: others });
+    if (others.length) {
+      const files = el("div", "actions");
+      for (const f of others) files.appendChild(link(f, "btn small"));
+      more.push(section("Files", [files]));
+    }
     if (server && !server.guitar && listOf(s.files).some((f) => f && typeof f.guitarPage === "string" && f.guitarPage)) {
       more.push(el("p", "note", "Guitar Pro files are downloads until caracole serve has alphaTab " +
         "(CARACOLE_ALPHATAB_DIR)."));
     }
-    const elsewhere = card.findElsewhere([{ heading: "Find the chords", links: s.links },
-      { heading: "Buy the track, for an auto sheet", links: s.buy }]);
-    if (elsewhere) more.push(elsewhere);
-    const harmony = harmonyOf(s);
-    if (harmony) more.push(harmony);
+    const about = section("About", [aboutOf(s, card.sites(listOf(s.sites)))]);
+    if (about) more.push(about);
     const r = removals.get(id);  // counting down: its buttons wait as the line's do, until it is undone
     if (r) for (const part of more) if (part instanceof Element) holdForms(part, r);
     return more;
@@ -3258,11 +3313,8 @@
   if (paneWide) {
     paneWide.addEventListener("change", () => {
       placePlays();
-      if (!paneWide.matches) {
-        unselect({ keepOpen: true });
-        return;
-      }
-      toWide();
+      if (paneWide.matches) toWide(); else unselect({ keepOpen: true });
+      keepSheetModal();
     });
   }
   if ("ResizeObserver" in window) {  // the list's width, or the text's size (its lines' height): placed again
@@ -6788,7 +6840,7 @@
         placedAt.delete(item);  // its row has the action's room now
         placePlaysSoon();
       }
-      for (const which of [".actions.again", ".vrow.lc-extra form.again"]) {  // Fetch again; the drawer's LaCuerda row's
+      for (const which of [".actions.again", ".vrow.lc-extra form.again"]) {  // Look everything up again; the drawer's LaCuerda row's
         const again = inItem(item, which);
         if (again && isActive(view)) {  // asked for already: the line is drawn again once it is over
           if (again.contains(document.activeElement)) focusOn(p);

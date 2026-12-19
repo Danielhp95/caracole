@@ -366,7 +366,7 @@ def test_the_served_page_has_the_request_form_and_its_token(conn, cfg):
                       "guitar": False}
     assert set(youtube) == {"ok", "why", "off"}
     assert set(transcribe) == {"ok", "why", "songs", "nothing", "unsung", "transcribed", "time", "hears"}
-    assert set(audio) == {"ok", "why", "limit", "too_big"}
+    assert set(audio) == {"ok", "why", "limit", "too_big", "video_limit", "video_too_big"}
     # Where the songs just requested go, and the list of requests.
     assert re.search(r'<section class="requested" id="requested"[^>]*hidden>', shell)
     assert re.search(r'<aside class="tray" id="tray"[^>]*hidden>', shell)
@@ -435,14 +435,15 @@ def test_the_served_page_says_whether_a_sheet_can_be_made_from_an_audio_file(con
     from dataclasses import replace
 
     import caracole.youtube_fetch as yf
-    from caracole.audio_store import AUDIO_MAX, TOO_BIG
+    from caracole.audio_store import AUDIO_MAX, TOO_BIG, VIDEO_TOO_BIG
     from caracole.config import AutochordsConfig
     from caracole.library_page import WebControls
 
     monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok"))
     served = data_of(html)["server"]
-    assert served["audio"] == {"ok": False, "why": "auto-chords isn't installed", "limit": 0, "too_big": ""}
+    assert served["audio"] == {"ok": False, "why": "auto-chords isn't installed", "limit": 0, "too_big": "",
+                               "video_limit": 0, "video_too_big": ""}
     assert list(served)[-2:] == ["audio", "lyricsSearch"]
     monkeypatch.setattr(yf, "autochords_missing", lambda: [])
     files = {"btc_weights": tmp_path / "btc.pt", "beat_checkpoint": tmp_path / "final0.ckpt"}
@@ -451,7 +452,8 @@ def test_the_served_page_says_whether_a_sheet_can_be_made_from_an_audio_file(con
     able = replace(cfg, ytdlp_bin=str(tmp_path / "no-yt-dlp"), autochords=AutochordsConfig(**files))
     html = build_library_page(conn, able, Overrides(), NOW, controls=WebControls(csrf="tok"))
     # Its refusal of a file past the limit in audio_store's words, which the page says before sending one.
-    assert data_of(html)["server"]["audio"] == {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG}
+    assert data_of(html)["server"]["audio"] == {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG,
+                                                    "video_limit": 0, "video_too_big": VIDEO_TOO_BIG}
     assert data_of(html)["server"]["youtube"]["ok"] is False  # no yt-dlp: no sheet from a video, one from a file
 
 
@@ -806,6 +808,32 @@ def test_with_the_youtube_route_on_a_card_says_where_its_audio_comes_from_and_of
     assert songs[declined.display]["youtube"] is None  # you turned YouTube down: buying is the way
     assert [link["label"] for link in songs[declined.display]["buy"]] == ["Bandcamp", "Qobuz", "iTunes"]
     assert str(on.cache_dir) not in page(conn, on)  # where caracole keeps the audio is its own
+
+
+def test_a_video_is_the_chords_source_only_once_the_sheet_is_heard_from_it(conn, cfg, tmp_path, monkeypatch):
+    # An auto sheet kept while a newer video's audio waits for auto-chords: the card credits that video only after.
+    from helpers.fake_ytdlp import route_on
+
+    from caracole.db import kv_set_json
+    from caracole.versions import upsert_version
+
+    on, _ = route_on(cfg, tmp_path, monkeypatch)
+    song = add_song(conn, "Radiohead", "Creep")
+    update_song(conn, song.id, match_decision="not_found")
+    audio = on.cache_dir / "youtube" / f"{song.id}-XFkzRNyygfk.m4a"
+    audio.parent.mkdir(parents=True)
+    audio.write_bytes(b"aac")
+    mtime = audio.stat().st_mtime
+    kv_set_json(conn, f"youtube:{song.id}", {"video": {"id": "XFkzRNyygfk", "title": "Creep"}, "source": "search",
+                                             "audio": str(audio)})
+    v = upsert_version(conn, provider="auto", tab_id=str(song.id), song_id=song.id, slot="sheet", kind="auto",
+                       rating=0, votes=0, version=1, label=None, url="u", raw={}, now="x")
+    keep_file(conn, on.library_dir, song=song, version_id=v, name="sheet (auto).txt", data=b"x", rank=1)
+    for heard_at, heard in ((mtime - 60, None), (mtime, True)):
+        update_song(conn, song.id, status="found", audio_path=str(audio), audio_mtime=mtime, autochords_mtime=heard_at)
+        said = songs_of(page(conn, on))[song.display]
+        assert said["auto"] is True and said["youtube"]["video"]["label"] == "Creep"
+        assert said["youtube"].get("heard") is heard
 
 
 def test_with_the_youtube_route_on_one_page_write_asks_where_each_song_stands_once(conn, cfg, tmp_path, monkeypatch):
@@ -1398,13 +1426,13 @@ def test_a_found_songs_menu_looks_it_up_again_served_and_never_on_the_file(conn,
                                cards.card_of(dom, title), re.S)
              for title in ("Como Camarón", "Creep", "Flaca", "Hijo de la Luna", "Wonderwall")}
     camaron = forms["Como Camarón"]
-    # Fetch again an icon in the foot (named and titled); Use LaCuerda's sheet a row of the sheet's drawer, made as
+    # Look everything up again a row of its Find or make; Use LaCuerda's sheet a row of the sheet's drawer, made as
     # the drawer opens (the card pass of 2026-12-01), below.
-    assert len(camaron) == 1 and 'title="Fetch again"' in camaron[0]
+    assert len(camaron) == 1
     assert all('name="csrf" value="tok"' in f and f'name="song" value="{found.id}"' in f for f in camaron)
     assert 'name="lacuerda"' not in camaron[0]
-    assert 'aria-label="Fetch Como Camarón by Estopa again"' in camaron[0]
-    assert len(forms["Creep"]) == 1 and "Fetch again" in forms["Creep"][0]  # LaCuerda has none of it that we know
+    assert 'aria-label="Look everything up again for Como Camarón by Estopa"' in camaron[0]
+    assert len(forms["Creep"]) == 1  # LaCuerda has none of it that we know
     assert forms["Flaca"] == []  # a wanted song: its LaCuerda sheet a tile of its own, its drawer's row
     assert '<div class="tile tile-lacuerda">' in cards.card_of(dom, "Flaca"), cards.card_of(dom, "Flaca")
     from test_library_card import KIT

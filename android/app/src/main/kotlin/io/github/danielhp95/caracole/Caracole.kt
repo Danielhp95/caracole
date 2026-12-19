@@ -183,6 +183,7 @@ object Caracole {
                         ?: ModelsSource(pins = { pins })
                 },
                 examiner = { file, format -> (examinerForTests ?: PhoneExaminer).examine(file, format) },
+                sounds = PhoneSounds,
             ))
             // A job the queue gets (a sync from the Sync tab, an add, a removal, a lookup) keeps the process going in
             // the foreground until none waits or runs: the queue tells, the service follows, a lookup's line the

@@ -103,11 +103,12 @@ object AudioRoutesReplay {
         override fun examine(file: File, format: String): AudioStore.Audio {
             read = true
             val audio = next as? JsonObject ?: throw IllegalStateException("the computer's reader refused this file")
-            val tags = audio.getValue("tags").jsonObject.mapValues { (_, v) ->
-                if (v is JsonNull) emptyList() else listOf(v.jsonPrimitive.content)
-            }
             return AudioStore.Audio(audio.getValue("format").jsonPrimitive.content,
-                                    audio.getValue("duration").jsonPrimitive.double, tags)
+                                    audio.getValue("duration").jsonPrimitive.double, tags())
+        }
+
+        fun tags(): Map<String, List<String>> = (next as JsonObject).getValue("tags").jsonObject.mapValues { (_, v) ->
+            if (v is JsonNull) emptyList() else listOf(v.jsonPrimitive.content)
         }
     }
 
@@ -117,7 +118,17 @@ object AudioRoutesReplay {
         val state = File(dir, "state").apply { mkdirs() }
         val reader = Reader()
         val queue = JobQueue(NOWHERE)
-        val store = AudioStore(state, reader)
+        var sound: JsonElement? = null  // what the step's video gives (video.sound_of's answer on the computer)
+        val store = AudioStore(state, reader, sounds = { _, into, _ ->
+            when (val it = sound) {
+                null -> null
+                is JsonObject -> {
+                    into.writeBytes(Base64.getDecoder().decode(it.getValue("bytes").jsonPrimitive.content))
+                    reader.tags()
+                }
+                else -> throw AudioStore.refusal(it.jsonPrimitive.content)
+            }
+        })
         lateinit var routes: AudioRoutes
         val app = TestApp(dir, csrf = CSRF, modules = { database ->
             routes = AudioRoutes(parts(database, dir, queue), store, problem = { if (can) null else REASON })
@@ -148,6 +159,7 @@ object AudioRoutesReplay {
                 val note = "$name, step ${n + 1}: ${ask.getValue("method").jsonPrimitive.content} " +
                     ask.getValue("target").jsonPrimitive.content
                 reader.next = step["audio"]
+                sound = step["sound"]
                 reader.read = false
                 val answer = app.handle(request(ask, ::real))
                 misses.check(reader.read == ("audio" in step)) {

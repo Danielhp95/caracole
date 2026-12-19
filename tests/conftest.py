@@ -170,6 +170,18 @@ def _no_real_yt_dlp(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _no_found_ffmpeg(monkeypatch, tmp_path_factory):
+    """No test finds the machine's ffmpeg by its name, so none answers otherwise where there is one: a test that wants
+    it names its whole path (``helpers.videos.FFMPEG``)."""
+    import shutil
+
+    from caracole import video
+
+    monkeypatch.setenv("CARACOLE_FFMPEG_BIN", str(tmp_path_factory.getbasetemp() / "no-real-ffmpeg-in-tests"))
+    monkeypatch.setattr(video, "which", lambda name: shutil.which(name) if os.path.isabs(name) else None)
+
+
+@pytest.fixture(autouse=True)
 def _no_real_service(monkeypatch, tmp_path_factory):
     """No test sees the machine's caracole service: with ``CARACOLE_SERVICE_FILE`` naming no file, a command on
     the home defaults finds no marker (service.py), whatever /etc/caracole/service holds where the suite runs. A

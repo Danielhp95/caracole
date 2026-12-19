@@ -64,7 +64,7 @@ THE_UPLOAD = "the upload"  # ``{what}`` of an upload
 class AudioRequest:
     """A song by name, and the audio file to make its sheet of: ``file``, a file on disk (copied), or ``upload``, the
     id of one caracole serve staged (moved); its ``album`` and its length in seconds (``duration``), for a new song's
-    wanted.txt line."""
+    wanted.txt line; ``name``, the one ``file`` was given under, where it is the sound taken out of a video."""
 
     artist: str
     title: str
@@ -72,6 +72,7 @@ class AudioRequest:
     upload: str | None = None
     album: str | None = None
     duration: float | None = None
+    name: str | None = None
 
     @property
     def display(self) -> str:
@@ -140,7 +141,7 @@ class _AudioSheet(_Sheet):
                 kept = audio_store.adopt(self.cfg, self.conn, song, req.upload)
             else:  # an upload gone with no marker, or whose file is no longer the song's: "That upload is gone…"
                 source = audio_store.staged(self.cfg, req.upload).path if move else req.file
-                kept = audio_store.keep(self.cfg, self.conn, song, source, move=move)
+                kept = audio_store.keep(self.cfg, self.conn, song, source, move=move, name=req.name)
             found = audio_store.examine(kept)
         except audio_store.AudioError as e:  # in its words, as a stage's: "not an audio file caracole reads (…)"
             said = str(e).rstrip(".")

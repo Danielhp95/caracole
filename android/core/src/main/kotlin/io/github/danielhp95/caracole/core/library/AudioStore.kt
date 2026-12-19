@@ -34,6 +34,8 @@ import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -57,6 +59,10 @@ import kotlin.concurrent.withLock
  * the release app ships `:core`, so an [Examiner] the app gives reads the length and the tags, the store judging
  * what Python judges around mutagen's read ([Examiner]'s contract).
  *
+ * - **A video** ([mayBeVideo]: an `ftyp` file or Matroska's) is spooled too, [VIDEO_MAX] at most, and its sound taken
+ *   out of it ([Sounds], the app's) into a second partial file, the video deleted then: the sound is the audio file
+ *   above, its tags the video's. The computer does it with ffmpeg (video.py), in its cache.
+ *
  * The store's lock ([held]) is one for the process, as audio_store's `_lock` is caracole serve's: the phone runs one.
  */
 class AudioStore(
@@ -64,7 +70,15 @@ class AudioStore(
     private val examiner: Examiner,
     private val freeSpace: (File) -> Long = { it.usableSpace },
     private val clock: () -> Double = { now() },
+    private val sounds: Sounds = Sounds { _, _, _ -> null },
 ) {
+    private val begun = AtomicLong()
+    private val newest = AtomicLong()  // the number of the newest upload staged
+    private val extracting = ReentrantLock()
+
+    /** audio_store.begin: an upload's number, taken as its request begins ([stage]'s `turn`). */
+    fun begin(): Long = begun.incrementAndGet()
+
     /** The folder, `stateDir/audio`, there or not. */
     val root: File = File(stateDir, FOLDER)
 
@@ -96,6 +110,20 @@ class AudioStore(
      */
     fun interface Examiner {
         fun examine(file: File, format: String): Audio
+    }
+
+    /**
+     * Takes the sound out of a video, which `:core` can't (video.py's `sound_of` on the computer). Given the file and
+     * an empty one to write, it writes the first sound track as a file of a format the store keeps ([FORMATS]), copied
+     * and never made again, no more of it than [MAX_SECONDS] and a second, stopping once it is past [AUDIO_MAX]; its
+     * answer is the video's tags, as [Audio.tags] has them. Null: no video (an M4A, whatever its cover), or one it
+     * can't open: the store then reads the file as audio where its first bytes say so, and refuses it otherwise. It
+     * throws an [AudioError] where it has words for why (no sound: [refusal]`("no_sound")`; a codec it can't copy),
+     * or anything else: `unread_video`. `stop`, asked often: another file was chosen since, its work of no use; it
+     * ends then, however it likes.
+     */
+    fun interface Sounds {
+        fun take(video: File, into: File, stop: () -> Boolean): Map<String, List<String>>?
     }
 
     /** A staged upload: its id, its file, the name it was sent under (a name to show), its size, SHA-256, format,
@@ -139,7 +167,11 @@ class AudioStore(
         return Examined(format, length, TAGS.associateWith { first(read.tags[it].orEmpty()) })
     }
 
-    private class Examined(val format: String, val durationS: Double, val tags: Map<String, String?>)
+    private class Examined(val format: String, val durationS: Double, val tags: Map<String, String?>) {
+        /** The same file, its tags those a reader gave of the video it came from. */
+        fun with(read: Map<String, List<String>>) =
+            Examined(format, durationS, TAGS.associateWith { first(read[it].orEmpty()) })
+    }
 
     /** audio_store.examine of a file of the folder (a kept one): its format and its length in seconds, as the store
      * judges the examiner's read; [AudioError] for one that isn't audio caracole reads, an IOException the disk's.
@@ -154,7 +186,7 @@ class AudioStore(
      * them ([keep]). [NO_NAME] (400) before a byte is read. Spooled into `.upload-<id>.part`, a chunk at a time, and
      * refused as soon as it is known, the partial file deleted each time: [NOT_AUDIO] (415) once the first [HEAD]
      * bytes are in and [sniff] names no format; [TOO_BIG] (413) at the first byte past [AUDIO_MAX]; [NO_ROOM] (507),
-     * checked every MiB, as soon as the disk's free bytes and those of every staged upload a stage may let go (the
+     * checked every MiB (a video's with the bytes spooled counted spent, which are never kept), as soon as the disk's free bytes and those of every staged upload a stage may let go (the
      * folder listed again at each check) are fewer than the bytes spooled and [ROOM] (a condition Python's check
      * needs: free before ≥ 2 × size + ROOM implies free now ≥ size + ROOM, so it refuses nothing Python accepts);
      * [EMPTY] (400) with none. Then read as
@@ -163,26 +195,30 @@ class AudioStore(
      * free bytes now, the spooled ones counted free, under twice them and [ROOM]); the file takes its name, its record
      * beside it.
      *
+     * What [mayBeVideo] is spooled whole up to [VIDEO_MAX] (`video_too_big`, 413), and then its sound taken out of it
+     * (one video at a time) into another partial file, staged in its place; past [AUDIO_MAX], `sound_too_big` (413).
+     * With no picture it is the M4A it says it is, [AUDIO_MAX] at most.
+     *
+     * [turn]: the upload's number ([begin]; its own now by default). Once one begun after it is staged, it stages nothing
+     * and lets go of nothing, [GONE] (404): that file was chosen since. One refused before that replaces nothing.
+     *
      * A refusal before the stream's end leaves the rest of [input] unread, and [stage] never closes it: its caller
      * (the upload route) drains or closes it. A read that returns 0 bytes into a buffer with room is a broken stream:
      * an IOException, as is any of the stream's or the disk's, raised as it is.
      */
-    fun stage(input: InputStream, name: String, named: () -> Collection<String>): Staged {
+    fun stage(input: InputStream, name: String, turn: Long = begin(), named: () -> Collection<String>): Staged {
         val shown = displayName(name)
         if (shown.isEmpty()) throw refusal("no_name")
         held { store() }
-        var id = token()
-        var spool = File(root, "$STAGED$id$PART_END")
-        while (!createPrivate(spool)) {
-            id = token()
-            spool = File(root, "$STAGED$id$PART_END")
-        }
+        var (id, spool) = partial()
         var moved = false
+        fun older() = turn < newest.get()
         try {
-            val digest = MessageDigest.getInstance("SHA-256")
+            var digest = MessageDigest.getInstance("SHA-256")
             val head = ByteArray(HEAD)
             var size = 0L
             var format: String? = null
+            var video = false
             // What the stage may let go at its end: the other staged uploads as they are now, listed again at each
             // check (another tab's staged meanwhile counts), never this one's own spool.
             fun freeable() = held {
@@ -195,25 +231,57 @@ class AudioStore(
                     val n = input.read(buffer)
                     if (n < 0) break
                     if (n == 0) throw IOException("the upload's stream read nothing into a buffer with room: broken")
-                    if (size + n > AUDIO_MAX) throw refusal("too_big")
                     if (size < HEAD) {
                         System.arraycopy(buffer, 0, head, size.toInt(), minOf(n.toLong(), HEAD - size).toInt())
+                        if (size + n >= HEAD) {
+                            video = mayBeVideo(head)
+                            format = sniff(head)
+                            if (format == null && !video) throw refusal("not_audio")
+                        }
+                    }
+                    if (size + n > (if (video) VIDEO_MAX else AUDIO_MAX)) {
+                        throw refusal(if (video) "video_too_big" else "too_big")
                     }
                     digest.update(buffer, 0, n)
                     val bytes = ByteBuffer.wrap(buffer, 0, n)
                     while (bytes.hasRemaining()) out.write(bytes)
                     size += n
-                    if (format == null && size >= HEAD) format = sniff(head) ?: throw refusal("not_audio")
                     if (size - checked >= ROOM_EVERY) {
                         checked = size
-                        if (freeSpace(root) + freeable() < size + ROOM) throw refusal("no_room")
+                        if (older()) throw refusal("gone")
+                        if (freeSpace(root) + freeable() < (if (video) 0L else size) + ROOM) throw refusal("no_room")
                     }
                 }
             }
             if (size == 0L) throw refusal("empty")
-            if (format == null) sniff(head.copyOf(size.toInt())) ?: throw refusal("not_audio")
-            val found = examine(spool, onDisk = false, head = head.copyOf(minOf(size, HEAD.toLong()).toInt()))
+            if (size < HEAD) {
+                video = mayBeVideo(head.copyOf(size.toInt()))
+                format = sniff(head.copyOf(size.toInt()))
+                if (format == null && !video) throw refusal("not_audio")
+            }
+            var tags: Map<String, List<String>>? = null
+            if (video) {
+                val (soundId, sound) = partial()
+                try {
+                    tags = soundOf(spool, sound, ::older)
+                    if (tags == null) {
+                        if (format == null) throw refusal("unread_video")
+                        if (size > AUDIO_MAX) throw refusal("too_big")
+                    } else {
+                        if (sound.length() > AUDIO_MAX) throw refusal("sound_too_big")
+                        unlink(spool)
+                        id = soundId
+                        spool = sound
+                        digest = MessageDigest.getInstance("SHA-256")
+                        size = digested(sound, digest)
+                    }
+                } finally {
+                    if (spool != sound) unlink(sound)
+                }
+            }
+            val found = examine(spool, onDisk = false).let { if (tags == null) it else it.with(tags) }
             return held {
+                if (older()) throw refusal("gone")
                 store()
                 val holding = named().toSet()
                 for (other in stagedIds() - holding) dropPieces(other)
@@ -233,6 +301,7 @@ class AudioStore(
                     dropPieces(id)
                     throw e
                 }
+                newest.set(turn)
                 up
             }
         } finally {
@@ -242,6 +311,42 @@ class AudioStore(
 
     /** [stage] of the ids [named] holds. */
     fun stage(input: InputStream, name: String, named: Set<String>): Staged = stage(input, name) { named }
+
+    /** [sounds]' answer for the spooled [video], one at a time, its sound written to [sound]; its failures in the
+     * store's words ([Sounds]' contract), `gone` once [older]. */
+    private fun soundOf(video: File, sound: File, older: () -> Boolean): Map<String, List<String>>? {
+        while (!extracting.tryLock(TURN_MS, TimeUnit.MILLISECONDS)) if (older()) throw refusal("gone")
+        try {
+            return sounds.take(video, sound, older)
+        } catch (e: AudioError) {
+            throw e
+        } catch (e: Exception) { // a file anyone may send: whatever it makes the app's reader raise
+            throw refusal(if (older()) "gone" else "unread_video")
+        } finally {
+            extracting.unlock()
+        }
+    }
+
+    /** A partial file of the store's, made empty and private under an id no other has: the id and the file. */
+    private fun partial(): Pair<String, File> {
+        while (true) {
+            val id = token()
+            val file = File(root, "$STAGED$id$PART_END")
+            if (createPrivate(file)) return id to file
+        }
+    }
+
+    private fun digested(file: File, digest: MessageDigest): Long = file.inputStream().use { read ->
+        val buffer = ByteArray(CHUNK)
+        var size = 0L
+        while (true) {
+            val n = read.read(buffer)
+            if (n < 0) break
+            digest.update(buffer, 0, n)
+            size += n
+        }
+        size
+    }
 
     /**
      * The staged upload [uploadId] names (audio_store.staged): [WHICH] (400) for an id that isn't 16 hex, [GONE] (404)
@@ -506,6 +611,7 @@ class AudioStore(
         /** audio_store.NAME_KEY: kv of the name a song's given file was given under. */
         val NAME_KEY: String by lazy { text("name_key") }
         val AUDIO_MAX: Long by lazy { rule("audio_max").jsonPrimitive.long }
+        val VIDEO_MAX: Long by lazy { rule("video_max").jsonPrimitive.long }
         val MAX_SECONDS: Double by lazy { rule("max_seconds").jsonPrimitive.content.toDouble() }
         val ROOM: Long by lazy { rule("room").jsonPrimitive.long }
         val EXPIRES: Double by lazy { rule("expires").jsonPrimitive.content.toDouble() }
@@ -548,13 +654,17 @@ class AudioStore(
 
         private const val CHUNK = 1 shl 16
 
+        /** How often (ms) an upload waiting for another video's extraction looks whether it is still the newest. */
+        private const val TURN_MS = 250L
+
         /** How often (in bytes spooled) [stage] checks the room as an upload comes. */
         private const val ROOM_EVERY = 1L shl 20
 
         private val LOCK = ReentrantLock()
         private val random = SecureRandom()
 
-        private fun refusal(name: String) = AudioError(WORDS.getValue(name), STATUSES.getValue(name))
+        /** The refusal [name] names in audio_store.json, its words and its status. */
+        fun refusal(name: String) = AudioError(WORDS.getValue(name), STATUSES.getValue(name))
 
         /** time.time(): seconds since the epoch, a float. */
         fun now(): Double = java.time.Instant.now().let { it.epochSecond + it.nano * 1e-9 }
@@ -583,6 +693,10 @@ class AudioStore(
             at(head, 0, "FORM") && (at(head, 8, "AIFF") || at(head, 8, "AIFC")) -> "AIFF"
             else -> null
         }
+
+        /** video.sniff: whether a file's first bytes say it may be a video: an `ftyp` file (an M4A's too), or
+         * Matroska's EBML header. */
+        fun mayBeVideo(head: ByteArray): Boolean = at(head, 4, "ftyp") || at(head, 0, "\u001A\u0045\u00DF\u00A3")
 
         /** audio_store._mpeg_frame: whether [head] begins with an MPEG audio frame's header that exists. */
         fun mpegFrame(head: ByteArray): Boolean {

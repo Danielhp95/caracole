@@ -52,7 +52,7 @@ counted), LaCuerda's (``lacuerdaVersions``), the auto sheet beside a human one
 (``autoSheet``), a source's files; which sites have it, had nothing for it or weren't asked yet (``sites``,
 song_sites.py: a site's mark each, rows.js ``siteMarks``); its progressions, its search
 and buy links, Add to a songbook… (the Select mode, the song picked) and, served,
-Fetch again and Use LaCuerda's sheet (``lacuerdaSheet``, or the search's LaCuerda
+Look everything up again and Use LaCuerda's sheet (``lacuerdaSheet``, or the search's LaCuerda
 row of it: each the ``POST /lookup`` the lookup page sends for the song) and
 Remove. Served, a Guitar Pro file caracole serve shows in the browser (its
 ``guitarPage``, ``guitar_pages``) opens there from its tile and its drawer
@@ -210,7 +210,7 @@ card offers it.
 
 Lyrics under another name (web/lyrics_routes.py): where the data's ``server.lyricsSearch`` says so (caracole serve's
 page alone), a song's card, not ignored and with no request of it on its way, has a panel (library.js
-``lyricsPanel``): above Transcribe the lyrics, open, for a song with no lyrics found, else folded under its foot. Its
+``lyricsPanel``): above Transcribe the lyrics, open, for a song with no lyrics found, else folded, a row of the card. Its
 Artist and Title, and Search, which alone sends ``POST /lyrics/search``; the list of what LRCLIB, Megalobiz and
 AZLyrics have under that name, read with no request (``GET /api/lyrics/search``), each row's Use these lyrics posting
 ``POST /lyrics/pick`` in place, and Clear the pick ``POST /lyrics/clear``. The file on disk has none; the phone's
@@ -635,15 +635,19 @@ def audio_member(cfg: Config) -> dict[str, Any]:
     auto-chords and its model files, ``youtube_fetch.autochords_problem``; neither YouTube nor yt-dlp), why not
     (``why``, in a few words), and the most an upload takes (``limit``, ``audio_store.AUDIO_MAX``; 0 where none is
     taken), and the upload route's words for a file past it (``too_big``, ``audio_store.TOO_BIG``, which the page
-    says before sending one). Where it is, the bar has its "+" and a song's card Sheet from an audio file… (library.js ``audioSheet``).
+    says before sending one); a video's the same (``video_limit``, ``VIDEO_MAX``, 0 where no ffmpeg takes the sound out
+    of one; ``video_too_big``). Where it is, the bar has its "+" and a song's card Sheet from an audio file… (library.js ``audioSheet``).
     The phone's (LibraryPage.kt) is the same shape, its ``why`` the phone's own (Phone.audioProblem)."""
-    from caracole.audio_store import AUDIO_MAX, TOO_BIG
+    from caracole import video
+    from caracole.audio_store import AUDIO_MAX, TOO_BIG, VIDEO_MAX, VIDEO_TOO_BIG
     from caracole.youtube_fetch import autochords_problem, autochords_reason
 
     problem = autochords_problem(cfg)
     if problem is not None:
-        return {"ok": False, "why": autochords_reason(problem), "limit": 0, "too_big": ""}
-    return {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG}
+        return {"ok": False, "why": autochords_reason(problem), "limit": 0, "too_big": "", "video_limit": 0,
+                "video_too_big": ""}
+    return {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG,
+            "video_limit": VIDEO_MAX if video.programs(cfg) else 0, "video_too_big": VIDEO_TOO_BIG}
 
 
 def assemble_page(data: Mapping[str, Any] | str, controls: WebControls | None, *, problem: str | None,
@@ -1045,12 +1049,13 @@ def _lacuerda_sheet(song: Song, overrides: Overrides, status: str, origins: Mapp
 
 def _youtube_note(state: SongState | None) -> dict[str, Any] | None:
     """What a song's line says of it on the YouTube route, and the video its audio came from, named by its title alone
-    (no channel: the owner's pick of 2026-12-04), else its address."""
+    (no channel: the owner's pick of 2026-12-04), else its address; ``heard`` once its chords are the sheet's."""
     if state is None or state.state not in _YOUTUBE_NOTES:
         return None
     video = state.video if state.state in (DOWNLOADED, CHORDS) else None
     return {"text": _YOUTUBE_NOTES[state.state],
-            "video": {"label": video.title or video.url, "href": video.url} if video else None}
+            "video": {"label": video.title or video.url, "href": video.url} if video else None,
+            **({"heard": True} if state.state == CHORDS else {})}
 
 
 def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | None,

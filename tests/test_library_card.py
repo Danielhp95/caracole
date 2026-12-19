@@ -1,6 +1,6 @@
 """A song of yours opened on the library page (card.js, card.css), in a real browser: what you play from it as tiles,
 each with a chevron that opens one drawer right under it (its downloads, then a part a source of its versions), its
-progressions, where else to find it, and its foot, Remove at its end; on the file on disk, and on the page caracole
+progressions, where else to find it, and what you do with it, in sections; on the file on disk, and on the page caracole
 serve serves (here, as it writes it: its data and its forms, with no server behind them).
 
 A test adds a script after the page's own (``with_script``), which opens the song's card and notes what it shows
@@ -64,9 +64,7 @@ const noteCard = (title) => {
   const parts = Array.from(panel.children).filter((c) => !c.matches(".card-top"))  // the mark at its top: no part
     .map((c) => c.className.split(" ").find((x) => x !== "row-group") ||
     c.tagName.toLowerCase());
-  // The foot's controls by name: an icon's its tooltip, a menu's item its words.
-  return { tiles, parts, foot: Array.from(panel.querySelectorAll(".foot button:not(.tap-tip-btn), .foot a"))
-    .map((n) => (n.classList.contains("icon") ? n.title : text(n))) };
+  return { tiles, parts };
 };
 // The song's card opened, and its tile of ``kind``'s drawer (a press of its chevron, unless that drawer shows); the
 // chevron.
@@ -181,9 +179,6 @@ def test_served_a_text_tab_s_tile_opens_the_player_and_its_drawer_keeps_the_text
     assert guitar["said"] == "Open the tab of Creep"
     drawer = attribute_of(dom, "data-drawer")
     assert [(f["text"], f["href"]) for f in drawer["files"]] == [("Text", "Radiohead/Creep/tab.txt")]
-
-
-# --- the foot -------------------------------------------------------------------------------------------------
 
 
 # --- colours and similar songs ----------------------------------------------------------------------------------

@@ -73,7 +73,8 @@ class LibraryPageTest {
         assertEquals(listOf("ok", "why", "off"), member.getValue("youtube").jsonObject.keys.toList())
         assertEquals(listOf("ok", "why", "songs", "nothing", "unsung", "transcribed", "time", "hears"),
                      member.getValue("transcribe").jsonObject.keys.toList())
-        assertEquals(obj("ok" to false, "why" to LibraryPage.AUDIO_PROBLEM, "limit" to 0, "too_big" to ""),
+        assertEquals(obj("ok" to false, "why" to LibraryPage.AUDIO_PROBLEM, "limit" to 0, "too_big" to "",
+                         "video_limit" to 0, "video_too_big" to ""),
                      member.getValue("audio"))
     }
 
@@ -84,7 +85,8 @@ class LibraryPageTest {
         val member = page.withServer(mirroredData(emptyList()), ServerControls("tok", audio = null))
             .getValue("server").jsonObject.getValue("audio")
         assertEquals(python, member)
-        assertEquals(listOf("ok", "why", "limit", "too_big"), member.jsonObject.keys.toList())
+        assertEquals(listOf("ok", "why", "limit", "too_big", "video_limit", "video_too_big"),
+                     member.jsonObject.keys.toList())
     }
 
     @Test

@@ -60,6 +60,7 @@ the search's answers kept).
 from __future__ import annotations
 
 import importlib
+import io
 import itertools
 import json
 import pkgutil
@@ -117,12 +118,41 @@ NOT_THAT_SONG = ("The library changed since this page was made: that song was re
                  "Nothing done. Reload and try again.")
 
 
+class BodyCutShort(Exception):
+    """A body that ended before its Content-Length, or whose client stopped sending it: server.py's 400, whatever
+    the route had read of it."""
+
+
+class Body:
+    """A ``spool`` route's body: read as it comes from ``source``, ``size`` bytes and no more; ``left`` what is unread of
+    it. ``gone``: whether its client went away since."""
+
+    def __init__(self, source: BinaryIO, size: int, gone: Callable[[], bool] = lambda: False):
+        self.size = self.left = size
+        self.gone = gone
+        self._source = source
+
+    def read(self, most: int = -1) -> bytes:
+        asked = self.left if most < 0 else min(most, self.left)
+        if not asked:
+            return b""
+        try:
+            data = self._source.read(asked)
+        except OSError as e:  # the connection's, never the disk's
+            raise BodyCutShort from e
+        if len(data) < asked:
+            raise BodyCutShort
+        self.left -= len(data)
+        return data
+
+
 @dataclass(frozen=True)
 class Request:
     method: str
     target: str  # the path and query, as sent
     headers: Mapping[str, str]  # lowercase names
     body: bytes = b""
+    stream: Body | None = None  # a ``spool`` route's body, as it comes (server.py); ``body`` is then empty
 
 
 @dataclass
@@ -144,7 +174,8 @@ class Route:
     """An address one of the route modules answers (its ``ROUTES``), and what answers it: ``answer(app,
     request)`` a GET or HEAD; ``answer(app, request, body)`` a POST, once its body passed every check, read as
     its ``body`` says: a ``form``'s fields (each name's first value, a dict), a ``json`` document as
-    ``json.loads`` reads it, or ``bytes`` as sent (``page``: what a refusal of a form calls the page it came
+    ``json.loads`` reads it, or ``bytes`` as sent (with ``spool``, a ``Body`` to read them from, never held whole by the
+    server: what the route leaves unread is dropped once it is answered) (``page``: what a refusal of a form calls the page it came
     from). ``limit``: how many bytes of a body the server reads, at most. ``under``: every address that starts
     with ``path`` too. ``script_only``: a read the page's own script alone makes, checked as a write is
     (/jobs.json, /requests.json)."""
@@ -157,9 +188,10 @@ class Route:
     script_only: bool = False
     body: str = "form"  # one of BODIES
     limit: int = MAX_BODY
+    spool: bool = False
 
     def __post_init__(self) -> None:
-        if self.body not in BODIES or self.limit < 1:
+        if self.body not in BODIES or self.limit < 1 or (self.spool and self.body != "bytes"):
             raise ValueError(f"{self.method} {self.path}: a body of kind {self.body!r} up to {self.limit} bytes")
 
 
@@ -400,6 +432,14 @@ class WebApp:
         route = route_for(method, path)
         return route.limit if route is not None else MAX_BODY
 
+    def spools(self, method: str, target: str) -> bool:
+        """Whether the route at ``target`` reads its body as it comes (``Route.spool``)."""
+        try:
+            route = route_for(method, unquote(urlsplit(target).path, errors="strict"))
+        except (UnicodeDecodeError, ValueError):
+            return False
+        return route is not None and route.spool
+
     def _script_read_refused(self, request: Request) -> Response | None:
         """Why a read only the page's script makes (/jobs.json, /requests.json) is refused to anything else, as a write would be;
         None for the page's script."""
@@ -458,8 +498,11 @@ class WebApp:
         refused = self._headers_refused(request, route)
         if refused is not None:
             return refused
-        if len(request.body) > route.limit:
+        body = request.stream
+        if (len(request.body) if body is None else body.size) > route.limit:
             return self.message(413, "Too long", "That is too long.")
+        if route.spool:
+            return body if body is not None else Body(io.BytesIO(request.body), len(request.body))
         if route.body == "bytes":
             return request.body
         try:

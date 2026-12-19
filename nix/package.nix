@@ -3,7 +3,7 @@
 # fonts they are set in (./pdf-fonts.nix: Adwaita Sans and Mono, GNOME's), and
 # CARACOLE_CJK_FONT at a font with Chinese glyphs, so a song like 斑马斑马 renders. The `autochords`
 # variant's wrapper also points at the model files the offline unit needs, and
-# puts `yt-dlp` and `demucs` on PATH, for the audio of songs nobody has charted. Both point
+# puts `yt-dlp`, `demucs` and `ffmpeg` on PATH, for the audio of songs nobody has charted. Both point
 # CARACOLE_ALPHATAB_DIR at alphaTab (./alphatab.nix), which caracole serve's Guitar
 # Pro page draws and plays a song's Guitar Pro file with.
 {
@@ -18,6 +18,10 @@
   # from YouTube. nixpkgs' wrapper brings what it needs: ffmpeg and ffprobe for
   # `-x`, and deno, the JavaScript runtime YouTube's player needs, patched in.
   yt-dlp,
+
+  # ffmpeg and ffprobe, which take the sound out of a video you give caracole (src/caracole/video.py), in the
+  # auto-chords variants alone; yt-dlp's wrapper brings the same one, but for itself.
+  ffmpeg-headless,
 
   # demucs-rs, which separates the vocals from a mix (src/caracole/autochords/) before Whisper is
   # trusted with the words, in the auto-chords variants alone. Its backend is fixed at compile
@@ -170,7 +174,7 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
     "--prefix"
     "PATH"
     ":"
-    (lib.makeBinPath ([ chordpro ] ++ lib.optionals withAutochords [ yt-dlp demucs ]))
+    (lib.makeBinPath ([ chordpro ] ++ lib.optionals withAutochords [ yt-dlp demucs ffmpeg-headless ]))
     "--set-default"
     "CARACOLE_CJK_FONT"
     cjkFont
@@ -201,6 +205,7 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
     python3Packages.pytest-xdist
     python3Packages.pytest-rerunfailures
     chordpro
+    ffmpeg-headless
   ]
   # pyproject's `export` extra, for export.py's tests: no command imports it, so the package never carries it.
   ++ lib.optionals (runTests && withAutochords) [ python3Packages.onnx ];
@@ -278,6 +283,9 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
         grep -qF -- ${lib.escapeShellArg "${yt-dlp}/bin"} $out/bin/caracole
         grep -qF -- ${lib.escapeShellArg "${demucs}/bin"} $out/bin/caracole
         test -x ${lib.escapeShellArg "${demucs}/bin/demucs"}
+        grep -qF -- ${lib.escapeShellArg "${lib.getBin ffmpeg-headless}/bin"} $out/bin/caracole
+        test -x ${lib.escapeShellArg "${lib.getBin ffmpeg-headless}/bin/ffmpeg"}
+        test -x ${lib.escapeShellArg "${lib.getBin ffmpeg-headless}/bin/ffprobe"}
       ''
       + (
         if cudaTorch then
@@ -320,6 +328,10 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
           echo "the default package puts demucs on PATH" >&2
           exit 1
         fi
+        if grep -qF -- ${lib.escapeShellArg "${lib.getBin ffmpeg-headless}/bin"} $out/bin/caracole; then
+          echo "the default package puts ffmpeg on PATH" >&2
+          exit 1
+        fi
       ''
   );
 
@@ -336,6 +348,7 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
       chordpro
       yt-dlp
       demucs
+      ffmpeg-headless
       cjkFont
       pdfFonts
       withAutochords

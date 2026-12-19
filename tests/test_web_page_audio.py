@@ -122,6 +122,8 @@ def serve(cfg, runner):
     answer = app.handle
 
     def handle(request):
+        if request.stream is not None:  # an upload's, read here to be kept for the test
+            request = replace(request, body=request.stream.read(), stream=None)
         if request.method == "POST":
             posted.append(SimpleNamespace(target=request.target, headers=dict(request.headers), body=request.body))
         else:
@@ -300,7 +302,7 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     assert browser.wait(f"document.querySelector({json.dumps(card + ' button.make-open')}) !== null")
     # Make a sheet's line names the audio file alone where no sheet from a video is made (no auto-chords route here).
     assert browser.js(f"document.querySelector({json.dumps(card + ' .make-from')}).textContent") in (
-        "From an audio file", "From a YouTube video or an audio file")
+        "From a file", "From YouTube or a file")
     cards.make_sheet(browser, card)
     assert browser.js(f"document.querySelector({json.dumps(entry)}).textContent") == "Choose an audio file"
     browser.click(entry)
@@ -331,6 +333,34 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     assert browser.js(f"document.querySelector({json.dumps(card + ' .make-name')}).textContent") == "Make auto chords"
     assert browser.js(f"document.querySelector({json.dumps(card + ' form.audio-sheet button')})"
                       ".getAttribute('aria-label')") == "Make auto chords of Creep by Radiohead from an audio file"
+
+
+def test_make_a_sheets_dialog_stays_modal_as_its_card_moves_between_the_pane_and_its_line(able, live, browser):
+    base, _ = live
+    conn = db.connect(able.db_path)
+    try:
+        song = add_song(conn, *NICK)
+        conn.commit()
+    finally:
+        conn.close()
+
+    def width(pixels):
+        browser.send("Emulation.setDeviceMetricsOverride", width=pixels, height=900, deviceScaleFactor=1, mobile=False)
+
+    line = f'article.line[data-id="{song.id}"]'
+    width(1280)
+    browser.open(base)
+    assert browser.wait(f"document.querySelector({json.dumps(line + ' .line-more')}) !== null")
+    browser.click(cards.name_of(line))
+    cards.make_sheet(browser, cards.open_card(browser, line))
+    modal = "document.querySelectorAll('dialog.make-sheet:modal').length"
+    in_pane = "document.querySelector('dialog.make-sheet').closest('#card-pane') !== null"
+    assert browser.wait(f"{modal} === 1 && {in_pane}")
+    for pixels, there in ((1000, "false"), (1280, "true")):
+        width(pixels)
+        assert browser.wait(f"{in_pane} === {there} && {modal} === 1"), pixels
+    browser.js("document.querySelector('dialog.make-sheet:modal').dispatchEvent(new Event('cancel'))")
+    assert browser.wait("document.querySelector('dialog.make-sheet[open]') === null")
 
 
 def test_a_file_dropped_on_the_open_dialog_after_a_refusal_starts_the_new_upload(able, live, browser, tmp_path):
@@ -430,3 +460,37 @@ def drop_on(page: Browser, selector: str, files: list[tuple[str, str]]) -> list[
       const drop = new DragEvent("drop", {{ dataTransfer: t, bubbles: true, cancelable: true }});
       at.dispatchEvent(drop);
       return [over.defaultPrevented, drop.defaultPrevented]; }})()""")
+
+
+def test_a_video_is_sent_and_its_sound_shown_and_one_past_its_own_limit_is_refused_unsent(able, live, browser, tmp_path,
+                                                                                       monkeypatch):
+    from caracole import video
+
+    taken = threading.Event()
+
+    def sound_of(cfg, path, into, kind, **kw):
+        assert taken.wait(30)
+        return mp3(tmp_path, "sound.mp3", artist=NICK[0], title=NICK[1])
+
+    monkeypatch.setattr(video, "programs", lambda cfg: ("ffmpeg", "ffprobe"))
+    monkeypatch.setattr(video, "sound_of", sound_of)
+    member = library_page.audio_member(able)
+    monkeypatch.setattr(library_page, "audio_member", lambda cfg: member | {"limit": 1000, "video_limit": 3000})
+    base, posted = live
+    browser.open(base)
+    assert browser.wait("document.getElementById('audio-file') !== null")
+    assert "video/*" in browser.js("document.getElementById('audio-file').accept")
+    # As in Firefox, whose upload says ``load`` only once the answer is there: its last ``progress`` says it is sent.
+    browser.js("Object.defineProperty(XMLHttpRequestUpload.prototype, 'onload', { set() {}, get: () => null }); 1")
+    film = tmp_path / "files" / "clip.mkv"
+    film.parent.mkdir(parents=True, exist_ok=True)
+    film.write_bytes(b"\x1a\x45\xdf\xa3" + b"x" * 2500)
+    choose(browser, film)
+    assert browser.wait(f"{SAID}.startsWith('Taking the sound out')"), browser.js(SAID)
+    taken.set()
+    assert browser.wait(f"{SAID} === 'clip.mkv · MP3 · 3:18'"), browser.js(SAID)
+    assert browser.js(FIELDS) == list(NICK) and posted[0].body == film.read_bytes()
+    film.write_bytes(b"\x1a\x45\xdf\xa3" + b"x" * 3000)
+    choose(browser, film)
+    assert browser.wait(f"{SAID} === {json.dumps(audio_store.VIDEO_TOO_BIG)}"), browser.js(SAID)
+    assert not [p for p in posted[1:] if p.target.startswith("/audio/upload")]

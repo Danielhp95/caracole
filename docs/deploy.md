@@ -178,8 +178,8 @@ YouTube, or a video you paste on the library page. See [autochords.md](autochord
   services.caracole.autochords.enable = true;
 ```
 
-This builds the `autochords` package, about 6 GB more: torch, librosa, beat_this, and yt-dlp with
-ffmpeg and deno. It uses the two model files `nix/autochords.nix` fetches, checked by their hashes.
+This builds the `autochords` package, about 6 GB more: torch, librosa, beat_this, yt-dlp with
+ffmpeg and deno, and ffmpeg for the sound of a video you give caracole. It uses the two model files `nix/autochords.nix` fetches, checked by their hashes.
 JKU's server is sometimes down: see [When something is wrong](#when-something-is-wrong). Then:
 
 - `caracole-autochords.service` runs after each successful run, with no network, on the CPU, a few
@@ -728,7 +728,8 @@ tailnet name.
 ### 12. Auto-chords
 
 Optional, as on NixOS (section 4). torch comes from PyTorch's CPU-only index (PyPI's brings GBs of
-CUDA), then caracole's `autochords` extra, both at section 2's versions:
+CUDA), then caracole's `autochords` extra, both at section 2's versions. ffmpeg also takes the sound out
+of a video you give caracole:
 
 ```sh
 sudo apt install ffmpeg unzip

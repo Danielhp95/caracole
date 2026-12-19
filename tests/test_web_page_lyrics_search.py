@@ -328,7 +328,7 @@ def test_use_these_posts_the_record_in_place_and_the_line_follows_the_pick(able,
     # panel folded under its foot, the record In use with Clear the pick, and no transcription offered.
     assert browser.wait(f"{tone(song)} === 'ready'"), browser.js(f"{tone(song)}")
     again = cards.card_js(line(song))
-    assert browser.wait(f"{again} !== null && {again}.querySelector('.foot + details.lyrics-search') !== null")
+    assert browser.wait(f"{again} !== null && {again}.querySelector('.card-rows > details.lyrics-search') !== null")
     read_again(posted)  # the offers read again: GET /transcribe
     assert browser.js("window.notReloaded === true")
     assert browser.wait(f"{again}.querySelector('form.transcribe') === null")  # once the offers' answer is drawn

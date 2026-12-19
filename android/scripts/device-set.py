@@ -88,6 +88,7 @@ LEFT_OUT: dict[str, str] = {
     "MlProcessTest": "the ml shell's build: device-test.sh --ml",
     "NoTelemetryTest": "the ml shell's build (ONNX Runtime in the app): device-test.sh --models NoTelemetryTest",
     "AudioRoutesOnDeviceTest": "the ml shell's build and the models: device-test.sh --models AudioRoutesOnDeviceTest",
+    "PhoneSoundsTest": "the ml shell's build: device-test.sh --models PhoneSoundsTest",
     "SettingsChordsTest": "the ml shell's build and the models: device-test.sh --models SettingsChordsTest",
     "ShareAudioTest": "the ml shell's build and the models: device-test.sh --models ShareAudioTest",
     "ChordsEndToEndTest": "the ml shell's build, the models and the chords' sites: "

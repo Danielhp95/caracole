@@ -155,7 +155,7 @@ class AudioStoreTest {
         }
         assertEquals(AudioStore.WORDS["no_name"], refused(400) { w.store.stage(never, "\u0000\u001f/", emptySet()) }.message)
         assertEquals(AudioStore.WORDS["empty"], refused(400) { w.stage(ByteArray(0)) }.message)
-        assertEquals("Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF).",
+        assertEquals("Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a video.",
                      refused(415) { w.stage("not really audio".repeat(10).toByteArray()) }.message)
         for (fails in listOf(IllegalStateException("a reader's bug"), ArithmeticException("by zero"), IOException("bytes"))) {
             throwing = fails
@@ -222,22 +222,118 @@ class AudioStoreTest {
     }
 
     @Test
-    fun anUploadAnotherTabStagesWhileThisOneSpoolsIsRoomTheEarlyCheckCountsToo() {
+    fun anUploadBegunBeforeAnotherStagesNothingAndLetsGoOfNothing() {
         val w = World()
-        // Python's check passes for 4 MiB on a disk of ROOM and 8 MiB free once the other tab's 3 MiB go: every early
-        // check must too, though those 3 MiB arrived after this upload's first MiB, and are let go only at its end.
-        val start = AudioStore.ROOM + (8L shl 20)
-        var read = 0L
         var other: String? = null
-        fun there(id: String?) = id != null && w.store.root.list()!!.any { it.startsWith(".upload-$id.") }
-        val store = AudioStore(w.state, examiner, { start - read - if (there(other)) 3L shl 20 else 0 }, { clock })
         val body = generated(4L shl 20) {
-            read = it
-            if (other == null && it > (1L shl 20) + (1L shl 16)) other = w.stage(mp3.copyOf(3 shl 20), "other.mp3").id
+            if (other == null && it > (1L shl 20) + (1L shl 16)) other = w.stage(mp3, "other.mp3").id
         }
-        val up = store.stage(body, "four.wav", emptySet())
-        assertEquals(4L shl 20, up.size)
-        refused(404) { w.store.staged(other!!) }
+        assertEquals(AudioStore.WORDS["gone"], refused(404) { w.store.stage(body, "four.wav", emptySet()) }.message)
+        assertEquals(other, w.store.staged(other!!).id)
+        assertEquals(2, w.names().size) // no partial file left
+        // Its number is its request's beginning, whenever its bytes are read.
+        val first = w.store.begin()
+        val second = w.store.begin()
+        val kept = w.store.stage(ByteArrayInputStream(wav), "second.wav", second) { emptySet() }
+        refused(404) { w.store.stage(ByteArrayInputStream(mp3), "first.mp3", first) { emptySet() } }
+        assertEquals(kept, w.store.staged(kept.id))
+    }
+
+    @Test
+    fun aNewerUploadThatIsRefusedEndsNoOlderOne() {
+        val w = World()
+        val first = w.store.begin()
+        for ((data, name) in listOf("no audio at all".toByteArray() to "notes.txt", ByteArray(0) to "b.mp3", mp3 to "")) {
+            assertTrue(runCatching { w.stage(data, name) }.exceptionOrNull() is AudioError)
+        }
+        val kept = w.store.stage(ByteArrayInputStream(mp3), "first.mp3", first) { emptySet() }
+        assertEquals(kept, w.store.staged(kept.id))
+    }
+
+    // --- a video ----------------------------------------------------------------------------------------------------
+
+    private val mkv = bytes("\u001A\u0045\u00DF\u00A3")
+    private val mp4 = bytes("\u0000\u0000\u0000\u0014ftypisom\u0000\u0000\u0002\u0000mp42")
+
+    @Test
+    fun aVideosSoundIsStagedInItsPlaceWithTheVideosTags() {
+        val w = World()
+        tags = mapOf("artist" to listOf("the sound file's own"))
+        val seen = mutableListOf<ByteArray>()
+        val store = AudioStore(w.state, examiner, { free }, { clock }, sounds = { video, into, _ ->
+            seen += video.readBytes()
+            assertEquals("rw-------", mode(into))
+            into.writeBytes(flac)
+            mapOf("artist" to listOf("Radiohead"), "title" to listOf("Creep"))
+        })
+        for (video in listOf(mkv, mp4)) {
+            val up = store.stage(ByteArrayInputStream(video), "clip.mkv", emptySet())
+            assertTrue(seen.last().contentEquals(video))
+            assertTrue(up.file.readBytes().contentEquals(flac))
+            assertEquals(Triple(flac.size.toLong(), sha256(flac), "FLAC"), Triple(up.size, up.sha256, up.format))
+            assertEquals(mapOf("artist" to "Radiohead", "title" to "Creep", "album" to null), up.tags)
+            assertEquals("rw-------", mode(up.file))
+            assertEquals(listOf(up.file.name, ".upload-${up.id}.json").sorted(), w.names())
+        }
+    }
+
+    @Test
+    fun aVideoNeedsNoMoreRoomThanItTakesAndTheRoomKept() {
+        val w = World()
+        fun said(free: Long): String? {
+            fun used() = w.store.root.listFiles().orEmpty().sumOf { it.length() }
+            val before = used()
+            val store = AudioStore(w.state, examiner, { free + before - used() }, { clock }, sounds = { _, into, _ ->
+                into.writeBytes(flac)
+                emptyMap()
+            })
+            return runCatching { store.stage(video(20L shl 20), "a.mkv", emptySet()) }.exceptionOrNull()?.message
+        }
+        assertEquals(null, said(AudioStore.ROOM + (21L shl 20)))
+        assertEquals(AudioStore.WORDS["no_room"], said(AudioStore.ROOM + (18L shl 20)))
+    }
+
+    /** A Matroska file's first bytes, and zeros up to [size]. */
+    private fun video(size: Long): InputStream = java.io.SequenceInputStream(ByteArrayInputStream(mkv), generated(size - mkv.size))
+
+    @Test
+    fun aVideoWithNothingToTakeOutOfItIsRefusedAndAnM4aIsTheFileItIs() {
+        val w = World()
+        fun store(sounds: AudioStore.Sounds) = AudioStore(w.state, examiner, { free }, { clock }, sounds)
+        fun said(status: Int, sounds: AudioStore.Sounds) =
+            refused(status) { store(sounds).stage(ByteArrayInputStream(mkv), "a.mkv", emptySet()) }.message
+        assertEquals(AudioStore.WORDS["no_sound"], said(415) { _, _, _ -> throw AudioStore.refusal("no_sound") })
+        assertEquals(AudioStore.WORDS["unread_video"], said(415) { _, _, _ -> throw IllegalStateException("a muxer's") })
+        assertEquals(AudioStore.WORDS["unread_video"], said(415) { _, _, _ -> null })
+        assertEquals(AudioStore.WORDS["sound_too_big"], said(413) { _, into, _ ->
+            java.io.RandomAccessFile(into, "rw").use { it.setLength(AudioStore.AUDIO_MAX + 1) }
+            emptyMap()
+        })
+        assertEquals(emptyList(), w.names())
+        val up = store { _, _, _ -> null }.stage(ByteArrayInputStream(mp4), "a.m4a", emptySet())
+        assertEquals("M4A", up.format)
+        assertTrue(up.file.readBytes().contentEquals(mp4))
+        assertEquals(2, w.names().size)
+    }
+
+    @Test(timeout = 20_000)
+    fun aVideoBeingReadGivesWayToTheFileChosenAfterIt() {
+        val w = World()
+        val started = java.util.concurrent.CountDownLatch(1)
+        val store = AudioStore(w.state, examiner, { free }, { clock }, sounds = { _, _, stop ->
+            started.countDown()
+            while (!stop()) Thread.sleep(5)
+            null
+        })
+        var first: Throwable? = null
+        val sending = Thread { first = runCatching { store.stage(ByteArrayInputStream(mkv), "a.mkv", emptySet()) }.exceptionOrNull() }
+        sending.start()
+        started.await()
+        val chosen = store.stage(ByteArrayInputStream(wav), "b.wav", emptySet())
+        sending.join()
+        assertTrue(first is AudioError, "$first")
+        assertEquals(chosen, store.staged(chosen.id))
+        assertEquals(2, w.names().size)
     }
 
     @Test

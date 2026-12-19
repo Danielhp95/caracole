@@ -181,8 +181,12 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     asks LRCLIB, Megalobiz and AZLyrics, each noting its miss), a transcription that failed on the GPU offers it again,
     and one made from a terminal meanwhile no more.
 - **audio_routes.py** is an audio file uploaded from the library page, made into its song's auto sheet:
-  - `POST /audio/upload?name=` (a `bytes` route, `audio_store.AUDIO_MAX`, 128 MiB, one body: the form token in its
-    header, the cross-origin check, refused unread past it): the bytes staged (`audio_store.stage`, `named` the uploads
+  - `POST /audio/upload?name=` (a `bytes` route that spools, `Route.spool`: the route reads the socket itself, a `Body`,
+    what it leaves unread dropped by server.py for `DRAIN` seconds at most once it is answered; `audio_store.VIDEO_MAX`,
+    1 GiB, one body, an audio file's 128 MiB the store's to hold: the form token in its header, the cross-origin check,
+    refused unread past it): the bytes staged, a video's sound in its place, taken out within the request and stopped
+    once its client is gone (`Body.gone`) (an end of input alone is no client gone: `_gone` sends the answer's first
+    byte, which a closed connection resets) or an upload begun after it is staged (`audio_store.begin`, as the route starts) (`audio_store.stage`, `named` the uploads
     the waiting and running jobs name, `jobs.uploads_named`, so a new one lets go of every other; `sweep` first), the
     answer its id, name (a name to show alone), size, format, length, tags, the song they name (`guess`,
     audio_sheet.py `names_of`) and the library's song of it (`song`: `has_sheet`, `sheet`, and `audio`, "purchase",
@@ -207,7 +211,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     (`test_web_audio.py::test_an_upload_from_another_tab_while_make_sheet_queues_never_lets_go_of_its_file`,
     `::test_an_upload_holds_the_store_only_to_read_the_jobs_uploads_and_let_go_of_the_others`).
   - The page's side (library.js `audioDialog`, `audioSheet`; filter.css): where library_page.py's `server.audio`
-    (`audio_member`: `ok`, `why`, `limit`, `too_big` the route's words for a file past it; the phone's LibraryPage.kt
+    (`audio_member`: `ok`, `why`, `limit`, `too_big` the route's words for a file past it, `video_limit` and `video_too_big` a video's, 0 with no ffmpeg: the
+    page then offers and names audio files alone; the phone's LibraryPage.kt
     the same from `Phone.audioProblem()`) says so, the bar's
     "+" (`#add-audio`, before Filter, and its hidden `#audio-file`, made by the script alone: none on the file, nor on
     a phone that makes none) and a file dropped on the Library while it shows open `dialog#audio-sheet` (a sheet from the bottom under

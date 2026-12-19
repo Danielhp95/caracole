@@ -161,8 +161,7 @@ def menu_button(song, label: str) -> str:
 
 
 def press_in_menu(browser, song, label: str) -> None:
-    """The song's card opened, and its button ``label`` clicked, as a hand would: an icon of its foot by its
-    tooltip."""
+    """The song's card opened, and its button ``label`` clicked, as a hand would."""
     assert browser.wait(f"document.querySelector({json.dumps(line(song) + ' .line-more')}) !== null")
     browser.click(cards.name_of(line(song)))
     assert browser.wait(f"({menu_button(song, label)}) !== null")
@@ -199,7 +198,7 @@ def test_fetch_again_posts_what_the_lookup_pages_fetch_again_posts_and_shows_its
     sites(cfg)
     song = camaron(cfg)
     browser.open(base)
-    press_in_menu(browser, song, "Fetch again")
+    press_in_menu(browser, song, "Look everything up again")
     body = posted.next(0)
     assert parse_qs(body.decode()) == {"csrf": ["tok"], "song": [str(song.id)], "identity": [song.key]}
     assert shows_its_request(browser, song)
@@ -215,16 +214,16 @@ def test_fetch_again_and_use_lacuerdas_sheet_are_gone_while_the_songs_lookup_run
     add_lacuerda(cfg.overrides_file, song.display, LC + "estopa/como_camaron")
     lookup.hold.clear()
     browser.open(base)
-    press_in_menu(browser, song, "Fetch again")
+    press_in_menu(browser, song, "Look everything up again")
     posted.next(0)
     assert browser.wait(f"(() => {{ const p = document.querySelector({json.dumps(line(song) + ' .progress')}); "
                         "return Boolean(p && p.dataset.tone === 'running'); })()")
     assert browser.js(f"document.querySelector({json.dumps(line(song) + ' .actions.again')})") is None
-    assert browser.js(menu_button(song, "Fetch again")) is None
+    assert browser.js(menu_button(song, "Look everything up again")) is None
     assert browser.js(extra_use(song)) is None
     lookup.hold.set()
     # Once it is over, the line is drawn again, with both.
-    assert browser.wait(f"({menu_button(song, 'Fetch again')}) !== null && ({extra_use(song)}) !== null")
+    assert browser.wait(f"({menu_button(song, 'Look everything up again')}) !== null && ({extra_use(song)}) !== null")
 
 
 def test_use_lacuerdas_sheet_posts_your_pick_as_the_lookup_pages_lacuerda_row_does(cfg, live, browser):
@@ -256,7 +255,7 @@ def test_the_bars_search_finding_lacuerdas_sheet_of_a_song_offers_it_in_its_shee
     assert browser.wait(f"document.querySelector({json.dumps(line(song))}) !== null")
     # Its "⋯" open: nothing tells the page LaCuerda has it, yet.
     browser.click(cards.name_of(line(song)))
-    assert browser.wait(f"({menu_button(song, 'Fetch again')}) !== null")
+    assert browser.wait(f"({menu_button(song, 'Look everything up again')}) !== null")
     assert browser.js(extra_use(song)) is None
     # The search begins.
     into_sites(browser, "como camaron", answered=False)
@@ -289,12 +288,12 @@ def test_a_wanted_song_has_its_fetch_now_and_no_fetch_again(cfg, live, browser):
         conn.close()
     browser.open(base)
     assert browser.wait(f"document.querySelector({json.dumps(line(wanted) + ' form.fetch')}) !== null")
-    assert browser.js(menu_button(wanted, "Fetch again")) is None
+    assert browser.js(menu_button(wanted, "Look everything up again")) is None
 
 
 def test_a_lacuerda_sheet_the_drawer_lists_is_kept_from_the_drawer_alone(cfg, live, browser):
     # One way to each thing (the owner's ask of 2026-12-01): a LaCuerda sheet caracole met for the song is a row of
-    # its sheet tile's drawer, whose Use this one keeps it; the card's foot has no Use LaCuerda's sheet beside it.
+    # its sheet tile's drawer, whose Use this one keeps it; the card has no other Use LaCuerda's sheet beside it.
     base, posted = live
     song = camaron(cfg)
     conn = db.connect(cfg.db_path)
@@ -308,7 +307,7 @@ def test_a_lacuerda_sheet_the_drawer_lists_is_kept_from_the_drawer_alone(cfg, li
     browser.open(base)
     assert browser.wait(f"document.querySelector({json.dumps(line(song) + ' .line-more')}) !== null")
     browser.click(cards.name_of(line(song)))
-    assert browser.wait(f"({menu_button(song, 'Fetch again')}) !== null")
+    assert browser.wait(f"({menu_button(song, 'Look everything up again')}) !== null")
     assert browser.js(extra_use(song)) is None
     # Its sheet tile's drawer, its LaCuerda part: Use this one posts the lookup with that sheet.
     panel = cards.card_js(line(song))
@@ -344,7 +343,7 @@ def test_with_a_ug_pin_no_lacuerda_sheet_is_offered_and_nothing_says_back_to_our
     browser.open(base)
     assert browser.wait(f"document.querySelector({json.dumps(line(song) + ' .line-more')}) !== null")
     browser.click(cards.name_of(line(song)))
-    assert browser.wait(f"({menu_button(song, 'Fetch again')}) !== null")
+    assert browser.wait(f"({menu_button(song, 'Look everything up again')}) !== null")
     assert browser.js(extra_use(song)) is None
     panel = cards.card_js(line(song))
     browser.js(f"(() => {{ const more = {panel}.querySelector('.tile-sheet > button.tile-more');"
