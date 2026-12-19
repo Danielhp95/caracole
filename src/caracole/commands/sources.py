@@ -4,7 +4,7 @@ wanted.txt is caracole's one source of songs. ``add_song`` is the one way a comm
 a song: ``caracole add`` and ``caracole search --add`` both call it, and each says
 in its own words what it did. One text, ``caracole add TEXT``, is read as the pages read a query (song_names.py,
 ``_common.read_song_text``). With ``--lacuerda`` (a LaCuerda song you picked, as
-``caracole search --add`` and caracole serve's Add for tonight's run pick one), the
+``caracole search --add`` picks one), the
 pick goes under ``[lacuerda]`` in overrides.toml too, for the nightly run to keep. It also matches the song against the offline
 index at once, as the nightly match step would, so a name that isn't quite
 UG's is a review you can settle now ("Did you mean", ``match_lines``). A sync,

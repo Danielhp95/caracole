@@ -307,8 +307,8 @@ const caracoleCard = (icons, rows) => {
     const box = el("div", "tile tile-" + t.kind + (t.auto ? " auto" : ""));
     const chips = listOf(t.chips);
     if (chips.reduce((n, c) => n + (Number(c.count) || 0), 0) > 1) box.classList.add("stack");
-    const open = anchor(t.open.href, "tile-open", t.open);
-    open.setAttribute("aria-label", t.said);
+    const open = t.open ? anchor(t.open.href, "tile-open", t.open) : el("div", "tile-open");
+    if (t.open) open.setAttribute("aria-label", t.said);
     const ico = el("span", "tile-ico");
     ico.appendChild(glyph(t.glyph));
     const words = el("span", "tile-words");
@@ -326,7 +326,7 @@ const caracoleCard = (icons, rows) => {
       open.setAttribute("aria-describedby", from.id);
     }
     open.append(ico, words);
-    if (t.open.download !== undefined) {  // a tap downloads: its ⬇ says so (one that opens has no arrow)
+    if (t.open && t.open.download !== undefined) {  // a tap downloads: its ⬇ says so (one that opens has no arrow)
       const go = open.appendChild(el("span", "tile-go"));
       go.appendChild(glyph("download"));
     }
@@ -362,7 +362,63 @@ const caracoleCard = (icons, rows) => {
       more.appendChild(glyph("chevron"));
       box.appendChild(more);
     }
+    if (listOf(t.ends).length) {  // a site's one version: its page and its Fetch where a chevron would be
+      const ends = el("span", "tile-ends");
+      ends.append(...t.ends);
+      box.appendChild(ends);
+    }
     return box;
+  };
+  // --- a site's song, before it is fetched -----------------------------------------------------------------------
+  // Its card's tiles (rows.js indexLine's ``kinds``), drawn as a song of yours' are: one kind each, with how many the
+  // sites have, its marks and its chevron, whose drawer lists them, a row each with ↗ (look at it there) and Fetch; one
+  // version alone has both in its tile; a kind with one page alone (``page``) opens it. Asks nothing until a Fetch.
+  const awayTo = (url, site, said) => {
+    const go = anchor(url, "away", { external: true });
+    go.appendChild(glyph("away"));
+    go.setAttribute("aria-label", said + ", on " + site + ", new tab");
+    go.title = "Look at it on " + site;
+    return go;
+  };
+  const siteActions = (x) => {
+    const ends = [];
+    if (x.tip) ends.push(rows.infoTip(x.tip));
+    if (/^https:[/][/]/i.test(String(x.url || ""))) ends.push(awayTo(x.url, x.site, x.said));
+    if (x.fetch) ends.push(rows.button("Fetch", "small", (e) => x.fetch(e.currentTarget), "Fetch " + x.said));
+    return ends;
+  };
+  const siteTiles = (kinds, display, held) => {
+    const box = tilesOf(listOf(kinds).map((k) => {
+      const count = k.count ? many(k.count, k.unit) : "";
+      const one = k.rows.length === 1 ? k.rows[0] : null;
+      const t = { kind: k.kind, glyph: k.glyph, name: k.name, unit: k.unit, count: k.count, chips: [],
+        sources: distinct(k.page ? [k.page.source] : k.rows.map((x) => x.source)),
+        from: k.from || [count, one && one.note !== count ? one.note : ""].filter(Boolean).join(" · ") };
+      if (k.page) {
+        const away = Boolean(k.page.site);
+        t.open = { href: k.page.href, external: away };
+        t.said = away ? k.name + " of " + display + ", on " + k.page.site + ", new tab" : "Open " + display;
+        const out = el("span", "away");
+        out.appendChild(glyph(away ? "away" : "open"));
+        t.ends = [out];
+      } else if (one) {
+        t.ends = siteActions(one);
+      } else {
+        t.chips = [{ source: t.sources[0], count: k.count, fill: (ol) => {
+          for (const x of k.rows) {
+            ol.appendChild(versionRow({ source: x.source, ver: x.name, note: [x.note], actions: siteActions(x), cls: "site-row" }));
+          }
+        } }];
+      }
+      return t;
+    }));
+    if (!box) return null;
+    const part = el("div", "card-sect");
+    const head = el("div", "versions-head");
+    head.appendChild(el("p", "card-label", "Versions"));
+    if (held) head.appendChild(el("span", "versions-held", held));  // "23 versions on 3 sites"
+    part.append(head, box);
+    return part;
   };
 
   // What a song of yours holds to play from, in this order: its chord sheet (the human one, else the auto one; UG's
@@ -577,13 +633,13 @@ const caracoleCard = (icons, rows) => {
   const distinct = (keys) => keys.filter((k, n) => typeof k === "string" && k && keys.indexOf(k) === n);
 
   // A tile each (``things``, the same ``opts``), and one drawer, which a tile's chevron opens right after its tile
-  // (closing it under another), the chevron again closes, and so do its ✕ and Escape (in the drawer, or on the chevron
+  // (closing it under another), the chevron again closes, as does Escape (in the drawer, or on the chevron
   // while it shows), the focus back on the chevron:
   // made each time it opens (``fill``), its tile's downloads (made once, in ``things``, and moved into it), then a part
   // a source (each chip's ``fill``, so a version's buttons are as the song is now), and emptied as it closes. Null for
   // no tile.
-  const tiles = (s, opts) => {
-    const made = things(s, opts);
+  const tiles = (s, opts) => tilesOf(things(s, opts));
+  const tilesOf = (made) => {
     if (!made.length) return null;
     const box = el("div", "tiles");
     const drawer = el("div", "drawer");  // a region, named by its tile; no section, as a line's group has one
@@ -604,13 +660,7 @@ const caracoleCard = (icons, rows) => {
       if (focusBack) was.more.focus();
     };
     const fill = (t, tile, more) => {
-      const shut = el("button", "drawer-close");
-      shut.type = "button";
-      shut.title = "Close";
-      shut.setAttribute("aria-label", "Close: " + t.name);
-      shut.appendChild(glyph("close"));
-      shut.addEventListener("click", () => close(true));
-      drawer.replaceChildren(shut);
+      drawer.replaceChildren();
       // One list, every source's rows in it (the card pass of 2026-12-01), then the downloads, last, chips of ⬇.
       const ol = el("ol", "vrows");
       for (const c of partsOf(t)) c.fill(ol);
@@ -650,6 +700,12 @@ const caracoleCard = (icons, rows) => {
         more.addEventListener("keydown", (e) => {  // its own drawer's: another chevron's Escape is the page's
           if (opened && opened.more === more) escape(e);
         });
+        if (!t.open) {  // nothing of its own to open: the whole tile is its chevron's
+          tile.classList.add("folds");
+          tile.addEventListener("click", (e) => {
+            if (!more.contains(e.target)) more.click();
+          });
+        }
       }
       box.appendChild(tile);
     }
@@ -879,6 +935,6 @@ const caracoleCard = (icons, rows) => {
     if (s.versions && s.versions.pinned) return false;
     return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
   };
-  return { plays, aimSheet, sheetPage, opensHere, tiles, sites: sitesOf, harmony, band, findElsewhere,
+  return { plays, aimSheet, sheetPage, opensHere, tiles, siteTiles, sites: sitesOf, harmony, band, findElsewhere,
     lacuerdaInDrawer };
 };

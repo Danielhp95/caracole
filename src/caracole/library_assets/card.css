@@ -1,6 +1,6 @@
 /* A song of yours opened (card.js) under its line: its line and what its chevron unfolds, one card raised over the
    list, its border the line's and the next line's edge (a removal sent closes it: library.js). A line whose card is in the laptop's pane (.selected, library.css) is no card: its card is beside the list. A site's
-   song in the search keeps its plain panel. */
+   song in the search opens as a card too (below), always under its line. */
 .line:not(.hit):not(.selected):has(> .line-more[aria-expanded="true"]) { margin: 6px 6px 8px;
   border: 1px solid var(--border-strong); border-radius: var(--radius-l, 12px); background: var(--card); box-shadow: var(--card-shadow); }
 .line:not(.hit):not(.selected):has(> .line-more[aria-expanded="true"]) + .line {
@@ -127,19 +127,13 @@ a.tile-source:hover { background: var(--raised); }
 .dl svg.glyph { flex: none; width: calc(13 * var(--sp)); height: calc(13 * var(--sp)); }
 
 /* A tile's drawer, opened from its chevron, right under it, touching it (the tiles' gap taken back), as wide: one list
-   of rows (the card pass of 2026-12-01: no heading a source), then the downloads, its ✕ at its top right. */
+   of rows (the card pass of 2026-12-01: no heading a source), then the downloads; its tile's chevron closes it. */
 .drawer { position: relative; margin-top: calc(-8 * var(--sp)); padding-top: calc(4 * var(--sp)); border: 1px solid var(--border);
   border-radius: 0 0 var(--radius-l, 12px) var(--radius-l, 12px); background: var(--surface); }
 /* Its downloads, last, small chips of ⬇, no label and no line above them. */
 .drawer-files { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 10px; }
 .drawer-files .dl { min-height: calc(30 * var(--sp)); padding: 0 calc(10 * var(--sp)); border-radius: var(--radius-pill);
   background: var(--raised); }
-.drawer-close { position: absolute; top: calc(7 * var(--sp)); right: calc(8 * var(--sp)); z-index: 2; display: grid; place-items: center;
-  width: calc(30 * var(--sp)); height: calc(30 * var(--sp)); margin: 0; padding: 0; border: 1px solid transparent; border-radius: var(--radius-m, 8px); background: transparent;
-  color: var(--muted); cursor: pointer; }
-.drawer-close:hover { border-color: var(--border); background: var(--raised); color: var(--text); }
-.drawer-close svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
-.drawer > .vrows:first-of-type > :first-child { padding-right: calc(56 * var(--sp)); }  /* room for the ✕ */
 .vrows { margin: 0; padding: 0; list-style: none; }
 .vrow { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ver stars" "note note" "act act";
   align-items: center; gap: 4px 12px; min-height: calc(46 * var(--sp)); padding: 8px 12px; }
@@ -297,7 +291,6 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
   .tile-open { padding: calc(9 * var(--sp)) calc(4 * var(--sp)) calc(9 * var(--sp)) calc(10 * var(--sp)); }
   .tile-ico { width: calc(38 * var(--sp)); height: calc(38 * var(--sp)); border-radius: var(--radius-m, 8px); }
   .tile-more { width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); }
-  .drawer-close { top: calc(2 * var(--sp)); width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tile-more svg.glyph { transition: transform .15s; }
@@ -362,3 +355,45 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 /* One way to each thing (the owner's ask of 2026-12-01): an opened card's tiles open what its line's buttons do, so
    while it is open, under its line or in the laptop's pane, the line keeps their room but not them. */
 .line:not(.hit):has(> .line-more[aria-expanded="true"]) > .line-title > .line-plays { visibility: hidden; }
+
+/* A site's song opened (rows.js indexLine, card.js siteTiles; the owner's pick B4 of 2026-12-19): a card as a song of
+   yours' is. Its head is its line: its artist over its name, as on the phone's closed line, then Fetch, the line's own
+   button with its word; what the closed line said of the sites is the tiles' to say. */
+.line-word { display: none; }
+.line.hit:not(.selected):has(> .line-more[aria-expanded="true"]) { grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "by act" "title act" "status status"; align-items: center; gap: 1px 8px; margin: 6px 6px 8px;
+  padding: 12px 10px 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-l, 12px);
+  background: var(--card); box-shadow: var(--card-shadow); }
+.line.hit:not(.selected):has(> .line-more[aria-expanded="true"]) + .line { border-top: 0; }
+.line.hit:has(> .line-more[aria-expanded="true"])::after { content: none; }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-title { display: contents; }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-title > h3 { grid-area: title; color: var(--text); overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-meta { display: contents; }
+.line.hit:has(> .line-more[aria-expanded="true"]) .line-by { grid-area: by; justify-self: start; }
+.line.hit:has(> .line-more[aria-expanded="true"]) .line-status { grid-area: status; }
+.line.hit:has(> .line-more[aria-expanded="true"]) .line-holds { display: none; }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-action { display: flex; grid-area: act; justify-self: end; align-items: center; gap: 8px; }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-action .btn { display: inline-flex; align-items: center; gap: 7px; width: auto; min-height: calc(44 * var(--sp));
+  padding: 0 15px 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill, 999px); font-size: .94rem; }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-action .btn.line-fetch:not(:disabled) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-action .btn.line-fetch:not(:disabled):hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-action svg.glyph { flex: none; width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-action .line-word { display: inline; }
+.line.hit:has(> .line-more[aria-expanded="true"]) > .line-panel { padding: 12px 0 0; }
+.versions-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.versions-held { color: var(--muted); font-size: .78rem; line-height: 1.25; }
+/* Its tiles: one that holds several is its chevron's whole; a site's page and a version's Fetch at the end. */
+.tile.folds { cursor: pointer; }
+.tile-ends { grid-column: 3; display: flex; align-items: center; gap: calc(4 * var(--sp)); }
+.away { display: grid; flex: none; place-items: center; width: calc(32 * var(--sp)); height: calc(32 * var(--sp));
+  border-radius: var(--radius-m, 8px); color: var(--muted); }
+a.away:hover { background: var(--raised); color: var(--text); }
+.away svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
+.tile-ends .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-m, 8px); font-size: .82rem;
+  font-weight: 600; }
+.drawer .vrow.site-row .vmain { flex-direction: column; align-items: flex-start; gap: 1px; }
+.drawer .vrow.site-row .stars { display: none; }
+@media (pointer: coarse) {
+  .away { width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); }
+  .tile-ends .btn { min-height: calc(44 * var(--sp)); }
+}

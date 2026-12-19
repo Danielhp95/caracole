@@ -110,8 +110,9 @@ song's is (``article.line``: ``.line-title``, ``.line-status``, ``.line-sources`
 ``window.caracole.icons`` the icons' data. ``ROWS_SCRIPT`` also draws the
 offline indexes' hits, as ``/api/search`` and ``/api/artist`` give them: for
 this page's search, a song of the sites as a dense line (``indexLine``: one
-line however many sites have it, each site's mark and counts on it, its
-identity its ``data-hit``) and the pages known by their title alone (``titleLine``); for the
+line however many sites have it, its artist and name and a glyph a kind of thing
+they have, its ``data-hit`` its identity; opened, a card with a tile a kind,
+card.js ``siteTiles``) and the pages known by their title alone (``titleLine``); for the
 lookup page, rows (``ugHit``, ``artistHit``, ``siteHit``, ``siteArtist`` and
 ``siteArtistSongs``, LaCuerda's artists and their songs); and for both what a
 search says beside its results: under the box, what each site found, a mark and a

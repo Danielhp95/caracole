@@ -131,6 +131,25 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
    never as a state of the song. */
 .badge.instrument { color: var(--text); background: transparent; box-shadow: inset 0 0 0 1px var(--control-edge); }
 .line-facts { flex: 1 1 0; min-width: 3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* A site's song in the search: its artist and its name, in the text's colour, and a quiet glyph a kind of thing the sites
+   have of it, where a song of yours has its buttons (the owner's ask of 2026-12-19: "I care about the artist and song
+   most"); its counts, instruments and sites a screen reader's here, and its card's (card.css). */
+.line.hit .line-facts, .line.hit .badge.instrument, .line.hit .line-sources { position: absolute; width: 1px; height: 1px;
+  min-width: 0; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.line.hit { position: relative; }
+.line-holds { display: flex; align-items: center; gap: calc(6 * var(--sp)); color: var(--faint); }
+.line-holds svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
+@media (max-width: 719px) {
+  .line.hit { grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "meta plays act key" "title plays act key"; }
+  .line.hit > .line-meta { display: contents; }
+  .line.hit .line-by { grid-area: meta; justify-self: start; max-width: 100%; }
+  .line.hit .line-status { grid-column: 1 / -1; }
+  .line.hit .line-holds { grid-area: plays; }
+  section.artist:not(.folded) .line.hit { grid-template-areas: "title plays act key"; }  /* its band names the artist */
+}
+.line.hit > .line-title > h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  white-space: normal; overflow-wrap: anywhere; }  /* a long name on two lines */
 /* The key, plain muted bold text, centred in its column; where a site's song came from, its sites' marks. */
 .line-key { grid-area: key; justify-self: center; min-width: var(--key-w, calc(36 * var(--sp))); color: var(--muted); font-size: .8rem;
   font-weight: 700; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -200,19 +219,24 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .line-panel { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
 .line-panel .note { margin: 0; }
 /* From 720px one row: the title and its buttons, the artist (where no group names it), the status, the action (as wide
-   as it is) and the key. A site's song has no key: its status and counts take most of that room, its
-   marks the rest (--sources-w, as wide as the five sites a search names), then its action, which ends where a song of
-   yours' does, before the key's column, empty. */
+   as it is) and the key. A site's song has no key: its status and its glyphs are as wide as they
+   are, then its action, which ends where a song of yours' does, before the key's column, empty. */
 @media (min-width: 720px) {
-  .line { --sources-w: calc(5 * (var(--mark) + var(--mark-gap)) - var(--mark-gap));
-    grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) auto calc(44 * var(--sp));
+  .line { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) auto calc(44 * var(--sp));
     grid-template-areas: "title by status act key"; padding: 0 4px 0 12px; }
-  .line.hit { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(264 * var(--sp) - var(--sources-w))
-    var(--sources-w) calc(72 * var(--sp)) calc(44 * var(--sp)); grid-template-areas: "title by status src act key"; }
+  /* A site's song: its name, its artist and its glyphs in columns as wide on every line, so that the artists start at one
+     place (the owner's ask of 2026-12-19); a name longer than its column goes on a second line, never cut before it. A
+     badge (Removed, In your library) takes the glyphs' place. */
+  .line.hit { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp))
+    calc(44 * var(--sp)); grid-template-areas: "title by src act key"; column-gap: 10px; }
+  .line.hit > .line-title, .line.hit .line-by { padding-block: 3px; }
+  .line.hit .line-status { grid-area: src; }
+  .line.hit:has(.line-status > .badge:not(.instrument)) .line-holds { display: none; }
   .line-meta { display: contents; }
   .line-by { grid-area: by; justify-self: start; max-width: 100%; }
   .line-status { grid-area: status; }
-  .line-sources { grid-area: src; }
+  .line-sources, .line-holds { grid-area: src; }
+  .line-holds { justify-self: end; }
   .line-action .btn, .line-busy { min-height: calc(24 * var(--sp)); }
   .line { --line-row: calc(24 * var(--sp)); }
 }
@@ -310,11 +334,11 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 }
 /* A search's results (index.html's, the lookup page's): a song you have fetched stands out from the ones you have not.
    Yours (rows.js ``have``: a song with a sheet) is a line or row on a faint wash of the accent with an edge in it, its
-   name in the text's colour; every other, a site's or one of yours still wanted, a muted name on a plain line. The
+   name in the text's colour; a site's, its name alike on a plain line; one of yours still wanted, a muted name. The
    weight is one for all, every title's (600), and the pill ("In your library", "Found") the wash says is left to a
    screen reader. Only the results: the library's own list is all yours. */
 #results .line h3, #results .row-title { font-weight: 600; }
-#results .line:not(.have) h3, #results .row.hit:not(.have):not(.artist-hit) .row-title { color: var(--muted); }
+#results .line:not(.have):not(.hit) h3, #results .row.hit:not(.have):not(.artist-hit) .row-title { color: var(--muted); }
 #results .line.have, #results .row.have { background: color-mix(in srgb, var(--accent) var(--have-tint), var(--surface));
   box-shadow: inset 4px 0 0 var(--accent); }
 #results .have .badge.found { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;

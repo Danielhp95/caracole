@@ -196,7 +196,7 @@ def test_a_name_under_a_letter_lacuerda_hasnt_listed_yet_is_read_on_asking_then_
     assert browser.js(f"document.querySelector('{ask}').disabled")
 
 
-def test_a_lacuerda_song_can_be_added_for_tonights_run_with_its_pick(cfg, live, browser):
+def test_a_lacuerda_songs_fetch_keeps_that_sheet_and_yours_is_your_own_line(cfg, live, browser):
     base, queue, _ = live
     sites(cfg, ug=[("radiohead", "creep", 4)])
     lacuerda(cfg)
@@ -209,9 +209,9 @@ def test_a_lacuerda_song_can_be_added_for_tonights_run_with_its_pick(cfg, live, 
     assert browser.js("[...document.querySelectorAll('#results section.artist .line[data-id] h3')]"
                       ".map((h) => h.textContent)") == ["Tu Calorro"]
     browser.click(cards.name_of(row))
-    browser.click(f"{row} .line-panel .later button")
-    assert posted(queue) == ("add", f"--lacuerda={LC}estopa/como_camaron", "--", "Estopa", "Como Camarón")
-    assert "Estopa - Como Camarón" in cfg.wanted_file.read_text(encoding="utf-8")
+    browser.click(f"{row} .line-action button")
+    args = posted(queue)
+    assert f"--lacuerda={LC}estopa/como_camaron" in args and args[-2:] == ("Estopa", "Como Camarón")
 
 
 def test_a_song_picked_on_lacuerda_says_on_its_card_that_tonights_run_gets_that_sheet(cfg, browser):

@@ -144,11 +144,13 @@ def test_a_song_two_sites_have_is_one_line_its_harmonica_tabs_under_its_dots(cfg
     line = "[...document.querySelectorAll('#results article.line')].find((a) => a.dataset.hit === 'billy-joel/piano-man')"
     assert browser.js(f"{line}.querySelector('.badge.instrument').textContent") == "Harmonica"
     browser.js(f"{line}.querySelector('.line-more').click()")
-    tabs = browser.js(f"[...{line}.querySelectorAll('.line-panel .versions button')].map((b) => b.textContent)")
-    assert [t.split(" · ")[0] for t in tabs[-4:]] == ["piano man", "Piano Man (C Harmonica)",
-                                                      "((((Piano Man (Harmonica Intro)", "Piano Man (Harp Intro)"]
-    browser.js(f"[...{line}.querySelectorAll('.line-panel .versions button')]"
-               ".find((b) => b.textContent.startsWith('Piano Man (C Harmonica)')).click()")
+    browser.js(f"{line}.querySelector('.tile-harmonica .tile-more').click()")
+    tabs = browser.js(f"[...{line}.querySelectorAll('.drawer .site-row .ver')]"
+                      ".map((b) => b.textContent)")
+    assert tabs[-4:] == ["piano man", "Piano Man (C Harmonica)",
+                         "((((Piano Man (Harmonica Intro)", "Piano Man (Harp Intro)"]
+    browser.js(f"[...{line}.querySelectorAll('.drawer .site-row')]"
+               ".find((r) => r.textContent.includes('Piano Man (C Harmonica)')).querySelector('button').click()")
     args = posted(queue)
     assert f"--harptabs={HT}tab/23862/piano-man-c-harmonica" in args and args[-2:] == ("Billy Joel", "Piano Man")
 

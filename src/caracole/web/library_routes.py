@@ -147,7 +147,7 @@ def icon() -> Response:
 
 def request(app: WebApp, form: dict[str, str]) -> Response:
     """A song for wanted.txt, as ``caracole add`` writes it, and its commands queued; with ``lacuerda``, the
-    LaCuerda song you picked, which its command records for the nightly run (Add for tonight's run); with
+    LaCuerda song you picked, which its command records for the nightly run; with
     ``youtube``, its sheet made from that YouTube video in place of a lookup (youtube_routes.py). One text, ``q``,
     in place of the artist and the title, is read as every page reads one (``named_form``)."""
     form = named_form(app, form)

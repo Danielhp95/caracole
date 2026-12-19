@@ -890,6 +890,11 @@ It is rows.js's, shared by both pages:
     from the file's own href: the cards' data unchanged), else the text, which stays a download in the drawer;
   - its UG versions not kept are counted (`versions.rest`, `sheet_versions.may_keep`), and Fetch them keeps them,
     `caracole versions --keep-more`, within a lookup's budget (test_library_card.py);
+  - a site's song opened is such a card too (the owner's pick of 2026-12-19,
+    docs/superpowers/specs/2026-12-19-fetch-card-design.md): its line is its head, with the line's own Fetch (never a
+    second one, as `askFrom` takes it away once pressed), then card.js `siteTiles` of rows.js `indexLine`'s `kinds`; a
+    closed line shows its artist, its name and a glyph a kind, its counts and marks visually hidden;
+  - a drawer has no ✕: the chevron that opened it, or Escape, closes it;
   - a tile's drawer is one list since the owner's card pass of 2026-12-01 (`ol.vrows`, card.js `versionRow`, built by
     `ugRows`, `lacuerdaRows`, `autoRows` and `fileRows`): each row its site's mark, its name, its note (`rowStars`
     "★ 4.85 · 12.6k", `rowShare` "87% lyrics"), the row a link (`a.ver::after` covers it), one action, Use or the ✓

@@ -61,6 +61,7 @@ const caracoleRows = (icons, does) => {
       "M15 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"],
     download: ["M12 3.5v11", "M7.5 10l4.5 4.5 4.5-4.5", "M4.5 20h15"],
     open: ["M5 12h14", "M13 6l6 6-6 6"],
+    away: ["M8 16l8.5-8.5", "M9.5 7.5h7v7"],  // out to a site, in a new tab
     chevron: ["M6 9l6 6 6-6"],
     search: ["M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0", "M15.5 15.5l5 5"],
     // the toolbar's: Filter's sliders, Sort's lines shortening by an arrow down
@@ -470,17 +471,6 @@ const caracoleRows = (icons, does) => {
   // A song of yours that caracole has found a sheet for (not one still wanted, ignored or never fetched): what a
   // search's results set apart (rows.css, a line or row of class ``have``).
   const held = (mine) => Boolean(mine) && mine.status === "found";
-  // Under a hit's "⋯", given ``later(pick, display, row, button)``: the song into wanted.txt under the site's
-  // names, for the nightly run to look up (index.html's results; /lookup gets songs now alone).
-  const laterGroup = (later, pick, display, row) => {
-    const box = el("div", "row-group later");
-    box.appendChild(el("p", "subhead", "Later"));
-    const go = button("Add for tonight", "small", (e) => later(pick, display, row(), e.currentTarget),
-      "Add " + display + " for tonight");
-    go.title = "Into wanted.txt. Tonight's run fetches it.";
-    box.appendChild(go);
-    return box;
-  };
   // An Ultimate Guitar song's versions (``tabs``), under a "⋯": each a button, numbered within its kind ("Chords 2 of
   // 13", of ``totals``), with a link to look at it on UG; ``choose(tab, button)`` is what its button does.
   const versionsOf = (tabs, totals, display, choose) => {
@@ -557,7 +547,7 @@ const caracoleRows = (icons, does) => {
   const gameInstruments = (hit) => listOf(hit && hit.instruments).map((x) => String(x).toLowerCase());
   // An Ultimate Guitar song: Get it (Get it again for a song of yours, looked up as that song), which its name does
   // too (nameDoes), and its versions under "⋯" (versionsOf).
-  const ugHit = (h, get, later) => {
+  const ugHit = (h, get) => {
     const hit = h && typeof h === "object" ? h : {};
     const mine = yours(hit);
     const artist = String(hit.artist || "");
@@ -572,8 +562,6 @@ const caracoleRows = (icons, does) => {
     if (tabs.length) more.push(versionsOf(tabs, hit.counts, display, (t, go) => get(pick({ tab: t.url }), display, row, go)));
     const opens = mine ? opener(mine.links) : null;
     if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-    // Not under one of UG's misc-… names ("Misc Mashups"): no one's, the song would never be found by it.
-    if (later && !mine && !hit.no_ones) more.push(laterGroup(later, { artist, title }, display, () => row));
     row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "ug", facts: counts(hit.counts),
       badges: [...(mine ? [{ kind: "found", text: "In your library" }] : []), ...instrumentBadges(ugInstruments(hit.counts))],
       action: main, more });
@@ -604,9 +592,9 @@ const caracoleRows = (icons, does) => {
   // caracole get does, whose gtptabs.com stage downloads one file for a song that has none; or a page of a site
   // whose index names a title alone: a link to open; or a song of LaCuerda's index, whose Get it
   // looks the song up and keeps that LaCuerda sheet (``lacuerda``: the song's page, for one with chords
-  // there), as Add for tonight's run records it for the nightly run. A song's name does what its Get it does
+  // there). A song's name does what its Get it does
   // (nameDoes).
-  const siteHit = (h, get, later) => {
+  const siteHit = (h, get) => {
     const hit = h && typeof h === "object" ? h : {};
     const title = String(hit.title || "");
     let row = null;
@@ -624,7 +612,6 @@ const caracoleRows = (icons, does) => {
       const more = [{ heading: "On LaCuerda", links: [{ label: "Its page", href: hit.url, source: "lacuerda" }] }];
       const opens = mine ? opener(mine.links) : null;
       if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-      if (later && !mine) more.push(laterGroup(later, Object.assign({ artist, title }, picked), display, () => row));
       row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "lacuerda",
         facts: many(Number(hit.versions) || 1, "version") + (chords ? "" : " · no chords"),
         badges: mine ? [{ kind: "found", text: "In your library" }] : [], action: main, more });
@@ -702,7 +689,6 @@ const caracoleRows = (icons, does) => {
       main.title = "Fetches the sheet, then a Guitar Pro file from gtptabs";
       const uploads = Number(hit.uploads) || 1;
       const more = [{ heading: "On gtptabs", links: [{ label: "Its page", href: hit.url, source: "gtptabs" }] }];
-      if (later && !mine) more.push(laterGroup(later, { artist, title }, display, () => row));
       row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "gtptabs",
         facts: uploads > 1 ? many(uploads, "upload") : "Guitar Pro",
         badges: mine ? [{ kind: "found", text: "In your library" }] : [], action: main, more });
@@ -788,9 +774,10 @@ const caracoleRows = (icons, does) => {
   // with each site's mark and its counts, and its identity (``key``) as the line's ``data-hit``. Get it looks the
   // song up as Ultimate Guitar's song (whose lookup gets gtptabs.com's Guitar Pro file too), else keeping
   // LaCuerda's sheet, else by its names; a removed song's is Add again, which asks for it again as the request form
-  // does. Its name, as its blank space, opens what it holds (foldMore): UG's versions, LaCuerda's sheet and page,
-  // gtptabs.com's page, Add for tonight's run.
-  // ``acts``: { get, later, again }, each called (pick, display, line, button), as ugHit's ``get`` is.
+  // does. Its name, as its blank space, opens its card (foldMore; the owner's pick B4 of 2026-12-19), drawn as a song of
+  // yours' is: at its head its name, its artist and Fetch (the line's own button, its word shown); then Versions, with how
+  // many on how many sites, and a tile a kind (``kinds``), which ``acts.tiles`` draws (card.js siteTiles).
+  // ``acts``: { get, again }, each called (pick, display, line, button), as ugHit's ``get`` is, and ``tiles``.
   const indexLine = (item, acts) => {
     const it = item && typeof item === "object" ? item : {};
     const rowOf = (x) => (x && typeof x === "object" ? x : null);
@@ -837,50 +824,61 @@ const caracoleRows = (icons, does) => {
         : gtp ? "Fetches the sheet, then a Guitar Pro file from gtptabs"
         : "Fetches the song. LaCuerda has no chords for it.";
     }
-    const more = [];
+    main.appendChild(el("span", "line-word", gone ? "Add again" : mine ? "Fetch again" : "Fetch"));  // an open card's
+    // What the sites have of it, a kind each, in the order of a song of yours' tiles: { kind, glyph, name, unit, count,
+    // rows, page }: ``rows``, a version each ({ source, name, note, url, site, said, fetch, tip }: ``fetch(button)`` what
+    // its Fetch does, none where there is nothing to keep), or ``page``, the one page it opens.
+    const kinds = [];
+    const fetches = (extra) => (button) => a.get(pick(extra), display, here(), button);
+    const kindOf = (kind, name, unit, rows, count, more) => {
+      if (rows.length) kinds.push(Object.assign({ kind, glyph: kind, name, unit, rows, count }, more));
+    };
     const tabs = ug ? listOf(ug.tabs).filter((t) => t && typeof t === "object") : [];
-    if (tabs.length) {
-      more.push(versionsOf(tabs, ug.counts, display, (t, go) => a.get(pick({ ug: ug.ug, tab: t.url }), display, here(), go)));
+    const ofType = (type) => Number(ug && ug.counts && ug.counts[type]) || 0;
+    const ugVersions = (type) => tabs.filter((t) => t.type === type).map((t, n) => ({ source: "ug",
+      name: "Version " + (n + 1), note: t.label ? String(t.label) : "", url: t.url, site: "UG",
+      said: KINDS[type] + " " + (n + 1) + " of " + (ofType(type) || n + 1) + (t.label ? " · " + t.label : "") + ", " + display,
+      fetch: fetches({ ug: ug.ug, tab: t.url }) }));
+    const lcCount = lc ? Number(lc.versions) || 1 : 0;
+    const irCount = ir ? Number(ir.uploads) || 1 : 0;
+    kindOf("sheet", "Chords", "version", [...ugVersions("chords"),
+      ...(lc ? [{ source: "lacuerda", name: "LaCuerda", note: chords ? many(lcCount, "version") : "no chords",
+        url: lc.url, site: "LaCuerda", said: display + ", keeping LaCuerda's sheet", fetch: chords ? fetches(sheet) : null }] : []),
+      ...(ir ? [{ source: "ireal", name: thread ? "iReal Pro thread" : "iReal Pro chart", note: thread ? "not read yet" : "",
+        tip: thread ? THREAD_NAMED : "", url: ir.url, site: "iReal Pro", said: display + (thread
+          ? ", reading iReal Pro's thread for its chart" : ", keeping iReal Pro's chart as its sheet"),
+        fetch: chart ? fetches(chart) : null }] : [])], ofType("chords") + lcCount + irCount);
+    const gtpCount = gtp ? Number(gtp.uploads) || 1 : 0;
+    if (gtp) {
+      kinds.push({ kind: "guitar", glyph: "guitar", name: "Guitar Pro", unit: "file", count: gtpCount, rows: [],
+        page: { href: gtp.url, source: "gtptabs", site: "gtptabs" } });
     }
-    if (lc) {
-      const box = el("div", "row-group");
-      box.appendChild(el("p", "subhead", "On LaCuerda"));
-      const actions = el("div", "actions");
-      if (chords && (ug || gone)) {  // the line's own button is another's: this one keeps LaCuerda's sheet
-        actions.appendChild(button("Fetch with this sheet", "small", (e) => a.get(pick(sheet), display, here(), e.currentTarget),
-          "Fetch " + display + ", keeping LaCuerda's sheet"));
-      }
-      actions.appendChild(link({ label: "Its page", href: lc.url, source: "lacuerda" }, "btn small", true));
-      box.appendChild(actions);
-      more.push(box);
-    }
-    if (gtp) more.push({ heading: "On gtptabs", links: [{ label: "Its page", href: gtp.url, source: "gtptabs" }] });
-    if (ir) {  // iReal Pro's chart: its thread, and a Get it that keeps it when the line's own button is another site's
-      const box = el("div", "row-group");
-      box.appendChild(el("p", "subhead", "On iReal Pro"));
-      if (thread) box.lastChild.append(" ", infoTip(THREAD_NAMED));  // beside its heading
-      const actions = el("div", "actions");
-      if (chart && (ug || chords || gone)) {
-        actions.appendChild(button(thread ? "Fetch with this thread" : "Fetch with this chart", "small",
-          (e) => a.get(pick(chart), display, here(), e.currentTarget), "Fetch " + display + (thread
-            ? ", reading iReal Pro's thread for its chart" : ", keeping iReal Pro's chart as its sheet")));
-      }
-      actions.appendChild(link({ label: "Its thread", href: ir.url, source: "ireal" }, "btn small", true));
-      box.appendChild(actions);
-      more.push(box);
-    }
-    if (ht) {  // its harmonica tabs, each a Get it that keeps that tab (the line's own button may be another site's)
-      const tabs = listOf(ht.tabs).filter((t) => t && typeof t === "object" && https(t.url));
-      if (tabs.length) more.push(harpTabsOf(tabs, display, (t, go) => a.get(pick({ harptabs: String(t.url) }), display, here(), go)));
-    }
-    if (gt) {  // its tabs on gametabs.net, each a Get it that keeps that tab (the line's own button may be another site's)
-      const tabs = listOf(gt.tabs).filter((t) => t && typeof t === "object" && https(t.url));
-      if (tabs.length) more.push(gameTabsOf(tabs, display, (t, go) => a.get(pick({ gametabs: String(t.url) }), display, here(), go)));
-    }
+    kindOf("tab", "Tab", "version", ugVersions("tabs"), ofType("tabs"), { glyph: "guitar" });
+    kindOf("ukulele", "Ukulele", "version", ugVersions("ukulele"), ofType("ukulele"));
+    const harps = ht ? listOf(ht.tabs).filter((t) => t && typeof t === "object" && https(t.url)) : [];
+    kindOf("harmonica", "Harmonica", "tab", harps.map((t) => ({ source: "harptabs", name: String(t.title || ""),
+      note: [t.key ? "key " + String(t.key) : "", Number(t.views) ? many(t.views, "view") : ""].filter(Boolean).join(" · "),
+      url: t.url, site: "harptabs", said: display + " with the tab " + String(t.title || ""),
+      fetch: fetches({ harptabs: String(t.url) }) })), harps.length);
+    const games = gt ? listOf(gt.tabs).filter((t) => t && typeof t === "object" && https(t.url)) : [];
+    kindOf("gametab", "Game tab", "tab", games.map((t, n) => ({ source: "gametabs", name: "Tab " + (n + 1),
+      note: [...listOf(t.instruments), ...listOf(t.composers).map((c) => "by " + c),
+        Number(t.views) ? many(t.views, "view") : ""].filter(Boolean).join(" · "),
+      url: t.url, site: "gametabs", said: display + " with Tab " + (n + 1),
+      fetch: fetches({ gametabs: String(t.url) }) })), games.length, { glyph: "guitar" });
     const opens = mine ? opener(mine.links) : null;
-    if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-    // Not under one of UG's misc-… names ("Misc Mashups"): no one's, the song would never be found by it.
-    if (a.later && !mine && !(ug && ug.no_ones)) more.push(laterGroup(a.later, pick(ug ? {} : sheet), display, here));
+    if (opens) {
+      kinds.push({ kind: "yours", glyph: "book", name: "In your library", from: opens.label, rows: [], count: 0,
+        page: { href: opens.href, source: opens.source } });
+    }
+    const sites = kinds.flatMap((k) => (k.rows.length ? k.rows.map((x) => x.source) : k.count ? [k.page.source] : []))
+      .filter((x, n, all) => all.indexOf(x) === n);
+    const total = kinds.reduce((n, k) => n + k.count, 0);
+    const only = sites.length === 1 && own.call(ICONS, sites[0]) && ICONS[sites[0]] ? ICONS[sites[0]].name : "";
+    const count = total ? many(total, "version") + " on " + (only || many(sites.length, "site")) : "";
+    const tiles = typeof a.tiles === "function" ? a.tiles(kinds, display, count) : null;
+    const more = [];
+    if (tiles) more.push(tiles);
     const facts = [ug ? tabCounts(ug.counts) : "",
       lc ? "LaCuerda ×" + (Number(lc.versions) || 1) + (chords ? "" : " no chords") : "",
       gtp ? "Guitar Pro file" + ((Number(gtp.uploads) || 1) > 1 ? " ×" + Number(gtp.uploads) : "") : "",
@@ -898,6 +896,15 @@ const caracoleRows = (icons, does) => {
         ...(gt && !ug && !lc && !gtp && !ht ? gameInstruments(gt) : [])])],
       action: main, more, status: gone ? "removed" : "" });
     line.classList.add("hit");
+    // Closed, the line says the artist and the song; of what the sites have of it, a quiet glyph a kind (the owner's ask
+    // of 2026-12-19), its counts, badges and sites' marks a screen reader's and the tooltip's (rows.css), and its card's.
+    const there = kinds.filter((k) => k.kind !== "yours" && (k.page || k.rows.some((x) => x.fetch)));
+    if (there.length) {
+      const holds = el("span", "line-holds");
+      for (const name of there.map((k) => k.glyph).filter((x, n, all) => all.indexOf(x) === n)) holds.appendChild(glyph(name));
+      holds.title = facts.filter(Boolean).join(" · ");
+      line.querySelector(".line-meta").appendChild(holds);
+    }
     if (held(mine)) line.classList.add("have");
     if (gone) line.classList.add("removed-hit");
     line.dataset.hit = String(it.key || "");

@@ -5019,7 +5019,6 @@
   let prefill = () => {};
   let pickVideo = () => {};
   let getIt = () => {};
-  let later = () => {};
   let addAgain = () => {};
   const objects = (value) => listOf(value).filter((x) => x && typeof x === "object");
   // The artist part of a song's identity key: the header its line shares with the sites' rows of its artist.
@@ -5222,7 +5221,7 @@
     if (focused && fresh && fresh.isConnected) fresh.focus();
   };
   const lineOfItem = (model, item) => {
-    if (!model.lines.has(item.key)) model.lines.set(item.key, indexLine(item, { get: getIt, later, again: addAgain }));
+    if (!model.lines.has(item.key)) model.lines.set(item.key, indexLine(item, { get: getIt, again: addAgain, tiles: card.siteTiles }));
     return model.lines.get(item.key);
   };
 
@@ -6166,7 +6165,7 @@
         Boolean(song && song.this_tab && song.has_sheet);
       const items = ug.kind === "artist" ? listOf(d.hits).filter((h) => h && typeof h === "object") : [];
       hits.replaceChildren(...items.map((h) => indexLine({ key: String(h.artist_key || "") + "/" +
-        String(h.title_key || ""), ug: h }, { get: getIt, later, again: addAgain })));
+        String(h.title_key || ""), ug: h }, { get: getIt, again: addAgain, tiles: card.siteTiles })));
     };
     return { box, fill, focus: () => (form.hidden ? (hits.querySelector("button") || note) : artist.value ? go : artist).focus() };
   };
@@ -7346,7 +7345,7 @@
             showLine(progressIn(row), failure(reply));
             return;
           }
-          if (go && go.closest(".line-action, .later")) go.remove();  // its request line takes the button's place
+          if (go && go.closest(".line-action")) go.remove();  // its request line takes the button's place
           spots.set(Number(job.id), row);
           track(job);
           placed(row);
@@ -7358,9 +7357,6 @@
     // Get it: the song looked up now (POST /lookup, one caracole get), to its sheet; a version picked under its chevron too.
     getIt = (pick, display, row, go) => askFrom("lookup", pick, ["song", "identity", "artist", "title", "ug", "tab",
       "lacuerda", "harptabs", "gametabs", "ireal"], row, go, (answer) => answer.view);
-    // Add for tonight's run: the song into wanted.txt under the site's names (POST /request, not fetched now).
-    later = (pick, display, row, go) => askFrom("request", pick, ["artist", "title", "lacuerda"], row, go,
-      (answer) => answer.job);
     // Add again, a song caracole removed: asked for as the request form asks, Fetch it now ticked (POST /request): a
     // wanted.txt line brings it back, and its lookup gets its sheet.
     addAgain = (pick, display, row, go) => askFrom("request", Object.assign({ fetch: "1" }, pick),
