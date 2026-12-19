@@ -158,7 +158,7 @@ def test_new_songbook_starts_picking_in_the_library_as_it_was_left(shelf, tmp_pa
         page.click(cards.name_of("#wonderwall"))  # its name: its card
         page.js("[...cardOf([...document.querySelectorAll('#list .line')].find((l) => l.querySelector('h3')"
                 ".textContent === 'Wonderwall')).querySelectorAll('button')].find((b) => b.checkVisibility() && "
-                "b.title === 'Add to a songbook').id = 'add-to-book'")
+                "/ to a songbook$/.test(b.getAttribute('aria-label'))).id = 'add-to-book'")
         page.click("#add-to-book")
         assert page.wait(f"document.body.classList.contains('selecting') && {count} === '2 selected'"), page.js(count)
         assert leave() == "add-to-book"  # the picks stay, for when Select is on again
