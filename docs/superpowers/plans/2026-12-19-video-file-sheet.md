@@ -82,8 +82,8 @@ Cut in half, an MKV and an MP4 gave part of their sound with exit 0 and a line o
 4. The page: `audio_member`'s `video_limit` and `video_too_big`, library.js's chooser, drop and dialog words.
 5. The corpus and the phone together: the rules and words as data, the sniff's answers, the routes' scenes with an
    injected extractor (a committed fixture's bytes), the oversized case a length with no body; core's AudioStore,
-   AudioRoutes, LibraryPage, PhoneDeps, `:ml`'s VideoSound, AudioShare.chooser. unported.toml names what isn't ported.
+   AudioRoutes, LibraryPage, PhoneDeps, the app's PhoneSounds (src/ml), AudioShare.chooser. unported.toml names what isn't ported.
 6. Nix, the docs, the AGENTS.md files; the root AGENTS.md's invariant on what serve writes for an audio sheet.
 
 A held fake extractor tests the order of two uploads. Then `gates --targeted` and Gradle's affected modules, under the
-heavy lock. For a device, not run here: `VideoSoundTest` (`device-test.sh --ml`), AudioRoutesOnDeviceTest.
+heavy lock. For a device, not run here: `PhoneSoundsTest` (`device-test.sh --models PhoneSoundsTest`), AudioRoutesOnDeviceTest.

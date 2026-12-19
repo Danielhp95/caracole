@@ -6,6 +6,7 @@ caracole that can make chords of audio: auto-chords' packages taken to be there,
 """
 
 import http.client
+import io
 import json
 import threading
 from dataclasses import replace
@@ -520,3 +521,19 @@ def test_a_real_video_sent_over_a_socket_is_staged_as_its_sound_and_a_cut_one_re
     finally:
         serving.close()
     assert list(cfg.cache_dir.glob("video-*")) == []
+
+
+def test_a_video_still_arriving_stops_once_another_upload_begins(able, extractor):
+    class Arriving(io.BytesIO):
+        reads = 0
+
+        def read(self, size=-1):
+            self.reads += 1
+            if self.reads == 3:
+                audio_store.begin()
+            return super().read(min(size, 4096))
+
+    body = Arriving(MKV + b"x" * 1_000_000)
+    with pytest.raises(audio_store.AudioError, match="another file was chosen"):
+        audio_store.stage(able, body, "a.mkv", named=(), size=len(body.getvalue()))
+    assert body.reads <= 4 and extractor.heard == [] and list(able.cache_dir.glob("video-*")) == []

@@ -432,7 +432,8 @@ def _cache_room(cfg: Config, size: int) -> None:
         raise AudioError(NO_ROOM, 507)
 
 
-def _audio_of(cfg: Config, read: IO[bytes], size: int | None, gone: Callable[[], bool]) -> bytes:
+def _audio_of(cfg: Config, read: IO[bytes], size: int | None, older: Callable[[], bool],
+              gone: Callable[[], bool]) -> bytes:
     """The audio file an upload's bytes are, or the sound of the video they are (video.py), never past ``AUDIO_MAX``:
     refused by the first bytes and the stated ``size`` where they say enough, the rest unread. Only what may be a video
     is written to the disk, where ffmpeg is there to read it; without it an MP4 of an audio brand is an M4A, whole, and
@@ -469,7 +470,7 @@ def _audio_of(cfg: Config, read: IO[bytes], size: int | None, gone: Callable[[],
                     raise AudioError(VIDEO_TOO_BIG, 413)
                 _cache_room(cfg, len(piece))
                 f.write(piece)
-                if gone():
+                if older():  # a client gone meanwhile shows as a body cut short
                     raise AudioError(GONE, 404)
                 piece = read.read(_CHUNK)
         sound = video.sound_of(cfg, path, into, kind, audio=fmt is not None, gone=gone)
@@ -505,10 +506,10 @@ def stage(cfg: Config, data: bytes | IO[bytes], name: str, *, named: Collection[
     job keeps them as a song's audio (``keep(move=True)``): of a video, its sound alone (``_audio_of``, ended where
     ``gone`` says its client went away). ``turn``, its number (``begin``; its own now by default): once another has
     begun, this one stages nothing and lets go of nothing (``GONE``, 404), as the file was chosen again since. The bytes
-    are read (their format, length and digest) before the store's lock is taken;
-    under it, first every other staged upload goes that ``named`` (the ids the waiting and running jobs name, or a
-    function giving them, called under the lock: as they are then) doesn't hold, so that at most one no job names waits. AudioError, nothing written: no name or no bytes
-    (400), past ``AUDIO_MAX`` (413), not an audio file caracole reads (415), longer than ``MAX_SECONDS`` (422), no
+    are read (their format, length and digest) before the store's lock is taken; under it, first every other staged
+    upload goes that ``named`` (the ids the waiting and running jobs name, or a function giving them, called under the
+    lock: as they are then) doesn't hold, so that at most one no job names waits. AudioError, nothing written: no name
+    or no bytes (400), past ``AUDIO_MAX`` (413), not an audio file caracole reads (415), longer than ``MAX_SECONDS`` (422), no
     room (507)."""
     shown = _display_name(name)
     if not shown:
@@ -516,7 +517,7 @@ def stage(cfg: Config, data: bytes | IO[bytes], name: str, *, named: Collection[
     turn = begin() if turn is None else turn
     if isinstance(data, bytes):
         data, size = io.BytesIO(data), len(data)
-    data = _audio_of(cfg, data, size, lambda: turn != _begun or gone())
+    data = _audio_of(cfg, data, size, lambda: turn != _begun, lambda: turn != _begun or gone())
     found = _examine(io.BytesIO(data))
     digest = hashlib.sha256(data).hexdigest()
     with _lock:
