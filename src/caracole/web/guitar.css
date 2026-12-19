@@ -124,6 +124,7 @@
 .gp-tool > :first-child { flex: none; height: 34px; }
 .gp-tool svg { width: 16px; height: 16px; fill: currentColor; }
 .gp-w { font-size: .66rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
+.gp-tool[aria-expanded="true"] { background: var(--sel); }
 .gp-tool[aria-expanded="true"] .gp-w, details[open] > summary .gp-w { color: var(--accent); }
 .gp-val { display: grid; place-items: center; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Play: the viewer's ▶ or ❚❚ in a disc of the accent. */

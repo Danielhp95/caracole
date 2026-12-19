@@ -253,7 +253,7 @@ dl.facts .credit dd { display: flex; flex: 0 1 auto; align-items: baseline; min-
 .kind { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
 .kind svg { width: 16px; height: 16px; }
 .kind .n { font-size: .8rem; font-variant-numeric: tabular-nums; }
-.vnow[aria-expanded="true"] { background: var(--raised); }
+.vnow[aria-expanded="true"] { background: var(--sel); }
 
 /* The sheet: each chord over the syllable it falls on. A chord and its first word make one
    column (.s); every other word is a column of its own (.w), so a narrow screen wraps a line
@@ -585,7 +585,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .licence summary { padding: 6px 0; cursor: pointer; }
 .licence pre { margin: 4px 0 0; white-space: pre-wrap; font: .72rem/1.4 ui-monospace, SFMono-Regular, Menlo,
   Consolas, monospace; }
-.foot .pdf { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius-m);
+.foot .pdf { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius-pill);
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;
   text-decoration: none; }
 
@@ -693,7 +693,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   #more::after, .bar-in > #scroll:last-child::after { content: ""; position: absolute; top: 0; left: 0;
     bottom: calc(-4px - env(safe-area-inset-bottom)); right: calc(-1 * var(--bar-r)); }
 }
-.size-box #more[aria-expanded="true"] { background: var(--raised); }
+.size-box #more[aria-expanded="true"] { background: var(--sel); }
 /* Its two rows: the text size, A− and A+ either side of it, and under it the theme (screen.js), Auto, Light or Dark,
    in a segmented control as wide as the box. */
 .sizes { position: absolute; z-index: 1; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
@@ -1211,8 +1211,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .alt { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 44px; min-height: 44px;
   padding: 3px 4px; border: 0; border-radius: var(--radius-m); background: none; color: var(--text); font: inherit;
   cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.alt[aria-pressed="true"] { outline: 1.5px solid var(--accent); outline-offset: -1px; }
-.alt[aria-pressed="true"]:focus-visible { outline-width: 3px; }
+.alt[aria-pressed="true"], .alt[aria-pressed="true"]:hover { background: var(--sel); }
+.alt[aria-pressed="true"] .alt-name { color: var(--accent); }
 .alt-name { font-size: .72rem; font-weight: 500; line-height: 1.2; }
 .alt.written .alt-name { font-weight: 700; }
 .alt .count { color: var(--muted); font-size: .66rem; font-variant-numeric: tabular-nums; }

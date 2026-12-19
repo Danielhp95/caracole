@@ -65,7 +65,7 @@
   display: flex; grid-area: act; align-items: center; justify-content: flex-end; gap: 10px; max-width: 56vw; margin: 0;
   font-weight: 600; text-align: right; }
 #requested .progress:has(> .cancel) > .dot { display: none; }
-#requested .progress > .cancel { min-height: 44px; padding: 0 13px; border: 1px solid var(--border); background: var(--raised);
+#requested .progress > .cancel { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); background: var(--raised);
   color: var(--text); font-size: .9rem; font-weight: 600; text-decoration: none; }
 .line.made, #results .line.made { background: color-mix(in srgb, var(--accent) 22%, var(--bg));
   box-shadow: inset 4px 0 0 var(--accent); }
@@ -100,7 +100,7 @@
 .step-found { flex: 1 1 0; min-width: 0; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
 @media (max-width: 719px) { .step-found { flex-basis: 100%; } }
 /* A request that waits: Cancel beside its place (library.js cancelButton), a text button as the removal's Undo. */
-.progress .cancel { min-height: 32px; margin: 0; padding: 0 6px; border: 0; border-radius: var(--radius-m);
+.progress .cancel { min-height: 32px; margin: 0; padding: 0 6px; border: 0; border-radius: var(--radius-pill);
   background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline;
   text-underline-offset: 2px; cursor: pointer; }
 .progress .cancel:hover { background: var(--raised); }
