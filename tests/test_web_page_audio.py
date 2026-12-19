@@ -480,6 +480,8 @@ def test_a_video_is_sent_and_its_sound_shown_and_one_past_its_own_limit_is_refus
     browser.open(base)
     assert browser.wait("document.getElementById('audio-file') !== null")
     assert "video/*" in browser.js("document.getElementById('audio-file').accept")
+    # As in Firefox, whose upload says ``load`` only once the answer is there: its last ``progress`` says it is sent.
+    browser.js("Object.defineProperty(XMLHttpRequestUpload.prototype, 'onload', { set() {}, get: () => null }); 1")
     film = tmp_path / "files" / "clip.mkv"
     film.parent.mkdir(parents=True, exist_ok=True)
     film.write_bytes(b"\x1a\x45\xdf\xa3" + b"x" * 2500)

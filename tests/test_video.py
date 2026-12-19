@@ -133,6 +133,18 @@ def test_a_video_that_states_no_length_is_whole_unless_its_bytes_end_early(with_
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("codec", ["ac3", "libmp3lame", "flac"])
+def test_a_sound_stretched_to_its_picture_is_whole(with_ffmpeg, tmp_path, codec):
+    """Its packets 1.3 times as far apart (mkvmerge --sync 0:0,1.3): the track ends at 3.9 s and holds 3 s."""
+    path = tmp_path / "stretched.mkv"
+    run("-i", clip(tmp_path / "a.mkv", codec, seconds=3), "-c", "copy", "-map_metadata:s", "-1",
+        "-bsf:a", "setts=ts=TS*1.3", path)
+    assert taken(with_ffmpeg, path)[0].duration == pytest.approx(3, abs=0.1)
+    with pytest.raises(AudioError, match="damaged"):
+        taken(with_ffmpeg, cut(path, 0.5))
+
+
+@needs_ffmpeg
 def test_a_flac_says_the_length_of_what_was_taken(with_ffmpeg, tmp_path, monkeypatch):
     path = clip(tmp_path / "a.mkv", "flac", seconds=6)
     monkeypatch.setattr(video, "MAX_SECONDS", 2)

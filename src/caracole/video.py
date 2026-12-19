@@ -10,6 +10,7 @@
   where only the whole file's is stated (a track may be shorter than the picture), against that if ffmpeg complained of
   the file; one that states neither is whole unless ffmpeg met its end early (``_cut_short``). Matroska states where a
   track ends, not how long it is: the time of its first packet is taken off.
+  A track whose packets do go on to its stated end is whole though its sound is shorter: one stretched to its picture.
 - **ffmpeg and ffprobe** (``Config.ffmpeg_bin``, its ffprobe beside it) run with an argument list and no shell, one
   extraction at a time, the file named by ``file:`` and its whole path, the demuxer the one its bytes say and no
   protocol but ``file``: the bytes are anyone's. Polled, so that a run is killed at its time, as caracole is interrupted,
@@ -193,6 +194,7 @@ class _Tracks:
     length: float | None  # that track's own length, where the file states it
     whole: float | None  # the whole file's, from where that track starts
     delay: float  # seconds that track starts after the file does
+    first: float = 0.0  # when its first packet plays
 
 
 def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, upload: bool = True,
@@ -230,7 +232,8 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
             if code == 0 and _size(out) > 0:
                 # One stopped at the size's bound is too big, whatever its length: the store says so.
                 if not (upload and _size(out) > AUDIO_MAX) and _cut_short(
-                        tracks, _length(ffprobe, out, muxer, gone), said):
+                        tracks, _length(ffprobe, out, muxer, gone), said,
+                        lambda: _last(ffprobe, source, kind, tracks, gone)):
                     log.warning("A video's sound is shorter than the video says: %s", said.strip()[-300:])
                     raise AudioError(UNREAD_VIDEO, 415)
                 return out
@@ -243,14 +246,16 @@ def sound_of(cfg: Config, video: Path, into: Path, kind: str, *, audio: bool, up
         _one.release()
 
 
-def _cut_short(tracks: _Tracks, got: float | None, said: str) -> bool:
+def _cut_short(tracks: _Tracks, got: float | None, said: str, last: Callable[[], float]) -> bool:
     """Whether a sound of ``got`` seconds is only the beginning of its track; ``said``, ffmpeg's errors. A length that
-    isn't known is no damage."""
+    isn't known is no damage, nor is a track whose packets go on to the end it states (``last``, when its last one
+    plays) though they hold less: one stretched to its picture."""
     stated = tracks.length if tracks.length is not None else tracks.whole if _OF_THE_FILE.search(said) else None
     if got is None or stated is None:
         return _ENDED.search(said) is not None
     stated = min(stated, MAX_SECONDS + 1)
-    return stated - got > max(SHORT_S, SHORT_PART * stated)
+    most = max(SHORT_S, SHORT_PART * stated)
+    return stated - got > most and (_ENDED.search(said) is not None or stated - (last() - tracks.first) > most)
 
 
 def _probe(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> _Tracks | None:
@@ -284,7 +289,7 @@ def _probe(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> _T
         length = length - first if length is not None and length > first else None
     whole = whole - first if whole is not None and whole > first else None
     return _Tracks(picture, str(sound.get("codec_name") or "unknown"), int(sound.get("channels") or 1), length, whole,
-                   delay)
+                   delay, first)
 
 
 def _first(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> float:
@@ -296,6 +301,20 @@ def _first(ffprobe: str, source: str, kind: str, gone: Callable[[], bool]) -> fl
         return _number(json.loads(out)["packets"][0]["pts_time"]) or 0.0
     except (ValueError, KeyError, IndexError, TypeError, RecursionError):
         return 0.0
+
+
+def _last(ffprobe: str, source: str, kind: str, tracks: _Tracks, gone: Callable[[], bool]) -> float:
+    """When the first audio track's last packet plays, read from a little before the end it states; its first one's
+    time where there is none there."""
+    near = tracks.first + min(tracks.length or tracks.whole or 0.0, MAX_SECONDS + 1) - 5
+    _, out, _ = _run([ffprobe, "-v", "error", "-protocol_whitelist", "file", "-f", DEMUXERS[kind], "-select_streams",
+                      "a:0", "-read_intervals", f"{max(near, 0.0):.3f}%+20", "-show_entries", "packet=pts_time", "-of",
+                      "json", source], PROBE_TIMEOUT, gone)
+    try:
+        times = [_number(p.get("pts_time")) for p in json.loads(out)["packets"]]
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        times = []
+    return max((t for t in times if t is not None), default=tracks.first)
 
 
 def _length(ffprobe: str, path: Path, demuxer: str, gone: Callable[[], bool]) -> float | None:

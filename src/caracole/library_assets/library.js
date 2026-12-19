@@ -1096,16 +1096,24 @@
       sending.setRequestHeader("Content-Type", "application/octet-stream");
       sending.setRequestHeader("Accept", "application/json");
       sending.setRequestHeader("X-Caracole-Form-Token", String(server.csrf || ""));
-      sending.upload.onprogress = (e) => {
-        if (xhr === sending) count.textContent = " · " + MB(e.loaded) + " of " +
-          MB(e.lengthComputable ? e.total : file.size) + " MB";
-      };
-      // A video's bytes are all there: its sound is taken out of it before the answer.
-      if (video) sending.upload.onload = () => {
-        if (xhr !== sending) return;
+      // A video's bytes are all sent: its sound is taken out of it before the answer. Its last progress says so, as
+      // Firefox gives the upload's load only with the answer.
+      let sent = false;
+      const allSent = () => {
+        if (xhr !== sending || sent) return;
+        sent = true;
         said.textContent = "Taking the sound out of “" + name + "”…";
         count.textContent = "";
       };
+      sending.upload.onprogress = (e) => {
+        if (xhr !== sending || sent) return;
+        if (video && e.lengthComputable && e.loaded >= e.total) {
+          allSent();
+          return;
+        }
+        count.textContent = " · " + MB(e.loaded) + " of " + MB(e.lengthComputable ? e.total : file.size) + " MB";
+      };
+      if (video) sending.upload.onload = allSent;
       sending.onload = () => {
         if (xhr !== sending) return;
         xhr = null;
