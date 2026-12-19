@@ -3217,8 +3217,8 @@ A song of yours with no line on the page has **Fetch again**, and a removed one 
 A result's line has the artist and the song, and a small icon for each kind of thing the sites have
 of it (hover them for the counts and the sites).
 
-Tapping a result's name or blank space opens it as a card, and asks no site. The song's name
-and its artist are at the top, with **Fetch**. Under them is **Versions**, with how many there are
+Tapping a result's name or blank space opens it as a card, and asks no site. The artist
+and the song's name are at the top, with **Fetch**. Under them is **Versions**, with how many there are
 ("23 versions on 3 sites") and a tile a kind (Chords, Guitar Pro, Tab, Ukulele, Harmonica), each with its count and its sites' marks. A
 tile's chevron lists its versions: **↗** opens one on its site, **Fetch** looks the song up with
 that version (a UG one as `--tab …`, recorded as `[pin]`). A kind with one version has both on its

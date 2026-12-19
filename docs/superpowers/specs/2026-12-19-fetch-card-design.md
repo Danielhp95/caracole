@@ -16,7 +16,7 @@ of a song you have; and its closed line gave its counts more room than its artis
 
 ## As decided by the owner
 
-- The head: the song, its artist right under it, and Fetch. "23 versions on 3 sites" on the Versions heading's line,
+- The head: the artist over the song, as a closed line on the phone, and Fetch. "23 versions on 3 sites" on the Versions heading's line,
   never between the two names.
 - A tile a kind, one column at every width, its chevron opening its versions: each ↗ (look at it there) and Fetch.
 - No "Add for tonight": never used. `caracole add` still leaves a song to the nightly run.

@@ -357,11 +357,11 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 .line:not(.hit):has(> .line-more[aria-expanded="true"]) > .line-title > .line-plays { visibility: hidden; }
 
 /* A site's song opened (rows.js indexLine, card.js siteTiles; the owner's pick B4 of 2026-12-19): a card as a song of
-   yours' is. Its head is its line: its name and its artist, then Fetch, the line's own
+   yours' is. Its head is its line: its artist over its name, as on the phone's closed line, then Fetch, the line's own
    button with its word; what the closed line said of the sites is the tiles' to say. */
 .line-word { display: none; }
 .line.hit:not(.selected):has(> .line-more[aria-expanded="true"]) { grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "title act" "by act" "status status"; align-items: center; gap: 1px 8px; margin: 6px 6px 8px;
+  grid-template-areas: "by act" "title act" "status status"; align-items: center; gap: 1px 8px; margin: 6px 6px 8px;
   padding: 12px 10px 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-l, 12px);
   background: var(--card); box-shadow: var(--card-shadow); }
 .line.hit:not(.selected):has(> .line-more[aria-expanded="true"]) + .line { border-top: 0; }
