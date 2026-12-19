@@ -3214,19 +3214,22 @@ you press it:
 
 A song of yours with no line on the page has **Fetch again**, and a removed one **Add again**.
 
-Tapping a result's name or blank space unfolds what each site has, and asks no site: UG's
-versions ("Chords 2 of 13", each with an "on UG" link, fetched as `--tab …` and recorded as
-`[pin]`), LaCuerda's page with **Fetch with this sheet**, and gtptabs.com's page.
+A result's line has the artist and the song, and a small icon for each kind of thing the sites have
+of it (hover them for the counts and the sites).
+
+Tapping a result's name or blank space opens it as a card, and asks no site. The song's name
+and its artist are at the top, with **Fetch**. Under them is **Versions**, with how many there are
+("23 versions on 3 sites") and a tile a kind (Chords, Guitar Pro, Tab, Ukulele, Harmonica), each with its count and its sites' marks. A
+tile's chevron lists its versions: **↗** opens one on its site, **Fetch** looks the song up with
+that version (a UG one as `--tab …`, recorded as `[pin]`). A kind with one version has both on its
+tile, and the Guitar Pro tile opens gtptabs.com's page.
 
 Tapping an artist's name anywhere searches for them, which asks no site.
 
 A song your library already has, even under other names (UG writes AC/DC as "Acdc"), shows as
 your own line. In the results, songs you have a sheet for stand out on a tinted background.
 
-A song your library doesn't have, from UG, LaCuerda or gtptabs.com, also has **Add for tonight**
-under its line. It goes into wanted.txt under the site's names, and the nightly run looks it up.
-A LaCuerda-only song is added as `caracole add --lacuerda …`. UG's `misc-…` names belong to no
-one, so request those by name.
+UG's `misc-…` names belong to no one, so request those songs by name.
 
 A song you removed that the query matches shows as "Removed 20 Oct" with **Add again**. That
 writes its line back into wanted.txt (see [caracole remove](#caracole-remove)) and looks it up.
@@ -4031,7 +4034,7 @@ caracole writes most of it for you:
 |---|---|
 | `[match]`, `[alias]`, `[pin]`, `[ignore]`, `[reject]`, `[no_review]` | `caracole review` |
 | `[youtube]` | `caracole youtube --song … --url` or `--none` |
-| `[lacuerda]` | `caracole get --lacuerda`, `caracole add --lacuerda` (Fetch and Add for tonight on a LaCuerda song) |
+| `[lacuerda]` | `caracole get --lacuerda`, `caracole add --lacuerda` (Fetch on a LaCuerda song) |
 | `[harptabs]`, `[gametabs]`, `[ireal]` | `caracole get --harptabs`, `--gametabs`, `--ireal` (Fetch on that site's row in caracole serve's search) |
 | `[version]` | `caracole render --version … --mine` (Make this my version) |
 | `[harmonica]` | `caracole harmonica --as`, or caracole serve's page of a harmonica tab's readings |

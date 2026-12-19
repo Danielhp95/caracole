@@ -357,26 +357,27 @@ def test_a_newer_answer_keeps_the_line_whose_request_runs_and_its_request_line(c
                         "document.querySelector('#requested article h3').textContent === 'Wonderwall'")
 
 
-def test_a_hit_can_be_added_for_tonights_run_instead_of_got_now(cfg, live, browser):
+def test_an_open_hit_lists_each_version_with_its_own_fetch(cfg, live, browser):
     base, queue, _ = live
-    sites(cfg, ug=[*WONDERWALL["ug"], ("misc-mashups", "oasis-wonderwall", 1)],
+    sites(cfg, ug=[*WONDERWALL["ug"]],
           gtptabs=[*WONDERWALL["gtptabs"], "https://gtptabs.com/tabs/18/ryan-adams/wonderwall.html"])
     library(cfg, ("Oasis", "Wonderwall"))
     browser.open(base + "#q=wonderwall&all=1")
-    assert browser.wait(f"{HITS} >= 2")
-    # Yours already: the sites' rows of it are your own line, whose "⋯" has all it offers.
+    assert browser.wait(f"!!document.querySelector(\"{RYAN}\")")
+    # Yours already: the sites' rows of it are your own line, whose card has all it offers.
     assert browser.js(LINES)[0] == ["Oasis", [["Wonderwall", "yours"]]]
-    later = "#results .hit[data-ug='{}'] .line-panel .later button"
-    # Under UG's misc-… names the song would be no one's: add it as you know it.
-    assert browser.js(f"document.querySelector(\"{later.format('misc-mashups/oasis-wonderwall')}\")") is None
-    assert browser.js("!!document.querySelector(\"#results .hit[data-ug='misc-mashups/oasis-wonderwall']\")")
     assert browser.js(f"[...document.querySelectorAll(\"{RYAN} .line-sources .source\")].map((m) => m.dataset.source)"
                       ) == ["ug", "gtptabs"]  # Ultimate Guitar's and gtptabs.com's, one line
     browser.click(f"{RYAN} .line-more")
-    browser.click(later.format("ryan-adams/wonderwall"))
+    assert queue.snapshot() == []  # looking asks nothing
+    one = f"document.querySelector(\"{RYAN} .line-panel .tile-sheet\")"
+    if browser.js(f"!!{one}.querySelector('.tile-more')"):
+        browser.click(f"{RYAN} .tile-sheet .tile-more")
+        browser.click(f"{RYAN} .drawer .site-row button")
+    else:
+        browser.click(f"{RYAN} .tile-sheet .tile-ends button")
     args = posted(queue)
-    assert args == ("add", "--", "Ryan Adams", "Wonderwall")  # into wanted.txt, as caracole add writes it
-    assert "Ryan Adams - Wonderwall" in cfg.wanted_file.read_text(encoding="utf-8")
+    assert args[0] == "get" and any(a.startswith("--tab=") for a in args) and args[-2:] == ("Ryan Adams", "Wonderwall")
     assert browser.wait(f"!!document.querySelector(\"{RYAN} .progress\")")
 
 

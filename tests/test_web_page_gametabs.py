@@ -54,9 +54,11 @@ def test_a_tracks_other_tab_is_under_its_dots(cfg, live, browser):  # noqa: F811
     assert browser.wait(f"{GT_ROWS}.length === 1")
     line = f"{GT_ROWS}[0]"
     browser.js(f"{line}.querySelector('.line-more').click()")
-    tabs = browser.js(f"[...{line}.querySelectorAll('.line-panel .versions button')].map((b) => b.textContent)")
-    assert [t.split(" · ")[0] for t in tabs] == ["Tab 1", "Tab 2"] and "by Christopher Larkin" in tabs[1]
-    browser.js(f"[...{line}.querySelectorAll('.line-panel .versions button')][1].click()")
+    browser.js(f"{line}.querySelector('.line-panel .tile-more').click()")
+    assert browser.js(f"[...{line}.querySelectorAll('.drawer .site-row .ver')].map((b) => b.textContent)"
+                      ) == ["Tab 1", "Tab 2"]
+    assert "by Christopher Larkin" in browser.js(f"{line}.querySelectorAll('.drawer .site-row')[1].textContent")
+    browser.js(f"{line}.querySelectorAll('.drawer .site-row')[1].querySelector('button').click()")
     args = posted(queue)
     assert f"--gametabs={GT}hollow-knight/resting-grounds-2" in args
 

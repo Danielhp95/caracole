@@ -37,7 +37,7 @@ bookmark them.
 
 Your songs come first, grouped by artist. A song that several sites have is one line. Tap its
 name to see what each site has, or press the download button to fetch it now. Nothing is sent to
-a site until you press that button. **Add for tonight** leaves the song to the nightly run.
+a site until you press that button.
 
 A song you already have opens its card: its files, where each came from, and its progressions.
 
