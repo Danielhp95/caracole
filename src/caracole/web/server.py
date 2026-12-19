@@ -44,6 +44,8 @@ class _Handler(BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 30
     server: _Server
+    _first_sent = False  # the answer's first byte, sent by ``_gone``
+    _reset = False  # the connection, as ``_gone`` found it
 
     def do_GET(self) -> None:
         self._answer()
@@ -98,19 +100,31 @@ class _Handler(BaseHTTPRequestHandler):
             self._drop(stream)
 
     def _gone(self) -> bool:
-        """Whether the client closed its connection, its body read."""
+        """Whether the client closed its connection, its body read. An end of input alone doesn't say: a client may end
+        its own side and wait for its answer. The answer's first byte is sent then (``flush_headers`` leaves it out),
+        which a closed connection answers with a reset, the socket's error at the next look."""
         try:
+            if self.connection.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR):
+                self._reset = True
             self.connection.setblocking(False)
-            return self.connection.recv(1, socket.MSG_PEEK) == b""
+            if self.connection.recv(1, socket.MSG_PEEK) == b"" and not self._first_sent:
+                self.connection.send(self.protocol_version[:1].encode())
+                self._first_sent = True
         except (BlockingIOError, InterruptedError):
-            return False
+            pass
         except OSError:
-            return True
+            self._reset = True
         finally:
             try:
                 self.connection.settimeout(self.timeout)
             except OSError:
                 pass
+        return self._reset
+
+    def flush_headers(self) -> None:
+        if self._first_sent:
+            self._headers_buffer[0] = self._headers_buffer[0][1:]
+        super().flush_headers()
 
     def _drop(self, body: Body) -> None:
         """What a route left unread of its body read and dropped, for ``DRAIN`` at most: closed at once, the connection

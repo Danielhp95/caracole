@@ -537,3 +537,24 @@ def test_a_video_still_arriving_stops_once_another_upload_begins(able, extractor
     with pytest.raises(audio_store.AudioError, match="another file was chosen"):
         audio_store.stage(able, body, "a.mkv", named=(), size=len(body.getvalue()))
     assert body.reads <= 4 and extractor.heard == [] and list(able.cache_dir.glob("video-*")) == []
+
+
+@pytest.mark.parametrize("data", [MKV, audio("M4A", 3.0)], ids=["video", "m4a"])
+def test_a_client_that_says_its_body_is_over_and_waits_gets_its_answer(able, queue, extractor, data):
+    import socket
+
+    extractor.go.clear()
+    if data != MKV:
+        extractor.said = None
+    serving = Served(app_for(able, queue))
+    try:
+        with socket.create_connection(("127.0.0.1", serving.server.server_address[1]), timeout=10) as client:
+            client.sendall(sent_raw(data, len(data)))
+            client.shutdown(socket.SHUT_WR)
+            assert extractor.started.wait(10)
+            assert not extractor.ended.wait(0.2)
+            extractor.go.set()
+            said = client.makefile("rb").read()
+        assert said.startswith(b"HTTP/1.0 200 OK\r\n") and len(staged_ids(able)) == 1
+    finally:
+        serving.close()
