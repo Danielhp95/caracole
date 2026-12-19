@@ -629,7 +629,7 @@ on every device. It leaves:
 - The audio you bought, in Music/.
 - The song's entries in overrides.toml, which apply again if you ask for the song again.
 - Its place in a [songbook](#songbooks). The songbook lists it as "not in the library" until you
-  take it out (`caracole songbook remove`, or × on `caracole serve`) or ask for the song again.
+  take it out (`caracole songbook remove`, or **Remove from this songbook** on `caracole serve`) or ask for the song again.
 
 The song then stays out: the nightly run and `caracole sync` don't bring it back. To bring it back,
 as a new song, use `caracole add`, the web page's request form, or write its line in wanted.txt. A
@@ -2274,17 +2274,18 @@ file (`ug`, `lacuerda`, `auto`…).
 The tab lists your [songbooks](#songbooks), each with its number of songs, how many have no sheet
 and the day its files were last made (`3 songs · 1 without a sheet · changed 2026-10-20`).
 
-Open one to see its files and its set list. The files are **PDF**, **Phone page**
-(`songbook.html`) and **ChordPro**. In the set list, a song's title opens its sheet. Its chip says
-the key the songbook plays it in. That is its setting there ("G Dorian", "E Minor, capo 2"), or
-else the song's own key. A song with no sheet says why ("No sheet yet", "Not in the library"). A
-small guitar after a title opens or downloads the song's Guitar Pro file.
+Open one to see its files and its set list. The files are **PDF**, **Phone** (`songbook.html`) and
+**ChordPro**. A song's row says the key the songbook plays it in ("Am", "G Dorian", with "capo 2" or
+the instrument under it): its setting there, in the accent's colour, or else the song's own key. A
+song with no sheet says why ("No sheet yet", "Not in the library"). A small guitar on a row opens or
+downloads the song's Guitar Pro file.
 
-From the folder, the tab changes nothing. It lists the commands that do (`caracole songbook add`,
-`move`, `set … --key G --mode dorian --capo 0`, `remove`, `rename`, `delete`), or you can edit
-songbooks.toml. Served, you can drag songs into place, change where each plays, take one out, fetch
-the missing ones, **Add a song**, and rename or delete the songbook. See [caracole
-serve](#caracole-serve).
+From the folder, the tab changes nothing, and a song's row opens its sheet. It lists the commands
+that change a songbook (`caracole songbook add`, `move`, `set … --key G --mode dorian --capo 0`,
+`remove`, `rename`, `delete`), or you can edit songbooks.toml. Served, a tap on a song opens it as a
+card, with **Open sheet**, where the songbook plays it, and **Remove from this songbook**. You can
+also drag songs into place, fetch the missing ones, **Add a song**, and rename or delete the songbook
+behind **⋯**. See [caracole serve](#caracole-serve).
 
 #### The Sites tab
 
@@ -3689,14 +3690,18 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
 
 - drag a song's grip (⠿) to move it (`caracole songbook move`). On the keyboard, ↑ and ↓ on the
   grip move it, sent once you stop;
-- its chip ("A Minor, piano") opens key, mode, capo and instrument. **Play here** runs
-  `caracole songbook set NAME SONG --key K --mode M --capo N`, and `--instrument I` when you
-  change instrument. On a whistle a menu of its keys follows the instrument's, sent as `--variant V`;
-  its first, **Default**, sends none, so the song plays on the player's own whistle. The capo is always sent, so a later sheet still sounds in that key. On an
-  instrument with no capo (piano, harmonica, winds) the key is the key it sounds in. **Its own
-  version** runs `--clear`;
-- **×** takes the song out. **Fetch**, on a song with no sheet, looks it up and remakes the
-  songbook;
+- tap a song to open its card. **Key** and **Capo** go down and up with − and +, a tap on the key's
+  name offers the modes, and **Instrument** is Guitar, Ukulele or, under **More**, any other. A
+  change shows at once and is sent a moment after your last tap, as one `caracole songbook set NAME
+  SONG --key K --mode M --capo N`, with `--instrument I` when you change instrument. If it fails,
+  the song says why and shows the key it still has. On a whistle a menu of its keys follows the
+  instrument's, sent as `--variant V`; its first, **Default**, sends none, so the song plays on the
+  player's own whistle. The capo is always sent, so a later sheet still sounds in that key. On an
+  instrument with no capo (piano, harmonica, winds) the key is the key it sounds in. **Use the
+  song's own key**, which names that key, runs `--clear`: the capo and the instrument are the song's
+  own again too;
+- **Remove from this songbook**, in the card, takes the song out. **Fetch**, on a song with no
+  sheet, looks it up and remakes the songbook;
 - **Fetch the 2 missing songs**, shown once two or more have no sheet (one is its own **Fetch**),
   looks up each of your songs there without a sheet, in order, then
   runs `caracole songbook render NAME`. Songs not in the library, or ignored, are skipped. If the
@@ -3704,7 +3709,7 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
 - **Add a song** searches your songs and the offline indexes as you type, with no site asked. A
   song of yours is added at the end (`caracole songbook add`). One you don't have goes into
   wanted.txt, is looked up (`caracole get`), then added. Both are queued or neither;
-- **Rename or delete** renames the songbook, or, once you tick the box, deletes it and the files
+- **⋯**, beside the songbook's name, renames it, or, once you tick the box, deletes it and the files
   caracole made of it.
 
 The status line under the songbook's name says how each change goes ("Moving the song…",

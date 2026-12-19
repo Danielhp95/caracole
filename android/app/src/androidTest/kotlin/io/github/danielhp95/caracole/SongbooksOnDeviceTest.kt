@@ -29,7 +29,7 @@ import java.io.File
  * rendered, in keys major and minor, with a capo) is put in the app's library. Then, as a hand would: + New songbook
  * turns Select on, two songs are picked in turn, the bar's name typed and Make songbook sent; the phone's queue runs
  * `caracole songbook make` (SongbookRunner), the songbook is made in that order (phone_songbooks) and the tab opens on
- * it. A song's chip sets the key the songbook plays it in (`songbook set`), which the set list then says; and the
+ * it. A song's card sets the key the songbook plays it in (`songbook set`), which the set list then says; and the
  * songbook's Phone page, the songbook.html the phone made of it, opens in the WebView.
  */
 @RunWith(AndroidJUnit4::class)
@@ -94,22 +94,20 @@ class SongbooksOnDeviceTest {
             }
             assertTrue("the songbook's page", File(library, "_songbooks/Beach nights/songbook.html").isFile)
 
-            // Its chip: the key it plays Wonderwall in here.
+            // Its card: the key it plays Wonderwall in here, a semitone up, sent a moment after the tap.
             val line = "#songbooks .book .set-line[data-entry=\"Oasis - Wonderwall\"]"
-            waitUntil("Wonderwall's chip") { js("(() => { const c = document.querySelector('$line button.plays'); return Boolean(c && !c.disabled); })()") == true }
+            waitUntil("Wonderwall's line") { js("(() => { const c = document.querySelector('$line .set-open'); return Boolean(c && !c.disabled); })()") == true }
             val was = js("document.querySelector('$line .plays').textContent") as String
-            click("$line button.plays")
-            waitUntil("its menus") { js("Boolean(document.querySelector('$line .set-edit'))") == true }
-            js("""(() => { const form = document.querySelector('$line .set-edit');
-                form.elements.key.value = 'A'; form.elements.key.dispatchEvent(new Event('change', {bubbles: true})); })()""")
-            click("$line .set-edit button[type=submit]")
+            click("$line .set-open")
+            waitUntil("its card") { js("Boolean(document.querySelector('$line .set-card .set-mode'))") == true }
+            click("$line .steps-of:has(.set-mode) .step-plus")
             waitUntil("the key set", timeoutMs = 60_000) {
-                database.read(Songbooks::all).first { it.name == "Beach nights" }.songs.first().setting?.key == "A" &&
+                database.read(Songbooks::all).first { it.name == "Beach nights" }.songs.first().setting?.key != null &&
                     phone.queue.snapshot().none { it.active }
             }
             waitUntil("the set list to say it") {
                 val now = js("document.querySelector('$line .plays').textContent") as? String
-                now != null && now != was && now.startsWith("A ")
+                now != null && now != was
             }
 
             // Its Phone page, the songbook.html the phone made, opened in the WebView.

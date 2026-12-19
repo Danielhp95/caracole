@@ -667,7 +667,8 @@ class Entry:
     ``version`` where the songbook plays it: in that setting (``in_setting``), else in the song's own version
     on that sheet (``render.own_version``: its ``[version]``, else its ``[transpose]``); ``transpose`` is that
     version's ``t``. ``keeps_key``: whether the song's own version is kept by its key (``render.keeps_key``),
-    which a sheet with no key can't take, as it can't a setting's key. ``plays_in(entry)`` says where, in words."""
+    which a sheet with no key can't take, as it can't a setting's key. ``own`` is the song's own version on that
+    sheet, where it plays with the setting taken off. ``plays_in(entry)`` says where, in words."""
 
     text: str  # as songbooks.toml writes it
     title: str
@@ -681,6 +682,7 @@ class Entry:
     key_source: str | None = None
     setting: Setting | None = None
     keeps_key: bool = False
+    own: Version = field(default_factory=Version)
 
 
 @dataclass
@@ -733,9 +735,10 @@ def _entry_of(conn: sqlite3.Connection, library_dir: Path, overrides: Overrides,
     human, auto = sheet_keys(conn, library_dir, song)
     found = auto if name == AUTO_OUTPUTS[0] else human
     key, source = (found.key, found.source) if found else (None, None)
-    version = _played_in(text, cho, key, source, own_version(overrides, song, cho, key, source), setting)
+    own = own_version(overrides, song, cho, key, source)
+    version = _played_in(text, cho, key, source, own, setting)
     return Entry(text, title, song.artist, song, cho=cho, transpose=version.t, version=version, key=key,
-                 key_source=source, setting=setting, keeps_key=keeps_key(overrides, song))
+                 key_source=source, setting=setting, keeps_key=keeps_key(overrides, song), own=own)
 
 
 def _played_in(text: str, cho: str, key: str | None, key_source: str | None, own: Version,

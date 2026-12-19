@@ -4,143 +4,214 @@
 .books-in { display: grid; gap: 12px; align-items: start; }
 @media (min-width: 900px) {
   .books-in { grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr); }
-  .book-back { display: none; }
+  .book-head > .book-back { display: none; }
 }
 @media (max-width: 899px) {
   .books-in.has-book > .book-list { display: none; }
-  .book-back { justify-self: start; margin: 0 0 6px -4px; }
+  .book-back { margin-left: -10px; }
 }
 .book-list { display: grid; gap: 8px; min-width: 0; }
-.book-lines { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-l);
-  background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
-.book-lines > li + li { border-top: 1px solid var(--border); }
-.book-line { display: grid; width: 100%; min-height: 40px; margin: 0; padding: 4px 12px; border: 0; background: none;
-  color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.book-lines { display: contents; margin: 0; padding: 0; list-style: none; }
+.book-lines > li { min-width: 0; }
+.book-lines > li:not(:first-child), .book-lines:not([hidden]) + .new-book { border-top: 1px solid var(--border); }
+.book-line { display: flex; align-items: center; gap: calc(10 * var(--sp)); width: 100%; min-height: calc(58 * var(--sp));
+  margin: 0; padding: calc(6 * var(--sp)) calc(14 * var(--sp)); border: 0; background: none; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; }
+.book-words { display: grid; flex: 1 1 0; min-width: 0; }
+.book-go { display: grid; flex: none; color: var(--muted); transform: rotate(-90deg); }
+.book-go svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
 button.book-line:hover { background: var(--raised); }
-.book-line[aria-current="true"] { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
+.book-line:focus-visible, .new-book:focus-visible { outline-offset: -3px; border-radius: var(--radius-l); }
+/* The one open beside the list (on a phone none is: the list is put away). */
+@media (min-width: 900px) {
+  .book-line[aria-current="true"] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+  .book-line[aria-current="true"] .book-name { color: var(--accent); }
+}
 .book-name { font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .book-meta { color: var(--muted); font-size: .8rem; line-height: 1.35; }
 /* A songbook's counts, then its day, a line each, as tall whatever they say: a count or a day a little wider (its
-   digits are as wide as the font draws them) never wraps one, moving the lines and + New songbook under it. */
+   digits are as wide as the font draws them) never wraps one, moving the lines and New songbook under it. */
 .book-line .book-meta > span:not(.visually-hidden) { display: block; overflow: hidden; white-space: nowrap;
   text-overflow: ellipsis; }
+.book-line.gone { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
 .book-line.gone .book-name { color: var(--muted); }
-.new-book { justify-self: start; }
+.new-book .row-ico, .add-song .tile-ico { color: var(--accent); }
 .sb-error { margin: 0; color: var(--failed); font-weight: 600; overflow-wrap: anywhere; }
-.book { display: grid; min-width: 0; padding: 10px 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-l);
-  background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
-.book-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-.book-head h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; overflow-wrap: anywhere; }
+.book { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; color: var(--text); }
+/* Its head: the way back (a phone's), its name over its counts and its day, what renames or deletes it. */
+.book-head { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.book-titles { flex: 1 1 0; min-width: 0; }
+.book-head h2 { margin: 0; font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
 .book-head h2:focus { outline: none; }
-.book-head .book-meta { font-size: .85rem; }
+.book-head .book-meta { margin: 0; }
+.book-tool { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: var(--radius-m); background: none; color: var(--muted); font: inherit; font-size: 1.3rem; line-height: 1;
+  cursor: pointer; }
+.book-tool:hover, .book-tool[aria-expanded="true"] { background: var(--raised); color: var(--text); }
+.book-tool:disabled { opacity: .5; cursor: default; }
+.back-ico { display: grid; transform: rotate(90deg); }
 .book.gone { align-content: start; }  /* kept as tall as it was: nothing under it moves */
 .book.gone h2 { color: var(--muted); }
 /* How its changes go, on one line kept for it: nothing under it moves when it speaks. */
 .book-status { min-height: 1.45em; margin: 2px 0 4px; font-size: .85rem; overflow: hidden; white-space: nowrap;
   text-overflow: ellipsis; }
 .book-status:empty::before { display: none; }
-.book-files { align-items: center; margin: 0 0 8px; }
-.book-files form { margin: 0; }
-.book-files .hint { margin: 0; }
+/* Its files, a tile each, side by side; under them what isn't one. */
+.book-files { display: flex; flex-wrap: wrap; gap: calc(6 * var(--sp)); margin: 0 0 12px; }
+.file-tile { display: flex; flex: 1 1 calc(100 * var(--sp)); align-items: center; gap: calc(6 * var(--sp));
+  min-height: calc(50 * var(--sp)); margin: 0; padding: calc(6 * var(--sp)) calc(4 * var(--sp)) calc(6 * var(--sp)) calc(6 * var(--sp)); border: 0; color: var(--text); font: inherit;
+  font-size: .9rem; text-align: left; text-decoration: none; }
+.file-tile .tile-ico { flex: none; width: calc(30 * var(--sp)); height: calc(30 * var(--sp)); }
+/* A fourth (the Traditional PDF): two by two on a phone. */
+.book-files:has(> .file-tile:nth-child(4)) > .file-tile { flex-basis: calc(150 * var(--sp)); }
+a.file-tile { cursor: pointer; }
+a.file-tile:hover { background: var(--raised); }
+.file-tile:disabled { opacity: .55; }
+.file-tile .tile-name { min-width: 0; overflow-wrap: anywhere; }
+.book-files > :not(.file-tile) { flex: 1 1 100%; margin: 0; }
+.book-files > .book-forget { flex: none; }
 .get-missing.spent { visibility: hidden; }
-/* The set list: a song a line, as dense as the library's with a mouse; on a phone two lines a song, its grip and
-   its × a thumb's target each. Every column but the title's and the artist's keeps its width, so that a song's
-   chip or button saying something else moves nothing beside it. */
-.set { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-m); }
-.set-line { --grip: 26px; --out: 26px; display: grid; grid-template-columns: var(--grip) minmax(0, 1fr) auto var(--out);
-  grid-template-areas: "grip name act out" "grip meta meta meta"; align-items: center; gap: 0 6px; min-width: 0;
-  padding: 2px 4px 3px 2px; border-top: 1px solid var(--border); background: var(--surface); }
-.set-line:first-child { border-top: 0; border-radius: var(--radius-m) var(--radius-m) 0 0; }
-.set-line:last-child { border-radius: 0 0 var(--radius-m) var(--radius-m); }
-.set-line:only-child { border-radius: var(--radius-m); }
-.book.read-only .set-line { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "meta";
-  padding-left: 10px; }
-.grip { grid-area: grip; align-self: stretch; display: grid; place-items: center; width: var(--grip); min-height: 24px;
-  padding: 0; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted); font: inherit; font-size: 1rem;
-  line-height: 1; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* The set list: a song a row, a hairline between two: its grip, its place, its artist over its title, its key. A row is
+   as tall whatever it says (no sheet yet, a lookup over), so that nothing under it moves. */
+.set { margin: 0; padding: 0; list-style: none; }
+.set-line { min-width: 0; border-top: 1px solid var(--border); }
+.set-line:first-child { border-top-color: transparent; }
+.set-head { position: relative; display: flex; align-items: center; gap: calc(6 * var(--sp)); min-width: 0;
+  min-height: calc(58 * var(--sp)); padding-right: calc(10 * var(--sp)); }
+.book.read-only .set-head { padding-left: calc(6 * var(--sp)); }
+.set-head:hover { background: var(--surface); }
+.grip { position: relative; z-index: 1; display: grid; flex: none; place-items: center; align-self: stretch; width: 36px;
+  padding: 0; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted); font: inherit;
+  font-size: 1rem; line-height: 1; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .grip:hover { background: var(--raised); color: var(--text); }
 .grip:disabled { cursor: default; opacity: .4; }
-.set-name { grid-area: name; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .set-n { flex: none; min-width: 2ch; color: var(--muted); font-size: .8rem; text-align: right;
   font-variant-numeric: tabular-nums; }
-.set-title { display: flex; align-items: center; min-width: 0; color: inherit; text-decoration: none; }
-a.set-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-/* A song's Guitar Pro mark, after its title: a file caracole keeps, solid in the accent. No taller than the line's
-   other controls; a thumb's target on a touch screen. */
-.set-gp { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-left: -4px;
+.set-words { flex: 1 1 0; min-width: 0; margin-left: calc(4 * var(--sp)); }
+.set-over { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: .7rem; font-weight: 700;
+  line-height: 1.4; white-space: nowrap; }
+.set-by { min-width: 0; overflow: hidden; color: var(--artist); letter-spacing: .05em; text-overflow: ellipsis;
+  text-transform: uppercase; }
+.set-missing { flex: none; color: var(--wanted); }
+.set-line h3 { min-width: 0; margin: 0; overflow: hidden; font-size: 1rem; font-weight: 600; line-height: 1.35;
+  white-space: nowrap; text-overflow: ellipsis; }
+/* The title is the row's: a press anywhere on it opens the song, but on its grip, its Guitar Pro mark and its Fetch. */
+.set-open, .set-title { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  text-decoration: none; cursor: pointer; }
+.set-open, .set-title { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+span.set-title { cursor: inherit; }
+.set-open::after, a.set-title::after { content: ""; position: absolute; inset: 0; }
+.set-open:focus-visible, a.set-title:focus-visible { outline: none; }
+.set-head:has(.set-open:focus-visible, a.set-title:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px;
+  border-radius: var(--radius-l); }
+/* A song's Guitar Pro mark, after its title: a file caracole keeps, solid in the accent. */
+.set-gp { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 28px; height: 28px;
   border-radius: var(--radius-s); color: var(--accent); }
 .set-gp svg { width: 18px; height: 18px; fill: currentColor; }
 .set-gp:hover { background: var(--raised); }
-.set-gp:focus-visible { outline-offset: -1px; }  /* clear of the title */
-.set-line h3 { min-width: 0; margin: 0; overflow: hidden; font-size: .95rem; font-weight: 600; line-height: 1.3;
-  white-space: nowrap; text-overflow: ellipsis; }
-.set-meta { grid-area: meta; display: flex; align-items: center; gap: 2px 8px; min-width: 0; }
-.set-by { flex: 1 1 3rem; min-width: 0; overflow: hidden; color: var(--muted); font-size: .82rem; white-space: nowrap;
+.set-plays { flex: none; max-width: 42%; }
+.set-plays:empty { display: none; }
+.plays { display: grid; justify-items: end; min-width: 0; color: var(--muted); font-size: .92rem; font-weight: 650;
+  line-height: 1.3; text-align: right; }
+.plays > * { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.plays-more { font-size: .72rem; font-weight: 500; }
+.plays.set { color: var(--accent); }  /* a setting of the songbook's own */
+.set-fold { display: none; color: var(--accent); transform: rotate(180deg); }
+.set-fold svg.glyph { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); }
+.set-get { position: relative; z-index: 1; flex: none; border-color: transparent; background: transparent;
+  color: var(--accent); font-weight: 650; }
+.set-get:hover { border-color: var(--border); background: var(--raised); }
+.set-line > .progress { margin: 0; padding: 0 10px 6px 44px; overflow: hidden; font-size: .82rem; white-space: nowrap;
   text-overflow: ellipsis; }
-.set-plays { flex: none; display: flex; align-items: center; width: 11rem; min-width: 0; min-height: 24px; }
-.plays { display: inline-flex; align-items: center; max-width: 100%; min-height: 24px; padding: 0 9px; overflow: hidden;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--bg); color: var(--text); font: inherit;
-  font-size: .8rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-span.plays { border-color: transparent; background: var(--raised); }
-button.plays { cursor: pointer; }
-button.plays:hover, button.plays[aria-expanded="true"] { border-color: var(--accent); }
-.plays.set { border-color: var(--accent); color: var(--accent); }  /* a setting of the songbook's own */
-.plays.pending { color: var(--muted); }
-.set-plays .badge { overflow: hidden; text-overflow: ellipsis; }
-.set-act { grid-area: act; display: flex; justify-content: flex-end; min-width: 0; }
-.set-act .btn { min-height: 24px; padding: 0 8px; border-color: transparent; border-radius: var(--radius-m); background: transparent;
-  color: var(--accent); font-size: .85rem; font-weight: 650; white-space: nowrap; }
-.set-act .btn:hover { border-color: var(--border); background: var(--raised); }
-.set-act .btn:disabled { color: var(--muted); }
-.set-out { grid-area: out; display: grid; place-items: center; width: var(--out); height: 24px; padding: 0; border: 0;
-  border-radius: var(--radius-m); background: none; color: var(--muted); font: inherit; font-size: 1.15rem; line-height: 1;
-  cursor: pointer; }
-.set-out:hover { background: var(--raised); color: var(--failed); }
-.set-line > .progress { grid-column: 2 / -1; overflow: hidden; font-size: .82rem; white-space: nowrap;
-  text-overflow: ellipsis; }
-.set-line.leaving, .set-line.pending { color: var(--muted); }
-.set-line.leaving h3, .set-line.pending h3 { color: var(--muted); }
-.set-line.gone { grid-template-columns: var(--grip) minmax(0, 1fr) auto; grid-template-areas: "grip name act";
-  color: var(--muted); }
-.set-line.gone h3 { color: var(--muted); font-weight: 500; text-decoration: line-through; }
-.set-gone { grid-area: act; padding-right: 6px; font-size: .82rem; font-weight: 600; }
+.set-line:is(.leaving, .pending) :is(h3, .set-by) { color: var(--muted); }
+.set-line.gone .set-head { padding-left: 44px; }
+.set-line.gone h3 { flex: 1 1 0; color: var(--muted); font-weight: 500; text-decoration: line-through; }
+.set-gone { color: var(--muted); font-size: .82rem; font-weight: 600; }
 /* A song dragged: over the others, which make room for it as it passes. */
-.set-line.dragging { position: relative; z-index: 1; background: var(--raised); box-shadow: 0 6px 18px rgb(0 0 0 / 22%); }
+.set-line.dragging { position: relative; z-index: 2; border-radius: var(--radius-l); background: var(--raised);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 22%); }
 .set-line.dragging .grip { cursor: grabbing; }
 @media (prefers-reduced-motion: no-preference) {
   .set-line.making-room { transition: transform .12s ease-out; }
 }
-/* A song's setting: its key, mode and capo, under its line. */
-.set-edit { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin: 4px 0 6px; }
-.set-edit .f { flex: 0 1 8rem; }
-.set-edit select, .book-more .f input { width: 100%; height: 36px; padding: 0 8px; border-radius: var(--radius-m);
-  border: 1px solid var(--control-edge); background: var(--bg); color: var(--text); font: inherit; font-size: .95rem;
-  font-weight: 400; }
-.set-edit select:disabled { opacity: .55; }
-.set-edit .actions { flex: 1 1 100%; }
-.set-edit .hint { flex: 1 1 100%; }
-@media (min-width: 720px) {
-  .set-line { grid-template-columns: var(--grip) minmax(0, 1fr) minmax(0, .6fr) 11rem 4.75rem var(--out);
-    grid-template-areas: "grip name by plays act out"; padding: 0 4px 0 2px; }
-  .book.read-only .set-line { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) 11rem;
-    grid-template-areas: "name by plays"; }
-  .set-meta { display: contents; }
-  .set-by { grid-area: by; }
-  .set-plays { grid-area: plays; width: auto; }
-}
-/* Add a song: a field like the library's bar, its edge one an eye finds, and the results under it as lines. */
+/* A song opened: its row and what it holds, one card over the list, as a song of the library's is (card.css). Its place,
+   its grip and its key are the closed row's; the key is the card's to say. */
+.set-line.open { margin: 4px 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
+  background: var(--card); box-shadow: var(--card-shadow); }
+.set-line.open + .set-line:not(.open) { border-top-color: transparent; }
+.set-line.open > .set-head { padding: 0 calc(12 * var(--sp)); }
+.set-line.open > .set-head:hover { background: none; }
+.set-line.open > .set-head > :is(.grip, .set-n, .set-gp, .set-plays) { display: none; }
+.set-line.open .set-words { margin-left: 0; }
+.set-line.open .set-fold { display: grid; }
+.set-line.open > .progress { padding-left: 12px; white-space: normal; }
+.set-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 2px 12px 12px; }
+.set-card a.card-row { text-decoration: none; }
+.set-card .set-row ~ .card-row { border-top: 1px solid var(--border); }
+.set-card .tile-words { flex: 1 1 auto; }
+.row-under { color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.row-go { display: grid; flex: none; color: var(--muted); transform: rotate(-90deg); }
+.row-go svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
+.set-card .card-row[aria-disabled="true"] { cursor: default; }
+.set-card .card-row[aria-disabled="true"]:hover { background: none; }
+.set-card .card-row[aria-disabled="true"] :is(.row-name, .row-go) { opacity: .5; }
+.set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px;
+  min-height: calc(54 * var(--sp)); padding: 5px 6px 5px calc(10 * var(--sp)); }
+/* − value +: the value as wide whatever it says, so that a step stays under the finger. */
+.steps-of { display: flex; align-items: center; }
+.steps-of button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0;
+  border: 0; border-radius: var(--radius-m); background: var(--raised); color: var(--text); cursor: pointer;
+  touch-action: manipulation; }
+.steps-of button:hover { background: color-mix(in srgb, var(--text) 8%, var(--raised)); }
+.steps-of button[aria-disabled="true"] { background: var(--raised); cursor: default; }
+.steps-of button[aria-disabled="true"] > .step-ico { opacity: .35; }
+.step-ico { display: grid; }
+.step-ico svg.glyph { width: 18px; height: 18px; }
+.step-value { width: 8.6rem; height: 44px; color: var(--text); font: inherit; font-size: .95rem; font-weight: 650; }
+span.step-value { display: grid; place-items: center; }
+/* The key's name is a menu of its modes: its own words, a small chevron after them. */
+.set-card select { -webkit-appearance: none; appearance: none; border: 0; border-radius: var(--radius-m);
+  color: var(--text); cursor: pointer;
+  background: right 5px center / 13px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24' fill='none' stroke='%23888279' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+.set-card select:hover { background-color: var(--raised); }
+.set-card select option { background: var(--surface); color: var(--text); }
+.set-card .set-mode { padding: 0 18px; text-align: center; text-align-last: center; }
+.set-switch { display: flex; min-width: 0; padding: 3px; border-radius: var(--radius-l); background: var(--raised); }
+.set-switch > *, .set-card .set-variant { min-width: 0; height: 38px; margin: 0; padding: 0 8px; border: 0;
+  border-radius: var(--radius-m); color: var(--muted); font: inherit; font-size: .88rem; font-weight: 600; }
+.set-switch > button { background: none; cursor: pointer; }
+.set-switch > button:hover { color: var(--text); }
+.set-card .set-switch > select { width: 4.4rem; padding-right: 20px; color: var(--muted); text-overflow: ellipsis; }
+.set-card .set-switch > select.on { width: 8.8rem; }  /* the one it is, whole: under its name on a phone */
+.set-card .set-variant { height: 44px; padding-right: 22px; background-color: var(--raised); color: var(--text); }
+.set-switch > button[aria-pressed="true"], .set-card .set-switch > select.on {
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+/* Add a song: a row whose second line is its field, and the results under it as lines. */
 .add-song { margin-top: 14px; }
-.add-label { display: block; margin: 0 0 4px; font-size: .9rem; font-weight: 650; }
-.add-song .field input { height: 44px; border-color: var(--control-edge); background: var(--bg); }
-.add-song .bar-status { margin-top: 4px; }
-.add-results { margin-top: 2px; }
-.book-more { margin-top: 12px; }
-.book-more > summary { min-height: 36px; align-content: center; color: var(--muted); font-size: .85rem; font-weight: 600;
-  cursor: pointer; }
-.book-more form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.add-label { display: flex; align-items: center; gap: calc(10 * var(--sp)); min-height: calc(54 * var(--sp));
+  padding: calc(5 * var(--sp)) calc(10 * var(--sp)); cursor: text; }
+.add-label:focus-within { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--radius-l); }
+.add-label .tile-ico { flex: none; }
+.add-field { display: grid; flex: 1 1 0; min-width: 0; }
+.add-field input { width: 100%; min-width: 0; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: none; color: var(--text); font: inherit; font-size: 1rem; }
+.add-field input:focus { outline: none; }
+.add-field input::placeholder { color: var(--muted); font-size: .85rem; opacity: 1; }
+.add-song > .bar-status { margin: 0; padding: 8px 12px; }
+.add-song > .bar-status:empty { display: none; }
+/* From 720px a result's sites have a column of their own, which a line of the library has none of (rows.css). */
+@media (min-width: 720px) {
+  .add-results .line { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) calc(60 * var(--sp))
+    auto; grid-template-areas: "title by status src act"; padding-right: 12px; }
+  .add-results .line::after { grid-area: act; }
+}
+/* Behind its ⋯: another name, or its end. */
+.book-more { margin: 0 0 10px; }
+.book-more form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 10px 12px; }
 .book-more .f { flex: 1 1 180px; }
-.book-more .f input { height: 40px; }
-.sb-sure { display: flex; flex: 1 1 100%; align-items: center; gap: 10px; min-height: 40px; font-size: .9rem; }
+.book-more .btn { min-height: 44px; }
+.book-more .drop { color: var(--failed); }
+.sb-sure { display: flex; flex: 1 1 14rem; align-items: center; gap: 10px; min-height: 44px; font-size: .9rem; }
 .sb-sure input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 .book.sb-busy .set-line { opacity: .7; }
 /* The file on disk: the commands that change it. */
@@ -149,18 +220,13 @@ button.plays:hover, button.plays[aria-expanded="true"] { border-color: var(--acc
 .commands li { display: grid; gap: 2px; }
 .command-what { color: var(--muted); font-size: .8rem; font-weight: 600; }
 .commands code { display: block; padding: 6px 8px; user-select: all; -webkit-user-select: all; }
-/* A thumb's targets: a songbook's line, a song's grip, chip, button and ×, its title and its Guitar Pro mark, the menus
-   and fields. */
+/* A thumb's targets. */
 @media (pointer: coarse) {
-  .book-line { min-height: 48px; }
-  .set-line { --grip: 44px; --out: 44px; }
-  .grip, .set-out { min-height: 44px; height: 44px; }
-  .plays, .set-act .btn, .set-plays { min-height: 44px; }  /* a badge or a chip there: one height */
-  .set-title { min-height: 44px; }
-  .set-gp { width: 44px; height: 44px; margin-left: -8px; }
+  .grip, .set-gp { width: 44px; }
+  .set-gp { height: 44px; margin: 0 -6px; }
   .set-gp svg { width: 22px; height: 22px; }
-  .set-edit select, .book-more .f input { height: 44px; }
-  .book-more > summary, .sb-sure { min-height: 44px; }
+  .set-switch > * { height: 44px; }
+  .add-field input { height: 28px; }
   .add-results .line-action .btn { min-width: 44px; }
 }
 .pick { display: none; }

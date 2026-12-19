@@ -23,7 +23,9 @@ Every text is data, which the script puts in the page with ``textContent``.
   ``at`` (where it plays, for the setting's menus: the key's ``tonic`` as a pitch class, its ``mode``, both None
   for a sheet with no key caracole can read, and its ``capo``, as the instrument it is played on has them: on one
   with no capo the key it sounds in and no capo; ``sounds``, the tonic it sounds in, which the menus take for the
-  key once an instrument with no capo is chosen; ``inst``, that instrument's id; None without a sheet), ``href`` (its sheet, as
+  key once an instrument with no capo is chosen; ``inst``, that instrument's id; None without a sheet), ``home``
+  (with a setting of its own here, where it would play without it, the song's own version: its ``plays`` and its
+  ``at``; None for a song with none, whose own those are already, or without a sheet), ``href`` (its sheet, as
   its line in the library opens it; None without one) and ``guitar``, its Guitar Pro mark (``_Guitar``): a
   Guitar Pro or Power Tab file caracole keeps for the song (``inbox.guitar_files``, still in its folder),
   ``{"kind": "file", "href", "download", "page"}``, its link relative to index.html, percent-encoded, the name
@@ -50,7 +52,7 @@ import os
 import sqlite3
 import stat
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -114,7 +116,7 @@ def _book(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, book: Any
             "title": e.title, "artist": e.artist,
             "id": e.song.id if e.song is not None else None, "missing": e.missing,
             "get": e.song is not None and e.song.id in getting, "plays": plays, "own": not e.setting,
-            "at": at, "href": sheet_href(cfg.library_dir, e.song) if e.song is not None and e.cho else None,
+            "at": at, "home": _home(e), "href": sheet_href(cfg.library_dir, e.song) if e.song is not None and e.cho else None,
             "guitar": guitar.mark(cfg.library_dir, e.song) if e.song is not None else None,
         })
     newest = max(made.values(), default=None)
@@ -190,6 +192,15 @@ def _instrument_row(inst) -> list[Any]:
     if inst.variants:
         row += [[[v.id, v.name] for v in inst.variants], inst.variant]
     return row
+
+
+def _home(entry: Entry) -> dict[str, Any] | None:
+    """Where a song with a setting of its own here would play without it, its ``plays`` and its ``at``; None for one
+    with no setting, or no sheet."""
+    if not entry.setting or entry.cho is None:
+        return None
+    plays, at = _plays(replace(entry, version=entry.own, transpose=entry.own.t, setting=None))
+    return {"plays": plays, "at": at}
 
 
 def _plays(entry: Entry) -> tuple[str | None, dict[str, Any] | None]:
