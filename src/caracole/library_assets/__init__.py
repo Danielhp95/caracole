@@ -107,8 +107,8 @@ file, and none of it loads anything from the network.
 
 - sync.css, sync-words.js, sync.js, sync-tab.html, sync-panel.html and sync-sheet.html: the sync with another
   caracole, one flow written once for both devices (``WebControls.sync``). On caracole serve's page, the Sync tab
-  (``#tab=sync``), the last, after Requests: its panel's three panels, Sync with a computer (its address, Test, the last
-  sync, Sync), Export and Import a file; on the phone's, no tab (its app's sync button opens the sheet). Both have the
+  (``#tab=sync``), the last, after Requests: Sync with a computer (its address, Sync, the last
+  sync), and by file Export and Import a file; on the phone's, no tab (its app's sync button opens the sheet). Both have the
   sheet (sync-sheet.html, a ``<dialog>``), which ``#sheet=sync``, ``#sheet=export`` and ``#sheet=import`` open at that
   flow (and ``#tab=sync`` on a page with no Sync tab): what to sync (Library, Songbooks, Site catalogues, what waits in
   each), a card for each conflict (each side's version, as sync-words.js tells two unit documents apart), the sync

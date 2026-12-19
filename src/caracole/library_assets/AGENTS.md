@@ -498,8 +498,8 @@ It is rows.js's, shared by both pages:
 - One flow on both devices, written once in library_assets/ (sync.js, sync-words.js, sync-sheet.html, sync-panel.html,
   sync.css; the plan: docs/superpowers/plans/2026-11-03-sync-redesign.md §3.4–3.7, §9), served byte for byte by
   caracole serve and the phone; `WebControls.sync` says which page has what:
-  - `"tab"`, caracole serve's: the Sync tab, its three panels (Sync with a computer: the address remembered, Test, the
-    last sync, Sync; Export; Import a file) and the sheet;
+  - `"tab"`, caracole serve's: the Sync tab, in the song card's style (With a computer: the address remembered, Sync
+    beside it, the last sync; By file: Export and Import a file, a row each) and the sheet;
   - `"sheet"`, the phone's (`ServerControls.sync`): the sheet alone, which the app's sync button opens; None, neither.
 - The sheet (`<dialog id="sync-sheet">`, `data-view` what, conflict, going, done) opens from the tab's buttons and
   from the address: `#sheet=sync`, `#sheet=export`, `#sheet=import`, taken out once open; `#tab=sync` on a page with no

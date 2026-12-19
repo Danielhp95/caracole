@@ -4913,8 +4913,8 @@ done. A copy left by a sync or import that was killed is deleted an hour later, 
 
 ### The Sync tab
 
-The library page from `caracole serve` has a **Sync** tab, the last one, with three panels:
-**Sync with a computer**, **Export** and **Import a file**. Each opens the same sheet as the phone's
+The library page from `caracole serve` has a **Sync** tab, the last one: **Sync with a
+computer**, and by file **Export** and **Import a file**. Each opens the same sheet as the phone's
 sync button.
 
 To sync, type the other server's address. The last one you used is filled in. **Sync** opens the

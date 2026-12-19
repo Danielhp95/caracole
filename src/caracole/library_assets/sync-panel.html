@@ -1,29 +1,36 @@
 <section class="view sync" id="sync" role="tabpanel" aria-labelledby="tab-sync" hidden>
 <h2 class="visually-hidden">Sync</h2>
-<div class="sync-panels">
-<section class="sync-panel" aria-labelledby="sync-with-head">
-  <h3 class="sync-panel-head" id="sync-with-head"><span class="sync-icon" data-icon="tower"></span>Sync with a computer</h3>
-  <form class="sync-with" id="sync-with">
-    <label class="visually-hidden" for="sync-address">Its address, caracole serve's there</label>
-    <div class="sync-row">
-      <input id="sync-address" name="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off"
-        autocorrect="off" spellcheck="false" placeholder="http://192.168.1.20:8737" list="sync-peers">
-    </div>
-    <datalist id="sync-peers"></datalist>
-  </form>
-  <p class="sync-said" id="sync-said" role="status"></p>
-  <p class="sync-last" id="sync-last"></p>
-  <div class="sync-panel-go"><button type="button" class="btn primary" id="sync-start">Sync</button></div>
+<section class="card-sect" aria-labelledby="sync-with-head">
+  <h3 class="card-label" id="sync-with-head">With a computer</h3>
+  <div class="card-rows">
+    <form class="sync-with" id="sync-with">
+      <span class="tile-ico"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 4h15A1.5 1.5 0 0 1 21 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 14.5v-9A1.5 1.5 0 0 1 4.5 4z"/><path d="M8.5 20h7M12 16v4"/></svg></span>
+      <span class="tile-words"><span class="row-name">Sync with a computer</span><span class="sync-line">Both end up with the same songs</span></span>
+      <label class="visually-hidden" for="sync-address">Its address, caracole serve's there</label>
+      <div class="sync-row">
+        <input id="sync-address" name="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off"
+          autocorrect="off" spellcheck="false" placeholder="http://192.168.1.20:8737" list="sync-peers">
+        <button type="submit" class="btn primary" id="sync-start">Sync</button>
+      </div>
+      <datalist id="sync-peers"></datalist>
+      <p class="sync-said" id="sync-said" role="status"></p>
+      <p class="sync-last" id="sync-last"></p>
+    </form>
+  </div>
 </section>
-<section class="sync-panel" aria-labelledby="sync-export-head">
-  <h3 class="sync-panel-head" id="sync-export-head"><span class="sync-icon" data-icon="export"></span>Export</h3>
-  <p class="sync-panel-said">This library in one file: for another computer, a phone, or to keep.</p>
-  <div class="sync-panel-go"><button type="button" class="btn primary" id="sync-export">Export</button></div>
+<section class="card-sect" aria-labelledby="sync-file-head">
+  <h3 class="card-label" id="sync-file-head">By file</h3>
+  <div class="card-rows">
+    <button type="button" class="card-row" id="sync-export">
+      <span class="tile-ico" data-icon="export"></span>
+      <span class="tile-words"><span class="row-name">Export</span> <span class="sync-line">This library in one file: for another computer, a phone, or to keep.</span></span>
+      <span class="sync-chevron" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="card-row" id="sync-choose">
+      <span class="tile-ico" data-icon="import"></span>
+      <span class="tile-words"><span class="row-name">Import a file</span> <span class="sync-line">A file a phone or a computer exported, synced as if its caracole were here.</span></span>
+      <span class="sync-chevron" aria-hidden="true"></span>
+    </button>
+  </div>
 </section>
-<section class="sync-panel" aria-labelledby="sync-import-head">
-  <h3 class="sync-panel-head" id="sync-import-head"><span class="sync-icon" data-icon="import"></span>Import a file</h3>
-  <p class="sync-panel-said">A file a phone or a computer exported, synced as if its caracole were here.</p>
-  <div class="sync-panel-go"><button type="button" class="btn primary" id="sync-choose">Choose a file</button></div>
-</section>
-</div>
 </section>
