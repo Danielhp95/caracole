@@ -267,6 +267,25 @@ class AudioStoreTest {
     }
 
     @Test
+    fun aVideoNeedsNoMoreRoomThanItTakesAndTheRoomKept() {
+        val w = World()
+        fun said(free: Long): String? {
+            fun used() = w.store.root.listFiles().orEmpty().sumOf { it.length() }
+            val before = used()
+            val store = AudioStore(w.state, examiner, { free + before - used() }, { clock }, sounds = { _, into, _ ->
+                into.writeBytes(flac)
+                emptyMap()
+            })
+            return runCatching { store.stage(video(20L shl 20), "a.mkv", emptySet()) }.exceptionOrNull()?.message
+        }
+        assertEquals(null, said(AudioStore.ROOM + (21L shl 20)))
+        assertEquals(AudioStore.WORDS["no_room"], said(AudioStore.ROOM + (18L shl 20)))
+    }
+
+    /** A Matroska file's first bytes, and zeros up to [size]. */
+    private fun video(size: Long): InputStream = java.io.SequenceInputStream(ByteArrayInputStream(mkv), generated(size - mkv.size))
+
+    @Test
     fun aVideoWithNothingToTakeOutOfItIsRefusedAndAnM4aIsTheFileItIs() {
         val w = World()
         fun store(sounds: AudioStore.Sounds) = AudioStore(w.state, examiner, { free }, { clock }, sounds)

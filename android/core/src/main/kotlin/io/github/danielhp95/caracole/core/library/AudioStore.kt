@@ -185,7 +185,7 @@ class AudioStore(
      * them ([keep]). [NO_NAME] (400) before a byte is read. Spooled into `.upload-<id>.part`, a chunk at a time, and
      * refused as soon as it is known, the partial file deleted each time: [NOT_AUDIO] (415) once the first [HEAD]
      * bytes are in and [sniff] names no format; [TOO_BIG] (413) at the first byte past [AUDIO_MAX]; [NO_ROOM] (507),
-     * checked every MiB, as soon as the disk's free bytes and those of every staged upload a stage may let go (the
+     * checked every MiB (a video's with the bytes spooled counted spent, which are never kept), as soon as the disk's free bytes and those of every staged upload a stage may let go (the
      * folder listed again at each check) are fewer than the bytes spooled and [ROOM] (a condition Python's check
      * needs: free before ≥ 2 × size + ROOM implies free now ≥ size + ROOM, so it refuses nothing Python accepts);
      * [EMPTY] (400) with none. Then read as
@@ -248,7 +248,7 @@ class AudioStore(
                     if (size - checked >= ROOM_EVERY) {
                         checked = size
                         if (older()) throw refusal("gone")
-                        if (freeSpace(root) + freeable() < size + ROOM) throw refusal("no_room")
+                        if (freeSpace(root) + freeable() < (if (video) 0L else size) + ROOM) throw refusal("no_room")
                     }
                 }
             }
