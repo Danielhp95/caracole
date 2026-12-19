@@ -1,0 +1,5 @@
+- One look on every screen: the same colours, corners and buttons
+- What you picked stands out the same way everywhere: a soft orange fill with orange text
+- Every button with words is round, in Settings and Backups too
+- Shorter labels: no more trailing dots
+- caracole asks to redraw your sheets once, to give them the new look
