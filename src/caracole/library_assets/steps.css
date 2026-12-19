@@ -87,9 +87,13 @@
 /* A step's line: its mark hanging in the margin, its name whole, what it found beside it (on a phone, under it). */
 .step { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0;
   padding-left: calc(1.1em + 8px); }
-.step-glyph { position: absolute; top: 0; left: 0; width: 1.1em; text-align: center; }
+.step-glyph { position: absolute; top: 0; left: 0; width: .935rem; text-align: center; }
 .step.done .step-glyph, .step.plain .step-glyph, .step.running .step-glyph { color: var(--accent); }
 .step.failed .step-glyph { color: var(--failed); }
+/* The one that runs, drawn: a font's ◐ can show its filled half alone. */
+.step.running .step-glyph { font-size: 0; }
+.step.running .step-glyph::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-top: .22rem;
+  border: 1.5px solid currentColor; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 .step.waiting, .step.skipped, .step.skipped-all { color: var(--muted); }
 .step.running { font-weight: 600; }
 .step-name b { font-weight: 600; }
