@@ -2507,8 +2507,8 @@ Instruments shows and hides. On a smaller screen it slides up over half the scre
 or drag it, to take it to the whole screen and back; drag it well below half, or flick it down, to
 close it.
 
-Two menus head it, on one line where they fit: **Sheet for: Guitar ▾** and **Showing: Guitar ▾**.
-Tap either phrase to choose. **Sheet for** is the instrument the sheet is drawn and heard for (see
+Two choices top it, each a row of little icons, the name of the one chosen written beside them; on a phone the
+row scrolls sideways. **Sheet for** is the instrument the sheet is drawn and heard for (see
 Sheet for, above), kept for every page. **Showing** is what the overlay shows: any instrument, then
 Harmony. It starts on the sheet's instrument on each page, and looking at another never changes
 the sheet: show a friend the harmonica's part while the sheet stays a guitar's.
@@ -2530,34 +2530,37 @@ key's scale on its ten holes and the holes for each chord. Transposing moves eve
 capo doesn't. It opens on the harp of the song's harmonica tab, if the song has one.
 
 **Harmony**, last under Showing, is there when caracole can tell the song's key. It shows the key's scale on a neck,
-then each progression once, in numerals, with how often it is played ("I–V–vi–IV ×4") when every part plays it as
-often. A muted line under it says its colours and what each is often heard as, its name when it has a common one,
-and how it ends (an authentic, plagal, half or deceptive cadence). caracole knows more than twenty named
-progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the 12-bar blues and the Andalusian cadence. A
-longer progression says which of them it holds ("contains the pop progression ×2"). The same loop started from
-another chord is another row.
+then, under **Progressions**, the tempo and a row for each progression: the parts that play it (`Chorus 1`,
+`Chorus 3`), in short its colours, its name when it has a common one and how it ends ("ends V–I"), and its chords,
+each with its numeral, as the sheet shows them now, with how often it is played ("×4") when every part plays it as
+often. caracole knows more than twenty named progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the
+12-bar blues and the Andalusian cadence. A longer progression says which of them it holds ("contains the pop
+progression ×2"). The same loop started from another chord is another row.
 
-Under it, a chip for each part that plays it (`Chorus 1`, `Chorus 3`). Tap one to mark those parts in the sheet, as
-a link from the library does, and go to it; its chips light, the one you are at ringed. **▶** plays the first
-part's progression, one chord per bar, at the tempo above the list (80 bpm at first), and **■** stops it. **Songs
-with this progression** opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
+Tap a part's name to mark those parts in the sheet, as a link from the library does, and go to it; their names
+light, the one you are at underlined. **▶** plays the first part's progression, one chord per bar, at the tempo
+above the rows (80 bpm at first), the chord playing filled in, and **■** stops it. A row's chevron opens the rest:
+all the chords of one longer than 16, what each colour is often heard as, its cadence in full, and **Songs
+with this progression**, which opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
 
 #### The version line
 
 The line beside the artist, with no box round it, says what you are reading: "Chords · Ver 7 of 13 · acoustic · ★ 4.80
 (1,204)", or "Chords · LaCuerda's sheet". Tap it for the list.
 
-**Chords** has every version Ultimate Guitar lists, in rank order, each with its rating. It marks
-the sheet, the kept versions and the one you are reading. The song's other files follow: a
+Each kind of file is a tile that opens to its rows; the kind you are reading is open. **Chords** has every version
+Ultimate Guitar lists, in rank order, each with its rating and how much of the lyrics it has. **✓ Default** marks the
+song's sheet, and the one you are reading is tinted. The song's other files follow: a
 harmonica tab opens its page, a score's PDF opens the file, and a Guitar Pro file downloads, or
 opens in the browser with `caracole serve`. A text tab opens the file, or with `caracole serve` the
 same page as a Guitar Pro file, which plays it. A tab that names no tempo plays at the song's
 tempo when its sheet names one (an auto sheet's "Tempo: N bpm", the tempo heard).
 
-With `caracole serve`, the list has **Keep** on a version not kept, **Make this the one** on a
-kept version's page, and **Back to our pick** while a `[pin]` of yours chooses the sheet. From the
-folder, each shows the [`caracole versions`](#caracole-versions) command to copy instead, and a
-version not kept links to its UG page.
+With `caracole serve`, **Use** on a kept version makes it the song's sheet, **Keep** keeps one not
+kept, and while a `[pin]` of yours chooses the sheet, **Default** on caracole's own pick goes back
+to it. From the folder there is no Use: **Keep**, **Make this the one** (on a kept version's page)
+and **Back to our pick** each show the [`caracole versions`](#caracole-versions) command to copy
+instead, and a version not kept links to its UG page.
 
 #### Auto-scroll
 
@@ -3661,9 +3664,9 @@ a reading that doesn't exist 400, and a tab already read that way, or no pin to 
 
 #### A sheet's versions
 
-The sheet viewer runs in a sandbox and can't send forms, so its **Make this the one** and
-**Keep** open `/versions?sheet=…&tab=…&do=choose|keep` in the same tab, and `do=clear` is **Back
-to our pick**. The page names the version ("Ver 2 of 13 · 4.85★ (12,629)") and the song's current
+The sheet viewer runs in a sandbox and can't send forms, so its **Use** and **Keep** open
+`/versions?sheet=…&tab=…&do=choose|keep` in the same tab, and `do=clear` is **Default** on caracole's
+own pick. The page names the version ("Ver 2 of 13 · 4.85★ (12,629)") and the song's current
 sheet, with one button:
 
 - **Make this the one** queues `caracole versions SONG --choose TAB`, which looks the song up with
@@ -3896,7 +3899,7 @@ book to print. caracole makes each one into three files in `Library/_songbooks/<
 | File | What it is |
 |---|---|
 | `songbook.pdf` | A title page, the contents, then every song's sheet. |
-| `songbook.html` | One page for the phone: the contents, then each song in the [sheet viewer](#the-sheet-viewer). It loads nothing, so it opens from the synced folder. |
+| `songbook.html` | One page for the phone: its PDF and ChordPro file as tiles, the contents (each song's artist, title and key), then each song in the [sheet viewer](#the-sheet-viewer). It loads nothing, so it opens from the synced folder. |
 | `songbook.cho` | Every song's ChordPro with its `{key}` and `{capo}`, split by `{new_song}`, for an app such as SongbookPro or OnSong. |
 
 All three show each song as the songbook plays it: in its setting there

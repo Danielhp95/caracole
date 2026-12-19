@@ -147,23 +147,23 @@ def test_the_pager_names_the_song_before_and_the_song_after():
 
 
 def toc_rows(html: str) -> list[str]:
-    """Each row of the contents as a reader sees it, its parts apart: number, title, the line under it."""
+    """Each row of the contents as a reader sees it, its parts apart: number, artist, title, key and capo."""
     rows = re.findall(r"<li[^>]*>(.*?)</li>", contents(html), re.DOTALL)
-    part = r'<span class="(?:n|t|a|why)"(?: data-zh="[^"]*")?>(.*?)</span>(?=<span|</a>|</span>)'  # a name marked
+    part = r'<span class="(?:n|t|a|k|why)"(?: data-zh="[^"]*")?>(.*?)</span>(?= <span class="(?:n|t|a|k|why)"|$|</a>|</span>$)'  # a name marked
     return [" | ".join(seen(found) for found in re.findall(part, row)) for row in rows]
 
 
 def test_the_contents_give_each_songs_key_and_capo_under_its_title():
     html = page()
     assert toc_rows(html) == [
-        "1 | Synthetic Test Song | The Placeholders · G · capo 2",  # its sheet's key and capo
-        "2 | Hysteria | Muse | Missing · no sheet yet",
-        "3 | Minor Song | Others · Bm",  # in Am, up 2: its [transpose], the key the viewer opens it in
-        "4 | Removed Song | Gone Band | Missing · not in the library",
-        "5 | 斑马斑马 | 宋冬野 · C",  # estimated from its chords
+        "1 | The Placeholders | Synthetic Test Song | G capo 2",  # its sheet's key and capo
+        "2 | Muse | Hysteria | Missing · no sheet yet",
+        "3 | Others | Minor Song | Bm",  # in Am, up 2: its [transpose], the key the viewer opens it in
+        "4 | Gone Band | Removed Song | Missing · not in the library",
+        "5 | 宋冬野 | 斑马斑马 | C",  # estimated from its chords
     ]
     first = re.search(r'<span class="a">(.*?)</span>(?=</a>)', contents(html)).group(1)
-    assert heard(first) == "The Placeholders · key G · capo 2"  # what "G" is, for a screen reader
+    assert heard(first) == "The Placeholders Synthetic Test Song key G capo 2"  # what "G" is, for a screen reader
     alone = build_songbook("Campfire", [BookSong("Untitled", "", cho=MINOR, key="Am", key_source="tab", id="a")])
     assert toc_rows(alone) == ["1 | Untitled | Am"]  # no artist: the key alone
 
@@ -183,8 +183,8 @@ def test_each_song_starts_in_its_setting_and_the_contents_say_where():
     assert data(html, 1)["start"] == "t=0&capo=0" and data(html, 3)["start"] == "t=-2&mode=dorian&capo=0"
     assert data(html, 5)["start"] is None  # no version of its own: its [transpose] alone, as sheet.html
     rows = toc_rows(html)
-    assert rows[0] == "1 | Synthetic Test Song | The Placeholders · A"  # G shapes up 2, capo 2 off: no capo
-    assert rows[2] == "3 | Minor Song | Others · G dorian"
+    assert rows[0] == "1 | The Placeholders | Synthetic Test Song | A"  # G shapes up 2, capo 2 off: no capo
+    assert rows[2] == "3 | Others | Minor Song | G dorian"
     assert data(page(), 3)["start"] is None
 
 
@@ -207,8 +207,8 @@ def test_each_songs_artist_links_to_the_library_page_for_their_songs_as_a_sheet_
         "3": ("../../index.html#by=Others", "Songs by Others", "Others"),
         "5": ("../../index.html#by=%E5%AE%8B%E5%86%AC%E9%87%8E", "Songs by 宋冬野", "宋冬野"),
     }
-    # The songbook's own line ("Songbook · 5 songs") is no artist's, and the contents' rows are links already.
-    assert '<p class="artist">Songbook · 5 songs</p>' in html and "#by=" not in contents(html)
+    # The songbook's own line ("5 songs") is no artist's, and the contents' rows are links already.
+    assert '<p class="artist">5 songs</p>' in html and "#by=" not in contents(html)
 
 
 def test_what_the_songs_say_is_text_never_markup():

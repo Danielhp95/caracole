@@ -14,7 +14,7 @@ import re
 from caracole.viewer import build_viewer
 
 from helpers.browser import in_chromium
-from helpers.viewer_pages import show, viewer as open_viewer, written
+from helpers.viewer_pages import CHOSEN, show, viewer as open_viewer, written
 
 SHAPES = ["Am", "E7", "G", "D", "F", "C", "Dm", "E"]
 SOUNDS = ["Bm", "F#7", "A", "E", "G", "D", "Em", "F#"]  # the capo on 2
@@ -33,8 +33,7 @@ OVERLAY = """(() => {
   return {
     shown: !rail.hidden,
     tabs: all('[role=tab]').map((t) => [t.textContent, t.getAttribute('aria-selected')]),  // none: two menus
-    menus: all('.ov-menu').map((m) => [...m.childNodes].filter((n) => n.nodeName !== 'SELECT')
-      .map((n) => n.textContent).join('').replace(/\\s+/g, ' ').trim()),
+    menus: """ + CHOSEN + """,
     pane: q('.ov-pane') && q('.ov-pane').dataset.tab,
     necks: all('.nk-name').map((n) => n.textContent),
     centre: text('.hw-key'),
@@ -98,9 +97,21 @@ def test_showing_another_instrument_never_changes_the_sheet(tmp_path):
         piano = seen(b)
         after = b.js(SHEET)
     assert before == during == after and before["kept"] is None and "inst=" not in before["hash"]
-    assert uke["menus"] == ["Sheet for: Guitar ▾", "Showing: Ukulele ▾"] and uke["pane"] == "ukulele"
+    assert uke["menus"] == [["Sheet for", "Guitar"], ["Showing", "Ukulele"]] and uke["pane"] == "ukulele"
     assert strings and set(strings) == {4}
-    assert piano["menus"] == ["Sheet for: Guitar ▾", "Showing: Piano ▾"] and piano["pane"] == "piano"
+    assert piano["menus"] == [["Sheet for", "Guitar"], ["Showing", "Piano"]] and piano["pane"] == "piano"
+
+
+@in_chromium
+def test_the_arrows_go_from_one_instrument_to_the_next_and_the_focus_with_them(tmp_path):
+    with open_viewer(tmp_path, written(tmp_path, SONG), **DESKTOP) as b:
+        show(b, "guitar")
+        seen_at = []
+        for key in ("ArrowRight", "ArrowLeft", "ArrowLeft"):  # past the first, the last: Harmony
+            b.press(key)
+            seen_at.append(b.js("[document.querySelector('#necks .ov-pane').dataset.tab, document.activeElement.dataset.id,"
+                                " document.querySelectorAll('#necks-showing [tabindex=\"0\"]').length]"))
+    assert seen_at == [["ukulele", "ukulele", 1], ["guitar", "guitar", 1], ["harmony", "harmony", 1]]
 
 
 # --- the circle, and the harp chosen --------------------------------------------------------------------------

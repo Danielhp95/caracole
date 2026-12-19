@@ -534,7 +534,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - **What every viewer of the song carries**:
     - `versions`, `sheet_versions.as_data` with `sheet`, the one's provider, `pinned`, whether a `[pin]` chooses it
       (`sheet_versions.sheet_pins`, what `caracole versions --clear` takes out), and `this` on each entry, true on the
-      page's own;
+      page's own, and `coverage`, the share of the lyrics it has (none unknown);
     - `kinds`, right after it, what else the song keeps to play from, as its library card names it (`_kinds_data`):
       its sheet's kind (`sheet`, `ukulele`: `sheet_versions.sheet_kind`) and page, then its Guitar Pro, text tab,
       harmonica, game music and score files, a group a kind in the card's order, each item's label with its source as

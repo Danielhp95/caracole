@@ -190,13 +190,17 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `data-panel`), as wide as fits there (`--pop-room`), and ends above the bar (`--pop-y`, its top in the window as
     placed, in viewer.css's `max-height` with `--foot`), so its own scroll reaches its last row on a short window;
     its head (its ×) is sticky at every width (test_viewer_versions.py's short window, rails and resize tests).
-  - The list is a group a kind (`#kind-groups`, `section.kind-group[data-kind]`, `h3.kind-head`): Chords first
-    (`#ver-acts`, `#ver-items`: every version UG has, or the chord sheet alone), then each other kind in the card's
+  - The list is a tile a kind (`#kind-groups`, `section.kind-group[data-kind]`, its `h3`'s button `.kind-head` opening
+    its `.kind-rows`, this page's kind open at first), in the song card's look (viewer.css's copies of
+    library_assets/card.css's `.tile-*`, `.card-label`, `.card-rows`): Chords first (`#ver-items`: every version UG
+    has, or the chord sheet alone, the one being read tinted; a row's end ✓ Default on the song's sheet, Use where
+    caracole serve can make it that, Default on caracole's pick while a `[pin]` chooses another, Keep on one not kept;
+    `#ver-acts` under them holds what no row can offer, from a file the commands to copy), then each other kind in the card's
     order, a row each named as the card names it, a tap from the list: a harmonica tab's page with `carry`, a Guitar
     Pro file caracole serve draws its `/guitar?file=` page (served alone), a text tab and a game music tab their
     `/guitar?file=` page too (served alone; a server with no alphaTab sends it on to the text), each with screen.js
     `carry`'s hash (the theme, the minutes; the bare address in `data-guitar`, written again by `links()`, as the
-    settings' rows by viewer.js `guitarLinks`), any other file the file itself; this page's own row ticked,
+    settings' rows by viewer.js `guitarLinks`), any other file the file itself; this page's own row tinted,
     `aria-current`, no link. Where it has a Guitar Pro group it is the one way to a song's Guitar Pro
     files, the settings with no Guitar Pro row; on a page whose list has none (an auto sheet kept beside a human one:
     no `kinds`, render.py) the settings' row (page.py `_GUITAR_ROW`, `lists_guitar`; SheetPage.kt `listsGuitar`,
@@ -277,13 +281,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     in use solid, the others faint,
     each a radio named in full (`neckLabels`: "2 · fret 3"), one Tab stop a chord and the arrows from shape to shape,
     then its neck, whose dots a tap picks too (test_viewer_necks.py). `.nk-head` is the rail's own sticky head;
-  - its head two menus, Sheet for (the instrument the sheet is drawn for: `state.inst`) and Showing (the pane open:
+  - its top two choices, Sheet for (the instrument the sheet is drawn for: `state.inst`) and Showing (the pane open:
     `showing`, the page's alone, reset to the sheet's instrument by each page and by a new Sheet for), every
     instrument, then Harmony; a harmonica tab's page Showing alone, Harmonica and Guitar (test_viewer_overlay.py).
-    The entry chosen has a little icon before its name (overlay.js `ICONS`, `iconOf`: 16 px, currentColor,
-    `aria-hidden`; the guitar's, ukulele's and harmonica's rows.js's paths; the owner's ask of 2026-12-04).
-    Each a native select under its phrase ("Sheet for: Guitar ▾", `.ov-menu`, the select `#necks-sheet-for` and
-    `#necks-showing` over the whole of it), one line where the pair fits, Showing under Sheet for where it doesn't;
+    An entry's little icon is overlay.js's (`ICONS`, `iconOf`: currentColor, `aria-hidden`, a word under those that
+    share one, `MARK_OF`; the guitar's, ukulele's and harmonica's rows.js's paths; the owner's ask of 2026-12-04).
+    Each a row of one box (`.ov-choice`), its name, the one chosen's (`.ov-val`), and a radio group of icons
+    (`#necks-sheet-for`, `#necks-showing`, `.ov-seg`, an entry's id its `data-id`, its name its `aria-label`), or of
+    names where there are two, one Tab stop, the arrows going round; scrolled sideways on the phone's sheet;
     overlay.js's `page` is `menus()`, `setSheetFor`, `setShowing`, `instrument(id)`. An instrument's pane is its own
     drawing where its script registers ``rail`` (the winds, the whistles, the handpan: viewer.js `instrumentPane`,
     `viewFor(it)` where that instrument would play the song, `shiftFor`, overlay.js `draw`, the pane marked
@@ -304,13 +309,16 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     ruling R1), else stays heading the guitar's necks, `#tempo-row`, `#progs`: a row a progression (the spec's 4B),
     `li.prog` a group of the mode's rows whose numerals as shown agree, in the order of each group's first part
     (`data-n`, the part its ▶ plays: `drawPlaying` keys the row by it), "×N" only where every part's repeats and
-    variations agree; one muted line, `.prog-about`, the first part's colours, `.prog-colour` "Axis · often heard as
-    …" each, then `.prog-what`, its name, what it contains and how it ends; its parts as chips, `button.part.sm`
-    (`data-part`, its place; named by `partName`, the data's `parts`), which `setFound` the row's parts (its words
+    variations agree; its parts by name, `button.part` (`data-part`, its place; named by `partName`, the data's
+    `parts`), then `.prog-brief`, its name, colours and ending in short; a chip a chord, `.prog-ch`, the chord as the
+    page shows it (`label`) with its numeral `.pn`, the one playing `.on`, past `LONG_CYCLE` (16) folded (`.over`);
+    and `.prog-fold`, which unfolds `.prog-more` (kept while the page is open, `unfolded`): `.prog-about`, the first
+    part's colours, `.prog-colour` "Axis · often heard as …" each, then `.prog-what`, its name, what it contains and
+    how it ends, and its songs. A part's button does `setFound` the row's parts (its words
     the first colour's name, else the numerals joined by "–", cut at 40 code points as `lens` is: `wordsOf`), that one current, "jump", the pane left as it is: a
     chip of the current part again only goes back there; `drawPartChips` (drawn with the marks) lights, by
     `aria-pressed`, every chip whose part is in the found set, whichever row holds it, and the current one's
-    `aria-current` (ringed, not told by colour alone); a songbook's song marks nothing, its chips only go there, with
+    `aria-current` (underlined, not told by colour alone); a songbook's song marks nothing, its chips only go there, with
     no `aria-pressed`; and Songs with each colour the library offers as a chip, `.prog-col`, `#colour=`), each
     control with a `data-f` the
     focus comes back to, its sizes the rail's `--nk` times the phone's (text in em, targets and room in
@@ -397,7 +405,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
 - **A pressed link is tinted until its page shows** (the page-transitions spec's D1): viewer.css
   `a[href]:active, a[href].pressed`, the accent at `--press` (16 % light, 24 % dark, a token in each palette's copy)
   laid over the link's own background as a `background-image` (`[href]` so that it outranks a hover); a filled
-  `a.btn.primary` (kinds.js's "Make this the one") takes `--accent-hover` instead, its label readable; the ‹ takes the
+  `a.btn.primary` takes `--accent-hover` instead, its label readable; the ‹ takes the
   tiles' radius while pressed (`.back:is(:active, .pressed)`, guitar.css's `.gp-back` the same);
   layers.js's document `click` listener (before the ‹'s) sets class `pressed` on a link, a plain click nothing
   prevented (the main button, no modifier), whose address is another than the page's beyond its fragment (http, https

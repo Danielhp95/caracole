@@ -12,7 +12,7 @@ from caracole.viewer import build_viewer, page, viewer_csp
 from caracole.viewer.book import BookSong, build_songbook, songbook_csp
 
 from helpers.browser import CHROMIUM_MARKS
-from helpers.viewer_pages import viewer as open_viewer, written
+from helpers.viewer_pages import CHOSEN, ENTRIES, viewer as open_viewer, written
 
 from test_viewer_handpan import IN_D_MINOR
 from test_viewer_instruments_page import DESKTOP
@@ -25,8 +25,7 @@ FIELDS = """[...document.querySelectorAll('#necks .pan-key .pan-field')].map((f)
 SHELL = "parseFloat(document.querySelector('#necks .pan-key .pan-shell').getAttribute('r'))"
 DING = "parseFloat(document.querySelector('#necks .pan-key .pan-ding').getAttribute('r'))"
 # Sheet for's and Showing's words, then the last of Showing's entries.
-TABS = """[...[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent),
-  [...document.getElementById('necks-showing').options].pop().textContent]"""
+TABS = f"[...{CHOSEN}.map((c) => c[1]), {ENTRIES}('showing').pop()]"
 IN_E_MINOR = "{title: In Em}\n{artist: A}\n{key: Em}\n[Em]la [C]la [D]la\n"
 
 

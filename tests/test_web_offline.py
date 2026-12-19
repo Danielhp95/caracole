@@ -501,7 +501,7 @@ VIEWER_CONTROLS = """JSON.stringify({
   guitar: [...document.querySelectorAll('section.kind-group[data-kind="guitar"] a')].map((a) =>
     [a.getAttribute('href'), a.getAttribute('download')]),
   guitarRow: Boolean(document.getElementById('guitar-row')),
-  versions: [...document.querySelectorAll('#ver-acts > *, #ver-items .ver-acts > *')].map((e) =>
+  versions: [...document.querySelectorAll('#version-list .ver-acts :is(a, button), #ver-acts :is(a, button)')].map((e) =>
     [e.tagName, e.textContent, e.getAttribute('href')]),
   server: [...document.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href')),
   fetched: performance.getEntriesByType('resource').map((r) => r.name),

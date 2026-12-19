@@ -10,7 +10,7 @@
   //   GLYPHS           the library card's drawings of what a song holds (library_assets/rows.js GLYPHS, copied: the
   //                    sheet pages don't inline rows.js; test_viewer_versions.py fails once the two differ), each the
   //                    paths of a stroke in the text's colour on a 24-unit grid: sheet, ukulele, guitar, harmonica,
-  //                    score; and rows.js's check, the tick before this page's row in the list.
+  //                    score; and rows.js's check and chevron, the song's sheet's tick and a tile's.
   //   GLYPH_OF         each kind's glyph, as library_assets/card.js's things draw it (copied, held by the same test):
   //                    the chord sheet's "sheet", UG's Ukulele Chords' "ukulele", a text tab's and a game music tab's
   //                    the guitar's.
@@ -37,11 +37,14 @@
   //                    among them, and as the window resizes); below, the page's stylesheet docks it at the foot, a
   //                    sheet from the bottom, and place() does nothing.
   //
-  // The list (page.py _VERSION_LIST's #kind-groups) is a group a kind, section.kind-group[data-kind], each headed by
-  // h3.kind-head (its glyph, its name, how many) over an ol.vers of li.ver rows, each row's .ver-main a link where it
-  // opens something and none for this page's own, ticked and aria-current="page": Chords first (#ver-acts, what to do
-  // with this page's version, then #ver-items, every version UG has, or the chord sheet alone where it lists none),
-  // then each other kind the song keeps, in the card's order, each row named as the card names it.
+  // The list (page.py _VERSION_LIST's #kind-groups) is the song card's tiles: a tile a kind, section.kind-group
+  // [data-kind], its head (h3 > button.kind-head: the kind's glyph, its name, how many and from where, a chevron) opening
+  // its rows under it (.kind-rows > ol.vers of li.ver), this page's own kind open as the page loads. A row's .ver-main is a
+  // link where it opens something and none for this page's own, "open now", tinted, aria-current="page"; at its right end
+  // one thing (.ver-acts): "Default" ticked on the song's sheet, Use on a kept version caracole serve can make it, Keep on
+  // one not kept. Chords first (#ver-items, every version UG has, or the chord sheet alone where it lists none; #ver-acts
+  // after them, from a file, the commands for this page's version), then each other kind the song keeps, in the card's
+  // order, each row named as the card names it.
 
   const own = Object.prototype.hasOwnProperty;
   const SVG = "http://www.w3.org/2000/svg";
@@ -64,8 +67,10 @@
     // two notes beamed together, as a score writes them
     score: frozen(["M9 18V6l11-2.5v12", "M9 9.5l11-2.5", "M4 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
       "M15 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"]),
-    // a tick: this page's row in the list
+    // a tick: the song's sheet in the list
     check: frozen(["M5 12.5l4.5 4.5L19 7.5"]),
+    // a tile's, turned while its rows show
+    chevron: frozen(["M6 9l6 6 6-6"]),
   });
   // card.js's, kind for kind.
   const GLYPH_OF = Object.freeze({ sheet: "sheet", ukulele: "ukulele", guitar: "guitar", tab: "guitar",
@@ -98,6 +103,9 @@
     guitar: ["Guitar Pro file", "Guitar Pro files"], tab: ["guitar tab", "guitar tabs"],
     harmonica: ["harmonica tab", "harmonica tabs"], gametab: ["game music tab", "game music tabs"],
     score: ["score", "scores"] };
+  // A tile's count, one and more: "13 versions", "2 files".
+  const UNITS = { sheet: ["version", "versions"], ukulele: ["version", "versions"], guitar: ["file", "files"],
+    tab: ["tab", "tabs"], harmonica: ["tab", "tabs"], gametab: ["tab", "tabs"], score: ["file", "files"] };
   // The sheet the title opens when it is none of UG's versions: LaCuerda's, or an auto sheet standing alone.
   const OTHERS = { lacuerda: { label: "LaCuerda's sheet", page: "sheet.html" },
     auto: { label: "the auto sheet", page: "sheet (auto).html" } };
@@ -123,7 +131,7 @@
   const attach = (o) => {
     const $ = (id) => document.getElementById(id);
     const box = $("versions"), vList = $("version-list"), now = $("ver-now"), line = $("ver-line"), icons = $("kinds");
-    const groupsBox = $("kind-groups");
+    const groupsBox = $("kind-groups"), count = $("version-count");
     if (!o || typeof o !== "object" || !box || !vList || !now || !line || !icons || !groupsBox) return null;
     const data = o.data && typeof o.data === "object" ? o.data : {};
     const here = typeof o.here === "string" ? o.here : "";
@@ -136,8 +144,10 @@
     // the list a kept version opens, in this tab: the served viewer's sandbox opens no other, and its link takes the
     // reader's choices for the screen along (carry: the key and the rest are this sheet's chords'); one not kept is
     // kept by caracole serve's /versions page, which reads it on UG now, or, from a file, links to UG's page and
-    // shows the command that keeps it, with Copy; a version gone from UG opens nothing. Make this the one, and Back
-    // to our pick (while your [pin] chooses the sheet), the same way. Each rated "★ 4.86 (408)", or "New".
+    // shows the command that keeps it, with Copy; a version gone from UG opens nothing. Served, Use makes a kept one the
+    // song's sheet, and Default, while your [pin] chooses the sheet, caracole's own pick again, on the same page; from a
+    // file, where nothing can be done, their commands under the rows. The line rates one "★ 4.86 (408)", the list as the
+    // card does, "★ 4.86 · 408"; either "New".
     const vSource = data.versions && typeof data.versions === "object" ? data.versions : {};
     const vRows = (Array.isArray(vSource.list) ? vSource.list : [])
       .filter((v) => v && typeof v === "object" && typeof v.tab === "string")
@@ -149,9 +159,16 @@
     const vOne = vChosen || !own.call(OTHERS, vSource.sheet) ? null : OTHERS[vSource.sheet];
     const vTotal = Number.isInteger(vSource.total) && vSource.total >= vRows.length ? vSource.total : vRows.length;
     const vName = (v) => (Number.isInteger(v.number) ? "Ver " + v.number : "No. " + v.rank);
-    // The line's and the list's: "★ 4.86 (408)", or "New" for a version with no rating or no votes yet (the card's rule).
+    // The line's: "★ 4.86 (408)", or "New" for a version with no rating or no votes yet (the card's rule).
     const stars = (v) => (typeof v.rating !== "number" || !isFinite(v.rating) || !(Number(v.votes) > 0) ? "New"
       : "★ " + v.rating.toFixed(2) + " (" + Number(v.votes).toLocaleString("en") + ")");
+
+    // The card's (card.js rowStars, votes): "★ 4.85 · 12.6k".
+    const votes = (n) => (n < 1000 ? String(n) : (Math.round(n / 100) / 10).toString().replace(/[.]0$/, "") + "k");
+    const rowStars = (v) => (stars(v) === "New" ? "New" : "★ " + v.rating.toFixed(2) + " · " + votes(Number(v.votes)));
+    // How much of the song's lyrics it has, as the card says it; "" never scored.
+    const lyricsShare = (v) => (typeof v.coverage !== "number" ? ""
+      : v.coverage >= 0.995 ? "All the lyrics" : Math.round(v.coverage * 100) + "% lyrics");
 
     // --- the kinds --------------------------------------------------------------------------------------------------
     // The chord sheet's kind (a page with versions and no ``kinds`` is a chord sheet's), then each other kind the song
@@ -224,9 +241,11 @@
       shown.append(code, copy, make("p", "hint", "Run this where caracole is installed: " + SAYS[what]));
       where.appendChild(shown);
     };
-    const vAction = (place, text, what, tab, primary, where) => {
+    // ``said``, the control's whole name, where its word alone doesn't say which version it is about.
+    const vAction = (place, text, what, tab, said, where) => {
       if (served && !sheetPath) return;  // no sheet to name to caracole serve
-      const control = make(served ? "a" : "button", primary ? "btn primary" : "link", text);
+      const control = make(served ? "a" : "button", "ver-do", text);
+      if (said) control.setAttribute("aria-label", said);
       if (served) {
         const query = new URLSearchParams();
         query.set("sheet", sheetPath);
@@ -239,11 +258,17 @@
       }
       place.appendChild(control);
     };
-    // A row of the list: its name, its rating, what it is (the one, kept, this page, gone; a Guitar Pro file "in the
-    // browser") and the tabber's note; a link where it opens (``to``: another page of the song by its name, which
-    // links() addresses with carry; the Guitar Pro page, {guitar}, which links() addresses with the screen's choices;
-    // or a file, {href, download}), none for this page's own, which a tick marks; under it, what you can do with it.
-    const vItem = (title, rating, tags, note, to, current) => {
+    // The song's sheet's mark, at its row's end: "Default" ticked, or, on the one you chose, "In use".
+    const inUse = (text) => {
+      const mark = make("span", "ver-use");
+      mark.append(glyph("check"), document.createTextNode(text));
+      return mark;
+    };
+    // A row of the list: its name, its rating, what else to choose it by (its share of the lyrics, gone; a Guitar Pro
+    // file "in the browser") and the tabber's note; a link where it opens (``to``: another page of the song by its
+    // name, which links() addresses with carry; the Guitar Pro page, {guitar}, which links() addresses with the
+    // screen's choices; or a file, {href, download}), none for this page's own; at its end, what you can do with it.
+    const vItem = (title, rating, facts, note, to, current) => {
       const li = make("li", "ver");
       const opens = Boolean(to) && !current;
       const main = make(opens ? "a" : "div", "ver-main");
@@ -255,35 +280,47 @@
         main.setAttribute("href", to.href);
         if (to.download) main.setAttribute("download", to.download);
       }
-      if (current) {
-        main.setAttribute("aria-current", "page");
-        main.appendChild(glyph("check"));
-      }
-      main.appendChild(make("span", "ver-name", title));
-      if (rating) main.append(apart(), make("span", "ver-rate", rating));
-      const said = tags.concat(current ? ["this page"] : []).filter(Boolean);
-      if (said.length) {
-        const tagBox = make("span", "ver-tags");
-        said.forEach((tag, n) => {
-          if (n) tagBox.appendChild(apart());
-          tagBox.appendChild(make("span", tag === "the one" ? "tag one" : "tag", tag));
-        });
-        main.append(apart(), tagBox);
-      }
+      if (current) main.setAttribute("aria-current", "page");
+      const name = main.appendChild(make("span", "ver-name", title));
+      if (current) name.appendChild(make("span", "ver-here", " · open now"));
+      if (rating) main.append(apart(), make("span", rating === "New" ? "ver-fact" : "ver-rate", rating));
+      for (const fact of facts.filter(Boolean)) main.append(apart(), make("span", "ver-fact", fact));
       if (note) main.append(apart(), make("span", "ver-note", note));
       const acts = make("div", "ver-acts");
       li.append(main, acts);
       return [li, acts];
     };
-    // A kind's group: its heading, the kind's glyph, its name and how many, as the line's icon counts it.
-    const group = (kind, name, n) => {
-      const section = make("section", "kind-group");
+    // A kind's tile: its head, the kind's glyph in its square, its name, and how many and from where, opening its rows
+    // (open at once where this page is one of them); returns [the tile, its rows' box].
+    const group = (kind, name, n, sites, open) => {
+      const section = make("section", "kind-group tile");
       section.dataset.kind = kind;
-      const head = make("h3", "kind-head");
-      head.append(glyph(GLYPH_OF[kind]), make("span", "", name), make("span", "n", String(n)));
-      section.appendChild(head);
+      const head = make("button", "kind-head");
+      head.type = "button";
+      const ico = make("span", "tile-ico");
+      ico.appendChild(glyph(GLYPH_OF[kind]));
+      const words = make("span", "tile-words");
+      words.append(make("span", "tile-name", name), apart(),
+        make("span", "tile-from", [n + " " + UNITS[kind][n === 1 ? 0 : 1]].concat(sites).join(" · ")));
+      head.append(ico, words, glyph("chevron"));
+      const rows = make("div", "kind-rows");
+      rows.id = "kind-rows-" + kind;
+      const show = (on) => {
+        rows.hidden = !on;
+        head.setAttribute("aria-expanded", on ? "true" : "false");
+      };
+      head.setAttribute("aria-controls", rows.id);
+      head.addEventListener("click", () => {
+        show(rows.hidden);
+        // the rows just shown brought into sight, the head staying in it
+        if (!rows.hidden && typeof section.scrollIntoView === "function") section.scrollIntoView({ block: "nearest" });
+      });
+      show(open);
+      const title = make("h3", "");
+      title.appendChild(head);
+      section.append(title, rows);
       groupsBox.appendChild(section);
-      return section;
+      return [section, rows];
     };
     // The song's folder in the library, for caracole serve's Guitar Pro page alone: the page's own (o.folder), else
     // its sheet's; none for a page that names neither.
@@ -309,54 +346,79 @@
     };
     const drawGroups = () => {
       groupsBox.textContent = "";
-      // Chords: what to do with this page's version (#ver-acts), then every version UG has (#ver-items), or, where it
-      // lists none of the sheet the title opens, the chord sheet alone first.
-      const chords = group(sheetKind || "sheet", SHEETS[sheetKind] || SHEETS.sheet, vRows.length ? vTotal : 1);
-      const acts = make("div", "row vrow");
-      acts.id = "ver-acts";
+      // Chords: every version UG has (#ver-items), or, where it lists none of the sheet the title opens, the chord
+      // sheet alone first; then (#ver-acts) the commands a page opened as a file can only name.
+      const ugs = vRows.length ? ["UG"] : [];
+      const [chords, box] = group(sheetKind || "sheet", SHEETS[sheetKind] || SHEETS.sheet, vRows.length ? vTotal : 1,
+        ugs, !hereIn);
       const items = make("ol", "vers");
       items.id = "ver-items";
-      chords.append(acts, items);
-      if (vHere && !vHere.chosen && !vHere.gone) vAction(acts, "Make this the one", "choose", vHere.tab, true);
+      const acts = make("div", "ver-foot");
+      acts.id = "ver-acts";
+      box.append(items, acts);
       // While a [pin] of yours chooses the sheet (the data's ``pinned``, the pin caracole versions --clear takes
       // out); on a page whose data has no ``pinned`` (written before it), while your choice isn't caracole's first.
-      const pick = vRows.find((v) => !v.gone);
+      const pick = vRows.find((v) => !v.gone) || null;
       const pinned = typeof vSource.pinned === "boolean" ? vSource.pinned : Boolean(vChosen && pick && pick !== vChosen);
-      if (pinned) vAction(acts, "Back to our pick", "clear", null, false);
-      acts.hidden = acts.children.length === 0;
       const listed = new Set(vRows.map((v) => v.page).concat(vOne ? [vOne.page] : []));
       if (sheetKind && kinds && typeof kinds.page === "string" && kinds.page && !listed.has(kinds.page)) {
-        items.appendChild(vItem(SHEET_ROWS[sheetKind], "", [], null, kinds.page, kinds.page === here)[0]);
+        const [li, todo] = vItem(SHEET_ROWS[sheetKind], "", [], null, kinds.page, kinds.page === here);
+        todo.appendChild(inUse("Default"));
+        items.appendChild(li);
       }
-      if (vOne) items.appendChild(vItem(vOne.label, "", ["the one"], null, vOne.page, !vHere && vOne.page === here)[0]);
+      if (vOne) {
+        const [li, todo] = vItem(vOne.label, "", [], null, vOne.page, !vHere && vOne.page === here);
+        todo.appendChild(inUse(pinned ? "In use" : "Default"));
+        items.appendChild(li);
+      }
       for (const v of vRows) {
-        const [li, todo] = vItem(vName(v) + (v.label ? " · " + v.label : ""), stars(v),
-          [v.chosen ? "the one" : v.page ? "kept" : "", v.gone ? "gone from UG" : ""],
+        const named = vName(v) + (v.label ? " · " + v.label : "");
+        const [li, todo] = vItem(named, rowStars(v), [v.gone ? "gone from UG" : "", lyricsShare(v)],
           typeof v.note === "string" ? v.note : "", v.page && !v.gone ? v.page : null, v === vHere);
-        if (!v.page && !v.gone) {
+        // One thing at its end, as the card's rows have it: the sheet's tick; under your [pin], caracole's pick's
+        // Default, which takes your choice out; Use; or Keep, on one not kept.
+        if (v.chosen) {
+          todo.appendChild(inUse(pinned && v !== pick ? "In use" : "Default"));
+        } else if (v.page && !v.gone && served && v === pick && pinned) {
+          vAction(todo, "Default", "clear", null, "Use caracole's pick, " + named);
+        } else if (v.page && !v.gone && served) {
+          vAction(todo, "Use", "choose", v.tab, "Use " + named);
+        } else if (!v.page && !v.gone) {
           if (!served && /^https:\/\//.test(String(v.url || ""))) {
-            const ug = make("a", "link", "On UG");
+            const ug = make("a", "ver-do", "On UG");
             ug.setAttribute("href", v.url);
             todo.appendChild(ug);
           }
-          vAction(todo, "Keep", "keep", v.tab, false, li);
+          vAction(todo, "Keep", "keep", v.tab, "Keep " + named, li);
         }
         todo.hidden = todo.children.length === 0;
         items.appendChild(li);
       }
+      if (!served && vHere && !vHere.chosen && !vHere.gone) vAction(acts, "Make this the one", "choose", vHere.tab);
+      // Where no row above offers it: from a file, or served with caracole's pick the one in use, not kept or gone.
+      if (pinned && !(served && pick && pick.page && !pick.chosen)) vAction(acts, "Back to our pick", "clear", null);
+      acts.hidden = acts.children.length === 0;
       if (!items.children.length) chords.remove();  // no sheet and no version: a page of another kind's
       // Then each other kind the song keeps, a row a file or a page, named as the card names it.
+      const sites = new Set(ugs);
       for (const g of groups) {
         const list = make("ol", "vers");
+        const from = new Set();
         for (const item of g.items) {
           const to = itemTo(g.kind, item);
-          const [li, todo] = vItem(typeof item.label === "string" && item.label ? item.label : item.name, "",
-            [to.browser ? "in the browser" : ""], null, to, typeof to === "string" && to === here);
+          const label = typeof item.label === "string" && item.label ? item.label : item.name;
+          const site = label.split(" · ").slice(1).pop();  // the card's label: "Guitar Pro 1 · gtptabs"
+          if (site) from.add(site);
+          const [li, todo] = vItem(label, "", [to.browser ? "in the browser" : ""], null, to,
+            typeof to === "string" && to === here);
           todo.hidden = true;
           list.appendChild(li);
         }
-        group(g.kind, NAMES[g.kind], g.items.length).appendChild(list);
+        for (const site of from) sites.add(site);
+        group(g.kind, NAMES[g.kind], g.items.length, Array.from(from), g === hereIn)[1].appendChild(list);
       }
+      const all = counted.reduce((n, [, of]) => n + of, 0);
+      if (count) count.textContent = all + (sites.size > 1 ? " · " + sites.size + " sites" : "");
     };
     // Each link to another page of the song again, with the reader's choices as they are now; a link to the Guitar
     // Pro page (data-guitar) with the screen's alone (screen.js carry: the theme, the minutes), which that page keeps.
@@ -379,7 +441,9 @@
       }
       if (typeof o.open === "function") o.open(vList, now);
       const mine = vList.querySelector("[aria-current]");  // this page's, in sight
-      if (mine) vList.scrollTop = Math.max(0, mine.parentElement.offsetTop - vList.clientHeight / 3);
+      if (!mine || !mine.getClientRects().length) return;
+      const row = mine.getBoundingClientRect(), box = vList.getBoundingClientRect();
+      if (row.bottom > box.bottom) vList.scrollTop += row.top - box.top - vList.clientHeight / 3;
     });
     const wide = matchMedia("(min-width: 900px)");
     return Object.freeze({
