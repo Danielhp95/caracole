@@ -200,7 +200,9 @@ def main(args):
     print(f"""Pinned yt-dlp {old} -> {version} and yt-dlp-ejs {old_ejs} -> {ejs_version} in android/youtube/pins.json.
 Left to do (android/README.md, "A release when YouTube changes"):
   1. git add android/youtube/pins.json   (the flake reads only what git tracks)
-  2. nix develop ./android -c gradle -p android :youtube:testDebugUnitTest   (PinsTest: the wheels are the pins)
+  2. nix develop ./android -c gradle -p android :youtube:testDebugUnitTest   (PinsTest: the wheels are the pins;
+     YtDlpTrimTest: yt-dlp runs from the archives android/youtube/trim.json cuts. A module it says the cut left out
+     that the new yt-dlp needs goes into trim.json's lists)
   3. android/scripts/device-test.sh --youtube   (YtDlpVersionTest: the app runs the pinned yt-dlp)
   4. raise versionCode and versionName in android/app/build.gradle.kts
   5. nix develop ./android#ml -c gradle -p android :app:assembleRelease   (the ml shell: the release carries the

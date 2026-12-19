@@ -1,0 +1,19 @@
+{
+  "extractor_modules": [
+    "__init__", "_extractors", "adobepass", "afreecatv", "common", "commonmistakes", "commonprotocols", "extractors",
+    "generic", "lazy_extractors", "openload"
+  ],
+  "extractor_packages": ["youtube"],
+  "stdlib": [
+    "__hello__", "__phello__", "_osx_support", "_pydecimal", "_pyrepl", "antigravity", "bdb", "cProfile", "code",
+    "codeop", "compileall", "dbm", "doctest", "ftplib", "imaplib", "mailbox", "modulefinder", "pdb", "pickletools",
+    "poplib", "profile", "pstats", "py_compile", "pyclbr", "pydoc", "sched", "smtplib", "sqlite3", "symtable",
+    "tabnanny", "this", "timeit", "trace", "tracemalloc", "unittest", "venv", "wave", "webbrowser", "wsgiref",
+    "xmlrpc", "zipapp"
+  ],
+  "native": [
+    "_interpchannels", "_interpqueues", "_interpreters", "_lsprof", "_sqlite3", "_xxtestfuzz", "syslog", "xxlimited",
+    "xxlimited_35", "xxsubtype"
+  ],
+  "optional": ["sqlite3"]
+}

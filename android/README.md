@@ -146,7 +146,7 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
    Without those properties the release APK is built unsigned. Outside the `ml` shell every packaging task of the
    release (assemble, bundle, package, install) refuses before anything runs, so no `app-release.apk` without the chord
    models is ever written (the app would say auto-chords isn't on the phone). Every release build ends with `checkApkSize`, which fails an APK
-   over 100 MiB, the most the repository's Pages site takes (about 28.8 MB today). The chord models' libraries are
+   over 100 MiB, the most the repository's Pages site takes (about 23.5 MB today). The chord models' libraries are
    arm64-v8a's alone in the release (`releaseMlAbis`): an x86_64 phone (one that translates arm64 too: Android
    installs its primary ABI's libraries) gets SQLite's and no chords, saying "no chord models for this phone's
    processor". The licences of what the chord models ship (ONNX Runtime's LICENSE and
@@ -157,10 +157,13 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
    `libqjs.so`), for arm64-v8a alone (`releaseYoutubeAbis`: Python's x86_64 libraries and Chaquopy's x86_64 assets left
    out, `DropPythonAbis`), with its notices under `licenses/youtube/`
    ([below](#youtube-on-the-phone-the-engine)), and extracts every native library at install
-   (`useLegacyPackaging`, so Android runs qjs). That makes the release 28.8 MB, 9.3 MB more than chords alone (19.6 MB),
-   and 55.6 MB installed on an arm64 phone (its 26.8 MB of libraries extracted beside the APK), 36.0 MB more (34.4 MiB).
-   That installed figure leaves out what Chaquopy copies out of its assets into the app's files at Python's first start
-   (its standard library, yt-dlp, the glue): about 14 MB more after the first YouTube run. Two builds of the same
+   (`useLegacyPackaging`, so Android runs qjs). That makes the release 23.5 MB, and 50.3 MB installed on an arm64 phone
+   (its 26.8 MB of libraries extracted beside the APK). That installed figure leaves out what Chaquopy copies out of its
+   assets into the app's files at Python's first start (its standard library, yt-dlp, the glue): about 8.8 MB more
+   after the first YouTube run, about 59 MB in all. Until 2026-12-18 it was 29.1 MB, 55.9 MB installed and 14.0 MB
+   more at the first YouTube run (about 70 MB): `youtube/trim.json` then cut yt-dlp to YouTube's extractors and the
+   standard library to what the app imports (−5.2 MB of the APK, [below](#youtube-on-the-phone-the-engine)), and
+   Ktor's kotlin-reflect left the dex (−0.4 MB; `server/build.gradle.kts`). Two builds of the same
    commit from checkouts at different paths give the same unsigned APK, byte for byte (`:youtube`'s assets and
    `libqjs.so` among it). `android/scripts/release-check.sh` checks all of it.
 
@@ -195,8 +198,8 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
 
    `docs/fdroid/config.yml`'s `archive_older` is 0: `fdroid update` moves no APK out by itself. An old one is taken
    out by hand (`git rm docs/fdroid/repo/io.github.danielhp95.caracole_<versionCode>.apk`, then `fdroid update`),
-   as every APK older than 0.9.9 was on 2026-12-04, the owner's ask; they stay in git's history. At about 29 MB an
-   APK, the Pages site's 1 GB holds some thirty.
+   as every APK older than 0.9.9 was on 2026-12-04, the owner's ask; they stay in git's history. At about 24 MB an
+   APK, the Pages site's 1 GB holds some forty.
 
 5. After a schema bump (`SCHEMA_VERSION`), publish the site catalogues once before releasing the APK, so that the new
    app finds a file of its own schema: update the laptop's service, run `sudo caracole-admin index publish
@@ -242,7 +245,9 @@ and the usual release, under an hour once yt-dlp has one:
    older than the pin are refused with `pins.json` as it was; `--older VERSION` goes back to an older one after a
    yt-dlp regression, every check still made. The version pinned already changes nothing. It prints the steps below.
 2. `git add android/youtube/pins.json` (the flake reads only what git tracks), then
-   `nix develop ./android -c gradle -p android :youtube:testDebugUnitTest`: `PinsTest` holds the wheels to the pins.
+   `nix develop ./android -c gradle -p android :youtube:testDebugUnitTest`: `PinsTest` holds the wheels to the pins,
+   and `YtDlpTrimTest` runs the new yt-dlp from the archives `youtube/trim.json` cuts: a module it names as left out
+   goes into trim.json's lists ([below](#youtube-on-the-phone-the-engine)).
 3. On the emulator, `android/scripts/device-test.sh --youtube`: `YtDlpVersionTest`, the app runs the pinned yt-dlp.
 4. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, build the release (`:app:assembleRelease`) and run
    `android/scripts/release-check.sh` ("Release", step 2).
@@ -1386,13 +1391,39 @@ returned, never raised: anything that goes wrong under it is its traceback in th
 computer's yt-dlp process says it (`GlueTest` runs it with the shell's python3.13). One run a process: yt-dlp keeps
 module state. Its own code ships as source, the wheels and the standard library compiled. Chaquopy already leaves out
 the standard library's `tkinter`, `idlelib`, `test`, `ensurepip` and `pydoc_data` (3.13 has no `lib2to3`), and has no
-setting to leave out more. On the emulator alone, with no network:
+setting to leave out more, so `youtube/trim.json` cuts the rest, as the last action of Chaquopy's own tasks
+(`TrimPython`, `youtube/build.gradle.kts`: its `build.json` then hashes the archives cut, and both builds and
+`:youtube`'s test APK carry them so):
+
+- `requirements-common.imy` keeps yt-dlp's YouTube extractors (`yt_dlp/extractor/youtube/`) and the eleven modules
+  beside them it loads (`extractor_modules`: `common`, `generic`, `lazy_extractors` and the rest), from 5.7 to 1.5 MB.
+  yt-dlp's `lazy_extractors` imports a site's module only once a URL is that site's, and the phone gives it a YouTube
+  address, `ytsearch8:` or (the tests') a loopback one, the generic extractor's;
+- `stdlib-common.imy` loses what nothing of the app imports (`stdlib`: debuggers, `unittest` and `doctest`, mail, FTP
+  and XML-RPC clients, profilers, `venv`, `pydoc`, the REPL, Python's `sqlite3`), from 4.3 to 3.4 MB;
+- `stdlib-<abi>.imy` loses their native modules (`native`: `_sqlite3`, the test modules, the subinterpreters',
+  `_lsprof`, `syslog`). yt-dlp's sqlite3 is optional (`yt_dlp.dependencies.sqlite3` is then None), read only for a
+  browser's cookies, which the phone's argv refuses (`--no-cookies-from-browser`). Python's SQLite library itself,
+  `libsqlite3_python.so` (0.6 MB in the APK, 1.2 MB extracted), stays: Chaquopy's runtime loads it and its
+  `libsqlite3_chaquopy.so` by name as Python starts (`AndroidPlatform.loadNativeLibs`), and Python won't start without
+  them. The CJK codecs stay, so a page in GBK or Shift-JIS still decodes.
+
+Each archive kept is written again in its own order, each entry as it was (name, times, method) and deflated by the
+build's JDK, so two checkouts still give the same APK. `YtDlpTrimTest` (JVM, `gradle :youtube:testDebugUnitTest`) holds
+the archives to trim.json and runs yt-dlp from them: the shell's python3.13 with the archives cut as its whole path
+(the host's native modules less trim.json's), YoutubeDL built of each of youtube.json's phone templates, a watch
+address and `ytsearch8:` finding YouTube's extractors and loading them, every module of YouTube's extractor (its
+challenge solvers' providers among them) imported, yt-dlp-ejs's scripts read, and a clip downloaded through the glue
+with the download template from a server of its own; a module some import asked for that the cut left out fails it,
+unless trim.json calls it `optional` (sqlite3). A yt-dlp bump that needs another module fails there, and the module
+goes into trim.json. On the emulator alone, with no network:
 
     android/scripts/device-test.sh --youtube
 
 runs `YtDlpVersionTest` and `QjsTest` from `:youtube`'s own test APK (under `YoutubeTestRunner`,
 `caracole.network=loopback`): Python starts, `version()` is `pins.json`'s, yt-dlp's own `--version` prints the pinned
-one, and none of those modules is there; qjs is executable in the native library folder, says the pinned version and
+one, and none of those modules is there (nor some of trim.json's: `unittest`, `sqlite3`, another site's extractor),
+the CJK codecs and YouTube's extractors are; qjs is executable in the native library folder, says the pinned version and
 runs a script, and yt-dlp, told of it alone (`--no-js-runtimes --js-runtimes quickjs:<path>`), names it among its
 runtimes (its `-v` with no URL: the header, then its usage error, no request). `release-check.sh` checks the release
 holds no `libpython*`, `libchaquopy_java.so`, `lib*_python.so` or `lib*_chaquopy.so`, no class under `com/chaquo/` and
@@ -1443,8 +1474,9 @@ no x86_64 one, and extracts its native libraries at install. QuickJS-NG's `LICEN
 Gordon, Ben Noordhuis, Saúl Ibarra Corretgé), which its `libregexp`, `libunicode` and `dtoa` sources repeat, is
 `assets/licenses/youtube/quickjs-ng-LICENSE`.
 
-It costs the debug APK 45.0 MB, both ABIs (26.3 MB of an arm64-only APK): Python's native libraries 12.3 MB an ABI, the
-standard library and Chaquopy's bootstrap, the CA bundle and yt-dlp 10.8 MB for both. The licences of what ships with
+It cost the debug APK 45.0 MB, both ABIs (26.3 MB of an arm64-only APK), before trim.json: Python's native libraries
+12.3 MB an ABI, the standard library and Chaquopy's bootstrap, the CA bundle and yt-dlp 10.8 MB for both. trim.json
+takes about 5.3 MB off the latter. The licences of what ships with
 it are the APK's assets `licenses/youtube/` (the design's §3.6; `youtube/licenses/README` says which is whose): CPython
 3.13.16's LICENSE and Doc/license.rst (PSF-2.0, with what it incorporates), Chaquopy's (MIT), OpenSSL 3.5.9's
 (Apache-2.0), libffi 3.4.4's, bzip2 1.0.8's and xz 5.4.6's, each that project's text at the version Chaquopy's Python

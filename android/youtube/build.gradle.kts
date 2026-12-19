@@ -6,7 +6,9 @@
 // by `android/scripts/device-test.sh --youtube`; PinsTest, GlueTest and GlueRefusalTest, on the JVM, are in `gradle
 // test`.
 import groovy.json.JsonSlurper
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -192,9 +194,75 @@ chaquopy {
     }
 }
 
+/**
+ * youtube/trim.json's cut of what Chaquopy packages, as the last action of its own tasks, so that its build.json hashes
+ * the archives cut, and both builds (and this module's test APK) carry them so:
+ * - `requirements-common.imy`: yt-dlp's extractors of YouTube alone (`yt_dlp/extractor/youtube/`) and the few modules
+ *   beside them it loads (`extractor_modules`); every other site's, some 940 modules, left out. yt-dlp's
+ *   lazy_extractors imports a site's module only when a URL is that site's, and the phone gives it YouTube's alone.
+ * - `stdlib-common.imy`: the standard library's modules nothing of the app's imports (`stdlib`: debuggers, test
+ *   frameworks, mail and FTP clients, profilers, Python's sqlite3), each a top-level module or package.
+ * - `stdlib-<abi>.imy`: their native modules (`native`: _sqlite3, the test modules, the subinterpreters'), the CJK
+ *   codecs kept. yt-dlp's sqlite3 is optional, for browsers' cookies, which the phone's argv never reads. Python's own
+ *   SQLite library stays: Chaquopy's AndroidPlatform loads libsqlite3_python.so and libsqlite3_chaquopy.so by name as
+ *   Python starts, whether _sqlite3 is there or not.
+ * Every archive kept is written again in its own order, each entry as it was (its name, its times, its method),
+ * deflated by the build's JDK: the same input gives the same bytes. YtDlpTrimTest runs yt-dlp from the archives cut.
+ */
+val trimFile: File = file("trim.json")
+
+class TrimPython(private val rules: File, private val outputs: FileCollection) : Action<Task> {
+    override fun execute(task: Task) {
+        @Suppress("UNCHECKED_CAST")
+        val trim = JsonSlurper().parse(rules) as Map<String, List<String>>
+        val modules = trim.getValue("extractor_modules").toSet()
+        val packages = trim.getValue("extractor_packages").toSet()
+        val stdlib = trim.getValue("stdlib").toSet()
+        val native = trim.getValue("native").toSet()
+        fun requirement(name: String): Boolean {
+            val rest = name.removePrefix("yt_dlp/extractor/").takeIf { it != name && it.isNotEmpty() } ?: return true
+            return if ('/' in rest) rest.substringBefore('/') in packages else rest.removeSuffix(".pyc") in modules
+        }
+        fun standard(name: String) = (if ('/' in name) name.substringBefore('/') else name.removeSuffix(".pyc")) !in stdlib
+        fun nativeModule(name: String) = name.substringBefore('.') !in native
+        for (dir in outputs.files) {
+            dir.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach { file ->
+                when {
+                    file.name == "requirements-common.imy" -> rezip(file, ::requirement)
+                    file.name == "stdlib-common.imy" -> rezip(file, ::standard)
+                    file.name.startsWith("stdlib-") && file.name.endsWith(".imy") -> rezip(file, ::nativeModule)
+                }
+            }
+        }
+    }
+
+    private fun rezip(file: File, keep: (String) -> Boolean) {
+        val cut = File(file.path + ".cut")
+        ZipFile(file).use { zip ->
+            ZipOutputStream(cut.outputStream().buffered()).use { out ->
+                for (entry in zip.entries()) {
+                    if (!keep(entry.name)) continue
+                    out.putNextEntry(ZipEntry(entry).apply { compressedSize = -1 })
+                    zip.getInputStream(entry).use { it.copyTo(out) }
+                    out.closeEntry()
+                }
+            }
+        }
+        check(cut.renameTo(file)) { "can't replace $file" }
+    }
+}
+tasks.configureEach {
+    if (Regex("generate\\w+Python(RequirementsAssets|MiscAssets)").matches(name)) {
+        inputs.file(trimFile).withPropertyName("trim").withPathSensitivity(PathSensitivity.NONE)
+        doLast(TrimPython(trimFile, outputs.files))
+    }
+}
+
 // PinsTest reads pins.json and the wheels' folder; GlueTest runs the glue with buildPython over the wheels.
 val glue: File = file("src/main/python")
 val ytbenchSample: File = rootProject.file("../tests/fixtures/ytbench/sample.json")
+val youtubeData: File = rootProject.file("../tests/conformance/data/caracole/youtube/youtube.json")
+val clip: File = file("src/androidTest/assets/youtube/clip.m4a")
 tasks.withType<Test>().configureEach {
     inputs.file(pinsFile).withPropertyName("pins").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(wheels).withPropertyName("wheels")
@@ -205,6 +273,20 @@ tasks.withType<Test>().configureEach {
     systemProperty("caracole.youtube.glue", glue.relativeTo(projectDir).path)
     inputs.dir(quickjsSrc).withPropertyName("quickjs").optional()
     systemProperty("caracole.youtube.quickjs", quickjsSrc.absolutePath)
+    // YtDlpTrimTest: this variant's archives as TrimPython cut them, Chaquopy's tasks' outputs; youtube.json's
+    // templates and the device tests' clip, which its trace downloads from a server of its own.
+    val variant = name.removePrefix("test").removeSuffix("UnitTest")
+    val lower = variant.replaceFirstChar { it.lowercase() }
+    val trimmed = listOf("requirements", "misc").map { layout.buildDirectory.dir("python/assets/$it/$lower").get().asFile }
+    dependsOn("generate${variant}PythonRequirementsAssets", "generate${variant}PythonMiscAssets")
+    inputs.file(trimFile).withPropertyName("trim").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(trimmed).withPropertyName("trimmed").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(youtubeData).withPropertyName("youtubeData").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(clip).withPropertyName("clip").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("caracole.youtube.trim", trimFile.relativeTo(projectDir).path)
+    systemProperty("caracole.youtube.trimmed", trimmed.joinToString(File.pathSeparator) { it.absolutePath })
+    systemProperty("caracole.youtube.data", youtubeData.relativeTo(projectDir).path)
+    systemProperty("caracole.youtube.clip", clip.relativeTo(projectDir).path)
     // BenchReportTest holds the bench's report to the sample tests/helpers/ytbench_gate.py's tests read.
     inputs.files(ytbenchSample).withPropertyName("ytbenchSample").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("caracole.youtube.ytbench_sample", ytbenchSample.relativeTo(projectDir).path)
