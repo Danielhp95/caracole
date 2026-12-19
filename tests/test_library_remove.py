@@ -300,4 +300,4 @@ def test_a_song_removed_from_the_search_leaves_its_results(serve, cfg, conn, tmp
                 searching = page.js("document.body.classList.contains('search-mode')")
     assert left == ["Airbag", "Karma Police"] and focus is True, (left, focus)
     assert "Wonderwall" not in alone and focus_alone == "q" and searching, (alone, focus_alone)
-    assert "Nothing for “wonderwall”" in said, said
+    assert "nothing found" in said.lower(), said

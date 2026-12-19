@@ -2010,7 +2010,7 @@
     p.classList.toggle("barred", barred);
     if (barred) {
       const shown = waitsIn(chips, view);
-      p.replaceChildren(segsOf(shown), fillOf(shown), ...stepWords(shown, view));
+      p.replaceChildren(segsOf(shown), ...stepWords(shown, view));
       if (focused) focusOn(p);
       return;
     }
@@ -2048,10 +2048,9 @@
     }
     return segs;
   };
-  // The same as one thin bar (``progress.step-fill``, steps.css's: 4 px, the accent on the border's colour), which a
-  // line under "Just requested" draws in the segments' place (the owner's pick 3B of 2026-12-18): the steps over,
-  // and half of the one that runs, of them all, or its share where it counts (a step's ``done`` of ``total``: a
-  // Redraw's sheets, none counted yet nothing). For the eye alone too.
+  // The same as one thin bar (``progress.step-fill``, message.css's), which the foot draws for a Redraw (showRedraw):
+  // the steps over, and half of the one that runs, of them all, or its share where it counts (a step's ``done`` of
+  // ``total``: a Redraw's sheets, none counted yet nothing). For the eye alone too.
   const runShare = (c) => (!("total" in c) ? 0.5 : Number(c.total) > 0 ? Math.min(1, Number(c.done) / Number(c.total) || 0) : 0);
   const fillOf = (chips) => {
     const bar = el("progress", "step-fill");
@@ -2186,7 +2185,7 @@
   // end: the line is the song's, its buttons opening what it holds now. The focus, if the request line had it (Fetch
   // now hands it there), goes to the first of them (a row's, a line's action that is a link: its Open).
   // A song asked for by name, its line under "Just requested" before the library has it (``pending``): the step in
-  // hand and its place, "Chords · 3 of 6", at its title's right, over the thin bar (``span.line-step``, for the eye
+  // hand and its place, "Chords · 3 of 6", at its title's right, over its bar (``span.line-step``, for the eye
   // alone: the request line under it, which a screen reader hears, says the same).
   const stepTwin = (item, p, view) => {
     const chips = chipsOf(view);
@@ -5553,7 +5552,7 @@
   // where it was as they are drawn again, a newer answer's too (LaCuerda's search's end brings one): on the same
   // node; else, from a line (Enter's, or Tab's), on the line of the same song, else on the first line.
   const drawGroups = () => {
-    const had = groupsBox.contains(document.activeElement) ? document.activeElement : null;
+    const had = [groupsBox, notesBox].some((b) => b.contains(document.activeElement)) ? document.activeElement : null;
     const hadLine = had ? had.closest("article") : null;
     const hadHit = hadLine ? String(hadLine.dataset.hit || "") : "";
     const model = answer && answer.model;
@@ -5634,29 +5633,28 @@
         { note: many(model.threads.length, "thread") + " by that name" }));
     }
     const missed = foundNothing(model);
-    const missWas = groupsBox.querySelector(":scope > section.nothing");
+    let yoursNow = 0;
     if (missed) {
-      // Nothing on the sites: two labelled groups (the owner's pick 1A of 2026-12-18), your songs that match under
-      // "In your songs · N", then, apart, what found nothing under "On the sites · 0", last.
+      // Nothing on the sites: your songs that match under "In your songs · N", then, apart, "Nothing found", last.
       // Yours: those the answer found, and a song made here since, which rejoin puts under its artist after them.
-      const yoursNow = yoursDrawn + madeInResults();
+      yoursNow = yoursDrawn + madeInResults();
       if (yoursNow) {
-        box.insertBefore(el("p", "subhead yours-head", "In your songs · " + yoursNow), firstYours || box.firstChild);
+        box.insertBefore(el("p", "card-label yours-head", "In your songs · " + yoursNow), firstYours || box.firstChild);
       }
-      box.appendChild(missOf(model, missWas, yoursNow));
+      if (!model.card || model.cardYours !== yoursNow) model.card = nothingFound(answer.q, yoursNow);
+      model.cardYours = yoursNow;
+      box.appendChild(model.card);
     } else if (model && state.inst && !box.childNodes.length) box.appendChild(filteredOut());  // the Matches hid it all
     groupsBox.replaceChildren(box);
     groupsBox.hidden = !groupsBox.childNodes.length;  // no empty box: nothing matches yet
-    ytPlace();  // a video found on YouTube: said in the box of what found nothing, where there is one
     rejoin();  // a line made since the page loaded, with its artist's songs here
-    // One Request: what found nothing has its own, in its line, so the form under the results waits for it.
-    results.classList.toggle("missed", missed);
-    if (had && !groupsBox.contains(document.activeElement)) {
+    if (model) openRequest(missed && !yoursNow);
+    drawNotes(model, missed);
+    if (had && had !== document.activeElement) {
       const lines = Array.from(groupsBox.querySelectorAll("article"));
-      const miss = missWas && missWas.contains(had) ? groupsBox.querySelector(":scope > section.nothing") : null;
-      const same = miss ? Array.from(miss.querySelectorAll(had.tagName)).find((x) => x.className === had.className)
-        : null;  // the same control of what found nothing, drawn again: Ask LaCuerda, its fold, Request
-      const back = groupsBox.contains(had) ? had : same ? same
+      const same = hadLine ? null  // the same control of the notes, drawn again: Ask LaCuerda, the fold's
+        : Array.from(notesBox.querySelectorAll(had.tagName)).find((x) => x.className === had.className);
+      const back = found.contains(had) ? had : same ? same
         : hadLine ? (hadHit && lines.find((a) => String(a.dataset.hit || "") === hadHit)) || lines[0] : null;
       if (back) back.focus({ preventScroll: true });
     }
@@ -5666,7 +5664,6 @@
     keptNote.hidden = !said;
     showAll(keptNote.lastChild);
     drawProgFound();
-    notesBox.replaceChildren(...(model && !missed ? notesOf(model) : []));
     // The panel's counts, of what the results show now, as they change with each answer.
     resultsHas = model ? has : null;
     resultsShown = mine.length + lines;
@@ -5683,57 +5680,49 @@
     return {
       data: Object.assign({}, answer.data, { lacuerda_unlisted: model.unlisted }),
       does: {
-        dense: true,
-        request: requestByName,
-        ask: (go, box) => {
+        ask: (go) => {
           if (searcher && searcher.ask(q, go)) return;
-          readThenShow({ name: String(model.unlisted.name || "") }, go, box, readByName(model));
+          readThenShow({ name: String(model.unlisted.name || "") }, go, lcBox, readByName(model));
         },
       },
     };
   };
-  // A query that found nothing on the sites: a group of its own, last (nothingFound): an outlined box that says so,
-  // Request at its right; under it Ask LaCuerda, for a name under a letter its listings don't reach yet, and why it
-  // may not see an artist, folded. Drawn again for the same query (LaCuerda's search over, say, or another song of
-  // yours shown), that fold stays as it was (``was``, the group before).
-  const missOf = (model, was, yours) => {
-    if (!model.card || model.cardYours !== yours) {
+  // Under the results and the request form, what may find more: Ask LaCuerda, what LaCuerda's own search says (lcBox,
+  // in the page all along: a live region), why caracole may not see an artist (notesLine), each left where it is while
+  // it is the same. The fold open for this query stays so, drawn again.
+  const drawNotes = (model, missed) => {
+    if (model && model.line === undefined) {
       const says = saysOf(model);
-      const open = Boolean(was && was.dataset.query === answer.q && was.querySelector("details.why-unseen[open]"));
-      model.card = nothingFound(says.data, answer.q, Object.assign(says.does, { unfolded: open, yours }));
-      model.cardYours = yours;
+      const was = notesBox.querySelector("details.why-unseen[open]");
+      model.line = notesLine(says.data, answer.q, Object.assign(says.does, { quiet: missed,
+        unfolded: Boolean(was && notesBox.dataset.query === answer.q) }));
+      notesBox.dataset.query = answer.q;
     }
-    return model.card;
+    const line = (model && model.line) || null;
+    const ask = line && line.querySelector(".ask-lacuerda");
+    for (const old of Array.from(notesBox.children)) if (old !== line && old !== lcBox) old.remove();
+    if (line && line.parentNode !== notesBox) notesBox.appendChild(line);
+    // After Ask LaCuerda, which it answers, else first.
+    if (line && (lcBox.parentNode !== line || lcBox.previousElementSibling !== ask)) {
+      if (ask) ask.after(lcBox);
+      else line.prepend(lcBox);
+    } else if (!line && lcBox.parentNode !== notesBox) notesBox.prepend(lcBox);
   };
-  // Under results, what may find more: Ask LaCuerda, why caracole may not see an artist (notesLine).
-  const notesOf = (model) => {
-    if (model.line === undefined) {
-      const says = saysOf(model);
-      model.line = notesLine(says.data, answer.q, says.does);
-    }
-    return model.line ? [model.line] : [];
-  };
-  // "Request “…” by name": the request form, filled in from the query (prefill), open and in view, the focus on its
-  // first field still empty. Where a search found nothing, the form shows only so opened (library.css): folded again,
-  // it goes, and the focus goes back to the line's Request.
+  // The request form under the results: open by itself, once a query, where a search found nothing at all (the one
+  // Request on the screen), filled in from the query (prefill), the focus left in the box; folded again once a search
+  // finds something, unless you are in it or typed in it.
   const requestBox = byId("request-box");
-  if (requestBox) {
-    requestBox.addEventListener("toggle", () => {
-      if (requestBox.open || !results.classList.contains("missed")) return;
-      const go = groupsBox.querySelector("section.nothing .miss-request");
-      const lost = document.activeElement === document.body || requestBox.contains(document.activeElement);
-      if (go && lost) go.focus();
-    });
-  }
-  const requestByName = () => {
-    const box = requestBox;
-    if (!box) return;
-    box.open = true;
-    box.scrollIntoView({ block: "center", behavior: smooth() });
-    const form = box.querySelector("form");
-    const field = form && (["artist", "title"].map((n) => form.elements.namedItem(n)).find((f) => f && !f.value) ||
-      form.elements.namedItem("artist"));
-    if (field) field.focus({ preventScroll: true });
+  let openedFor = null;  // the query it opened by itself for
+  let requestTyped = () => false;
+  const openRequest = (nothing) => {
+    if (!requestBox) return;
+    if (nothing) {
+      if (openedFor !== answer.q) requestBox.open = true;
+      openedFor = answer.q;
+    } else if (openedFor !== null) {
+      openedFor = null;
+      if (!requestBox.contains(document.activeElement) && !requestTyped()) requestBox.open = false;
+    }
   };
   const drawResults = (query, answerInList) => {
     const q = normal(state.q);
@@ -5793,7 +5782,7 @@
   // A YouTube video suggested for a search with no sheet on the sites (web/youtube_routes.py): /api/search's
   // ``youtube``. "found": the video goes inside the request form, picked already (``pickVideo``, the owner's pick 2B
   // of 2026-12-18: one way to request, no card and no button of its own), and one quiet line says a video was found:
-  // in the box of what found nothing, under its words, else under the results (``ytPlace``). "auto": sent by itself
+  // under the form while it is folded (``ytPlace``). "auto": sent by itself
   // (POST youtube/search: one yt-dlp run, then the thumbnail) once the query has settled, the box unchanged for
   // YT_SETTLE ms, or at once by Enter; followed on /api/jobs, the sites searched again once the video is known and
   // once it is over. Once a query a page. Any other state shows nothing.
@@ -5810,23 +5799,18 @@
     const s = Math.round(Number(seconds));
     return s > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
   };
-  // What the search says of YouTube now (``ytLine``: "Looking on YouTube…", or that a video was found, ``ytIsFound``),
-  // where it goes: a video found, in the box of what found nothing, under its words; anything else, and a video
-  // found beside results, under the results. Placed again as the groups are drawn again (drawGroups).
+  // What the search says of YouTube now (``ytLine``: "Looking on YouTube…", or that a video was found),
+  // under the results and the request form; the video found is unsaid while that form is open, which shows it picked
+  // (library.css).
   let ytLine = null;
-  let ytIsFound = false;
   const ytPlace = () => {
-    const slot = ytLine && ytIsFound ? groupsBox.querySelector(":scope > section.nothing .miss-text") : null;
-    if (slot) {
-      if (ytLine.parentNode !== slot) slot.appendChild(ytLine);
-      ytBox.replaceChildren();
-    } else if (ytBox.firstChild !== ytLine || ytBox.childNodes.length > 1) {
+    if (ytBox.firstChild !== ytLine || ytBox.childNodes.length > 1) {
       ytBox.replaceChildren(...(ytLine ? [ytLine] : []));
     }
   };
   const ytFoundLine = () => {
     const said = el("p", "hint youtube-said youtube-found", "A video was found on YouTube");
-    said.title = "Request shows it, picked in the form: the sheet is made from it";
+    said.title = "Request it by name shows it, picked in the form: the sheet is made from it";
     return said;
   };
   const ytSend = (gate, q) => {
@@ -5837,7 +5821,6 @@
     const said = el("p", "hint youtube-said", "Looking on YouTube…");
     said.setAttribute("role", "status");
     ytLine = said;
-    ytIsFound = false;
     ytPlace();
     const again = () => {
       if (state.all && normal(state.q) === q) askSources(true);
@@ -5927,7 +5910,7 @@
   let linkFor = "";  // the video the panel is for
   let linkPanel = null;
   const linkMode = (on) => {
-    for (const node of [progNote, groupsBox, ytBox, lcBox, notesBox]) node.classList.toggle("link-off", on);
+    for (const node of [progNote, groupsBox, ytBox, notesBox]) node.classList.toggle("link-off", on);
     if (on) pickVideo(null, "");  // a link is no query: no video of a search stays picked in the form
     results.classList.toggle("link-mode", on);
     linkBox.hidden = !on;
@@ -6298,7 +6281,6 @@
     const tube = server && !data.short && data.youtube && typeof data.youtube === "object" ? data.youtube : null;
     const video = tube && tube.state === "found" && tube.video && typeof tube.video === "object" ? tube.video : null;
     ytLine = server && !data.short ? ytShow(data.youtube, q) : null;
-    ytIsFound = Boolean(video) && Boolean(ytLine);
     ytPlace();
     pickVideo(q === normal(state.q) ? video : null, q);
     if (data.short) {
@@ -6428,7 +6410,7 @@
     const head = el("div", "results-head");  // what of yours the filters keep here (the way back is the box's ←)
     head.appendChild(keptNote);
     linkBox.hidden = true;
-    found.append(head, linkBox, progNote, groupsBox, ytBox, lcBox, notesBox);
+    found.append(head, linkBox, progNote, groupsBox, ...(requestBox ? [requestBox] : []), ytBox, notesBox);
   }
   // A key that ends an input method's word (pinyin, kana) is still typing, never a command.
   const composing = (e) => e.isComposing || e.keyCode === 229;
@@ -6632,7 +6614,7 @@
   // there: that one takes the wash, and this one goes. The wash lasts until the next search (``madeAt``: the query,
   // the sites' results, the Status). The list and the results are drawn from the songs the page was loaded with, so
   // this line is put back under its artist each time either is drawn (``rejoin``, after render and drawGroups), and
-  // the results that found nothing count it as yours (``madeInResults``): "In your songs · 1", and "Nothing for “q”
+  // the results that found nothing count it as yours (``madeInResults``): "In your songs · 1", and "Nothing found
   // in the site catalogues", the song being yours now. Results of the sites count it and show it only where it was
   // asked for (``asked``: the moment its request was sent) or where the query finds it (``inResults``): a song made
   // while the next one is searched for is none of that search's.
@@ -7456,6 +7438,7 @@
     // space. Each field until you type into it yourself.
     const requestForm = document.querySelector("form.request-form");
     const typedInto = new Set();
+    requestTyped = () => typedInto.size > 0;
     if (requestForm) {
       for (const name of ["artist", "title", "youtube"]) {
         const field = requestForm.elements.namedItem(name);

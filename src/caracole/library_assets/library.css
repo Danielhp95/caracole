@@ -80,19 +80,38 @@
 .status-link:hover { text-decoration: underline; }
 .status-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 body:not(.searching-all) #library-view:not([hidden]):has(.lib-foot:not([hidden])) ~ .footer { margin-top: 0; }
-.request { margin: 8px 0 0; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); }
-.request > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; cursor: pointer;
-  font-weight: 650; list-style: none; }
-.request > summary::-webkit-details-marker { display: none; }
-.plus { display: inline-grid; place-items: center; width: calc(26 * var(--sp)); height: calc(26 * var(--sp)); border-radius: var(--radius-m);
-  background: var(--accent); color: var(--on-accent); font-size: 1.15rem; line-height: 1; }
-.plus span { display: inline-block; }
-.request[open] > summary .plus span { transform: rotate(45deg); }  /* the + turns into a ×, the square stays */
-.request-form { display: grid; gap: 12px; padding: 0 16px 16px; }
-.fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
-.request-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
-.check input { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); margin: 0; accent-color: var(--accent); }
+/* The request form, "Request it by name" (request.html; the owner's pick 3B of 2026-12-19), a tile that opens as the song
+   card's rows do (card.css's .card-row and .tile-ico): a row a field, its name at the left, what you type at the
+   right; Fetch it now a switch; then Request, the one filled button. Its place is under what the search found
+   (library.js), open by itself where that is nothing. */
+.request { margin: 14px 0 0; border-radius: var(--radius-l); background: var(--surface); }
+.request > summary, .card-row.ask-tile, .why-unseen > summary { min-height: calc(54 * var(--sp)); border-radius: var(--radius-l); }
+details.request > summary::after, details.why-unseen > summary::after { margin-inline-start: auto; color: var(--muted); }
+details.request[open] > summary::after { color: var(--accent); }
+.request-form > * + *, .name-more > .name-row { border-top: 1px solid var(--border); }
+.name-row { display: flex; align-items: center; gap: 8px; min-height: calc(50 * var(--sp)); padding: 0 14px; }
+.name-row > span { flex: 0 0 calc(68 * var(--sp)); color: var(--muted); font-size: .9rem; }
+.name-row > input:not([type]), .name-row > input[inputmode] { flex: 1 1 0; min-width: 0; min-height: calc(44 * var(--sp)); padding: 0; border: 0;
+  background: none; color: var(--text); font: inherit; font-weight: 600; outline: none; }
+.name-row > input::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
+.name-row:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-m); }
+.name-more > summary { display: flex; align-items: center; min-height: calc(44 * var(--sp)); padding: 0 14px;
+  color: var(--muted); font-size: .9rem; cursor: pointer; }
+details.name-more > summary::after { margin-inline-start: auto; }
+.fetch-row { cursor: pointer; }
+.fetch-row > span { flex: 1 1 auto; color: var(--text); font-size: 1rem; font-weight: 600; }
+.fetch-row > input { position: relative; flex: none; width: calc(46 * var(--sp)); height: calc(28 * var(--sp)); margin: 0;
+  border: 0; border-radius: var(--radius-pill); appearance: none; background: var(--control-edge); outline: none; cursor: pointer; }
+.fetch-row > input::before { content: ""; position: absolute; top: calc(4 * var(--sp)); left: calc(4 * var(--sp)); width: calc(20 * var(--sp));
+  height: calc(20 * var(--sp)); border-radius: 50%; background: var(--surface); }
+.fetch-row > input:checked { background: var(--accent); }
+.fetch-row > input:checked::before { left: auto; right: calc(4 * var(--sp)); background: var(--on-accent); }
+@media (forced-colors: active) { .fetch-row > input { appearance: auto; } }
+.request-go { padding: 10px; }
+.request-go .btn { gap: 8px; width: 100%; border-radius: var(--radius-pill); }
+.request-form > .hint { padding: 8px 14px; }
+.youtube-field + .hint { padding-top: 0; border-top: 0; }
+.youtube-field:has(> input:placeholder-shown) + .hint { display: none; }  /* where its lyrics come from: once there is a video */
 .hint { margin: 0; color: var(--muted); font-size: .85rem; }
 /* Kept at the top, side to side across the page, with an edge once the page scrolls under it (.stuck). Its height,
    --bar-h (library.js measures it: 0px until then), is where what sticks under it sticks, and what a jump to a line
@@ -214,8 +233,6 @@ body:not(.searching-all) #library-view:not([hidden]):has(.lib-foot:not([hidden])
 .searching-all .toolbar, .searching-all .jump, .searching-all .in-count, .searching-all .list,
 .searching-all .lib-foot { display: none; }
 .waiting-sites .results .request, .waiting-sites .footer { display: none; }
-/* A search that found nothing on the sites has its Request in its line: the form shows only once that opens it. */
-.results.missed .request:not([open]) { display: none; }
 .results-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0 0; }
 /* What the filters (the Filter panel's, an artist's) leave of your songs, hidden with the toolbar while the sites'
    results show: "Your songs here: wanted", and Show all of yours. */
@@ -233,9 +250,9 @@ body:not(.searching-all) #library-view:not([hidden]):has(.lib-foot:not([hidden])
 /* The sites' results: groups, as the list's, your songs and the indexes' under each artist's header, then
    the artist's foot: "+ 57 more by Estopa", or the offer to read their page on LaCuerda. */
 #found > .groups { margin-top: 10px; }
-/* A search that found nothing on the sites but songs of yours (library.js drawGroups, the owner's pick 1A of
-   2026-12-18): "In your songs · N" over them, as "On the sites · 0" is over what found nothing (rows.css). */
-.groups > .yours-head { margin: 0 0 6px; }
+/* A search that found nothing on the sites but songs of yours (library.js drawGroups): "In your songs · N" over them,
+   as "Nothing found" is over the tiles that may find more (rows.css). */
+.groups > .yours-head { margin: 0 2px 8px; }
 .groups > * + .yours-head { margin-top: 20px; }
 .group-tail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 2px 4px 4px 12px;
   border-top: 1px solid var(--border); }
@@ -249,7 +266,7 @@ body:not(.searching-all) #library-view:not([hidden]):has(.lib-foot:not([hidden])
 .btn.their-songs { color: var(--artist); }
 .their-arrow { margin-left: 5px; }
 .badge.removed { color: var(--ignored); background: var(--ignored-bg); }
-.results .request { margin-top: 20px; }
+.groups:has(> .nothing) + .request { margin-top: 0; }  /* right under its heading */
 .file-answer { display: grid; gap: 8px; max-width: 72ch; margin: 6px 0 12px; padding: 12px 14px;
   border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); font-size: .92rem; }
 .file-answer p { margin: 0; }
@@ -450,17 +467,30 @@ section.artist.folded .line-by, section.flat .line-by { flex: 0 1 auto; color: v
   cursor: pointer; }
 .progress .undo:hover { background: var(--raised); }
 .progress .goes { display: block; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 500; }
+/* The songs just requested (the owner's pick 5B of 2026-12-19): a box of lines, each its artist over its title, how
+   its request goes at the right, and its steps' bar under them (steps.css). "Your songs" then heads the list. */
 .requested { margin-top: 14px; }
-.requested .lines { margin-top: 6px; }
+.requested > .card-label, .card-label.yours-label { margin: 0 2px 8px; }
+.card-label.yours-label { margin-top: 14px; }
+.requested[hidden] + .yours-label, .searching-all .yours-label { display: none; }
+.requested .lines { border-radius: var(--radius-l); background: var(--surface); }
+.requested .line { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "by act key" "title act key"
+  "status status status"; padding: 8px 10px; }
+.requested .line > .line-meta { display: contents; }
+.requested .line .line-by { grid-area: by; justify-self: start; max-width: 100%; min-height: 0; color: var(--artist);
+  font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.requested .line .line-status, .requested .line .line-facts { grid-area: status; }
+.requested .line .line-sources { display: none; }
 /* From two requests the tray lists them, with its Journal link: the lines of "Just requested" it lists are out of sight
    meanwhile (one list of your requests at a time, the owner's ask of 2026-12-01), kept for the page's own work and
    their live regions, which the tray's lines aren't; a line it doesn't list (Sending…, refused, unreachable:
    `.untaken`) shows, under its heading. */
 body.with-tray .requested .lines > :not(.untaken),
-body.with-tray .requested:not(:has(.lines > .untaken)) > .subhead {
+body.with-tray .requested:not(:has(.lines > .untaken)) > .card-label {
   position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%);
   white-space: nowrap; }
 body.with-tray .requested:not(:has(.lines > .untaken)) { margin: 0; }
+body.with-tray .requested:not(:has(.lines > .untaken)) + .yours-label { display: none; }
 /* The requests, folded to a pill in the corner over the page's margin, on every width; opened, a list above it. */
 .tray { position: fixed; z-index: 3; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex;
   flex-direction: column-reverse; width: max-content; max-width: calc(100vw - 32px); border: 1px solid var(--border-strong);
@@ -488,7 +518,6 @@ body.with-tray .page { padding-bottom: 88px; }
 .youtube a { overflow-wrap: anywhere; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .copy-field { position: fixed; top: 0; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 /* A sheet from a YouTube video: the request form's field, across it. */
-.fields .youtube-field { grid-column: 1 / -1; }
 form.youtube-sheet { display: grid; gap: 8px; margin: 0; }
 /* A song's card makes a sheet by one row, Make a sheet (library.js makeSheet), whose dialog holds the video's field and
    Make sheet, "or", and Choose an audio file: a sheet from the bottom on a phone, a box from 720 px (filter.css's
@@ -518,18 +547,18 @@ form.youtube-sheet { display: grid; gap: 8px; margin: 0; }
 /* Lyrics transcribed from a song's audio: its button and how long it takes, on its card and its request. */
 form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 /* A YouTube video found for a search with no sheet (library.js ytShow, the owner's pick 2B of 2026-12-18): one quiet
-   line says so, under the results or in the box of what found nothing (ytPlace), and the video is inside the request
+   line says so under the request form while it is folded (ytPlace), and the video is inside the request
    form, picked (pickVideo): a tile in its YouTube video field's place, outlined in the accent, its thumbnail, its
    title (a link to the video), its channel and length, and a × that drops it; no card and no button of its own. */
 .youtube-box:empty { display: none; }
-.youtube-box { margin: 14px 0 0; }
-.youtube-said { margin: 0; }
+.youtube-said { margin: 8px 2px 0; }
+.request[open]:has(.yt-picked) + .youtube-box > .youtube-found { display: none; }
 .yt-thumb { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: var(--radius-m); background: var(--border); }
 .yt-text { min-width: 0; }
 .yt-title { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
 .yt-label, .yt-meta { margin: 0; color: var(--muted); font-size: .85rem; }
 @media (max-width: 559px) { .yt-thumb { width: 96px; height: 72px; } }
-.fields .yt-picked { grid-column: 1 / -1; display: grid; gap: 4px; min-width: 0; }
+.yt-picked { display: grid; padding: 10px 14px; gap: 4px; min-width: 0; }
 .yt-picked-label { color: var(--muted); font-size: .85rem; }
 .yt-picked-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px;
   border: 1px solid var(--accent); border-radius: var(--radius-m); }

@@ -177,7 +177,7 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
         val field = if (why == null) YOUTUBE_FIELD else ""
         val hint = if (why == null) YOUTUBE_HINT else "<p class=\"hint\">No sheets from YouTube here: ${PyText.escape(why)}.</p>"
         return assets.template("request.html").replace("__CSRF__", PyText.escape(controls.csrf))
-            .replace("__YOUTUBE__", field).replace("__YOUTUBEHINT__", hint)
+            .replace("__KEEPS__", if (controls.inApp) KEEPS_PHONE else KEEPS).replace("__YOUTUBE__", field).replace("__YOUTUBEHINT__", hint)
     }
 
     companion object {
@@ -203,10 +203,14 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
         /** library_page._YOUTUBE_FIELD and _YOUTUBE_HINT_SITES: the request form's YouTube video field and its line,
          * where the phone makes a sheet from a video: its lyrics from the lyrics sites alone, as the phone hears no
          * words (vectors/web/library_page.json's cases hold the page byte for byte). */
-        const val YOUTUBE_FIELD = "<label class=\"f youtube-field\"><span>YouTube video <em>(optional)</em></span>" +
+        const val YOUTUBE_FIELD = "<label class=\"name-row youtube-field\"><span>YouTube</span>" +
             "<input name=\"youtube\" maxlength=\"600\" autocomplete=\"off\" inputmode=\"url\" spellcheck=\"false\" " +
-            "placeholder=\"youtube.com/watch?v=…\"></label>"
+            "placeholder=\"video link, optional\"></label>"
         const val YOUTUBE_HINT = "<p class=\"hint\">Sheet made from the video, its lyrics from the lyrics sites</p>"
+
+        /** library_page._KEEPS and _KEEPS_PHONE: what becomes of a song asked for by name, under the form's name. */
+        const val KEEPS = "caracole keeps looking each night"
+        const val KEEPS_PHONE = "Not here? Look it up by its artist and title"
 
         /** Where the words of a song no lyrics site has are heard, the phone hearing none: the server member's
          * `transcribe.why`, which library.js says on the card of a song with a chords-only auto sheet. */
