@@ -693,7 +693,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   #more::after, .bar-in > #scroll:last-child::after { content: ""; position: absolute; top: 0; left: 0;
     bottom: calc(-4px - env(safe-area-inset-bottom)); right: calc(-1 * var(--bar-r)); }
 }
-.size-box #more[aria-expanded="true"] { background: var(--sel); }
+.bar #more[aria-expanded="true"] { background: var(--sel); }
 /* Its two rows: the text size, A− and A+ either side of it, and under it the theme (screen.js), Auto, Light or Dark,
    in a segmented control as wide as the box. */
 .sizes { position: absolute; z-index: 1; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
