@@ -293,6 +293,15 @@ def test_opening_a_songbook_shows_its_set_list_with_each_songs_setting(serve, cf
             "Radiohead/Creep/sheet.html"
         page.click("#songbooks .set-line .set-open")  # and closes it
         assert page.js("document.querySelector('#songbooks .set-card')") is None
+        # Its title is its sheet's link, pressed with no card opened; a song with no sheet has its card alone.
+        assert page.js("Array.from(document.querySelectorAll('#songbooks .set-line')).map((li) => {"
+                       " const a = li.querySelector('h3 a'); return a && a.getAttribute('href'); })")[:2] == \
+            ["Radiohead/Creep/sheet.html", None]
+        page.js("document.addEventListener('click', (e) => { window.pressed = e.target.closest('a, button').tagName;"
+                " e.preventDefault(); }, { once: true })")
+        page.click("#songbooks .set-line h3 a")
+        assert page.js("window.pressed") == "A"
+        assert page.js("document.querySelector('#songbooks .set-card')") is None
         assert "book=Campfire" in page.js("location.hash")
         page.js("window.before = true; location.reload()")
         assert page.wait("window.before === undefined && document.readyState === 'complete'")
