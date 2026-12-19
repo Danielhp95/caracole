@@ -552,7 +552,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
                     }
                     // a redraw counts every song it drew, whether or not its bytes changed
                     val n = if (kind == PhoneKinds.REDRAW) made.written + made.unchanged else made.written
-                    job.stage(stage, "done", PhoneKinds.fill(kind.done, "n" to n))
+                    job.stage(stage, "done", PhoneKinds.fill(kind.done, "songs" to PhoneKinds.songs(n.toLong())))
                 },
             ),
         ).first

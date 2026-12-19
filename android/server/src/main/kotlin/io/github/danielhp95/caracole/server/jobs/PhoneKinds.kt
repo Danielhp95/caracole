@@ -24,12 +24,12 @@ object PhoneKinds {
     }
 
     val RENDER = Kind("render", "render:", "Remake the pages", "The phone's pages", "render" to "Making the pages",
-                      "Remaking pages · {done} of {total}", "Pages remade · {n} songs",
+                      "Remaking pages · {done} of {total}", "Pages remade · {songs}",
                       "Pages not made: {why}", doing = "Remaking the pages")
     /** The render job a Redraw asked for (the sheets' design, PagesDesign: the library page's Redraw, Settings' Redraw
      * sheets): the same pass, every song's pages, named as the owner asked them, its count the notification's bar. */
     val REDRAW = Kind("redraw", "redraw:", "Redraw the sheets", "The sheets", "render" to "Redrawing the sheets",
-                      "Redrawing sheets · {done} of {total}", "Sheets redrawn · {n} songs",
+                      "Redrawing sheets · {done} of {total}", "Sheets redrawn · {songs}",
                       "Sheets not redrawn: {why}", doing = "Redrawing sheets")
     val INBOX = Kind("inbox", "inbox:", "File {name}", "{name}", "file" to "Filing", "Filing {name}…",
                      "Filed · {name} of {song}", "Not filed: {why}", otherwise = "Waiting for its song: {name}",
@@ -93,6 +93,15 @@ object PhoneKinds {
             from = found + piece.length
         }
         return line.length - pieces.last().length >= from && line.endsWith(pieces.last())
+    }
+
+    /** [n] songs as the computer's `caracole render --redraw` counts them ("Sheets redrawn · 1 song", "· 1,204
+     * songs"): its digits in threes, by commas, and "song" alone for one. */
+    fun songs(n: Long): String {
+        val digits = n.toString()
+        val grouped = digits.mapIndexed { i, c -> if (i > 0 && (digits.length - i) % 3 == 0 && c != '-') ",$c" else "$c" }
+            .joinToString("")
+        return "$grouped song" + if (n == 1L) "" else "s"
     }
 
     /** [line] with each `{name}` blank filled from [values]; a blank no value names is left as it is. */

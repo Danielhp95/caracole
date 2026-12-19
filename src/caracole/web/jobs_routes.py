@@ -58,7 +58,6 @@ from caracole.web.jobs import (
     LACUERDA_SEARCH,
     LOOKUP,
     READING,
-    REDRAW_COMMAND,
     REMOVING,
     Job,
     JobStarted,
@@ -67,7 +66,17 @@ from caracole.web.jobs import (
 )
 from caracole.web.pages import Refused
 from caracole.web.review_routes import picks_waiting, review_first
-from caracole.web.status import REQUESTS, Line, SongFacts, changes_left, details_href, job_line, peer_kind, song_line
+from caracole.web.status import (
+    REDRAW_KIND,
+    REQUESTS,
+    SongFacts,
+    changes_left,
+    details_href,
+    job_line,
+    peer_kind,
+    redraws,
+    song_line,
+)
 
 if TYPE_CHECKING:
     from caracole.overrides import Overrides
@@ -281,8 +290,6 @@ def view(job: Job, jobs: list[Job], song_id: int | None, facts: SongFacts | None
     kind = peer or (REDRAW_KIND if redraws(job) else "remove" if job.song_key.startswith(REMOVING) else "export"
                     if job.song_key.startswith((EXPORTING, READING)) else "songbook" if songbook is not None else "song")
     line = job_line(job, facts, ahead=ahead(jobs, job), songbook_page=songbook_page)
-    if kind == REDRAW_KIND and job.state == "done":  # no song's: what its command said at its end
-        line = redrawn(job)
     shown = song_line(line) if kind == "song" else line
     seen = {"id": job.id, "display": job.display or job.title, "songId": song_id, "kind": kind,
             "state": job.state, "fetching": job.fetching, "line": shown.as_json(),
@@ -306,15 +313,6 @@ def view(job: Job, jobs: list[Job], song_id: int | None, facts: SongFacts | None
     return seen
 
 
-REDRAW_KIND = "redraw"  # the view's kind of a Redraw (web/pages_routes.py), the phone's PhoneKinds.REDRAW's word
-
-
-def redraws(job: Job) -> bool:
-    """Whether a job is a Redraw of every sheet (``caracole render --redraw --progress``, pages_routes.py)."""
-    args = tuple(job.steps[0].args) if job.steps else ()
-    return args[:2] == REDRAW_COMMAND and "--progress" in args
-
-
 def redraw_progress(job: Job) -> dict[str, Any]:
     """A Redraw's progress as the library page follows it (library.js, at its foot where it asked): its one step,
     ``steps``, with how far it has got as numbers (``done`` of ``total``, its stage's, None before it counts any), the
@@ -326,13 +324,6 @@ def redraw_progress(job: Job) -> dict[str, Any]:
     counted = done is not None and total is not None
     return {"steps": [{"name": "Sheets", "state": state, "done": done, "total": total}], "at": 0,
             "count": f"{done:,} / {total:,} sheet{'' if total == 1 else 's'} redrawn" if counted else None}
-
-
-def redrawn(job: Job) -> Line:
-    """A Redraw's line once it is done: its stage's last words ("Sheets redrawn · 312 songs"), as the phone's
-    PhoneKinds.REDRAW says its own."""
-    stage = next((s for s in job.stages if s.name == "redraw"), None)
-    return Line("ready", stage.detail if stage is not None and stage.detail else "Done")
 
 
 def peer_outcome(job: Job) -> dict[str, Any] | None:

@@ -23,6 +23,7 @@ from caracole.overrides import Overrides
 from caracole.viewer import page
 from caracole.web.app import Request, WebApp
 from caracole.web.jobs import JobQueue
+from caracole.web.jobs_routes import journal
 from caracole.web.pages_routes import NOT_NOW, REDRAW, not_now_steps, redraw_steps
 
 from conftest import add_song
@@ -256,3 +257,81 @@ def test_a_redraw_shows_how_far_it_has_got_where_it_was_asked_then_its_end(serve
         runner.go.release()
         assert page.wait("said.includes('Sheets redrawn · 3 songs')"), page.js("said")
         assert not page.js("!!document.querySelector('#say-box progress')")
+
+
+def test_the_journal_says_what_a_finished_redraw_did(cfg, queue):
+    """The foot's end of a Redraw links to the Journal (#tab=requests&job=N), whose line of that request says what the
+    Redraw did, as the foot does, never a song's "Added"."""
+    from caracole.get import progress_line
+
+    app = WebApp(cfg, queue, allowed=ALLOWED, csrf="tok")
+
+    def runner(args, emit):
+        emit(progress_line({"stage": "redraw", "state": "running", "detail": "Redrawing sheets · 3 of 3",
+                            "done": 3, "total": 3}))
+        emit(progress_line({"stage": "redraw", "state": "done", "detail": "Sheets redrawn · 3 songs"}))
+        return 0
+
+    queue._runner = runner
+    post(app, "/pages/redraw")
+    queue.run_pending()
+    [request] = journal(app, queue.snapshot(), set())["groups"][0]["requests"]
+    said = (request["says"]["text"], request.get("reason"))
+    assert "Added" not in said[0] and "tonight" not in str(said[1]), said
+    assert "redrawn" in said[0], said
+
+
+@in_chromium
+def test_a_message_with_an_action_said_during_a_redraw_stays_to_be_read(serve, cfg, conn, tmp_path):  # noqa: F811
+    """While a Redraw runs, another message at the foot (a sync's end with its Choose, Link copied) stays its time,
+    the count coming back after it, rather than taking its place at the next poll."""
+    add_song(conn, "Traditional", "Greensleeves")
+    _older_pages(conn, 3)
+    runner = Redrawing(cfg)
+    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 3000})
+    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
+        page.js("[...document.querySelectorAll('#say-box button')].find((b) => b.textContent === 'Redraw').click()")
+        runner.go.release()
+        assert page.wait(f"{FOOT} === '1 / 3 sheets redrawn'")
+        # As sync.js says a sync's end that left differences to choose (foot.say(…, "Choose", "#sheet=sync")).
+        page.js("window.caracoleMessage.say('Synced · 2 differences to choose', 'Choose', '#sheet=sync')")
+        page.wait("false", timeout=1.0)  # a third of its time
+        try:
+            assert page.js(FOOT) == "Synced · 2 differences to choose", page.js(FOOT)
+            page.js("document.getElementById('say-go').click()")  # gone: the count comes back
+            assert page.wait(f"/sheets redrawn$/.test({FOOT})")
+        finally:
+            for _ in range(4):
+                runner.go.release()
+
+
+@in_chromium
+def test_a_redraw_found_running_as_the_page_loads_is_left_out_of_the_list_of_requests(serve, cfg, conn, tmp_path):  # noqa: F811
+    """A Redraw is the foot's to follow, left out of the tray (the list of requests, from two), found running as the
+    page loads as when it was answered: one song asked for beside it, and there is no tray."""
+    from test_web_page_made import request
+
+    add_song(conn, "Traditional", "Greensleeves")
+    _older_pages(conn, 3)
+    runner = Redrawing(cfg)
+    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 600})
+    with browser.Browser(tmp_path / "chrome", width=1280, height=800) as page:
+        page.open(url)
+        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
+        page.js("[...document.querySelectorAll('#say-box button')].find((b) => b.textContent === 'Redraw').click()")
+        runner.go.release()
+        assert page.wait(f"{FOOT} === '1 / 3 sheets redrawn'")
+        page.open(url)  # loaded again mid-way
+        assert page.wait(f"{FOOT} === '1 / 3 sheets redrawn'")
+        request(page, "Muse", "Uprising")
+        assert page.wait("document.querySelectorAll('#requested-list article').length === 1")
+        page.wait("false", timeout=0.6)
+        try:
+            seen = page.js("[document.getElementById('tray').hidden, document.getElementById('tray-sum').textContent,"
+                           " [...document.querySelectorAll('#tray .tray-song')].map((n) => n.textContent)]")
+            assert seen[0] is True and "Redraw the sheets" not in seen[2], seen
+        finally:
+            for _ in range(4):
+                runner.go.release()

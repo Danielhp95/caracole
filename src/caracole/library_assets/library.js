@@ -6439,25 +6439,33 @@
   let trayClosed = false;
   // The list of requests, once there are two or more: one line each, not read out (the songs' lines are), with no
   // steps (the songs' lines have them); a song's name opens its sheet once it is Ready. A songbook's change, or a
-  // removal, is left out: its songbook or line, where it was asked for, says how it goes.
+  // removal, is left out: its songbook or line, where it was asked for, says how it goes; so is a Redraw, which the
+  // foot follows (followRedraw), even one found running as the page loads, before it is followed.
   // While the tray shows, the lines of "Just requested" it lists are out of sight (library.css) but keep speaking:
   // their controls leave the tab order meanwhile (each one's tabindex kept in data-tray-tab, put back as the tray
   // goes), so the keyboard never lands on what no one sees. A line drawn again is seen to by the observer.
   const TABBABLE = "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])";
+  // ``line``'s controls back in the tab order: the tray gone, or the line gone from "Just requested" (underArtist).
+  const trayBack = (line) => {
+    for (const c of line.querySelectorAll("[data-tray-tab]")) {
+      if (c.dataset.trayTab === "") c.removeAttribute("tabindex");
+      else c.setAttribute("tabindex", c.dataset.trayTab);
+      delete c.dataset.trayTab;
+    }
+  };
   const trayTabs = () => {
     const box = byId("requested-list");
     if (!box) return;
     const away = document.body.classList.contains("with-tray");
     for (const line of box.children) {
-      const hide = away && !line.classList.contains("untaken");
-      for (const c of line.querySelectorAll(hide ? TABBABLE : "[data-tray-tab]")) {
-        if (hide && c.dataset.trayTab === undefined) {
+      if (!away || line.classList.contains("untaken")) {
+        trayBack(line);
+        continue;
+      }
+      for (const c of line.querySelectorAll(TABBABLE)) {
+        if (c.dataset.trayTab === undefined) {
           c.dataset.trayTab = c.getAttribute("tabindex") === null ? "" : c.getAttribute("tabindex");
           c.setAttribute("tabindex", "-1");
-        } else if (!hide && c.dataset.trayTab !== undefined) {
-          if (c.dataset.trayTab === "") c.removeAttribute("tabindex");
-          else c.setAttribute("tabindex", c.dataset.trayTab);
-          delete c.dataset.trayTab;
         }
       }
     }
@@ -6467,7 +6475,8 @@
       attributes: true, attributeFilter: ["class"] });
   }
   const trayShow = (view) => {
-    if (!tray || view.kind === "songbook" || view.kind === "remove" || quiet.has(Number(view.id))) return;
+    if (!tray || view.kind === "songbook" || view.kind === "remove" || view.kind === "redraw"
+        || quiet.has(Number(view.id))) return;
     const id = Number(view.id);
     let item = trayItems.get(id);
     if (!item) {
@@ -6575,9 +6584,12 @@
   // the sites' results, the Status). The list and the results are drawn from the songs the page was loaded with, so
   // this line is put back under its artist each time either is drawn (``rejoin``, after render and drawGroups), and
   // the results that found nothing count it as yours (``madeInResults``): "In your songs · 1", and "Nothing for “q”
-  // in the site catalogues", the song being yours now.
+  // in the site catalogues", the song being yours now. Results of the sites count it and show it only where it was
+  // asked for (``asked``: the moment its request was sent) or where the query finds it (``inResults``): a song made
+  // while the next one is searched for is none of that search's.
   const MADE_AFTER = paced("made", 1400);
-  const made = new Map();  // job id -> { song, at, own, joined }
+  const made = new Map();  // job id -> { song, at, asked, own, joined }
+  const askedIn = new Map();  // job id -> the moment (madeAt) a request by name was sent in (sendRequest)
   const madeAt = () => [normal(state.q), state.all, state.show].map(String).join("|");
   const tinted = (node, on) => {
     node.classList.toggle("made", on);
@@ -6641,6 +6653,7 @@
   };
   // ``node`` under its artist here: among their songs, or in a band made for it. False where neither can be.
   const underArtist = (node, data) => {
+    trayBack(node);  // out of "Just requested", where the tray took its controls out of the tab order
     const band = madeBandOf(data);
     if (!band) return makeBand(node, data);
     if (!band.contains(node)) intoBand(band, node, data);
@@ -6654,11 +6667,15 @@
   };
   // The lines made here that the sites' results show under their artists, which the results count as yours: the
   // words of what found nothing, and "In your songs · N" (drawGroups).
+  const inResults = (entry, data) => !state.all || entry.asked === madeAt() || queryFinds(data);
   const madeInResults = () => (state.all ? Array.from(made.values()).filter((entry) => !entry.own && entry.joined
-    && entry.at === madeAt() && arrived.has(entry.song) && arrived.get(entry.song).status !== "removed").length : 0);
+    && entry.at === madeAt() && arrived.has(entry.song) && arrived.get(entry.song).status !== "removed"
+    && inResults(entry, arrived.get(entry.song))).length : 0);
   const madeNow = (job, data, node) => {
     const song = Number(data.id);
-    made.set(job, { song, at: madeAt(), own: byIndex.has(song), joined: false });
+    const at = madeAt();
+    made.set(job, { song, at, asked: askedIn.has(job) ? askedIn.get(job) : at, own: byIndex.has(song), joined: false });
+    askedIn.delete(job);
     tinted(node, true);
     setTimeout(() => whenFree(() => joinArtist(job)), MADE_AFTER);
   };
@@ -6721,8 +6738,9 @@
       }
       if (!same) tinted(node, false);
       if (!entry.joined) continue;  // under "Just requested" still: its moment there (joinArtist)
+      const here = same && inResults(entry, data);  // under its artist in these results, washed
       const plain = !state.all && !normal(state.q) && !filtered();  // the whole list
-      const shown = same || plain || (!state.all && !filtered() && queryFinds(data));
+      const shown = here || plain || (!state.all && !filtered() && queryFinds(data));
       if (!shown) node.remove();
       else if (!underArtist(node, data) && byId("requested-list")) byId("requested-list").prepend(node);
       requestedShown();
@@ -7413,7 +7431,8 @@
     // video picked already, a tile (its thumbnail, served by caracole serve, its title a link to the video, its
     // channel and length) with a ×, "Don't use this video", which drops it and gives the plain field back, empty, for
     // that query from then on. While it is picked the field, out of sight, holds the video's address, which the one
-    // Request sends. None found (``video`` null): none picked. A field you typed in yourself is left as it is; a form
+    // Request sends. None found (``video`` null): none picked. A field you typed in yourself is left as it is, and
+    // while the artist or the title is yours, typed by hand, no video is picked for them; a form
     // with no such field (no sheet is made from a video here) picks nothing.
     const videoField = requestForm ? requestForm.elements.namedItem("youtube") : null;
     const videoLabel = videoField ? videoField.closest("label") : null;
@@ -7436,6 +7455,8 @@
         return;
       }
       if (typedInto.has("youtube") && !videoTile) return;  // yours: left as typed
+      // Names typed by hand are another song's, perhaps: no search's video is picked to be sent with them.
+      if (typedInto.has("artist") || typedInto.has("title")) return;
       if (videoTile && videoTile.dataset.url === url && videoTile.dataset.thumb === String(video.thumb || "")) return;
       const focused = unpickVideo();
       const tile = el("div", "yt-picked");
@@ -7476,12 +7497,14 @@
     };
     const refused = new Set();  // the lines of requests the server refused, gone at the next one
     // The line #requested shows already for the job's song (or, before the song is in the library, for the
-    // same "Artist - Title"), if any: asked for again, it is the one that says how this request goes.
+    // same "Artist - Title"), if any, or the line made here that joined its artist (``made``): asked for again, it is
+    // the one that says how this request goes.
     const spotOf = (view) => {
       const song = songOf(view);
       for (const [id, card] of spots) {
         const was = views.get(id);
-        if (!was || !card.isConnected || !requestedList.contains(card)) continue;
+        const joined = made.has(id) && made.get(id).joined;
+        if (!was || !card.isConnected || !(joined || requestedList.contains(card))) continue;
         const same = song !== null && songOf(was) !== null ? songOf(was) === song : was.display === view.display;
         if (same) return [id, card];
       }
@@ -7494,6 +7517,7 @@
     const sendRequest = (artist, title, sending) => {
       for (const card of refused) card.remove();
       refused.clear();
+      const asked = madeAt();  // the search it is asked for in: its line made counts in that one's results
       let spot = placeholder(artist, title);
       spot.classList.add("untaken");  // no job yet (Sending…), or none ever (refused, unreachable): the tray lists none
       requestedList.prepend(spot);
@@ -7508,16 +7532,26 @@
         }
         spot.classList.remove("untaken");  // a job now, which the tray lists from two
         const id = Number(view.id);
+        askedIn.set(id, asked);
         const shown = spots.has(id) ? [id, spots.get(id)] : spotOf(view);
         if (shown) {  // asked for again: its line says how it goes, where it is, still in the page
           if (chevronOf(spot)) awayGone(chevronOf(spot));  // it leaves the page
           spot.remove();
           keepSelected();
           spot = shown[1];
-          if (shown[0] !== id) spots.delete(shown[0]);
+          if (shown[0] !== id) {
+            spots.delete(shown[0]);
+            if (made.has(shown[0])) made.set(id, made.get(shown[0]));  // a line made: still where it is put back
+            made.delete(shown[0]);
+          }
         } else {
           const i = songOf(view) === null ? undefined : byIndex.get(songOf(view));
           if (i !== undefined) spot = refill(spot, lineFor(songs[i]));  // a song the library has: its line
+          for (const [job, entry] of Array.from(made)) {  // its line made before, out of sight now: this one is its
+            if (job === id || entry.own || entry.song !== songOf(view)) continue;
+            made.delete(job);
+            spots.delete(job);
+          }
         }
         spots.set(id, spot);
         track(view);
@@ -7632,6 +7666,7 @@
       return;
     }
     redrawing = null;
+    foot.going(null);  // over: its count comes back no more once another message leaves
     foot.say(String(line.text || "The redraw is over."), "Journal", "#tab=requests&job=" + Number(view.id));
   };
   const followRedraw = (view) => {
