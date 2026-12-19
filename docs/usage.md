@@ -2291,17 +2291,19 @@ serve](#caracole-serve).
 The tab says what caracole has from each [site it reads](sources.md), with the last nightly run's
 times and requests over the list. It sends no request itself. The sites are grouped by what they
 give: Chord sheets (Ultimate Guitar, LaCuerda, iReal Pro), Tabs (gtptabs.com, harptabs.com,
-gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics) and Audio (YouTube).
+gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics) and Audio (YouTube). A row says what the site
+is, what your library keeps from it and its status; open it for the rest.
 
-| Column | What it counts |
+| Fact | What it says |
 |---|---|
 | Catalogued | The songs in caracole's copy of the site's catalogue, counted as songs, not versions. LaCuerda's count is the songs caracole knows so far, not the site's total. LRCLIB and YouTube have no catalogue. |
 | In your library | What caracole keeps from the site for your songs, and the share of your songs that is. |
 | Last run | The requests the last nightly run sent, out of the site's budget (for YouTube, yt-dlp runs). Lookups and commands run by hand aren't counted. |
 | Status | **OK**, **Cataloguing** (its catalogue isn't read whole yet), **Waiting out** (blocked, with until when and why), **Errors** (nothing has worked since the last error) or **Off** (`enabled = false` in caracole.toml, or YouTube without auto-chords). |
 
-Open a line for what the site's robots.txt closes, its terms where you chose to read it anyway
-(harptabs.com, gametabs.net and YouTube), caracole's pace with it and its last request.
+An open row also says why the status is what it is, caracole's pace with the site, its last request
+and its terms where you chose to read it anyway (harptabs.com, gametabs.net and YouTube). **What it
+asks us not to read** opens to what the site's robots.txt closes.
 
 From the folder, the figures are as of the page's last write. The nightly run writes the page
 before it ends, so the file may show a run with no end yet. Served, the figures are current.

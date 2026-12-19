@@ -92,7 +92,7 @@ file, and none of it loads anything from the network.
 - sites.css and sites.js, after songbooks.js: the Sites tab, in the file as served: a line a site, drawn once from
   the data's ``sites`` (sites.py: what each site's index holds, what your library keeps from it, the last nightly
   run's requests, its status), its icon ``caracoleRows``' ``sourceMark``; a line is a button that opens under itself
-  to robots.txt in words, the site's terms, its index, pace and last request. It asks nothing of anyone.
+  to its facts (its index, the run, pace and last request), the site's terms and robots.txt in words, folded. It asks nothing of anyone.
 - requests.css and requests.js, after sites.js: the Requests tab, on the page caracole serve serves alone (the
   file on disk has neither tab nor panel): every request the server remembers, drawn from ``/requests.json``
   (web/feed.py) with createElement and textContent, asked again while it shows (each request drawn again only

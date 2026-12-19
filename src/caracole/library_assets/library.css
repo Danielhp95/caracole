@@ -71,10 +71,6 @@
 .tab .n { min-width: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--raised); color: var(--muted);
   font-size: .75rem; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .tab .n:empty { display: none; }
-/* The Sites tab's numbers in its head (sites.js `pill`). */
-.stat { padding: 3px 10px; border-radius: var(--radius-pill); background: var(--raised); color: var(--muted); font-size: .82rem;
-  font-variant-numeric: tabular-nums; }
-.stat b { color: var(--text); font-weight: 650; }
 /* The list's foot line (library.js summarize): how many songs, the wanted and those that need review each a link to
    that Status (a thumb's 44 px), the ignored. It sits right above "Updated by caracole …", which then needs no gap. */
 .lib-foot { margin: 40px 0 0; color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }

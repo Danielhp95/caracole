@@ -1,81 +1,61 @@
-/* The Sites tab (sites.js): a line a site, as your songs are lines, in one box; a line opens under itself. From 720px
-   its figures are columns beside the site; narrower, the line keeps the site, its status and its chevron, and its
-   figures move into what it opens. */
-.sites { padding-top: 10px; }
-.sites-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 6px 0 12px; }
-.sites-head h2 { margin: 0 4px 0 0; font-size: 1.25rem; letter-spacing: -0.01em; }
-.ledger { border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); overflow: hidden; }
-.site-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 4px 14px;
-  padding: 8px 14px; }
-.site-row.head { display: none; background: var(--raised); color: var(--muted); font-size: .72rem; font-weight: 700;
-  letter-spacing: .04em; text-transform: uppercase; }
-.site + .site { border-top: 1px solid var(--border); }
-/* A group's heading: a row spanning the table, in the columns' header's look (sites.js GROUPS). */
-.site-group-head { margin: 0; padding: 6px 14px; border-top: 1px solid var(--border); background: var(--raised);
-  color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.site-group-head + .site { border-top: 1px solid var(--border); }
-.ledger > .site-group:first-child .site-group-head { border-top: 0; }
-.site-line { width: 100%; min-height: 52px; border: 0; background: none; color: inherit; font: inherit; text-align: left;
-  cursor: pointer; }
-.site-line:hover, .site-line[aria-expanded="true"] { background: var(--card); }
-.site-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* The Sites tab (sites.js), in the song card's style (card.css: .card-sect, .card-label, .card-rows, .card-row): a box a
+   kind of site, a row a site, at every width: its mark, its name over what it has, what your library keeps from it
+   over its status. Open, a line under it, its facts in a box, a row each, its terms, and robots.txt, folded. */
+.sites { max-width: 47.5rem; margin-inline: auto; padding-top: 18px; }
+.sites-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 0 14px; }
+.sites-head h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+.sites-head p { margin: 0; color: var(--muted); font-size: .88rem; }
+.sites .card-sect + .card-sect { margin-top: 20px; }
+.site-line { min-height: calc(58 * var(--sp)); padding-block: calc(8 * var(--sp)); }
 /* The site's own mark, as a song's line shows it (rows.js sourceMark): its icon, else its lettered badge. */
-.site-icon { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; }
-.site-icon img.source { width: 22px; height: 22px; border-radius: var(--radius-s); }
-.site-names { display: grid; min-width: 0; }
-.site-name { font-weight: 650; line-height: 1.25; }
+.site-line img.source { width: 22px; height: 22px; border-radius: var(--radius-s); }
 .site-role { color: var(--muted); font-size: .8rem; line-height: 1.3; }
-.site-cell { display: none; min-width: 0; font-size: .9rem; }
-.site-cell b { font-weight: 650; font-variant-numeric: tabular-nums; }
-.site-cell small { display: block; color: var(--muted); font-size: .76rem; }
-.site-cell .none { color: var(--muted); }
-.chev { color: var(--faint); text-align: center; }
-.site-line[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.site.is-off .site-name, .site.is-off .site-cell b { color: var(--muted); }
-.site.is-off .site-icon { opacity: .6; }
+.site-end { display: grid; flex: none; justify-items: end; margin-left: auto; text-align: right; }
+.site-kept { font-weight: 600; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.site-chev { display: grid; flex: none; place-items: center; width: calc(24 * var(--sp)); color: var(--muted); }
+.site-chev svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
+.card-row[aria-expanded="true"] > .site-chev { color: var(--accent); }
+.card-row[aria-expanded="true"] > .site-chev svg.glyph { transform: rotate(180deg); }
+.site.is-off .row-name, .site.is-off .site-kept { color: var(--muted); }
+.site.is-off .row-ico { opacity: .6; }
 /* A site's status: a word and a dot, never a colour alone. */
-.sites .badge { display: inline-flex; align-items: center; gap: 5px; justify-self: end; }
-.sites .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.sites .badge.ok { color: var(--found); background: var(--found-bg); }
-.sites .badge.indexing { color: var(--auto); background: var(--auto-bg); }
-.sites .badge.cooling, .sites .badge.errors { color: var(--failed); background: var(--failed-bg); }
-.sites .badge.off { color: var(--ignored); background: var(--ignored-bg); }
-.sites .badge.off::before { width: 6px; height: 6px; background: none; border: 1.5px solid currentColor; }
-.meter { display: block; position: relative; height: 6px; margin-top: 5px; max-width: 150px; border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--faint) 28%, transparent); overflow: hidden; }
+.site-status { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 650; }
+.site-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.site-status.ok { color: var(--found); }
+.site-status.indexing { color: var(--auto); }
+.site-status:is(.cooling, .errors) { color: var(--failed); }
+.site-status.off { color: var(--ignored); }
+.site-status.off::before { width: 6px; height: 6px; background: none; border: 1.5px solid currentColor; }
+.site-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border-top: 1px solid var(--border);
+  background: var(--card); font-size: .9rem; }
+.site-more[hidden] { display: none; }
+.site-more p { margin: 0; overflow-wrap: anywhere; }
+.site-facts { margin: 0; border-radius: var(--radius-l); background: var(--surface); }
+.site-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 14px; }
+.site-facts > div + div { border-top: 1px solid var(--border); }
+/* Why a site's status is what it is, in sentences: under its name. */
+.site-facts > .said { display: grid; gap: 2px; }
+.site-facts > .said dd { font-weight: 400; text-align: left; }
+.site-facts dt { flex: none; color: var(--muted); }
+.site-facts dd { min-width: 0; margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.site-facts small { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.meter { display: block; position: relative; height: 6px; margin: 6px 0 2px auto; max-width: 150px;
+  border-radius: var(--radius-s); background: color-mix(in srgb, var(--faint) 28%, transparent); overflow: hidden; }
 .meter > span { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-s); background: var(--faint); }
 .meter.index > span { background: var(--auto); }
-/* What a line opens: its figures (on a phone), robots.txt, its terms, how far its index has got, the rest. */
-.site-more { display: grid; gap: 12px; padding: 4px 14px 16px; background: var(--card); font-size: .88rem; }
-.site-more p { margin: 0; }
-.site-more h3 { margin: 0 0 4px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em;
-  text-transform: uppercase; }
-.more-figures { display: grid; gap: 8px; margin: 0; }
-.more-figures div { display: grid; gap: 2px; }
-.more-figures dt { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .04em;
-  text-transform: uppercase; }
-.more-figures dd { margin: 0; }
-.more-figures small { display: block; color: var(--muted); font-size: .76rem; }
-.robots-tag { display: inline-block; padding: 0 6px; border-radius: var(--radius-s); background: var(--raised); color: var(--muted);
-  font: 700 .68rem/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em;
-  text-transform: none; }
-.closed { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.closed code { border: 1px solid var(--border); background: var(--sunk); color: var(--muted); }
-.closed .more { color: var(--muted); font-size: .8rem; align-self: center; }
-.terms { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: var(--radius-m);
-  background: var(--wanted-bg); color: var(--wanted); font-size: .82rem; font-weight: 550; }
+.terms { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: var(--radius-l);
+  background: var(--wanted-bg); color: var(--wanted); font-size: .84rem; font-weight: 550; }
 .terms::before { content: "!"; flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px;
   margin-top: 1px; border-radius: 50%; border: 1.5px solid currentColor; font-size: .66rem; font-weight: 800; }
-.more-facts { display: grid; gap: 10px; }
-.more-facts .meter { max-width: 260px; }
-@media (min-width: 720px) {
-  .site-row { grid-template-columns: minmax(200px, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 130px 120px 20px; }
-  .site-row.head { display: grid; }
-  .site-cell { display: block; }
-  .more-figures { display: none; }
-  .site-more { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px 28px; padding-left: 52px; }
-  .more-robots { grid-row: span 2; }
-}
+.site-robots .card-row { padding-inline: 14px; }
+.site-robots .site-chev { margin: 0 -4px 0 auto; }
+.site-robots .site-role::first-letter { text-transform: uppercase; }
+.site-robots .site-role { display: block; }
+.site-closed { display: grid; gap: 8px; padding: 10px 14px 12px; }
+.site-closed[hidden] { display: none; }
+.site-paths { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.site-paths code { border: 1px solid var(--border); background: var(--sunk); color: var(--muted); }
+.site-paths .more { color: var(--muted); font-size: .8rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .chev { transition: transform .15s; }
+  .site-chev svg.glyph { transition: transform .15s; }
 }
