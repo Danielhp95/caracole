@@ -21,6 +21,11 @@ data class Record(val fn: String, val args: JsonArray, val kw: JsonObject, val o
  * never skips.
  */
 object Corpus {
+    /** The caracole the corpus's records name for caracole's own version (helpers.corpus.CARACOLE_VERSION): a fixed
+     * one, never a release's, so a release moves no vector. A replay gives it the phone's side in place of
+     * SyncEngine.CARACOLE. */
+    const val CARACOLE_VERSION = "1.1.0"
+
     /** Opens a vector by its path; by default from the folder in the system property `caracole.conformance`, which
      * Gradle sets for every test task. An androidTest sets it from the instrumentation's AssetManager. */
     @JvmStatic

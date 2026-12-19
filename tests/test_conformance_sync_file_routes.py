@@ -46,7 +46,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 import pytest
-from helpers.corpus import VECTORS, check, jsonl
+from helpers.corpus import VECTORS, check, fixed_version, jsonl
 
 from caracole import db, peer_file
 from caracole import peer_sync as sync
@@ -325,7 +325,7 @@ def corpus(tmp_path_factory):
 @pytest.fixture(scope="module")
 def made(corpus):
     """The records, made once: the server's zone UTC and the routes' clock at ``NOW``, as the vectors'."""
-    with pytest.MonkeyPatch.context() as patched:
+    with pytest.MonkeyPatch.context() as patched, fixed_version():
         patched.setenv("TZ", "UTC")
         time.tzset()
         patched.setattr(sync_file_routes, "_now", lambda: NOW)

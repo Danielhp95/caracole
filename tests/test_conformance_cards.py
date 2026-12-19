@@ -63,7 +63,7 @@ from caracole.overrides import (
 from caracole.songs import get_song, list_songs, update_song
 from caracole.versions import upsert_version
 from conftest import add_song
-from helpers.corpus import VECTORS, check, dump_fixture, jsonl, phone_schema
+from helpers.corpus import VECTORS, check, dump_fixture, fixed_version, jsonl, phone_schema
 from helpers.library_songs import TABS, hotel_california, with_versions
 from helpers.zones import local_zone
 
@@ -344,7 +344,7 @@ FEW = (("Eagles",), ("Soda Stereo", "Estopa"), ("宋冬野",))
 def records(tmp_path: Path) -> list[dict[str, Any]]:
     """The records, made in UTC, the zone a card's day looked is said in (stamps.said_day), as the phone's test JVMs
     run in it (android/build.gradle.kts)."""
-    with local_zone("UTC"):
+    with local_zone("UTC"), fixed_version():
         return _records(tmp_path)
 
 

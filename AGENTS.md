@@ -253,10 +253,12 @@ why not, and the command each runs. Its `GATES` hold each one's paths; those tha
   `.superpowers/shots/<branch>/index.html`: show the owner the pictures. (Until the corpus leaves the inlined assets'
   bytes out of its page vectors, the smoke set's corpus checks fail on such a change: regenerate the corpus, and the
   change takes `--targeted`.)
-- **Any other change**: `gates --targeted`, the tests named after the modules it touched, the corpus generators they
-  concern (check mode; `--list` gives the command that writes them), the Gradle modules whose tests read what it
-  touched, and e2e, release, auto-chords and flake where their paths say. Without `--targeted`, the full gates the
-  paths ask for, the whole suite among them.
+- **Any other change**: `gates --targeted`, the tests named after the modules it touched and those that import a test
+  or helper it touched, the corpus generators they concern (check mode; `--list` gives the command that writes them),
+  the Gradle modules whose tests read what it touched, and e2e, release, auto-chords and flake where their paths say;
+  the whole suite where it names no test for a change to src/ or tests/. Without `--targeted`, the full gates the
+  paths ask for, the whole suite among them. An untracked file counts only under src/, tests/, android/ or nix/, or
+  where a gate's paths name it.
 - **A release** runs every gate: `gates --all`.
 
 ```
@@ -294,6 +296,8 @@ python3 -m tests.helpers.gates --all                # a release (--list --all: e
   - test_nix_package.py checks them.
 - The version is in pyproject.toml and src/caracole/__init__.py; the package check compares `caracole --version` with
   pyproject's, and test_cli.py expects `caracole --version` to say `__version__`, the app's versionName too (test_version.py).
+- The words nix/package.nix's installCheck greps and each unit's ExecStart are held by test_nix_words.py, which reads
+  them from the Nix files: a command's words or the CLI changed fail there before `nix flake check`.
 - A Nix file may set only `CARACOLE_*` variables the source reads (test_nix_package.py). A unit setting changes
   together with its expectation in nix/module-check.nix.
 - docs/deploy.md's Ubuntu part pins by hand what Nix pins:

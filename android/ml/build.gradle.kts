@@ -121,9 +121,12 @@ kotlin {
 
 // The JVM's tests of the pipeline (PipelineCheckpointsTest) run the CQT, whose resamples are libsoxr's: the host's
 // build, :autochords' hostSoxr, as :autochords' own tests load it.
+// EndToEndTest reads the corpus's models.jsonl as a file: an input of the test tasks.
 tasks.withType<Test>().configureEach {
     dependsOn(":autochords:hostSoxr")
     systemProperty("java.library.path", project(":autochords").layout.buildDirectory.dir("hostSoxr").get().asFile.path)
+    inputs.file("../../tests/conformance/vectors/autochords/models.jsonl").withPropertyName("models")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {

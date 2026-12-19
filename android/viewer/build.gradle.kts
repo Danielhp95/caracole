@@ -55,3 +55,12 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }
+
+// viewer/'s scripts and stylesheets, read by :viewer's tests whatever the classpath's normalization ignores of them
+// (build.gradle.kts): ViewerAssetsTest compares the copies with the files, PhoneRenderTest hashes every file the page
+// builder reads, the pages' policies hash them. An edit to one runs them again.
+val viewerAssets: File = file("../../src/caracole/viewer")
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree(viewerAssets) { include("*.js", "*.css") }).withPropertyName("viewerAssets")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

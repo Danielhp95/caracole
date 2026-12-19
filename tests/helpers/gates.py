@@ -1,8 +1,9 @@
 """The merge gates a change needs, run at once: ``python3 -m tests.helpers.gates`` from the repository's root (no nix
 shell: each gate enters its own).
 
-- A change is what differs from the merge base with ``--base`` (main by default), committed or not, untracked files
-  included (``statuses``: each path's git status, an untracked one ``A``).
+- A change is what differs from the merge base with ``--base`` (main by default), committed or not, and the untracked
+  files a gate could want (``statuses``: each path's git status, an untracked one ``A``; ``counted_untracked``: under
+  src/, tests/, android/ or nix/, or matching a gate's pattern or PRESENTATION; any other decides nothing).
 - A presentation-only change (``presentation_only``: the stylesheets, scripts and templates of viewer/,
   library_assets/ and web/, their page tests, docs, notes; nothing added or removed under src/) runs the ``ui`` gate
   alone: the smoke set (``SMOKE``), the tests of what the diff touched (``related_tests``, at most ``RELATED``) and
@@ -10,8 +11,8 @@ shell: each gate enters its own).
 - Any other change runs each gate of ``GATES`` whose pattern a changed path matches (``needed``), the whole suite
   always; ``--targeted`` runs instead what it touched (``targeted``): the tests named after its modules and those
   related to its assets, the corpus areas they write (in check mode), the Gradle modules that read them, and the
-  e2e, release, auto-chords and flake gates where their paths say. The whole suite and every gate run at a release
-  (``--all``).
+  e2e, release, auto-chords and flake gates where their paths say; the whole suite where it selects no test for a change
+  to src/ or tests/. The whole suite and every gate run at a release (``--all``).
 - The gates of one ``lane`` run one after another in GATES' order, the lanes at once (``run``): those that build
   android/ share one, as two Gradle builds of one project must not overlap.
 - Each writes its output to OUT/<gate>.log (``--out``, a new folder by default); the summary says each one's exit
@@ -58,20 +59,21 @@ class Gate:
 GRADLE_TEST = ("gradle", "-p", "android", "test", "-x", "testReleaseUnitTest")
 
 # A viewer's or the library page's stylesheet, script or template: inlined into the pages as it is, on both sides (the
-# phone copies them byte for byte), so the corpus holds none of their bytes (lane C's masking) and no Kotlin test
-# reads them.
+# phone copies them byte for byte), so the corpus holds none of their bytes (lane C's masking). Some Kotlin tests read
+# them (:server's and :viewer's: their bytes copied, their hashes, no swap's words in them), which their test tasks
+# declare as inputs: the gradle gate runs for one where the change is more than presentation.
 PAGE_ASSET = r"src/caracole/(viewer|library_assets)/[^/]+\.(css|js|html)"
 
 # AGENTS.md's "Before a change is done", as data.
 GATES: tuple[Gate, ...] = (
     Gate("pytest", ("nix", "develop", "-c", "pytest", "-q"), None),
-    # What the Gradle build reads: android/, the corpus, the fixtures, and what it copies of src/ but the page assets.
+    # What the Gradle build reads: android/, the corpus, the fixtures, and what it copies of src/.
     Gate("gradle", ("nix", "develop", "./android", "-c", *GRADLE_TEST),
-         r"^(android/|tests/(conformance|fixtures)/|src/caracole/web/"
-         r"|src/caracole/(library_assets|viewer)/(?![^/]+\.(css|js|html)$))", lane="android"),
+         r"^(android/|tests/(conformance|fixtures)/|src/caracole/(web|library_assets|viewer)/)", lane="android"),
     Gate("gradle-ml", ("nix", "develop", "./android#ml", "-c", *GRADLE_TEST),
          r"^(android/(ml/|app/src/(ml|noMl|debugMl|testDebugMl|androidTestMl)/|flake\.(nix|lock)"
-         r"|scripts/(build-onnxruntime|onnxruntime-ops)\.sh)|nix/onnxruntime)",
+         r"|scripts/(build-onnxruntime|onnxruntime-ops)\.sh)|nix/onnxruntime"
+         r"|tests/conformance/vectors/autochords/models\.jsonl)",  # :ml's EndToEndTest reads it
          lane="android", supersedes=("gradle",)),
     Gate("e2e", ("nix", "develop", "-c", "pytest", "-q", "-n", "0", "-p", "no:cacheprovider",
                  "tests/test_android_e2e.py"),
@@ -83,17 +85,21 @@ GATES: tuple[Gate, ...] = (
     Gate("release", ("bash", "-c", "android/scripts/release-check.sh && "
                                    "nix develop ./android#ml -c gradle -p android testReleaseUnitTest"),
          r"^(android/(.*\.gradle\.kts|gradle\.properties|flake\.(nix|lock)|[\w-]+/native/"
-         r"|scripts/(release|native)-check\.sh|app/src/main/AndroidManifest\.xml)|nix/onnxruntime)",
+         r"|scripts/(release|native)-check\.sh|app/src/main/AndroidManifest\.xml|[\w-]+/(proguard|consumer)-rules\.pro)"
+         r"|nix/onnxruntime)",
          lane="android"),
     Gate("autochords", ("nix", "develop", ".#autochords", "-c", "pytest", "-q", "-p", "no:cacheprovider",
                         "-m", "autochords"),
          r"^(src/caracole/(autochords/|transcribe_job\.py)|tests/(test_autochords|test_conformance_autochords"
          r"|test_transcribe)|tests/fixtures/autochords/|tests/helpers/(autochords_reference|synth_music)\.py"
          r"|nix/autochords|flake\.(nix|lock))"),
-    # How the package is built (nix/package.nix), and Nix itself; and a file added to or removed from src/, which the
-    # wheel must hold file for file. An edit to src/ or tests/ is the pytest gate's: the package's check is that suite
-    # once more.
-    Gate("flake", ("nix", "flake", "check"), r"^(pyproject\.toml|LICENSE|nix/|flake\.(nix|lock))",
+    # How the package is built (nix/package.nix), and Nix itself; the CLI, the config and the service's marker, with
+    # which nix/module-check.nix parses the units' command lines and loads the module's caracole.toml; and a file
+    # added to or removed from src/, which the wheel must hold file for file. Another edit to src/ or tests/ is the
+    # pytest gate's: the package's check is that suite once more, and tests/test_nix_words.py holds the words its
+    # installCheck greps and the units' command lines (``NIX_WORDS``).
+    Gate("flake", ("nix", "flake", "check"),
+         r"^(pyproject\.toml|LICENSE|nix/|flake\.(nix|lock)|src/caracole/(cli|config|service)\.py$)",
          added_or_removed=r"^src/"),
 )
 
@@ -102,7 +108,6 @@ PRESENTATION = re.compile(
     rf"^({PAGE_ASSET}"
     r"|src/caracole/web/[^/]+\.(css|js|html)"
     r"|tests/test_(viewer|library|web_page|ui_smoke)\w*\.py|tests/helpers/shots\.py"
-    r"|tests/fixtures/viewer/guard/.*"
     r"|docs/.*|(.*/)?AGENTS\.md|README\.md)$")
 
 # The ui gate's smoke set: what holds every page whatever its looks (its policy, its icon, its design's version, its
@@ -113,7 +118,16 @@ SMOKE = (
     "tests/test_web_pages_design.py", "tests/test_library_assets.py", "tests/test_library_safety.py",
     "tests/test_page.py", "tests/test_conformance_viewer_pages.py", "tests/test_conformance_library_page.py",
     "tests/test_conformance_web.py", "tests/test_ui_smoke.py",
+    # every script read as text (no markup from a text, nothing asked of the network), the words a person reads, and
+    # no swap's words in a script or stylesheet the phone inlines (PhoneWords.SWAPS, test_phone_swaps.py)
+    "tests/test_page_scripts.py", "tests/test_vocabulary.py", "tests/test_phone_swaps.py",
 )
+# Where a change's paths say the words nix/package.nix's installCheck greps or the units' command lines
+# nix/module-check.nix parses could move: test_nix_words.py, which reads both, in the flake check's place.
+NIX_WORDS = (r"^src/caracole/(commands/[^/]+|cli|config|service)\.py$|^nix/(package|module)\.nix$",
+             "tests/test_nix_words.py")
+# The pages the README's screenshots take are the demo library's, which test_ui_smoke.py builds too.
+SCREENSHOTS = (r"^docs/screenshots/[^/]+\.py$", "tests/test_ui_smoke.py")
 RELATED = 12  # test files the ui gate runs for what a diff touched, the likeliest first; a release runs the rest
 COMMON = 30  # an identifier more test files than this name says nothing of which ones a change concerns
 UI = Gate("ui", (), None)  # its command made by ``ui_gate`` for the change
@@ -171,16 +185,29 @@ def fork_point(base: str, cwd: Path | None = None) -> str:
     return _git("merge-base", base, "HEAD", cwd=cwd).strip()
 
 
+# An untracked file counts only where a gate could want it: under these folders, or matching a gate's pattern or
+# PRESENTATION. Any other (the owner's notes and scripts at the root) decides nothing.
+UNTRACKED_COUNTED = re.compile(r"^(src|tests|android|nix)/")
+
+
+def counted_untracked(path: str) -> bool:
+    """Whether an untracked file is part of the change: under src/, tests/, android/ or nix/, or a path some gate's
+    pattern or PRESENTATION matches."""
+    return bool(UNTRACKED_COUNTED.match(path) or PRESENTATION.match(path) or any(
+        gate.paths is not None and re.search(gate.paths, path) for gate in GATES))
+
+
 def statuses(base: str, cwd: Path | None = None) -> dict[str, str]:
-    """Each path the change touches, committed since the merge base with ``base``, uncommitted or untracked, and its
-    status: A added (or untracked), D deleted, M modified (a rename is a path deleted and one added)."""
+    """Each path the change touches, committed since the merge base with ``base``, uncommitted, or untracked where it
+    counts (``counted_untracked``), and its status: A added (or untracked), D deleted, M modified (a rename is a path
+    deleted and one added). Paths are read NUL-separated, never quoted, whatever their characters."""
     found: dict[str, str] = {}
-    for line in _git("diff", "--name-status", "--no-renames", fork_point(base, cwd), cwd=cwd).splitlines():
-        letter, _, path = line.partition("\t")
+    fields = _git("diff", "--name-status", "--no-renames", "-z", fork_point(base, cwd), cwd=cwd).split("\0")
+    for letter, path in zip(fields[0::2], fields[1::2]):
         if path:
             found[path] = letter[:1]
-    for path in _git("ls-files", "--others", "--exclude-standard", cwd=cwd).splitlines():
-        if path:
+    for path in _git("ls-files", "-z", "--others", "--exclude-standard", cwd=cwd).split("\0"):
+        if path and counted_untracked(path):
             found[path] = "A"
     return dict(sorted(found.items()))
 
@@ -226,7 +253,7 @@ def changed_lines(base: str, paths: list[str], status: dict[str, str], cwd: Path
     if paths:
         current = None
         # The user's diff settings left out: an external diff tool, colour, mnemonic prefixes.
-        diff = _git("diff", "--no-ext-diff", "--no-color", "--no-prefix", "-U0", fork_point(base, cwd), "--", *paths,
+        diff = _git("-c", "core.quotepath=false", "diff", "--no-ext-diff", "--no-color", "--no-prefix", "-U0", fork_point(base, cwd), "--", *paths,
                     cwd=cwd)
         for line in diff.splitlines():
             if line.startswith("+++ ") or line.startswith("--- "):
@@ -269,7 +296,8 @@ def doc_readers(paths: list[str], root: Path) -> list[str]:
 
 def ui_tests(paths: list[str], status: dict[str, str], base: str, root: Path) -> list[str]:
     """The ui gate's test files for a change: the smoke set where src/ or tests/ changed, the test files it changed
-    (those still there), those related to its page assets' changed lines (``related_tests``), and the docs' readers."""
+    (those still there), those related to its page assets' changed lines (``related_tests``), the docs' readers, the
+    corpus generators that import a test it changed, and the demo library's smoke test for the screenshots' maker."""
     src = any(_looked_at(path) for path in paths)
     files = [path for path in SMOKE if (root / path).is_file()] if src else []
     files += [path for path in paths if re.fullmatch(r"tests/test_\w+\.py", path) and (root / path).is_file()]
@@ -280,6 +308,9 @@ def ui_tests(paths: list[str], status: dict[str, str], base: str, root: Path) ->
         names |= identifiers(path, lines)
     files += related_tests(names, root, leave=tuple(files))
     files += doc_readers(paths, root)
+    files += [test for test in importers(paths, root) if _generator(test)]
+    files += [test for pattern, test in (SCREENSHOTS,)
+              if any(re.search(pattern, path) for path in paths) and (root / test).is_file()]
     return list(dict.fromkeys(files))
 
 
@@ -306,9 +337,46 @@ def _imports(text: str, dotted: str) -> bool:
                for block in re.findall(rf"from {re.escape(package)} import (\([^)]*\)|[^\n]*)", text))
 
 
+def _generator(test: str) -> bool:
+    return bool(re.fullmatch(r"tests/(test_conformance_\w+|test_corpus_helpers|test_scenario_helper)\.py", test))
+
+
+def _test_module(path: str) -> str | None:
+    """The name a test file or a helper is imported by (test_search, helpers.corpus); None for any other path."""
+    if match := re.fullmatch(r"tests/(test_\w+)\.py", path):
+        return match[1]
+    if match := re.fullmatch(r"tests/helpers/(\w+)\.py", path):
+        return f"helpers.{match[1]}"
+    return None
+
+
+def _says_import(text: str, module: str) -> bool:
+    if module.startswith("helpers."):
+        return _imports(text, module)
+    return bool(re.search(rf"^\s*(from {re.escape(module)} import|import {re.escape(module)}\b)", text, re.M))
+
+
+def importers(paths: list[str], root: Path) -> list[str]:
+    """The test files (tests/test_*.py) that import a changed test file or helper of tests/helpers/, by way of other
+    test files and helpers too; those changed left out."""
+    files = {f"tests/{p.name}": p.read_text(errors="replace") for p in sorted((root / "tests").glob("test_*.py"))}
+    files |= {f"tests/helpers/{p.name}": p.read_text(errors="replace")
+              for p in sorted((root / "tests/helpers").glob("*.py"))}
+    reached = {path for path in paths if _test_module(path)}
+    frontier = set(reached)
+    while frontier:
+        names = [_test_module(path) for path in frontier]
+        frontier = {path for path, text in files.items()
+                    if path not in reached and any(_says_import(text, name) for name in names if name)}
+        reached |= frontier
+    return sorted(path for path in reached - set(paths) if re.fullmatch(r"tests/test_\w+\.py", path))
+
+
 def corpus_tests(paths: list[str], root: Path) -> list[str]:
     """The corpus's generators (tests/test_conformance_*.py and the helpers' two) a change concerns: those that import
-    a module it touched (or a helper of tests/helpers/ that does), and those that write an area it touched."""
+    a module it touched (or a helper of tests/helpers/ that does), those that write an area it touched, those whose
+    frozen inputs it touched (tests/conformance/inputs/<generator>.json), and those that import a test file or a
+    helper it touched (``importers``)."""
     generators = sorted([*(root / "tests").glob("test_conformance_*.py"), root / "tests/test_corpus_helpers.py",
                          root / "tests/test_scenario_helper.py"])
     texts = {f"tests/{p.name}": p.read_text(errors="replace") for p in generators if p.is_file()}
@@ -328,8 +396,11 @@ def corpus_tests(paths: list[str], root: Path) -> list[str]:
                       else "tests/test_conformance_library_page.py")
         elif re.fullmatch(r"src/caracole/web/[^/]+\.(css|js|html)", path):
             found.add("tests/test_conformance_web.py")
-        elif re.fullmatch(r"tests/(test_conformance_\w+|test_corpus_helpers|test_scenario_helper)\.py", path):
+        elif _generator(path):
             found.add(path)
+        elif inputs := re.fullmatch(r"tests/conformance/inputs/(test_\w+)\.json", path):
+            found.add(f"tests/{inputs[1]}.py")
+    found |= {test for test in importers(paths, root) if _generator(test)}
     return sorted(test for test in found if (root / test).is_file())
 
 
@@ -359,8 +430,11 @@ def gradle_modules(paths: list[str], root: Path) -> list[str] | None:
             modules |= _kotlin_readers(area[2], root) | ({"core"} if area[1] != "vectors" else set())
         elif folder := re.match(r"tests/fixtures/([\w-]+)/", path):
             modules |= _kotlin_readers(folder[1], root)
-        elif path.endswith(".py") or re.fullmatch(PAGE_ASSET, path):
+        elif path.endswith(".py"):
             continue
+        elif re.fullmatch(PAGE_ASSET, path):
+            # :server's tests read viewer/'s scripts and stylesheets too (PhoneWordsTest), and library_assets/'s
+            modules |= {"server", "viewer"} if "/viewer/" in path else {"server"}
         elif path.startswith("src/caracole/viewer/"):
             modules.add("viewer")
         elif path.startswith(("src/caracole/library_assets/", "src/caracole/web/")):
@@ -406,8 +480,9 @@ def concrete(gates: list[Gate], paths: list[str], status: dict[str, str], base: 
 
 def targeted(paths: list[str], status: dict[str, str], base: str, root: Path) -> list[Gate]:
     """What a change touched, in the full gates' place (``--targeted``): a presentation-only change's ui gate; else
-    the test files of its modules (``module_tests``), the tests it changed, the ui set where it changed a page asset,
-    on -n auto; the corpus areas it concerns in check mode (``corpus_tests``); the Gradle modules that read them
+    the test files of its modules (``module_tests``), the tests it changed and those that import a test or helper it
+    changed (``importers``), ``NIX_WORDS``' and ``SCREENSHOTS``' where their paths say, the ui set where it changed a
+    page asset, on -n auto (the whole suite where none of these is and src/ or tests/ changed); the corpus areas it concerns in check mode (``corpus_tests``); the Gradle modules that read them
     (``gradle_modules``; gradle-ml whole where its paths say); and the e2e, release, auto-chords and flake gates where
     theirs do."""
     if presentation_only(paths, status):
@@ -419,12 +494,18 @@ def targeted(paths: list[str], status: dict[str, str], base: str, root: Path) ->
             files += module_tests(path, root)
         elif re.fullmatch(r"tests/test_\w+\.py", path) and (root / path).is_file():
             files.append(path)
+    files += importers(paths, root)
+    files += [test for pattern, test in (NIX_WORDS, SCREENSHOTS)
+              if any(re.search(pattern, path) for path in paths) and (root / test).is_file()]
     if any(PRESENTATION.match(path) and path.startswith("src/") for path in paths):
         files += ui_tests([path for path in paths if PRESENTATION.match(path)], status, base, root)
     files = [path for path in dict.fromkeys(files) if path not in corpus and path != "tests/test_android_e2e.py"]
     gates: list[Gate] = []
     if files:
         gates.append(_pytest("pytest", files, workers="auto"))
+    elif not corpus and any(path.startswith(("src/", "tests/")) for path in paths):
+        # nothing named after what changed (conftest.py, a data file of src/): the whole suite
+        gates.append(next(gate for gate in GATES if gate.name == "pytest"))
     if corpus:
         gates.append(_pytest("corpus", corpus, workers="4"))
     wanted = {gate.name for gate in needed(paths, status)}

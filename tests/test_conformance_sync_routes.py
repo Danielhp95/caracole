@@ -49,9 +49,9 @@ from urllib.parse import urlencode
 
 import httpx
 import pytest
-from helpers.corpus import VECTORS, check, jsonl
+from helpers.corpus import CARACOLE_VERSION, VECTORS, check, fixed_version, jsonl
 
-from caracole import __version__, db, normalize
+from caracole import db, normalize
 from caracole import peer_sync as sync
 from caracole.web import sync_routes
 from caracole.web.app import Request, WebApp
@@ -137,7 +137,7 @@ def state_of(lib, *, name: str = "Desk", base: dict | None = None, changes=None,
             units.pop(unit_id, None)
         else:
             units[unit_id] = sync.Unit(unit_id, *unit)
-    return sync.state_document(THERE_ID, __version__, name, units, base, now=THEN, indexes=indexes or {},
+    return sync.state_document(THERE_ID, CARACOLE_VERSION, name, units, base, now=THEN, indexes=indexes or {},
                                kept=kept) | {"token": "<token>"}
 
 
@@ -492,7 +492,8 @@ def in_utc(monkeypatch):
 
 
 def test_sync_routes_jsonl_is_what_the_tabs_routes_answer(corpus, monkeypatch, in_utc):
-    records = route_records(corpus, monkeypatch)
+    with fixed_version():
+        records = route_records(corpus, monkeypatch)
     assert {r["fn"] for r in records} == {"GET /api/sync", "POST /sync/compare",
                                           "GET /api/sync/unit", "GET /api/sync/indexes", "POST /sync/apply"}
     check(WEB / "sync_routes.jsonl", jsonl(records, corpus="web/sync_routes", made_by=MADE_BY))
