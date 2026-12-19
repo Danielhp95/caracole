@@ -494,7 +494,7 @@ body.with-tray .requested:not(:has(.lines > .untaken)) + .yours-label { display:
 /* The requests, folded to a pill in the corner over the page's margin, on every width; opened, a list above it. */
 .tray { position: fixed; z-index: 3; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex;
   flex-direction: column-reverse; width: max-content; max-width: calc(100vw - 32px); border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 8px 28px rgb(0 0 0 / 18%); }
+  border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--pop-shadow); }
 /* Over a message at the foot (message.css) while one shows: never under it. */
 body.saying .tray { bottom: calc(24px + env(safe-area-inset-bottom) + var(--say-h, 56px)); }
 .tray.open { width: min(26rem, calc(100vw - 32px)); border-radius: var(--radius-l); }

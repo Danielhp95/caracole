@@ -24,7 +24,7 @@ button.book-line:hover { background: var(--raised); }
 .book-line:focus-visible, .new-book:focus-visible { outline-offset: -3px; border-radius: var(--radius-l); }
 /* The one open beside the list (on a phone none is: the list is put away). */
 @media (min-width: 900px) {
-  .book-line[aria-current="true"] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+  .book-line[aria-current="true"] { background: var(--sel); }
   .book-line[aria-current="true"] .book-name { color: var(--accent); }
 }
 .book-name { font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
@@ -134,7 +134,7 @@ a.set-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .set-gone { color: var(--muted); font-size: .82rem; font-weight: 600; }
 /* A song dragged: over the others, which make room for it as it passes. */
 .set-line.dragging { position: relative; z-index: 2; border-radius: var(--radius-l); background: var(--raised);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 22%); }
+  box-shadow: var(--pop-shadow); }
 .set-line.dragging .grip { cursor: grabbing; }
 @media (prefers-reduced-motion: no-preference) {
   .set-line.making-room { transition: transform .12s ease-out; }
@@ -190,7 +190,7 @@ span.step-value { display: grid; place-items: center; }
 .set-card .set-switch > select.on { width: 8.8rem; }  /* the one it is, whole: under its name on a phone */
 .set-card .set-variant { height: 44px; padding-right: 22px; background-color: var(--raised); color: var(--text); }
 .set-switch > button[aria-pressed="true"], .set-card .set-switch > select.on {
-  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+  background-color: var(--sel); color: var(--accent); }
 /* Add a song: a row whose second line is its field, and the results under it as lines. */
 .add-song { margin-top: 14px; }
 .add-label { display: flex; align-items: center; gap: calc(10 * var(--sp)); min-height: calc(54 * var(--sp));
@@ -305,7 +305,7 @@ span.step-value { display: grid; place-items: center; }
 .selecting .page { padding-bottom: 104px; }
 .selecting:has(.pickbar.open, .pick-command:not([hidden])) .page { padding-bottom: 300px; }
 .pickbar { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--border);
-  background: var(--surface); box-shadow: 0 -6px 24px rgb(0 0 0 / 14%);
+  background: var(--surface); box-shadow: var(--pop-shadow);
   padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left)); }
 /* One line: the way out, the count, then the songbook's menu, its name and the buttons; on a phone a

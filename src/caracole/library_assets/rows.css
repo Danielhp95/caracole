@@ -276,7 +276,7 @@ body.offline #found .line-action button, body.offline #found .lacuerda-search-go
 .info-tip-text { position: absolute; z-index: 6; top: calc(100% + 4px); left: -12px; width: 1px; height: 1px;
   max-width: min(20rem, calc(100vw - 48px)); margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%);
   white-space: nowrap; border: 0 solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface);
-  color: var(--text); box-shadow: var(--pop-shadow, 0 10px 30px rgb(0 0 0 / 18%)); font-size: .85rem; font-weight: 400;
+  color: var(--text); box-shadow: var(--pop-shadow); font-size: .85rem; font-weight: 400;
   letter-spacing: normal; text-transform: none; line-height: 1.35; }
 .info-tip:has(> .info-tip-btn[aria-expanded="true"]) > .info-tip-text { width: max-content; height: auto; margin: 0;
   padding: 8px 12px; overflow: visible; clip-path: none; white-space: normal; border-width: 1px; }

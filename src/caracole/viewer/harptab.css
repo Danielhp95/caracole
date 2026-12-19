@@ -3,7 +3,7 @@
    syllable); a blow in the accent colour, a draw in blue with its "−", a bend's ′ in purple. */
 .harp-tab .hg { display: block; align-self: flex-start; font-size: .82em; line-height: 1.524; white-space: nowrap;
   padding-right: .45em; font-variant-numeric: tabular-nums; }
-.h { position: relative; display: inline-block; font-weight: 700; border-radius: 4px; cursor: pointer;
+.h { position: relative; display: inline-block; font-weight: 700; border-radius: var(--radius-s); cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 .h + .h { margin-left: .32em; }
 /* A larger target than the hole, for a thumb, that moves nothing. */
@@ -57,14 +57,13 @@ html:not([data-ready]) .rp { display: none; }
 .tab-legend .l { margin: 0; }
 .legend a.src { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 .foot .reading a { color: var(--muted); }
-.legend code.sy { padding: 0 .25em; border-radius: 4px; background: var(--raised); color: var(--text);
+.legend code.sy { padding: 0 .25em; border-radius: var(--radius-s); background: var(--raised); color: var(--text);
   font: .95em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 /* A tab caracole can't read: its text as written, in the viewer's tab box, wrapping rather than widening a phone. */
 .harp-tab.raw .tab { font-size: .82em; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* The bar: the harp between − and +, ♪ over Notes (pressed while each hole's note shows), Scroll and More. */
 .bar .notes .ic { font-size: 1.25rem; }
-.bar .notes[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent);
-  box-shadow: inset 0 0 0 1.5px var(--accent); }
+.bar .notes[aria-pressed="true"] { background: var(--sel); color: var(--accent); }
 .bar .keys { max-width: 260px; }
 /* The harp's two lines reach 8 px into − and + (their glyphs in the middle of 44 px leave more empty each side),
    painted over them and letting a touch through to them, so each keeps its whole 44 px target; the position at the

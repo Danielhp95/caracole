@@ -61,14 +61,14 @@ label.btn { cursor: pointer; }
 /* --- the sheet ---------------------------------------------------------------------------------------------- */
 .sync-sheet { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: calc(100% - 48px); margin: auto;
   padding: 18px 20px 16px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border-strong);
-  border-radius: var(--radius-l); background: var(--surface); color: var(--text); box-shadow: var(--card-shadow); }
+  border-radius: var(--radius-l); background: var(--surface); color: var(--text); box-shadow: var(--pop-shadow); }
 .sync-sheet[open] { display: flex; flex-direction: column; gap: 12px; }
 .sync-sheet::backdrop { background: rgb(0 0 0 / 45%); }
 .sync-sheet .grab { display: none; }
 @media (max-width: 719px) {
   .sync-sheet { position: fixed; inset: auto 0 0; width: 100%; max-height: calc(100% - 24px); margin: 0;
     padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--radius-l) var(--radius-l) 0 0;
-    box-shadow: 0 -16px 40px rgb(0 0 0 / 30%); }
+    box-shadow: var(--pop-shadow); }
   .sync-sheet .grab { display: block; flex: none; width: 40px; height: 4px; margin: 0 auto 2px; border-radius: var(--radius-s);
     background: var(--border-strong); }
 }
