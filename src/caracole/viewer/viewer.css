@@ -242,7 +242,7 @@ dl.facts .credit dd { display: flex; flex: 0 1 auto; align-items: baseline; min-
    it. */
 .versions { display: flex; align-items: center; margin: 6px 0 0; }
 .vnow { flex: 0 1 auto; min-width: 0; min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center;
-  gap: 4px 8px; padding: 5px 2px; border: 0; border-radius: var(--radius-l); background: none; color: var(--text);
+  gap: 4px 8px; padding: 5px 2px; border: 0; border-radius: var(--radius-b); background: none; color: var(--text);
   font: inherit; font-size: .88rem; line-height: 1.3; text-align: start; font-variant-numeric: tabular-nums; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 #ver-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
@@ -409,7 +409,7 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
 .tip[data-view="circle"] .tip-dots > span:first-child, .tip[data-view="keys"] .tip-dots > span:last-child {
   background: var(--muted); }
 .tip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: none; color: var(--text); font: inherit;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-b); background: none; color: var(--text); font: inherit;
   font-size: .82rem; font-weight: 650; cursor: pointer; }
 .tip-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
   stroke-linejoin: round; }
@@ -566,7 +566,7 @@ html[data-roles="off"] .tip-nm .nm { color: var(--muted); }
   scrollbar-width: thin; scroll-margin: 8px 0 calc(var(--foot) + 8px); }  /* brought into view clear of the bar */
 .strip button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 4px 2px;
   min-width: 48px;  /* a chord with no shape (N.C.) is its name alone: still a finger's target */
-  border: 0; border-radius: var(--radius-m); background: none; color: var(--text); font: inherit; font-size: .82rem;
+  border: 0; border-radius: var(--radius-b); background: none; color: var(--text); font: inherit; font-size: .82rem;
   font-weight: 700; cursor: pointer; }
 .strip svg { width: 76px; height: auto; }
 
@@ -585,7 +585,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .licence summary { padding: 6px 0; cursor: pointer; }
 .licence pre { margin: 4px 0 0; white-space: pre-wrap; font: .72rem/1.4 ui-monospace, SFMono-Regular, Menlo,
   Consolas, monospace; }
-.foot .pdf { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius-pill);
+.foot .pdf { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius-b);
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;
   text-decoration: none; }
 
@@ -603,13 +603,13 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 .bar-in { display: flex; align-items: center; gap: 4px; max-width: 728px; margin: 0 auto; }
 .bar button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
-  border-radius: var(--radius-l); background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
+  border-radius: var(--radius-b); background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 .bar svg { width: 16px; height: 16px; fill: currentColor; }
 /* − Em +: the song a semitone down or up, its key in short between them, a button that opens the key list; the rest
    sit at the end. */
 .keys { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; height: 54px; max-width: 240px;
-  border-radius: var(--radius-l); background: var(--raised); }
+  border-radius: var(--radius-b); background: var(--raised); }
 .keys .step { height: 54px; font-size: 1.35rem; }
 .now { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 2px;
   text-align: center; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -701,7 +701,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   border: 1px solid var(--border); background: var(--surface); box-shadow: var(--pop-shadow);
   white-space: nowrap; }
 .size-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
-.sizes .seg { border-radius: var(--radius-l); }
+.sizes .seg { border-radius: var(--radius-b); }
 .sizes .seg > button { width: auto; height: auto; min-width: 0; }
 .sizes output { min-width: 4.2em; text-align: center; font-size: .9rem; font-weight: 650;
   font-variant-numeric: tabular-nums; }
@@ -886,11 +886,11 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
     margin: 0 0 0 calc(6px - var(--sep)); padding: 0; border: 0;
     clip-path: inset(calc((100% - 44px) / 2) 0 calc((100% - 44px) / 2) var(--sep)); }
   .bar-in > dl.facts .fact.credit { flex-basis: 4em; }
-  .keys { flex: 0 1 220px; height: 44px; min-width: 172px; max-width: 220px; border-radius: var(--radius-pill);
+  .keys { flex: 0 1 220px; height: 44px; min-width: 172px; max-width: 220px; border-radius: var(--radius-b);
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
-  .keys .step { height: 44px; border-radius: var(--radius-pill); }
-  .bar button.now { height: 44px; border-radius: var(--radius-m); }
-  .bar .tool { flex-direction: row; gap: 7px; width: auto; height: 44px; padding: 0 15px 0 12px; border-radius: var(--radius-pill);
+  .keys .step { height: 44px; border-radius: var(--radius-b); }
+  .bar button.now { height: 44px; border-radius: var(--radius-b); }
+  .bar .tool { flex-direction: row; gap: 7px; width: auto; height: 44px; padding: 0 15px 0 12px; border-radius: var(--radius-b);
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
   .bar .tool > :first-child { height: auto; }
   .bar .necks-toggle, .bar .necks-open, .size-box { margin-left: 0; }
@@ -960,9 +960,9 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
    as Capo's, at the left; the theme (screen.js), Auto, Light or Dark, at the right. Each button 44 px wide. */
 #set-text .text-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #set-text .size-row { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--border-strong);
-  border-radius: var(--radius-l); }
+  border-radius: var(--radius-b); }
 #set-text .size-row > button, #set-text .theme > button { width: 44px; min-width: 44px; height: 44px; }
-#set-text .size-row > button { flex: none; padding: 0; border: 0; border-radius: var(--radius-m); background: none;
+#set-text .size-row > button { flex: none; padding: 0; border: 0; border-radius: var(--radius-b-in); background: none;
   color: var(--text); font: inherit; font-size: 1rem; font-weight: 650; line-height: 1; cursor: pointer; }
 #set-text .size-row > button:focus-visible { outline-offset: -3px; }
 #set-text .size-row output { display: flex; align-items: center; justify-content: center; min-width: 58px;
@@ -982,15 +982,15 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 #capo-row .stepper { flex: none; width: 9.25rem; margin-left: auto; }
 .num-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px;
   margin-bottom: 5px; color: var(--muted); font-size: .84rem; font-weight: 600; }
-.undo { display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border: 0; border-radius: var(--radius-s);
+.undo { display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border: 0; border-radius: var(--radius-b);
   background: none; color: var(--accent); font: inherit; font-size: .76rem; font-weight: 650; cursor: pointer; }
 .undo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
   stroke-linejoin: round; }
 #panel .stepper { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--border-strong);
-  border-radius: var(--radius-l); }
+  border-radius: var(--radius-b); }
 #panel .stepper.changed { border-color: color-mix(in srgb, var(--accent) 60%, var(--border-strong)); }
 #panel .stepper button { flex: none; width: 44px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-b-in);
   background: none; color: var(--text); font-size: 1.15rem; line-height: 1; }
 #panel .stepper button:focus-visible { outline-offset: -3px; }
 #panel .stepper output { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0;
@@ -1003,7 +1003,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
    own (orig) has a 2 px edge in a lighter grey and a lighter fill, and takes the look of what is picked (--sel) when it is chosen too. */
 #panel .chips { gap: 6px; }
 #panel .chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; min-height: 32px; padding: 0 12px;
-  border: 1px solid var(--border); border-radius: var(--radius-pill); background: none; color: var(--text); font-size: .84rem;
+  border: 1px solid var(--border); border-radius: var(--radius-b); background: none; color: var(--text); font-size: .84rem;
   font-weight: 550; }
 #panel .chip[aria-pressed="true"] { border-color: transparent; background: var(--sel); color: var(--accent); }
 #panel .chip small { display: inline; font-size: .74rem; font-weight: 500; color: var(--muted); opacity: 1; }
@@ -1014,7 +1014,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
    don't fit a row ("Ab" over "mixolydian"), a little smaller where even that is too long (viewer.js fitKeys). Each
    44 px tall, a finger's 48 on a touch screen. */
 .keys12 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 2px; }
-.keys12 > button { min-width: 0; height: 44px; padding: 0 2px; border: 1px solid var(--border); border-radius: var(--radius-m);
+.keys12 > button { min-width: 0; height: 44px; padding: 0 2px; border: 1px solid var(--border); border-radius: var(--radius-b);
   background: none; color: var(--text); font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.1;
   cursor: pointer; }
 .keys12 > .key-as { grid-column: 1 / -1; border: 2px solid var(--orig-edge); background: var(--orig-bg); }
@@ -1033,9 +1033,9 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 .ruled { margin-inline: calc(-1 * var(--pad)); padding: 10px var(--pad) 0; border-top: 1px solid var(--border); }
 /* The chord names, one of three: segments in a sunken track, the one chosen raised; a segment greyed where it has
    nothing to show (no numerals for a song with no key). */
-.seg { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--sunk); }
+.seg { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-b); background: var(--sunk); }
 .seg > button { flex: 1 1 0; display: grid; place-items: center; min-width: 0; min-height: 32px; padding: 0 6px;
-  border: 0; border-radius: var(--radius-m); background: none; color: var(--muted); font: inherit; font-size: .84rem;
+  border: 0; border-radius: var(--radius-b-in); background: none; color: var(--muted); font: inherit; font-size: .84rem;
   font-weight: 600; text-align: center; cursor: pointer; }
 .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] { background: var(--sel); color: var(--accent); }
 .seg > button:disabled { opacity: .45; cursor: default; }
@@ -1061,7 +1061,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
   margin: 4px 0 2px; }
 #sound-row:not([hidden]) { display: flex; align-items: center; justify-content: space-between; }
 #mode-pick { appearance: none; max-width: 100%; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong);
-  border-radius: var(--radius-m); background: var(--surface); color: var(--text); font: inherit; font-size: .88rem;
+  border-radius: var(--radius-b); background: var(--surface); color: var(--text); font: inherit; font-size: .88rem;
   font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
 .icons { flex: none; }
 .icons > button { flex: none; width: 32px; color: var(--muted); }
@@ -1079,7 +1079,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 /* A Guitar Pro file, in Show: a full-width row each, its words, and at its right where it goes, then ↗ (away from
    the page). Its hover reaches a little past the panel's text on either side. */
 .goto { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% + 16px);
-  min-height: 44px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: var(--radius-m); background: none; color: var(--text);
+  min-height: 44px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: var(--radius-b); background: none; color: var(--text);
   font: inherit; font-size: .92rem; text-align: start; text-decoration: none; cursor: pointer; }
 .goto-lab { flex: none; }
 .goto-v { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; color: var(--muted);
@@ -1091,7 +1091,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 .export-file .hint { margin: 0; }
 /* Reset all, after the last rule: quiet, centred. */
 .panel-end { display: flex; justify-content: center; margin-top: 4px; padding-top: 8px; }
-.quiet { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted);
+.quiet { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-b); background: none; color: var(--muted);
   font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
 @media (hover: hover) {
   #panel .stepper button:not([aria-disabled="true"]):hover, .undo:hover { background: var(--raised); }
@@ -1116,7 +1116,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 .lab { min-width: 92px; color: var(--muted); font-size: .85rem; font-weight: 600; }
 .stepper { display: inline-flex; align-items: center; gap: 6px; }
 .stepper output { min-width: 3.2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stepper button, .chip, .btn, .round { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: var(--radius-l);
+.stepper button, .chip, .btn, .round { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: var(--radius-b);
   border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit; font-size: .95rem;
   cursor: pointer; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1127,18 +1127,20 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
   font-weight: 600; cursor: pointer; }
 a.link { display: inline-flex; align-items: center; text-decoration: none; }
 a.link[hidden] { display: none; }
-.cmd { flex: 1 1 100%; min-width: 0; padding: 8px 10px; border-radius: var(--radius-m); background: var(--raised); font-size: .8rem;
+.cmd { flex: 1 1 100%; min-width: 0; padding: 8px 10px; border-radius: var(--radius-b); background: var(--raised); font-size: .8rem;
   overflow-wrap: anywhere; user-select: all; }
 .hint { flex-basis: 100%; margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
 .hint:empty { display: none; }
 .center { text-align: center; }
-.btn { border-radius: var(--radius-pill); }
+.btn { border-radius: var(--radius-b); }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* The song card's look (library_assets/card.css, whose classes these are, at this page's tokens): a heading in small
    capitals over a borderless box of rows, a hairline between two; a tile's glyph in a square, its name bold over a short
    muted line. What is selected is the accent on a wash of it (--sel). */
 :root { --sel: color-mix(in srgb, var(--accent) 14%, var(--surface)); --box: var(--sunk);
   --radius-s: 4px; --radius-m: 8px; --radius-l: 12px; --radius-pill: 999px;  /* base.css's four corners */
+  /* A button's corners, every one's: its own, and in a track (a segment, a stepper) a little less, as it sits inside. */
+  --radius-b: 999px; --radius-b-in: max(2px, calc(var(--radius-b) - 3px));
   --pop-shadow: 0 14px 36px rgb(31 30 28 / 16%), 0 2px 6px rgb(31 30 28 / 8%); }
 .card-label { margin: 0 0 8px; color: var(--text); font-size: 12.5px; font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; }
@@ -1175,7 +1177,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .ver-use { display: inline-flex; align-items: center; gap: 5px; color: var(--home); font-size: .88rem; font-weight: 650; }
 .ver-use > svg { width: 17px; height: 17px; stroke-width: 2.4; }
 .ver-do { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px;
-  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--raised); color: var(--text); font: inherit;
+  border: 1px solid var(--border); border-radius: var(--radius-b); background: var(--raised); color: var(--text); font: inherit;
   font-size: .88rem; font-weight: 600; text-decoration: none; cursor: pointer; }
 .ver-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); }
 .vcmd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
@@ -1209,7 +1211,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .alt-row { grid-area: alts; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; margin: 4px -4px 0;
   padding: 0 4px; overflow-y: auto; }  /* on a phone the card holds its height: a long row scrolls in it */
 .alt { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 44px; min-height: 44px;
-  padding: 3px 4px; border: 0; border-radius: var(--radius-m); background: none; color: var(--text); font: inherit;
+  padding: 3px 4px; border: 0; border-radius: var(--radius-b); background: none; color: var(--text); font: inherit;
   cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .alt[aria-pressed="true"], .alt[aria-pressed="true"]:hover { background: var(--sel); }
 .alt[aria-pressed="true"] .alt-name { color: var(--accent); }
@@ -1430,7 +1432,7 @@ svg.neck circle[data-p]:not(.chosen) { opacity: .35; }  /* the shape in use soli
    text's colour. A finger's 44 px tall, as wide on a touch screen. */
 .nk-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(4px * var(--nk)); min-width: 0; }
 .nk-legend button { display: inline-flex; align-items: center; justify-content: center; min-width: calc(24px * var(--nk));
-  min-height: calc(44px * var(--nk)); padding: 0 1px; border: 0; border-radius: var(--radius-m);
+  min-height: calc(44px * var(--nk)); padding: 0 1px; border: 0; border-radius: var(--radius-b);
   background: none; color: var(--muted); font: inherit; font-size: .8em; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 .nk-legend button[aria-checked="true"] { color: var(--text); font-weight: 650; }
@@ -1481,12 +1483,12 @@ svg.neck circle[data-p]:not(.chosen) { opacity: .35; }  /* the shape in use soli
 .ov-said { flex: none; width: calc(84px * var(--nk)); display: grid; min-width: 0; }
 .ov-lab { font-size: .92em; font-weight: 650; }
 .ov-val { color: var(--muted); font-size: .76em; line-height: 1.25; overflow-wrap: anywhere; }
-.ov-seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-l); background: var(--raised); }
+.ov-seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-b); background: var(--raised); }
 .ov-choice > .ov-seg { flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .ov-choice > .ov-seg::-webkit-scrollbar { display: none; }
 .ov-seg > button { flex: 1 0 auto; display: inline-grid; place-items: center; align-content: center;
   min-width: calc(44px * var(--nk)); min-height: calc(44px * var(--nk)); padding: 0 calc(4px * var(--nk)); border: 0;
-  border-radius: var(--radius-m); background: none; color: var(--muted); font: inherit; cursor: pointer;
+  border-radius: var(--radius-b-in); background: none; color: var(--muted); font: inherit; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 .ov-seg.words > button { flex: 1 1 auto; padding: 0 calc(10px * var(--nk)); font-size: .86em; font-weight: 600; }
 .ov-seg > button:is([aria-checked="true"], [aria-pressed="true"]) { background: var(--sel); color: var(--accent); }

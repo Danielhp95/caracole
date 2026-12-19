@@ -106,7 +106,7 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .line-sites img.source[data-state="unasked"] { outline: 1px dashed var(--muted); outline-offset: -1px; }
 .line-action { grid-area: act; justify-self: end; display: flex; min-width: 0; }
 .line-action form { margin: 0; }
-.line-action .btn { min-height: calc(28 * var(--sp)); padding: 0 8px; border-color: transparent; border-radius: var(--radius-m);
+.line-action .btn { min-height: calc(28 * var(--sp)); padding: 0 8px; border-color: transparent; border-radius: var(--radius-b);
   background: transparent; color: var(--text); font-size: .85rem; font-weight: 650; white-space: nowrap; }
 .line-action .btn.primary { color: var(--accent); }
 .line-action .btn.line-pick { color: var(--review); }

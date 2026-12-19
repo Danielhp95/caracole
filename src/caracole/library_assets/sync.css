@@ -47,7 +47,7 @@
 .sync-last:empty, .sync-said:empty { display: none; }
 .sync-row .btn.primary { padding-inline: 18px; }
 .sync-row { display: flex; gap: 8px; min-width: 0; }
-.sync-row input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border-radius: var(--radius-m);
+.sync-row input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border-radius: var(--radius-b);
   border: 1px solid var(--control-edge); background: var(--bg); color: var(--text); font: inherit; font-size: .95rem; }
 .sync-row input:focus { border-color: var(--focus); outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }

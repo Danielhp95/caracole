@@ -6,6 +6,8 @@
   --radius-m: 8px;
   --radius-l: 12px;
   --radius-pill: 999px;
+  /* A button's corners, every one's: its own, and in a track (a segment, a stepper) a little less, as it sits inside. */
+  --radius-b: 999px; --radius-b-in: max(2px, calc(var(--radius-b) - 3px));
   /* A pixel at the text's size, as Android's sp is: 1px at the pages' own size, twice that with the text shown twice as
      large. A zoom of the text alone (the Android app's pinch, the WebView's text zoom; a browser's Zoom text only)
      sizes the text and its line heights, never a length in px or rem: the root's line height, 16px (html, below),
@@ -124,7 +126,7 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 @media (hover: hover) { .app a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .app .mark { flex: none; width: auto; height: 1.5em; color: var(--text); }
 .links { display: flex; flex-wrap: wrap; gap: 8px; }
-.navlink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill);
+.navlink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-b);
   border: 1px solid var(--border); background: var(--surface); text-decoration: none; font-weight: 600; }
 .navlink:hover { border-color: var(--border-strong); }
 .navlink .n { min-width: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent);
@@ -161,7 +163,7 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 }
 /* A button with words is a pill, filled with the accent or not; a segment and a glyph's button take --radius-m. */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px;
-  border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit;
+  border-radius: var(--radius-b); border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit;
   font-size: .9rem; font-weight: 550; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
 .btn:hover { border-color: var(--border-strong); }
 .btn:disabled { color: var(--muted); border-style: dashed; cursor: default; }
@@ -178,7 +180,7 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 .badge.failed { color: var(--failed); background: var(--failed-bg); }
 .f { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: .85rem; font-weight: 600; }
 .f em { font-style: normal; font-weight: 500; }
-.f input { width: 100%; height: 44px; padding: 0 12px; border-radius: var(--radius-m); border: 1px solid var(--control-edge);
+.f input { width: 100%; height: 44px; padding: 0 12px; border-radius: var(--radius-b); border: 1px solid var(--control-edge);
   background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; font-weight: 400; }
 .f input:focus { border-color: var(--focus); outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }

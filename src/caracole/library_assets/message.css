@@ -12,7 +12,7 @@
   --say-accent: #f0895c; }
 .say-text { flex: 1 1 auto; min-width: 0; margin: 6px 0; overflow-wrap: anywhere; }
 .say-go { display: inline-flex; flex: none; align-items: center; min-height: calc(44 * var(--sp)); margin-left: auto;
-  padding: 0 12px; border-radius: var(--radius-m); color: var(--say-accent); font-weight: 700; text-decoration: none; }
+  padding: 0 12px; border-radius: var(--radius-b); color: var(--say-accent); font-weight: 700; text-decoration: none; }
 .say-go:hover { background: color-mix(in srgb, var(--say-accent) 14%, transparent); }
 @media (prefers-color-scheme: dark) {
   .say-box { --say-accent: #b4441e; }

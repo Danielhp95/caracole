@@ -5,9 +5,9 @@
 .toolbar .tags:has(> :not([hidden])) { margin-top: 8px; }
 .tags { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .tools { display: flex; flex: none; align-items: center; gap: 8px; min-width: 0; }
-.bar-row .tool { min-height: calc(40 * var(--sp)); border-radius: var(--radius-l); }
+.bar-row .tool { min-height: calc(40 * var(--sp)); border-radius: var(--radius-b); }
 .tool { display: inline-flex; align-items: center; gap: calc(7 * var(--sp)); min-height: calc(36 * var(--sp)); padding: 0 12px; border: 1px solid
-  var(--control-edge); border-radius: var(--radius-m); background: var(--surface); color: var(--text); font: inherit;
+  var(--control-edge); border-radius: var(--radius-b); background: var(--surface); color: var(--text); font: inherit;
   font-size: .88rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .tool:hover { border-color: var(--text); }
 .tool .glyph, .tool-menu .glyph { flex: none; width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); }
@@ -37,13 +37,13 @@
 .bar-row .tool#filter { position: relative; }
 .bar-row .tool#add-audio { min-width: calc(44 * var(--sp)); font-size: 1.3rem; }
 .tag { display: inline-flex; align-items: center; gap: 6px; min-height: calc(32 * var(--sp)); padding: 0 6px 0 10px; border: 1px solid
-  color-mix(in srgb, var(--accent) 55%, transparent); border-radius: var(--radius-pill); background: var(--sel);
+  color-mix(in srgb, var(--accent) 55%, transparent); border-radius: var(--radius-b); background: var(--sel);
   color: var(--text); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
 .tag .glyph { flex: none; width: calc(15 * var(--sp)); height: calc(15 * var(--sp)); color: var(--accent); }
 .tag .x { display: grid; place-items: center; width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); border-radius: 50%; color: var(--accent); }
 .tag .x .glyph { width: calc(12 * var(--sp)); height: calc(12 * var(--sp)); }
 .tag:hover .x { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.clear-filters, .clear-all { min-height: calc(32 * var(--sp)); padding: 0 6px; border: 0; border-radius: var(--radius-m); background: none;
+.clear-filters, .clear-all { min-height: calc(32 * var(--sp)); padding: 0 6px; border: 0; border-radius: var(--radius-b); background: none;
   color: var(--accent); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
 .clear-filters:hover, .clear-all:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -79,10 +79,10 @@ html.sheet-open { overflow: hidden; }
 .fhead em { font-size: .74rem; font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; }
 /* A segmented control: one of its options, the arrow keys moving between them. Each option as wide as its words, the
    room left shared out; where they don't fit one line (Status's five on a 360 px phone) they wrap, a row each filled. */
-.seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-m);
+.seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-b);
   background: var(--bg); }
 .seg [role="radio"] { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 5px;
-  min-width: 0; min-height: calc(30 * var(--sp)); padding: 0 6px; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted);
+  min-width: 0; min-height: calc(30 * var(--sp)); padding: 0 6px; border: 0; border-radius: var(--radius-b-in); background: none; color: var(--muted);
   font: inherit; font-size: .84rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .seg [role="radio"]:hover { color: var(--text); }
 .seg [aria-checked="true"], .seg [aria-checked="true"]:hover { background: var(--sel); color: var(--accent); }
@@ -91,7 +91,7 @@ html.sheet-open { overflow: hidden; }
 /* What a song has something for: any of them on. */
 .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .fchip { display: inline-flex; align-items: center; gap: 6px; min-height: calc(32 * var(--sp)); padding: 0 11px; border: 1px solid
-  var(--border-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font: inherit;
+  var(--border-strong); border-radius: var(--radius-b); background: var(--surface); color: var(--text); font: inherit;
   font-size: .84rem; font-weight: 550; white-space: nowrap; cursor: pointer; }
 .fchip .glyph { flex: none; width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); color: var(--muted); }
 .fchip[aria-pressed="true"] { border-color: transparent; background: var(--sel); color: var(--accent); }
@@ -99,7 +99,7 @@ html.sheet-open { overflow: hidden; }
 .fchip:disabled { opacity: .5; cursor: default; }
 /* The twelve tonics, by the circle of fifths: one with no song in the mode chosen dashed. */
 .tonics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
-.tonics button { min-height: calc(32 * var(--sp)); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-m);
+.tonics button { min-height: calc(32 * var(--sp)); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-b);
   background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; }
 .tonics button[aria-pressed="true"] { border-color: transparent; background: var(--sel); color: var(--accent); }
 .tonics button:disabled { border-style: dashed; color: var(--muted); opacity: .6; cursor: default; }
