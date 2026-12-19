@@ -25,7 +25,7 @@ key typed in the box ("a minor", "f#m") and compares it, as the Filter panel's
 Key does, by the tonic's pitch class and the mode, so "Gb minor" finds "F#
 minor".
 
-The songs are dense lines (``resultRow``'s ``dense`` form, ROWS_SCRIPT's), a
+The songs are lines (``resultRow``, ROWS_SCRIPT's), a
 song a row, on a laptop and on a phone, about twenty to a laptop's screen; on a phone a
 status a song needs (Needs review) is a row of its own under it. By artist, the order the page opens in, they
 are grouped under their artist's name, artists A to Z, each group's header saying how many of their
@@ -53,7 +53,7 @@ counted), LaCuerda's (``lacuerdaVersions``), the auto sheet beside a human one
 song_sites.py: a site's mark each, rows.js ``siteMarks``); its progressions, its search
 and buy links, Add to a songbook… (the Select mode, the song picked) and, served,
 Look everything up again and Use LaCuerda's sheet (``lacuerdaSheet``, or the search's LaCuerda
-row of it: each the ``POST /lookup`` the lookup page sends for the song) and
+row of it: each a ``POST /lookup`` for the song) and
 Remove. Served, a Guitar Pro file caracole serve shows in the browser (its
 ``guitarPage``, ``guitar_pages``) opens there from its tile and its drawer
 (web/guitar_routes.py); without alphaTab there (``WebControls.guitar``), a note says they are downloads. An
@@ -71,7 +71,7 @@ button and chevron and an artist's name; a mouse keeps the compact sizes. Fields
 menus and the Select boxes have the ``--control-edge`` colour, 3:1 or more
 against every background (WCAG 1.4.11); boxes and dividers keep the soft
 ``--border``. ``BASE_STYLE`` and ``PICKER_STYLE`` carry both to
-the pages caracole serve writes itself (web/pages.py, web/lookup_page.py).
+the pages caracole serve writes itself (web/pages.py).
 
 Each file and link, and a site's song's line, shows where it came from (icons.py): the site's own
 icon, inlined in the data as a ``data:`` URI (the CSP allows images from
@@ -80,11 +80,8 @@ model and the inbox; each is named "from Ultimate Guitar" for a screen reader.
 A song of yours' line marks each of its buttons with them instead. An auto sheet made from the audio caracole took from
 YouTube shows YouTube's on its files (``icons.kept_sources``), and its line's panel the video.
 
-The seam for lists the page doesn't make itself (the results of caracole
-serve's lookup page, web/lookup_page.py, which runs ``ROWS_SCRIPT`` and has
-``ROWS_STYLE`` as this page does, and gets each song's files from
-``result_cards``): ``window.caracole.resultRow(result)`` returns a row
-element, to put in a ``<div class="rows">``, or with ``dense``, a line as a
+The seam for lists library.js doesn't make itself (a songbook's Add songs, songbooks.js):
+``window.caracole.resultRow(result)`` returns a line as a
 song's is (``article.line``: ``.line-title``, ``.line-status``, ``.line-sources``,
 ``.line-key``, ``.line-action``, ``.line-more``), to put in a ``<div class="lines">``.
 ``result`` is a plain object, every field optional:
@@ -103,18 +100,16 @@ song's is (``article.line``: ``.line-title``, ``.line-status``, ``.line-sources`
   ``kind`` a badge class (found, wanted, review, auto…); ``facts``: a line of text;
 - ``action``: the main control, a Node, or ``{label, href, source}``: an http(s)
   link opens in a new tab, any other address stays relative or goes nowhere;
-- ``more``: what its "⋯" button (a line's chevron) shows, Nodes or
+- ``more``: what its chevron shows, Nodes or
   ``{heading, links: [{label, href, source}]}``.
 
 ``window.caracole.sourceMark(key)`` gives a source's mark alone, and
 ``window.caracole.icons`` the icons' data. ``ROWS_SCRIPT`` also draws the
 offline indexes' hits, as ``/api/search`` and ``/api/artist`` give them: for
-this page's search, a song of the sites as a dense line (``indexLine``: one
+this page's search, a song of the sites as a line (``indexLine``: one
 line however many sites have it, its artist and name and a glyph a kind of thing
 they have, its ``data-hit`` its identity; opened, a card with a tile a kind,
-card.js ``siteTiles``) and the pages known by their title alone (``titleLine``); for the
-lookup page, rows (``ugHit``, ``artistHit``, ``siteHit``, ``siteArtist`` and
-``siteArtistSongs``, LaCuerda's artists and their songs); and for both what a
+card.js ``siteTiles``) and the pages known by their title alone (``titleLine``); and what a
 search says beside its results: under the box, what each site found, a mark and a
 count each, your songs first, then the sites that found something, named in full
 where the row fits on one line (``fitCounts``), then the rest in one quiet mark,
@@ -125,10 +120,7 @@ that found nothing on the sites, a group of its own, an outlined box, "Nothing
 for “…” in your songs or the site catalogues" (``nothingFound``: Request at its right; under
 the box, Ask LaCuerda · 1 request for a name under a letter LaCuerda's listings
 aren't read to yet, and "Why isn't it found?" folded, from ``unseen``);
-under results, those two in a line of their own (``notesLine``); and, on the lookup
-page, the closest artists' names and songs'
-titles the indexes have (``didYouMean``, from ``suggest``: a row each, an artist's
-with Their songs, a song's as the search's rows of it are), and what the line under
+under results, those two in a line of their own (``notesLine``); and what the line under
 the search box calls the first (``meantName``: "Hotel California by Eagles"). With them
 ``readArtistPage``, which asks the server to read an artist's page, by its slug
 or by a name, and ``readOutcome``, what LaCuerda answered a read that left
@@ -745,7 +737,7 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
 
 def result_cards(conn: sqlite3.Connection, cfg: Config, songs: list[Song]) -> dict[int, dict[str, Any]]:
     """What a list the page doesn't make itself shows of each song as its line does (caracole serve's
-    lookup page, which draws them with ``ROWS_SCRIPT``): its files, relative to the library and
+    ``/api/search`` and ``/api/artist``): its files, relative to the library and
     percent-encoded, the primary one marked (its viewer, else its PDF, else its text), each with where
     it came from; where its sheet came from; its key. By song id."""
     origins = kept_sources(conn)

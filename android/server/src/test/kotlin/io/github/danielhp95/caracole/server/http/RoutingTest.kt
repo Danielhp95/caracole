@@ -1,7 +1,6 @@
 package io.github.danielhp95.caracole.server.http
 
 import io.github.danielhp95.caracole.core.py.PyText
-import io.github.danielhp95.caracole.server.PhoneWords
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
@@ -11,7 +10,6 @@ import io.github.danielhp95.caracole.server.routes.LookupRoutes
 import io.github.danielhp95.caracole.core.web.Inline
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.server.testing.replays.WebReplay
-import io.github.danielhp95.caracole.server.routes.Stubs
 import io.github.danielhp95.caracole.server.routes.GuitarRoutes
 import io.github.danielhp95.caracole.server.routes.ExportRoutes
 import io.github.danielhp95.caracole.server.routes.ReviewRoutes
@@ -39,13 +37,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** web/app.py's router on the phone: every request of vectors/web/routing.jsonl answered as WebApp.handle answers it,
- * behind the launch's secret (WebReplay.routing, which the device runs too); the stubs; the modules' table. */
+ * behind the launch's secret (WebReplay.routing, which the device runs too); the modules' table. */
 class RoutingTest {
     @get:Rule val tmp = TemporaryFolder()
-
-    private object None : RouteModule {
-        override val routes = emptyList<Route>()
-    }
 
     @Test fun everyRoutingVectorIsAnsweredAsWebAppAnswersIt() =
         Misses("web/routing.jsonl").also { WebReplay.routing(it) }.assertNone()
@@ -72,7 +66,7 @@ class RoutingTest {
             ), TestApp.form(listOf("csrf" to test.csrf)), "wrong"))
             assertEquals(403, posted.status)
             assertEquals("Not this app's caracole.\n", posted.text, "never JSON: no page of ours asked")
-            assertEquals(409, test.get("/lookup").status, "with it, the route")
+            assertEquals(404, test.get("/lookup").status, "with it, the router")
         }
     }
 
@@ -88,38 +82,34 @@ class RoutingTest {
     @Test fun twoModulesAnsweringOneRouteRefuseToConstruct() {
         TestApp(tmp.newFolder()).use { test ->
             val twice = assertFailsWith<IllegalArgumentException> {
-                App(AppConfig("c", "s"), listOf(module(route("GET", "/x", "a")), module(route("GET", "/x", "b"))), None,
+                App(AppConfig("c", "s"), listOf(module(route("GET", "/x", "a")), module(route("GET", "/x", "b"))),
                     test.files)
             }
             assertTrue("GET /x" in twice.message!!, twice.message)
             assertFailsWith<IllegalArgumentException> {
-                App(AppConfig("c", "s"), listOf(module(route("POST", "/x", "a"), route("POST", "/x", "b"))), None,
+                App(AppConfig("c", "s"), listOf(module(route("POST", "/x", "a"), route("POST", "/x", "b"))),
                     test.files)
             }
             // one path, two methods, is two routes
-            App(AppConfig("c", "s"), listOf(module(route("GET", "/x", "a")), module(route("POST", "/x", "b"))), None,
+            App(AppConfig("c", "s"), listOf(module(route("GET", "/x", "a")), module(route("POST", "/x", "b"))),
                 test.files)
             assertFailsWith<IllegalArgumentException> {
-                App(AppConfig("c", "s"), listOf(module(Route("GET", "/x", "no answer"))), None, test.files)
+                App(AppConfig("c", "s"), listOf(module(Route("GET", "/x", "no answer"))), test.files)
             }
             assertFailsWith<IllegalArgumentException> {
                 App(AppConfig("c", "s"), listOf(module(Route("PUT", "/x", "a", get = GetAnswer { Response(200) }))),
-                    None, test.files)
+                    test.files)
             }
         }
     }
 
-    @Test fun aStubAnswersOnlyWhereNoModuleDoes() {
-        val stubs = module(route("GET", "/x", "stub x"), route("GET", "/y", "stub y"), route("GET", "/z/", "stub z/", true),
-                           route("POST", "/p", "stub p"))
-        TestApp(tmp.root, { listOf(module(route("GET", "/x", "module x"), route("GET", "/z/1", "module z/1")),
-                                   module(route("GET", "/w/", "module w/", true))) }, stubs = stubs).use { test ->
+    @Test fun anExactRouteAnswersBeforeAPrefix() {
+        TestApp(tmp.root, { listOf(module(route("GET", "/z/", "module z/", true), route("GET", "/x", "module x")),
+                                   module(route("GET", "/z/1", "module z/1"), route("POST", "/p", "module p"))) }).use { test ->
             assertEquals("module x", test.get("/x").text)
-            assertEquals("stub y", test.get("/y").text)
-            assertEquals("module z/1", test.get("/z/1").text, "a module's exact route before a stub's prefix")
-            assertEquals("stub z/", test.get("/z/2").text)
-            assertEquals("module w/", test.get("/w/anything").text)
-            assertEquals("stub p{csrf=${test.csrf}, a=1}", test.post("/p", listOf("a" to "1")).text)
+            assertEquals("module z/1", test.get("/z/1").text)
+            assertEquals("module z/", test.get("/z/2").text)
+            assertEquals("module p{csrf=${test.csrf}, a=1}", test.post("/p", listOf("a" to "1")).text)
             assertEquals("module x", test.handle(test.request("HEAD", "/x")).text, "a GET route answers HEAD")
         }
     }
@@ -165,27 +155,14 @@ class RoutingTest {
         }
     }
 
-    @Test fun theStubsSayWhatIsntOnThePhoneForGood() {
+    @Test fun aRouteThePhoneNeverAnswersIsNotFound() {
         TestApp(tmp.root).use { test ->
-            val page = test.get("/lookup?song=1")
-            assertEquals(409, page.status)
-            assertEquals("text/html; charset=utf-8", page.header("Content-Type"))
-            assertTrue(PyText.escape(PhoneWords.LOOKUP_PAGE) in page.text,
-                       page.text.substringAfter("<p class=\"message\">").substringBefore("</p>"))
-            val said = test.script("/lookup?song=1").json.jsonObject["error"]!!.jsonPrimitive.content
-            assertEquals("The lookup page is the computer's alone: on the phone, the search box does its work.", said)
-            // no form is a stub: a sheet from a video, its panel and a search's suggested video are YouTubeRoutes'
-            assertEquals(emptyList(), Stubs().routes.filter { it.method == "POST" }.map { it.path })
-            assertTrue(Stubs().routes.none {
-                it.path in setOf("/youtube", "/youtube/video", "/api/youtube/video", "/youtube/search")
-            })
-            assertEquals(404, test.post("/peer/push").status, "no stub for a route the phone never answers")
-            assertEquals(404, test.get("/review").status, "a route a module answers has no stub")
-            assertTrue(Stubs().routes.all { it.doc.isNotBlank() })
+            assertEquals(404, test.post("/peer/push").status)
+            assertEquals(404, test.get("/review").status)
         }
     }
 
-    @Test fun theNeutralModulesSayWhatIsntOnThePhoneYetAsTheStubsDid() {
+    @Test fun aModulesFormsAreCheckedBeforeItAnswers() {
         val scope = CoroutineScope(SupervisorJob())
         try {
             TestApp(tmp.root, modules = { db ->
@@ -194,7 +171,6 @@ class RoutingTest {
                        VersionsRoutes(parts, TestApp.CSRF), HarmonicaRoutes(parts, TestApp.CSRF), ReviewRoutes(parts, TestApp.CSRF),
                        ExportRoutes(parts), GuitarRoutes(parts))
             }).use { test ->
-                val stubbed = Stubs().routes.map { it.path }.toSet()
                 // The library page's lookups are LookupRoutes' own now (LookupRoutesTest), a sheet's versions and a
                 // harmonica tab's readings VersionsRoutes' and HarmonicaRoutes' (VersionsRoutesTest,
                 // HarmonicaRoutesTest), Export PDF ExportRoutes' (ExportRoutesTest), the Songbooks tab's forms
@@ -202,15 +178,8 @@ class RoutingTest {
                 for (path in listOf("/songbook/make", "/songbook/add", "/songbook/add-song", "/songbook/get",
                                     "/songbook/remove", "/songbook/move", "/songbook/set", "/songbook/rename",
                                     "/songbook/delete", "/review")) {
-                    assertTrue(path !in stubbed, "$path is its module's now")
                     assertEquals(403, test.postScript(path, token = "old").status, "$path: the form's checks come first")
                 }
-                // The Guitar Pro page and alphaTab's bundle are GuitarRoutes' own now (server.guitar's GuitarPageTest),
-                // and no stub stands in for either.
-                for (path in listOf("/guitar", "/assets/alphatab/", "/assets/alphatab/alphaTab.min.js")) {
-                    assertTrue(path !in stubbed, "$path is its module's now")
-                }
-                assertTrue(stubbed.none { it.startsWith("/assets/alphatab") || it == "/guitar" }, stubbed.toString())
             }
         } finally {
             scope.cancel()

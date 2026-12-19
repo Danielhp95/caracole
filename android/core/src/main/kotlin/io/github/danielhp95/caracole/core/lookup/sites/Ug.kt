@@ -20,7 +20,7 @@ import io.github.danielhp95.caracole.core.ug.UgFetch
  */
 object UgSheetStage : SiteStage {
     /** `_ug_ready`'s way on for a song in review, after "not sure which UG song this is: ". */
-    const val REVIEW_WAY = "pick it on the lookup page, or run caracole review"
+    const val REVIEW_WAY = "pick it on its card, or run caracole review"
 
     override fun run(ctx: StageContext): StageEnd {
         UgStages.notReady(ctx)?.let { return StageEnd("skipped", it) }

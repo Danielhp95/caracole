@@ -695,7 +695,7 @@ class _Lookup:
         if needs_artist_page(song) and artist_is_known(self.conn, song, self.overrides):
             return None  # its artist's UG page may list it (A6)
         if song.match_decision == "review":
-            return ("not sure which UG song this is: pick it on the lookup page, "
+            return ("not sure which UG song this is: pick it on its card, "
                     "or run caracole review")
         return NOT_IN_INDEX
 

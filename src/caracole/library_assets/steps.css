@@ -74,7 +74,6 @@
    Its card open, the list in the frozen bar's place; its card in the laptop's pane (.selected), the list there, under
    the card's head (library.css), and the frozen bar here. */
 .line > .steps { grid-column: 1 / -1; margin: 3px 0 4px; }
-.row > .steps { grid-column: 2 / -1; margin: 3px 0 2px; }
 .steps:not(:has(> .step-bar)), .steps > .step-list { display: none; }
 .line:not(.selected):has(> .line-more[aria-expanded="true"]) > .steps { display: block; }
 .line:not(.selected):has(> .line-more[aria-expanded="true"]) > .steps > .step-list { display: grid; }

@@ -120,23 +120,20 @@ NAV = re.compile(r'<nav class="links" aria-label="Pages">(.*?)</nav>', re.S)
 NAVLINK = re.compile(r'<a class="navlink" href="([^"]*)">([^<]*)')
 
 
-def test_the_served_mastheads_link_neither_the_to_do_page_nor_the_lookup_page(app, conn):
-    # The library page's bar does what the lookup page does: no page's masthead links /lookup, and none links
-    # _todo.md, which the nightly run still writes. The lookup page answers still, for a lookup posted without
-    # JavaScript and for the /lookup?q= links there are. The library page links no page at all: its requests are
-    # its last tab.
+def test_the_served_mastheads_link_no_to_do_page(app, conn):
+    # No page's masthead links _todo.md, which the nightly run still writes. The library page links no page at all: its
+    # requests are its last tab.
     add_song(conn, "Radiohead", "Creep")
     library = text(get(app, "/"))
     assert NAV.search(library) is None and 'id="tab-requests"' in library
     pages = ("/review?song=999", "/review?song=1", "/nothing.pdf")
     for page in (get(app, path) for path in pages):
         assert NAVLINK.findall(NAV.search(text(page)).group(1)) == [("/", "Library")], page.status
-    assert get(app, "/lookup").status == 200 and get(app, "/lookup?q=creep").status == 200
 
 
 def test_every_answer_keeps_the_page_to_itself(app, conn):
     library = get(app, "/")
-    for response in (library, get(app, "/lookup"), get(app, "/nothing.pdf")):
+    for response in (library, get(app, "/nothing.pdf")):
         assert header(response, "x-content-type-options") == "nosniff"
         assert header(response, "x-frame-options") == "DENY"
         assert "frame-ancestors 'none'" in header(response, "content-security-policy")
@@ -1513,17 +1510,8 @@ def creep_index(conn):
     mark_built(conn, datetime(2026, 10, 19, tzinfo=UTC))
 
 
-def test_the_lookup_page_is_served_with_its_script(app):
-    response = get(app, "/lookup")
-    assert response.status == 200 and header(response, "content-type") == "text/html; charset=utf-8"
-    body = text(response)
-    assert 'id="q"' in body and 'data-csrf="tok"' in body
-    csp = header(response, "content-security-policy")
-    assert "connect-src 'self'" in csp and "script-src 'sha256-" in csp and "frame-ancestors 'none'" in csp
-    assert "unsafe-inline" not in csp and "innerHTML" not in body
-    # The library page's own bar searches the sites as you type: it links no other page for it, and has no button.
-    library = text(get(app, "/"))
-    assert 'href="/lookup"' not in library and 'id="q"' in library and 'id="all"' not in library
+def test_looking_a_song_up_is_a_form_posted_never_a_page(app):
+    assert get(app, "/lookup").status == get(app, "/lookup?q=creep").status == 404
 
 
 def test_the_search_answers_json_from_your_library_and_the_offline_index(app, conn):
@@ -1594,7 +1582,7 @@ def test_a_hit_that_is_a_song_of_yours_says_its_status_so_a_page_can_tell_a_foun
 
 
 def test_a_library_song_found_comes_as_its_card_has_it_its_viewer_first(app, cfg, conn):
-    # The lookup page draws it as index.html's row does: its viewer opens it, and every file says where it
+    # Its card in a list the page doesn't make itself: its viewer opens it, and every file says where it
     # came from. Its links are the card's, relative to the library, as the server serves them.
     from helpers.rendered import rendered_song
 
@@ -2711,7 +2699,7 @@ def test_get_it_now_on_a_song_of_your_library_adds_it_to_no_source(app, cfg, con
 
 
 def test_a_song_you_removed_and_look_up_again_is_asked_for_again(app, cfg, conn, queue):
-    # caracole remove left its tombstone; picking it on the lookup page is asking for it again, as a
+    # caracole remove left its tombstone; picking it in a search is asking for it again, as a
     # wanted.txt line always is, and its lookup syncs that line back in. Its UG song is no song of yours.
     from caracole.removal import plan_removal, remove_song
     from caracole.songs import find_song
@@ -2771,9 +2759,9 @@ def test_a_pick_that_isnt_one_is_refused(app, cfg, queue, fields, said):
     assert queue.snapshot() == [] and not cfg.wanted_file.exists()
 
 
-def test_a_lookup_without_the_pages_script_lands_on_the_lookup_page(app, queue):
+def test_a_lookup_without_the_pages_script_lands_on_its_line_in_the_journal(app, queue):
     response = post(app, "/lookup", {"artist": "Radiohead", "title": "Creep"})
-    assert response.status == 303 and header(response, "location") == "/lookup?job=1"
+    assert response.status == 303 and header(response, "location") == "/#tab=requests&job=1"
 
 
 def test_a_lookup_needs_the_form_token_like_every_write(app, queue):
@@ -2781,7 +2769,7 @@ def test_a_lookup_needs_the_form_token_like_every_write(app, queue):
     assert queue.snapshot() == []
 
 
-def test_the_lookup_pages_script_hears_a_refusal_as_data_and_is_told_to_reload(app, queue):
+def test_the_pages_script_hears_a_lookups_refusal_as_data_and_is_told_to_reload(app, queue):
     # A phone left open across a restart of the server sends the old form token.
     stale = lookup(app, {"artist": "Radiohead", "title": "Creep"}, csrf="older")
     assert stale.status == 403 and as_json(stale)["reload"] is True and "Reload" in as_json(stale)["error"]

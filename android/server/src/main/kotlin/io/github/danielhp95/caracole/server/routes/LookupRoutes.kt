@@ -27,7 +27,7 @@ import java.time.Instant
  *                               its UG pick or its names are) or a new one, which its `caracole get` adds; its picks
  *                               (`ug`, `tab`, `lacuerda`, `harptabs`, `gametabs`) on the command line. To the page's
  *                               script, 202 {job, url: /api/jobs/N, view}; to a form, the request's line in the
- *                               Requests tab (status.details_href: the phone has no /lookup page)
+ *                               Requests tab (status.details_href)
  *     POST /fetch               Fetch now on a song's card (`song`): unless it is ignored or needs review first
  *     POST /lacuerda/artist     an artist's Songs: a LaCuerda artist's page read (`slug`, or a `name` under a letter
  *                               not read yet), a job of no song's under `lacuerda-artist:`

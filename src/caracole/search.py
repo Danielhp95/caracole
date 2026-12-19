@@ -2105,8 +2105,7 @@ def lacuerda_leads(ug: IndexFound, lacuerda: Sequence[SiteArtist]) -> bool:
     Guitar's José Antonio Méndez, one song, named in part), or one a word names who is well known (``WELL_KNOWN``
     songs) and has more songs than any Ultimate Guitar artist the query names in part ("calamaro": Andrés Calamaro's
     325 before Javier Calamaro's 25; "paez": Fito Páez). An Ultimate Guitar artist named in part who leads and
-    outweighs LaCuerda's whole name (``_outweighs``) keeps the lead ("dylan": Bob Dylan, not LaCuerda's Dylan). The
-    lookup page's Enter then opens that artist's songs, which asks nothing."""
+    outweighs LaCuerda's whole name (``_outweighs``) keeps the lead ("dylan": Bob Dylan, not LaCuerda's Dylan)."""
     if any(not a.part for a in ug.artists) or any(h.score >= STRONG for h in ug.songs):
         return False
     rival = max((a.songs for a in ug.artists), default=0)

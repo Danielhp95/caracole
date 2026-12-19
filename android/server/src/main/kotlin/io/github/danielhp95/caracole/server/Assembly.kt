@@ -93,7 +93,6 @@ import io.github.danielhp95.caracole.server.routes.SearchRoutes
 import io.github.danielhp95.caracole.server.routes.ShareRoutes
 import io.github.danielhp95.caracole.server.routes.share.ShareReader
 import io.github.danielhp95.caracole.server.routes.SongbookRoutes
-import io.github.danielhp95.caracole.server.routes.Stubs
 import io.github.danielhp95.caracole.server.routes.SyncFileRoutes
 import io.github.danielhp95.caracole.server.routes.SyncRoutes
 import io.github.danielhp95.caracole.server.routes.SyncSettings
@@ -172,7 +171,7 @@ data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir:
  * card's entry, its uploads staged in [audio], refused while [audioProblem] says why), then YouTubeRoutes
  * ([youtubeRoutes]: a sheet from a YouTube video, a pasted video's panel), then the phone's own ShareRoutes (a song
  * shared to the app, a link alone read by asking its service once: ShareReader; an audio file shared, its page, through
- * [audioRoutes]), then Stubs for every route no module answers; the
+ * [audioRoutes]); the
  * library's files behind them; one job queue for every write, its requests kept in `stateDir/requests.jsonl`
  * (JobHistory.at) across the app's restarts, its command runners (`get`, `versions`, `lacuerda`,
  * `harptabs`, `ug`, `review`, `harmonica`, `render`, `songbook`, `inbox`, `backup`, `catalogues`: [catalogues],
@@ -414,7 +413,6 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         AppConfig(csrf = deps.csrf, secret = deps.secret, libraryName = { config().libraryName.orEmpty() },
                   words = words),
         modules = modules,
-        stubs = Stubs(),
         files = LibraryFiles(deps.libraryDir, deps.mirror, PhoneGate(deps.database), deps.database),
     )
 

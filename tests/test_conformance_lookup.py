@@ -469,7 +469,7 @@ def site(end: Any, *, asked: bool = True, keeps: str | None = None) -> dict[str,
 UG_KEPT = site("tab 4169 from Ultimate Guitar", keeps="ug")
 UG_NONE = site("Ultimate Guitar has no sheet to keep")
 UG_READY = site(("skipped", get.NOT_IN_INDEX), asked=False)
-UG_REVIEW = site(("skipped", "not sure which UG song this is: pick it on the lookup page, or run caracole review"),
+UG_REVIEW = site(("skipped", "not sure which UG song this is: pick it on its card, or run caracole review"),
                  asked=False)
 UG_BLOCKED = site(("skipped", "Ultimate Guitar turned us back (ug: 403). No more asks until 4 Nov, 14:00. "
                               "Nothing marked not on the sites."))

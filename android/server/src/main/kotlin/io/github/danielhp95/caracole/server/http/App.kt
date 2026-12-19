@@ -32,7 +32,7 @@ data class AppConfig(val csrf: String, val secret: String, val allowed: Set<Stri
  *   caracole.", before anything else is read.
  * - **Then caracole serve's order** (`_route`): the host (421); the path, unquoted strictly (400); a GET or HEAD:
  *   an `/api/` read another site's fetch asks is refused (403, JSON), else a route ([modules] first, by its path,
- *   then `under` one; then [stubs] alike: a stub answers only where no module does), a script-only one checked as a
+ *   then `under` one), a script-only one checked as a
  *   write and for the token header (403), else a library file ([files]; 404); a POST: its route (404), the
  *   cross-origin check (403), a form (415), no longer than the route's limit (413), at most 20 fields, UTF-8 (400),
  *   the form token (403, which tells the page's script to reload); a `json` or `bytes` route's body (Route.body) its
@@ -50,8 +50,8 @@ data class AppConfig(val csrf: String, val secret: String, val allowed: Set<Stri
  *
  * Two modules answering one method and path refuse to construct, as two route modules do in caracole serve.
  */
-class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule, val files: LibraryFiles) {
-    private class Table(routes: List<Route>, what: String) {
+class App(val config: AppConfig, modules: List<RouteModule>, val files: LibraryFiles) {
+    private class Table(routes: List<Route>) {
         val exact: Map<Pair<String, String>, Route>
         val under: List<Route> = routes.filter { it.under }
 
@@ -67,7 +67,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
                     else -> route.document != null
                 }) { "${route.method} ${route.path} has no answer" }
                 require(found.put(route.method to route.path, route) == null) {
-                    "${route.method} ${route.path} is answered twice ($what)"
+                    "${route.method} ${route.path} is answered twice by the modules"
                 }
             }
             exact = found
@@ -77,8 +77,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
             exact[method to path] ?: under.firstOrNull { it.method == method && path.startsWith(it.path) }
     }
 
-    private val routes = Table(modules.flatMap { it.routes }, "by the modules")
-    private val stubbed = Table(stubs.routes, "by the stubs")
+    private val routes = Table(modules.flatMap { it.routes })
     /** The library as the pages name it now. */
     private fun name(): LibraryName = LibraryName.phone(config.libraryName())
 
@@ -86,8 +85,8 @@ class App(val config: AppConfig, modules: List<RouteModule>, stubs: RouteModule,
         files.name = ::name  // the files' message pages name the library as the App's do
     }
 
-    /** The route that answers [method] at [path]: a module's, else a stub's. */
-    fun routeFor(method: String, path: String): Route? = routes.find(method, path) ?: stubbed.find(method, path)
+    /** The route that answers [method] at [path]. */
+    fun routeFor(method: String, path: String): Route? = routes.find(method, path)
 
     /** How many bytes of a request's body the server reads: its route's limit, else the default (16 KiB). */
     fun bodyLimit(method: String, target: String): Int {

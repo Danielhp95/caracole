@@ -24,7 +24,7 @@ with no request can tell it is behind.
 A request is written to wanted.txt at once, with ``wanted.append_wanted``, the
 function ``caracole add`` writes it with, and before the database: the line is
 there even when the queue is full or the server stops (``wanted_line``, which
-the lookup page's requests share, search_routes.py). A request and a fetch
+a lookup's requests share, search_routes.py). A request and a fetch
 then queue their commands (jobs.py): a song looked up now (``fetch``, a
 fetch, a lookup) is one ``caracole get --progress``. Without JavaScript, the
 answer sends the browser to the request in the Requests tab. The library page's script
@@ -173,7 +173,7 @@ def request(app: WebApp, form: dict[str, str]) -> Response:
 
 
 def fetch(app: WebApp, form: dict[str, str]) -> Response:
-    """Look a song of the library up now: one ``caracole get``, as Fetch it now and the lookup page do."""
+    """Look a song of the library up now: one ``caracole get``, as Fetch it now does."""
     from caracole.songs import get_song
 
     asked = song_id(form.get("song", ""))

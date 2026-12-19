@@ -6,7 +6,7 @@ Each area's routes are a module of its own, a ``*_routes.py`` of caracole.web, w
 docstring lists them and says how they answer: library_routes.py (the library page, a song requested,
 Fetch now), review_routes.py (the picker), jobs_routes.py (the Requests tab's data, Cancel and Try again,
 /jobs.json, /api/jobs),
-search_routes.py (the lookup page, search as you type, a song looked up now, a LaCuerda artist's page
+search_routes.py (search as you type, a song looked up now, a LaCuerda artist's page
 read, LaCuerda's own search), remove_routes.py (Remove), songbook_routes.py (the songbook forms), export_routes.py (a
 sheet's PDF in the version its viewer was left in, downloaded at once, and Make this my version), versions_routes.py
 (a sheet's Ultimate Guitar versions: Make this the one, Keep it, back to caracole's pick), harmonica_routes.py (how

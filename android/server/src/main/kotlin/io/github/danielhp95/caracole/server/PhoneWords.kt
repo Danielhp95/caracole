@@ -50,7 +50,7 @@ import java.time.Instant
  *   Settings › Download the site catalogues, or a sync;
  * - the phone is paired with a computer ([Facts.paired]: a sync within [YouTubeAuto.PAIRED_DAYS] days), whose nightly
  *   run does, after a sync, what "tonight" promises; alone, nothing happens by itself, and the way on is Fetch;
- * - the phone has no terminal, no overrides.toml, no caracole.toml and no lookup page: its ways are the card's own
+ * - the phone has no terminal, no overrides.toml and no caracole.toml: its ways are the card's own
  *   buttons (Fetch, Pick), the search box (a pasted Ultimate Guitar link), Settings, and a sync.
  */
 object PhoneWords {
@@ -69,9 +69,6 @@ object PhoneWords {
     /** The search's mark of iReal Pro's forum on a phone holding nothing of its index, where search_routes.py gives
      * none (`_ireal_read`): its detail. */
     const val IREAL_EMPTY = "iReal Pro's forum: no catalogue of it on the phone yet: $CATALOGUES."
-
-    /** `GET /lookup`, the computer's lookup page, which the phone has none of for good (Stubs). */
-    const val LOOKUP_PAGE = "The lookup page is the computer's alone: on the phone, the search box does its work."
 
     /** The search's fold for an artist Ultimate Guitar's sitemaps name by number alone (rows.js's `unseen.said`, in
      * place of its overrides.toml entry and the nightly run): a link pasted into the search box reads their page. */
@@ -136,7 +133,7 @@ object PhoneWords {
     private fun byPairing(paired: String, alone: String): (Facts) -> String? = { if (it.paired) paired else alone }
     private fun noCatalogue(site: String, words: String): (Facts) -> String? = { if (it.holds(site)) null else words }
 
-    private const val ALWAYS = "always: the phone has no terminal, no caracole.toml, no overrides.toml, no lookup page"
+    private const val ALWAYS = "always: the phone has no terminal, no caracole.toml, no overrides.toml"
     private const val SAID_EMPTY = "always: the port says it only of a catalogue that holds nothing"
     private const val PAIRED = "paired (a sync within 14 days): the computer's nightly run does it after a sync; " +
         "alone: nothing does it by itself"

@@ -1,4 +1,4 @@
-"""LaCuerda's own search from the library page's bar and the lookup page, in a real browser.
+"""LaCuerda's own search from the library page's bar, in a real browser.
 
 A real ``caracole serve`` (as test_web_page_lacuerda.py's ``live``) serves the pages; its queue runs
 ``FakeSearch``: ``caracole lacuerda --search`` as the command takes LaCuerda's answer into its index, with no

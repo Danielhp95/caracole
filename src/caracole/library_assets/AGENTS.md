@@ -60,8 +60,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   the empty list's button and Enter set it back to All (`toSitesByHand`, said at the foot by message.js); chosen
   while the sites' results show, it leaves them (test_library_on_device.py).
 - **Enter in a search box never spends a request on a guess**:
-  - on the lookup page it acts only on `/api/search`'s `best` (or opens the leading artist's songs);
-  - on the library page, Enter in your songs enters the sites' results (`/api/search`, which asks no site), and in
+  - Enter in your songs enters the sites' results (`/api/search`, which asks no site), and in
     them it only moves the focus to the first result;
   - the exceptions are LaCuerda's search, which Enter sends when its gate allows, and YouTube's suggestion, below.
 - **YouTube's first video**: a served library page's search with no sheet on the sites
@@ -98,7 +97,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - `/api/search` given a link (a UG page's or a video's) answers no `unseen`, `hint`, `lacuerda_search` or `youtube`
     (search_routes.py `is_link`).
 - **LaCuerda's own search** is one of the two requests a search may bring.
-  - Both pages send it by themselves (`POST /lacuerda/search`, a queued `caracole lacuerda --search --auto`) once the
+  - The page sends it by itself (`POST /lacuerda/search`, a queued `caracole lacuerda --search --auto`) once the
     query has settled, the box unchanged for 1.5 s, when `/api/search`'s `lacuerda_search` says `auto`.
   - Enter sends it at once, by hand as the button does (no `--auto`), when it says `auto` or `button` (for the query's
     answer on the screen, else with the answer on its way, unless Escape leaves the results first; the settle's timer
@@ -107,7 +106,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - `button` (the hour's share of such searches spent) and `failed` (it failed within the hour, or three did) offer it
     by hand, a line under the results (rows.js `lacuerdaSearcher`).
   - Its rows come with the search asked again once the job is over, the focus Enter moved to a result staying on it,
-    an artist's songs Enter opened on the lookup page staying open, and a search refused or failed has the button its
+    and a search refused or failed has the button its
     words name: test_web_page_lacuerda_search.py.
   - One LaCuerda button on the screen at a time, worded Ask LaCuerda:
     - the search's own, "Ask LaCuerda: “…” · 1 request", only where the results offer no name's page;
@@ -207,8 +206,8 @@ It is rows.js's, shared by both pages:
   - none at all, `[]`, when every count is 0, yours too.
 - `fitCounts`: the names only while the row fits on one line, else the list is `short`, fitted again as the list or
   its row resizes (a `ResizeObserver` a list, its fit in the next frame).
-- `drawCountMarks(list, data, yours, found)`: the row drawn, hidden when it has no mark, fitted; the one call both
-  pages make for it (library.js `drawCounts`, lookup_page.py `showCounts`).
+- `drawCountMarks(list, data, yours, found)`: the row drawn, hidden when it has no mark, fitted; the one call the
+  page makes for it (library.js `drawCounts`).
 - `countsSaid`: the counts in words ("Nothing in your songs or the sites' indexes" when every one is 0), a site
   turned off saying nothing (the owner's choice); the line's live region and the box's description, a
   screen reader's alone once the marks said it, and where no mark shows (every count 0) the row takes no room
@@ -226,8 +225,6 @@ It is rows.js's, shared by both pages:
   - under the box (`.miss-more`), always shown, Ask LaCuerda and `unseen`, "Why isn't it found?", folded
     (tests/test_web_page_search.py).
 - `notesLine`: those two under results.
-- On the lookup page, `didYouMean` (`/api/search`'s `suggest`, a row each, a song's as the search's rows are, before
-  any result).
 - The library page draws a suggestion as an artist's band of its own, first, a song suggested a line in it
   (`indexLine`, or your own line), which leaves the miss's line in place (library.js `mergeSites`, `foundNothing`,
   `tailOf`); the line under the box names the first (`meantName`).
@@ -358,15 +355,13 @@ It is rows.js's, shared by both pages:
   drawer, `.vrow.lc-extra`, "LaCuerda · your pick" for `lacuerdaSheet`, "LaCuerda · found by your search" for the
   search's LaCuerda row of it, only where that drawer lists no Use for that page: card.js
   `lacuerdaInDrawer`, one way each; a wanted song with no sheet tile a tile of its own, "LaCuerda's sheet") post
-  `/lookup` exactly as the lookup page's rows of it do (test_web_page_again.py).
-- A hit's name on the lookup page presses its Fetch (or Add again), disabled while that button is (rows.js
-  `nameDoes`): never in place of a title that opens a sheet, and only a click or a key on it. On the library page a
-  line's name, a site's song's too, is its row's, which opens what the line holds and never asks a site (below), so
+  `/lookup` (test_web_page_again.py).
+- A line's name, a site's song's too, is its row's, which opens what the line holds and never asks a site (below), so
   that a tap a little off its Fetch never spends a request (the owner's choice of 2026-11-22).
 - **An artist's name**:
-  - An artist's name (a header's, a line's, a site's row's, a lookup row's) searches for them as typing it would,
+  - An artist's name (a header's, a line's) searches for them as typing it would,
     served or from a file (library.js `searchFor`, a step of the browser's history, search's `{ search: n + 1 }`,
-    which rows.js's `does.searchArtist` is too; lookup_page.py `searchArtist`), which asks no site: rows.js
+    which rows.js's `does.searchArtist` is too), which asks no site: rows.js
     `artistOf(name, onSearch, cls)`, a `button.artist.artist-search`. There is no funnel and no view of one artist's
     songs alone.
   - A viewer's artist line (sheet.html, a version's page, a songbook's song: page.py `artist_line`) is a plain link to
@@ -648,10 +643,10 @@ It is rows.js's, shared by both pages:
   `font-size` or a `line-height`, which the zoom sizes already (a line height in it grows twice), nor where a box's height is a line height (a count's
   digits centred by the grid). The tiles' container queries are in `rlh` (24.9375rlh is 399px at the pages' own
   size). PinchTest on a device.
-- **No outline around the list** (stage 1f; library.css, rows.css): a list of lines or rows (`.groups`, `.lines`,
-  `.rows`: index.html's list and a search's results, the lookup page's rows) has no border, shadow or fill of its own,
+- **No outline around the list** (stage 1f; library.css, rows.css): a list of lines (`.groups`, `.lines`:
+  index.html's list and a search's results) has no border, shadow or fill of its own,
   the page's background under it: the bands (`--raised`) and the 1 px dividers between lines, rows and groups are its
-  shape, the first band as square as the others. A line's key (`.line-key`, `.row-key`) is plain text, muted and bold,
+  shape, the first band as square as the others. A line's key (`.line-key`) is plain text, muted and bold,
   in no box; every song's title is semi-bold (600; a search's results' too, one weight for all), a band's name bold
   (700) in `--artist`, its count muted.
 - **A long list** (stage 1e; library.js `render`, library.css `#list .cv`): what is off the screen isn't laid out.

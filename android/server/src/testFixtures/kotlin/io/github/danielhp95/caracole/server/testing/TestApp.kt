@@ -14,7 +14,6 @@ import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.http.Security
 import io.github.danielhp95.caracole.server.http.Words
-import io.github.danielhp95.caracole.server.routes.Stubs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import java.io.File
@@ -22,8 +21,8 @@ import java.net.URLEncoder
 
 /**
  * The phone's App as every :server test builds it: over a fresh database in [dir] (TestDb, or the one [open] opens
- * there), the library folder `dir/library`, the [modules] a test chooses (given the database), the out-of-round [stubs]
- * last, and the library's files behind them ([mirror], checked by [gate], PhoneGate by default).
+ * there), the library folder `dir/library`, the [modules] a test chooses (given the database),
+ * and the library's files behind them ([mirror], checked by [gate], PhoneGate by default).
  *
  * Its requests come as the WebView sends them: the launch's cookie, the Host, and for a form the urlencoded body with
  * its token, from the page's own origin; [script] reads as the page's script does, JSON with the token in its header.
@@ -33,7 +32,6 @@ import java.net.URLEncoder
 class TestApp(
     dir: File,
     modules: (Database) -> List<RouteModule> = { emptyList() },
-    stubs: RouteModule = Stubs(),
     mirror: Mirror? = null,
     gate: ((Database) -> UnitGate)? = null,
     val csrf: String = CSRF,
@@ -46,8 +44,7 @@ class TestApp(
     val database: Database = open(dir)
     val libraryDir: File = File(dir, "library").apply { mkdirs() }
     val files: LibraryFiles = LibraryFiles(libraryDir, mirror, gate?.invoke(database) ?: PhoneGate(database), database)
-    val app: App = App(AppConfig(csrf, secret, allowed, { libraryName }, words?.invoke(database)), modules(database),
-                       stubs, files)
+    val app: App = App(AppConfig(csrf, secret, allowed, { libraryName }, words?.invoke(database)), modules(database), files)
 
     fun handle(request: Request): Response = app.handle(request)
 

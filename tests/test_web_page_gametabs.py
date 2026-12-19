@@ -1,4 +1,4 @@
-"""gametabs.net's offline index in the library page's bar and on the lookup page, in a real browser.
+"""gametabs.net's offline index in the library page's bar, in a real browser.
 
 A real ``caracole serve`` (as test_web_page_harptabs.py's ``live``) serves the page, whose bar searches as you type
 and puts gametabs.net's tracks in the artist groups with the other sites', the game as their artist, a track a line,
@@ -61,15 +61,3 @@ def test_a_tracks_other_tab_is_under_its_dots(cfg, live, browser):  # noqa: F811
     browser.js(f"{line}.querySelectorAll('.drawer .site-row')[1].querySelector('button').click()")
     args = posted(queue)
     assert f"--gametabs={GT}hollow-knight/resting-grounds-2" in args
-
-
-def test_the_lookup_page_lists_gametabs_nets_tracks_last(cfg, live, browser):  # noqa: F811
-    base, queue, _ = live
-    gametabs(cfg)
-    browser.open(base + "lookup?q=fillmore")
-    assert browser.wait(f"{GT_ROWS}.length === 1")
-    assert browser.js(f"{GT_ROWS}[0].querySelector('.row-title').textContent") == "Fillmore"
-    assert "by Yuzo Koshiro" in browser.js(f"{GT_ROWS}[0].textContent")
-    browser.js(f"{GT_ROWS}[0].querySelector('.row-action button').click()")
-    args = posted(queue)
-    assert f"--gametabs={GT}actraiser/fillmore" in args and args[-2:] == ("Actraiser", "Fillmore")

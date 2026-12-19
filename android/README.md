@@ -294,9 +294,7 @@ a songbook, Export PDF (which prints) and Make this my version, a backup, and fi
 none. A sheet from a YouTube video needs a network too, and an arm64 phone ([A sheet from a YouTube
 video](#a-sheet-from-a-youtube-video)), and so does YouTube's first video for a search with no sheet on the sites,
 which an arm64 phone suggests as the computer's page does, on an unmetered network alone (`YouTubeSearchRunner`,
-`POST /youtube/search`): its row fills the request form, and nothing downloads until you send it. What isn't on the
-phone at all says so ("…: not on the phone yet."): caracole serve's lookup page (the library page's search does its
-work). Use caracole serve in a browser for it.
+`POST /youtube/search`): its row fills the request form, and nothing downloads until you send it.
 
 The pages come from the app's own server, with the same Content-Security-Policy and sandbox headers caracole serve
 sends, so the viewers run sandboxed as they do there.

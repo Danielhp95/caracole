@@ -492,9 +492,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     thread, open gate or run file left, and the secret nowhere.
 - Milestones 1–6 are built (docs/android_port.md's status, "Built: milestones 4 to 6"), each route a module of its
   own:
-  - `server/routes/Stubs.kt` keeps `GET /lookup` alone, answering "…: not on the phone yet." (409), for good, as the
-    library page's search does the lookup page's work; a sheet from a pasted video, its panel and a search's suggested
-    video are `YouTubeRoutes`';
+  - a sheet from a pasted video, its panel and a search's suggested video are `YouTubeRoutes`';
   - no declaration is left a lane's stub (`TODO("lane <id>")`); a later round that adds one names its lane so, in a
     file that lane owns;
   - the lookup reaches `PhoneRender` and `SongbookPagesImpl` through their `seam`, the real ones in `Phone`;
@@ -726,7 +724,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 ### The phone's own words
 
 - The rule: a sentence of the ports' (Python's, to the byte) that is false or a dead end on a phone (the nightly run,
-  `caracole index build` and other commands, overrides.toml, caracole.toml, the lookup page, a site that "doesn't
+  `caracole index build` and other commands, overrides.toml, caracole.toml, a site that "doesn't
   list" a song a phone without its catalogue never asked about) gets the phone's own, in `server/PhoneWords.kt` and
   nowhere else: each `Swap` names the port's constant itself (never a copy of its words: a new sentence gets a
   constant in its port, its output unchanged), the phone's words, and the fact that chooses them (`Facts`: the

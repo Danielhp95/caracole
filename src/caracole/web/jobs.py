@@ -6,8 +6,8 @@ a child process with the server's environment and config, at ``-v``, so the
 Requests tab has the whole story. A step's label is what the song's card says
 while it runs ("Adding to the library…": status.py), and a job keeps the song
 it is for (``display``), for the page's list of requests. A request is
-``caracole add``; a song looked up now (Fetch it now, a card's Fetch now, the
-lookup page) is one ``caracole get --progress`` (``lookup_steps``), a single
+``caracole add``; a song looked up now (Fetch it now, a card's Fetch now, a
+search's Fetch) is one ``caracole get --progress`` (``lookup_steps``), a single
 process for the whole lookup, whose JSON lines become the job's ``stages``
 (get.py's: the song, the match, the sheet, ...), its song and the library files
 it can be read in, and stay out of the step's output; the card's line is then

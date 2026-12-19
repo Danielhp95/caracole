@@ -1,4 +1,4 @@
-"""LaCuerda's offline index in the library page's bar and on the lookup page, in a real browser.
+"""LaCuerda's offline index in the library page's bar, in a real browser.
 
 A real ``caracole serve`` (as test_web_page_search.py's ``live``) serves the page, whose bar searches as you
 type and puts LaCuerda's artists and songs in the artist groups with the other sites'; its queue runs

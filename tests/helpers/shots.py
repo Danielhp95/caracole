@@ -66,7 +66,6 @@ PAGES: dict[str, Page] = {
     "songbook": Page("_songbooks/Campfire/songbook.html", "document.readyState === 'complete'"),
     "library": Page("offline/index.html", LISTED),  # the page caracole writes into the library
     "served": Page("", LISTED),  # the page caracole serve makes
-    "lookup": Page("lookup", "document.readyState === 'complete'"),
 }
 # name: (width, height, a phone's, device pixels a CSS pixel)
 SIZES: dict[str, tuple[int, int, bool, int]] = {"phone": (390, 844, True, 2), "desktop": (1920, 1080, False, 1)}

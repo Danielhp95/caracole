@@ -548,7 +548,7 @@ def test_a_lookup_whose_megalobiz_answers_a_miss_leaves_the_lyrics_missing(cfg, 
 
 
 def test_a_lookup_waiting_for_the_lock_says_where_it_is_let_in(cfg, conn, sites):
-    # Shown on the lookup page while it waits: behind auto-chords it is let in between two songs, not in a pause.
+    # Shown on the song's line while it waits: behind auto-chords it is let in between two songs, not in a pause.
     import fcntl
     import os
     import threading

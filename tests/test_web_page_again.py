@@ -1,9 +1,8 @@
 """A song you have, looked up again from its line's "⋯" on the library page caracole serve serves, in a real browser.
 
-Fetch again posts what the lookup page's Fetch again posts for the song (``POST /lookup`` with its id: one
-``caracole get``), and Use LaCuerda's sheet what the lookup page's LaCuerda row of it posts (its id and that
-LaCuerda page), the sheet your pick on LaCuerda names, or the one the bar's search finds LaCuerda has of it. Each
-shows its request's line on the song's line. A real ``caracole serve`` serves both pages; it notes the body of
+Fetch again posts the song's id (``POST /lookup``: one ``caracole get``), and Use LaCuerda's sheet its id and that
+LaCuerda page, the sheet your pick on LaCuerda names, or the one the bar's search finds LaCuerda has of it. Each
+shows its request's line on the song's line. A real ``caracole serve`` serves the page; it notes the body of
 each ``POST /lookup``, and its queue runs ``FakeLookup``, which says a lookup's stages and keeps nothing new. The
 file on disk, which can ask nothing, has neither.
 """
@@ -13,7 +12,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from urllib.parse import parse_qs, quote
+from urllib.parse import parse_qs
 
 import pytest
 from helpers import cards
@@ -185,15 +184,7 @@ def shows_its_request(browser, song) -> bool:
     return shown
 
 
-def lookup_page_presses(browser, base, query: str, aria: str) -> None:
-    """The lookup page, ``query`` searched, and its button named ``aria`` pressed."""
-    browser.open(base + "lookup?q=" + quote(query))
-    found = f"document.querySelector({json.dumps(f'#results button[aria-label={json.dumps(aria, ensure_ascii=False)}]')})"
-    assert browser.wait(f"{found} !== null"), browser.js("document.getElementById('results').textContent")
-    browser.js(f"{found}.click()")
-
-
-def test_fetch_again_posts_what_the_lookup_pages_fetch_again_posts_and_shows_its_line(cfg, live, browser):
+def test_fetch_again_posts_the_songs_id_and_shows_its_line(cfg, live, browser):
     base, posted = live
     sites(cfg)
     song = camaron(cfg)
@@ -202,9 +193,6 @@ def test_fetch_again_posts_what_the_lookup_pages_fetch_again_posts_and_shows_its
     body = posted.next(0)
     assert parse_qs(body.decode()) == {"csrf": ["tok"], "song": [str(song.id)], "identity": [song.key]}
     assert shows_its_request(browser, song)
-    # The lookup page's Fetch again, for the same song, posts the very same form.
-    lookup_page_presses(browser, base, "como camaron", "Fetch Estopa - Como Camarón again")
-    assert posted.next(1) == body
 
 
 def test_fetch_again_and_use_lacuerdas_sheet_are_gone_while_the_songs_lookup_runs(cfg, live, lookup, browser):
@@ -226,7 +214,7 @@ def test_fetch_again_and_use_lacuerdas_sheet_are_gone_while_the_songs_lookup_run
     assert browser.wait(f"({menu_button(song, 'Look everything up again')}) !== null && ({extra_use(song)}) !== null")
 
 
-def test_use_lacuerdas_sheet_posts_your_pick_as_the_lookup_pages_lacuerda_row_does(cfg, live, browser):
+def test_use_lacuerdas_sheet_posts_your_pick_and_shows_its_line(cfg, live, browser):
     base, posted = live
     sites(cfg)
     lacuerda(cfg)
@@ -241,9 +229,6 @@ def test_use_lacuerdas_sheet_posts_your_pick_as_the_lookup_pages_lacuerda_row_do
     assert parse_qs(body.decode()) == {"csrf": ["tok"], "song": [str(song.id)], "identity": [song.key],
                                        "lacuerda": [LC + "estopa/como_camaron"]}
     assert shows_its_request(browser, song)
-    # The lookup page's LaCuerda row of the song, Get it again, posts the very same form.
-    lookup_page_presses(browser, base, "como camaron", "Fetch Estopa - Como Camarón again from LaCuerda")
-    assert posted.next(1) == body
 
 
 def test_the_bars_search_finding_lacuerdas_sheet_of_a_song_offers_it_in_its_sheets_drawer(cfg, live, browser):
@@ -274,8 +259,6 @@ def test_the_bars_search_finding_lacuerdas_sheet_of_a_song_offers_it_in_its_shee
     assert parse_qs(body.decode()) == {"csrf": ["tok"], "song": [str(song.id)], "identity": [song.key],
                                        "lacuerda": [LC + "estopa/como_camaron"]}
     assert shows_its_request(browser, song)
-    lookup_page_presses(browser, base, "como camaron", "Fetch Estopa - Como Camarón again from LaCuerda")
-    assert posted.next(1) == body
 
 
 def test_a_wanted_song_has_its_fetch_now_and_no_fetch_again(cfg, live, browser):

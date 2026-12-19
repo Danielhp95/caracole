@@ -165,6 +165,6 @@ def test_a_songbooks_file_that_cant_be_read_is_said_in_place_of_the_count(app, c
 def test_the_pages_polls_log_no_line(app, conn, lines):
     add_song(conn, "Radiohead", "Creep")
     script = {"accept": "application/json", "sec-fetch-site": "same-origin", "x-caracole-form-token": "tok"}
-    for path in ("/jobs.json", "/requests.json", "/api/search?q=creep", "/lookup", "/favicon.ico"):
+    for path in ("/jobs.json", "/requests.json", "/api/search?q=creep", "/favicon.ico"):
         assert get(app, path, **script).status == 200, path
     assert lines() == []

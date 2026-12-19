@@ -2,7 +2,7 @@
 
 Those paths, each reading names here and nowhere else (no page splits a text itself):
 
-- the request forms the library page and the lookup page fill in from a query (``/api/search``'s ``names``, read with
+- the request form the library page fills in from a query (``/api/search``'s ``names``, read with
   the YouTube video suggested for the query), the video picked in the library page's form too;
 - the guess a pasted YouTube link's panel shows (web/youtube_routes.py ``pasted_video``: the video's title, read with
   its channel);

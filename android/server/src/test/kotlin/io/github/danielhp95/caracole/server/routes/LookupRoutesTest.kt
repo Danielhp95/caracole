@@ -139,7 +139,7 @@ class LookupRoutesTest {
         assertNotFetchedYet(id)
     }
 
-    @Test fun `a lookup the page's script didn't post goes to its line in the Requests tab, the phone having no lookup page`() {
+    @Test fun `a lookup the page's script didn't post goes to its line in the Requests tab`() {
         val answer = post("/lookup", "artist" to "Estopa", "title" to "Como Camarón", json = false)
         assertEquals(303, answer.status)
         val id = phone.queue.snapshot().single().id

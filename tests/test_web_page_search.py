@@ -259,7 +259,7 @@ def test_typing_fast_shows_only_the_newest_answer(cfg, live, browser):
 
 
 def test_two_people_searching_at_once_each_get_their_answer(cfg, live, browser, tmp_path, monkeypatch):
-    # A sing-along: one searches on the library page, another on the lookup page, at the same moment, and each search
+    # A sing-along: two search on the library page, each on their own phone, at the same moment, and each search
     # takes a while (common words, a slow host). Neither page's search stops the other's: each waits its turn and
     # shows its answer, where they used to stop each other's, and both pages asked again for ever.
     import caracole.search
@@ -275,19 +275,18 @@ def test_two_people_searching_at_once_each_get_their_answer(cfg, live, browser, 
         return real(conn, query, **kwargs)
 
     monkeypatch.setattr(caracole.search, "find_index", slow)
-    lookup = driven(tmp_path / "other")
+    other = driven(tmp_path / "other")
     try:
         browser.open(base)
-        lookup.open(base + "lookup")
+        other.open(base)
         typed = ("(() => {{ const q = document.getElementById('q'); q.focus(); q.value = {}; "
                  "q.dispatchEvent(new Event('input', {{ bubbles: true }})); }})()")
         browser.js(typed.format(json.dumps("love night")))
-        lookup.js(typed.format(json.dumps("blue heart")))
+        other.js(typed.format(json.dumps("blue heart")))
         assert browser.wait(f"{TITLES}.join() === 'Night Song'", timeout=20), asked.queries()
-        assert lookup.wait("[...document.querySelectorAll('#results .hit .row-title')].some((t) => "
-                           "t.textContent === 'Heart Song')", timeout=20), asked.queries()
+        assert other.wait(f"{TITLES}.join() === 'Heart Song'", timeout=20), asked.queries()
     finally:
-        lookup.close()
+        other.close()
     boxes = {parse_qs(urlsplit(target).query).get("box", [""])[0] for target in asked}
     assert len(boxes) == 2 and "" not in boxes, asked  # each page's box: an id of its own
     assert len(asked) <= 6, asked  # an answer each, at most a search or two asked again while typing settled
