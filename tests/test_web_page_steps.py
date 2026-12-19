@@ -216,7 +216,7 @@ def test_a_queued_request_says_its_place_with_cancel_beside_it(cfg, live, tmp_pa
         page.click(f"{wonderwall} .line-action form.fetch button")
         # Behind Creep's lookup, held at its sheet: its place, and Cancel beside it.
         wait_for(page, f"document.querySelector('{wonderwall} .progress').textContent",
-                 "Queued · 1 request ahead…·Cancel")
+                 "Queued · 1 request ahead·Cancel")
         button = f"{wonderwall} .progress button.cancel"
         assert page.js(f"document.querySelector('{button}').getAttribute('aria-label')") == "Cancel Oasis - Wonderwall"
         page.click(button)
@@ -244,7 +244,7 @@ def _queued_behind_creep(cfg, runner, page, base):
     page.click(cards.name_of(wonderwall))
     page.click(f"{wonderwall} .line-action form.fetch button")
     wait_for(page, f"document.querySelector('{wonderwall} .progress').textContent",
-             "Queued · 1 request ahead…·Cancel")
+             "Queued · 1 request ahead·Cancel")
     return wonderwall
 
 
@@ -267,7 +267,7 @@ def test_a_cancel_the_server_refuses_or_never_answers_says_so_and_leaves_no_dead
         assert page.wait(f"window.texts.includes({json.dumps(said)})"), page.js("window.texts")
         # The next view of the job draws its queued line again, with a Cancel that works.
         wait_for(page, f"document.querySelector('{wonderwall} .progress').textContent",
-                 "Queued · 1 request ahead…·Cancel")
+                 "Queued · 1 request ahead·Cancel")
         assert page.js(f"document.querySelector('{wonderwall} .progress button.cancel').disabled") is False
         # While it said so, no button was left on the line (a dead, disabled one).
         assert all("Cancel" not in t for t in page.js("window.texts") if t == said)
