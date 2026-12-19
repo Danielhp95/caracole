@@ -15,15 +15,15 @@
   text-transform: uppercase; }
 .card-sect { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .card-sect > .card-label { margin: 0; }
-.card-sect:not(:has(> .card-rows > *, > :not(.card-label, .card-rows))) { display: none; }
+.card-sect:not(:has(> .card-rows > :not([hidden]), > :not(.card-label, .card-rows))) { display: none; }
 .card-sect form { margin: 0; }
 /* What a section does: a box, a row each as wide as it, its glyph muted, then its name and, under it, a line of its own;
    Remove's red. */
 .card-rows { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border-radius: var(--radius-l, 12px);
   background: var(--surface); }
-.card-rows:empty { display: none; }
+.card-rows:not(:has(> :not([hidden]))) { display: none; }
 .card-rows > * + * { border-top: 1px solid var(--border); }
-.card-rows .actions { display: block; margin: 0; }
+.card-rows > .actions { display: block; margin: 0; }
 .card-row, .card-rows .make-open, details.lyrics-search:not(.lyrics-missing) > summary { display: flex; align-items: center;
   box-sizing: border-box; gap: calc(10 * var(--sp)); width: 100%; max-width: none; min-height: calc(46 * var(--sp)); margin: 0;
   padding: calc(5 * var(--sp)) calc(14 * var(--sp)) calc(5 * var(--sp)) calc(10 * var(--sp)); border: 0; border-radius: 0;
@@ -44,6 +44,8 @@
 .about dt { color: var(--muted); }
 .about dd { display: flex; align-items: center; justify-content: flex-end; min-width: 0; min-height: calc(28 * var(--sp));
   margin: 0; overflow-wrap: anywhere; text-align: right; }
+/* A tip's words open leftwards from the card's right edge, as the sites' marks' do. */
+.about .tap-tip > .info-tip-text { left: auto; right: 0; margin: 0; }
 .about dd > a { color: var(--auto); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .card-label em { margin-left: 8px; font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; }
 
@@ -252,7 +254,7 @@ details.lyrics-search > summary { cursor: pointer; }
 details.lyrics-search:not(.lyrics-missing) > summary::after { margin-inline-start: auto; color: var(--muted); }
 .card-rows > details.lyrics-search[open] { padding-bottom: 12px; }
 .card-rows > details.lyrics-search > summary ~ * { margin-inline: 14px; }
-.card-rows > details.lyrics-missing > summary { padding: 4px 14px; }
+.card-rows > details.lyrics-missing > summary { padding: 4px 8px 4px 14px; }
 details.lyrics-search > summary ~ * { margin-top: 8px; }
 details.lyrics-search > summary ~ [hidden] { display: none; }
 details.lyrics-search .link-form .btn { min-height: 44px; }  /* as tall as the fields beside it */
@@ -263,14 +265,14 @@ details.lyrics-search .vrow .ver { display: inline-flex; align-items: center; ga
 details.lyrics-search .vrow .stars { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 details.lyrics-search .btn[aria-disabled="true"] { opacity: .55; cursor: progress; }
 /* A song with no lyrics: its summary a row, "Lyrics not found" muted, Search manually a pill at its right. */
-details.lyrics-missing > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+details.lyrics-missing > summary { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px;
   width: auto; font-weight: 400; list-style: none; }
 details.lyrics-missing > summary::-webkit-details-marker { display: none; }
 details.lyrics-missing > summary::after { display: none; }  /* the pill says what it does: no chevron */
 .lyrics-none { min-width: 0; color: var(--muted); }
 .lyrics-manual { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: calc(44 * var(--sp));
-  padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface);
-  color: var(--text); font-size: .9rem; font-weight: 600; }
+  max-width: 100%; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font-size: .9rem; font-weight: 600; }
 details.lyrics-missing > summary:hover .lyrics-manual { border-color: var(--control-edge); }
 details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 /* Empty, the live line takes no room and stays a live region, so its first words are read out. */

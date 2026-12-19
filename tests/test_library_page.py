@@ -808,6 +808,32 @@ def test_with_the_youtube_route_on_a_card_says_where_its_audio_comes_from_and_of
     assert str(on.cache_dir) not in page(conn, on)  # where caracole keeps the audio is its own
 
 
+def test_a_video_is_the_chords_source_only_once_the_sheet_is_heard_from_it(conn, cfg, tmp_path, monkeypatch):
+    # An auto sheet kept while a newer video's audio waits for auto-chords: the card credits that video only after.
+    from helpers.fake_ytdlp import route_on
+
+    from caracole.db import kv_set_json
+    from caracole.versions import upsert_version
+
+    on, _ = route_on(cfg, tmp_path, monkeypatch)
+    song = add_song(conn, "Radiohead", "Creep")
+    update_song(conn, song.id, match_decision="not_found")
+    audio = on.cache_dir / "youtube" / f"{song.id}-XFkzRNyygfk.m4a"
+    audio.parent.mkdir(parents=True)
+    audio.write_bytes(b"aac")
+    mtime = audio.stat().st_mtime
+    kv_set_json(conn, f"youtube:{song.id}", {"video": {"id": "XFkzRNyygfk", "title": "Creep"}, "source": "search",
+                                             "audio": str(audio)})
+    v = upsert_version(conn, provider="auto", tab_id=str(song.id), song_id=song.id, slot="sheet", kind="auto",
+                       rating=0, votes=0, version=1, label=None, url="u", raw={}, now="x")
+    keep_file(conn, on.library_dir, song=song, version_id=v, name="sheet (auto).txt", data=b"x", rank=1)
+    for heard_at, heard in ((mtime - 60, None), (mtime, True)):
+        update_song(conn, song.id, status="found", audio_path=str(audio), audio_mtime=mtime, autochords_mtime=heard_at)
+        said = songs_of(page(conn, on))[song.display]
+        assert said["auto"] is True and said["youtube"]["video"]["label"] == "Creep"
+        assert said["youtube"].get("heard") is heard
+
+
 def test_with_the_youtube_route_on_one_page_write_asks_where_each_song_stands_once(conn, cfg, tmp_path, monkeypatch):
     # A pass over the library (81 ms at 3,000 songs): the to-do page and index.html share it.
     from helpers.fake_ytdlp import route_on

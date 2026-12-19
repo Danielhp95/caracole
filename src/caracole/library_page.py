@@ -210,7 +210,7 @@ card offers it.
 
 Lyrics under another name (web/lyrics_routes.py): where the data's ``server.lyricsSearch`` says so (caracole serve's
 page alone), a song's card, not ignored and with no request of it on its way, has a panel (library.js
-``lyricsPanel``): above Transcribe the lyrics, open, for a song with no lyrics found, else folded under its foot. Its
+``lyricsPanel``): above Transcribe the lyrics, open, for a song with no lyrics found, else folded, a row of the card. Its
 Artist and Title, and Search, which alone sends ``POST /lyrics/search``; the list of what LRCLIB, Megalobiz and
 AZLyrics have under that name, read with no request (``GET /api/lyrics/search``), each row's Use these lyrics posting
 ``POST /lyrics/pick`` in place, and Clear the pick ``POST /lyrics/clear``. The file on disk has none; the phone's
@@ -1045,12 +1045,13 @@ def _lacuerda_sheet(song: Song, overrides: Overrides, status: str, origins: Mapp
 
 def _youtube_note(state: SongState | None) -> dict[str, Any] | None:
     """What a song's line says of it on the YouTube route, and the video its audio came from, named by its title alone
-    (no channel: the owner's pick of 2026-12-04), else its address."""
+    (no channel: the owner's pick of 2026-12-04), else its address; ``heard`` once its chords are the sheet's."""
     if state is None or state.state not in _YOUTUBE_NOTES:
         return None
     video = state.video if state.state in (DOWNLOADED, CHORDS) else None
     return {"text": _YOUTUBE_NOTES[state.state],
-            "video": {"label": video.title or video.url, "href": video.url} if video else None}
+            "video": {"label": video.title or video.url, "href": video.url} if video else None,
+            **({"heard": True} if state.state == CHORDS else {})}
 
 
 def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | None,

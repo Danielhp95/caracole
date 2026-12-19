@@ -3269,7 +3269,7 @@ Request. caracole then makes the sheet from the video instead of a lookup:
 linked, has **Make a sheet** in its card: it opens a sheet with **From a YouTube video** (paste the
 link, then Make sheet), "or", and **Choose an audio file**. Its Make sheet replaces any YouTube
 audio the song had. ×, Escape or Back close it. A song that has a sheet has **Make auto chords**
-instead, "Beside its sheet, from a YouTube video or an audio file", after its own tiles: its dialog,
+instead, "From YouTube or a file", under Find or make: its dialog,
 "Auto chords for …", makes the auto sheet beside the one it has, which stays the song's sheet; the
 card's Auto chords row then opens it.
 
@@ -3344,7 +3344,7 @@ the sheet is chords only ([On the phone](autochords.md#on-the-phone)).
 When a song's own name finds no lyrics (a video's decorated title, a transliterated artist), its
 card can look them up under a name you type. A song with no lyrics found says "Lyrics not found",
 above Transcribe the lyrics, with **Search manually**, which opens the fields under it. Any other song has
-"Lyrics under another name" folded under its foot, to replace the lyrics it has. Ignored songs have
+"Lyrics under another name" folded under Find or make, to replace the lyrics it has. Ignored songs have
 none, and neither has a song while a request of it waits or runs.
 
 - Artist and Title are filled in with the name you last asked under, else the song's own. Only

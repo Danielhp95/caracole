@@ -3,7 +3,7 @@
 // its panel): what you play from it as tiles, each with a chevron that opens its drawer right under it (its downloads,
 // then a part a source of its versions), which sites have it, its harmony (its progressions, their colours, similar
 // songs) and, under a filter, the band of the parts that play it at its top, the links that find it elsewhere, and
-// its foot. Drawn from the song's data alone, with createElement, createElementNS
+// its facts. Drawn from the song's data alone, with createElement, createElementNS
 // and textContent: a button opens a file of the library's, and opening a drawer asks nothing of anyone. ``icons``: the
 // data's sources (icons.py); ``rows``: caracoleRows', whose marks, glyphs and links it shares.
 const caracoleCard = (icons, rows) => {

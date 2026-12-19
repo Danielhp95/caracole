@@ -507,8 +507,9 @@
   // that stands, and on a line of its own the video its audio came from, named by its title (the owner's pick of
   // 2026-12-04), which a finger held on copies (``holdToCopy``).
   // The video its auto sheet's chords were heard from, a line of the card's About; none: null.
-  const chordsVideo = (s) => (s.auto === true && s.youtube && s.youtube.video && typeof s.youtube.video === "object"
-    ? s.youtube.video : null);
+  // ``heard`` (library_page.py): a newer video's audio, its chords still to work out, is the note's to say.
+  const chordsVideo = (s) => (s.auto === true && s.youtube && s.youtube.heard === true && s.youtube.video &&
+    typeof s.youtube.video === "object" ? s.youtube.video : null);
   const youtubeNote = (s) => {
     if (!s.youtube || typeof s.youtube.text !== "string" || chordsVideo(s)) return null;
     const note = el("p", "youtube", s.youtube.text);
@@ -2759,7 +2760,7 @@
   const bookButton = (s) => {
     return cardRow(button("", "", () => {
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
-    }, "Add " + String(s.title) + " by " + String(s.artist) + " to a songbook"), "book", "Add to a songbook");
+    }, "Add to a songbook: " + String(s.title) + " by " + String(s.artist)), "book", "Add to a songbook");
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or
   // /keep-more), ``fields`` beside it; sent by the page's script, its request followed on the song's line.
