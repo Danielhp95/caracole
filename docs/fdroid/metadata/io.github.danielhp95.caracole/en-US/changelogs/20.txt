@@ -1,0 +1,5 @@
+- Make a song's sheet from a video file too: MP4, MOV, MKV or WebM, with the chords heard from its sound
+- A song's card is in sections with headings, so each action is easier to find
+- The lyrics sit higher on the card, and the date takes less room
+- Songbook and Remove share one line
+- Make a sheet says what it takes: YouTube or a file
