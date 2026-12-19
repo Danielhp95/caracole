@@ -92,7 +92,7 @@ file, and none of it loads anything from the network.
 - sites.css and sites.js, after songbooks.js: the Sites tab, in the file as served: a line a site, drawn once from
   the data's ``sites`` (sites.py: what each site's index holds, what your library keeps from it, the last nightly
   run's requests, its status), its icon ``caracoleRows``' ``sourceMark``; a line is a button that opens under itself
-  to robots.txt in words, the site's terms, its index, pace and last request. It asks nothing of anyone.
+  to its facts (its index, the run, pace and last request), the site's terms and robots.txt in words, folded. It asks nothing of anyone.
 - requests.css and requests.js, after sites.js: the Requests tab, on the page caracole serve serves alone (the
   file on disk has neither tab nor panel): every request the server remembers, drawn from ``/requests.json``
   (web/feed.py) with createElement and textContent, asked again while it shows (each request drawn again only
@@ -107,8 +107,8 @@ file, and none of it loads anything from the network.
 
 - sync.css, sync-words.js, sync.js, sync-tab.html, sync-panel.html and sync-sheet.html: the sync with another
   caracole, one flow written once for both devices (``WebControls.sync``). On caracole serve's page, the Sync tab
-  (``#tab=sync``), the last, after Requests: its panel's three panels, Sync with a computer (its address, Test, the last
-  sync, Sync), Export and Import a file; on the phone's, no tab (its app's sync button opens the sheet). Both have the
+  (``#tab=sync``), the last, after Requests: Sync with a computer (its address, Sync, the last
+  sync), and by file Export and Import a file; on the phone's, no tab (its app's sync button opens the sheet). Both have the
   sheet (sync-sheet.html, a ``<dialog>``), which ``#sheet=sync``, ``#sheet=export`` and ``#sheet=import`` open at that
   flow (and ``#tab=sync`` on a page with no Sync tab): what to sync (Library, Songbooks, Site catalogues, what waits in
   each), a card for each conflict (each side's version, as sync-words.js tells two unit documents apart), the sync

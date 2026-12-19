@@ -351,7 +351,7 @@ def test_the_requests_tab_after_a_restart_in_a_browser(stopped, tmp_path):
                              "'get: looking up Oasis - Wonderwall'")
             assert page.js("document.querySelector('#req-2 .req-reason').textContent") == (
                 "The server stopped mid-way. Try again to finish.")
-            page.click("#req-2 .req-next form button")  # Try again
+            page.click("#req-2 form[action=\"/jobs/again\"] button")  # Try again
             assert page.wait("document.querySelector('#req-3') !== null"), page.js("document.body.innerText")
             assert page.js("document.documentElement.scrollWidth <= innerWidth")
     finally:

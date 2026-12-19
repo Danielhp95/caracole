@@ -69,9 +69,11 @@ object SongbookPage {
         val body = StringBuilder()
             .append("<div class=\"page\">\n<header class=\"head book-head\">\n")
             .append("<a class=\"back\" href=\"").append(PageConstants.LIBRARY_PAGE).append("\" aria-label=\"Library\" title=\"Library\">‹</a>\n")
-            .append("<h1>").append(PyText.escape(name)).append("</h1>\n<p class=\"artist\">Songbook · ").append(count)
+            .append("<h1>").append(PyText.escape(name)).append("</h1>\n<p class=\"artist\">").append(count)
             .append("</p>\n</header>\n")
-            .append(contents(songs, about, files, names))
+            .append(tiles(listOf(FileTile(pdf, "PDF", "To print", PAPER, pdfTraditional),
+                                 FileTile(cho, "ChordPro", "For other apps", ARROW, null))))
+            .append(contents(songs, about, names))
             .append(sections)
             .append(Inline.jsonBlock("voicings", JsonObject(voicings)))
             .append(easy?.let { Inline.jsonBlock("easy", it) } ?: "")
@@ -86,28 +88,51 @@ object SongbookPage {
                               headScripts = ViewerAssets.headScripts(ViewerAssets.Page.SONGBOOK))
     }
 
-    /** _contents: each song's number and title, and on a line under it its artist and, for a song with a sheet, its
+    private val PAPER = listOf("M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z",  // _PAPER
+                               "M14 2.5v5h5", "M8.7 17a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0", "M12.3 17v-6.2l2.7.9")
+    private val ARROW = listOf("M12 4v11", "M7.5 11l4.5 4.5 4.5-4.5", "M5 20h14")  // _ARROW
+
+    private class FileTile(val name: String?, val label: String, val use: String, val glyph: List<String>, val twin: String?)
+
+    /** _tiles: the songbook's files as tiles under its name, over its contents. */
+    private fun tiles(files: List<FileTile>): String {
+        val tiles = files.filter { !it.name.isNullOrEmpty() }.joinToString("") { file ->
+            "<a class=\"pdf file-tile\" href=\"${PyText.escape(PyUrl.quote(file.name!!))}\"" +
+                (if (file.twin.isNullOrEmpty()) "" else " data-trad=\"${PyText.escape(PyUrl.quote(file.twin))}\"") +
+                "><span class=\"tile-ico\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" " +
+                "stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">" +
+                file.glyph.joinToString("") { "<path d=\"$it\"/>" } +
+                "</svg></span><span class=\"tile-words\"><span class=\"tile-name\">${file.label}</span> " +
+                "<span class=\"tile-from\">${file.use}</span></span></a>\n"
+        }
+        return if (tiles.isEmpty()) "" else "<div class=\"files\">\n$tiles</div>\n"
+    }
+
+    /** _contents: a row a song, its number, its artist over its title, and at the right, for a song with a sheet, its
      * key and capo ([about], by number); a name the page's [shown] convert marked so. */
-    internal fun contents(songs: List<BookSong>, about: Map<Int, String>, files: String,
+    internal fun contents(songs: List<BookSong>, about: Map<Int, String>,
                           shown: Map<String, Map<String, String>>? = null): String {
         val items = songs.withIndex().map { (i, song) ->
             val n = i + 1
-            val mark = SheetPage.zhAttr(song.artist, shown)
-            val artist = if (mark.isNotEmpty()) "<span$mark>${PyText.escape(song.artist)}</span>" else PyText.escape(song.artist)
-            val line = listOf(artist, about[n] ?: "").filter { it.isNotEmpty() }.joinToString(" · ")
-            val names = "<span class=\"n\">$n</span><span class=\"t\"${SheetPage.zhAttr(song.title, shown)}>" +
-                "${PyText.escape(song.title)}</span>" + (if (line.isNotEmpty()) "<span class=\"a\">$line</span>" else "")
+            val key = about[n] ?: ""
+            val names = "<span class=\"n\">$n</span> " +
+                (if (song.artist.isNotEmpty()) {
+                    "<span class=\"a\"${SheetPage.zhAttr(song.artist, shown)}>${PyText.escape(song.artist)}</span> "
+                } else {
+                    ""
+                }) +
+                "<span class=\"t\"${SheetPage.zhAttr(song.title, shown)}>${PyText.escape(song.title)}</span>" +
+                (if (key.isNotEmpty()) " <span class=\"k\">$key</span>" else "")
             if (song.cho == null) {
                 val why = PyText.escape(song.missing?.takeIf { it.isNotEmpty() } ?: "no sheet yet")
-                "<li class=\"missing\"><span class=\"row\">$names<span class=\"why\">Missing · $why</span></span></li>"
+                "<li class=\"missing\"><span class=\"row\">$names <span class=\"why\">Missing · $why</span></span></li>"
             } else {
                 "<li><a class=\"row\" href=\"#song-$n\" data-id=\"${PyText.escape(song.id)}\">$names</a></li>"
             }
         }
-        val filesRow = if (files.isNotEmpty()) "<p class=\"files\">\n$files</p>\n" else ""
         return "<nav class=\"toc\" id=\"contents\" aria-labelledby=\"contents-title\">\n" +
-            "<h2 class=\"lbl\" id=\"contents-title\">Contents</h2>\n" +
-            "<ol class=\"toc-list\">\n${items.joinToString("\n")}\n</ol>\n$filesRow</nav>\n"
+            "<h2 class=\"vh\" id=\"contents-title\">Contents</h2>\n" +
+            "<ol class=\"toc-list\">\n${items.joinToString("\n")}\n</ol>\n</nav>\n"
     }
 
     /** _song: a song's section without its closing tag, its data (with its fingerings), and its key and capo as the
@@ -146,14 +171,14 @@ object SongbookPage {
         return if ("t" in PyUrl.parseQs(query, keepBlank = true)) version else version.copy(t = song.transpose)
     }
 
-    /** _key_and_capo: "Em · capo 2", as the contents give a song: the key of the shapes the viewer opens it in
+    /** _key_and_capo: Em and "capo 2", as the contents give a song, the capo in a span of its own: the key of the shapes the viewer opens it in
      * ([version], as Versions.playedKey has it) and its capo. A screen reader hears "key Em". */
     internal fun keyAndCapo(key: Key?, version: Version, capoSheet: Int?): String {
         val (shown, capo) = Versions.playedKey(version, key, capoSheet)
         val parts = ArrayList<String>()
         if (shown != null) parts += "<span class=\"vh\">key </span>${PyText.escape(Theory.keyName(shown))}"
-        if (capo != 0) parts += "capo $capo"
-        return parts.joinToString(" · ")
+        if (capo != 0) parts += "<span class=\"cap\">capo $capo</span>"
+        return parts.joinToString(" ")
     }
 
     /** _pager: Previous, Contents and Next, above a song's sheet and again after it, each named for a screen reader. */

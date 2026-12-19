@@ -63,6 +63,7 @@ from caracole.web.jobs import (
     JobStarted,
     ahead,
     song_key_of,
+    song_of_job,
 )
 from caracole.web.pages import Refused
 from caracole.web.review_routes import picks_waiting, review_first
@@ -110,17 +111,21 @@ def requests_json(app: WebApp, asked: dict[str, list[str]]) -> Response:
 def journal(app: WebApp, jobs: list[Job], opened: frozenset[int] | set[int]) -> dict[str, Any]:
     """``/requests.json``'s answer for ``jobs`` (the queue's snapshot), what each command printed for those of
     ``opened``: the Journal as it draws it, which the debugging files hold too (journal_export_routes.py)."""
+    from caracole.songs import find_song
     from caracole.web.feed import feed
     from caracole.web.outcome import outcome
 
     songs: dict[int, tuple[int | None, SongFacts | None]] = {}
     books: dict[int, str | None] = {}
+    names: dict[int, tuple[str, str]] = {}
     try:
         overrides = overrides_or_none(app.cfg)
         with closing(app.connect()) as conn:
             forget_ended(app, jobs)
             songs = {job.id: song_of(app, conn, overrides, job) for job in jobs}
             books = {job.id: _songbook_page(conn, job) for job in jobs}
+            names = {job.id: (song.artist, song.title) for job in jobs
+                     if (song := find_song(conn, song_of_job(job.song_key))) is not None}
     except (sqlite3.Error, OSError):  # the lines say only how the jobs went, then
         pass
     facts = {job_id: found[1] for job_id, found in songs.items()}
@@ -128,7 +133,8 @@ def journal(app: WebApp, jobs: list[Job], opened: frozenset[int] | set[int]) -> 
              for job in jobs}
     outcomes = {job.id: outcome(job, lines[job.id], facts.get(job.id), song_id=songs.get(job.id, (None,))[0])
                 for job in jobs if not job.active}
-    return feed(jobs, lines, outcomes=outcomes, facts=facts, picks=picks_waiting(app, jobs), opened=opened)
+    return feed(jobs, lines, outcomes=outcomes, facts=facts, picks=picks_waiting(app, jobs), songs=names,
+                opened=opened)
 
 
 def cancel(app: WebApp, form: dict[str, str]) -> Response:

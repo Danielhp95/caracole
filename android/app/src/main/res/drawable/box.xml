@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A card of Settings and Backups (style Card): the pages' surface, their border and large radius (12px). -->
+<!-- A box of rows (Box): the pages' surface and large radius (12px), no border (card.css .card-rows). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/surface" />
-    <stroke android:width="1dp" android:color="@color/border" />
     <corners android:radius="12dp" />
 </shape>

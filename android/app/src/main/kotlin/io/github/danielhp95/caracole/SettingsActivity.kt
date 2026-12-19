@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import io.github.danielhp95.caracole.core.backup.Backups
 import io.github.danielhp95.caracole.core.sync.Behind
 import io.github.danielhp95.caracole.core.sync.KnownComputer
 import io.github.danielhp95.caracole.server.Phone
@@ -40,37 +41,40 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
- * The settings, under the pages' head (its arrow back to the library), in four cards by subject: the computer, offline,
- * text size, your library ([CARD] opens at the computer's, its address focused). caracole serve's address, the storage
- * the copy takes, Sync (the library page's sync sheet at its sync
- * flow, for the address typed, which says whether a caracole answers there; a blank one is said in place, and nothing
- * opens: no Test beside it, one way to each thing), Sync on Wi-Fi by itself (the bar's sync, unattended: [Syncs]), Export and Import a file (the library
- * page's sync sheet at that flow, [LibraryAt.EXTRA]), the text size a pinch left, with Reset, and
- * the phone's backups ([BackupsActivity]) and Redraw sheets beside them (the sheets' design: "Sheets in this version's
- * design" or "… an older design" under it, PagesDesign; a tap does what the library page's Redraw does, whatever the
- * state, Phone.redrawPages), and the site catalogues: the date of the ones imported last ("Of 24 Nov
- * · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov · …"), else of
- * the indexes the phone holds, "None yet" for none (SiteCatalogues.fresh), and Download the site catalogues, which asks GitHub nothing until it
- * is tapped, then queues CataloguesRunner's job and says its line as it goes ([CataloguesFlow]); a job a metered
- * network stopped is asked about ("52 MB on a metered network?") while the network is still metered, whoever queued
- * it (the Journal's Try again too), Download then the owner's go-ahead, the question kept for the next screen until it
- * is answered (a rotation's). Download asks to show notifications first, the download's own with its bar. Under the
- * date, "Newer ones are out (1 Dec · 52 MB)" while the weekly look has a newer file noted, and under the row its
- * switch, "Look for newer ones weekly" ([showCataloguesCheck], CataloguesWorker). A
- * Chords from audio (ChordModelsRow): the models' line ("Not downloaded · 55 MB", "Downloading · 21 of 55 MB",
- * "Ready · 55 MB on the phone", "Not downloaded: {why}", "Waiting for your go-ahead (a metered network)"), Download
- * (§6's question, then a metered network's, then ModelsRunner's job queued, its line followed) and Remove (its
- * question, then ModelsRunner.remove, its refusal said); in the debug build, the Chords bench after it. A
- * phone's caracole that can't start is said under the catalogues' button ("Couldn't start · …"), never a crash, and
- * its start tried again as the screen comes back. YouTube audio ([YouTubeRow], the phone-youtube design's §7) says
- * what a sheet from a YouTube video stands on now ("On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours",
- * off, the chord models needed, a cooldown, out of date), none in a build without yt-dlp; in the debug build, the
- * YouTube bench after it. The library screen's bar has the same sync button.
- * Under the computer's address, what the last sync learned of the computer there (KnownComputer: "Desk · caracole
- * 0.9.9", "Desk · an older caracole"), none for another address; at the screen's foot, this app's version ("caracole
- * 0.9.9", a debug build's whole versionName), selectable; while the two versions differ (Behind), an accent dot before
- * the computer's and one short line under it, which the sync's message's Details opens Settings at.
- * No item's text ends in "…".
+ * The settings, under the pages' head (its arrow back to the library), in boxes of rows ([Box], [BoxRow]) by subject:
+ * Computer, Offline, Reading, Your library ([CARD] opens at the computer's, its address focused).
+ *
+ * - Computer: caracole serve's address, typed in its row, under it what the last sync learned of the computer there
+ *   (KnownComputer: "Desk · caracole 0.9.9", "Desk · an older caracole"), "Computer's address" for none or another
+ *   address; while its version and the app's differ (Behind), an accent dot before it and one short line under it, which
+ *   the sync's message's Details opens Settings at. Sync: the library page's sync sheet at its sync flow, for the address
+ *   typed, which says whether a caracole answers there; a blank one is said in place, and nothing opens (no Test beside
+ *   it, one way to each thing). Sync on Wi-Fi by itself (that sync, unattended: [Syncs]).
+ * - Offline: the site catalogues, what they are for until there are some, then the date of the ones imported last ("Of 24
+ *   Nov · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov · …"), else of the
+ *   indexes the phone holds (SiteCatalogues.fresh), and Download, which asks GitHub nothing until it is tapped, then
+ *   queues CataloguesRunner's job and says its line as it goes ([CataloguesFlow]); a job a metered network stopped is
+ *   asked about ("52 MB on a metered network?") while the network is still metered, whoever queued it (the Journal's Try
+ *   again too), Download then the owner's go-ahead, the question kept for the next screen until it is answered (a
+ *   rotation's). Download asks to show notifications first, the download's own with its bar. Under the date, "Newer ones
+ *   are out (1 Dec · 52 MB)" while the weekly look has a newer file noted, its switch the next row
+ *   ([showCataloguesCheck], CataloguesWorker). Chords from audio (ChordModelsRow): the models' line ("Not downloaded · 55
+ *   MB", "Downloading · 21 of 55 MB", "Ready · 55 MB on the phone", "Not downloaded: {why}", "Waiting for your go-ahead
+ *   (a metered network)"), Download (§6's question, then a metered network's, then ModelsRunner's job queued, its line
+ *   followed) or, once they are here, a chevron that unfolds Remove (its question, then ModelsRunner.remove, its refusal
+ *   said). YouTube audio ([YouTubeRow], the phone-youtube design's §7): what a sheet from a YouTube video stands on now
+ *   ("On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours", off, the chord models needed, a cooldown, out of
+ *   date), and the automatic pass's switch; neither in a build without yt-dlp. In the debug build, a row for each bench
+ *   after its subject's. Under the box, the storage the copy takes.
+ * - Reading: the text size, as a pinch or its − and + left it, with Reset once it isn't the pages' own.
+ * - Your library: Export and Import a file (the library page's sync sheet at that flow, [LibraryAt.EXTRA]), the phone's
+ *   backups ([BackupsActivity]; when the last one was made), and Redraw sheets (the sheets' design under it: "Sheets in
+ *   this version's design" or "… an older design", PagesDesign; a tap does what the library page's Redraw does, whatever
+ *   the state, Phone.redrawPages).
+ *
+ * At the screen's foot, this app's version ("caracole 0.9.9", a debug build's whole versionName), selectable. A phone's
+ * caracole that can't start is said in the catalogues' row ("Couldn't start · …"), never a crash, and its start tried
+ * again as the screen comes back. No item's text ends in "…".
  */
 class SettingsActivity : Activity() {
     private lateinit var settings: Settings
@@ -78,17 +82,16 @@ class SettingsActivity : Activity() {
     private lateinit var syncSaid: TextView
     private lateinit var storage: TextView
     private lateinit var textSize: TextView
-    private lateinit var resetTextSize: Button
+    private lateinit var resetTextSize: View
     private lateinit var cataloguesDate: TextView
     private lateinit var cataloguesStatus: TextView
     private lateinit var chordsLine: TextView
     private lateinit var chordsDownload: Button
-    private lateinit var chordsRemove: Button
+    private lateinit var chordsRemove: BoxRow
+    private lateinit var chordsRow: BoxRow
     private lateinit var chordsStatus: TextView
     private lateinit var pagesState: TextView
     private lateinit var computerKnown: TextView
-    private lateinit var computerRow: View
-    private lateinit var computerDot: View
     private lateinit var computerBehind: TextView
     private var scope: CoroutineScope = MainScope()
 
@@ -97,6 +100,9 @@ class SettingsActivity : Activity() {
 
     /** The question a metered network's stop asks, while it is open (a device test answers it). */
     internal val asked: AlertDialog? get() = catalogues.asked
+
+    /** Chords from audio unfolded, its Remove showing. */
+    private var chordsOpen = false
 
     /** The chord models' job followed now, if any. */
     private var followingChords: kotlinx.coroutines.Job? = null
@@ -126,11 +132,10 @@ class SettingsActivity : Activity() {
         chordsLine = findViewById(R.id.chords_line)
         chordsDownload = findViewById(R.id.chords_download)
         chordsRemove = findViewById(R.id.chords_remove)
+        chordsRow = findViewById(R.id.chords_row)
         chordsStatus = findViewById(R.id.chords_status)
 
         computerKnown = findViewById(R.id.computer_known)
-        computerRow = findViewById(R.id.computer_row)
-        computerDot = findViewById(R.id.computer_dot)
         computerBehind = findViewById(R.id.computer_behind)
         findViewById<TextView>(R.id.app_version).text = getString(R.string.app_version, BuildConfig.VERSION_NAME)
 
@@ -155,17 +160,22 @@ class SettingsActivity : Activity() {
         }
 
         findViewById<Button>(R.id.open_sync).setOnClickListener { openSync() }
-        findViewById<Button>(R.id.export).setOnClickListener { sheet(EXPORT) }
-        findViewById<Button>(R.id.import_file).setOnClickListener { sheet(IMPORT) }
-
-        resetTextSize.setOnClickListener {
-            settings.textZoom = TextZoom.DEFAULT
-            showTextSize()
+        // A press beside the address's words types there too; a screen reader and the keyboard have the field itself.
+        findViewById<View>(R.id.computer_row).apply {
+            setOnClickListener { typeAddress() }
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        findViewById<BoxRow>(R.id.export).goes { sheet(EXPORT) }
+        findViewById<BoxRow>(R.id.import_file).goes { sheet(IMPORT) }
 
-        findViewById<Button>(R.id.backups).setOnClickListener { startActivity(Intent(this, BackupsActivity::class.java)) }
+        findViewById<View>(R.id.text_smaller).setOnClickListener { sizeText(TextZoom.pressed(settings.textZoom, larger = false)) }
+        findViewById<View>(R.id.text_larger).setOnClickListener { sizeText(TextZoom.pressed(settings.textZoom, larger = true)) }
+        resetTextSize.setOnClickListener { sizeText(TextZoom.DEFAULT) }
+
+        findViewById<BoxRow>(R.id.backups).goes { startActivity(Intent(this, BackupsActivity::class.java)) }
         pagesState = findViewById(R.id.pages_state)
-        findViewById<Button>(R.id.pages_redraw).setOnClickListener { redrawPages() }
+        findViewById<View>(R.id.pages_redraw).setOnClickListener { redrawPages() }
         if (BuildConfig.CHORDS_BENCH) addChordsBench()
         if (BuildConfig.DEBUG) addYouTubeBench()
         catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say) { showCatalogues() }
@@ -174,7 +184,13 @@ class SettingsActivity : Activity() {
             catalogues.download(meteredOk = false)
         }
         chordsDownload.setOnClickListener { askToDownloadChords() }
+        chordsRemove.removes()
         chordsRemove.setOnClickListener { askToRemoveChords() }
+        chordsRow.setOnClickListener {
+            chordsOpen = !chordsOpen
+            unfoldChords(removable = true)
+        }
+        unfoldChords(removable = false)
         if (savedInstanceState == null && intent.getStringExtra(CARD) == COMPUTER) atTheComputer()
     }
 
@@ -183,11 +199,15 @@ class SettingsActivity : Activity() {
     private fun atTheComputer() {
         val scroll = findViewById<ScrollView>(R.id.scroll)
         scroll.post {
-            scroll.smoothScrollTo(0, findViewById<View>(R.id.card_computer).top)
-            if (address.requestFocus()) {
-                getSystemService(InputMethodManager::class.java).showSoftInput(address, InputMethodManager.SHOW_IMPLICIT)
-            }
+            scroll.smoothScrollTo(0, findViewById<View>(R.id.head_computer).top)
+            typeAddress()
         }
+    }
+
+    /** The address focused, the keyboard up. */
+    private fun typeAddress() {
+        if (!address.requestFocus()) return
+        getSystemService(InputMethodManager::class.java).showSoftInput(address, InputMethodManager.SHOW_IMPLICIT)
     }
 
     /** The system's dark theme: light status icons over the page's dark background. */
@@ -205,11 +225,13 @@ class SettingsActivity : Activity() {
         showYouTube()
         showPages()
         showComputer()
+        showLastBackup()
     }
 
     /** What the last sync learned of the computer at the address typed (KnownComputer.at): "Desk · caracole 0.9.9";
-     * nothing for none, another address, or a read that failed (logged). While its version and the app's differ
-     * (Behind.of), an accent dot before it and one line under it ("Older than this phone's (1.0.0). Update it."). */
+     * "Computer's address" for none, another address, or a read that failed (logged). While its version and the app's
+     * differ (Behind.of), an accent dot before it and one line under it ("Older than this phone's (1.0.0). Update
+     * it."). */
     private fun showComputer() {
         val typed = address.text.toString()
         scope.launch {
@@ -221,26 +243,20 @@ class SettingsActivity : Activity() {
             }.getOrNull()
             if (address.text.toString() != typed) return@launch  // typed on since: its own read says it
             val behind = Behind.of(BuildConfig.VERSION_NAME, known)
-            computerKnown.text = known?.line().orEmpty()
-            computerRow.visibility = if (known == null) View.GONE else View.VISIBLE
-            computerDot.visibility = if (behind == null) View.GONE else View.VISIBLE
-            computerBehind.text = behind?.line.orEmpty()
-            computerBehind.visibility = if (behind == null) View.GONE else View.VISIBLE
+            computerKnown.text = known?.line() ?: getString(R.string.address_label)
+            computerKnown.setCompoundDrawablesRelativeWithIntrinsicBounds(if (behind == null) 0 else R.drawable.dot, 0, 0, 0)
+            computerBehind.say(behind?.line)
         }
     }
 
     /** Settings' YouTube audio row (YouTubeRow): its line read off the main thread, as the screen comes back; no row in
      * a build that carries no yt-dlp (the phone's engine decides, before its problem is read), and none while the
-     * phone's caracole can't start (said under the catalogues' button). A read that fails is said in the row, and
+     * phone's caracole can't start (said in the catalogues' row). A read that fails is said in the row, and
      * logged, as the catalogues' date says its failure. */
     private fun showYouTube() {
         scope.launch {
             val phone = phone() ?: return@launch
-            val row = findViewById<View>(R.id.youtube_row)
-            if (phone.youtube == null) {
-                row.visibility = View.GONE
-                return@launch
-            }
+            if (phone.youtube == null) return@launch  // the rows gone, as the layout has them
             val read = withContext(Dispatchers.IO) {
                 runCatching {
                     val problem = phone.youtubeProblem()
@@ -290,7 +306,9 @@ class SettingsActivity : Activity() {
                 Log.w("caracole", "Settings' YouTube audio row couldn't be read", e)
                 getString(R.string.youtube_failed, why(e))
             }
-            row.visibility = if (line == null) View.GONE else View.VISIBLE
+            for (row in listOf(R.id.youtube_row, R.id.youtube_auto_row)) {
+                findViewById<View>(row).visibility = if (line == null) View.GONE else View.VISIBLE
+            }
             findViewById<TextView>(R.id.youtube_line).text = line.orEmpty()
         }
     }
@@ -329,7 +347,7 @@ class SettingsActivity : Activity() {
         return started.onFailure(::cantStart).getOrNull()
     }
 
-    /** "Couldn't start · database or disk is full", under the catalogues' button: the library screen's words. */
+    /** "Couldn't start · database or disk is full", in the catalogues' row: the library screen's words. */
     private fun cantStart(e: Throwable) = say(getString(R.string.no_server, why(e)))
 
     /** The library page's sync sheet at [flow] (export, import), the address typed kept first: MainActivity, which is
@@ -368,9 +386,28 @@ class SettingsActivity : Activity() {
         }
     }
 
+    /** Backups' row: when the last one was made, "Last one today, 04:10"; what they are for with none, or where they
+     * couldn't be listed (logged; the Backups screen says why). */
+    private fun showLastBackup() {
+        scope.launch {
+            val phone = phone() ?: return@launch
+            val last = withContext(Dispatchers.IO) {
+                guarded("the backups couldn't be listed") { Backups.list(phone.parts.stateDir).firstOrNull() }
+            }.getOrNull()
+            findViewById<BoxRow>(R.id.backups).line = last?.let {
+                val (day, at) = BackupCards.made(it.at)
+                getString(when (day) {
+                    BackupCards.Day.TODAY -> R.string.backups_last_today
+                    BackupCards.Day.YESTERDAY -> R.string.backups_last_yesterday
+                    BackupCards.Day.OTHER -> R.string.backups_last
+                }, at)
+            } ?: getString(R.string.backups_hint)
+        }
+    }
+
     /** "Of 24 Nov · 3 weeks old", the catalogues imported last (or, neither imported nor synced, the newest
-     * sitemap or listing read the phone's indexes hold); "From the computer · …", a sync's; "None yet"
-     * (SiteCatalogues.fresh). */
+     * sitemap or listing read the phone's indexes hold); "From the computer · …", a sync's; with none,
+     * what they are for (SiteCatalogues.fresh). */
     private fun showCatalogues() {
         scope.launch {
             val phone = phone() ?: return@launch
@@ -380,13 +417,14 @@ class SettingsActivity : Activity() {
                 say(getString(R.string.catalogues_date_failed, why(it)))
                 return@launch
             }
-            cataloguesDate.text = when (fresh?.source) {
-                null -> getString(R.string.catalogues_none)
+            findViewById<View>(R.id.catalogues_hint).visibility = if (fresh == null) View.VISIBLE else View.GONE
+            cataloguesDate.say(when (fresh?.source) {
+                null -> null
                 SiteCatalogues.Source.CATALOGUES, SiteCatalogues.Source.INDEXES ->
                     getString(R.string.catalogues_of, SiteCatalogues.day(fresh.at), ageOf(fresh.at))
                 SiteCatalogues.Source.COMPUTER ->
                     getString(R.string.catalogues_of_computer, SiteCatalogues.day(fresh.at), ageOf(fresh.at))
-            }
+            })
             showCataloguesCheck(phone)
         }
     }
@@ -403,8 +441,7 @@ class SettingsActivity : Activity() {
         }
         val newer = findViewById<TextView>(R.id.catalogues_newer)
         val noted = read.getOrNull()?.first
-        newer.visibility = if (noted == null) View.GONE else View.VISIBLE
-        newer.text = noted?.let { getString(R.string.catalogues_newer, SiteCatalogues.newerWords(it)) }.orEmpty()
+        newer.say(noted?.let { getString(R.string.catalogues_newer, SiteCatalogues.newerWords(it)) })
         val check = findViewById<Switch>(R.id.catalogues_check)
         check.setOnCheckedChangeListener(null)
         val known = read.getOrNull()?.second
@@ -468,11 +505,8 @@ class SettingsActivity : Activity() {
         }
     }
 
-    /** What the catalogues' job says, under its button. */
-    private fun say(text: String) {
-        cataloguesStatus.visibility = View.VISIBLE
-        cataloguesStatus.text = text
-    }
+    /** What the catalogues' job says, in its row. */
+    private fun say(text: String) = cataloguesStatus.say(text)
 
     // --- Chords from audio (ChordModelsRow) --------------------------------------------------------------------------
 
@@ -483,7 +517,7 @@ class SettingsActivity : Activity() {
                           ChordModelsRow.lastOf(phone.queue.snapshot()))
     }
 
-    /** The row drawn: its line, Download (with the models' size) and Remove where it offers them. */
+    /** The row drawn: its line, Download where it offers it, and what it unfolds where it offers Remove. */
     private fun showChords(row: ChordModelsRow.Row, bytes: Long?) {
         chordsLine.text = when (row.line) {
             ChordModelsRow.Line.NOT_DOWNLOADED -> getString(R.string.chords_not_downloaded, row.text)
@@ -493,8 +527,17 @@ class SettingsActivity : Activity() {
             ChordModelsRow.Line.WAITING -> getString(R.string.chords_waiting)
         }
         chordsDownload.visibility = if (row.download) View.VISIBLE else View.GONE
-        bytes?.let { chordsDownload.text = getString(R.string.chords_download, SiteCatalogues.size(it)) }
-        chordsRemove.visibility = if (row.remove) View.VISIBLE else View.GONE
+        bytes?.let { chordsDownload.contentDescription = getString(R.string.chords_download, SiteCatalogues.size(it)) }
+        // What the models are for, until they are here.
+        findViewById<View>(R.id.chords_hint).visibility = if (row.line == ChordModelsRow.Line.READY) View.GONE else View.VISIBLE
+        unfoldChords(row.remove)
+    }
+
+    /** The row's chevron, where the models can be removed, and Remove under it while it is unfolded. */
+    private fun unfoldChords(removable: Boolean) {
+        if (!removable) chordsOpen = false
+        chordsRow.unfolds(if (removable) chordsOpen else null)
+        chordsRemove.visibility = if (chordsOpen) View.VISIBLE else View.GONE
     }
 
     /** The row drawn now, then followed while the newest models job waits or runs ("Downloading · 21 of 55 MB"). */
@@ -578,47 +621,46 @@ class SettingsActivity : Activity() {
         chordsAsked = builder.setOnDismissListener { chordsAsked = null }.show()
     }
 
-    /** What the chords row's actions say, under its buttons. */
-    private fun sayChords(text: String) {
-        chordsStatus.visibility = View.VISIBLE
-        chordsStatus.text = text
+    /** What the chords row's actions say, in the row. */
+    private fun sayChords(text: String) = chordsStatus.say(text)
+
+    /** The pages' text at [size], as a pinch leaves it: the library screen takes it as it comes back. */
+    private fun sizeText(size: Int) {
+        settings.textZoom = size
+        showTextSize()
     }
 
-    /** "Text size: 120%", as the last pinch left it; Reset only when it isn't the pages' own. */
+    /** "120%", as the last pinch or press left it, − and + off at their limits; Reset only when it isn't the pages'
+     * own. */
     private fun showTextSize() {
         val zoom = settings.textZoom
         textSize.text = getString(R.string.text_size, zoom)
-        resetTextSize.isEnabled = zoom != TextZoom.DEFAULT
+        textSize.contentDescription = getString(R.string.text_size_said, zoom)
+        findViewById<View>(R.id.text_smaller).isEnabled = zoom > TextZoom.MIN
+        findViewById<View>(R.id.text_larger).isEnabled = zoom < TextZoom.MAX
+        resetTextSize.visibility = if (zoom == TextZoom.DEFAULT) View.GONE else View.VISIBLE
     }
 
-    /** The debug build's Chords bench (src/debugMl's ChordsBenchActivity, the chords-on-the-phone design's §9.1), a
-     * button in the Chords from audio section, after its hint: a debug build with :ml alone (BuildConfig.CHORDS_BENCH,
-     * false in a release and in a debug build of another shell, and R8 drops this). */
-    private fun addChordsBench() {
-        val hint = findViewById<View>(R.id.chords_hint)
-        val rows = hint.parent as android.view.ViewGroup
-        val button = Button(this).apply {
-            text = CHORDS_BENCH
-            setOnClickListener {
-                startActivity(Intent().setClassName(this@SettingsActivity, "$PACKAGE.ChordsBenchActivity"))
-            }
-        }
-        rows.addView(button, rows.indexOfChild(hint) + 1)  // in the Chords from audio section
-    }
+    /** The debug build's Chords bench (src/debugMl's ChordsBenchActivity, the chords-on-the-phone design's §9.1), a row
+     * after Chords from audio's: a debug build with :ml alone (BuildConfig.CHORDS_BENCH, false in a release and in a
+     * debug build of another shell, and R8 drops this). */
+    private fun addChordsBench() = addBench(CHORDS_BENCH, "ChordsBenchActivity", R.drawable.glyph_audio, R.id.chords_remove)
 
-    /** The debug build's YouTube bench (src/debug's YouTubeBenchActivity, the phone-youtube design's §4.2), a button
-     * right after the YouTube audio row, by its class's name alone (a main source names no debug class); a release has
-     * none (BuildConfig.DEBUG is false there, and R8 drops this). */
-    private fun addYouTubeBench() {
-        val youtube = findViewById<View>(R.id.youtube_row)
-        val rows = youtube.parent as android.view.ViewGroup
-        val button = Button(this).apply {
-            text = YOUTUBE_BENCH
-            setOnClickListener {
-                startActivity(Intent().setClassName(this@SettingsActivity, "$PACKAGE.YouTubeBenchActivity"))
-            }
-        }
-        rows.addView(button, rows.indexOfChild(youtube) + 1)  // in the YouTube audio section
+    /** The debug build's YouTube bench (src/debug's YouTubeBenchActivity, the phone-youtube design's §4.2), a row after
+     * YouTube audio's two; a release has none (BuildConfig.DEBUG is false there, and R8 drops this). */
+    private fun addYouTubeBench() = addBench(YOUTUBE_BENCH, "YouTubeBenchActivity", R.drawable.glyph_video, R.id.youtube_auto_row)
+
+    /** A bench's row after the row [after], opening [activity] by its class's name alone (a main source names no debug
+     * class). */
+    private fun addBench(words: String, activity: String, glyph: Int, after: Int) {
+        val before = findViewById<View>(after)
+        val box = before.parent as Box
+        box.addView(BoxRow(this).apply {
+            tag = words
+            name = words
+            glyph(glyph)
+            goes { startActivity(Intent().setClassName(this@SettingsActivity, "$PACKAGE.$activity")) }
+        }, box.indexOfChild(before) + 1)
     }
 
     private fun fitInsets() {
@@ -632,10 +674,10 @@ class SettingsActivity : Activity() {
     }
 
     companion object {
-        /** The debug build's Chords bench row's words (ChordsBenchTest finds it by them). */
+        /** The debug build's Chords bench row's words, and its tag (ChordsBenchTest finds it by it). */
         const val CHORDS_BENCH = "Chords bench"
 
-        /** The debug build's YouTube bench row's words (YouTubeBenchTest finds it by them). */
+        /** The debug build's YouTube bench row's words, and its tag (YouTubeBenchTest finds it by it). */
         const val YOUTUBE_BENCH = "YouTube bench"
         private const val PACKAGE = "io.github.danielhp95.caracole"
 

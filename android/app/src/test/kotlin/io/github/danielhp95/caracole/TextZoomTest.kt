@@ -22,6 +22,17 @@ class TextZoomTest {
     }
 
     @Test
+    fun `Settings' plus and minus go to the next ten percent, and stop at the limits`() {
+        assertEquals(110, TextZoom.pressed(100, larger = true))
+        assertEquals(90, TextZoom.pressed(100, larger = false))
+        assertEquals(120, TextZoom.pressed(115, larger = true))  // as a pinch left it
+        assertEquals(110, TextZoom.pressed(115, larger = false))
+        assertEquals(250, TextZoom.pressed(250, larger = true))
+        assertEquals(50, TextZoom.pressed(50, larger = false))
+        assertEquals(50, TextZoom.pressed(55, larger = false))
+    }
+
+    @Test
     fun `past a limit, the way back starts at once`() {
         val pinch = Pinched(200)
         pinch.begin()

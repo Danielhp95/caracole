@@ -1,73 +1,63 @@
-/* The Requests tab (requests.js): under Now the request that runs, a card with its steps (steps.css), and those
-   queued, each with Cancel; then what ended, under Today and Earlier, each with its outcome as a coloured word, its
-   reason, its next step, when it ended and its Output, folded. On a phone a request's parts stack: its line, the
-   reason, the steps; its next step with Output beside it. From 640 px its next step sits beside its line. */
-.reqs { padding-top: 10px; }
-/* A file for debugging: the whole Journal's at the tab's head, a request's in its Output; a quiet button, and beside
-   it, muted, what a file holds; under it what went wrong, if anything. */
-.reqs-export, .req-export { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; }
-.req-export { margin: 10px 0 0; }
-.reqs-export .btn, .req-export .btn { min-height: 44px; }
-.reqs-export .hint, .req-export .hint { flex: 1 1 14rem; margin: 0; color: var(--muted); font-size: .82rem; }
-.reqs-export .req-error:empty, .req-export .req-error:empty { display: none; }
+/* The Requests tab (requests.js), in the song card's style (card.css: .card-sect, .card-label, .card-rows, .card-row,
+   .tile-ico): a box of rows a group. A row: its mark, its artist over its title, how it stands over when, its chevron;
+   open, a line under it, then its steps (steps.css), its reason with its buttons, and its Output. */
+.reqs { max-width: 47.5rem; margin-inline: auto; padding-top: 18px; }
 /* The tab's first line: the wanted and review counts, the list's foot's links (library.css .status-link). */
-.reqs-counts { margin: 0 0 4px; color: var(--muted); }
+.reqs-counts { margin: 0 0 12px; color: var(--muted); }
 .reqs-status { margin: 0 0 8px; color: var(--failed); font-weight: 600; }
 .reqs-status:empty { display: none; }
 .reqs-empty { margin: 24px 0; color: var(--muted); }
-.req-head { margin: 22px 0 8px; color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .08em;
-  text-transform: uppercase; }
-.req-group:first-child .req-head { margin-top: 6px; }
-.req-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.req { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px;
-  padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface);
-  box-shadow: var(--shadow); scroll-margin-top: 16px; }
+.req-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
+.req-list { margin: 0; padding: 0; list-style: none; }
+.req { min-width: 0; scroll-margin-top: 16px; }
 .req:focus { outline: none; }
-.req:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.req-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 32px; margin: 0;
-  overflow-wrap: anywhere; }
-.req-song { font-weight: 650; }
-.req-ago { color: var(--muted); font-size: .88rem; }
+.req:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: var(--radius-l); }
+.req-row { display: flex; align-items: center; }
+.req-row > form { flex: none; margin: 0 calc(10 * var(--sp)) 0 0; }
+.req-go, .reqs-export .card-row { min-height: calc(58 * var(--sp)); padding-block: calc(8 * var(--sp)); }
+.reqs .tile-ico { flex: none; }
+.req-go .tile-words { flex: 1 1 auto; overflow-wrap: anywhere; }
+.req-by { color: var(--artist); font-size: .72rem; font-weight: 700; letter-spacing: .04em; line-height: 1.35;
+  text-transform: uppercase; }
+.req-end { display: grid; flex: 0 1 auto; justify-items: end; max-width: 48%; text-align: right; }
+.req-chevron { display: grid; flex: none; place-items: center; width: calc(24 * var(--sp)); margin-left: auto;
+  color: var(--muted); }
+.req-chevron svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
+.req-chevron.aside svg.glyph { transform: rotate(-90deg); }
+.req.open > .req-row .req-chevron { color: var(--accent); }
+.req.open > .req-row .req-chevron svg.glyph { transform: rotate(180deg); }
+.req.queued .tile-ico { color: var(--wanted); }
+.req[data-tone="failed"] .tile-ico { color: var(--failed); }
 /* The outcome's word, or the line of the request that runs, which can be a sentence ("Looking for lyrics under
-   “Radiohead - Creep”…", a pull's "Taking 2 changes from" and the computer's address): on a line of its own when it doesn't fit
-   beside the song, and wrapped inside the tile when it doesn't fit on one, never past it. Its radius is a pill's on
-   one line (half its height) and a tile's corner on two or more. */
-.req-says { min-width: 0; padding: 2px 10px; border-radius: var(--radius-l); font-size: .8rem; font-weight: 650;
-  overflow-wrap: anywhere; color: var(--ignored); background: var(--ignored-bg); }
-.req-says:is([data-tone="ready"], [data-tone="removed"], [data-tone="done"]) { color: var(--found);
-  background: var(--found-bg); }
-.req-says:is([data-tone="running"], [data-tone="added"]) { color: var(--auto); background: var(--auto-bg); }
-.req-says:is([data-tone="waiting"], [data-tone="missing"]) { color: var(--wanted); background: var(--wanted-bg); }
-.req-says[data-tone="review"] { color: var(--review); background: var(--review-bg); }
-.req-says[data-tone="failed"] { color: var(--failed); background: var(--failed-bg); }
-.req-reason { margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+   “Radiohead - Creep”…"): under its title then, wrapped, never past the row. */
+.req-says { min-width: 0; color: var(--muted); font-size: .84rem; font-weight: 650; line-height: 1.3;
+  overflow-wrap: anywhere; }
+.req-says:is([data-tone="ready"], [data-tone="removed"], [data-tone="done"], [data-tone="added"]) { color: var(--found); }
+.req-says[data-tone="running"] { color: var(--auto); }
+.req.queued .req-says, .req-says:is([data-tone="waiting"], [data-tone="missing"]) { color: var(--wanted); }
+.req-says[data-tone="review"] { color: var(--review); }
+.req-says[data-tone="failed"] { color: var(--failed); }
+.req.open .req-says[data-step] { display: none; }
+.req-when { color: var(--muted); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.req-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px 12px;
+  border-top: 1px solid var(--border); }
+.req-more[hidden] { display: none; }
+.req-more .step-list { margin: 0; }
 .req-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.req-reason { flex: 1 1 9rem; min-width: 0; margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.req-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 10px; margin-left: auto; }
 .req-next form { margin: 0; }
-.req .btn.act { min-height: 44px; }
-.req-when { color: var(--muted); font-size: .85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.req .btn.act { gap: 8px; min-height: 44px; border-radius: var(--radius-m); }
+.req .btn.act.primary { border-radius: 999px; }
 .req-error { flex-basis: 100%; margin: 0; color: var(--failed); font-size: .85rem; }
-.req.running { padding: 14px 16px; border-color: color-mix(in srgb, var(--auto) 45%, var(--border)); }
-.req.running .req-song { font-size: 1.15rem; }
-/* A request's steps, across the card (library.js's list; its step's padding is steps.css's, for the hanging marks). */
-.req .step-list { display: grid; grid-column: 1 / -1; margin: 2px 0 0; }
-/* Its buttons take the page's medium radius, whatever base.css's .btn has. */
-.req .btn { border-radius: var(--radius-m); }
-.req-line, .req-reason, .req-output[open], .req.running .req-output { grid-column: 1 / -1; }
-.req-next { grid-column: 1; }
-.req.over .req-output:not([open]), .req.queued .req-output:not([open]) { grid-column: 2; }
-@media (min-width: 640px) {
-  /* The song's line and the reason; beside them the next step, when it ended, and Output, which unfolds under the
-     whole request. */
-  .req { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .req-line .req-says { margin-left: auto; }  /* the outcome at the end of the song's line */
-  .req.over .req-line, .req.queued .req-line { grid-column: 1; grid-row: 1; }
-  .req.over .req-reason { grid-column: 1; grid-row: 2; }
-  .req-next { grid-column: 2; grid-row: 1 / span 2; justify-content: flex-end; }
-  .req.over .req-output:not([open]), .req.queued .req-output:not([open]) { grid-column: 3; grid-row: 1 / span 2; }
-  .req-output[open] { grid-row: 3; }
-}
-.req-output > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted);
-  font-size: .85rem; font-weight: 600; list-style: none; cursor: pointer; }
+.req > .req-error, .reqs-export .req-error { padding: 0 14px 10px; border: 0; }
+/* A file for debugging: the whole Journal's, the tab's last row, and a request's in its Output, a quiet button with
+   what a file holds beside it; under either what went wrong, if anything. */
+.req-holds { color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.req-export { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 10px 0 0; }
+.req-export .btn { min-height: 44px; }
+.req-export .hint { flex: 1 1 14rem; margin: 0; color: var(--muted); font-size: .82rem; }
+.reqs-export .req-error:empty, .req-export .req-error:empty { display: none; }
 .req-meta { margin: 2px 0 8px; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .req-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .req-steps.stages { margin-bottom: 8px; }  /* a lookup's stages, above the one command that ran them */

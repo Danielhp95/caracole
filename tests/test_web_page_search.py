@@ -628,21 +628,43 @@ def read_to(cfg, letters):
 
 
 NOTHING = "#results .nothing"
-# A search that found nothing on the sites: its subhead (none where no song of yours shows), its box's words, its
-# Request in the box (its words, and its name for a screen reader), and whether it shows marks of its own (none: the
-# row under the box has them).
-MISS = ("(() => { const s = document.querySelector('#results .nothing'); const l = s.querySelector('article.miss-box'); "
-        "const go = l.querySelector('button.miss-request'); const head = s.querySelector(':scope > .subhead'); "
-        "return { head: head ? head.textContent : null, said: l.querySelector('h2').textContent, "
-        "request: [go.textContent, go.getAttribute('aria-label')], "
-        "marks: s.querySelectorAll('.source, .looked, .count-mark').length }; })()")
-# What the line under its box holds, in the page with it: its buttons, and the fold of why caracole may not see an
-# artist (its summary, folded or not, its code); ``shown``: whether the line is drawn (null: none).
-DRAWER = ("(() => { const s = document.querySelector('#results .nothing'); const p = s.querySelector('.miss-more'); "
-          "const f = s.querySelector('details.why-unseen'); return { shown: p ? p.checkVisibility() : null, "
-          "buttons: p ? [...p.querySelectorAll('button')].map((b) => b.textContent) : [], "
-          "why: f ? f.querySelector('summary').textContent : null, folded: f ? !f.open : null, "
-          "code: f ? [...f.querySelectorAll('code')].map((x) => x.textContent) : [] }; })()")
+REQUEST_BOX = "document.getElementById('request-box')"
+
+
+def test_the_request_form_opens_by_itself_once_where_nothing_is_found_and_folds_where_something_is(cfg, live, browser):
+    base, queue, _ = live
+    sites(cfg, ug=[("radiohead", "creep", 4)])
+    browser.open(base)
+    search(browser, "camilo sesto")
+    assert browser.wait(f"!!document.querySelector('{NOTHING}') && {REQUEST_BOX}.open")
+    assert browser.js("document.activeElement.id") == "q"  # you may be typing still: the focus stays in the box
+    assert browser.js("[...document.querySelectorAll('#results button')].filter((b) => b.checkVisibility() && "
+                      "/Request/.test(b.textContent)).length") == 1
+    search(browser, "radiohead")
+    assert browser.wait(f"{answer_to('radiohead')} && !{REQUEST_BOX}.open")
+    # Folded by hand, it stays so while the same query is drawn again.
+    search(browser, "camilo sesto")
+    assert browser.wait(f"{answer_to('camilo sesto')} && {REQUEST_BOX}.open")
+    browser.click("#request-box > summary")
+    search(browser, "camilo sesto")
+    assert browser.wait(f"{answer_to('camilo sesto')} && !!document.querySelector('{NOTHING}')")
+    time.sleep(0.3)
+    assert browser.js(f"{REQUEST_BOX}.open") is False
+    assert queue.snapshot() == []
+
+
+def test_the_request_form_you_typed_in_stays_open_with_what_you_typed(cfg, live, browser):
+    base, _, _ = live
+    sites(cfg, ug=[("radiohead", "creep", 4)])
+    browser.open(base)
+    search(browser, "camilo sesto")
+    assert browser.wait(f"{REQUEST_BOX}.open")
+    browser.click("form.request-form [name=artist]")
+    browser.type("Camilo")
+    typed = browser.js(REQUEST_FIELDS)[0]
+    search(browser, "radiohead")
+    assert browser.wait(answer_to("radiohead"))
+    assert browser.js(f"{REQUEST_BOX}.open") is True and browser.js(REQUEST_FIELDS)[0] == typed
 
 
 def test_ask_lacuerda_is_offered_only_for_a_name_under_a_letter_its_listings_dont_reach(cfg, live, browser):
@@ -653,8 +675,7 @@ def test_ask_lacuerda_is_offered_only_for_a_name_under_a_letter_its_listings_don
     search(browser, "camilo sesto")  # C is read whole: LaCuerda has no Camilo Sesto
     assert browser.wait(f"!!document.querySelector('{NOTHING}') && "
                         "document.getElementById('found').dataset.query === 'camilo sesto'")
-    assert browser.js(MISS)["request"] == ["Request", "Request “camilo sesto” by name"]
-    assert browser.js(DRAWER)["buttons"] == []  # its fold of why alone, or no line at all
+    assert browser.js("document.querySelector('#results .ask-lacuerda')") is None
 
 
 EAGLES = [("eagles", "hotel-california", 6), ("eagles", "take-it-easy", 2), ("gipsy-kings", "hotel-california", 1)]

@@ -67,7 +67,7 @@ def test_each_songbook_is_data_with_its_songs_and_its_files(library):
         (1, "Creep", "Radiohead", "Radiohead - Creep"), (2, "Hysteria", "Muse", "Muse - Hysteria"),
         (3, "De Música Ligera", "Soda Stereo", "Soda Stereo - De Música Ligera")]
     creep, hysteria, _ = songs
-    assert creep["plays"] == "A Minor" and creep["own"] and creep["missing"] is None  # no capo: none said
+    assert creep["plays"] == "A Minor" and creep["own"] and creep["home"] is None and creep["missing"] is None  # no capo: none said
     assert creep["at"] == {"tonic": 9, "mode": "aeolian", "capo": 0, "sounds": 9, "inst": "guitar"}  # the theory's
     assert creep["href"] == "Radiohead/Creep/sheet.html" and creep["get"] is False
     assert creep["key"] == "radiohead/creep"  # its identity key: a search's result is known in it by it
@@ -88,6 +88,9 @@ def test_a_songs_setting_says_where_the_songbook_plays_it(library):
     creep = books_of(page(conn, cfg))[0]["set"][0]
     assert creep["plays"] == "G Dorian, capo 2"
     assert creep["at"] == {"tonic": 7, "mode": "dorian", "capo": 2, "sounds": 9, "inst": "guitar"}  # sounds A
+    # and where it would play without the setting: the song's own version
+    assert creep["home"] == {"plays": "A Minor", "at": {"tonic": 9, "mode": "aeolian", "capo": 0, "sounds": 9,
+                                                        "inst": "guitar"}}
     # on an instrument with no capo: the key it sounds in, no capo
     set_song_setting(songbooks_file(cfg.library_dir), "Campfire", "Radiohead - Creep",
                      Setting(mode="dorian", capo=2, instrument="piano"))

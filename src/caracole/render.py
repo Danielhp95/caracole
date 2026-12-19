@@ -904,7 +904,8 @@ def _timed_lyrics(song: Song) -> tuple[tuple[float, str], ...]:
 def _versions_data(conn: sqlite3.Connection, versions: list[SheetVersion], one: KeptFile | None, *,
                    pinned: bool = False) -> dict[str, Any] | None:
     """What every viewer of the song says of its UG chords versions: ``sheet_versions.as_data``, its
-    ``total`` every version listed (gone ones too), ``sheet``, the provider of the sheet the title
+    ``total`` every version listed (gone ones too), each entry's ``coverage`` (how much of the lyrics it has, None for
+    one never scored), ``sheet``, the provider of the sheet the title
     opens ("ug", "lacuerda", "auto"; None when it keeps none), and ``pinned``, whether a ``[pin]`` of yours
     chooses it (``sheet_versions.sheet_pins``: what ``caracole versions --clear`` takes out, so the viewer
     offers Back to our pick). None when UG lists no chords version of the song: then no viewer has a
@@ -912,7 +913,9 @@ def _versions_data(conn: sqlite3.Connection, versions: list[SheetVersion], one: 
     if not versions:
         return None
     provider = get_version(conn, one.version_id).provider if one is not None else None
-    return {**as_data(versions, len(versions)), "sheet": provider, "pinned": pinned}
+    data = as_data(versions, len(versions))
+    listed = [{**entry, "coverage": v.coverage} for v, entry in zip(versions, data["list"], strict=True)]
+    return {**data, "list": listed, "sheet": provider, "pinned": pinned}
 
 
 # What a song keeps to play from beside its chord sheet, as its library card names it (library_page.py ``_label``,

@@ -11,11 +11,13 @@
     <color name="opening_track">#F0E4DC</color>
     <!-- The size label's edge (drawable/size_label.xml): apart from an accent-coloured page under it. -->
     <color name="label_edge">#FFFFFF</color>
-    <!-- The pages' own colours (base.css): the screens' background, Settings' and Backups' cards and pills. -->
+    <!-- The pages' own colours (base.css): the screens' background, Settings' and Backups' boxes and buttons. -->
     <color name="page">#F6F5F1</color>
     <color name="background">@color/page</color>
     <color name="surface">#FFFFFF</color>
+    <color name="raised">#F1EFEA</color>
     <color name="border">#E3DFD6</color>
     <color name="border_strong">#CDC7BB</color>
     <color name="on_accent">#FFFFFF</color>
+    <color name="failed">#A3261B</color>
 </resources>

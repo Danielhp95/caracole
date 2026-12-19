@@ -18,7 +18,7 @@ from caracole.viewer.theory import Key, parse_chord
 from caracole.viewer.winds import FLUTE, chord_notes, fingerings, scale_notes
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import viewer as open_viewer, written
+from helpers.viewer_pages import CHOSEN, ENTRIES, viewer as open_viewer, written
 from test_viewer_instruments_page import choose
 from test_viewer_necks import reload
 
@@ -149,8 +149,7 @@ def test_the_flute_tab_fingers_the_keys_scale_and_each_chords_notes(tmp_path):
 
 def tabs_of(b: Browser) -> list[str]:
     """Sheet for's and Showing's words, then the last of Showing's entries."""
-    return b.js("""[...[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent),
-      [...document.getElementById('necks-showing').options].pop().textContent]""")
+    return b.js(f"[...{CHOSEN}.map((c) => c[1]), {ENTRIES}('showing').pop()]")
 
 
 def test_a_whistle_key_chosen_in_the_rail_refingers_every_note(tmp_path):

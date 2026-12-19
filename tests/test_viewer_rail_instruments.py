@@ -8,14 +8,14 @@ from __future__ import annotations
 
 from helpers.browser import CHROMIUM_MARKS
 from helpers.kazoo import kazoo
-from helpers.viewer_pages import sheet_for, show, viewer as open_viewer, written
+from helpers.viewer_pages import CHOSEN, sheet_for, show, viewer as open_viewer, written
 
 from test_viewer_instruments_page import CAPO_2, DESKTOP, SONG
 
 pytestmark = CHROMIUM_MARKS
 
 PANE = """(() => { const p = document.querySelector('#necks .ov-pane'); return {
-  menus: [...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent), tab: p.dataset.tab,
+  menus: """ + CHOSEN + """.map((c) => c[1]), tab: p.dataset.tab,
   inst: p.dataset.inst === undefined ? null : p.dataset.inst, necks: p.querySelectorAll('svg.neck').length,
   strings: [...p.querySelectorAll('svg.neck')].map((s) => s.querySelectorAll('.nk-string').length),
   own: p.querySelector('.kz-rail') ? p.querySelector('.kz-rail').textContent : null,
@@ -30,7 +30,7 @@ def test_switching_instruments_shows_each_and_keeps_the_focus_on_sheet_for(tmp_p
         seen = []
         for id in ("kazoo", "guitar", "kazoo"):
             sheet_for(b, id)
-            seen.append(b.js("[document.querySelector('#necks .ov-pane').dataset.tab, document.activeElement.id]"))
+            seen.append(b.js("[document.querySelector('#necks .ov-pane').dataset.tab, document.activeElement.parentElement.id]"))
     assert seen == [["kazoo", "necks-sheet-for"], ["guitar", "necks-sheet-for"], ["kazoo", "necks-sheet-for"]]
 
 

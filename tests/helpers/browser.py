@@ -82,7 +82,7 @@ def headless_env() -> dict[str, str]:
 # element there is it or in it, or SETTLE_FRAMES went by (then where it is); null for no such element.
 SETTLE_FRAMES = 30
 SETTLED = """(async () => {
-  const e = document.querySelector(SELECTOR);
+  let e = document.querySelector(SELECTOR);
   if (!e) return null;
   e.scrollIntoView({block: 'center'});
   // Measured at each frame's end, after the page's own callbacks of it: one queued from requestAnimationFrame.
@@ -90,6 +90,12 @@ SETTLED = """(async () => {
   let last = null;
   for (let n = 0; n < %d; n++) {
     await frame();
+    if (!e.isConnected) {  // drawn again by the page meanwhile: the one there now, not a corner of nothing
+      e = document.querySelector(SELECTOR);
+      if (!e) return null;
+      e.scrollIntoView({block: 'center'});
+      last = null;
+    }
     const r = e.getBoundingClientRect();
     const at = [r.x + r.width / 2, r.y + r.height / 2];
     const there = document.elementFromPoint(at[0], at[1]);

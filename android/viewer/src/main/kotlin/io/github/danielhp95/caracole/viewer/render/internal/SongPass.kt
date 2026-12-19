@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.inbox.GuitarFiles
 import io.github.danielhp95.caracole.core.inbox.HarmonicaFile
 import io.github.danielhp95.caracole.core.inbox.HarmonicaFiles
+import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.KeptFile
@@ -213,12 +214,17 @@ internal class SongPass(
     }
 
     /** render._versions_data: what every page of the song says of its UG chords versions (sheet_versions.as_data with
-     * `sheet`, the provider of the sheet the title opens, and `pinned`); null when UG lists no chords version of it. */
+     * each entry's `coverage`, `sheet`, the provider of the sheet the title opens, and `pinned`); null when UG lists no chords version of it. */
     private fun versionsData(versions: List<SheetVersion>, one: KeptFile?, pinned: Boolean): JsonObject? {
         if (versions.isEmpty()) return null
         val provider = one?.let { Rows.get(db, it.versionId)?.provider }
-        return JsonObject(LinkedHashMap(SheetVersions.asData(versions, versions.size)).apply {
-            put("sheet", provider?.let(::JsonPrimitive) ?: kotlinx.serialization.json.JsonNull)
+        val data = SheetVersions.asData(versions, versions.size)
+        val list = (data["list"] as kotlinx.serialization.json.JsonArray).zip(versions).map { (entry, v) ->
+            JsonObject(LinkedHashMap(entry as JsonObject).apply { put("coverage", v.coverage?.let(PyJson::float) ?: JsonNull) })
+        }
+        return JsonObject(LinkedHashMap(data).apply {
+            put("list", kotlinx.serialization.json.JsonArray(list))
+            put("sheet", provider?.let(::JsonPrimitive) ?: JsonNull)
             put("pinned", JsonPrimitive(pinned))
         })
     }

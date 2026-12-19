@@ -298,7 +298,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        pinch.set(settings.textZoom) // as Settings' Reset may have left it
+        pinch.set(settings.textZoom) // as Settings may have left it
         PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
         if (pageReady) sayNewerCatalogues()

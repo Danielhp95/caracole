@@ -116,11 +116,10 @@ where the row fits on one line (``fitCounts``), then the rest in one quiet mark,
 "0 on N more", and no row at all when every count is 0 (``countMarks``, from
 ``looked`` and the answer's rows, drawn by ``drawCountMarks``; ``countsSaid``, the
 same in words for the line a screen reader hears); for a query
-that found nothing on the sites, a group of its own, an outlined box, "Nothing
-for “…” in your songs or the site catalogues" (``nothingFound``: Request at its right; under
-the box, Ask LaCuerda · 1 request for a name under a letter LaCuerda's listings
-aren't read to yet, and "Why isn't it found?" folded, from ``unseen``);
-under results, those two in a line of their own (``notesLine``); and what the line under
+that found nothing on the sites, a group of its own, its heading "Nothing found in
+your songs or the site catalogues" (``nothingFound``); under the results and the request
+form, a tile each, Ask LaCuerda, 1 request, for a name under a letter LaCuerda's listings
+aren't read to yet, and "Why isn't it found?" folded, from ``unseen`` (``notesLine``); and what the line under
 the search box calls the first (``meantName``: "Hotel California by Eagles"). With them
 ``readArtistPage``, which asks the server to read an artist's page, by its slug
 or by a name, and ``readOutcome``, what LaCuerda answered a read that left
@@ -156,8 +155,8 @@ a song's card's ``instruments``, ``instruments_of``), and nothing is filtered by
 bar kept at the top, what each site found: your songs' count by the page's logo, then each site's mark and its
 count, 0 quieter, its index's state in a colour and a glyph (amber and a pie in part, a
 dashed edge empty or turned off), each one's detail its tooltip; the counts in words are the line's live region,
-a screen reader's while the marks show. A query that found nothing on the sites ends the list with a group of its own, an outlined box (rows.js
-``nothingFound``), whose Request opens the request form, the one Request then; a typo's "Did you mean" is an
+a screen reader's while the marks show. A query that found nothing on the sites ends the list with a group of its own, "Nothing found" (rows.js
+``nothingFound``), over the request form, open by itself then, the one Request; a typo's "Did you mean" is an
 artist's band of its own, first, whose "Their 7 songs on UG ›" opens that artist's group from ``/api/artist``.
 A line's Get it (``POST /lookup``) shows its request's
 line in the line itself. Enter moves the focus to the first result and asks for no song;
@@ -1466,14 +1465,18 @@ def _requests_panel(controls: WebControls | None) -> str:
 
 # The request form's YouTube video field, served where this caracole makes a sheet from one (web/youtube_routes.py).
 _YOUTUBE_FIELD = (
-    '<label class="f youtube-field"><span>YouTube video <em>(optional)</em></span>'
+    '<label class="name-row youtube-field"><span>YouTube</span>'
     '<input name="youtube" maxlength="600" autocomplete="off" inputmode="url" spellcheck="false" '
-    'placeholder="youtube.com/watch?v=…"></label>'
+    'placeholder="video link, optional"></label>'
 )
 # Its line: the lyrics heard from the video only where a sheet from one hears them (``transcribe_reason`` None and
 # ``[autochords] transcribe`` on), else the lyrics sites' alone (the phone's, which hears no words, among them).
 _YOUTUBE_HINT = '<p class="hint">Sheet made from the video, its lyrics heard from it when no site has them</p>'
 _YOUTUBE_HINT_SITES = '<p class="hint">Sheet made from the video, its lyrics from the lyrics sites</p>'
+
+# What becomes of a song asked for by name, under the form's name: the nightly run's, which the phone hasn't.
+_KEEPS = "caracole keeps looking each night"
+_KEEPS_PHONE = "Not here? Look it up by its artist and title"
 
 
 def _request_form(controls: WebControls | None, youtube_problem: str | None = None, hears: bool = False) -> str:
@@ -1488,7 +1491,7 @@ def _request_form(controls: WebControls | None, youtube_problem: str | None = No
         field = ""
         hint = f'<p class="hint">No sheets from YouTube here: {html_text.escape(youtube_problem)}.</p>'
     return (_REQUEST.replace("__CSRF__", html_text.escape(controls.csrf, quote=True))
-            .replace("__YOUTUBE__", field).replace("__YOUTUBEHINT__", hint))
+            .replace("__KEEPS__", _KEEPS_PHONE if controls.in_app else _KEEPS).replace("__YOUTUBE__", field).replace("__YOUTUBEHINT__", hint))
 
 
 def _requested(controls: WebControls | None) -> str:

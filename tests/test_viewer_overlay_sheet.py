@@ -92,9 +92,9 @@ def test_the_bars_neck_opens_the_overlay_as_a_sheet_over_half_the_screen(tmp_pat
     assert (half["left"], half["right"]) == (0, half["client"]) and not half["sideways"] and half["inside"]
     assert half["close"] == "Close" and not half["hide"]  # ✕, not the rail's Hide
     assert half["handle"] == "false" and half["handleNamed"] == "Full screen"
-    assert shown["menus"] == ["Sheet for: Guitar ▾", "Showing: Guitar ▾"] and shown["pane"] == "guitar"
+    assert shown["menus"] == [["Sheet for", "Guitar"], ["Showing", "Guitar"]] and shown["pane"] == "guitar"
     assert shown["necks"] == SHAPES
-    assert half["focus"] == "Showing"  # into it, on its menu
+    assert half["focus"] == "Guitar"  # into it, on what Showing shows
     assert scrolled[0] > 100 and scrolled[1]["at"] == "half"
 
 
@@ -115,7 +115,7 @@ def test_close_and_escape_close_it_and_the_focus_goes_back_to_the_button(tmp_pat
         touch(b, "#necks-open")  # the button again: closed
         assert b.wait(CLOSED)
         again = sheet(b)
-    assert opened_by_key["focus"] == "Showing" and opened_by_key["expanded"] == "true"
+    assert opened_by_key["focus"] == "Guitar" and opened_by_key["expanded"] == "true"
     assert closed["focus"] == "necks-open" and closed["expanded"] == "false" and closed["role"] is None
     assert escaped["focus"] == "necks-open" and escaped["expanded"] == "false"
     assert again["focus"] == "necks-open"

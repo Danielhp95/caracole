@@ -1,5 +1,5 @@
 // The sync with another caracole, one flow on both devices (sync-sheet.html, the sheet; on caracole serve's page also
-// sync-panel.html, the Sync tab's three panels): what to sync, a card for each conflict, the sync followed to its end,
+// sync-panel.html, the Sync tab): what to sync, a card for each conflict, the sync followed to its end,
 // and what it did; and a library exported to a file, or a file imported and synced with as if its caracole were here.
 // Its words are sync-words.js's (window.caracoleSyncWords); it asks the routes both servers answer alike
 // (docs/superpowers/plans/2026-11-03-sync-redesign.md §3.4), every path relative, and puts every text in with
@@ -1174,7 +1174,6 @@
         if (start && !start.disabled) open("sync", { address: address.value.trim() });
       });
     }
-    if (start && address) start.addEventListener("click", () => open("sync", { address: address.value.trim() }));
     if (exporting) exporting.addEventListener("click", () => open("export"));
     // Choose a file: a button, so the keyboard reaches it as it does Export; the file input itself is hidden.
     const choose = byId("sync-choose");

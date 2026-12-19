@@ -15,10 +15,16 @@
     <string name="export_failed">The export couldn\'t be copied for the share sheet: %1$s</string>
     <string name="export_readying">Getting the file ready to share · %1$s</string>
     <string name="library">Library</string>
+    <!-- A row's button (the site catalogues', the chord models'), each with its full name for a screen reader. -->
+    <string name="download">Download</string>
+    <!-- A row that unfolds, for a screen reader. -->
+    <string name="row_open">Open</string>
+    <string name="row_closed">Closed</string>
 
-    <!-- Settings' four cards (the clean design's 5.2). -->
+    <!-- Settings' boxes. -->
     <string name="card_computer">Computer</string>
     <string name="card_offline">Offline</string>
+    <string name="card_reading">Reading</string>
     <string name="card_text_size">Text size</string>
     <string name="card_library">Your library</string>
     <string name="sync_no_address">Type the computer\'s address first.</string>
@@ -28,16 +34,17 @@
     <string name="address_hint">http://192.168.1.20:8737</string>
     <string name="storage">The computer\'s pages on the phone · %1$s</string>
     <string name="wifi_sync">Sync on Wi-Fi</string>
-    <string name="wifi_sync_hint">Every 6 hours, when the computer answers</string>
+    <string name="wifi_sync_hint">Every 6 hours</string>
     <string name="export">Export</string>
     <string name="export_hint">This library in one file</string>
     <string name="import_file_row">Import a file</string>
-    <string name="import_file_hint">A file another caracole exported</string>
+    <string name="import_file_hint">One another caracole exported</string>
     <string name="text_size">%1$d%%</string>
     <string name="text_size_said">Text size %1$d%%</string>
-    <string name="reset">Reset</string>
-    <string name="reset_text_size">Reset text size to 100%</string>
-    <string name="text_size_hint">Pinch any page to change it</string>
+    <string name="text_smaller">Smaller text</string>
+    <string name="text_larger">Larger text</string>
+    <string name="reset_text_size">Reset to 100%</string>
+    <string name="text_size_hint">Or pinch any page</string>
 
     <string name="jobs_channel">Background work</string>
     <string name="syncs_channel">Syncs</string>
@@ -70,8 +77,14 @@
 
     <!-- Milestone 6's hooks (each its lane's: backups and alerts alerts-backups', printing export-print's). -->
     <string name="backups_label">Backups</string>
-    <string name="backups_open">Backups</string>
     <string name="backups_hint">Copies to restore from</string>
+    <!-- Settings' Backups row: "Last one today, 04:10", "Last one 18 Dec, 21:40". -->
+    <string name="backups_last">Last one %1$s</string>
+    <string name="backups_last_today">Last one today, %1$s</string>
+    <string name="backups_last_yesterday">Last one yesterday, %1$s</string>
+    <!-- When a backup was made, on its row: a day named, else "18 Dec, 21:40" (Dates.said). -->
+    <string name="backup_today">Today, %1$s</string>
+    <string name="backup_yesterday">Yesterday, %1$s</string>
     <string name="pages_current">Sheets in this version\'s design</string>
     <string name="pages_older">Sheets in an older design</string>
     <string name="pages_redraw">Redraw sheets</string>
@@ -82,8 +95,8 @@
     <string name="backups_how">How backups work ›</string>
     <string name="backups_about_done">Done</string>
     <string name="backups_daily_hint">While the phone is idle</string>
-    <string name="backup_line">%1$s · %2$s</string>
     <string name="backup_more">More for the backup of %1$s</string>
+    <string name="backup_restore_of">Restore the backup of %1$s</string>
     <string name="backup_save_copy">Save a copy</string>
     <string name="backups_none">None yet</string>
     <string name="backup_row_missing">%1$s · %2$d of its files not kept</string>
@@ -126,8 +139,8 @@
     <string name="chords_ready">Ready · %1$s on the phone</string>
     <string name="chords_cant">Not downloaded: %1$s</string>
     <string name="chords_waiting">Waiting for your go-ahead (a metered network)</string>
-    <string name="chords_download">Download (%1$s)</string>
-    <string name="chords_remove">Remove</string>
+    <string name="chords_download">Download the chord models (%1$s)</string>
+    <string name="chords_remove">Remove the chord models</string>
     <string name="chords_hint">Sheets from audio files, on the phone</string>
     <string name="chords_ask_title">Download the chord models?</string>
     <string name="chords_ask_message">%1$s, once: beat_this\'s (MIT) from caracole\'s GitHub release and BTC\'s from its authors\' repository on GitHub. Chords are then worked out on the phone; nothing about your audio leaves it.</string>
@@ -149,12 +162,10 @@
     <string name="youtube_auto_song">%1$s · song %2$d of %3$d</string>
     <string name="youtube_auto_unscheduled">Kept, but its work couldn\'t be scheduled · %1$s</string>
     <string name="youtube_auto_hint">Songs no site has, on Wi-Fi</string>
-    <string name="youtube_hint">Audio for a sheet from a video</string>
 
     <!-- The site catalogues (SiteCatalogues, CataloguesRunner's job): Settings' row, the question a metered network
          leaves (CataloguesFlow: Settings' and the library's Getting started card's). -->
     <string name="catalogues_label">Site catalogues</string>
-    <string name="catalogues_none">None yet</string>
     <string name="catalogues_date_failed">Couldn\'t read the site catalogues\' date · %1$s</string>
     <string name="catalogues_of">Of %1$s · %2$s</string>
     <!-- A phone that took its site indexes from a computer by a sync, and no catalogue since: how old the computer's

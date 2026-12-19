@@ -629,7 +629,7 @@ on every device. It leaves:
 - The audio you bought, in Music/.
 - The song's entries in overrides.toml, which apply again if you ask for the song again.
 - Its place in a [songbook](#songbooks). The songbook lists it as "not in the library" until you
-  take it out (`caracole songbook remove`, or × on `caracole serve`) or ask for the song again.
+  take it out (`caracole songbook remove`, or **Remove from this songbook** on `caracole serve`) or ask for the song again.
 
 The song then stays out: the nightly run and `caracole sync` don't bring it back. To bring it back,
 as a new song, use `caracole add`, the web page's request form, or write its line in wanted.txt. A
@@ -2274,34 +2274,38 @@ file (`ug`, `lacuerda`, `auto`…).
 The tab lists your [songbooks](#songbooks), each with its number of songs, how many have no sheet
 and the day its files were last made (`3 songs · 1 without a sheet · changed 2026-10-20`).
 
-Open one to see its files and its set list. The files are **PDF**, **Phone page**
-(`songbook.html`) and **ChordPro**. In the set list, a song's title opens its sheet. Its chip says
-the key the songbook plays it in. That is its setting there ("G Dorian", "E Minor, capo 2"), or
-else the song's own key. A song with no sheet says why ("No sheet yet", "Not in the library"). A
-small guitar after a title opens or downloads the song's Guitar Pro file.
+Open one to see its files and its set list. The files are **PDF**, **Phone** (`songbook.html`) and
+**ChordPro**. A song's row says the key the songbook plays it in ("Am", "G Dorian", with "capo 2" or
+the instrument under it): its setting there, in the accent's colour, or else the song's own key. A
+song with no sheet says why ("No sheet yet", "Not in the library"). A small guitar on a row opens or
+downloads the song's Guitar Pro file.
 
-From the folder, the tab changes nothing. It lists the commands that do (`caracole songbook add`,
-`move`, `set … --key G --mode dorian --capo 0`, `remove`, `rename`, `delete`), or you can edit
-songbooks.toml. Served, you can drag songs into place, change where each plays, take one out, fetch
-the missing ones, **Add a song**, and rename or delete the songbook. See [caracole
-serve](#caracole-serve).
+From the folder, the tab changes nothing, and a song's row opens its sheet. It lists the commands
+that change a songbook (`caracole songbook add`, `move`, `set … --key G --mode dorian --capo 0`,
+`remove`, `rename`, `delete`), or you can edit songbooks.toml. Served, a tap on a song's title
+opens its sheet, and a tap on the rest of its row opens it as a card, with **Open sheet**, where the
+songbook plays it, and **Remove from this songbook**. You can also drag songs into place, fetch the
+missing ones, **Add a song**, and rename or delete the songbook
+behind **⋯**. See [caracole serve](#caracole-serve).
 
 #### The Sites tab
 
 The tab says what caracole has from each [site it reads](sources.md), with the last nightly run's
 times and requests over the list. It sends no request itself. The sites are grouped by what they
 give: Chord sheets (Ultimate Guitar, LaCuerda, iReal Pro), Tabs (gtptabs.com, harptabs.com,
-gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics) and Audio (YouTube).
+gametabs.net), Lyrics (LRCLIB, Megalobiz, AZLyrics) and Audio (YouTube). A row says what the site
+is, what your library keeps from it and its status; open it for the rest.
 
-| Column | What it counts |
+| Fact | What it says |
 |---|---|
 | Catalogued | The songs in caracole's copy of the site's catalogue, counted as songs, not versions. LaCuerda's count is the songs caracole knows so far, not the site's total. LRCLIB and YouTube have no catalogue. |
 | In your library | What caracole keeps from the site for your songs, and the share of your songs that is. |
 | Last run | The requests the last nightly run sent, out of the site's budget (for YouTube, yt-dlp runs). Lookups and commands run by hand aren't counted. |
 | Status | **OK**, **Cataloguing** (its catalogue isn't read whole yet), **Waiting out** (blocked, with until when and why), **Errors** (nothing has worked since the last error) or **Off** (`enabled = false` in caracole.toml, or YouTube without auto-chords). |
 
-Open a line for what the site's robots.txt closes, its terms where you chose to read it anyway
-(harptabs.com, gametabs.net and YouTube), caracole's pace with it and its last request.
+An open row also says why the status is what it is, caracole's pace with the site, its last request
+and its terms where you chose to read it anyway (harptabs.com, gametabs.net and YouTube). **What it
+asks us not to read** opens to what the site's robots.txt closes.
 
 From the folder, the figures are as of the page's last write. The nightly run writes the page
 before it ends, so the file may show a run with no end yet. Served, the figures are current.
@@ -2503,8 +2507,8 @@ Instruments shows and hides. On a smaller screen it slides up over half the scre
 or drag it, to take it to the whole screen and back; drag it well below half, or flick it down, to
 close it.
 
-Two menus head it, on one line where they fit: **Sheet for: Guitar ▾** and **Showing: Guitar ▾**.
-Tap either phrase to choose. **Sheet for** is the instrument the sheet is drawn and heard for (see
+Two choices top it, each a row of little icons, the name of the one chosen written beside them; on a phone the
+row scrolls sideways. **Sheet for** is the instrument the sheet is drawn and heard for (see
 Sheet for, above), kept for every page. **Showing** is what the overlay shows: any instrument, then
 Harmony. It starts on the sheet's instrument on each page, and looking at another never changes
 the sheet: show a friend the harmonica's part while the sheet stays a guitar's.
@@ -2526,34 +2530,37 @@ key's scale on its ten holes and the holes for each chord. Transposing moves eve
 capo doesn't. It opens on the harp of the song's harmonica tab, if the song has one.
 
 **Harmony**, last under Showing, is there when caracole can tell the song's key. It shows the key's scale on a neck,
-then each progression once, in numerals, with how often it is played ("I–V–vi–IV ×4") when every part plays it as
-often. A muted line under it says its colours and what each is often heard as, its name when it has a common one,
-and how it ends (an authentic, plagal, half or deceptive cadence). caracole knows more than twenty named
-progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the 12-bar blues and the Andalusian cadence. A
-longer progression says which of them it holds ("contains the pop progression ×2"). The same loop started from
-another chord is another row.
+then, under **Progressions**, the tempo and a row for each progression: the parts that play it (`Chorus 1`,
+`Chorus 3`), in short its colours, its name when it has a common one and how it ends ("ends V–I"), and its chords,
+each with its numeral, as the sheet shows them now, with how often it is played ("×4") when every part plays it as
+often. caracole knows more than twenty named progressions, among them the pop progression (I–V–vi–IV), ii–V–I, the
+12-bar blues and the Andalusian cadence. A longer progression says which of them it holds ("contains the pop
+progression ×2"). The same loop started from another chord is another row.
 
-Under it, a chip for each part that plays it (`Chorus 1`, `Chorus 3`). Tap one to mark those parts in the sheet, as
-a link from the library does, and go to it; its chips light, the one you are at ringed. **▶** plays the first
-part's progression, one chord per bar, at the tempo above the list (80 bpm at first), and **■** stops it. **Songs
-with this progression** opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
+Tap a part's name to mark those parts in the sheet, as a link from the library does, and go to it; their names
+light, the one you are at underlined. **▶** plays the first part's progression, one chord per bar, at the tempo
+above the rows (80 bpm at first), the chord playing filled in, and **■** stops it. A row's chevron opens the rest:
+all the chords of one longer than 16, what each colour is often heard as, its cadence in full, and **Songs
+with this progression**, which opens the library page on the songs that have it (`index.html#prog=I%20V%20vi%20IV`).
 
 #### The version line
 
 The line beside the artist, with no box round it, says what you are reading: "Chords · Ver 7 of 13 · acoustic · ★ 4.80
 (1,204)", or "Chords · LaCuerda's sheet". Tap it for the list.
 
-**Chords** has every version Ultimate Guitar lists, in rank order, each with its rating. It marks
-the sheet, the kept versions and the one you are reading. The song's other files follow: a
+Each kind of file is a tile that opens to its rows; the kind you are reading is open. **Chords** has every version
+Ultimate Guitar lists, in rank order, each with its rating and how much of the lyrics it has. **✓ Default** marks the
+song's sheet, and the one you are reading is tinted. The song's other files follow: a
 harmonica tab opens its page, a score's PDF opens the file, and a Guitar Pro file downloads, or
 opens in the browser with `caracole serve`. A text tab opens the file, or with `caracole serve` the
 same page as a Guitar Pro file, which plays it. A tab that names no tempo plays at the song's
 tempo when its sheet names one (an auto sheet's "Tempo: N bpm", the tempo heard).
 
-With `caracole serve`, the list has **Keep** on a version not kept, **Make this the one** on a
-kept version's page, and **Back to our pick** while a `[pin]` of yours chooses the sheet. From the
-folder, each shows the [`caracole versions`](#caracole-versions) command to copy instead, and a
-version not kept links to its UG page.
+With `caracole serve`, **Use** on a kept version makes it the song's sheet, **Keep** keeps one not
+kept, and while a `[pin]` of yours chooses the sheet, **Default** on caracole's own pick goes back
+to it. From the folder there is no Use: **Keep**, **Make this the one** (on a kept version's page)
+and **Back to our pick** each show the [`caracole versions`](#caracole-versions) command to copy
+instead, and a version not kept links to its UG page.
 
 #### Auto-scroll
 
@@ -3152,12 +3159,12 @@ sitemaps or a thread. When nothing is found anywhere, the row is gone.
 
 ##### When nothing is found
 
-The list ends with an outlined box, "Nothing for “…” in the site catalogues", with a **Request**
-button at its right, which opens the request form filled in from the query. When songs of yours
-match, they come first under "In your songs · N", and the box under "On the sites · 0". Under
-the box:
+The list ends with **Nothing found**, over a tile for each thing that may find more. When songs of
+yours match, they come first under "In your songs · N".
 
-- **Ask LaCuerda · 1 request**, while LaCuerda's listings don't yet reach that letter;
+- **Request it by name**: the request form, filled in from the query, open by itself when no song of
+  yours matches either (see [Request a song](#request-a-song));
+- **Ask LaCuerda**, 1 request, while LaCuerda's listings don't yet reach that letter;
 - **Why isn't it found?**: UG's sitemaps name some artists only by a number (Joaquín Sabina,
   Maná, 宋冬野), so caracole can't see their tabs. It shows the `[artist_url]` lines to paste into
   overrides.toml, or `caracole add ARTIST "lynrd"` for a title.
@@ -3245,22 +3252,22 @@ neither, and the file on disk never does.
 
 #### Request a song
 
-Under the results, "Not in the list? Request it by name" opens a form with the artist, the title
-and, optionally, the album and length. It is filled in from your search until you type into a
+Under the results, **Request it by name** opens a form with the artist, the song and, folded under
+**Album and length**, those two, both optional. It is filled in from your search until you type into a
 field, with the names read as [one text](#one-text-read-as-a-songs-name) is: "Muse - Hysteria",
 "Qué problema by Silvana Estrada". `POST /request` and `POST /lookup` also take one text, `q`, and
 refuse one whose artist isn't clear. The song goes into wanted.txt at once, as
 `caracole add ARTIST TITLE` writes it, then `caracole add` runs.
 
-With **Fetch** ticked (the default), the song is looked up at once instead, as `caracole get`
+With **Fetch it now** on (the default), the song is looked up at once instead, as `caracole get`
 does: its sheet in seconds, then the PDF, the lyrics and the rest. Each wanted song's line has
 Fetch too, except a song that needs review, which has **Pick** instead.
 
 #### A sheet from a YouTube video
 
 Where caracole can make chords from audio (`packages.autochords`, its model files and yt-dlp, and
-YouTube not turned off), the request form has a **YouTube video** field. Search for "Nick Cani -
-Vikingos veganos", press Request, paste `https://www.youtube.com/watch?v=lzN7Thn3FV4`, and
+YouTube not turned off), the request form has a **YouTube** field. Search for "Nick Cani -
+Vikingos veganos", paste `https://www.youtube.com/watch?v=lzN7Thn3FV4`, and
 Request. caracole then makes the sheet from the video instead of a lookup:
 `caracole youtube --sheet --progress` (see A sheet from a video, now, under
 [Audio from YouTube](#audio-from-youtube)). A song you have, not ignored and with no purchase
@@ -3492,8 +3499,10 @@ what goes, with Remove it and Keep.
 #### How it goes, on the page
 
 A request leaves you where you are: the form closes, and the song's line says how it goes. A song
-new to the library gets a "Just requested" line under the search box, with the step in hand
-("Chords · 3 of 6") over a thin bar. When its sheet is made, the line gets a tick and an orange
+new to the library gets a line in a box under the search box, "Just requested": while it waits, its
+place in the queue and **Cancel**; while it runs, the step in hand ("Chords · 3 of 6") over a bar of
+the steps, green when done, amber for the one in hand. One that fails keeps the bar, red where it
+stopped, and says why. When its sheet is made, the line gets a tick and an orange
 wash, then leaves "Just requested" for its artist's songs, in the list or in the search's results
 (as their first song, under a band of its own); the results then count it among your songs. The
 wash lasts until your next search. From two requests, a list in the corner
@@ -3547,7 +3556,15 @@ The library page's last tab, **Journal** (`#tab=requests`), shows what runs now 
 from `/requests.json`. It refreshes every 1.5 seconds while something waits or runs, otherwise
 every 10, and only while the tab shows. The tab counts the requests that wait or run.
 
-**Now** lists running requests as cards (the queue's one and up to three lookups), with when each
+Each request is a row: a mark of what it is about, its artist over its title, how it stands over when
+it ended, and a chevron. Tap it to open it: its reason, its steps, its next step and its **Output**.
+A row you open or close stays so while the tab refreshes.
+
+**Needs you** comes first while something does: the requests that failed and still offer a next step
+(**Try again**, **Compare again**), newest first, the first one open. A failure leaves it once a later
+request for the same thing is done, and is then under its day.
+
+**Now** lists running requests, open (the queue's one and up to three lookups), with when each
 started, its line and its steps. A lookup's steps are Song, Match, Sheet, PDF, Lyrics, Extras (UG's
 second pass and its tab, LaCuerda's sheet, gtptabs.com's Guitar Pro file, harptabs.com's tab) and
 Songbooks. Queued requests follow ("Queued · next", "Queued · 2nd", "Queued · next, after the
@@ -3556,8 +3573,8 @@ lookups"), each with **Cancel** (`POST /jobs/cancel`). A cancelled request stays
 Remove the song if you don't want it. A songbook's Add a song for a song you haven't got queues
 two requests, and cancelling either cancels both.
 
-**Today** and **Earlier** (in the server's time zone) list finished requests, newest first, with
-the outcome, the reason, a lookup's steps, the time and a next step:
+**Today** and **Earlier** (in the server's time zone) list the other finished requests, newest
+first, with the outcome, the reason, a lookup's steps, the time and a next step:
 
 - **Ready** · **Open**. A reason may say what waits for tonight ("LRCLIB answered 503: the lyrics
   wait for tonight's run.").
@@ -3576,7 +3593,7 @@ the outcome, the reason, a lookup's steps, the time and a next step:
 - **Interrupted**: caracole serve stopped while the request ran or waited. **Try again** queues it
   again. Its Output keeps what it printed, the step it was in marked Cut short.
 
-Every request keeps its **Output**, folded: when it was asked, the commands it ran and what each
+Every request keeps its **Output**: when it was asked, the commands it ran and what each
 printed (at `-v`), and a lookup's stages. A Details link on the library page opens it
 (`#tab=requests&job=N`). A request that ended in review (`caracole add` found only candidates)
 says Needs your pick, which is not a failure.
@@ -3592,9 +3609,9 @@ config) refuses to start, "another caracole serve runs on this state folder", un
 The tab's first line counts the songs wanted and those that need review, "14 wanted · 11 need
 review"; each opens the Library with that Status. It goes when both are zero.
 
-**Export for debugging**, at the tab's head, saves the whole Journal as one JSON file
+**Export for debugging**, the tab's last row, saves the whole Journal as one JSON file
 (`caracole-journal-<day>.json`); **Export this request**, in a request's Output, saves that request
-alone (`caracole-request-<id>-<day>.json`). Beside each a line says what a file holds: "Your songs'
+alone (`caracole-request-<id>-<day>.json`). With each a line says what a file holds: "Your songs'
 names, the sites' addresses asked and this device's records of them. No password or token." Each
 file starts with when and where it was made (`side`: computer or phone, caracole's version, the
 schema, key and sheet-design versions), then each site (on or off, its cooldown, the requests sent
@@ -3647,9 +3664,9 @@ a reading that doesn't exist 400, and a tab already read that way, or no pin to 
 
 #### A sheet's versions
 
-The sheet viewer runs in a sandbox and can't send forms, so its **Make this the one** and
-**Keep** open `/versions?sheet=…&tab=…&do=choose|keep` in the same tab, and `do=clear` is **Back
-to our pick**. The page names the version ("Ver 2 of 13 · 4.85★ (12,629)") and the song's current
+The sheet viewer runs in a sandbox and can't send forms, so its **Use** and **Keep** open
+`/versions?sheet=…&tab=…&do=choose|keep` in the same tab, and `do=clear` is **Default** on caracole's
+own pick. The page names the version ("Ver 2 of 13 · 4.85★ (12,629)") and the song's current
 sheet, with one button:
 
 - **Make this the one** queues `caracole versions SONG --choose TAB`, which looks the song up with
@@ -3679,14 +3696,18 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
 
 - drag a song's grip (⠿) to move it (`caracole songbook move`). On the keyboard, ↑ and ↓ on the
   grip move it, sent once you stop;
-- its chip ("A Minor, piano") opens key, mode, capo and instrument. **Play here** runs
-  `caracole songbook set NAME SONG --key K --mode M --capo N`, and `--instrument I` when you
-  change instrument. On a whistle a menu of its keys follows the instrument's, sent as `--variant V`;
-  its first, **Default**, sends none, so the song plays on the player's own whistle. The capo is always sent, so a later sheet still sounds in that key. On an
-  instrument with no capo (piano, harmonica, winds) the key is the key it sounds in. **Its own
-  version** runs `--clear`;
-- **×** takes the song out. **Fetch**, on a song with no sheet, looks it up and remakes the
-  songbook;
+- tap a song to open its card. **Key** and **Capo** go down and up with − and +, a tap on the key's
+  name offers the modes, and **Instrument** is Guitar, Ukulele or, under **More**, any other. A
+  change shows at once and is sent a moment after your last tap, as one `caracole songbook set NAME
+  SONG --key K --mode M --capo N`, with `--instrument I` when you change instrument. If it fails,
+  the song says why and shows the key it still has. On a whistle a menu of its keys follows the
+  instrument's, sent as `--variant V`; its first, **Default**, sends none, so the song plays on the
+  player's own whistle. The capo is always sent, so a later sheet still sounds in that key. On an
+  instrument with no capo (piano, harmonica, winds) the key is the key it sounds in. **Use the
+  song's own key**, which names that key, runs `--clear`: the capo and the instrument are the song's
+  own again too;
+- **Remove from this songbook**, in the card, takes the song out. **Fetch**, on a song with no
+  sheet, looks it up and remakes the songbook;
 - **Fetch the 2 missing songs**, shown once two or more have no sheet (one is its own **Fetch**),
   looks up each of your songs there without a sheet, in order, then
   runs `caracole songbook render NAME`. Songs not in the library, or ignored, are skipped. If the
@@ -3694,7 +3715,7 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
 - **Add a song** searches your songs and the offline indexes as you type, with no site asked. A
   song of yours is added at the end (`caracole songbook add`). One you don't have goes into
   wanted.txt, is looked up (`caracole get`), then added. Both are queued or neither;
-- **Rename or delete** renames the songbook, or, once you tick the box, deletes it and the files
+- **⋯**, beside the songbook's name, renames it, or, once you tick the box, deletes it and the files
   caracole made of it.
 
 The status line under the songbook's name says how each change goes ("Moving the song…",
@@ -3878,7 +3899,7 @@ book to print. caracole makes each one into three files in `Library/_songbooks/<
 | File | What it is |
 |---|---|
 | `songbook.pdf` | A title page, the contents, then every song's sheet. |
-| `songbook.html` | One page for the phone: the contents, then each song in the [sheet viewer](#the-sheet-viewer). It loads nothing, so it opens from the synced folder. |
+| `songbook.html` | One page for the phone: its PDF and ChordPro file as tiles, the contents (each song's artist, title and key), then each song in the [sheet viewer](#the-sheet-viewer). It loads nothing, so it opens from the synced folder. |
 | `songbook.cho` | Every song's ChordPro with its `{key}` and `{capo}`, split by `{new_song}`, for an app such as SongbookPro or OnSong. |
 
 All three show each song as the songbook plays it: in its setting there
@@ -4905,8 +4926,8 @@ done. A copy left by a sync or import that was killed is deleted an hour later, 
 
 ### The Sync tab
 
-The library page from `caracole serve` has a **Sync** tab, the last one, with three panels:
-**Sync with a computer**, **Export** and **Import a file**. Each opens the same sheet as the phone's
+The library page from `caracole serve` has a **Sync** tab, the last one: **Sync with a
+computer**, and by file **Export** and **Import a file**. Each opens the same sheet as the phone's
 sync button.
 
 To sync, type the other server's address. The last one you used is filled in. **Sync** opens the

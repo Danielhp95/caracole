@@ -6,7 +6,8 @@ from datetime import UTC, datetime
 
 from caracole.web import jobs_routes
 from caracole.web.feed import feed
-from caracole.web.jobs import LANE, Job, JobQueue, add_steps, lookup_steps
+from caracole.web.jobs import LANE, Job, JobQueue, Step, add_steps, lookup_steps
+from caracole.web.status import job_line
 
 
 class Runner:
@@ -108,8 +109,6 @@ def test_a_requests_times_are_said_in_the_pages_one_form_in_the_servers_zone():
     # When it was asked, in its output, and when it ended, the day even for today: "3 Dec, 14:05" (stamps.said).
     from helpers.zones import local_zone
 
-    from caracole.web.jobs import Step
-
     job = Job(1, "Fetch Radiohead - Creep", "radiohead|creep", [Step("Looking up", ("get",), state="done")],
               state="done", display="Radiohead - Creep", queued_at=datetime(2026, 12, 3, 13, 5, tzinfo=UTC),
               finished_at=datetime(2026, 12, 3, 13, 6, tzinfo=UTC))
@@ -118,3 +117,54 @@ def test_a_requests_times_are_said_in_the_pages_one_form_in_the_servers_zone():
     shown = by_id(fed)[1]
     assert shown["output"]["meta"] == "Fetch Radiohead - Creep · asked 3 Dec, 14:05"
     assert shown["when"] == {"stamp": "2026-12-03T13:06:00Z", "text": "3 Dec, 14:06"}
+
+
+# --- what needs you, and what each request is about ------------------------------------------------------------------
+
+
+def over(job_id: int, key: str, state: str, args: tuple[str, ...], *, day: int = 3, display: str = "") -> Job:
+    ended = datetime(2026, 12, day, 10, job_id, tzinfo=UTC)
+    return Job(job_id, display or key, key, [Step("Doing it", args, state=state, output=["error: It broke."])],
+               state=state, display=display or key, queued_at=ended, started_at=ended, finished_at=ended)
+
+
+def told(jobs: list[Job], **kw) -> dict:
+    lines = {job.id: job_line(job, None) for job in jobs}
+    return feed(jobs, lines, now=datetime(2026, 12, 3, 12, tzinfo=UTC), **kw)
+
+
+def test_a_failure_that_offers_something_needs_you_until_a_later_request_for_the_same_thing_is_done():
+    get = ("get", "--", "A", "B")
+    first, second = over(1, "a|b", "failed", get, day=2), over(3, "c|d", "failed", ("get", "--", "C", "D"))
+    fed = told([second, over(2, "e|f", "done", ("get", "--", "E", "F")), first])
+    assert [g["name"] for g in fed["groups"]] == ["Needs you", "Today"]
+    assert [r["id"] for r in requests(fed, "Needs you")] == [3, 1]  # newest first, yesterday's too, in no other group
+    assert [r["id"] for r in requests(fed, "Today")] == [2]
+    # Asked again: it stays while that waits, runs or fails too, and goes to its day once it is done.
+    for state, where in (("queued", "Needs you"), ("running", "Needs you"), ("failed", "Needs you"),
+                         ("cancelled", "Needs you"), ("done", "Earlier")):
+        again = over(4, "a|b", state, get)
+        assert 1 in [r["id"] for r in requests(told([again, first]), where)], state
+    # An earlier one done says nothing of a later failure.
+    assert [r["id"] for r in requests(told([over(5, "a|b", "failed", get), over(4, "a|b", "done", get)]),
+                                      "Needs you")] == [5]
+
+
+def test_a_failure_with_nothing_to_offer_belongs_to_its_day():
+    fed = feed([over(1, "a|b", "failed", ("get", "--", "A", "B"))], {}, now=datetime(2026, 12, 3, 12, tzinfo=UTC))
+    assert [g["name"] for g in fed["groups"]] == ["Today"]  # no outcome known: no Try again
+
+
+def test_each_request_says_what_it_is_about_and_its_song_as_data_never_split_from_its_name():
+    jobs = [over(1, "a - b|c", "done", ("get", "--progress", "--", "A - B", "C"), display="A - B - C"),
+            over(2, "remove:a|b", "done", ("remove", "--yes", "--", "A - B"), display="A - B"),
+            over(3, "transcribe:a|b", "done", ("transcribe", "--progress"), display="A - B"),
+            over(4, "sync:http://x", "done", ("peer", "sync", "--progress", "http://x")),
+            over(5, "songbook\x1fdelete\x1f--\x1fx", "done", ("songbook", "delete", "--", "x")),
+            over(6, "lacuerda-search:x", "done", ("lacuerda", "--search=x")),
+            over(7, "pages:redraw", "done", ("render", "--redraw", "--progress"))]
+    shown = by_id(told(jobs[::-1], songs={3: ("A", "B")}))
+    assert [shown[n]["about"] for n in range(1, 8)] == ["song", "remove", "lyrics", "sync", "songbook", "search", "pages"]
+    assert shown[1]["song"] == {"artist": "A - B", "title": "C"}
+    assert shown[3]["song"] == {"artist": "A", "title": "B"}  # the library's
+    assert not any("song" in shown[n] for n in (2, 4, 5, 6, 7))  # a song gone, or of no song's: its display alone

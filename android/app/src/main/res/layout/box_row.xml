@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What every row of a box holds (BoxRow), its own controls added after: a glyph in its square, the name, a short muted
+     line under it, and a chevron for a row that opens something. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageView
+        android:id="@+id/row_glyph"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/row_glyph"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:tint="@color/accent" />
+
+    <LinearLayout
+        android:id="@+id/row_words"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="11dp"
+        android:layout_marginEnd="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/row_title"
+            style="@style/RowTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/row_summary"
+            style="@style/Hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/row_chevron"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/glyph_chevron"
+        android:tint="@color/muted"
+        android:visibility="gone" />
+</merge>

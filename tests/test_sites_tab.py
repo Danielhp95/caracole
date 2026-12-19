@@ -22,7 +22,7 @@ from test_library_page_songbooks import sha
 NOW = datetime(2026, 10, 29, 3, 41, tzinfo=UTC)
 ORDER = ["ug", "lacuerda", "lrclib", "megalobiz", "azlyrics", "gtptabs", "harptabs", "gametabs", "ireal",
          "youtube"]
-# The table's groups, by what each site gives (the owner's pick of 2026-12-01), each site under one heading.
+# The groups, by what each site gives (the owner's pick of 2026-12-01), each site under one heading.
 GROUPED = [["Chord sheets", ["ug", "lacuerda", "ireal"]], ["Tabs", ["gtptabs", "harptabs", "gametabs"]],
            ["Lyrics", ["lrclib", "megalobiz", "azlyrics"]], ["Audio", ["youtube"]]]
 
@@ -60,17 +60,17 @@ def run_in_page(html: str, cfg, body: str, *, size=(1280, 900), fragment="#tab=s
 
 
 @in_chromium
-def test_the_written_file_draws_the_ledger(conn, cfg):
+def test_the_written_file_draws_the_sites(conn, cfg):
     figures(conn, cfg)
     out = run_in_page(build_library_page(conn, cfg, Overrides(), NOW), cfg, """
       const ug = q('.site-line[data-site="ug"]');
       out = {shown: !q('#sites').hidden, sites: qa('.site-line').map((b) => b.dataset.site),
-             ug: ug.textContent, head: q('.sites-head').textContent, icon: !!ug.querySelector('img, .letters')};
+             ug: (ug.click(), ug.parentElement.textContent), head: q('.sites-head').textContent, icon: !!ug.querySelector('img, .letters')};
     """)
     assert out["shown"] is True
     assert out["sites"] == [key for _, keys in GROUPED for key in keys]
     assert sorted(out["sites"]) == sorted(ORDER)  # every site the data lists, once
-    assert "2 songs" in out["ug"] and "1 sheet" in out["ug"] and "58 / 60" in out["ug"] and "OK" in out["ug"]
+    assert "2 songs" in out["ug"] and "1 sheet" in out["ug"] and "58 of 60 requests" in out["ug"] and "OK" in out["ug"]
     assert out["icon"] is True
     assert "10 sites" in out["head"] and "58 requests" in out["head"]
 
@@ -116,32 +116,27 @@ def test_a_phones_tab_says_the_requests_it_sent_never_a_run(conn, cfg, on_the_ph
     figures(conn, cfg)
     out = run_in_page(build_library_page(conn, cfg, Overrides(), NOW), cfg, """
       const ug = q('.site-line[data-site="ug"]');
-      const cell = ug.querySelector('.site-cell.night');
-      ug.click();
-      const more = document.getElementById(ug.getAttribute('aria-controls'));
-      const yt = q('.site-line[data-site="youtube"] .site-cell.night');
-      out = {head: q('.sites-head').textContent, columns: qa('.site-row.head span').map((s) => s.textContent),
-             cell: cell.textContent, meter: !!cell.querySelector('.meter'), youtube: yt.textContent,
-             figures: Array.from(more.querySelectorAll('.more-figures > div')).map((d) => d.textContent),
-             facts: more.querySelector('.more-facts').textContent,
-             indexed: ug.querySelector('.site-cell.indexed').textContent};
+      const facts = (line) => {
+        line.click();
+        return Array.from(document.getElementById(line.getAttribute('aria-controls')).querySelectorAll('dl > div'))
+          .map((d) => Array.from(d.children).map((n) => n.textContent));
+      };
+      out = {head: q('.sites-head').textContent, ug: Object.fromEntries(facts(ug)),
+             youtube: Object.fromEntries(facts(q('.site-line[data-site="youtube"]')))};
     """)
     assert "4 requests today" in out["head"], out
     assert "run" not in out["head"].lower(), out  # a phone has no run: never "No run yet" nor "Last run"
-    assert out["columns"][3] == "Asked" and "Last run" not in out["columns"], out
-    assert out["cell"] == "3 today2 of 60 in the last hour" and out["meter"] is True, out
-    assert out["youtube"] == "1 todayyt-dlp run", out
-    assert any(f.startswith("Asked") and "3 today" in f for f in out["figures"]), out
-    assert not any(f.startswith("Last run") for f in out["figures"]), out
-    assert "Newest listing from 1 Dec, 03:00" in out["facts"] and "as of 1 Dec, 03:00" in out["indexed"], out
+    assert out["ug"]["Asked"] == "3 today 2 of 60 in the last hour" and "Last run" not in out["ug"], out
+    assert out["youtube"]["Asked"] == "1 today yt-dlp run", out
+    assert "Newest listing from 1 Dec, 03:00" in out["ug"]["Catalogued"], out
 
 
 @in_chromium
 def test_the_computers_tab_draws_no_phones_member(conn, cfg):
     figures(conn, cfg)
     out = run_in_page(build_library_page(conn, cfg, Overrides(), NOW), cfg, """
-      out = {head: q('.sites-head').textContent, columns: qa('.site-row.head span').map((s) => s.textContent),
+      out = {head: q('.sites-head').textContent, names: qa('#sites dt').map((n) => n.textContent),
              text: q('#sites').textContent};
     """)
-    assert out["columns"][3] == "Last run" and "Last run" in out["head"], out
+    assert "Last run" in out["names"] and "Asked" not in out["names"] and "Last run" in out["head"], out
     assert "today" not in out["text"] and "as of" not in out["text"] and "Newest listing" not in out["text"], out

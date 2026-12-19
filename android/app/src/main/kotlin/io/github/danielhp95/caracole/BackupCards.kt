@@ -3,9 +3,13 @@ package io.github.danielhp95.caracole
 import io.github.danielhp95.caracole.core.backup.Backup
 import io.github.danielhp95.caracole.core.backup.Backups
 import io.github.danielhp95.caracole.core.db.Database
+import io.github.danielhp95.caracole.core.web.Dates
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
- * The Backups screen's cards (the clean design's 5.3): one for each kind, By hand, Daily and Before a sync, always and
+ * The Backups screen's boxes: one for each kind, By hand, Daily and Before a sync, always and
  * in that order, each newest first; a fourth, "Backup", only for backups of another label (or none).
  */
 object BackupCards {
@@ -19,6 +23,20 @@ object BackupCards {
         val kinds = KINDS.map { kind -> Card(kind, newest.filter { it.label == kind }) }
         val others = newest.filter { it.label !in KINDS }
         return if (others.isEmpty()) kinds else kinds + Card(null, others)
+    }
+
+    /** When a backup was made: [TODAY] or [YESTERDAY] with its time ("04:10"), else its day and time ("18 Dec, 21:40"). */
+    enum class Day { TODAY, YESTERDAY, OTHER }
+
+    /** [at] as a row says it, its words of [Day]'s string (or whole, for [Day.OTHER]). */
+    fun made(at: Instant, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Pair<Day, String> {
+        val said = Dates.said(at, now, zone)
+        val ago = ChronoUnit.DAYS.between(at.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate())
+        return when (ago) {
+            0L -> Day.TODAY to said.substringAfterLast(", ")
+            1L -> Day.YESTERDAY to said.substringAfterLast(", ")
+            else -> Day.OTHER to said
+        }
     }
 
     /** A backup's schema where it is not the phone's: an [Kind.OLDER] caracole's, brought through the migrations as

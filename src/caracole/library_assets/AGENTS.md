@@ -68,8 +68,8 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   once), when `/api/search`'s `youtube` says `auto` (`youtube_search.gate`).
   - `POST /youtube/search`, a queued `caracole youtube --search --progress`, one yt-dlp run and the video's thumbnail.
   - The video found has no card and no button of its own (the owner's pick 2B of 2026-12-18: one way to request):
-    one quiet line, "A video was found on YouTube", in `nothingFound`'s box under its words, or under the results
-    where the sites found something (library.js `ytPlace`), and only where the request form has its YouTube field.
+    one quiet line, "A video was found on YouTube", under the request form, gone while that form is open and shows it
+    (library.css), and only where the form has its YouTube field.
   - It is inside the request form, picked already (library.js `pickVideo`, from `/api/search`'s `youtube.video`): a
     tile in the field's place, "Sheet from this video", its thumbnail (`/youtube/thumb/<id>.jpg`, checked by
     `YT_THUMB`), its title a link to the video, its channel and length, and a ×, "Don't use this video", which drops
@@ -109,8 +109,9 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     and a search refused or failed has the button its
     words name: test_web_page_lacuerda_search.py.
   - One LaCuerda button on the screen at a time, worded Ask LaCuerda:
-    - the search's own, "Ask LaCuerda: “…” · 1 request", only where the results offer no name's page;
-    - where they do (`lacuerda_unlisted`), Ask LaCuerda's under `nothingFound`'s box or in
+    - the search's own (both the tile rows.js `askTile`, its name over "“…” · 1 request"), only where the
+      results offer no name's page;
+    - where they do (`lacuerda_unlisted`), Ask LaCuerda's in
       `notesLine` stands for both, sending the search while its gate says `auto` or `button` (the searcher's `ask`,
       which the pages' `does.ask` tries first) and reading the name's page else, the search's line then its words
       alone.
@@ -212,19 +213,15 @@ It is rows.js's, shared by both pages:
   turned off saying nothing (the owner's choice); the line's live region and the box's description, a
   screen reader's alone once the marks said it, and where no mark shows (every count 0) the row takes no room
   (`.counts-row.counted`).
-- `nothingFound`: a query that found nothing on the sites:
-  - a group of its own (`section.nothing`, the owner's pick 1A of 2026-12-18), an outlined box with a dashed edge and
-    no fill (`article.miss-box`) that says where it looked, muted ("Nothing for “q” in your songs or the site
-    catalogues", or "… in the site catalogues" alone when `does.yours`, the songs of yours the search shows, is above
-    0; the group is made again when that number changes), with Request (`.miss-request`, the one filled button) at
-    the right of that same line, on a phone too, where the words wrap; the one Request then, no marks of its own;
-  - when songs of yours match, two labelled groups: the page puts "In your songs · N" over them (library.js
-    `drawGroups`, `p.subhead.yours-head`) and the box has its own subhead, "On the sites · 0", 20 px under them; with
-    none of yours, neither subhead;
-  - `.miss-text`, the box's words, takes one quiet line of the page's under them (YouTube's "A video was found…");
-  - under the box (`.miss-more`), always shown, Ask LaCuerda and `unseen`, "Why isn't it found?", folded
-    (tests/test_web_page_search.py).
-- `notesLine`: those two under results.
+- `nothingFound`: a query that found nothing on the sites, a group of its own, last (`section.nothing`, the owner's
+  pick 3B of 2026-12-19): its heading alone, "Nothing found in your songs or the site catalogues", or "… in the site
+  catalogues" where songs of yours show, under "In your songs · N" (library.js `drawGroups`, `p.yours-head`).
+- Under every answer, the same three tiles in the same order, `#found`'s:
+  - the request form (request.html, `#request-box`, moved there by library.js), the one Request on the screen: open by
+    itself once a query where neither your songs nor the sites have anything (`openRequest`), the focus left in the
+    box; folded again by an answer that found something, unless you are in it or typed in it;
+  - Ask LaCuerda, and under it what LaCuerda's search or its page's read says (`lcBox`);
+  - `unseen`, "Why isn't it found?", folded (`notesLine`, library.js `drawNotes`; tests/test_web_page_search.py).
 - The library page draws a suggestion as an artist's band of its own, first, a song suggested a line in it
   (`indexLine`, or your own line), which leaves the miss's line in place (library.js `mergeSites`, `foundNothing`,
   `tailOf`); the line under the box names the first (`meantName`).
@@ -472,14 +469,20 @@ It is rows.js's, shared by both pages:
   (test_library_tabs.py).
   - Every `history.replaceState` of library.js, tabs.js, songbooks.js and sync.js passes `history.state`, never
     `null`, so an entry's marker survives the page's own address writes.
+- **The Journal** (requests.js, requests.css; web/feed.py's data) is in the song card's style: a `.card-sect` a group,
+  its `.card-rows` a row a request (`li.req`, its `.card-row` button opening `.req-more`). Its mark is the data's
+  `about` (`MARKS`, rows.js's glyphs), its names the data's `song`, never `display` split. `folds` holds which rows
+  are open: the first of Needs you and one that runs open as they are first seen so, and nothing but a tap shuts one,
+  nor does an answer. One button is filled at most, the first next step of the first that needs you
+  (test_requests_tab.py).
 - **The Journal's files for debugging** (requests.js `exportBox`, requests.css `.reqs-export`, `.req-export`): "Export
-  for debugging" first in the tab's panel under its counts' line, "Export this request" at the end of each request's
-  Output, each a 44 px button and beside it, muted, what a file holds (`HOLDS`, debug_export.py's words), under it
+  for debugging" the tab's last row, "Export this request" at the end of each request's
+  Output, each with, muted, what a file holds (`HOLDS`, debug_export.py's words), under it
   what went wrong; pressed, `POST journal/export` (`{}` or `{"job": N}`, the form token in its header), then a link
   with `download` to `GET api/journal/export?export=` clicked, as the sync's Export does: the browser saves the file,
   the phone's download listener hands it to Android's share sheet as JSON (Exports, `JOURNAL_PATH`). Its words are the
   page's own; the routes and the file are web/AGENTS.md's (journal_export_routes.py) (test_requests_tab.py).
-  - Above it, the tab's first line (`p.reqs-counts`, requests.js `drawCounts`, requests.css): the list's foot's two
+  - The tab's first line (`p.reqs-counts`, requests.js `drawCounts`, requests.css): the list's foot's two
     links alone, "14 wanted · 11 need review" (`caracoleLibrary.statusLinks`, fresh nodes), drawn again on
     `document`'s `"caracole:counts"` when its words change, `hidden` when both are zero. A press opens the Library tab
     with that Status (library.js `showStatus`): where tabs.js took the step out of the library back
@@ -492,8 +495,8 @@ It is rows.js's, shared by both pages:
 - One flow on both devices, written once in library_assets/ (sync.js, sync-words.js, sync-sheet.html, sync-panel.html,
   sync.css; the plan: docs/superpowers/plans/2026-11-03-sync-redesign.md §3.4–3.7, §9), served byte for byte by
   caracole serve and the phone; `WebControls.sync` says which page has what:
-  - `"tab"`, caracole serve's: the Sync tab, its three panels (Sync with a computer: the address remembered, Test, the
-    last sync, Sync; Export; Import a file) and the sheet;
+  - `"tab"`, caracole serve's: the Sync tab, in the song card's style (With a computer: the address remembered, Sync
+    beside it, the last sync; By file: Export and Import a file, a row each) and the sheet;
   - `"sheet"`, the phone's (`ServerControls.sync`): the sheet alone, which the app's sync button opens; None, neither.
 - The sheet (`<dialog id="sync-sheet">`, `data-view` what, conflict, going, done) opens from the tab's buttons and
   from the address: `#sheet=sync`, `#sheet=export`, `#sheet=import`, taken out once open; `#tab=sync` on a page with no
@@ -586,14 +589,15 @@ It is rows.js's, shared by both pages:
 ### The Sites tab
 
 - sites.js draws the data's `sites`, sites.py's `sites_data` on the computer, the phone's own on the phone
-  (android/server's `SitesTab`, sites.py ported and held by vectors/web/sites_tab.jsonl): a line a site under its
-  group, its figures, its status, and opened, robots.txt in words, its terms, its pace and its last request.
+  (android/server's `SitesTab`, sites.py ported and held by vectors/web/sites_tab.jsonl): in the song card's
+  style, a box a group and a row a site, at every width: what your library keeps and its status, and opened, its facts
+  a row each, its terms, and robots.txt in words, folded.
 - Two members are the phone's alone, drawn only where present (the computer's data has neither): the document's
   `lookups` (`{today, hour}`) and each line's `lookups` (`{today, hour, perHour, unit}`: what the phone sent the site
   today, and of a lookup's hour; YouTube's `hour` null, its yt-dlp runs a day's) stand where the computer's nightly run
-  is (the head's pill "N requests today", the column and the opened line's figure "Asked" in place of "Last run" (never "Requests", the Journal tab's old name: tests/test_vocabulary.py),
-  never "No run yet"); each line's `fresh` (when its catalogue's newest listing is from) is "as of …" under its
-  figure and "Newest listing from …" in its catalogue's facts (test_sites_tab.py's phone-shaped tests).
+  is (the head's "N requests today", the opened row's fact "Asked" in place of "Last run" (never "Requests", the Journal tab's old name: tests/test_vocabulary.py),
+  never "No run yet"); each line's `fresh` (when its catalogue's newest listing is from) is
+  "Newest listing from …" under its catalogue's fact (test_sites_tab.py's phone-shaped tests).
 
 ### The Songbooks tab
 
@@ -601,6 +605,7 @@ It is rows.js's, shared by both pages:
   (songbook_section.py):
   - each songbook's set list, where it plays each song as `songbook.plays_in` says it;
   - each song's Guitar Pro mark, `guitar`: a file kept, else none;
+  - where a song with a setting would play without it, `home`;
   - and the setting's menus' names, the theory's, and the instruments.
 - `/jobs.json` gives them again once a job is over (`jobs_routes.views`: a songbook's change, a lookup, which makes
   the songbooks its song is in again, or a removal; a LaCuerda artist's read changes none).
@@ -610,8 +615,15 @@ It is rows.js's, shared by both pages:
 - library.js posts the Select bar's songbook too, and gives the bar its ticks back when that make fails
   (`caracole:unmade`; the songbook stays on the tab until it is made, under its name or with those ticks under
   another, or its Forget is pressed: songbooks.js `letGo`).
-- A song's chip sends the capo with the key and the mode (`/songbook/set`, as `caracole songbook set` keeps it), and
-  the instrument once it changes (on one with no capo, the key it sounds in, `at.sounds`, its capo menu off).
+- A tap on a song opens it as a card in the list (songbooks.js `makeCard`, card.css's rows). A change of where it plays
+  shows at once and is sent `SETTLE` ms after the last tap, one command at a time a song (`ask`, `settle`): what is
+  tapped while its command runs goes as one more once it is over, one not sent yet goes as the page or the songbook is
+  left or the songbook renamed (`flush`), and a failed one is said on the song, which shows what the songbook has.
+  - It sends the capo with the key and the mode (`/songbook/set`, as `caracole songbook set` keeps it), and the
+    instrument once it changes (on one with no capo, the key it sounds in, with no capo to set).
+  - "Use the song's own key" names where the song plays without its setting, the data's `home`
+    (songbook_section.py `_home`, SongbookSection.kt).
+  - While a card is open, the line drawn again paints its controls where they are (`openCard`), so a tap under way lands.
 - Add a song looks a song the library hasn't got up first (`/songbook/add-song`: `search_routes.lookup_request`, then
   `caracole songbook add`, both or neither: `JobQueue.submit_all`).
 - A change that ends seconds after its tap moves nothing on the screen: what it took away says so where it was until
@@ -755,9 +767,11 @@ It is rows.js's, shared by both pages:
   hidden so their live regions still speak, their controls out of the tab order meanwhile (library.js `trayTabs`,
   each tabindex kept in `data-tray-tab`), while a line the tray doesn't list (Sending…, refused, unreachable:
   `.untaken`, library.js `sendRequest`) shows under its heading (library.css; test_web_page.py's tray tests);
-  a request by name sent, the form closes and its line there takes the focus; while it runs the line draws one thin
-  bar (`progress.step-fill`, 4 px, the accent on the border's colour) under the step in hand and its place, "Chords ·
-  3 of 6", which a song the library hasn't got yet has at its title's right (`.line-step`, library.js `stepTwin`);
+  a request by name sent, the form closes and its line there takes the focus; while it runs the line draws its steps
+  as a bar across its foot (`.step-segs`, steps.css: done green, the one in hand amber, to come grey; the owner's pick
+  5B of 2026-12-19), none while the server names no steps, with the step in hand and its place, "Chords · 3 of 6",
+  which a song the library hasn't got yet has at its title's right (`.line-step`, library.js `stepTwin`), as its
+  "Queued…" and Cancel are;
   its sheet made (the view done, its line's tone `ready`), a tick after its title and an orange wash with the
   accent's edge (`.line.made`), and 1.4 s on the line leaves "Just requested" for its artist's songs, by title, in
   the list's band or the sites' results' group (a folded artist's band unfolded), washed until the next search; an

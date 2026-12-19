@@ -1,5 +1,4 @@
-/* The sync (sync.js): on caracole serve's page the Sync tab, the last, its three panels side by side from 960px
-   (Sync with a server, Export, Import a file), and on both devices the sheet it runs in, a dialog over the page dimmed:
+/* The sync (sync.js): on caracole serve's page the Sync tab, the last (Sync with a computer, Export, Import a file), and on both devices the sheet it runs in, a dialog over the page dimmed:
    from 720px a box in the middle, on a phone a sheet from the bottom. The sheet's four views: what to sync (three
    parts, each with what waits in it), a card for each conflict (each side's version, the two buttons named for the
    sides), the sync on its way, and what it did, a section a kind of change, each closed, a coloured arrow the way it
@@ -29,20 +28,24 @@
   fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-icon] .dot, .sync-side-head .dot, .sync-pair .dot, .sync-dev .dot { fill: currentColor; stroke: none; }
 
-/* --- the tab's three panels ---------------------------------------------------------------------------------- */
-.sync { padding-top: 12px; }
-.sync-panels { display: grid; gap: 12px; }
-@media (min-width: 960px) {
-  .sync-panels { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-}
-.sync-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px;
-  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); }
-.sync-panel-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
-.sync-panel-head [data-icon] { width: 22px; height: 22px; color: var(--accent); }
-.sync-panel-said, .sync-last { margin: 0; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+/* --- the tab --------------------------------------------------------------------------------------------------- */
+/* In the song card's style (card.css): a box for a sync with a computer, its address and Sync on one line, and a box
+   of two rows by file. */
+.sync { max-width: 40rem; margin-inline: auto; padding-top: 18px; }
+.sync .card-sect + .card-sect { margin-top: 20px; }
+.sync .card-row { min-height: calc(58 * var(--sp)); padding-block: calc(8 * var(--sp)); }
+.sync .card-row + .card-row { border-top: 1px solid var(--border); }
+.sync .tile-ico { display: grid; flex: none; }
+.sync .tile-ico[data-icon] svg { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); }
+.sync-line { color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.sync-chevron { flex: none; width: 8px; height: 8px; margin: 0 4px 0 auto; border: solid var(--muted); border-width: 1.8px 1.8px 0 0;
+  transform: rotate(45deg); }
+.sync-with { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  gap: 8px calc(10 * var(--sp)); margin: 0; padding: calc(10 * var(--sp)); }
+.sync-with > :is(.sync-row, .sync-said, .sync-last) { grid-column: 1 / -1; }
+.sync-last { margin: 0; color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
 .sync-last:empty, .sync-said:empty { display: none; }
-.sync-panel-go { display: flex; margin-top: auto; padding-top: 4px; }
-.sync-with { margin: 0; }
+.sync-row .btn.primary { padding-inline: 18px; border-radius: 999px; }
 .sync-row { display: flex; gap: 8px; min-width: 0; }
 .sync-row input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border-radius: var(--radius-m);
   border: 1px solid var(--control-edge); background: var(--bg); color: var(--text); font: inherit; font-size: .95rem; }
@@ -192,5 +195,5 @@ label.btn { cursor: pointer; }
   .masthead.lib:has(#tab-sync) .tabs { justify-content: space-between; }
 }
 @media (pointer: coarse) {
-  .sync-ends .btn, .sync-pair .btn, .sync-row .btn, .sync-panel-go .btn { min-height: 44px; }
+  .sync-ends .btn, .sync-pair .btn, .sync-row .btn { min-height: 44px; }
 }

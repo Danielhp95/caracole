@@ -40,6 +40,7 @@ SEEN = """(() => {
     const main = li.querySelector('.ver-main');
     return {text: main.textContent, link: main.tagName === 'A' ? main.getAttribute('href') : null,
             current: main.getAttribute('aria-current'),
+            end: li.querySelector('.ver-acts').textContent,
             actions: [...li.querySelectorAll('.ver-acts a, .ver-acts button')].map((a) =>
               [a.textContent, a.getAttribute('href')])};
   });
@@ -62,6 +63,11 @@ SEEN = """(() => {
 GROUPS = """[...document.querySelectorAll('#kind-groups .kind-group')].map((g) =>
   [g.dataset.kind, g.querySelector('.kind-head').textContent, [...g.querySelectorAll('.ver-main')].map((m) =>
     [m.textContent, m.getAttribute('href'), m.getAttribute('download'), m.getAttribute('aria-current')])])"""
+
+
+# The kinds whose rows show.
+OPENED = """[...document.querySelectorAll('#kind-groups .kind-group')].filter((g) =>
+  g.querySelector('.ver').checkVisibility()).map((g) => g.dataset.kind)"""
 
 
 def seen(b: Browser) -> dict:
@@ -132,12 +138,11 @@ def test_the_list_shows_every_version_and_opens_the_kept_ones(tmp_path):
         assert b.wait("location.pathname.endsWith('/sheet.html') && document.documentElement.dataset.ready === '1'")
     rows = shown["rows"]
     assert shown["title"] == "Versions" and len(rows) == 13 and focus == "version-list-title"
-    assert rows[0]["link"] == "sheet.html" and "Ver 3" in rows[0]["text"] and "★ 4.86 (408)" in rows[0]["text"]
-    assert "the one" in rows[0]["text"] and "the version that oasis play on Wembley 2008" in rows[0]["text"]
-    assert rows[1]["link"] is None and rows[1]["current"] == "page" and "this page" in rows[1]["text"]
-    assert "★ 4.85 (12,629)" in rows[1]["text"]
-    assert rows[2]["link"] == "version-2161290.html" and "kept" in rows[2]["text"] and "acoustic" in rows[2]["text"]
-    assert rows[3]["link"] is None and "kept" not in rows[3]["text"] and rows[3]["text"].startswith("Ver 4 · New")
+    assert rows[0]["link"] == "sheet.html" and "Ver 3" in rows[0]["text"] and "★ 4.86" in rows[0]["text"]
+    assert rows[0]["end"] == "Default" and "the version that oasis play on Wembley 2008" in rows[0]["text"]
+    assert rows[1]["link"] is None and rows[1]["current"] == "page" and rows[1]["end"] == ""
+    assert rows[2]["link"] == "version-2161290.html" and "acoustic" in rows[2]["text"]
+    assert rows[3]["link"] is None and rows[3]["text"].startswith("Ver 4 · New")
     assert "capo 2, easy chords" in rows[4]["text"]
 
 
@@ -159,6 +164,23 @@ def test_served_guitar_pro_opens_in_the_browser_and_versions_keep_through_caraco
                                   None, None]]
     assert groups["score"][0][1:3] == ["score-1.mscz", "Artist - Title.mscz"]
     assert keep == [["Keep", "/versions?sheet=Artist%2FTitle%2Fsheet.html&tab=504&do=keep"]]
+
+
+@in_chromium
+def test_a_kinds_tile_opens_and_closes_its_rows_from_the_keyboard(tmp_path):
+    pages = folder(tmp_path, WONDERWALL, kinds=EVERY_KIND)
+    with viewer(tmp_path, pages["sheet.html"].as_uri()) as b:
+        open_list(b)
+        at_first = b.js(OPENED)
+        b.js("document.querySelector('[data-kind=score] .kind-head').focus()")
+        b.press("Enter")
+        opened = [b.js(OPENED), b.js("document.activeElement.getAttribute('aria-expanded')")]
+        b.press("Enter")
+        closed = [b.js(OPENED), b.js("document.activeElement.getAttribute('aria-expanded')")]
+        uses = [row["actions"] for row in seen(b)["rows"][:3]]
+    assert at_first == ["sheet"]
+    assert opened == [["sheet", "score"], "true"] and closed == [["sheet"], "false"]
+    assert uses == [[], [], []]  # from a file nothing can make another the sheet
 
 
 @in_chromium
@@ -215,12 +237,14 @@ def test_served_the_list_links_to_caracole_serves_versions_page(tmp_path):
         return parts.path, {k: v[0] for k, v in parse_qs(parts.query).items()}
 
     assert sandboxed  # the policy's sandbox: no storage
-    make, back = shown["acts"]
-    assert make[0] == "Make this the one" and query(make[1]) == (
-        "/versions", {"sheet": "Artist/Title/version-39144.html", "tab": "39144", "do": "choose"})
-    assert back[0] == "Back to our pick" and query(back[1]) == (
-        "/versions", {"sheet": "Artist/Title/version-39144.html", "do": "clear"})
     keep = shown["rows"][3]["actions"]
+    # Use, on each kept version but the sheet, and Default on caracole's pick, which takes your choice out.
+    ends = [(row["end"], [query(href) for _, href in row["actions"]]) for row in shown["rows"]]
+    at = {"sheet": "Artist/Title/version-39144.html"}
+    assert ends[0] == ("Default", [("/versions", {**at, "do": "clear"})])
+    assert ends[1] == ("Use", [("/versions", {**at, "tab": "39144", "do": "choose"})])
+    assert ends[2] == ("Use", [("/versions", {**at, "tab": "2161290", "do": "choose"})])
+    assert ends[5] == ("In use", []) and shown["acts"] == []
     assert len(keep) == 1 and keep[0][0] == "Keep" and query(keep[0][1]) == (
         "/versions", {"sheet": "Artist/Title/version-39144.html", "tab": "504", "do": "keep"})
     assert shown["rows"][8]["actions"] == []  # gone
@@ -291,9 +315,12 @@ def test_served_a_harmonica_page_keeps_a_version_through_caracole_serve_on_the_s
         open_list(b)
         keep = seen(b)["rows"][3]["actions"]
         guitar = {kind: items for kind, _, items in b.js(GROUPS)}["guitar"]
+        opened = b.js(OPENED)
+        b.click('[data-kind="sheet"] .kind-head')  # its own kind is open; the sheet's, by its tile
         b.click("#ver-items > li:first-child .ver-main")
         assert b.wait("location.pathname === '/Artist/Title/sheet.html'"
                       " && document.documentElement.dataset.ready === '1'")
+    assert opened == ["harmonica"]
     assert keep == [["Keep", "/versions?sheet=Artist%2FTitle%2Fsheet.html&tab=504&do=keep"]]
     assert guitar[0][1] == "/guitar?file=Artist%2FTitle%2Fguitar-1.gp5"  # the song's folder, from its sheet's
 

@@ -1,12 +1,15 @@
 // The Requests tab, on the page caracole serve serves (the file on disk has none): every request the server
 // remembers, as /requests.json gives them (web/feed.py), under a first line that counts the library's wanted songs and
-// those that need review (the list's foot's two links, library.js's statusLinks). Under Now, the request that runs,
-// with how long ago it started, its line and its steps (library.js's list of them, as a song's open card draws it; its
-// line left out where it is the words of the step that runs, ``saidByItsStep``), and those queued under it, each
-// with Cancel; then what ended, newest first under Today and Earlier, each with its outcome as a coloured word, its
-// reason, its next step (a link, or a form) and when it ended. Every request keeps its Output folded away: what it
-// ran, and what each command printed, which the tab asks for once it is opened (?open=N). #tab=requests&job=N opens
-// that request's output and brings it into view (a request line's Details, the server sending a form back here).
+// those that need review (the list's foot's two links, library.js's statusLinks). In the song card's style (card.css):
+// a heading and a box of rows for each group. Under Needs you, what failed and still offers a next step; under Now, the
+// request that runs and those queued, each with Cancel; then what ended, newest first under Today and Earlier. A row
+// is a mark of what the request is about (``MARKS``), its artist over its title (the data's ``song``; its name whole
+// when it has none, never split), its outcome as a coloured word over when it ended, and a chevron: a tap opens it, to
+// its reason, its next steps (a link, or a form), its steps (library.js's list of them, as a song's open card draws it)
+// and its Output: what it ran, and what each command printed, which the tab asks for once it is opened (?open=N). The
+// first that needs you shows open, and one that runs; nothing but you shuts a row again (``folds``).
+// #tab=requests&job=N opens that request and its Output and brings it into view (a request line's Details, the server
+// sending a form back here). The last row is Export for debugging.
 // Shown, the tab asks again every 1.5 s while a request waits or runs, every 10 s otherwise, and not at all once
 // another tab shows; each answer draws again only the requests that changed, each where it was, its Output open or
 // shut as you left it. Cancel, Try again and Get it from there post with fetch(), the page staying where it is: the
@@ -37,6 +40,16 @@
     if (cls) node.className = cls;
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
+  };
+  const rows = typeof caracoleRows === "function" ? caracoleRows({}) : null;  // rows.js: the page's glyphs
+  const glyph = (name) => (rows ? rows.glyph(name) : el("span"));
+  // What a request is about (the data's ``about``), as a glyph; one that waits has a clock.
+  const MARKS = { song: "download", sheet: "sheet", lyrics: "lyrics", search: "search", songbook: "book", sync: "computer",
+    remove: "trash", pages: "refresh", download: "download", file: "sheet" };
+  const mark = (name) => {
+    const tile = el("span", "tile-ico");
+    tile.appendChild(glyph(name));
+    return tile;
   };
   const hidden = (name, value) => {
     const field = el("input");
@@ -73,11 +86,20 @@
 
   // A file for debugging (web/journal_export_routes.py, debug_export.py): the whole Journal's, or a request's, made
   // with the form token, then its link followed, once: the browser saves it, the phone hands it to its share sheet.
-  // Beside each, what a file holds; under it, what went wrong.
+  // With each, what a file holds; under it, what went wrong. The Journal's is a row of its own, its last.
   const HOLDS = "Your songs' names, the sites' addresses asked and this device's records of them. No password or token.";
   const exportBox = (label, doc) => {
-    const box = el("div", doc.job === undefined ? "reqs-export" : "req-export");
-    const go = el("button", "btn small", label);
+    const whole = doc.job === undefined;
+    const box = el("div", whole ? "card-rows reqs-export" : "req-export");
+    const go = el("button", whole ? "card-row" : "btn small", whole ? null : label);
+    const holds = el(whole ? "span" : "p", whole ? "req-holds" : "hint", HOLDS);
+    if (whole) {
+      const words = el("span", "tile-words");
+      words.append(el("span", "row-name", label), holds);
+      const chevron = el("span", "req-chevron aside");
+      chevron.appendChild(glyph("chevron"));
+      go.append(mark("upload"), words, chevron);
+    }
     go.type = "button";
     go.dataset.focus = "export";
     const said = el("p", "req-error");
@@ -106,7 +128,7 @@
           said.textContent = "No answer from caracole serve. Is it running?";
         });
     });
-    box.append(go, el("p", "hint", HOLDS), said);
+    box.append(go, ...(whole ? [] : [holds]), said);
     return box;
   };
 
@@ -132,9 +154,10 @@
   counts.hidden = true;
   drawCounts();
   document.addEventListener("caracole:counts", drawCounts);
-  panel.append(counts, exportBox("Export for debugging", {}), status, empty, groupsBox);
+  panel.append(counts, status, empty, groupsBox, exportBox("Export for debugging", {}));
 
   const opened = new Set();  // the requests whose Output is open
+  const folds = new Map();  // request id -> whether its row is open: by your tap, or as it was first shown open
   const items = new Map();  // request id -> { key, node, ago }: what it was drawn from, and its line
   const sections = new Map();  // a group's name -> { node, list }
   let fed = null;  // the last answer
@@ -154,7 +177,7 @@
     if (status.textContent !== text) status.textContent = text;
   };
   // Puts ``nodes`` in ``parent`` in that order, moving only those out of place, so that a request drawn as it was
-  // keeps its place, its focus and its Output open; whatever else is there goes.
+  // keeps its place and its focus; whatever else is there goes.
   const place = (parent, nodes) => {
     nodes.forEach((node, i) => {
       if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] || null);
@@ -176,7 +199,7 @@
     if (!line) {
       line = el("p", "req-error");
       line.setAttribute("role", "alert");
-      (item.querySelector(".req-next") || item).appendChild(line);
+      (folds.get(Number(item.id.replace(/^req-/, ""))) && item.querySelector(".req-next") || item).appendChild(line);
     }
     line.textContent = text;
   };
@@ -206,9 +229,10 @@
       });
   };
   // A next step: a link (an address of the server's, or a site's), or a one-button form posted with the form token.
-  const actionOf = (a) => {
+  // ``lead``: the tab's one filled button, the first next step of the first request that needs you.
+  const actionOf = (a, lead) => {
     if (!a || typeof a !== "object" || !a.label) return null;
-    const cls = "btn act" + (a.primary === true ? " primary" : "");
+    const cls = "btn act" + (lead ? " primary" : "");
     if (typeof a.href === "string") {
       const link = el("a", cls, a.label);
       link.href = /^(\/|https?:\/\/)/i.test(a.href) ? a.href : "#";
@@ -224,6 +248,7 @@
     const fields = a.fields && typeof a.fields === "object" ? a.fields : {};
     for (const name of Object.keys(fields)) form.appendChild(hidden(name, fields[name]));
     const go = el("button", cls, a.label);
+    if (a.post === "/jobs/again") go.prepend(glyph("refresh"));
     go.type = "submit";
     if (a.aria) go.setAttribute("aria-label", String(a.aria));
     go.dataset.focus = "act:" + a.label;
@@ -322,31 +347,37 @@
     }
     return list;
   };
-  // Output, folded: its title and when it was asked for, its stages and its commands. Opened, the tab asks for what
-  // each command printed, unless this answer has it.
+  // Output: its button, and what it opens: the request's title and when it was asked for, its stages and its commands.
+  // Opened, the tab asks for what each command printed, unless this answer has it.
   const outputOf = (id, given) => {
     const o = given && typeof given === "object" ? given : {};
-    const box = el("details", "req-output");
-    const summary = el("summary", null, "Output");
-    summary.dataset.focus = "output";
-    box.appendChild(summary);
+    const box = el("div", "req-output");
+    box.id = "req-output-" + id;
     box.appendChild(el("p", "req-meta", o.meta || ""));
     if (listOf(o.stages).length) box.appendChild(stepsList(listOf(o.stages), "req-steps stages"));
     box.appendChild(stepsList(listOf(o.steps), "req-steps"));
     box.appendChild(exportBox("Export this request", { job: id }));
-    box.open = opened.has(id);
-    box.addEventListener("toggle", () => {
-      if (!box.open) {
+    const go = el("button", "btn act", "Output");
+    go.type = "button";
+    go.dataset.focus = "output";
+    go.setAttribute("aria-controls", box.id);
+    const show = (open) => {
+      box.hidden = !open;
+      go.setAttribute("aria-expanded", String(open));
+      if (!open) {
         opened.delete(id);
       } else if (!opened.has(id) || o.opened !== true) {
         opened.add(id);
         if (o.opened !== true) ask();
       }
-    });
-    return box;
+    };
+    box.hidden = !opened.has(id);
+    go.setAttribute("aria-expanded", String(opened.has(id)));
+    go.addEventListener("click", () => show(box.hidden));
+    return { go, box, show };
   };
   // Whether a request that runs says what it does in its step alone: its line is the words of the step that runs
-  // ("Looking for lyrics under “Radiohead - Creep”…" over that step, a command's own label), so the tile says them
+  // ("Looking for lyrics under “Radiohead - Creep”…" over that step, a command's own label), so the open row says them
   // once, in the step, whose mark and words a screen reader hears as running (the owner's ask of 2026-12-04, "Remove
   // the duplicated line"). Where the line says more (a lookup's "Fetching from LaCuerda…" over "Sheet · LaCuerda",
   // what a long stage does) both stay; an ended request keeps its outcome's word; without library.js's list, the line.
@@ -357,68 +388,109 @@
     const step = String(at[0].name) + (at[0].site ? " · " + String(at[0].site) : "");
     return text.replace(/…$/, "") === step;
   };
-  const makeItem = (r, offer) => {
+  const makeItem = (r, offer, lead) => {
     const id = Number(r.id);
     const state = String(r.state || "");
-    const item = el("li", "req " + (state === "running" ? "running" : state === "queued" ? "queued" : "over"));
+    const active = state === "running" || state === "queued";
+    const item = el("li", "req " + (active ? state : "over"));
     item.id = "req-" + id;
     item.dataset.state = state;
     item.tabIndex = -1;
-    const line = el("p", "req-line");
-    line.appendChild(el("span", "req-song", r.display || ""));
+    const says = r.says && typeof r.says === "object" ? r.says : {};
+    const tone = String(says.tone || "");
+    item.dataset.tone = tone;
+    const chips = listOf(r.steps).filter((c) => c && typeof c === "object" && c.name);
+
+    // The row: what it is about, its names, how it stands over when, its chevron; a queued one's Cancel at its end.
+    const go = el("button", "card-row req-go");
+    go.type = "button";
+    go.dataset.focus = "row";
+    const names = el("span", "tile-words");
+    const song = r.song && typeof r.song === "object" ? r.song : null;
+    if (song) {
+      names.append(el("span", "req-by", song.artist || ""), document.createTextNode(" "),
+        el("span", "row-name req-song", song.title || ""));
+    } else {
+      names.appendChild(el("span", "row-name req-song", r.display || ""));
+    }
+    const word = el("span", "req-says", says.text || "");
+    word.dataset.tone = tone;
+    if (saidByItsStep(state, String(says.text || ""), chips)) word.dataset.step = "";  // unsaid while its step shows
+    const end = el("span", "req-end");
+    (state === "running" ? names : end).append(document.createTextNode(" "), word);  // what one does can be a sentence
     let ago = null;
     if (typeof r.ago === "string") {
-      ago = el("span", "req-ago", r.ago);
-      line.appendChild(ago);
+      ago = el("span", "req-when req-ago", r.ago);
+      end.append(document.createTextNode(" "), ago);
     }
-    const says = r.says && typeof r.says === "object" ? r.says : {};
-    const chips = listOf(r.steps).filter((c) => c && typeof c === "object" && c.name);
-    if (!saidByItsStep(state, String(says.text || ""), chips)) {
-      const word = el("span", "req-says", says.text || "");
-      word.dataset.tone = String(says.tone || "");
-      line.appendChild(word);
-    }
-    item.appendChild(line);
-    if (typeof r.reason === "string" && r.reason) item.appendChild(el("p", "req-reason", r.reason));
-    if (chips.length) item.appendChild(stepsOf(chips, state !== "running" && state !== "queued"));
-    if (offer) item.appendChild(transcribeForm(offer));
-    const actions = listOf(r.actions).map(actionOf).filter(Boolean);
     const when = r.when && typeof r.when === "object" ? r.when : null;
-    if (actions.length || when) {
-      const next = el("div", "req-next");
-      next.append(...actions);
-      if (when) {
-        const time = el("time", "req-when", when.text || "");
-        if (when.stamp) time.setAttribute("datetime", String(when.stamp));
-        next.appendChild(time);
-      }
-      item.appendChild(next);
+    if (when) {
+      const time = el("time", "req-when", when.text || "");
+      if (when.stamp) time.setAttribute("datetime", String(when.stamp));
+      end.append(document.createTextNode(" "), time);
     }
-    item.appendChild(outputOf(id, r.output));
-    return { node: item, ago };
+    go.append(mark(state === "queued" ? "clock" : MARKS[r.about] || "info"), names, end);
+    const row = el("div", "req-row");
+    row.appendChild(go);
+    const actions = listOf(r.actions).map((a, i) => actionOf(a, lead && i === 0)).filter(Boolean);
+    if (state === "queued") {
+      row.append(...actions);
+    } else {
+      const chevron = el("span", "req-chevron");
+      chevron.appendChild(glyph("chevron"));
+      go.appendChild(chevron);
+    }
+
+    // What it opens to.
+    const more = el("div", "req-more");
+    more.id = "req-more-" + id;
+    go.setAttribute("aria-controls", more.id);
+    const output = outputOf(id, r.output);
+    const next = el("div", "req-next");
+    if (typeof r.reason === "string" && r.reason) next.appendChild(el("p", "req-reason", r.reason));
+    const buttons = el("div", "req-buttons");
+    buttons.append(output.go, ...(state === "queued" ? [] : actions));
+    next.appendChild(buttons);
+    if (chips.length) more.appendChild(stepsOf(chips, !active));
+    more.appendChild(next);
+    if (offer) more.appendChild(transcribeForm(offer));
+    more.appendChild(output.box);
+    const unfold = (open) => {
+      more.hidden = !open;
+      item.classList.toggle("open", open);
+      go.setAttribute("aria-expanded", String(open));
+    };
+    unfold(folds.get(id) === true);
+    go.addEventListener("click", () => {
+      folds.set(id, more.hidden);
+      unfold(more.hidden);
+    });
+    item.append(row, more);
+    return { node: item, ago, unfold, output: output.show };
   };
   // A request's element: the one drawn before while it says the same (how long ago it started is written in place)
-  // and offers the same (``offer``: its song's card, when it offers a transcription), else drawn again.
-  const itemFor = (r, offer) => {
+  // and offers the same (``offer``: its song's card, when it offers a transcription; ``lead``: its button the filled
+  // one), else drawn again.
+  const itemFor = (r, offer, lead) => {
     const id = Number(r.id);
-    const key = JSON.stringify(Object.assign({}, r, { ago: null, offer: offer ? Number(offer.id) : null }));
+    const key = JSON.stringify(Object.assign({}, r, { ago: null, lead, offer: offer ? Number(offer.id) : null }));
     const had = items.get(id);
     if (had && had.key === key) {
       if (had.ago && typeof r.ago === "string" && had.ago.textContent !== r.ago) had.ago.textContent = r.ago;
       return had.node;
     }
-    const made = makeItem(r, offer);
-    items.set(id, { key, node: made.node, ago: made.ago });
+    const made = makeItem(r, offer, lead);
+    items.set(id, Object.assign({ key }, made));
     return made.node;
   };
   const sectionOf = (name) => {
     if (!sections.has(name)) {
       const slug = name.toLowerCase().replace(/[^a-z]+/g, "-");
-      const node = el("section", "req-group " + slug);
-      const head = el("h2", "req-head", name);
+      const node = el("section", "card-sect req-group " + slug);
+      const head = el("h2", "card-label", name);
       head.id = "req-h-" + slug;
       node.setAttribute("aria-labelledby", head.id);
-      const list = el("ol", "req-list");
+      const list = el("ol", "card-rows req-list");
       node.append(head, list);
       sections.set(name, { node, list });
     }
@@ -427,8 +499,9 @@
   const reveal = (id) => {
     const at = items.get(id);
     if (!at) return;
-    const box = at.node.querySelector("details.req-output");
-    if (box) box.open = true;
+    folds.set(id, true);
+    at.unfold(true);
+    at.output(true);
     at.node.scrollIntoView({ block: "start" });
     at.node.focus({ preventScroll: true });
     try {
@@ -453,12 +526,20 @@
     overNow(groups);
     const offering = offersIn(groups);
     const seen = new Set();
+    const first = groups.find((g) => g.name === "Needs you");
+    const needs = first ? Number((listOf(first.requests)[0] || {}).id) : 0;
     const shown = groups.map((g) => {
       const section = sectionOf(String(g.name));
       place(section.list, listOf(g.requests).filter((r) => r && typeof r === "object" && Number(r.id) > 0)
         .map((r) => {
-          seen.add(Number(r.id));
-          return itemFor(r, offering.get(Number(r.id)) || null);
+          const id = Number(r.id);
+          seen.add(id);
+          // Shown open, once, unless you shut it: the first that needs you, and one that runs, for its steps.
+          if (!folds.has(id) && (id === needs || r.state === "running")) {
+            folds.set(id, true);
+            if (items.has(id)) items.get(id).unfold(true);
+          }
+          return itemFor(r, offering.get(id) || null, id === needs);
         }));
       return section.node;
     });
@@ -466,6 +547,7 @@
     empty.hidden = shown.length > 0;
     for (const id of Array.from(items.keys())) if (!seen.has(id)) items.delete(id);
     for (const id of Array.from(opened)) if (!seen.has(id)) opened.delete(id);
+    for (const id of Array.from(folds.keys())) if (!seen.has(id)) folds.delete(id);
     if (focusId !== null && !panel.contains(document.activeElement) && items.has(focusId)) {
       const node = items.get(focusId).node;
       const same = focusWhat ? Array.from(node.querySelectorAll("[data-focus]"))

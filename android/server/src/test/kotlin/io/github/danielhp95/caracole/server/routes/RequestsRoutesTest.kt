@@ -145,11 +145,11 @@ class RequestsRoutesTest {
             val held = queue.submit(lookup("Held")).first
             running(queue, held)
             val groups = test.script("/requests.json").json.jsonObject.getValue("groups").jsonArray.map { it.jsonObject }
-            val shown = groups.first().getValue("requests").jsonArray.single().jsonObject
+            val shown = groups.single { it.getValue("name").jsonPrimitive.content == "Now" }.getValue("requests").jsonArray.single().jsonObject
             assertEquals(held.id, shown.getValue("id").jsonPrimitive.content.toInt())
             assertEquals(listOf("Song", "Match", "Sheet", "PDF", "Lyrics", "Extras", "Songbooks"),
                          shown.getValue("steps").jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content })
-            val over = groups.last().getValue("requests").jsonArray.single().jsonObject
+            val over = groups.single { it.getValue("name").jsonPrimitive.content == "Needs you" }.getValue("requests").jsonArray.single().jsonObject
             assertEquals(failed.id, over.getValue("id").jsonPrimitive.content.toInt())
             assertEquals("Failed", says(over))
             assertEquals("it failed.", over.getValue("reason").jsonPrimitive.content)  // its error line, as outcome._sentence ends it

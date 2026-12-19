@@ -15,7 +15,7 @@ import pytest
 from caracole.viewer.book import BookSong, build_songbook, songbook_csp
 
 from helpers.browser import CHROMIUM_MARKS, Browser
-from helpers.viewer_pages import back, viewer as open_viewer
+from helpers.viewer_pages import CHOSEN, back, viewer as open_viewer
 from test_viewer_harmony_tab import SONG as PROG_SONG
 from test_viewer_instruments_page import IN_E, SONG, THREE, choose, settings
 from test_viewer_necks import reload, served, to_song
@@ -170,6 +170,6 @@ def test_a_songbook_song_set_on_a_whistle_in_c_opens_on_it_and_the_next_on_the_p
         pressed = b.js("[...document.querySelectorAll('#necks [data-wind-chip^=\"var-\"]')]"
                        ".filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.firstChild.textContent)")
         to_song(b, 2)
-        tabs = b.js("[...document.querySelectorAll('#necks .ov-val')].map((t) => t.textContent)")
+        tabs = [name for _, name in b.js(CHOSEN)]
     assert pressed == ["C"]
     assert tabs == ["Guitar", "Guitar"]

@@ -6,6 +6,8 @@ import io.github.danielhp95.caracole.core.db.Database
 import org.junit.Test
 import java.io.File
 import java.time.Instant
+import java.time.ZoneId
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -18,6 +20,18 @@ class BackupCardsTest {
     fun `a copy is saved only of a backup with every file`() {
         assertTrue(BackupCards.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z")))
         assertFalse(BackupCards.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z", missing = 2)))
+    }
+
+    @Test
+    fun `a backup of today or yesterday is said so, by the phone's own days`() {
+        val madrid = ZoneId.of("Europe/Madrid")
+        val now = Instant.parse("2026-12-19T22:30:00Z")  // 23:30 there
+        fun made(at: String) = BackupCards.made(Instant.parse(at), now, madrid)
+        assertEquals(BackupCards.Day.TODAY to "04:10", made("2026-12-19T03:10:00Z"))
+        assertEquals(BackupCards.Day.TODAY to "00:05", made("2026-12-18T23:05:00Z"))
+        assertEquals(BackupCards.Day.YESTERDAY to "23:55", made("2026-12-18T22:55:00Z"))
+        assertEquals(BackupCards.Day.OTHER to "2 Dec, 19:05", made("2026-12-02T18:05:00Z"))
+        assertEquals(BackupCards.Day.OTHER to "31 Dec 2025, 12:00", made("2025-12-31T11:00:00Z"))
     }
 
     @Test

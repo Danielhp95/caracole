@@ -208,9 +208,9 @@ class ExportImportTest {
             SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
             Pages.evaluate(main, "location.hash = '#tab=requests'")
             waitUntil("the Journal's export") {
-                Pages.evaluate(main, "!!document.querySelector('#requests .reqs-export .btn')") == true
+                Pages.evaluate(main, "!!document.querySelector('#requests .reqs-export button')") == true
             }
-            Pages.tapElement(main, "#requests .reqs-export .btn")
+            Pages.tapElement(main, "#requests .reqs-export button")
             var chooser: Intent? = null
             waitUntil("the share sheet", 60_000) {
                 chooser = Intents.getIntents().lastOrNull { it.action == Intent.ACTION_CHOOSER }

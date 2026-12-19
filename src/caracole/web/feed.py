@@ -1,7 +1,8 @@
 """The library page's Requests tab, as data: every request the queue remembers, as library_assets/requests.js draws
 it (``GET /requests.json``, jobs_routes.py).
 
-Under **Now**, the requests that run, in the order they were asked (the queue's one, and the lookups the lane runs
+Under **Needs you**, newest first, the finished requests that failed and still offer a next step (Try again, Compare
+again), until a later request for the same thing (its ``song_key``) is done; then, in place of its day's. Under **Now**, the requests that run, in the order they were asked (the queue's one, and the lookups the lane runs
 beside it), each with how long ago it started, its line and its steps (outcome.py's ``steps``, the chips the library
 page draws under a song's line), and those queued under them in order, each with its place ("Queued · next", "Queued ·
 2nd": a lookup's among the lookups queued in the lane, any other's among the queue's, ``Job.lane``; the queue's next
@@ -14,7 +15,9 @@ when it ended ("3 Dec, 14:05", stamps.said: the pages' one form, in the server's
 (``href``) or a form the tab posts with the form token (``post`` and its ``fields``); the ones that are the
 request's way on are ``primary`` (``PRIMARY``).
 
-Every request keeps what it ran (``output``): its title and when it was asked for ("3 Dec, 14:05", in the server's
+Every request says what it is about (``about``: ``_about``, whose mark the tab draws) and, for a song's, the song as
+data (``song``: its artist and its title, as its command or the library names them, never split out of its display).
+It keeps what it ran (``output``): its title and when it was asked for ("3 Dec, 14:05", in the server's
 time zone), a lookup's stages, each with its state and why, and each command it ran with its state; what each
 command printed (``lines``) only for the requests the tab has opened (``opened``), so the answer the tab asks for
 every second and a half while one runs stays small. A request that stopped only because its song needs a pick
@@ -32,6 +35,18 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from caracole.stamps import said as said_at, stamp
+from caracole.web.jobs import (
+    AUDIO_SHEET,
+    EXPORTING,
+    INDEX_READS,
+    LYRICS_CLEAR,
+    LYRICS_PICK,
+    LYRICS_SEARCH,
+    READING,
+    REMOVING,
+    TRANSCRIBE,
+    YOUTUBE_SHEET,
+)
 
 if TYPE_CHECKING:
     from caracole.web.jobs import Job, Stage, Step
@@ -51,16 +66,24 @@ PICK_STEP = "Not fetched: caracole fetch waits for the match. Pick it, with Fetc
 # After the queue's next request's place while a lookup of the lane runs or waits: those go first (web/jobs.py).
 AFTER_LOOKUPS = ", after the lookups"
 
+# What a request is about (``about``), by how its key begins; a sync's is told by its command, any other is a song's.
+ABOUT = ((REMOVING, "remove"), ("songbook\x1f", "songbook"), (LYRICS_SEARCH, "lyrics"), (LYRICS_PICK, "lyrics"),
+         (LYRICS_CLEAR, "lyrics"), (TRANSCRIBE, "lyrics"), (YOUTUBE_SHEET, "sheet"), (AUDIO_SHEET, "sheet"),
+         (EXPORTING, "sheet"), (READING, "sheet"), ("pages:", "pages"), *((prefix, "search") for prefix in INDEX_READS))
+_NAMES_ITS_SONG = ("add", "get", "versions")  # the commands whose words are a song's artist and title
+
 
 def feed(jobs: list[Job], lines: Mapping[int, Line], *, outcomes: Mapping[int, Outcome] | None = None,
          facts: Mapping[int, SongFacts | None] | None = None, picks: Mapping[str, Pick] | None = None,
-         opened: Collection[int] = (), now: datetime | None = None) -> dict[str, Any]:
+         songs: Mapping[int, tuple[str, str]] | None = None, opened: Collection[int] = (),
+         now: datetime | None = None) -> dict[str, Any]:
     """Every request remembered (``jobs``, newest first), as the tab draws it: ``active``, how many wait or run (the
-    tab's count), and ``groups``, Now, Today and Earlier, each that has a request, with its ``requests``.
+    tab's count), and ``groups``, Needs you, Now, Today and Earlier, each that has a request, with its ``requests``.
 
     ``lines`` are status.py's, by job id; ``outcomes`` outcome.py's for the finished ones (else read from their
     line); ``facts`` their songs' (where a lookup's sheet came from, running or over); ``picks`` the songs of finished
-    requests that wait for a pick now, by song key (review_routes.py's ``picks_waiting``); ``opened``, the requests
+    requests that wait for a pick now, by song key (review_routes.py's ``picks_waiting``); ``songs``, the artist and
+    title of each one's song in the library, for one whose command doesn't name them apart; ``opened``, the requests
     whose output comes with what each command printed; ``now``, the answer's time (the clock's).
     """
     from caracole.web.outcome import lists_steps, outcome, steps
@@ -70,27 +93,35 @@ def feed(jobs: list[Job], lines: Mapping[int, Line], *, outcomes: Mapping[int, O
     active = sorted((job for job in jobs if job.active), key=lambda job: (job.state != "running", job.id))
     queued = [job for job in active if job.state == "queued"]
     lookups = any(job.lane for job in active)  # the lane's go first: the queue's next waits for them
-    groups: dict[str, list[dict[str, Any]]] = {"Now": [], "Today": [], "Earlier": []}
+    groups: dict[str, list[dict[str, Any]]] = {"Needs you": [], "Now": [], "Today": [], "Earlier": []}
     for job in active:
         shown_job = (_running(job, lines.get(job.id), (facts or {}).get(job.id), now) if job.state == "running"
                      else _queued(job, [j for j in queued if j.lane == job.lane].index(job) + 1,
                                   after_lookups=lookups and not job.lane))
-        groups["Now"].append(shown_job | {"output": _output(job, now, opened=job.id in opened)})
+        groups["Now"].append(shown_job | _about(job, (songs or {}).get(job.id))
+                             | {"output": _output(job, now, opened=job.id in opened)})
     today = now.astimezone().date()
     over = sorted((job for job in jobs if not job.active),
                   key=lambda job: (job.finished_at or job.queued_at, job.id), reverse=True)
+    ends: dict[int, Outcome | None] = {}
+    done: dict[str, int] = {}  # the newest request of each thing that is done
     for job in over:
         said = (outcomes or {}).get(job.id)
         if said is None and job.id in lines:
             said = outcome(job, lines[job.id])
+        ends[job.id] = said
+        if job.state == "done" and (said is None or said.tone != "failed"):
+            done[job.song_key] = max(job.id, done.get(job.song_key, 0))
+    for job in over:
         ended = (job.finished_at or job.queued_at).astimezone()
-        day = ended.date() != today
         pick = pending.get(job.id)
         picking = pick is not None and _waits_for_pick(job, pick)
         chips = steps(job, (facts or {}).get(job.id)) if lists_steps(job) else None
-        groups["Earlier" if day else "Today"].append(
-            _finished(job, said, ended, pick, chips, now) | {"output": _output(job, now, opened=job.id in opened,
-                                                                                picking=picking)})
+        shown_job = _finished(job, ends[job.id], ended, pick, chips, now)
+        needs = shown_job["says"]["tone"] == "failed" and "actions" in shown_job and done.get(job.song_key, 0) < job.id
+        groups["Needs you" if needs else "Today" if ended.date() == today else "Earlier"].append(
+            shown_job | _about(job, (songs or {}).get(job.id))
+            | {"output": _output(job, now, opened=job.id in opened, picking=picking)})
     return {"active": sum(job.active for job in jobs),
             "groups": [{"name": name, "requests": shown_jobs} for name, shown_jobs in groups.items() if shown_jobs]}
 
@@ -145,6 +176,26 @@ def _finished(job: Job, said: Outcome | None, ended: datetime, pick: Pick | None
 def _head(job: Job, tone: str, text: str) -> dict[str, Any]:
     return {"id": job.id, "display": job.display or job.title, "state": job.state,
             "says": {"tone": tone, "text": text}}
+
+
+def _about(job: Job, song: tuple[str, str] | None) -> dict[str, Any]:
+    """What a request is about (``about``: "song", "sync", or ``ABOUT``'s) and the song it names (``song``: its artist
+    and title apart, its command's words, else ``song``, the library's), none for one of no song's."""
+    from caracole.web.status import peer_kind
+
+    about = ("sync" if peer_kind(job) is not None
+             else next((name for prefix, name in ABOUT if job.song_key.startswith(prefix)), "song"))
+    named = song
+    for step in job.steps:
+        if step.args[:1] and step.args[0] in _NAMES_ITS_SONG and "--" in step.args:
+            words = step.args[step.args.index("--") + 1:]
+            if len(words) == 2:
+                named = (words[0], words[1])
+                break
+    shown: dict[str, Any] = {"about": about}
+    if named is not None:
+        shown["song"] = {"artist": named[0], "title": named[1]}
+    return shown
 
 
 def _action(a: Action | None, *, primary: bool = True) -> dict[str, Any] | None:
