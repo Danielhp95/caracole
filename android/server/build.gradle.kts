@@ -72,3 +72,14 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("caracole.conformance", conformance.relativeTo(projectDir).path)
 }
+
+// The pages' scripts and stylesheets, read by :server's tests whatever the classpath's normalization ignores of them
+// (build.gradle.kts): AssemblyTest compares library_assets/'s copies with the files byte for byte, PhoneWordsTest finds
+// no swap's words in library_assets/'s and viewer/'s, the pages' policies hash them. An edit to one runs them again.
+val pageAssets: File = file("../../src/caracole")
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree(pageAssets) {
+        include("library_assets/*.js", "library_assets/*.css", "library_assets/*.html", "viewer/*.js", "viewer/*.css",
+                "web/guitar.js", "web/guitar.css", "web/textab.js")
+    }).withPropertyName("pageAssets").withPathSensitivity(PathSensitivity.RELATIVE)
+}

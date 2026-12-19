@@ -135,6 +135,15 @@ class PhoneWordsTest {
         }
     }
 
+    /** tests/fixtures/phone/swaps.json, which tests/test_phone_swaps.py scans the pages' scripts and stylesheets for
+     * in the ui gate, lists the words of every swap of a JSON answer's alone: these. */
+    @Test fun thePythonSuiteScansForEachSwapsWords() {
+        val file = File(System.getProperty("caracole.fixtures"), "phone/swaps.json")
+        val listed = kotlinx.serialization.json.Json.parseToJsonElement(file.readText()).jsonObject.getValue("words")
+            .jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(PhoneWords.SWAPS.filter { it.after == null }.map { it.computer }.sorted(), listed.sorted())
+    }
+
     @Test fun noScriptOrStylesheetThePagesInlineHoldsASwapsWords() {
         val assets = listOf(File("../../src/caracole/library_assets"), File("../../src/caracole/viewer"))
             .flatMap { root -> root.walkTopDown().filter { it.isFile && it.extension in setOf("js", "css") }.toList() }
