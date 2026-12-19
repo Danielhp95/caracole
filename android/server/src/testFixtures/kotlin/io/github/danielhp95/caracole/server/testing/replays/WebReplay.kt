@@ -440,7 +440,8 @@ object WebReplay : AreaReplay {
         lateinit var engine: SyncEngine
         val app = TestApp(dir, modules = { database ->
             engine = SyncEngine(database, LibraryStore(File(dir, "library")), File(dir, "state"),
-                                client = { PeerClient(computer.address) }, mirrorRefresh = null)
+                                client = { PeerClient(computer.address) }, mirrorRefresh = null,
+                                version = Corpus.CARACOLE_VERSION)
             listOf(SyncRoutes(engine, queue, settings, database, afterSync = {},
                               name = here.getValue("name").jsonPrimitive.content))
         })
@@ -603,10 +604,12 @@ object WebReplay : AreaReplay {
         lateinit var engine: SyncEngine
         val app = TestApp(dir, modules = { database ->
             engine = SyncEngine(database, LibraryStore(File(dir, "library")), File(dir, "state"),
-                                client = { throw IllegalStateException("$note: no computer to ask") }, mirrorRefresh = null)
+                                client = { throw IllegalStateException("$note: no computer to ask") }, mirrorRefresh = null,
+                                version = Corpus.CARACOLE_VERSION)
             val sync = SyncRoutes(engine, queue, settings, database, afterSync = {}, name = name)
             val files = SyncFileRoutes(engine, queue, database, File(dir, "library"), imports, exports, pages = { null },
-                                       afterSync = {}, name = { name }, now = { FILE_ROUTES_NOW }, zone = { ZoneOffset.UTC })
+                                       afterSync = {}, name = { name }, version = Corpus.CARACOLE_VERSION,
+                                       now = { FILE_ROUTES_NOW }, zone = { ZoneOffset.UTC })
             sync.files = files
             listOf(sync, files)
         })

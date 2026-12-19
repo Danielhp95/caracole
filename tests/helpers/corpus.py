@@ -12,6 +12,8 @@
 - ``dump_fixture(conn, library_dir=None)`` and ``replay_fixture(conn, records, library_dir=None)``: a database's rows,
   kv and library files as fixture records, and those records into a freshly migrated database, as Kotlin's
   ``Fixtures.load`` replays them.
+- ``CARACOLE_VERSION`` and ``fixed_version()``: the version a generator's records name for caracole's own, never a
+  release's.
 - ``frozen(generator, names)``: the inputs a generator once took from the string literals of other test files,
   frozen in tests/conformance/inputs/<generator>.json, so that editing or deleting a test never moves a vector.
 - ``masked(page, assets)``: a page with each inlined asset's text, ``(name, text)``, as ``\\0asset:NAME\\0`` and each
@@ -34,6 +36,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import contextlib
 import dataclasses
 import fnmatch
 import hashlib
@@ -89,6 +92,25 @@ def versions() -> dict[str, str]:
         "sqlite": sqlite3.sqlite_version,
         "unicodedata": unicodedata.unidata_version,
     }
+
+
+# The caracole a generator's records name where caracole says its own version (a sync's state, an export's manifest,
+# the library page's data): a fixed one, never a release's, so a release moves no vector. The Kotlin replays give it
+# the phone's side in place of SyncEngine.CARACOLE.
+CARACOLE_VERSION = "1.1.0"
+
+
+@contextlib.contextmanager
+def fixed_version():
+    """caracole's ``__version__`` as ``CARACOLE_VERSION`` while the records are made (each module reads it from the
+    package as it runs: ``from caracole import __version__`` inside its function)."""
+    import caracole
+    from caracole import index_transfer
+
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(caracole, "__version__", CARACOLE_VERSION)
+        patched.setattr(index_transfer, "__version__", CARACOLE_VERSION)
+        yield CARACOLE_VERSION
 
 
 def frozen(generator: str, names: Iterable[str]) -> list[str]:
