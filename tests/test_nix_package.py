@@ -103,6 +103,25 @@ def test_pyproject_the_flake_and_the_package_list_the_same_dependencies():
     assert listed["nix/package.nix"] == listed["pyproject.toml"]
 
 
+def _export() -> set[str]:
+    """pyproject's `export` extra: export.py's, for the phone's ONNX graphs."""
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    return {_name(r) for r in project["optional-dependencies"]["export"]}
+
+
+def test_the_export_extra_is_in_the_model_tests_and_out_of_the_packages():
+    # onnx is export.py's alone (nix/autochords-onnx.nix and its tests): the auto-chords package never carries it, its
+    # check and the `.#autochords` shell have it.
+    export = _export()
+    flake, package = (ROOT / "flake.nix").read_text(encoding="utf-8"), (ROOT / "nix" / "package.nix").read_text(encoding="utf-8")
+    tests = re.search(r"autochordsTestDeps = ps: \[(.*?)\n      \];", flake, re.S)
+    assert tests and {_name(w) for w in re.findall(r"\bps\.([\w-]+)", tests.group(1))} >= export
+    assert all(re.search(rf"optionals \(runTests && withAutochords\) \[ python3Packages\.{name} \]", package)
+               for name in export)
+    for listed in _listed().values():
+        assert not listed["autochords"] & export
+
+
 def test_every_module_the_source_imports_comes_from_a_listed_dependency():
     # A module that arrives with another dependency (click with typer) is
     # still listed: the package that brings it may stop bringing it, or change it under caracole.
@@ -114,6 +133,8 @@ def test_every_module_the_source_imports_comes_from_a_listed_dependency():
         allowed = set(listed["runtime"])
         if path.relative_to(SRC).parts[0] == "autochords":  # btc.py, beats.py: run with the extra installed
             allowed |= listed["autochords"]
+        if path.relative_to(SRC).as_posix() == "autochords/export.py":  # the phone's graphs: no command runs it
+            allowed |= _export()
         for module in sorted(_imported(path)):
             names = {_name(n) for n in from_distribution.get(module, [module])}
             if not names & allowed:

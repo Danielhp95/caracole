@@ -281,15 +281,17 @@ python3 -m tests.helpers.gates --all                # a release (--list --all: e
 ### Traps
 
 - The flake sees only files git tracks: `git add` a new file before a Nix build.
-- The package builds from pyproject.toml, README.md, LICENSE, src/ and tests/ alone, in a sandbox without network
-  (test_nix_package.py skips itself there). A subprocess test keeps the inherited PYTHONPATH
+- The package builds from pyproject.toml, README.md, LICENSE, src/ and (in the checks alone, `runTests`) tests/, in a
+  sandbox without network (test_nix_package.py skips itself there). A subprocess test keeps the inherited PYTHONPATH
   (`conftest.subprocess_pythonpath`): the dependencies arrive on it.
 - A dependency is listed three times: pyproject.toml, flake.nix (`runtimeDeps` or `autochordsDeps`) and
   nix/package.nix.
   - It comes from nixpkgs: no pip, uv or PyPI pins.
   - Every third-party module src/ imports is listed, even one another dependency brings (click with typer);
     auto-chords' modules may import the extra's.
-  - test_nix_package.py checks both.
+  - onnx, autochords/export.py's alone (the phone's graphs, which no command writes), is pyproject's `export` extra,
+    in flake.nix's `autochordsTestDeps` and the auto-chords check's inputs, never in a package.
+  - test_nix_package.py checks them.
 - The version is in pyproject.toml and src/caracole/__init__.py; the package check compares `caracole --version` with
   pyproject's, and test_cli.py expects `caracole --version` to say `__version__`, the app's versionName too (test_version.py).
 - A Nix file may set only `CARACOLE_*` variables the source reads (test_nix_package.py). A unit setting changes

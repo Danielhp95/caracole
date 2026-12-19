@@ -35,7 +35,8 @@ DETECT_S = 30.0  # the stretch of singing the language is heard on
 DRIVER_LIBS = Path("/run/opengl-driver/lib")
 # How openai-whisper's timing.py warns, twice a 30 s window (its median filter's and its DTW's), that Triton's kernels
 # won't launch and it falls back to slower ones: where Triton can't build them (caracole-web's unit has no C
-# compiler), each song's request would show a dozen such warnings. Kept back, and said once at INFO.
+# compiler) or isn't there at all (flake.nix's GPU build leaves it out, the same fallback; its import error is the
+# same RuntimeError), each song's request would show a dozen such warnings. Kept back, and said once at INFO.
 TRITON_FALLBACK = "Failed to launch Triton kernels"
 
 
@@ -158,8 +159,8 @@ class WhisperTranscriber:
             if str(w.message).startswith(TRITON_FALLBACK):
                 if not self.fell_back:
                     self.fell_back = True
-                    log.info("Whisper times the words with its slower kernels: Triton can't build its own here (no C "
-                             "compiler, or no libcuda for its linker)")
+                    log.info("Whisper times the words with its slower kernels: Triton can't build its own here (none "
+                             "installed, no C compiler, or no libcuda for its linker)")
                 continue
             warnings.showwarning(w.message, w.category, w.filename, w.lineno, w.file, w.line)
 

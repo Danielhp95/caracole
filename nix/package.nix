@@ -11,7 +11,6 @@
   callPackage,
   python3Packages,
   perl5Packages,
-  lxgw-fusionkai,
   demucs-rs,
 
   # yt-dlp, which the nightly run's YouTube step runs (src/caracole/youtube.py),
@@ -54,8 +53,8 @@
   # subsets it embeds from TrueType fonts with odd-length glyph records, which
   # most CJK TTFs have (LXGW Neo XiHei and WenKai among them); src/caracole/render.py
   # refuses those. FusionKaiJ, a Kai (brush) face, has none, and renders with
-  # normal subsetting: about 0.4 MB per Chinese sheet.
-  cjkFont ? "${lxgw-fusionkai}/share/fonts/truetype/FusionKaiJ-Regular.ttf",
+  # normal subsetting: about 0.4 MB per Chinese sheet. ./cjk-font.nix: that one file of lxgw-fusionkai's two.
+  cjkFont ? callPackage ./cjk-font.nix { },
 
   # The fonts every PDF is set in (./pdf-fonts.nix): Adwaita Sans, static Regular, Bold and
   # Italic instances of GNOME's variable fonts, and Adwaita Mono for tabs, in one folder
@@ -121,14 +120,16 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.unions [
+    fileset = lib.fileset.unions ([
       ../pyproject.toml
       ../README.md
       # hatchling puts it in the wheel's dist-info, as pip's install from the repository has it.
       ../LICENSE
       ../src
-      ../tests
-    ];
+    ]
+    # The suite (about 100 MB, its conformance corpus most of it) only where it runs: a build a system takes copies
+    # none of it into the store.
+    ++ lib.optional runTests ../tests);
   };
 
   build-system = [ python3Packages.hatchling ];
@@ -163,8 +164,6 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
     pyyaml
     # Whisper, for the lyrics of a song no lyrics site has (large-v3, on the GPU where there is one).
     openai-whisper
-    # export.py writes BTC and beat_this as ONNX graphs, for the phone.
-    onnx
   ];
 
   makeWrapperArgs = [
@@ -202,7 +201,9 @@ python3Packages.buildPythonApplication (finalAttrs: lib.optionalAttrs (!runTests
     python3Packages.pytest-xdist
     python3Packages.pytest-rerunfailures
     chordpro
-  ];
+  ]
+  # pyproject's `export` extra, for export.py's tests: no command imports it, so the package never carries it.
+  ++ lib.optionals (runTests && withAutochords) [ python3Packages.onnx ];
   disabledTestMarks = [ "autochords" ];
   # With runTests, the default package runs the whole suite; the auto-chords one, the tests of what its extra adds alone
   # (auto-chords and transcription, with torch, librosa and Whisper importable): `nix flake check` builds both, and the

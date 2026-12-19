@@ -70,7 +70,7 @@ let
   # fonts the PDFs are set in (src/caracole/pdf_fonts.py), and
   # alphaTab, for caracole serve's Guitar Pro page (src/caracole/web/alphatab.py).
   models = pkgs.callPackage ./autochords.nix { };
-  fusionKai = "${pkgs.lxgw-fusionkai}/share/fonts/truetype/FusionKaiJ-Regular.ttf";
+  fusionKai = pkgs.callPackage ./cjk-font.nix { };
   pdfFonts = "${pkgs.callPackage ./pdf-fonts.nix { }}";
   alphatab = "${pkgs.callPackage ./alphatab.nix { }}";
 
@@ -510,7 +510,7 @@ let
     "the default package carries no model files" =
       !(setsAny defaultPackage "CARACOLE_BTC_WEIGHTS")
       && !(setsAny defaultPackage "CARACOLE_BEAT_CHECKPOINT");
-    "both packages default CARACOLE_CJK_FONT to lxgw-fusionkai's FusionKaiJ-Regular.ttf" =
+    "both packages default CARACOLE_CJK_FONT to FusionKaiJ-Regular.ttf alone (nix/cjk-font.nix)" =
       setsDefault defaultPackage "CARACOLE_CJK_FONT" fusionKai
       && setsDefault autochordsPackage "CARACOLE_CJK_FONT" fusionKai;
     "both packages default CARACOLE_PDF_FONTS to Adwaita Sans and Mono (nix/pdf-fonts.nix)" =

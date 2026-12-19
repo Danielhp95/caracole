@@ -28,7 +28,10 @@ Homepage = "https://github.com/Danielhp95/caracole"
 Repository = "https://github.com/Danielhp95/caracole"
 
 [project.optional-dependencies]
-autochords = ["torch", "torchaudio", "torchcodec", "beat-this", "librosa", "numpy", "scipy", "soundfile", "pyyaml", "openai-whisper", "onnx"]
+autochords = ["torch", "torchaudio", "torchcodec", "beat-this", "librosa", "numpy", "scipy", "soundfile", "pyyaml", "openai-whisper"]
+# autochords/export.py's alone, which writes the phone's ONNX graphs (nix/autochords-onnx.nix and its tests): no
+# command runs it.
+export = ["onnx"]
 
 [project.scripts]
 caracole = "caracole.cli:main"

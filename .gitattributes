@@ -1,0 +1,4 @@
+# Left out of `git archive` and so of GitHub's tarballs, which a `github:` flake input (nix_config's) downloads and
+# Termux's setup copies: the F-Droid repository, which GitHub Pages serves from the branch itself and nothing built
+# from a tarball reads.
+/docs/fdroid/repo/** export-ignore

@@ -164,8 +164,8 @@ The models, the sheet half and its re-lay, the words' hearing, the export for th
   - transcribe.py: Whisper large-v3 (`WhisperTranscriber`), torch and whisper imported inside, after `os.environ`
     gets Triton's cache (`TRITON_CACHE_DIR`) and, where NixOS has the driver's libcuda, `LIBRARY_PATH` for the linker
     of Triton's kernels (nixpkgs' Triton names no libcuda folder: Whisper's word timing would try to build them on
-    every 30 s, fail, and fall back); that fallback's warnings (`TRITON_FALLBACK`, twice a window where no C
-    compiler builds them, as in caracole-web's unit) kept back from the request's Output and said once at INFO;
+    every 30 s, fail, and fall back; flake.nix's GPU build carries no Triton at all, the same fallback); that fallback's
+    warnings (`TRITON_FALLBACK`, twice a window where no C compiler builds them, as in caracole-web's unit) kept back from the request's Output and said once at INFO;
     `SetupFailed`, the GPU's (`is_setup_error`: out of memory, CUDA, cuDNN, device-side; at load as while hearing)
     or the model's ("Whisper's model won't load": any other load failure, on the GPU too), never the audio's;
     `is_audio_error`, Whisper failing to load the audio.
