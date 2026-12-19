@@ -5,9 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Process
 import android.view.View
-import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -284,20 +282,14 @@ class YouTubeBenchTest {
         assertEquals(bench, info.processName)
         assertTrue(!info.exported)
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-            var row: Button? = null
+            var row: View? = null
             scenario.onActivity { settings ->
-                row = buttons(settings.window.decorView).firstOrNull { it.text == SettingsActivity.YOUTUBE_BENCH }
+                row = settings.window.decorView.findViewWithTag<View>(SettingsActivity.YOUTUBE_BENCH)
             }
             assertTrue("Settings shows the YouTube bench row in a debug build", row != null)
             instrumentation.runOnMainSync { row!!.performClick() }
             waitFor(20_000, "the bench's process") { benchPid() != null }
             assertTrue("never this process", benchPid() != Process.myPid())
         }
-    }
-
-    private fun buttons(view: View): List<Button> = when (view) {
-        is Button -> listOf(view)
-        is ViewGroup -> (0 until view.childCount).flatMap { buttons(view.getChildAt(it)) }
-        else -> emptyList()
     }
 }

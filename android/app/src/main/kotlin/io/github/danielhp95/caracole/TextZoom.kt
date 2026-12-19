@@ -15,6 +15,9 @@ object TextZoom {
     const val MAX = 250
     const val STEP = 5
 
+    /** Settings' − and + move by this much. */
+    const val PRESS = 10
+
     /** [percent] to the nearest [STEP], from [MIN] to [MAX]: 112.4 is 110, 400 is 250, NaN the pages' own size. */
     fun fitted(percent: Double): Int {
         if (percent.isNaN()) return DEFAULT
@@ -23,6 +26,11 @@ object TextZoom {
     }
 
     fun fitted(percent: Int): Int = fitted(percent.toDouble())
+
+    /** The size Settings' + ([larger]) or − leaves [percent] at: the next multiple of [PRESS] that way, within the
+     * limits; [percent] itself at a limit. */
+    fun pressed(percent: Int, larger: Boolean): Int =
+        fitted(if (larger) (percent / PRESS + 1) * PRESS else (percent - 1) / PRESS * PRESS)
 
     /** The WebView's textZoom for [percent], where [own] is its own (Android's font size: 130 for 130 %). */
     fun applied(own: Int, percent: Int): Int = (own * percent / 100.0).roundToInt()
@@ -70,7 +78,7 @@ class TextPinch(zoom: Int, private val frame: (() -> Unit) -> Unit, private val 
     /** The size the pinch ends at, to keep: the one its fingers came to (the next frame applies it). */
     fun end(): Int = target
 
-    /** A size chosen elsewhere (Settings' Reset), applied at once; the next pinch starts from it. */
+    /** A size chosen elsewhere (Settings' −, + and Reset), applied at once; the next pinch starts from it. */
     fun set(size: Int) {
         val fitted = TextZoom.fitted(size)
         target = fitted

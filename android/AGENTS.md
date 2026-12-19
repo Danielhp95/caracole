@@ -60,8 +60,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
   the page under the status bar, whose area takes the page's own background, read after each load and each tap
   (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`); the tab row's
-  Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (four cards under the pages' head,
-  `screen_head.xml`, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
+  Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (boxes of rows under the pages' head,
+  `screen_head.xml`: Computer, Offline, Reading, Your library, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
   opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`, and Export and Import a file at theirs, the page's file input reaching
   Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left, titled "2 songs changed
@@ -558,13 +558,19 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   back). `bytes()` every file's size, `toDownload()` what a download would ask for now (ModelsSource.toDownload: the
   app's graph and a file found whole beside the folder in `.c*.kept` never counted), the metered stop's size and
   Settings' questions'. ModelsRunnerTest over FakeGitHub, ModelsTest on the device.
+- Settings and Backups are drawn as the song card is (card.css), with two views (Boxes.kt): `Box`, a box with a hairline
+  between its rows, and `BoxRow`, its row (box_row.xml: `android:icon`, `android:title`, `android:summary`). What a
+  layout puts inside a row goes under its name when it is a text and at its end otherwise; a switch is pressed with its
+  whole row. Their colours are base.css's, copied by hand into values/colors.xml and values-night/; their glyphs
+  (`glyph_*.xml`) rows.js's GLYPHS where it has one.
 - The app's Settings › Chords from audio (`ChordModelsRow`, SettingsActivity's row): its line from `bytes()`,
   `ready()`, `Phone.chordsProblem()` (ChordModels.phoneProblem, MlChordModels' device check: what keeps the phone
   from chords whatever the models' files) and the newest models job ("Not downloaded · 55 MB", "Downloading · 21 of 55 MB", "Ready · 55 MB on the phone", "Not
   downloaded: why", "Waiting for your go-ahead (a metered network)", the job's own metered line, there being no
   `models:asking` record); Download asks §6's question with `toDownload()`, then a metered network's ("You're on a
-  metered network. Download 55 MB anyway?", `Caracole.metered` now), then queues `spec(meteredOk)`; Remove asks, then
-  `remove()`, its refusal said under the row; the debug Chords bench the section's last button. ChordModelsRowTest on
+  metered network. Download 55 MB anyway?", `Caracole.metered` now), then queues `spec(meteredOk)`; Remove,
+  unfolded by the row's chevron once the models are there, asks, then `remove()`, its refusal said in the row; the debug
+  Chords bench the row after it. ChordModelsRowTest on
   the JVM; SettingsChordsTest on the device, `phone.models` asking a GitHub on loopback (`Caracole.modelsForTests`,
   CaracoleTestRunner's `MODELS_PORT` 8746), the real files device-test.sh pushed (`--models`).
 - The phone's own job kinds, which Python never queues (render, inbox, backup, restore, catalogues, models), are one table with their
@@ -2376,9 +2382,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   them to the next start's render job). Meanwhile written-pages' gating serves none of the phone's pages whose bytes or
   unit the restored records no longer match, a songbook's as a song's, until the render job makes them again, its
   songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest).
-- **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): a card a kind (`BackupCards`: By
-  hand with Back up now in its head, Daily, Before a sync, a fourth for any other label), a line a backup and its ⋯
-  (`MENU_TAG`): Restore, asked first, and Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
+- **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
+  (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
+  asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
   a backup missing files; How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the

@@ -16,7 +16,7 @@ off. It syncs with the computer when you ask, or by itself on Wi-Fi.
 2. On the computer, run `caracole serve --address 0.0.0.0`. It has no sign-in, so do this only
    on a network you trust.
 3. In the app's Settings, type the computer's address, for example `http://192.168.1.20:8737`.
-4. Tap **Sync** under it, or **Sync** at the end of the library page's tabs. It compares first,
+4. Tap **Sync** beside it, or **Sync** at the end of the library page's tabs. It compares first,
    and says so if nothing answers at that address.
 
 The app has no title bar: the library page's tabs end in **Sync** and **⋮** (Settings), and the
@@ -30,14 +30,14 @@ the computer's ("Desk · caracole 0.9.9").
 When the two differ, the phone says which to update. The first sync that finds a new pair of
 versions adds a sentence to its message ("Desk's caracole is older (0.9.0). Update it.", or
 "This app is older than Desk's caracole (1.0.0). Update the app."), with **Details**, which opens
-Settings at the computer's card. There, while they differ, a dot marks the computer's version and
+Settings at **Computer**. There, while they differ, a dot marks the computer's version and
 a line under it says the same. The **Sync** button carries a dot too, and the sheet it opens says
 why at its top. The phone never asks anyone whether a newer app exists: F-Droid tells you that.
 
 ## Without a computer
 
-If you have no computer to sync with, search still works. Settings › **Download the site
-catalogues** fetches every site's index, about 80 MB to download and several times that on the
+If you have no computer to sync with, search still works. In Settings, **Download** beside
+**Site catalogues** fetches every site's index, about 80 MB to download and several times that on the
 phone once it is unpacked. The library's Getting started card, on an empty library, has the
 same download as its first row. On mobile data it asks first.
 
@@ -142,7 +142,7 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
 - Sharing to caracole from another app: a song from Spotify, Apple Music, TIDAL, YouTube, Deezer
   or Shazam to look it up, or a Guitar Pro file or score to file under its song.
 - Backups, daily and before each sync (Settings › Backups).
-- Pinch to change the text size.
+- Pinch to change the text size, or use − and + beside Text size in Settings.
 - On an arm64 phone, a search with no sheet on the sites suggests YouTube's first video, as the
   computer's page does, on Wi-Fi only: its row fills the request form, and nothing goes until you
   send it.

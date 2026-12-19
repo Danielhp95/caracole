@@ -10,7 +10,9 @@
     <color name="page">#131312</color>
     <color name="background">@color/page</color>
     <color name="surface">#1C1B1A</color>
+    <color name="raised">#282725</color>
     <color name="border">#34322F</color>
     <color name="border_strong">#4B4844</color>
     <color name="on_accent">#1B0E07</color>
+    <color name="failed">#FF9D92</color>
 </resources>

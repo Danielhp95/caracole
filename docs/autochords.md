@@ -142,7 +142,7 @@ one).
 
 1. In Settings › **Chords from audio**, tap **Download**. The two models, about 55 MB, come once: beat_this's from
    this repository's `models` release on GitHub, BTC's from its authors' own repository. On mobile data it asks
-   first. **Remove** deletes them; the sheets you made stay.
+   first. Once they are there, a tap on the row shows **Remove the chord models**, which deletes them; the sheets you made stay.
 2. Tap the **+** on the library page, or a song's Make a sheet (Choose an audio or video file; Make auto chords for a
    song with a sheet, made beside it), or share an audio file to caracole from another app (one at a time). Check the
    artist and title, then **Make sheet**.

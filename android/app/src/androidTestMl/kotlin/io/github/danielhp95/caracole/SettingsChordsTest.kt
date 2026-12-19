@@ -1,7 +1,7 @@
 package io.github.danielhp95.caracole
 
 import android.app.AlertDialog
-import android.widget.Button
+import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -73,13 +73,13 @@ class SettingsChordsTest {
         return text
     }
 
-    private fun button(s: ActivityScenario<SettingsActivity>, id: Int): Button {
-        var found: Button? = null
-        s.onActivity { found = it.findViewById(id) }
-        return found!!
+    private fun shown(s: ActivityScenario<SettingsActivity>, id: Int): Boolean {
+        var shown = false
+        s.onActivity { shown = it.findViewById<View>(id).isShown }
+        return shown
     }
 
-    private fun click(s: ActivityScenario<SettingsActivity>, id: Int) = s.onActivity { it.findViewById<Button>(id).performClick() }
+    private fun click(s: ActivityScenario<SettingsActivity>, id: Int) = s.onActivity { it.findViewById<View>(id).performClick() }
 
     /** The row's question once open: its message, then [which] of its buttons pressed. */
     private fun answer(s: ActivityScenario<SettingsActivity>, which: Int): String {
@@ -107,7 +107,7 @@ class SettingsChordsTest {
         ActivityScenario.launch(SettingsActivity::class.java).use { s ->
             waitUntil("the row's line") { line(s).isNotEmpty() }
             assertEquals("Not downloaded · $size", line(s))
-            assertEquals("Download ($size)", button(s, R.id.chords_download).text.toString())
+            assertTrue("Download offered", shown(s, R.id.chords_download))
             // The question says what is left to fetch (the app's own graph none of it), the row the models whole.
             val left = io.github.danielhp95.caracole.core.index.Sizes.size(phone.models.toDownload()!!)
             click(s, R.id.chords_download)
@@ -118,11 +118,14 @@ class SettingsChordsTest {
             waitUntil("the models installed", 300_000) { line(s) == "Ready · $size on the phone" }
             assertNull(phone.models.ready())
             assertTrue(github!!.asked.toString(), github!!.asked.any { it.contains("/git/blobs/") })
-            assertEquals(android.view.View.VISIBLE, button(s, R.id.chords_remove).visibility)
+            assertTrue("Remove folded away", !shown(s, R.id.chords_remove))
+            click(s, R.id.chords_row)
+            assertTrue("Remove, unfolded", shown(s, R.id.chords_remove))
         }
         assertTrue("the library page's +", plus())
         ActivityScenario.launch(SettingsActivity::class.java).use { s ->
             waitUntil("the row ready") { line(s) == "Ready · $size on the phone" }
+            click(s, R.id.chords_row)
             click(s, R.id.chords_remove)
             assertEquals("Sheets you made stay. Making another needs the download again.",
                          answer(s, AlertDialog.BUTTON_POSITIVE))
