@@ -199,6 +199,12 @@ span.step-value { display: grid; place-items: center; }
 .add-field input::placeholder { color: var(--muted); font-size: .85rem; opacity: 1; }
 .add-song > .bar-status { margin: 0; padding: 8px 12px; }
 .add-song > .bar-status:empty { display: none; }
+/* From 720px a result's sites have a column of their own, which a line of the library has none of (rows.css). */
+@media (min-width: 720px) {
+  .add-results .line { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) calc(60 * var(--sp))
+    auto; grid-template-areas: "title by status src act"; padding-right: 12px; }
+  .add-results .line::after { grid-area: act; }
+}
 /* Behind its ⋯: another name, or its end. */
 .book-more { margin: 0 0 10px; }
 .book-more form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 10px 12px; }
