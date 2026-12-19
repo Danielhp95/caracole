@@ -345,10 +345,9 @@ section.artist:not(.folded) .line-by { display: none; }
   section.artist:not(.folded) .line.plays-under.lens-line:not(.hit):not(.miss) {
     grid-template-areas: "title status act key" "parts parts parts ." "plays plays plays ."; }
   section.artist:not(.folded) .line.plays-under.lens-line:not(.hit):not(.miss) > .line-parts { grid-area: parts; }
-  /* A site's line has no key: its status and counts ("chords ×9 · tabs ×2") take most of that room, its marks the
-     rest, the rest where yours are (rows.css). */
-  section.artist:not(.folded) .line.hit { grid-template-columns: minmax(0, 1fr)
-    calc(264 * var(--sp) - var(--sources-w)) var(--sources-w) calc(72 * var(--sp)) calc(44 * var(--sp));
+  /* A site's line has no key: its status and its glyphs as wide as they are, its title the rest (rows.css). */
+  section.artist:not(.folded) .line.hit { grid-template-columns: minmax(0, 1fr) auto auto
+    calc(72 * var(--sp)) calc(44 * var(--sp));
     grid-template-areas: "title status src act key"; }
 }
 /* An artist of one line folded into it (library.js artistGroup): no band, its heading a screen reader's alone; their

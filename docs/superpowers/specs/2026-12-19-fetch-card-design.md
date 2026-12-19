@@ -22,6 +22,8 @@ of a song you have; and its closed line gave its counts more room than its artis
 - No "Add for tonight": never used. `caracole add` still leaves a song to the nightly run.
 - The closed line: the artist and the song, then a quiet glyph a kind; no counts, no instrument badges, no sites' marks
   (a screen reader still hears them, and the glyphs' tooltip says them).
+- Neither name is cut while its line has room: on a laptop the artist right after the song, on a phone a long song name
+  on two lines.
 - No ✕ in any tile's drawer: the chevron closes it.
 
 ## Left to the builder

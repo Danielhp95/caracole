@@ -146,6 +146,9 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
   .line.hit .line-by { grid-area: meta; justify-self: start; max-width: 100%; }
   .line.hit .line-status { grid-column: 1 / -1; }
   .line.hit .line-holds { grid-area: plays; }
+  section.artist:not(.folded) .line.hit { grid-template-areas: "title plays act key"; }  /* its band names the artist */
+  .line.hit > .line-title > h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    white-space: normal; overflow-wrap: anywhere; }  /* a long name on two lines */
 }
 /* The key, plain muted bold text, centred in its column; where a site's song came from, its sites' marks. */
 .line-key { grid-area: key; justify-self: center; min-width: var(--key-w, calc(36 * var(--sp))); color: var(--muted); font-size: .8rem;
@@ -216,15 +219,16 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .line-panel { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
 .line-panel .note { margin: 0; }
 /* From 720px one row: the title and its buttons, the artist (where no group names it), the status, the action (as wide
-   as it is) and the key. A site's song has no key: its status and counts take most of that room, its
-   marks the rest (--sources-w, as wide as the five sites a search names), then its action, which ends where a song of
-   yours' does, before the key's column, empty. */
+   as it is) and the key. A site's song has no key: its status and its glyphs are as wide as they
+   are, then its action, which ends where a song of yours' does, before the key's column, empty. */
 @media (min-width: 720px) {
-  .line { --sources-w: calc(5 * (var(--mark) + var(--mark-gap)) - var(--mark-gap));
-    grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) auto calc(44 * var(--sp));
+  .line { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) auto calc(44 * var(--sp));
     grid-template-areas: "title by status act key"; padding: 0 4px 0 12px; }
-  .line.hit { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr) calc(264 * var(--sp) - var(--sources-w))
-    var(--sources-w) calc(72 * var(--sp)) calc(44 * var(--sp)); grid-template-areas: "title by status src act key"; }
+  /* A site's song: its name, its artist right after it as on a line of yours, then whatever room is left, so that
+     neither is cut while there is any; the title gives way first, the artist at 16rem. */
+  .line.hit { grid-template-columns: minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
+    minmax(0, 1fr) auto auto calc(72 * var(--sp)) calc(44 * var(--sp));
+    grid-template-areas: "title by . status src act key"; }
   .line-meta { display: contents; }
   .line-by { grid-area: by; justify-self: start; max-width: 100%; }
   .line-status { grid-area: status; }
