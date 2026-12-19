@@ -2747,10 +2747,10 @@
     return box;
   };
   // What a section does, a row each, in one box; none: null.
-  const rowsOf = (parts) => {
+  const rowsOf = (parts, beside = false) => {  // ``beside``: side by side, on one line
     const shown = listOf(parts).filter(Boolean);
     if (!shown.length) return null;
-    const box = el("div", "card-rows");
+    const box = el("div", beside ? "card-rows beside" : "card-rows");
     box.append(...shown);
     return box;
   };
@@ -2760,7 +2760,7 @@
   const bookButton = (s) => {
     return cardRow(button("", "", () => {
       document.dispatchEvent(new CustomEvent("caracole:pick", { detail: { id: Number(s.id) } }));
-    }, "Add to a songbook: " + String(s.title) + " by " + String(s.artist)), "book", "Add to a songbook");
+    }, "Add to a songbook: " + String(s.title) + " by " + String(s.artist)), "book", "Songbook");
   };
   // A post of caracole serve's versions routes for a song, by its id (``action``: /versions/choose, /clear or
   // /keep-more), ``fields`` beside it; sent by the page's script, its request followed on the song's line.
@@ -2911,7 +2911,7 @@
       { heading: "Buy the track, for an auto sheet", links: s.buy }]);
     if (elsewhere) more.push(elsewhere);
     const yours = section("Your library", [rowsOf([byIndex.has(id) ? bookButton(s) : null,
-      server && !removing.has(id) ? removeForm(s) : null])]);  // removing: its action says so
+      server && !removing.has(id) ? removeForm(s) : null], true)]);  // removing: its action says so
     if (yours) more.push(yours);
     const harmony = harmonyOf(s);
     if (harmony) more.push(harmony);

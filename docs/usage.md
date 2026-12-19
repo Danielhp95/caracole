@@ -2108,7 +2108,7 @@ From top to bottom, a card has:
 4. **Find or make** (served): **Make a sheet**, from YouTube or a file; **Lyrics under another
    name**; and **Look everything up again**, which asks the sites again.
 5. **Elsewhere**: for a song without a sheet, links to where you can search for it or buy it.
-6. **Your library**: **Add to a songbook** and, served, **Remove**.
+6. **Your library**, on one line: **Songbook** (add it to one) and, served, **Remove**.
 7. **Harmony**: the song's progressions, as it plays them; click one to see your songs that play it
    too. A progression with a harmonic colour that is a chip (see `caracole search --colour`) carries
    it as a tag at its end (`I–V–vi–IV [Axis]`); hover the tag for how the colour is often heard,
@@ -2224,7 +2224,7 @@ plays it inside a longer section counts too.
 #### Select songs for a songbook
 
 Select picks the songs of a songbook. **+ New songbook** in the Songbooks tab turns it on, and so
-does **Add to a songbook** in a card.
+does **Songbook** in a card.
 
 Tick the songs in the order they go in the songbook. A tap anywhere on a line ticks it, and you
 can search, filter and sort between ticks. Then name the songbook and press **Make songbook**, or
@@ -3689,7 +3689,7 @@ The page's second tab (see [The Songbooks tab](#the-songbooks-tab)). Each change
 
 The status line under the songbook's name says how each change goes ("Moving the song…",
 "Moved"; once made, **Open songbook**). A lookup's line shows under its song. Select's Make
-songbook (or Add to a songbook) runs `caracole songbook make NAME "ARTIST - TITLE"...` (or `add`)
+songbook (or a card's Songbook) runs `caracole songbook make NAME "ARTIST - TITLE"...` (or `add`)
 in the order you ticked, and opens the tab on the songbook. A change that can't be made (a name
 already taken, a song no longer in the library, a songbook deleted meanwhile) is refused at once
 and nothing runs. A make that fails while running leaves the songbook on the tab with why, and

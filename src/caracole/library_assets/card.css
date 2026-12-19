@@ -23,6 +23,10 @@
   background: var(--surface); }
 .card-rows:not(:has(> :not([hidden]))) { display: none; }
 .card-rows > * + * { border-top: 1px solid var(--border); }
+/* Side by side, a line between them; one under the other only where their names don't fit (large text). */
+.card-rows.beside { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); }
+.card-rows.beside > * { flex: 1 1 40%; min-width: max-content; border: 0; background: var(--surface); }
+.card-rows.beside .card-row { gap: calc(4 * var(--sp)); padding-right: calc(6 * var(--sp)); }
 .card-rows > .actions { display: block; margin: 0; }
 .card-row, .card-rows .make-open, details.lyrics-search:not(.lyrics-missing) > summary { display: flex; align-items: center;
   box-sizing: border-box; gap: calc(10 * var(--sp)); width: 100%; max-width: none; min-height: calc(46 * var(--sp)); margin: 0;
