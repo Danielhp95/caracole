@@ -1,7 +1,6 @@
 package io.github.danielhp95.caracole.server.http
 
 import io.github.danielhp95.caracole.core.testing.Misses
-import io.github.danielhp95.caracole.server.routes.Stubs
 import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.replays.LibraryNameReplay
 import io.github.danielhp95.caracole.server.testing.text
@@ -27,7 +26,7 @@ class LibraryNameTest {
     @Test fun theAppsPagesNameTheLibraryItsConfigGivesNow() {
         var name = ""
         TestApp(File(tmp.root, "files")).use { test ->
-            val app = App(AppConfig("tok", "secret", libraryName = { name }), emptyList(), Stubs(), test.files)
+            val app = App(AppConfig("tok", "secret", libraryName = { name }), emptyList(), test.files)
             val before = app.message(404, "Not found", "Nothing here.").text
             assertTrue("<title>Phone · Not found · caracole</title>" in before, before)
             assertFalse("Phone · caracole · Phone" in before)

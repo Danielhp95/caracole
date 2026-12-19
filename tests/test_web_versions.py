@@ -382,7 +382,7 @@ def test_two_versions_kept_are_two_commands_and_the_same_one_twice_is_one(app, q
 
 def test_a_version_asked_for_while_the_songs_lookup_waits_joins_it(app, queue, recorder, conn, cfg):
     # The song's own job, as a lookup's: Keep it goes after the lookup waiting, and Make this the one, which runs a
-    # lookup with that tab, takes the lookup's place, as a tab picked on the lookup page does.
+    # lookup with that tab, takes the lookup's place, as a tab picked in a search does.
     song = versioned_song(conn, cfg)
     assert post(app, "/fetch", {"song": str(song.id)}).status == 303  # the card's Fetch now: a lookup waits
     keep = header(post(app, "/versions/keep", {"sheet": SHEET, "tab": OTHER}), "location")

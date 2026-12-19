@@ -35,7 +35,7 @@
   // Served by caracole serve (the data's ``server``), else the file on disk, or the Android app's copy of it.
   const server = data.server && typeof data.server === "object" ? data.server : null;
   const lib = window.caracoleLibrary || null;  // library.js: track a job, write a request's line
-  const rows = window.caracole || null;  // rows.js, through library.js: a dense line
+  const rows = window.caracole || null;  // rows.js, through library.js: a line
   const isActive = (view) => Boolean(view) && (view.state === "queued" || view.state === "running");
   const plural = (n, word) => n + " " + word + (Number(n) === 1 ? "" : "s");
   const shellQuote = (text) => "'" + String(text).replace(/'/g, "'\\''") + "'";
@@ -1120,7 +1120,7 @@
       const go = button(has ? "In it" : "Add", "btn small" + (has ? "" : " primary"), null,
         has ? hit.title + " is in " + bookName + " already" : "Add " + hit.title + " by " + hit.artist + " to " + bookName);
       go.disabled = has;
-      const row = rows ? rows.resultRow({ dense: true, title: hit.title, artist: hit.artist, sources: hit.sources,
+      const row = rows ? rows.resultRow({ title: hit.title, artist: hit.artist, sources: hit.sources,
         facts: hit.facts, badges: hit.id !== null && hit.id !== undefined ? [{ kind: "found", text: "Yours" }] : [],
         action: go }) : el("article", "line", hit.title);
       go.addEventListener("click", () => add(hit, row, go));

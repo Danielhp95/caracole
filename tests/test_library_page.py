@@ -1400,7 +1400,7 @@ def test_the_served_page_offers_a_remove_on_every_line(conn, cfg, tmp_path):
 @in_chromium
 def test_a_found_songs_menu_looks_it_up_again_served_and_never_on_the_file(conn, cfg, tmp_path):
     # Served, a song you have gets Fetch again and, when LaCuerda has a sheet of it, Use LaCuerda's sheet: each a
-    # POST /lookup of the song, as the lookup page sends it (tests/test_web_page_again.py drives them). A wanted
+    # POST /lookup of the song (tests/test_web_page_again.py drives them). A wanted
     # song has its Fetch now, an ignored one neither, one being removed nothing; the file, which can ask nothing,
     # never has them.
     from caracole.library_page import WebControls
@@ -1831,21 +1831,15 @@ def test_an_auto_sheet_beside_a_human_one_is_in_the_data_of_its_own(conn, cfg):
 # --- touch and edges: a thumb's targets, and fields an eye can find ------------------------------------
 
 
-def row_of(shown: str, title: str) -> str:
-    found = re.search(r'<article class="row"[^>]*>(?:(?!</article>).)*?' + re.escape(title) + r".*?</article>",
-                      shown, re.S)
-    assert found, shown[-2000:]
-    return found.group(0)
-
-
-# What another list on the page (the served page's type-ahead) does with the row renderer.
-RESULT_ROWS = """
+# What another list does with the line renderer, resultRow (the songbooks' Add songs).
+DENSE_LINES = """
 (() => {
   const list = document.createElement("div");
-  list.className = "rows";
+  list.className = "lines";
   list.id = "results";
   list.appendChild(window.caracole.resultRow({
-    title: "Creep", artist: "Radiohead", source: "ug", facts: "chords×3 tabs×2",
+    title: "Creep", artist: "Radiohead", sources: ["ug", "lrclib", "ug"], key: "G", status: "found",
+    badges: [{ kind: "found", text: "Found" }], facts: "chords ×6",
     action: { label: "Chords", href: "https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-4169" },
     more: [{ heading: "Tabs", links: [{ label: "Tab", href: "javascript:alert(1)", source: "ug" }] }],
   }));
@@ -1857,46 +1851,11 @@ RESULT_ROWS = """
 
 
 @in_chromium
-def test_the_row_renderer_takes_any_search_result_in_a_real_browser(conn, cfg, tmp_path):
-    from helpers.icon_files import png
-
-    from caracole import icons
-
-    icons.keep_icon(cfg.cache_dir, "ug", icons.sanitize(png(32)))
-    path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), RESULT_ROWS))
-    dom = dump_dom(path, tmp_path)
-    assert re.search(r'data-api="icons,resultRow,sourceMark"', dom)
-    results = re.search(r'<div class="rows" id="results">(.*?)</div>\s*</body>', dom, re.S).group(1)
-    creep = row_of(results, "Creep")
-    assert 'alt="from UG"' in creep and "chords×3 tabs×2" in creep
-    main = re.search(r'<div class="row-action"><a ([^>]*)>Chords ↗</a>', creep)
-    assert main and 'target="_blank"' in main.group(1) and 'rel="noopener noreferrer"' in main.group(1)
-    assert "javascript:" not in creep and 'href="#"' in creep  # an unsafe link goes nowhere
-    assert "row-more" not in row_of(results, "Nameless")  # nothing more to show, no button
-
-
-# What another list does with the line renderer, resultRow's dense form.
-DENSE_LINES = """
-(() => {
-  const list = document.createElement("div");
-  list.className = "lines";
-  list.id = "results";
-  list.appendChild(window.caracole.resultRow({
-    dense: true, title: "Creep", artist: "Radiohead", sources: ["ug", "lrclib", "ug"], key: "G", status: "found",
-    badges: [{ kind: "found", text: "Found" }], facts: "chords ×6",
-    action: { label: "Chords", href: "https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-4169" },
-    more: [{ heading: "Tabs", links: [{ label: "Tab", href: "javascript:alert(1)", source: "ug" }] }],
-  }));
-  list.appendChild(window.caracole.resultRow({ dense: true, title: "Nameless" }));
-  document.body.appendChild(list);
-})();
-"""
-
-
-@in_chromium
 def test_the_line_renderer_takes_any_result_in_a_real_browser(conn, cfg, tmp_path):
     path = write_library_page(cfg.library_dir, with_script(page(conn, cfg), DENSE_LINES))
-    results = re.search(r'<div class="lines" id="results">(.*?)</div>\s*</body>', dump_dom(path, tmp_path), re.S)
+    dom = dump_dom(path, tmp_path)
+    assert re.search(r'data-api="icons,resultRow,sourceMark"', dom)
+    results = re.search(r'<div class="lines" id="results">(.*?)</div>\s*</body>', dom, re.S)
     creep = line_of(results.group(1), "Creep")
     assert re.search(r'<article class="line" tabindex="-1" data-status="found"><div class="line-title"><h3', creep)
     assert '<span class="line-by">Radiohead</span>' in creep  # no filter given: its name alone

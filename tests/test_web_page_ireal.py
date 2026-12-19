@@ -1,4 +1,4 @@
-"""iReal Pro's forum's offline index in the library page's bar and on the lookup page, in a real browser.
+"""iReal Pro's forum's offline index in the library page's bar, in a real browser.
 
 A real ``caracole serve`` (as test_web_page_harptabs.py's ``live``) serves the page, whose bar searches as you type
 and puts iReal Pro's charts in the artist groups with the other sites', the composer as their artist, a chart's title a
@@ -72,15 +72,6 @@ def test_a_thread_known_by_its_name_alone_is_a_line_under_its_by_line_whose_fetc
     assert "a thread not read yet, its name alone" in browser.js(f"document.querySelector({alone!r}).textContent")
     assert browser.js(f"document.querySelector({alone!r}).querySelector('.line-action a').href") == \
         f"{THREAD}groove-merchant-thad-jones.9518/"
-    # The lookup page says it alike: a row to open; and a by-line's row, where its names come from.
-    browser.open(base + "lookup?q=merchant")
-    assert browser.wait(f"{IR_ROWS}.length === 2")
-    assert browser.js(f"{IR_ROWS}[0].querySelector('.row-sub').textContent") == "A thread not read yet, its name alone"
-    assert browser.js(f"{IR_ROWS}[0].querySelector('.row-action a').href") == \
-        f"{THREAD}groove-merchant-thad-jones.9518/"
-    browser.open(base + "lookup?q=groove+merchant")
-    assert browser.wait(f"{IR_ROWS}.length === 2")
-    assert "Named from the thread's name: caracole hasn't read it yet." in browser.js(f"{IR_ROWS}[1].textContent")
     assert queue.snapshot()[1:] == []  # the one Fetch pressed alone
 
 

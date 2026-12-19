@@ -65,7 +65,7 @@ One module per area, and `caracole search`.
   - UG's artist directory (`directory_artists`, ug/directory.py's table): an artist the query names whole whose page
     caracole hasn't read and whom the index has no row of (`DirectoryHit`), `/api/search`'s `ug_directory` (with the
     requests reading their page takes at most and ug/link.py's state of it), a group on the library page whose tail,
-    as "+ N more" is (library.js `tailOf`, `ugOffer`, never the heading), and a row on the lookup page, offer Read
+    as "+ N more" is (library.js `tailOf`, `ugOffer`, never the heading), offers Read
     their page on UG, pressed by hand alone (rows.js `readArtistPage`'s `ugPage`: `POST /ug/link`);
   - the words of the UG index's artists' names (`ug_artists_fts` and its vocabulary `ug_artist_words`, schema 8, kept
     by triggers on `ug_index` and, schema 16, `ug_directory`, a key going with its last row):

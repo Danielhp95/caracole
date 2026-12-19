@@ -494,8 +494,8 @@
   // Where each file came from (icons.py): its site's own icon, inlined as a data: URI, else its lettered
   // badge; a glyph for the audio model and the inbox. Each is named for a screen reader: "from LaCuerda".
   const ICONS = data.icons && typeof data.icons === "object" ? data.icons : {};
-  // ROWS_SCRIPT's, which the lookup page shares (a site's row's artist searches for them, as a line's name does); and
-  // a song's card (card.js), drawn with them.
+  // ROWS_SCRIPT's (a site's song's artist searches for them, as a line's name does); and a song's card (card.js), drawn
+  // with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
   const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayLong,
     shortKey, indexLine, titleLine,
@@ -2212,7 +2212,7 @@
     stepTwin(item, p, view);
     drawSteps(p, view);
     if (p.dataset.tone === "ready" && p === document.activeElement) {
-      const open = item.querySelector(".line-plays a") || item.querySelector(".line-action a, .row-action a");
+      const open = item.querySelector(".line-plays a") || item.querySelector(".line-action a");
       if (open) open.focus({ preventScroll: true });
     }
     return p;
@@ -2292,9 +2292,8 @@
     if (!p) {
       p = el("p", "progress");
       p.setAttribute("role", "status");
-      // A line of its own across the song's line, under its status (a row's, under its artist).
-      const after = item.querySelector(":scope > .line-meta") || item.querySelector(".row-sub") ||
-        item.querySelector(".row-title");
+      // A line of its own across the song's line, under its status.
+      const after = item.querySelector(":scope > .line-meta");
       if (after) after.after(p);
       else item.appendChild(p);
     }
@@ -2661,7 +2660,7 @@
     if (now) head.after(now);
   };
 
-  // Lines: a song a line (resultRow's dense form, from ROWS_SCRIPT: the seam the module docstring describes), in
+  // Lines: a song a line (resultRow, from ROWS_SCRIPT: the seam the module docstring describes), in
   // its artist's group. A line is an article titled by its h3; the A-Z strip moves the focus to its group.
   // A song's main action on its line when the server's control holds the line's button (``held``): a wanted
   // song's fetch (Fetch now's download icon), or the button that opens its picker; Removing… while caracole removes
@@ -3376,7 +3375,6 @@
     const keyed = typeof s.key === "string" && s.key;
     const status = statusOf(s);
     const line = resultRow({
-      dense: true,
       title: shownName(s, s.title),
       plays: card.plays(s, { guitar: Boolean(server && server.guitar) }),  // a button each, right after the title
       artist: artists.length > 1 ? artists.join(", ") : shownName(s, s.artist),  // shown where no group names it
@@ -6887,7 +6885,7 @@
   // gone, and so is its data-id, which the Select mode finds songs by), then leaves the list (leaveSoon).
   const goneItem = (s) => {
     const artist = listOf(s.artists).length > 1 ? listOf(s.artists).join(", ") : String(s.artist);
-    const line = resultRow({ dense: true, title: s.title, artist, status: "removed" });
+    const line = resultRow({ title: s.title, artist, status: "removed" });
     line.classList.add("gone");
     return line;
   };
@@ -7303,7 +7301,7 @@
     const requestedList = byId("requested-list");
     // A song asked for, before the library has it: its names alone, and how its request goes.
     const placeholder = (artist, title) => {
-      const line = resultRow({ dense: true, title, artist });
+      const line = resultRow({ title, artist });
       line.classList.add("pending");
       showLine(progressIn(line), { line: { tone: "queued", text: "Sending…" } });
       return line;

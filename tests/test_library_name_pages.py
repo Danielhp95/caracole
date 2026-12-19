@@ -87,7 +87,7 @@ def usual(cfg):
     return WebApp(named(cfg), JobQueue(Recorder()), allowed=ALLOWED, csrf="tok")
 
 
-SERVED = ("/", "/lookup", "/review?song=999", "/nothing.pdf")
+SERVED = ("/", "/review?song=999", "/nothing.pdf")
 
 
 def test_every_page_caracole_serve_writes_names_the_library_and_says_its_badge(badged, usual, conn):
@@ -103,7 +103,6 @@ def test_every_page_caracole_serve_writes_names_the_library_and_says_its_badge(b
         header = (MASTHEAD.search(page) or TOP.search(page)).group(1)
         assert '<span class="name">Tabs</span>' in header and "scratch" not in header, path
         assert title_of(page).endswith("caracole · Tabs") and not title_of(page).startswith("Demo"), path
-    assert title_of(text(get(usual, "/lookup"))) == "Look up · caracole · Tabs"
     assert title_of(text(get(usual, "/nothing.pdf"))) == "Not found · caracole · Tabs"
 
 

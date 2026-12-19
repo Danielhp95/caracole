@@ -1104,8 +1104,8 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     one that ends so, or a long one of Latin words alone, is a title after an artist known whole (`_decoration`,
     `_whole_artist`: the channel's name or a known artist; `clean` knows none).
 - Every path that turns text into a name uses it:
-  - `/api/search`'s `names` (with the YouTube video suggested for the query), which the library page's request form,
-    its Make sheet and the lookup page's form by name fill in, each field until you type into it (no page splits
+  - `/api/search`'s `names` (with the YouTube video suggested for the query), which the library page's request form
+    and its Make sheet fill in, each field until you type into it (no page splits
     a text itself: test_web_page_names.py);
   - a pasted video's guess (youtube_routes.py `pasted_video`);
   - `/request` and `/lookup` given one text, `q` (library_routes.py `named_form`);
@@ -1140,7 +1140,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 ### library_name.py
 
 - Which library a page shows (`LibraryName`): its name after caracole's in the header and the tab's title of
-  index.html and every page caracole serve writes itself (top.py, pages.py, lookup_page.py; guitar_page.py's on the
+  index.html and every page caracole serve writes itself (top.py, pages.py; guitar_page.py's on the
   file's line under its title, its header the sheet viewer's: `WebApp.library_name`).
 - On caracole serve's alone, a badge for a library that isn't the owner's usual one, with the logo on its colour
   (`scratch_badge`, once at start):

@@ -19,8 +19,8 @@ record (``helpers.corpus.dump_fixture``), which the replay loads into a fresh da
   ``events`` row, which the library has none of: LaCuerda's searches asked and failed, a cooldown, the hour's lookups),
   LaCuerda's gate read at ``now``. ``out`` is a refusal, ``{status, title, message}``, or what was queued, ``{status,
   location, body, job: {title, key, steps: [[label, [args]]], fetching, note, display}, wanted}``: the answer's
-  status, its ``Location`` (POST /lookup's that asks for no JSON is the phone's: the request's line in the Requests
-  tab, ``status.details_href``, as the phone has no /lookup page), its JSON body less the job's ``view``
+  status, its ``Location`` (one that asks for no JSON: the request's line in the Requests
+  tab, ``status.details_href``), its JSON body less the job's ``view``
   (``{job, url}``), and the job. ``wanted``: the song is new to the library, so caracole serve wrote wanted.txt
   (``library_routes.wanted_line``), whose line its ``note`` names and its queue-full refusal tells of; the phone
   writes no wanted.txt, so its note is "" then, and its queue-full words its own ("nothing was added").
@@ -216,7 +216,6 @@ def _asked(cfg, path: str, case: str, form: list[tuple[str, str]], *, wants: boo
     """One request's record: the route over a fresh queue, its answer and what it queued; ``rows``, the kv records and
     events the case holds beyond the library's (``_beyond``)."""
     rows = rows or []
-    from caracole.web.status import details_href
 
     app = _app(cfg, full=full)
     asked = dict(form)
@@ -234,9 +233,6 @@ def _asked(cfg, path: str, case: str, form: list[tuple[str, str]], *, wants: boo
     assert len(jobs) == 1, (path, case, jobs)
     job = jobs[0]
     location = next((v for k, v in response.headers if k == "Location"), None)
-    if path == "/lookup" and not wants:  # the phone's: no /lookup page, the request's line in the Requests tab
-        assert location == f"/lookup?job={job.id}"
-        location = f"/{details_href(job.id)}"
     body = json.loads(response.body) if response.body else None
     if isinstance(body, dict):
         body.pop("view", None)

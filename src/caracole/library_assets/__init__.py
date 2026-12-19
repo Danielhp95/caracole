@@ -1,5 +1,5 @@
 """index.html's stylesheets, scripts and templates (library_page.py), and the ones caracole serve's
-own pages share with it (web/pages.py, web/lookup_page.py), as files: real .css, .js and .html, laid
+own pages share with it (web/pages.py), as files: real .css, .js and .html, laid
 out as viewer/'s are, each read once, at import, and inlined exactly as it is, so a page's
 Content-Security-Policy holds the hash of the very text it inlines. Nothing here is served as a
 file, and none of it loads anything from the network.
@@ -15,16 +15,14 @@ file, and none of it loads anything from the network.
   (square and 50 % besides); a stylesheet writes no other.
 - picker.css (``PICKER_STYLE``): the picker of a song in review's candidates, under a song's "⋯" and on
   the pages caracole serve writes itself (web/pages.py), which build the same markup.
-- steps.css (``STEPS_STYLE``): a request's steps (web/outcome.py's) on index.html: a song's line, or a search
-  result's row, a bar of them while its lookup runs, frozen under the line once it ended otherwise than Ready, and
+- steps.css (``STEPS_STYLE``): a request's steps (web/outcome.py's) on index.html: a song's line, a bar of them while its lookup runs, frozen under the line once it ended otherwise than Ready, and
   the list of them (library.js ``stepList``, a line a step) under the song's open card and in the Requests tab, the
   running request's and every finished one's (requests.js), the same markup.
-- rows.css and rows.js (``ROWS_STYLE``, ``ROWS_SCRIPT``): a list's rows and dense lines, the marks
+- rows.css and rows.js (``ROWS_STYLE``, ``ROWS_SCRIPT``): a list's lines, the marks
   of where each thing came from and the pages' glyphs (``glyph``: inline SVG, a stroke in the text's colour, made
   with createElementNS), the one date form (``caracoleDay``, "3 Dec", and ``caracoleSaid``, "3 Dec, 14:05", in the
-  device's own time, the year only when it isn't this one, at the top level for every later script), ``caracoleRows``: index.html's songs (``resultRow``'s ``dense`` lines)
-  and its search's results, and those of caracole serve's lookup page (web/lookup_page.py), which runs
-  rows.js before its own script. Both draw the count row under their box with its ``drawCountMarks``: yours, the
+  device's own time, the year only when it isn't this one, at the top level for every later script), ``caracoleRows``: index.html's songs (``resultRow``)
+  and its search's results. It draws the count row under the search box with ``drawCountMarks``: yours, the
   sites that found something (named in full from 720 px while the row fits on one line, ``fitCounts``), then the
   rest in one quiet mark, "0 on N more"; no row when every count is 0.
 - card.css and card.js (``caracoleCard``): a song of yours opened on index.html, a card under its line, or from 1200 px

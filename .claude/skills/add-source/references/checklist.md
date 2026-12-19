@@ -108,9 +108,9 @@ Settle these with the owner where they change what caracole keeps or shows; sett
 ## 10. Marks, library page, serve
 
 - `icons.py`: `_site("<site>", "<host>", "<site>", "XY", "https://<host>/")`, two letters no other source uses.
-- `library_assets/rows.js`: the rows of its results (`siteHit`-style), its mark, `instrumentBadges` if it names an
+- `library_assets/rows.js`: its part of a site's song's line (`indexLine`), its mark, `instrumentBadges` if it names an
   instrument; `library.js` `mergeSites`; `card.js`: the kept file's tile; `library_page.py`: the file's order and
-  "downloaded from"; `web/lookup_page.py`: the lookup page's rows.
+  "downloaded from".
 - The offline manifest needs nothing: it follows the library page's links.
 - Another session may be editing the library page: keep these hunks small, and merge `origin/main` before the last run.
 

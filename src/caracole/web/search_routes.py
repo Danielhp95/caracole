@@ -1,6 +1,5 @@
-"""caracole serve's lookup and search: the lookup page, search as you type, and a song looked up now.
+"""caracole serve's lookup and search: search as you type, and a song looked up now.
 
-    GET  /lookup          look a song up as you type (lookup_page.py), and read its sheet
     GET  /api/search?q=   your library and the offline indexes, as JSON (search.py), for a search box (``box``,
                           the id its page made): your songs (and
                           those that play the progression the query types or names: ``progression``,
@@ -45,10 +44,10 @@
                           harptabs --artist`` queued, one request
 
 A lookup is one ``caracole get --progress``. Without JavaScript, the answer
-sends the browser to the lookup page, which follows it; the lookup page's
-script gets the job's address (202), which it follows on /api/jobs, and the
-job as the library page reads it (``view``), so that a result's Get it there
-shows how it goes in its row.
+sends the browser to its line in the Journal (``status.details_href``), as
+every form's does; a script gets the job's address on /api/jobs (202), and the
+job as the library page reads it (``view``), so that a result's Fetch there
+shows how it goes in its line.
 
 A lookup of a song your library has (named by its id, or the UG song you
 picked is its match or its names' own: ``_Mine``) runs under that song's own
@@ -121,8 +120,8 @@ whose page caracole hasn't read. ``lacuerda_search`` says, with no request and
 no lock, what sending it would be (lacuerda_search.py's ``gate``): None for a
 query LaCuerda reads no word of, or that LaCuerda's index answers well (a
 strong song, or the artist the query names, whose page caracole has read);
-else its ``state``, ``auto`` (the library page and the lookup page send it by
-themselves once the query has settled), ``button`` (the share of the hour's
+else its ``state``, ``auto`` (the library page sends it by
+itself once the query has settled), ``button`` (the share of the hour's
 lookups such searches have is spent: the page offers Ask LaCuerda, which
 asks by hand), ``failed`` (its search failed within the hour, or three did:
 the page says ``why`` and offers the button), ``asked`` (within 30 days) or
@@ -149,7 +148,6 @@ from caracole.web.app import (
     Response,
     Route,
     WebApp,
-    html_response,
     json_response,
     no_such_song,
     query,
@@ -216,9 +214,7 @@ def _artist(app: WebApp, request: Request) -> Response:
     return api_artist(app, asked.get("key", [""])[0].strip(), asked.get("offset", ["0"])[0].strip())
 
 
-# The lookup page's script follows the job's address (wants_json).
 ROUTES = (
-    Route("GET", "/lookup", lambda app, asked: lookup_page(app)),
     Route("GET", "/api/search", lambda app, asked: api_search(app, query(asked).get("q", [""])[0],
                                                               box=search_box(query(asked)))),
     Route("GET", "/api/artist", _artist),
@@ -233,23 +229,15 @@ ROUTES = (
 )
 
 
-def lookup_page(app: WebApp) -> Response:
-    from caracole.icons import page_icons
-    from caracole.web import lookup_page as page
-
-    html = page.lookup_page(app.csrf, page_icons(app.cfg.cache_dir), library_name=app.library_name)
-    return html_response(200, html, csp=page.LOOKUP_CSP)
-
-
 # --- a song looked up now --------------------------------------------------------------------------
 
 
 def lookup(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Response:
-    """The song you picked on the lookup page, looked up now (``queue_lookup``)."""
+    """The song you picked, looked up now (``queue_lookup``)."""
     job, _ = queue_lookup(app, form)
-    if wants_json:  # the lookup page follows its address; the library page, its line (view)
+    if wants_json:  # its address, and its line as the library page reads it (view)
         return json_response(202, {"job": job.id, "url": f"/api/jobs/{job.id}", "view": app.job_view(job)})
-    return redirect(f"/lookup?job={job.id}")
+    return redirect(f"/{details_href(job.id)}")
 
 
 def queue_lookup(app: WebApp, form: dict[str, str]) -> tuple[Job, str]:
@@ -983,7 +971,7 @@ def _hit_json(conn: sqlite3.Connection, h: IndexHit) -> dict[str, Any]:
 
 
 def api_artist(app: WebApp, key: str, offset: str) -> Response:
-    """An artist of the offline index, for the lookup page: their songs, ``ARTIST_PAGE`` from
+    """An artist of the offline index: their songs, ``ARTIST_PAGE`` from
     ``offset``, most tabbed first, and yours by them (``search.library_by_artist``). It only reads,
     one at a time with the searches."""
     if not key:

@@ -1,4 +1,4 @@
-"""harptabs.com's offline index in the library page's bar and on the lookup page, in a real browser.
+"""harptabs.com's offline index in the library page's bar, in a real browser.
 
 A real ``caracole serve`` (as test_web_page_search.py's ``live``) serves the page, whose bar searches as you
 type and puts harptabs.com's artists and songs in the artist groups with the other sites', a song a line, its
@@ -174,17 +174,15 @@ def test_an_artist_whose_page_caracole_never_read_is_read_on_asking_then_listed_
 
 
 def test_an_artist_whose_page_was_read_listing_no_tab_is_never_offered_to_read_it(cfg, live, browser):
-    # Their page read, and listing none: no tab in the index, yet read, as /api/artist says. Neither page says it
-    # wasn't, nor offers to read it again.
+    # Their page read, and listing none: no tab in the index, yet read, as /api/artist says. The page never
+    # offers to read it again.
     base, queue, runner = live
     harptabs(cfg)
     conn = db.connect(cfg.db_path)
     store_artist_page(conn, "artist/7829/ritchie-valens", ArtistPage("Ritchie Valens", 0), datetime.now(UTC))
     conn.commit()
     conn.close()
-    browser.open(base + "lookup?q=ritchie%20valens")
-    assert browser.wait(f"{HT_ROWS}.length === 1")
-    assert "page not read yet" not in browser.js(f"{HT_ROWS}[0].textContent")
     search(browser, base, "ritchie valens")
     assert browser.wait("document.getElementById('bar-status').textContent.includes('on harptabs.com')")  # answered
     assert browser.js("document.querySelector('#results .read-page')") is None
+    assert "page not read yet" not in browser.js("document.getElementById('results').textContent")

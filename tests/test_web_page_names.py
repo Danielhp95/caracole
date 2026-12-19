@@ -2,15 +2,14 @@
 no page splits a text itself, so the same text gives the same artist and title wherever it is typed or pasted.
 
 The paths: the library page's request form, filled in from a query; its Make the sheet, from the YouTube video
-suggested for the query; the lookup page's form by name (Look up); a pasted YouTube link's panel, from the video's
-title and channel. A real ``caracole serve`` serves both pages (test_web_page_youtube.py's: its queue a FakeSheet that
+suggested for the query; a pasted YouTube link's panel, from the video's
+title and channel. A real ``caracole serve`` serves the page (test_web_page_youtube.py's: its queue a FakeSheet that
 answers YouTube's searches and video reads with the video a test sets).
 """
 
 from __future__ import annotations
 
 import json
-from urllib.parse import quote
 
 from helpers.browser import CHROMIUM_MARKS
 from test_web_page_search import REQUEST_FIELDS, answer_to, search, sites
@@ -27,8 +26,6 @@ from test_web_page_youtube import (  # noqa: F401 (fixtures)
 
 pytestmark = CHROMIUM_MARKS  # every test here drives the pages in Chromium
 
-BY_NAME = "['artist', 'title'].map((n) => document.querySelector(`#by-name [name=${n}]`).value)"
-LOOK_UP = "#results .nothing .miss-request"  # the lookup page's Look up, where the sites found nothing
 PANEL = "document.querySelector('#found .link-panel')"
 PANEL_FIELDS = f"['artist', 'title'].map((n) => {PANEL}.querySelector(`input[name=${{n}}]`).value)"
 YOUTUBE_FOUND = "document.querySelector('#found .youtube-found')"  # the line that says YouTube has a video for it
@@ -53,18 +50,6 @@ def on_the_library_page(page, base, query, names, *, video=False):
     assert page.wait(same(REQUEST_FIELDS, names)), (query, page.js(REQUEST_FIELDS))
 
 
-def on_the_lookup_page(page, base, query, names):
-    """``query`` searched on the lookup page: its form by name filled in with ``names``, and so when Look up opens it,
-    where the sites found nothing."""
-    page.open(base + "lookup?q=" + quote(query))
-    assert page.wait(f"document.getElementById('results').children.length > 0 && {same(BY_NAME, names)}"), (
-        query, page.js(BY_NAME))
-    if page.js(f"document.querySelector('{LOOK_UP}') !== null"):
-        page.click(LOOK_UP)
-        assert page.wait("document.getElementById('by-name-box').open")
-        assert page.js(BY_NAME) == names, query
-
-
 def pasted(page, base, video_id, names):
     """A link to the video ``video_id`` pasted into the library page's box: its panel's names, once it is read."""
     page.open(base)
@@ -74,12 +59,11 @@ def pasted(page, base, video_id, names):
     assert page.wait(same(PANEL_FIELDS, names)), page.js(PANEL_FIELDS)
 
 
-def test_artist_dash_title_with_any_dash_fills_both_pages_forms_alike(live, sheet, browser):  # noqa: F811
+def test_artist_dash_title_with_any_dash_fills_the_form_alike(live, sheet, browser):  # noqa: F811
     base, posted = live
     for query in ("Silvana Estrada – Que problema", "Silvana Estrada — Que problema", "宋冬野 - 斑马斑马"):
         names = ["宋冬野", "斑马斑马"] if query.startswith("宋") else ["Silvana Estrada", "Que problema"]
         on_the_library_page(browser, base, query, names)
-        on_the_lookup_page(browser, base, query, names)
     assert not [p for p, _ in posted if p in ("/request", "/lookup")]  # filled in, for you to check: nothing sent
 
 
@@ -94,7 +78,6 @@ def test_the_video_suggested_for_a_query_gives_the_same_names_everywhere(live, s
     assert browser.wait("document.getElementById('request-box').open && "
                         "!!document.querySelector('form.request-form .yt-picked')")
     assert browser.js(REQUEST_FIELDS) == names
-    on_the_lookup_page(browser, base, query, names)  # the video kept for the query: the same answer
     # "creep", whose video is Radiohead's "Creep" from "Radiohead - Topic": the video is the query's song.
     sheet.example = CREEP_VIDEO
     on_the_library_page(browser, base, "creep", ["Radiohead", "creep"], video=True)
@@ -102,19 +85,17 @@ def test_the_video_suggested_for_a_query_gives_the_same_names_everywhere(live, s
     assert browser.wait("document.getElementById('request-box').open && "
                         "!!document.querySelector('form.request-form .yt-picked')")
     assert browser.js(REQUEST_FIELDS) == ["Radiohead", "creep"]
-    on_the_lookup_page(browser, base, "creep", ["Radiohead", "creep"])
     pasted(browser, base, CREEP_VIDEO["id"], ["Radiohead", "Creep"])  # its link pasted: the video's own names
     assert not [p for p, _ in posted if p in ("/request", "/lookup")]
 
 
 def test_a_videos_title_pasted_as_its_link_or_typed_gives_the_same_names(live, sheet, browser):  # noqa: F811
-    # The owner's Estopa video: its link pasted, or its title typed into either page's box.
+    # The owner's Estopa video: its link pasted, or its title typed into the box.
     base, posted = live
     sheet.example = ESTOPA_VIDEO
     names = ["Estopa", "Como Camarón"]
     pasted(browser, base, ESTOPA_VIDEO["id"], names)
     on_the_library_page(browser, base, ESTOPA_VIDEO["title"], names)
-    on_the_lookup_page(browser, base, ESTOPA_VIDEO["title"], names)
 
 
 def test_a_fans_song_dash_band_turns_round_everywhere_once_the_band_is_known(able, live, sheet, browser):  # noqa: F811
@@ -125,21 +106,18 @@ def test_a_fans_song_dash_band_turns_round_everywhere_once_the_band_is_known(abl
     names = ["Hyperfanes", "Somos vikingos veganos"]
     pasted(browser, base, VIKINGOS, names)
     on_the_library_page(browser, base, VIKINGOS_VIDEO["title"], names)
-    on_the_lookup_page(browser, base, VIKINGOS_VIDEO["title"], names)
 
 
-def test_a_field_you_typed_into_keeps_what_you_typed_on_both_pages(live, sheet, browser):  # noqa: F811
-    # The sites find nothing: each page's Request (Look up) opens its form, the artist typed in, then another search.
+def test_a_field_you_typed_into_keeps_what_you_typed(live, sheet, browser):  # noqa: F811
+    # The sites find nothing: the page's Request opens its form, the artist typed in, then another search.
     base, posted = live
-    for page, fields, form, opener in (
-            (base + "lookup", BY_NAME, "#by-name", LOOK_UP),
-            (base, REQUEST_FIELDS, "form.request-form", "#results section.nothing .miss-request")):
-        browser.open(page)
-        search(browser, "Que problema")
-        assert browser.wait(f"document.querySelector({json.dumps(opener)}) !== null && "
-                            f"{same(fields, ['', 'Que problema'])}"), browser.js(fields)
-        browser.click(opener)
-        assert browser.wait(f"document.activeElement === document.querySelector('{form} [name=artist]')")
-        browser.type("Nick Cani")
-        search(browser, "Silvana Estrada – Tregua")
-        assert browser.wait(same(fields, ["Nick Cani", "Tregua"])), (page, browser.js(fields))
+    browser.open(base)
+    search(browser, "Que problema")
+    opener = "#results section.nothing .miss-request"
+    assert browser.wait(f"document.querySelector({json.dumps(opener)}) !== null && "
+                        f"{same(REQUEST_FIELDS, ['', 'Que problema'])}"), browser.js(REQUEST_FIELDS)
+    browser.click(opener)
+    assert browser.wait("document.activeElement === document.querySelector('form.request-form [name=artist]')")
+    browser.type("Nick Cani")
+    search(browser, "Silvana Estrada – Tregua")
+    assert browser.wait(same(REQUEST_FIELDS, ["Nick Cani", "Tregua"])), browser.js(REQUEST_FIELDS)

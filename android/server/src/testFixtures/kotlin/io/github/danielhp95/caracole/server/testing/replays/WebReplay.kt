@@ -284,10 +284,6 @@ object WebReplay : AreaReplay {
         }
     }
 
-    private object None : RouteModule {
-        override val routes = emptyList<Route>()
-    }
-
     /** routing.jsonl's requests, each answered as WebApp.handle answered it: its status, headers (a policy's hashes
      * masked, core.testing.Masked) and body, the message pages' style put back where the vector marks it. */
     fun routing(misses: Misses) {
@@ -295,7 +291,7 @@ object WebReplay : AreaReplay {
         val setup = setup(records)
         lateinit var built: App
         inFolder("caracole-routing") { dir ->
-            TestApp(dir, { listOf(vectorRoutes(setup) { built }) }, stubs = None, csrf = setup.getValue("csrf").jsonPrimitive.content,
+            TestApp(dir, { listOf(vectorRoutes(setup) { built }) }, csrf = setup.getValue("csrf").jsonPrimitive.content,
                     allowed = setup.getValue("allowed").jsonArray.map { it.jsonPrimitive.content }.toSet(),
                     libraryName = setup.getValue("library_name").jsonPrimitive.content).use { test ->
                 built = test.app

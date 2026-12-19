@@ -3184,8 +3184,7 @@ A line under the results says "Searching LaCuerda for “…”…", then what c
 join their artists' groups. **Enter** sends it at once, even past the hourly 20 (but within the
 hour's lookups). Once the 20 are spent, the line offers **Ask LaCuerda for “…” (1 request)**. A
 search that failed isn't sent by itself again for an hour, and none is while three failed in the
-last hour. Only the button asks then. Only one LaCuerda button shows at a time. The Look up page
-works the same way.
+last hour. Only the button asks then. Only one LaCuerda button shows at a time.
 
 For a query that names no artist LaCuerda's index knows, while the nightly run hasn't finished
 reading the listings for that letter, the results offer **Ask LaCuerda for “estopa” (1
@@ -3233,15 +3232,6 @@ UG's `misc-…` names belong to no one, so request those songs by name.
 
 A song you removed that the query matches shows as "Removed 20 Oct" with **Add again**. That
 writes its line back into wanted.txt (see [caracole remove](#caracole-remove)) and looks it up.
-
-##### The lookup page
-
-`/lookup` still works, though no header links to it. It runs the same search, and its Fetch shows
-the sheet on the page as it arrives. Its Enter acts on the song you clearly meant (opens yours,
-looks up a UG song), or opens the leading artist's songs, or does nothing. It shows "Did you mean"
-rows and the same row of marks. `/lookup?q=WORDS` opens it with that search, and a lookup posted
-without JavaScript lands there. Here your song keeps its own row with Fetch again, and each site's
-row of it has its own Fetch again.
 
 #### Look everything up again, and Use LaCuerda's sheet
 
@@ -3629,8 +3619,8 @@ the address bar and programs such as curl. A browser fetching one for another si
 
 #### Without JavaScript
 
-The forms still post. A request or a pick sends you to the Journal (`/#tab=requests&job=N`),
-and a lookup to the lookup page, which follows it.
+The forms still post. A request, a pick or a lookup sends you to the Journal
+(`/#tab=requests&job=N`).
 
 #### A sheet's PDF
 

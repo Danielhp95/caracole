@@ -13,8 +13,8 @@ square of ``SIDE``.
 - ``icon()``, the tab's icon in other colours: library_name.py's, for a library with a badge.
 
 Here alone, and with the standard library alone: index.html (library_page.py), the viewer's pages
-(viewer/page.py, which lists this file in ``BUILD_FILES``) and caracole serve's (web/pages.py,
-web/lookup_page.py) all import it.
+(viewer/page.py, which lists this file in ``BUILD_FILES``) and caracole serve's (web/pages.py) all
+import it.
 """
 
 from __future__ import annotations

@@ -13,7 +13,6 @@ import io.github.danielhp95.caracole.server.page.PhonePageData
 import io.github.danielhp95.caracole.server.routes.ShareRoutes
 import io.github.danielhp95.caracole.server.routes.SyncFileRoutes
 import io.github.danielhp95.caracole.server.routes.SyncRoutes
-import io.github.danielhp95.caracole.server.routes.Stubs
 import io.github.danielhp95.caracole.server.routes.SyncSettings
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import kotlinx.coroutines.CoroutineScope
@@ -86,11 +85,6 @@ class AssemblyTest {
         val owners = phone.modules.flatMap { module -> module.routes.map { "${it.method} ${it.path}" to module } }
         val twice = owners.groupBy({ it.first }, { it.second::class.simpleName }).filterValues { it.size > 1 }
         assertEquals(emptyMap(), twice)
-        // A stub stands only for a route no module answers: the computer's lookup page, for good; a sheet from a
-        // video, its panel and a search's suggested video are YouTubeRoutes'.
-        val stubbed = Stubs().routes.map { "${it.method} ${it.path}" }.toSet()
-        assertEquals(setOf("GET /lookup"), stubbed)
-        assertEquals(emptySet(), stubbed intersect owners.map { it.first }.toSet())
         val moved = mapOf(
             "LookupRoutes" to listOf("POST /lookup", "POST /fetch", "POST /lacuerda/artist", "POST /lacuerda/search",
                                      "POST /harptabs/artist", "POST /versions/keep-more"),

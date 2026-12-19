@@ -20,11 +20,9 @@ const caracoleSaid = (stamp, now = new Date()) => {
   return said + ", " + pad(at.getHours()) + ":" + pad(at.getMinutes());
 };
 
-// Where each thing came from, the pages' glyphs, and a list's rows and lines (``resultRow``): index.html's, and the
-// results of caracole serve's lookup page (web/lookup_page.py), which runs this script before its own.
-// ``does.searchArtist(name)``: what an artist's name on a site's row does (ugHit, siteHit), and on a site's song's line
-// (indexLine: shown where its group folds into it), the search for them, which both pages give (index.html's
-// searchFor, served or from a file; the lookup page's searchArtist).
+// Where each thing came from, the pages' glyphs, and a list's lines (``resultRow``), index.html's.
+// ``does.searchArtist(name)``: what an artist's name on a site's song's line does (indexLine: shown where its group
+// folds into it), the search for them (library.js searchFor, served or from a file).
 const caracoleRows = (icons, does) => {
   "use strict";
   const searchArtist = does && typeof does.searchArtist === "function" ? does.searchArtist : null;
@@ -177,11 +175,11 @@ const caracoleRows = (icons, does) => {
   };
   let rowSerial = 0;
   const isWeb = (href) => /^https?:/i.test(String(href || ""));
-  // A title that opens what its row's or its line's main button opens: around the heading, so the heading
+  // A title that opens what its line's main button opens: around the heading, so the heading
   // stays the song's name alone. Out of the Tab order: the button, which says what it opens, is the keyboard's.
   const titleLink = (href, heading) => {
     const external = isWeb(href);
-    const a = el("a", "title-link");
+    const a = el("a", "line-title");
     a.href = safeHref(href, external);
     if (external) {
       a.target = "_blank";
@@ -201,12 +199,12 @@ const caracoleRows = (icons, does) => {
     who.addEventListener("click", onSearch);
     return who;
   };
-  // A row's or a line's artist (``cls``, its place): the name that searches for them (``onSearch``), else the name
+  // A line's artist (``cls``, its place): the name that searches for them (``onSearch``), else the name
   // alone.
   const artistOf = (name, onSearch, cls) => (typeof onSearch === "function" ? artistSearch(name, onSearch, cls)
     : el("span", cls, name));
   const shortKey = (key) => String(key).replace(/ minor$/, "m").replace(/ major$/, "");
-  // A key as a row or a line shows it ("Am"), and as a screen reader hears it ("Key A minor (from the tab)").
+  // A key as a line shows it ("Am"), and as a screen reader hears it ("Key A minor (from the tab)").
   const keyMark = (cls, r) => {
     const said = String(r.keyText || "Key " + keyName(r.key));
     const key = el("span", cls);
@@ -228,34 +226,29 @@ const caracoleRows = (icons, does) => {
     box.appendChild(line);
     return box;
   };
-  // What a row's "⋯" button or a line's chevron shows (``more``), folded under it: the button and its panel, named
-  // for the ``kind`` of item ("row-more", "row-panel"), go at the item's end; nothing more to show, no button. A line
-  // unfolds in place, and its button is no icon at all (the owner's choice of 2026-11-22, for the room it took): out of
-  // sight (rows.css), the keyboard's and a screen reader's disclosure, pressed by a click on the line's own row, its
-  // name or its blank space (below), never on a link, a button or a field in it, nor in its open panel.
+  // What a line's chevron shows (``more``), folded under it: the button ("line-more") and its panel ("line-panel") go
+  // at the line's end; nothing more to show, no button. A line unfolds in place, and its button is no icon at all (the
+  // owner's choice of 2026-11-22, for the room it took): out of sight (rows.css), the keyboard's and a screen reader's
+  // disclosure, pressed by a click on the line's own row, its name or its blank space (below), never on a link, a
+  // button or a field in it, nor in its open panel.
   // ``more`` a function: what it returns is made the first time the button opens it (``built``), so the button is
   // always drawn and its panel, empty and hidden until then, has its id from the start, which the button names.
   // ``onToggle(open, panel, event)``: after every open or close (``event``, the click), the panel shown or hidden.
-  const foldMore = (item, title, more, kind, onToggle) => {
+  const foldMore = (item, title, more, onToggle) => {
     const later = typeof more === "function";
     const extra = later ? [] : listOf(more).map(linkGroup).filter(Boolean);
     if (!later && !extra.length) return;
     let built = !later;
-    const panel = el("div", kind + "-panel");
+    const panel = el("div", "line-panel");
     rowSerial += 1;
-    panel.id = kind + "-more-" + rowSerial;
+    panel.id = "line-more-" + rowSerial;
     panel.hidden = true;
     for (const node of extra) panel.appendChild(node);
-    const button = el("button", kind + "-more");
+    const button = el("button", "line-more");
     button.type = "button";
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", panel.id);
     button.title = "More: " + title;
-    if (kind !== "line") {
-      const dots = el("span", null, "⋯");
-      dots.setAttribute("aria-hidden", "true");
-      button.appendChild(dots);
-    }
     button.appendChild(el("span", "visually-hidden", "More: " + title));
     button.addEventListener("click", (e) => {
       const open = button.getAttribute("aria-expanded") !== "true";
@@ -294,14 +287,15 @@ const caracoleRows = (icons, does) => {
   }
   const mainAction = (r) => (r.action instanceof Node ? r.action
     : r.action && typeof r.action === "object" ? link(r.action, "btn small primary", isWeb(r.action.href)) : null);
-  // A dense list's line (``dense``): index.html's songs, under their artist's name. Its title, which opens what
+  // A list's line: index.html's songs, under their artist's name. Its title, which opens what
   // ``href`` says, and right after it ``plays``, a song of yours' button for each thing to play from (card.js plays:
   // none of them first); then the artist (where no group above names it: ``onSearch`` makes it what a group's name
   // is, artistOf), the status's badges, and a site's song's marks of where it came from (``sources``,
   // else ``source``); its key, in muted bold letters; its main action; and its chevron, drawn nowhere (foldMore). One
   // line from 720px; on a phone the title and its buttons, the action and the key, and under them the artist and the
   // badges, when there are any.
-  const denseLine = (r) => {
+  const resultRow = (result) => {
+    const r = result && typeof result === "object" ? result : {};
     const title = String(r.title || "");
     const artist = String(r.artist || "");
     const line = el("article", "line");
@@ -312,7 +306,6 @@ const caracoleRows = (icons, does) => {
     let named = el("div", "line-title");
     if (r.href) {
       named = titleLink(r.href, heading);
-      named.className = "line-title";
     } else {
       named.appendChild(heading);
       if (r.plays instanceof Node) named.appendChild(r.plays);  // never inside a link: each is one of its own
@@ -342,46 +335,12 @@ const caracoleRows = (icons, does) => {
     const main = mainAction(r);
     if (main) action.appendChild(main);
     line.appendChild(action);
-    foldMore(line, title, r.more, "line", r.onToggle);
+    foldMore(line, title, r.more, r.onToggle);
     return line;
-  };
-  const resultRow = (result) => {
-    const r = result && typeof result === "object" ? result : {};
-    if (r.dense) return denseLine(r);
-    const title = String(r.title || "");
-    const artist = String(r.artist || "");
-    const row = el("article", "row");
-    row.tabIndex = -1;
-    if (r.status) row.dataset.status = String(r.status);
-    const heading = el("h2", "row-title", title);
-    heading.title = title;
-    row.appendChild(r.href ? titleLink(r.href, heading) : heading);
-    // The artist and the key, the status and the badges: one wrapping line under the title on a phone,
-    // where badges that don't fit go under the artist, never over it; their own columns on a desktop.
-    const sub = el("div", "row-sub");
-    if (artist) sub.appendChild(artistOf(artist, r.onSearch, "row-artist"));
-    const meta = el("p", "row-meta");
-    if (typeof r.key === "string" && r.key) meta.appendChild(keyMark("row-key", r));
-    for (const badge of listOf(r.badges)) {
-      if (badge && badge.text) meta.appendChild(el("span", "badge " + String(badge.kind || ""), badge.text));
-    }
-    if (r.facts) meta.appendChild(el("span", "row-facts", r.facts));
-    if (meta.childNodes.length) sub.appendChild(meta);
-    if (sub.childNodes.length) row.appendChild(sub);
-    const mark = sourceMark(r.source);
-    if (mark) row.appendChild(mark);
-    const action = el("div", "row-action");
-    const main = mainAction(r);
-    if (main) action.appendChild(main);
-    row.appendChild(action);
-    foldMore(row, title, r.more, "row", r.onToggle);
-    return row;
   };
 
   // --- the offline indexes' hits, as /api/search and /api/artist give them --------------------------
-  // caracole serve's lookup page draws each as a row with its site's mark; index.html's search, a song as a line
-  // (indexLine, below), its sites' rows on it. ``get(pick, display, row, button)`` is what a Get it does: ``pick``
-  // is the form POST /lookup takes (a song of yours by its id, else its artist and title; the UG song, the tab).
+  // index.html's search draws each song as a line (indexLine, below), its sites' rows on it.
   const many = (n, word) => Number(n || 0).toLocaleString("en") + " " + word + (Number(n) === 1 ? "" : "s");
   // A stored day in full, "22 October 2026", for a chip's tooltip, the day its chip says (caracoleDay): a day alone as
   // it is, a time's in this device's zone. Anything else as it is.
@@ -416,37 +375,8 @@ const caracoleRows = (icons, does) => {
     if (onclick) b.addEventListener("click", onclick);
     return b;
   };
-  // A hit's song name that does what its Get it does (``main``, the button of the row or line ``item``): a button in
-  // its heading that looks like the name, underlined under the pointer and at the keyboard's focus, named for what
-  // it does (``said``: "Get Oasis - Wonderwall"). Pressed, it presses ``main``, so the same call takes the same pick,
-  // display, row and button; it is disabled whenever ``main`` is (its request on its way) or has left the item (its
-  // request line in its place), so one song is never two lookups. None where ``main`` is no button or is disabled,
-  // or the title opens something already (titleLink): a link is never traded for a fetch.
-  const nameDoes = (item, main, said) => {
-    // Not a line's (index.html's): its name is its row's, which opens what it holds (foldMore) and asks no site, so a
-    // tap a little off its button never spends a request (the owner's choice of 2026-11-22, its chevron gone).
-    if (!(main instanceof HTMLButtonElement) || main.disabled || item.classList.contains("line")) return;
-    const heading = item.querySelector("h2, h3");
-    if (!heading || heading.closest("a")) return;
-    const name = el("button", "title-get", heading.textContent);
-    name.type = "button";
-    name.setAttribute("aria-label", said);
-    name.title = main.title ? said + ": " + main.title.charAt(0).toLowerCase() + main.title.slice(1) : said;
-    name.addEventListener("click", () => {
-      if (!main.disabled && item.contains(main)) main.click();
-    });
-    heading.classList.add("gets");
-    heading.replaceChildren(name);
-    const mirror = () => {
-      const off = main.disabled || !item.contains(main);
-      if (name.disabled !== off) name.disabled = off;  // set alike, it would be a change heard again
-    };
-    new MutationObserver(mirror).observe(item, { subtree: true, childList: true, attributes: true,
-      attributeFilter: ["disabled"] });
-  };
   const KINDS = { chords: "Chords", tabs: "Tab", ukulele: "Ukulele chords" };
-  const COUNTED = { chords: "chords", tabs: "tabs", ukulele: "ukulele chords" };
-  // What a row is for, when it is one instrument's (``instruments``: "ukulele", UG's Ukulele Chords; "harmonica",
+  // What a line is for, when it is one instrument's (``instruments``: "ukulele", UG's Ukulele Chords; "harmonica",
   // a harmonica tab of harptabs.com; "score", the scores you filed): a badge each, as a source
   // has its mark. Nothing is left out for it: a chord sheet is every instrument's, and says nothing.
   const INSTRUMENTS = { ukulele: "Ukulele", harmonica: "Harmonica", score: "Score", guitar: "Guitar", bass: "Bass",
@@ -459,248 +389,18 @@ const caracoleRows = (icons, does) => {
   const SAME = "same title, maybe another song";
   const TITLE_SITES = { harptabs: { name: "harptabs", instrument: "harmonica", said: SAME },
     ireal: { name: "iReal Pro", instrument: "", said: "a thread not read yet, its name alone" } };
-  const alone = (hit) => hit.source === "ireal" && hit.read === false && !hit.artist;
   // An Ultimate Guitar song's instruments, by its tabs per type: ukulele, when UG has its Ukulele Chords.
   const ugInstruments = (c) => (c && typeof c === "object" && Number(c.ukulele) > 0 ? ["ukulele"] : []);
-  const counts = (c) => Object.entries(c && typeof c === "object" ? c : {})
-    .map(([kind, n]) => n + " " + (own.call(COUNTED, kind) ? COUNTED[kind] : kind)).join(" · ");
   // A song's sheet viewer or PDF, as its line opens it: a link of the library's, relative to the page.
   const opener = (files) => listOf(files).find((f) => f && f.primary && /[.](html|pdf)$/i.test(String(f.name || "")))
     || null;
   const yours = (hit) => (hit && hit.library && typeof hit.library === "object" ? hit.library : null);
   // A song of yours that caracole has found a sheet for (not one still wanted, ignored or never fetched): what a
-  // search's results set apart (rows.css, a line or row of class ``have``).
+  // search's results set apart (rows.css, a line of class ``have``).
   const held = (mine) => Boolean(mine) && mine.status === "found";
-  // An Ultimate Guitar song's versions (``tabs``), under a "⋯": each a button, numbered within its kind ("Chords 2 of
-  // 13", of ``totals``), with a link to look at it on UG; ``choose(tab, button)`` is what its button does.
-  const versionsOf = (tabs, totals, display, choose) => {
-    const versions = el("ul", "versions");
-    const nth = {};
-    const of = totals && typeof totals === "object" ? totals : {};
-    for (const t of tabs) {
-      nth[t.type] = (nth[t.type] || 0) + 1;
-      const kind = own.call(KINDS, t.type) ? KINDS[t.type] : String(t.type);
-      const name = kind + " " + nth[t.type] + " of " + (of[t.type] || nth[t.type]) + (t.label ? " · " + t.label : "");
-      const item = el("li", "version");
-      item.appendChild(button(name, "small", (e) => choose(t, e.currentTarget), "Fetch " + name + ", " + display));
-      const ug = el("a", "on-ug", "on UG");
-      ug.href = /^https:[/][/]/i.test(String(t.url || "")) ? String(t.url) : "#";
-      ug.target = "_blank";
-      ug.rel = "noopener noreferrer";
-      ug.setAttribute("aria-label", name + ", " + display + ", on UG");
-      item.appendChild(ug);
-      versions.appendChild(item);
-    }
-    const box = el("div", "row-group");
-    box.appendChild(el("p", "subhead", "Versions"));
-    box.appendChild(versions);
-    return box;
-  };
-  // A song's harmonica tabs on harptabs.com (``tabs``: each one's title, page and chips, the most viewed first), under a
-  // "⋯": each a button, ``choose(tab, button)`` what it does, with a link to look at it there.
-  const harpTabsOf = (tabs, display, choose) => {
-    const list = el("ul", "versions");
-    for (const t of tabs) {
-      const said = [t.key ? "key " + String(t.key) : "", Number(t.views) ? Number(t.views).toLocaleString("en") + " views"
-        : ""].filter(Boolean).join(" · ");
-      const name = String(t.title || "") + (said ? " · " + said : "");
-      const item = el("li", "version");
-      item.appendChild(button(name, "small", (e) => choose(t, e.currentTarget), "Fetch " + display + " with the tab " +
-        String(t.title || "")));
-      const there = el("a", "on-ug", "on harptabs");
-      there.href = https(t.url) ? String(t.url) : "#";
-      there.target = "_blank";
-      there.rel = "noopener noreferrer";
-      there.setAttribute("aria-label", String(t.title || "") + ", " + display + ", on harptabs");
-      item.appendChild(there);
-      list.appendChild(item);
-    }
-    const box = el("div", "row-group");
-    box.appendChild(el("p", "subhead", "Harmonica tabs on harptabs"));
-    box.appendChild(list);
-    return box;
-  };
-  // A track's tabs on gametabs.net (``tabs``: each one's title, page, views, instruments and composers, the most viewed
-  // first), under a "⋯": each a button, ``choose(tab, button)`` what it does, with a link to look at it there.
-  const gameTabsOf = (tabs, display, choose) => {
-    const list = el("ul", "versions");
-    tabs.forEach((t, n) => {
-      const said = [...listOf(t.instruments), ...listOf(t.composers).map((c) => "by " + c),
-        Number(t.views) ? Number(t.views).toLocaleString("en") + " views" : ""].filter(Boolean).join(" · ");
-      const name = "Tab " + (n + 1) + (said ? " · " + said : "");
-      const item = el("li", "version");
-      item.appendChild(button(name, "small", (e) => choose(t, e.currentTarget), "Fetch " + display + " with " + name));
-      const there = el("a", "on-ug", "on gametabs");
-      there.href = https(t.url) ? String(t.url) : "#";
-      there.target = "_blank";
-      there.rel = "noopener noreferrer";
-      there.setAttribute("aria-label", name + ", " + display + ", on gametabs");
-      item.appendChild(there);
-      list.appendChild(item);
-    });
-    const box = el("div", "row-group");
-    box.appendChild(el("p", "subhead", "Tabs on gametabs"));
-    box.appendChild(list);
-    return box;
-  };
   // A track's instruments as badges: gametabs.net names them ("Guitar", "Bass").
   const gameInstruments = (hit) => listOf(hit && hit.instruments).map((x) => String(x).toLowerCase());
-  // An Ultimate Guitar song: Get it (Get it again for a song of yours, looked up as that song), which its name does
-  // too (nameDoes), and its versions under "⋯" (versionsOf).
-  const ugHit = (h, get) => {
-    const hit = h && typeof h === "object" ? h : {};
-    const mine = yours(hit);
-    const artist = String(hit.artist || "");
-    const title = String(hit.title || "");
-    const display = mine ? String(mine.display || "") : artist + " - " + title;
-    const pick = (extra) => Object.assign(mine ? { song: mine.id, identity: mine.identity } : { artist, title }, { ug: hit.ug }, extra);
-    let row = null;
-    const main = button(mine ? "Fetch again" : "Fetch", "small primary", (e) => get(pick({}), display, row, e.currentTarget),
-      (mine ? "Fetch " + display + " again" : "Fetch " + display) + " from UG");
-    const more = [];
-    const tabs = listOf(hit.tabs).filter((t) => t && typeof t === "object");
-    if (tabs.length) more.push(versionsOf(tabs, hit.counts, display, (t, go) => get(pick({ tab: t.url }), display, row, go)));
-    const opens = mine ? opener(mine.links) : null;
-    if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-    row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "ug", facts: counts(hit.counts),
-      badges: [...(mine ? [{ kind: "found", text: "In your library" }] : []), ...instrumentBadges(ugInstruments(hit.counts))],
-      action: main, more });
-    row.classList.add("hit");
-    if (held(mine)) row.classList.add("have");
-    row.dataset.ug = String(hit.ug || "");
-    row.dataset.source = "ug";
-    nameDoes(row, main, mine ? "Fetch " + display + " again" : "Fetch " + display);
-    const dots = row.querySelector(".row-more");
-    if (dots && tabs.length) {  // what "⋯" holds, said: its versions
-      dots.title = "Versions of " + display;
-      dots.setAttribute("aria-label", "Versions of " + display);
-    }
-    return row;
-  };
-  // An artist of the offline index, with their most tabbed songs said: ``open(a)`` lists every one.
-  const artistHit = (a, open) => {
-    const top = listOf(a && a.top).map((t) => t && t.title).filter(Boolean);
-    const go = button("Songs", "small primary", () => open(a), "Songs by " + String(a.artist) + " on UG");
-    const row = resultRow({ title: a.artist, artist: top.length ? "Artist · " + top.join(", ") : "Artist", source: "ug",
-      facts: many(a.songs, "song"), action: go });
-    row.classList.add("hit", "artist-hit");
-    row.dataset.artist = String(a.artist_key || "");
-    row.dataset.source = "ug";
-    return row;
-  };
-  // A page of gtptabs.com's index (a song with a Guitar Pro file there): Get it looks the song up as
-  // caracole get does, whose gtptabs.com stage downloads one file for a song that has none; or a page of a site
-  // whose index names a title alone: a link to open; or a song of LaCuerda's index, whose Get it
-  // looks the song up and keeps that LaCuerda sheet (``lacuerda``: the song's page, for one with chords
-  // there). A song's name does what its Get it does
-  // (nameDoes).
-  const siteHit = (h, get) => {
-    const hit = h && typeof h === "object" ? h : {};
-    const title = String(hit.title || "");
-    let row = null;
-    if (hit.source === "lacuerda") {
-      const mine = yours(hit);
-      const artist = String(hit.artist || "");
-      const display = mine ? String(mine.display || "") : artist + " - " + title;
-      const chords = /^https:[/][/]/i.test(String(hit.sheet || "")) && /^https:[/][/]/i.test(String(hit.url || ""));
-      const picked = chords ? { lacuerda: String(hit.url) } : {};
-      const pick = Object.assign(mine ? { song: mine.id, identity: mine.identity } : { artist, title }, picked);
-      const main = button(mine ? "Fetch again" : "Fetch", "small primary", (e) => get(pick, display, row, e.currentTarget),
-        (mine ? "Fetch " + display + " again" : "Fetch " + display) + (chords ? " from LaCuerda" : ""));
-      main.title = chords ? "Fetches the song and keeps this LaCuerda sheet"
-        : "Fetches the song. LaCuerda has no chords for it.";
-      const more = [{ heading: "On LaCuerda", links: [{ label: "Its page", href: hit.url, source: "lacuerda" }] }];
-      const opens = mine ? opener(mine.links) : null;
-      if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-      row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "lacuerda",
-        facts: many(Number(hit.versions) || 1, "version") + (chords ? "" : " · no chords"),
-        badges: mine ? [{ kind: "found", text: "In your library" }] : [], action: main, more });
-      nameDoes(row, main, mine ? "Fetch " + display + " again" : "Fetch " + display);
-    } else if (hit.source === "harptabs" && hit.artist) {  // harptabs.com's song, by an artist whose page was read
-      const mine = yours(hit);
-      const artist = String(hit.artist || "");
-      const display = mine ? String(mine.display || "") : artist + " - " + title;
-      const tabs = listOf(hit.tabs).filter((t) => t && typeof t === "object" && https(t.url));
-      const pick = (url) => Object.assign(mine ? { song: mine.id, identity: mine.identity } : { artist, title }, { harptabs: String(url) });
-      const main = button(mine ? "Fetch again" : "Fetch", "small primary", (e) => get(pick(hit.url), display, row,
-        e.currentTarget), (mine ? "Fetch " + display + " again" : "Fetch " + display) + " with its harmonica tab");
-      main.title = "Fetches the song and keeps this harptabs tab";
-      const more = [];
-      if (tabs.length) more.push(harpTabsOf(tabs, display, (t, go) => get(pick(t.url), display, row, go)));
-      const opens = mine ? opener(mine.links) : null;
-      if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-      row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "harptabs",
-        facts: many(Number(hit.uploads) || 1, "harmonica tab"),
-        badges: [...(mine ? [{ kind: "found", text: "In your library" }] : []), ...instrumentBadges(["harmonica"])],
-        action: main, more });
-      nameDoes(row, main, mine ? "Fetch " + display + " again" : "Fetch " + display);
-    } else if (hit.source === "gametabs") {  // gametabs.net's track of a game: the game is its artist
-      const mine = yours(hit);
-      const artist = String(hit.artist || "");
-      const display = mine ? String(mine.display || "") : artist + " - " + title;
-      const tabs = listOf(hit.tabs).filter((t) => t && typeof t === "object" && https(t.url));
-      const pick = (url) => Object.assign(mine ? { song: mine.id, identity: mine.identity } : { artist, title }, { gametabs: String(url) });
-      const main = button(mine ? "Fetch again" : "Fetch", "small primary", (e) => get(pick(hit.url), display, row,
-        e.currentTarget), (mine ? "Fetch " + display + " again" : "Fetch " + display) + " with its gametabs tab");
-      main.title = "Fetches the song and keeps this gametabs tab";
-      const more = [];
-      if (tabs.length) more.push(gameTabsOf(tabs, display, (t, go) => get(pick(t.url), display, row, go)));
-      const opens = mine ? opener(mine.links) : null;
-      if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-      const composers = listOf(hit.composers);
-      row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "gametabs",
-        facts: many(Number(hit.uploads) || 1, "tab") + (composers.length ? " · by " + composers.join(", ") : ""),
-        badges: [...(mine ? [{ kind: "found", text: "In your library" }] : []), ...instrumentBadges(gameInstruments(hit))],
-        action: main, more });
-      nameDoes(row, main, mine ? "Fetch " + display + " again" : "Fetch " + display);
-    } else if (hit.source === "ireal" && !alone(hit)) {  // iReal Pro's chart, the composer its artist; or a thread
-      const mine = yours(hit);
-      const thread = hit.read === false;
-      const artist = String(hit.artist || "");
-      const display = mine ? String(mine.display || "") : artist + " - " + title;
-      const pick = Object.assign(mine ? { song: mine.id, identity: mine.identity } : { artist, title },
-        https(hit.url) ? { ireal: String(hit.url) } : {});
-      const main = button(mine ? "Fetch again" : "Fetch", "small primary", (e) => get(pick, display, row, e.currentTarget),
-        (mine ? "Fetch " + display + " again" : "Fetch " + display) + (thread ? ", reading its iReal Pro thread"
-          : " with its iReal Pro chart"));
-      main.title = thread ? THREAD_FETCH : "Fetches the song and keeps this iReal Pro chart as its sheet";
-      const more = [linkGroup({ heading: "On iReal Pro",
-        links: [{ label: "Its thread", href: hit.url, source: "ireal" }] })];
-      if (thread) more[0].querySelector(".subhead").append(" ", infoTip(THREAD_NAMED));  // beside its heading
-      const opens = mine ? opener(mine.links) : null;
-      if (opens) more.push({ heading: "In your library", links: [{ label: opens.label, href: opens.href, source: opens.source }] });
-      row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "ireal",
-        facts: thread ? THREAD_SAID : many(Number(hit.uploads) || 1, "chart"),
-        badges: mine ? [{ kind: "found", text: "In your library" }] : [], action: main, more });
-      nameDoes(row, main, mine ? "Fetch " + display + " again" : "Fetch " + display);
-    } else if (own.call(TITLE_SITES, String(hit.source))) {  // harptabs.com's, iReal Pro's: a title alone
-      const site = TITLE_SITES[hit.source];
-      row = resultRow({ title, artist: site.said.charAt(0).toUpperCase() + site.said.slice(1), source: hit.source,
-        badges: instrumentBadges([site.instrument]), action: { label: "Open", href: hit.url } });
-      const open = row.querySelector(".row-action a");
-      if (open) open.setAttribute("aria-label", "Open " + title + " on " + site.name + ", new tab");
-    } else {
-      const mine = yours(hit);
-      const artist = String(hit.artist || "");
-      const display = mine ? String(mine.display || "") : artist + " - " + title;
-      const pick = mine ? { song: mine.id, identity: mine.identity } : { artist, title };
-      const main = button(mine ? "Fetch again" : "Fetch", "small primary", (e) => get(pick, display, row, e.currentTarget),
-        (mine ? "Fetch " + display + " again" : "Fetch " + display) + " with a Guitar Pro file from gtptabs");
-      main.title = "Fetches the sheet, then a Guitar Pro file from gtptabs";
-      const uploads = Number(hit.uploads) || 1;
-      const more = [{ heading: "On gtptabs", links: [{ label: "Its page", href: hit.url, source: "gtptabs" }] }];
-      row = resultRow({ title, artist, onSearch: searchesFor(artist), source: "gtptabs",
-        facts: uploads > 1 ? many(uploads, "upload") : "Guitar Pro",
-        badges: mine ? [{ kind: "found", text: "In your library" }] : [], action: main, more });
-      nameDoes(row, main, mine ? "Fetch " + display + " again" : "Fetch " + display);
-    }
-    row.classList.add("hit");
-    if (held(yours(hit))) row.classList.add("have");
-    row.dataset.source = String(hit.source || "");
-    return row;
-  };
-
-  // --- index.html's search: a song of the sites a dense line, under its artist's header --------------------
+  // --- index.html's search: a song of the sites a line, under its artist's header --------------------
   // "chords ×9 · tabs ×2": an Ultimate Guitar song's tabs per type, as a line counts them. The index holds no
   // ratings (only the sheets caracole fetched have them), so a line never shows stars.
   const TIMES = { chords: "chords", tabs: "tabs", ukulele: "ukulele chords" };
@@ -777,7 +477,8 @@ const caracoleRows = (icons, does) => {
   // does. Its name, as its blank space, opens its card (foldMore; the owner's pick B4 of 2026-12-19), drawn as a song of
   // yours' is: at its head its name, its artist and Fetch (the line's own button, its word shown); then Versions, with how
   // many on how many sites, and a tile a kind (``kinds``), which ``acts.tiles`` draws (card.js siteTiles).
-  // ``acts``: { get, again }, each called (pick, display, line, button), as ugHit's ``get`` is, and ``tiles``.
+  // ``acts``: { get, again }, each called (pick, display, line, button), and ``tiles``: ``pick`` is the form
+  // POST /lookup takes (a song of yours by its id, else its artist and title; the UG song, the tab).
   const indexLine = (item, acts) => {
     const it = item && typeof item === "object" ? item : {};
     const rowOf = (x) => (x && typeof x === "object" ? x : null);
@@ -888,7 +589,7 @@ const caracoleRows = (icons, does) => {
         : ""];
     const badges = gone ? [{ kind: "removed", text: "Removed " + caracoleDay(gone.removed_at) }]
       : mine ? [{ kind: "found", text: "In your library" }] : [];
-    line = resultRow({ dense: true, title, artist, onSearch: searchesFor(artist),
+    line = resultRow({ title, artist, onSearch: searchesFor(artist),
       sources: [ug && "ug", lc && "lacuerda", ir && "ireal", gtp && "gtptabs", ht && "harptabs", gt && "gametabs"]
         .filter(Boolean),
       facts: facts.filter(Boolean).join(" · "),
@@ -912,7 +613,6 @@ const caracoleRows = (icons, does) => {
     line.dataset.source = ug ? "ug" : chords ? "lacuerda" : chart ? "ireal" : harp ? "harptabs" : game ? "gametabs"
       : lc ? "lacuerda" : gtp ? "gtptabs" : ht ? "harptabs" : gt ? "gametabs" : ir ? "ireal" : "removed";
     if (ug) line.dataset.ug = String(ug.ug || "");
-    nameDoes(line, main, gone ? "Add " + display + " again" : mine ? "Fetch " + display + " again" : "Fetch " + display);
     return line;
   };
   // A page of a site whose index names a title alone (harptabs.com's, a harmonica tab; iReal Pro's thread of no
@@ -922,7 +622,7 @@ const caracoleRows = (icons, does) => {
     const title = String(hit.title || "");
     const source = own.call(TITLE_SITES, String(hit.source)) ? String(hit.source) : "harptabs";
     const site = TITLE_SITES[source];
-    const line = resultRow({ dense: true, title, sources: [source], facts: site.said,
+    const line = resultRow({ title, sources: [source], facts: site.said,
       badges: instrumentBadges([site.instrument]), action: { label: "Open", href: hit.url } });
     const open = line.querySelector(".line-action a");
     if (open) open.setAttribute("aria-label", "Open " + title + " on " + site.name + ", new tab");
@@ -930,44 +630,6 @@ const caracoleRows = (icons, does) => {
     line.dataset.source = source;
     line.dataset.hit = source + ":" + String(hit.url || "");
     return line;
-  };
-  // An artist of LaCuerda's index, or of harptabs.com's (``source``), with their most popular (most viewed) songs said:
-  // ``open(a)`` lists the songs the index holds of theirs, or offers to read their page when caracole never has.
-  const siteArtist = (a, open) => {
-    const x = a && typeof a === "object" ? a : {};
-    const harp = x.source === "harptabs";
-    const name = String(x.artist || "");
-    const top = listOf(x.top).map((t) => t && t.title).filter(Boolean);
-    const go = button("Songs", "small primary", () => open(x), "Songs by " + name + (harp ? " on harptabs.com" : " on LaCuerda"));
-    const row = resultRow({ title: name, artist: top.length ? "Artist · " + top.join(", ") : "Artist",
-      source: harp ? "harptabs" : "lacuerda",
-      facts: harp ? (x.read || Number(x.known) ? many(x.songs, "harmonica tab") : "page not read yet") : many(x.songs, "song"),
-      badges: harp ? instrumentBadges(["harmonica"]) : [], action: go });
-    row.classList.add("hit", "artist-hit");
-    row.dataset.source = harp ? "harptabs" : "lacuerda";
-    row.dataset.slug = String((harp ? x.path : x.slug) || "");
-    return row;
-  };
-  // A LaCuerda or harptabs.com artist's songs, as /api/artist?lacuerda= (?harptabs=) gives them, under ``group(title,
-  // rows)``; or, while caracole hasn't read their page, what it lists and the button that reads it (``read(button,
-  // box)``).
-  const siteArtistSongs = (page, group, get, later, read) => {
-    const p = page && typeof page === "object" ? page : {};
-    const harp = p.source === "harptabs";
-    const site = harp ? "harptabs" : "LaCuerda";
-    const songs = listOf(p.songs).filter((h) => h && typeof h === "object");
-    if (p.read) {
-      return group((harp ? "harptabs · most viewed first · " : "LaCuerda · most popular first · ") +
-        many(songs.length, "song"),
-        songs.map((h) => siteHit(h, get, later)));
-    }
-    const name = String(p.artist || "");
-    const box = el("div", "read-page");
-    box.appendChild(el("p", null, name + "'s page on " + site + " not read yet" +
-      (harp ? "" : ": " + many(p.listed, "song") + " listed") + ". Reading it costs 1 request."));
-    box.appendChild(button("Read page", "small primary", (e) => read(e.currentTarget, box),
-      "Read " + name + "'s page on " + site));
-    return [el("h2", "group", site), box];
   };
   // A job of LaCuerda's index queued (POST ``address``, the form ``body``), then followed until it is over;
   // ``said(text)`` hears how it goes, in ``words`` (``asking``, ``running``; ``failed``, a refusal without words).
@@ -1242,40 +904,6 @@ const caracoleRows = (icons, does) => {
   // What a suggestion is called, as the line under the search box names the first: an artist's name, a song's title by
   // its artist ("Hotel California by Eagles").
   const meantName = (s) => (s && s.title ? String(s.title) + " by " + String(s.artist || "") : String(s && s.artist || ""));
-  // The closest names the offline indexes have (``suggest``: each { source, artist, songs, and artist_key, slug or
-  // path }; a song's with its ``title`` too), most likely first, for a query that may be a typo, as the lookup page
-  // draws them: a group of its own, "Did you mean", a row each: an artist's ("Lynyrd Skynyrd · Artist · 212 songs on
-  // UG", with its site's mark), whose Their songs is ``open(s, button)``; a song's, the row ``song(s)`` makes, as the
-  // search's rows of it are (Get it; your own row, a song of yours). None for none: null. The library page draws each
-  // as an artist's band of its own, a song a line in it (library.js).
-  const didYouMean = (suggest, open, song) => {
-    const names = listOf(suggest).filter((s) => s && typeof s === "object" && s.artist &&
-      (!s.title || typeof song === "function"));
-    if (!names.length) return null;
-    const box = el("section", "did-you-mean");
-    rowSerial += 1;
-    const head = el("h2", "group", "Did you mean");
-    head.id = "did-you-mean-" + rowSerial;
-    box.setAttribute("aria-labelledby", head.id);
-    const rows = el("div", "rows");
-    for (const s of names) {
-      if (s.title) {
-        const row = song(s);
-        if (row) rows.appendChild(row);
-        continue;
-      }
-      const name = String(s.artist);
-      const go = button("Their songs", "small primary their-songs", (e) => open(s, e.currentTarget),
-        "Songs by " + name);
-      const row = resultRow({ title: name, artist: "Artist", source: String(s.source || ""), facts: songsOn(s),
-        action: go });
-      row.classList.add("suggestion");
-      rows.appendChild(row);
-    }
-    if (!rows.childNodes.length) return null;
-    box.append(head, rows);
-    return box;
-  };
   // Where caracole looked (``looked``: a site each, its ``source``, ``name``, ``state``, ``label`` and one line of
   // ``detail``) and what it found there, as the row of marks under a search box (countMarks): your songs first, by
   // the page's own logo, then each site that found something (sourceMark), in the order caracole searches them, its
@@ -1288,7 +916,7 @@ const caracoleRows = (icons, does) => {
   // "gametabs.net: off").
   // No row at all when every count is 0 (the list's line says so). A mark is no control: its name for a screen reader
   // says it all ("7 on LaCuerda · index in part, up to C"), its tooltip that and its detail, which is its description
-  // too. drawCountMarks draws the row for both pages; countsSaid says the counts in words, those that aren't 0, for the
+  // too. drawCountMarks draws the row; countsSaid says the counts in words, those that aren't 0, for the
   // line a screen reader hears as the answer comes.
   const STATES = ["done", "partial", "empty", "off"];
   const SEARCHED = ["done", "partial", "empty"];
@@ -1440,7 +1068,7 @@ const caracoleRows = (icons, does) => {
     const tops = new Set(Array.from(list.children, (item) => item.offsetTop));
     if (tops.size > 1) list.classList.add("short");
   };
-  // The row of an answer's marks drawn into ``list`` (a ``ul.counts``), for both pages: hidden when there are none,
+  // The row of an answer's marks drawn into ``list`` (a ``ul.counts``): hidden when there are none,
   // its sites named where they fit. The marks drawn.
   const drawCountMarks = (list, data, yours, found) => {
     const items = countMarks(data, yours, found);
@@ -1509,8 +1137,7 @@ const caracoleRows = (icons, does) => {
   // found of yours (the owner's pick 1A of 2026-12-18): under "On the sites · 0" (said only where songs of yours show,
   // ``does.yours``, which have their own subhead, the page's) an outlined box, dashed, with no fill: its words, muted,
   // "Nothing for “query” in the site catalogues" ("in your songs or the site catalogues" with none of yours), and at
-  // the same line's right the request by name (``does.request``: "Request", else ``does.requestText``, named
-  // ``does.requestLabel``), the one filled button. ``.miss-text`` takes a quiet line of the page's under the words
+  // the same line's right the request by name (``does.request``), the one filled button. ``.miss-text`` takes a quiet line of the page's under the words
   // (the library page's: a video found on YouTube). Where caracole looked is the row of marks under the box
   // (countMarks), each site at 0, and no more here. Under the box, a quiet line (``.miss-more``, none when it would be
   // empty): Ask LaCuerda while LaCuerda's listings don't reach the name (``does.ask(button, box)``, LaCuerda's search
@@ -1530,8 +1157,8 @@ const caracoleRows = (icons, does) => {
     head.id = "nothing-" + rowSerial;
     box.setAttribute("aria-labelledby", head.id);
     text.appendChild(head);
-    const said = String(does.requestLabel || "Request “" + query + "” by name");
-    const request = button(String(does.requestText || "Request"), "small primary miss-request", () => does.request(), said);
+    const said = "Request “" + query + "” by name";
+    const request = button("Request", "small primary miss-request", () => does.request(), said);
     request.title = said + ": opens the form, filled from the search";
     line.append(text, request);
     box.appendChild(line);
@@ -1566,8 +1193,7 @@ const caracoleRows = (icons, does) => {
     return line;
   };
   return { resultRow, sourceMark, siteMarks, glyph, link, safeHref, titleLink, artistSearch, button, fetchIcon, many,
-    dayLong, shortKey, counts, opener, instrumentBadges, ugHit, artistHit,
-    siteHit, siteArtist, siteArtistSongs, readArtistPage, searchLaCuerda, lacuerdaSearcher, readOutcome, indexLine, titleLine,
-    songsOn, meantName, didYouMean, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, notesLine,
+    dayLong, shortKey, instrumentBadges, readArtistPage, searchLaCuerda, lacuerdaSearcher, readOutcome, indexLine, titleLine,
+    songsOn, meantName, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, notesLine,
     infoTip, tapTip };
 };
