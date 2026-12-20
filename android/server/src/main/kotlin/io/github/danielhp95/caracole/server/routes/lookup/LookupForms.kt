@@ -59,6 +59,9 @@ internal data class LookupAsk(val spec: JobSpec, val full: String)
  * queue's refusal says nothing was added ([NOTHING_ADDED]).
  */
 internal object LookupForms {
+    /** What becomes of a song the full queue didn't take, which the phone says otherwise (PhoneWords). */
+    const val RUN_LOOKS = "Tonight's run looks for it, or ask again once the queue empties."
+
     /** library_routes.fetch's way on for a song whose match waits for a pick, after why it can't be fetched yet. */
     const val REVIEW_FIRST = "Run caracole review or settle it in overrides.toml, then fetch."
 
@@ -276,8 +279,7 @@ internal object LookupForms {
                                                lacuerda = lacuerda, harptabs = harptabs, gametabs = gametabs,
                                                ireal = ireal)
         val full = if (found != null) {
-            "$note The queue is full: not fetched now. Tonight's run looks for it, or ask again once the queue " +
-                "empties."
+            "$note The queue is full: not fetched now. $RUN_LOOKS"
         } else NOTHING_ADDED
         return LookupAsk(spec("Fetch ${song.artist} - ${song.title}", found?.key ?: song.key, commands,
                               display = found?.display ?: song.display, note = note, fetching = true), full)

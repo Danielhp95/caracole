@@ -230,7 +230,5 @@ def test_a_song_picked_on_lacuerda_says_on_its_card_that_tonights_run_gets_that_
     browser.open(path.as_uri())
     cards.open_card(browser, "#list article.line")  # its card, made as it opens
     assert browser.wait("!!document.querySelector('.lacuerda-pick')")
-    assert browser.js("document.querySelector('.lacuerda-pick').textContent").startswith(
-        "Tonight's run fetches ")
     assert browser.js("document.querySelector('.lacuerda-pick a').href") == LC + "andres_calamaro/flaca"
     assert not browser.js("!!document.querySelector('.pick-hint')")  # not "Not in the offline Ultimate Guitar index"

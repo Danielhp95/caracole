@@ -738,17 +738,22 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - The ports and their replays keep Python's words; the phone's are said at the last step: `AppConfig.words`
   (`PhoneWords.Speaker`, Assembly's) passes every route's JSON answer and every HTML page's data blocks through them,
   only the members that carry caracole's own words (`PhoneWords.carries`: `detail`, `reason`, `why`, `hint`,
-  `error`, `found`, `says`' and `line`'s `text`, `steps`' `name`), what they quote between “ and ” left as it is, the
-  rest byte for byte; of a page's own text, the versions page's and a refusal's sentence alone; never a title, a
-  name, a lyric, a command's printed lines or a library file. A failed request's alert too (`Speaker.line`). Two hooks
+  `error`, `found`, `lyrics_note`, `picked_why`, `picked_note`, `says`' and `line`'s `text`, `steps`' `name`), what they quote between “ and ” left as it is, the
+  rest byte for byte; of a page's own text, the versions page's and the refusals' sentences alone; never a title, a
+  name, a lyric or a library file. A line a command printed (the Journal's Output, the debugging files') is said in
+  them only where it is caracole's own sentence: a stage's detail after its label, a site's index not read, or how a
+  pick's or a review's line begins (`PhoneWords.printed`, `RequestsRoutes(printed = Speaker::printed)`); a search's
+  rows and songs' names stay as they are. A failed request's alert too (`Speaker.line`). Two hooks
   add what a text can't: `RequestsRoutes(outcomeWords = Speaker::outcome)`, the Journal's reason for a lookup whose
   match met an empty UG catalogue or that kept no sheet on a phone holding nothing of iReal Pro's forum's index, and
   `SearchRoutes(ownWords = PhoneWords::search)`, `unseen.said`, which rows.js's "Why isn't it found?" draws in place
   of the overrides.toml entry (the computer's answer has none), and iReal Pro's mark where search_routes.py gives
-  none. The debugging files' Journal keeps the ports' words.
+  none. The debugging files' Journal keeps the ports' outcomes.
 - `PhoneWordsTest` holds it: each swap is what its port says (run through the port where a test can), no port writes
   a swap's words twice (a retyped copy), no inline script or stylesheet holds them (the App would change a hashed
-  script), and the phone's words through the App, the Journal and the search.
+  script), and the phone's words through the App, the Journal and the search. tests/test_phone_swaps.py holds the
+  whole set of the words that promise a nightly run ("tonight", "nightly", "the next run") in the Kotlin source, its
+  data and the pages' scripts: each has a swap (tests/fixtures/phone/swaps.json) or its reason there.
 
 ### Site passes on the phone
 
@@ -1051,7 +1056,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `Videos`: `parseSearch`, `parseVideo` and `searchQuery` (PyJson.loads, Python's `str()`, truth and `float()`, an
     `AnswerError` in a ProviderError's words, an int duration too big for a float one too, on both sides; past
     PyJson's depth, its own words, a well-formed answer too, which Python reads: parse.jsonl's `phone` record);
-  - `Choose`: `choose` and `ranked` (`_ranked`'s key: tier, title, closeness, official, rank), in code points, names by
+  - `Choose`: `refused`, why each video doesn't fit (`JobContext.refused`, `Job.videos`, the Journal's), and `choose`
+    and `ranked` (`_ranked`'s key: tier, title, closeness, official, rank), in code points, names by
     core.keys.Normalize, patterns through PyRegex;
   - `Classify`: `of` (classify), `ofRun` (the exit status first), `OK_EXIT`, `OK`, `GATE` (the runner's, before both);
   - `HostGate.HostRule.YOUTUBE`: youtube.py's `PHONE_GATE` (youtube.json's `gate`: names, suffixes, port, the hosts
