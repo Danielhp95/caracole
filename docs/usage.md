@@ -3610,7 +3610,7 @@ The tab's first line counts the songs wanted and those that need review, "14 wan
 review"; each opens the Library with that Status. It goes when both are zero.
 
 **Export for debugging**, the tab's last row, saves the whole Journal as one JSON file
-(`caracole-journal-<day>.json`); **Export this request**, in a request's Output, saves that request
+(`caracole-journal-<day>.json`); **Export**, beside an open request's **Output**, saves that request
 alone (`caracole-request-<id>-<day>.json`). With each a line says what a file holds: "Your songs'
 names, the sites' addresses asked and this device's records of them. No password or token." Each
 file starts with when and where it was made (`side`: computer or phone, caracole's version, the

@@ -1,5 +1,5 @@
 """The Journal's debugging files (debug_export.py): the whole Journal ("Export for debugging", at the Journal tab's
-head) and one request ("Export this request", in its Output), made for the page's script and sent once, as the sync's
+head) and one request ("Export this request", beside its Output), made for the page's script and sent once, as the sync's
 Export is (sync_file_routes.py).
 
     POST /journal/export      a file made now (JSON ``{"job": N}`` for that request's, ``{}`` for the whole

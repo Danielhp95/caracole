@@ -1,6 +1,7 @@
 /* The Requests tab (requests.js), in the song card's style (card.css: .card-sect, .card-label, .card-rows, .card-row,
    .tile-ico): a box of rows a group. A row: its mark, its artist over its title, how it stands over when, its chevron;
-   open, a line under it, then its steps (steps.css), its reason with its buttons, and its Output. */
+   open, a line under it, then its steps (steps.css), its reason with its buttons (Output, Export, its next steps), and
+   its Output. */
 .reqs { max-width: 47.5rem; margin-inline: auto; padding-top: 18px; }
 /* The tab's first line: the wanted and review counts, the list's foot's links (library.css .status-link). */
 .reqs-counts { margin: 0 0 12px; color: var(--muted); }
@@ -50,13 +51,11 @@
 .req .btn.act { gap: 8px; min-height: 44px; }
 .req-error { flex-basis: 100%; margin: 0; color: var(--failed); font-size: .85rem; }
 .req > .req-error, .reqs-export .req-error { padding: 0 14px 10px; border: 0; }
-/* A file for debugging: the whole Journal's, the tab's last row, and a request's in its Output, a quiet button with
-   what a file holds beside it; under either what went wrong, if anything. */
+/* A file for debugging: the whole Journal's, the tab's last row, and a request's, a button beside its Output; with
+   each what a file holds, and under it what went wrong, if anything. */
 .req-holds { color: var(--muted); font-size: .8rem; line-height: 1.3; }
-.req-export { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 10px 0 0; }
-.req-export .btn { min-height: 44px; }
-.req-export .hint { flex: 1 1 14rem; margin: 0; color: var(--muted); font-size: .82rem; }
-.reqs-export .req-error:empty, .req-export .req-error:empty { display: none; }
+.req-next > .req-holds { flex-basis: 100%; margin: 0; }
+.req-export-said:empty { display: none; }
 .req-meta { margin: 2px 0 8px; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .req-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .req-steps.stages { margin-bottom: 8px; }  /* a lookup's stages, above the one command that ran them */

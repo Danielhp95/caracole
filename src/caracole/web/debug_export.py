@@ -57,7 +57,7 @@ if TYPE_CHECKING:
 
 FORMAT = 1
 JOURNAL_ACTION = "Export for debugging"  # the Journal tab's head
-REQUEST_ACTION = "Export this request"  # a request's Output
+REQUEST_ACTION = "Export this request"  # a request's Export, beside its Output, to a screen reader
 HOLDS = "Your songs' names, the sites' addresses asked and this device's records of them. No password or token."
 SECRET_SAID = "[left out]"  # what stands in a file for a secret it would have held
 KNOWN_ROWS = 200  # rows of a table ``known`` and ``song`` give at most
