@@ -224,8 +224,6 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
             "identity" to JsonPrimitive(song.key),
             "sortArtist" to JsonPrimitive(sortArtist),
             "sortTitle" to JsonPrimitive(sortTitle),
-            "artistLetter" to JsonPrimitive(CardText.letter(sortArtist)),
-            "titleLetter" to JsonPrimitive(CardText.letter(sortTitle)),
             "search" to JsonPrimitive(CardText.haystack(listOf(song.artist) + song.artists + listOf(title, song.display) +
                                                         mode)),
         ).apply { if (initials.isNotEmpty()) put("initials", JsonPrimitive(initials)) }

@@ -367,7 +367,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "宋冬野",
-      "artistLetter": "S",
       "artists": [
        "宋冬野"
       ],
@@ -415,7 +414,6 @@
       "source": "ug",
       "status": "found",
       "title": "斑马斑马",
-      "titleLetter": "B",
       "transpose": 0,
       "versions": null,
       "youtube": null,
@@ -424,7 +422,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "Sigur Rós",
-      "artistLetter": "S",
       "artists": [
        "Sigur Rós"
       ],
@@ -470,7 +467,6 @@
       "source": "ug",
       "status": "found",
       "title": "</script><!-- \"quoted\" back\\slash tab\there\nline\rreturn\bback\fform\u0001\u001f   😀 é",
-      "titleLetter": "S",
       "transpose": 0,
       "versions": null,
       "votes": 123456789012345678,
@@ -479,7 +475,7 @@
      }
     ]
    },
-   "masked": "4b1afbf2cbda5d1d3d3d7211c191b924539d57d52d85b5125ad30e267b5b9d71",
+   "masked": "003087b6a36bfba29f0adeffe791d427dbfc98f17b920461e76b3f6d105c6e47",
    "name": "chinese, sync None, badge Phone, app True"
   },
   {
@@ -630,7 +626,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "宋冬野",
-      "artistLetter": "S",
       "artists": [
        "宋冬野"
       ],
@@ -678,7 +673,6 @@
       "source": "ug",
       "status": "found",
       "title": "斑马斑马",
-      "titleLetter": "B",
       "transpose": 0,
       "versions": null,
       "youtube": null,
@@ -687,7 +681,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "Sigur Rós",
-      "artistLetter": "S",
       "artists": [
        "Sigur Rós"
       ],
@@ -733,7 +726,6 @@
       "source": "ug",
       "status": "found",
       "title": "</script><!-- \"quoted\" back\\slash tab\there\nline\rreturn\bback\fform\u0001\u001f   😀 é",
-      "titleLetter": "S",
       "transpose": 0,
       "versions": null,
       "votes": 123456789012345678,
@@ -742,7 +734,7 @@
      }
     ]
    },
-   "masked": "cb0921fd293002c0deeb2e508313baa99a943d9f4b9801f9daf99bf05d7a5d65",
+   "masked": "8c1611917929041edd9b95c6566eee7340b906255038451d4dd487f6782c25af",
    "name": "chinese, sync sheet, badge Phone, app True"
   },
   {
@@ -893,7 +885,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "宋冬野",
-      "artistLetter": "S",
       "artists": [
        "宋冬野"
       ],
@@ -941,7 +932,6 @@
       "source": "ug",
       "status": "found",
       "title": "斑马斑马",
-      "titleLetter": "B",
       "transpose": 0,
       "versions": null,
       "youtube": null,
@@ -950,7 +940,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "Sigur Rós",
-      "artistLetter": "S",
       "artists": [
        "Sigur Rós"
       ],
@@ -996,7 +985,6 @@
       "source": "ug",
       "status": "found",
       "title": "</script><!-- \"quoted\" back\\slash tab\there\nline\rreturn\bback\fform\u0001\u001f   😀 é",
-      "titleLetter": "S",
       "transpose": 0,
       "versions": null,
       "votes": 123456789012345678,
@@ -1005,7 +993,7 @@
      }
     ]
    },
-   "masked": "add016b61dd8b64b11a606ae0553669677413b62be713a8375077e02edd955b7",
+   "masked": "8aa20b854880340330fd5a7ab21ab7f5b24bde6eefd293e825e84ec16e89d0aa",
    "name": "chinese, sync sheet, badge None, app False"
   },
   {
@@ -1156,7 +1144,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "宋冬野",
-      "artistLetter": "S",
       "artists": [
        "宋冬野"
       ],
@@ -1204,7 +1191,6 @@
       "source": "ug",
       "status": "found",
       "title": "斑马斑马",
-      "titleLetter": "B",
       "transpose": 0,
       "versions": null,
       "youtube": null,
@@ -1213,7 +1199,6 @@
      {
       "added": "2026-10-01T00:00:00Z",
       "artist": "Sigur Rós",
-      "artistLetter": "S",
       "artists": [
        "Sigur Rós"
       ],
@@ -1259,7 +1244,6 @@
       "source": "ug",
       "status": "found",
       "title": "</script><!-- \"quoted\" back\\slash tab\there\nline\rreturn\bback\fform\u0001\u001f   😀 é",
-      "titleLetter": "S",
       "transpose": 0,
       "versions": null,
       "votes": 123456789012345678,
@@ -1268,7 +1252,7 @@
      }
     ]
    },
-   "masked": "929734b3338067985c1917f34c4fe941a0db88699508d05789618cbbdc09a319",
+   "masked": "749b4be2fbfc46b5f75ef5dd3d271deaa9d51f7619e138b9fc2b2817c32673f3",
    "name": "chinese, sync tab, badge None, app False"
   },
   {
@@ -1511,7 +1495,6 @@
    "card": {
     "added": "2026-10-01T00:00:00Z",
     "artist": "Sigur Rós",
-    "artistLetter": "S",
     "artists": [
      "Sigur Rós",
      "Jónsi"
@@ -1619,8 +1602,7 @@
     "sortTitle": "hoppipolla",
     "source": null,
     "status": "wanted",
-    "title": "Hoppípolla",
-    "titleLetter": "H"
+    "title": "Hoppípolla"
    },
    "files": [
     [
@@ -1700,7 +1682,6 @@
    "card": {
     "added": "2026-10-02T00:00:00Z",
     "artist": "宋冬野",
-    "artistLetter": "S",
     "artists": [
      "宋冬野"
     ],
@@ -1740,8 +1721,7 @@
     "sortTitle": "ban-ma-ban-ma",
     "source": "auto",
     "status": "found",
-    "title": "斑马斑马",
-    "titleLetter": "B"
+    "title": "斑马斑马"
    },
    "files": [
     [
@@ -1776,7 +1756,6 @@
    "card": {
     "added": "2026-10-03T00:00:00Z",
     "artist": "Guns N' Roses",
-    "artistLetter": "G",
     "artists": [
      "Guns N' Roses"
     ],
@@ -1802,8 +1781,7 @@
     "sortTitle": "sweet-child-o-mine",
     "source": null,
     "status": "ignored",
-    "title": "Sweet Child O' Mine",
-    "titleLetter": "S"
+    "title": "Sweet Child O' Mine"
    },
    "files": [
     [
@@ -1830,7 +1808,6 @@
    "card": {
     "added": "2026-10-04T00:00:00Z",
     "artist": "AC/DC",
-    "artistLetter": "A",
     "artists": [
      "AC/DC"
     ],
@@ -1848,8 +1825,7 @@
     "sortTitle": "t-n-t",
     "source": null,
     "status": "wanted",
-    "title": "T.N.T.",
-    "titleLetter": "T"
+    "title": "T.N.T."
    },
    "files": [],
    "ignored": false,
@@ -1869,7 +1845,6 @@
    "card": {
     "added": "2026-10-05T00:00:00Z",
     "artist": "Estopa",
-    "artistLetter": "E",
     "artists": [
      "Estopa"
     ],
@@ -1905,8 +1880,7 @@
     "sortTitle": "como-camaron",
     "source": null,
     "status": "found",
-    "title": "Como Camarón",
-    "titleLetter": "C"
+    "title": "Como Camarón"
    },
    "files": [
     [
@@ -1937,7 +1911,6 @@
    "card": {
     "added": "2026-10-06T00:00:00Z",
     "artist": "Gloria Trevi",
-    "artistLetter": "G",
     "artists": [
      "Gloria Trevi"
     ],
@@ -1966,8 +1939,7 @@
     "sortTitle": "pelo-suelto",
     "source": null,
     "status": "found",
-    "title": "Pelo Suelto",
-    "titleLetter": "P"
+    "title": "Pelo Suelto"
    },
    "files": [
     [
@@ -1994,7 +1966,6 @@
    "card": {
     "added": "2026-10-07T00:00:00Z",
     "artist": "Ella Baila Sola",
-    "artistLetter": "E",
     "artists": [
      "Ella Baila Sola"
     ],
@@ -2020,8 +1991,7 @@
     "sortTitle": "lo-echamos-a-suertes",
     "source": null,
     "status": "found",
-    "title": "Lo Echamos a Suertes",
-    "titleLetter": "L"
+    "title": "Lo Echamos a Suertes"
    },
    "files": [
     [

@@ -14,8 +14,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigInteger
 
 /**
- * What library_page.py writes of a song's card for the page to sort, letter, filter and list it by, as the phone's
- * cards of its own songs carry it: `_sort_key`, `_letter`, `_initials` and `_haystack` exactly
+ * What library_page.py writes of a song's card for the page to sort, filter and list it by, as the phone's
+ * cards of its own songs carry it: `_sort_key`, `_initials` and `_haystack` exactly
  * (tests/conformance/vectors/web/cards.jsonl), on normalize.py's folds (core.keys.Normalize) and Python's notion of a
  * letter or a digit (core.py.PyUnicode.isAlnum, which `[^\W_]` and `[\W_]` rest on); and of a kept file, its label,
  * its place in the song's line, the one the line opens, where it came from with no record of its site, and its link
@@ -24,12 +24,6 @@ import java.math.BigInteger
 internal object CardText {
     /** _sort_key: "The Beatles" under B, 宋冬野 under S (by pinyin). */
     fun sortKey(text: String): String = Normalize.slugKey(Normalize.romanize(text)).ifEmpty { Normalize.fold(text) }
-
-    /** _letter: a sort key's letter, "#" for a digit or anything else (drawn nowhere, kept for an app of before). */
-    fun letter(sortKey: String): String {
-        val first = sortKey.firstOrNull()
-        return if (first != null && first in 'a'..'z') (first - ('a' - 'A')).toString() else "#"
-    }
 
     /** _initials: "wywh" for Wish You Were Here (斑马斑马's by pinyin, "bmbm"); "" for a title of one word. */
     fun initials(title: String): String {

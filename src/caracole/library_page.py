@@ -1117,8 +1117,6 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
         "identity": song.key,
         "sortArtist": sort_artist,
         "sortTitle": sort_title,
-        "artistLetter": _letter(sort_artist),
-        "titleLetter": _letter(sort_title),
         # Only the key's mode, so that "minor" finds every minor song: the script finds a typed key
         # ("a minor", "f#m") by its pitch class instead, which a substring of "a minor" can't do.
         "search": _haystack([song.artist, *song.artists, title, song.display,
@@ -1359,13 +1357,6 @@ def _downloaded(conn: sqlite3.Connection) -> dict[int, dict[str, str]]:
 def _sort_key(text: str) -> str:
     """Sorts "The Beatles" under B and 宋冬野 under S (by pinyin)."""
     return slug_key(romanize(text)) or fold(text)
-
-
-def _letter(sort_key: str) -> str:
-    """A sort key's letter; "#" for a digit or anything else. Drawn nowhere since the A-Z strip went (2026-12-19), but
-    kept in a song's data: an app of before refuses a computer's page data without it (MirrorPageData.kt)."""
-    first = sort_key[:1]
-    return first.upper() if "a" <= first <= "z" else "#"
 
 
 def _initials(title: str) -> str:

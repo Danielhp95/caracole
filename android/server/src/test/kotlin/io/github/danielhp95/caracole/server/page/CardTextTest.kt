@@ -17,7 +17,7 @@ class CardTextTest {
     @Test
     fun `sort keys, letters, initials, haystacks and a kept file's label, order, link and source are library_page's`() {
         val records = Corpus.records("web/cards.jsonl")
-        assertTrue(records.size > 3000)
+        assertTrue(records.size > 2500)
         val seen = HashSet<String>()
         for (r in records) {
             seen.add(r.fn)
@@ -25,7 +25,6 @@ class CardTextTest {
             val texts = { r.args[0].jsonArray.map { it.jsonPrimitive.content } }
             val made: JsonElement = when (r.fn) {
                 "caracole.library_page._sort_key" -> JsonPrimitive(CardText.sortKey(text()))
-                "caracole.library_page._letter" -> JsonPrimitive(CardText.letter(text()))
                 "caracole.library_page._initials" -> JsonPrimitive(CardText.initials(text()))
                 "caracole.library_page._haystack" -> JsonPrimitive(CardText.haystack(texts()))
                 "caracole.library_page._label" -> JsonPrimitive(CardText.label(text()))
@@ -47,12 +46,7 @@ class CardTextTest {
             }
             assertEquals(r.out, made, "${r.fn}(${r.args})")
         }
-        assertEquals(9, seen.size, "every function the corpus holds: $seen")
-    }
-
-    @Test
-    fun `a letter is the sort key's first, A to Z, else #`() {
-        assertEquals(listOf("B", "Z", "#", "#", "#", "#"), listOf("beatles", "zz", "1999", "", "é", "😀").map { CardText.letter(it) })
+        assertEquals(8, seen.size, "every function the corpus holds: $seen")
     }
 
     @Test
