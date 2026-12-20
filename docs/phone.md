@@ -135,7 +135,7 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   computer's settings, which the phone takes at a sync; a phone that never synced has every site on.
   Nothing of the computer's numbers or cooldowns shows there.
 - **Export PDF** opens Android's print dialog, to print or save as PDF.
-- The Journal's **Export for debugging** (at its head) and **Export this request** (in a request's
+- The Journal's **Export for debugging** (its last row) and a request's **Export** (beside its
   Output) hand a JSON file to Android's share sheet, to send to whoever is helping: the requests,
   what each asked which site, and this phone's records of the song, the same file the computer
   saves ([usage](usage.md#journal)). The form token and the computer's address are left out.

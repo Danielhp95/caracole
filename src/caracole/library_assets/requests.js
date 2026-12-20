@@ -6,7 +6,8 @@
 // is a mark of what the request is about (``MARKS``), its artist over its title (the data's ``song``; its name whole
 // when it has none, never split), its outcome as a coloured word over when it ended, and a chevron: a tap opens it, to
 // its reason, its next steps (a link, or a form), its steps (library.js's list of them, as a song's open card draws it)
-// and its Output: what it ran, and what each command printed, which the tab asks for once it is opened (?open=N). The
+// and its Output: what it ran, and what each command printed, which the tab asks for once it is opened (?open=N), with
+// Export, its file for debugging, beside it. The
 // first that needs you shows open, and one that runs; nothing but you shuts a row again (``folds``).
 // #tab=requests&job=N opens that request and its Output and brings it into view (a request line's Details, the server
 // sending a form back here). The last row is Export for debugging.
@@ -86,23 +87,13 @@
 
   // A file for debugging (web/journal_export_routes.py, debug_export.py): the whole Journal's, or a request's, made
   // with the form token, then its link followed, once: the browser saves it, the phone hands it to its share sheet.
-  // With each, what a file holds; under it, what went wrong. The Journal's is a row of its own, its last.
+  // With the Journal's, what a file holds (a request's says it as its title); under each, what went wrong. The Journal's is a row of its own, its last; a request's
+  // a button beside its Output.
   const HOLDS = "Your songs' names, the sites' addresses asked and this device's records of them. No password or token.";
-  const exportBox = (label, doc) => {
-    const whole = doc.job === undefined;
-    const box = el("div", whole ? "card-rows reqs-export" : "req-export");
-    const go = el("button", whole ? "card-row" : "btn small", whole ? null : label);
-    const holds = el(whole ? "span" : "p", whole ? "req-holds" : "hint", HOLDS);
-    if (whole) {
-      const words = el("span", "tile-words");
-      words.append(el("span", "row-name", label), holds);
-      const chevron = el("span", "req-chevron aside");
-      chevron.appendChild(glyph("chevron"));
-      go.append(mark("upload"), words, chevron);
-    }
+  const exporting = (go, doc) => {  // makes ``go`` the button of one: gives the line that says what went wrong
     go.type = "button";
     go.dataset.focus = "export";
-    const said = el("p", "req-error");
+    const said = el("p", "req-error req-export-said");
     said.setAttribute("role", "status");
     go.addEventListener("click", () => {
       go.disabled = true;
@@ -128,7 +119,17 @@
           said.textContent = "No answer from caracole serve. Is it running?";
         });
     });
-    box.append(go, ...(whole ? [] : [holds]), said);
+    return said;
+  };
+  const exportRow = () => {
+    const box = el("div", "card-rows reqs-export");
+    const go = el("button", "card-row");
+    const words = el("span", "tile-words");
+    words.append(el("span", "row-name", "Export for debugging"), el("span", "req-holds", HOLDS));
+    const chevron = el("span", "req-chevron aside");
+    chevron.appendChild(glyph("chevron"));
+    go.append(mark("upload"), words, chevron);
+    box.append(go, exporting(go, {}));
     return box;
   };
 
@@ -154,7 +155,7 @@
   counts.hidden = true;
   drawCounts();
   document.addEventListener("caracole:counts", drawCounts);
-  panel.append(counts, status, empty, groupsBox, exportBox("Export for debugging", {}));
+  panel.append(counts, status, empty, groupsBox, exportRow());
 
   const opened = new Set();  // the requests whose Output is open
   const folds = new Map();  // request id -> whether its row is open: by your tap, or as it was first shown open
@@ -195,7 +196,7 @@
 
   const refuse = (item, text) => {
     if (!item) return;
-    let line = item.querySelector(".req-error");
+    let line = item.querySelector(".req-error:not(.req-export-said)");
     if (!line) {
       line = el("p", "req-error");
       line.setAttribute("role", "alert");
@@ -356,7 +357,6 @@
     box.appendChild(el("p", "req-meta", o.meta || ""));
     if (listOf(o.stages).length) box.appendChild(stepsList(listOf(o.stages), "req-steps stages"));
     box.appendChild(stepsList(listOf(o.steps), "req-steps"));
-    box.appendChild(exportBox("Export this request", { job: id }));
     const go = el("button", "btn act", "Output");
     go.type = "button";
     go.dataset.focus = "output";
@@ -449,8 +449,11 @@
     const next = el("div", "req-next");
     if (typeof r.reason === "string" && r.reason) next.appendChild(el("p", "req-reason", r.reason));
     const buttons = el("div", "req-buttons");
-    buttons.append(output.go, ...(state === "queued" ? [] : actions));
-    next.appendChild(buttons);
+    const save = el("button", "btn act", "Export");
+    save.setAttribute("aria-label", "Export this request");
+    save.title = HOLDS;
+    buttons.append(output.go, save, ...(state === "queued" ? [] : actions));
+    next.append(buttons, exporting(save, { job: id }));
     if (chips.length) more.appendChild(stepsOf(chips, !active));
     more.appendChild(next);
     if (offer) more.appendChild(transcribeForm(offer));
