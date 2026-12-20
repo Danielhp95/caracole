@@ -422,7 +422,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     (before `#pill`) while narrow, the focus kept on the control that had it: at load, and as `wide` changes; the tab
     order changes with it (the toolbar right after the title);
   - viewer.css's `@media screen and (min-width: 1200px)` block: sticky at the window's top once the title scrolls
-    away, on the page's background, `z-index` 6 (over the song, under every layer and popover), a row of pills in the
+    away, on the page's background, `z-index` 6 (over the song, under every layer and popover), a row of buttons in the
     phone's order, none pushed to the end, 56 px tall (`--toolbar`); `--foot` is the safe area alone there, and
     `html:not([data-full])`'s `scroll-padding-top` keeps what is brought into view below it; the bar's
     `html[data-panel]` inset is below 1200 px alone;
@@ -508,7 +508,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   nothing; sung.py `chart_lines`: a row `x3` its bars three times, a break inside a bar dropped, a whole chart over
   plain lyrics its rows alone, `[end, null]` after a row where nothing starts within a bar, the median bar). viewer.js
   `lightSung` washes the row as any line and marks the bar playing (`cellOf`: the entry's place in its row's run,
-  modulo its `.barcell`s) `.barcell.at`, a `--accent-soft` cell of 6 px corners (its `::before`, the cell its own
+  modulo its `.barcell`s) `.barcell.at`, a `--accent-soft` cell of `--radius-s` corners (its `::before`, the cell its own
   stacking context over the wash); while ♪ plays the filling bar is that cell's (`.barcell.at[data-along]::after`,
   4 px, a track a shade darker), never the line's; none on paper. Nothing is stored: no raw, relay or input changes.
 - **No page takes a key** (the owner's choice of 2026-11-22, for Vimium: "Remove the keybindings that caracole takes

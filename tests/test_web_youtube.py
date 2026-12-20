@@ -93,7 +93,7 @@ def test_a_song_of_the_library_gets_its_sheet_from_the_video_pasted_on_its_card(
     assert response.status == 200, response.body
     view = answer(response)["job"]
     assert (view["kind"], view["songId"], view["identity"]) == ("song", song.id, song.key)
-    assert view["line"] == {"tone": "queued", "text": "Queued…", "link": None, "details": None}
+    assert view["line"] == {"tone": "queued", "text": "Queued", "link": None, "details": None}
     [job] = queue.snapshot()
     assert job.song_key == YOUTUBE_SHEET + song.key and job.display == "Nick Cani - Vikingos veganos"
     # The video goes to the command as its plain address: never the playlist, the search or the tracking.

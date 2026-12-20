@@ -1483,7 +1483,7 @@ def test_a_song_fetched_now_remakes_the_songbooks_it_is_in_and_no_other(cfg, con
     assert result.ok
     assert (cfg.library_dir / "_songbooks" / "Campfire" / "songbook.html").is_file()
     assert not (cfg.library_dir / "_songbooks" / "Other").exists()
-    assert ("songbooks", "running", "Campfire") in progress.said  # caracole serve's "Remaking songbook Campfire…"
+    assert ("songbooks", "running", "Campfire") in progress.said  # caracole serve's "Remaking songbook Campfire"
     assert ("songbooks", "done", "Campfire remade") in progress.said
 
 

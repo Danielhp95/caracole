@@ -144,13 +144,13 @@ class MergeProgressTest {
     }
 
     @Test fun eachStepIsSaidInThePhonesWords() {
-        assertEquals("Comparing with the phone's catalogues…", MergeProgress("", MergeProgress.PLANNING, 0, 6).words())
+        assertEquals("Comparing with the phone's catalogues", MergeProgress("", MergeProgress.PLANNING, 0, 6).words())
         assertEquals("Importing · Ultimate Guitar", MergeProgress("ug", "", 0, 6).words())
         assertEquals("Importing · Ultimate Guitar", MergeProgress("ug", "sitemap", 0, 41).words())
         assertEquals("Importing · Ultimate Guitar · 600,000 of 1,521,145 tabs",
                      MergeProgress("ug", MergeProgress.TAB, 600_000, 1_521_145).words())
         assertEquals("Importing · harptabs.com", MergeProgress("harptabs", "artist page", 0, 12).words())
-        assertEquals("Making the search index ready…", MergeProgress("ug", MergeProgress.OPTIMIZE, 0, 0).words())
+        assertEquals("Making the search index ready", MergeProgress("ug", MergeProgress.OPTIMIZE, 0, 0).words())
         assertEquals(MergeProgress("ug", MergeProgress.TAB, 0, 9).step, MergeProgress("ug", MergeProgress.TAB, 5, 9).step)
     }
 
@@ -159,11 +159,11 @@ class MergeProgressTest {
         // the rows checked, never "Importing" as if every row were new; a site it held none of, the catalogues' words.
         val words = MergeProgress.Updating(setOf("ug"))
         assertEquals(listOf(
-            "Comparing with the phone's catalogues…", "Ultimate Guitar", "Ultimate Guitar · 3 sitemaps newer on the computer",
+            "Comparing with the phone's catalogues", "Ultimate Guitar", "Ultimate Guitar · 3 sitemaps newer on the computer",
             "Ultimate Guitar · 3 sitemaps newer on the computer · 50,000 of 117,701 tabs checked",
             "Ultimate Guitar · 12 tabs of its artist pages newer on the computer",
             "Ultimate Guitar · 1 artist of its directory newer on the computer",
-            "Importing · gtptabs.com", "Importing · gtptabs.com", "Making the search index ready…",
+            "Importing · gtptabs.com", "Importing · gtptabs.com", "Making the search index ready",
         ), listOf(
             MergeProgress("", MergeProgress.PLANNING, 0, 2), MergeProgress("ug", "", 0, 2),
             MergeProgress("ug", "sitemap", 0, 3), MergeProgress("ug", MergeProgress.TAB, 50_000, 117_701),

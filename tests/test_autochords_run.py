@@ -1363,14 +1363,14 @@ def test_each_song_due_is_said_as_its_chords_are_worked_out_n_of_those_due(conn,
         stats = run(conn, cfg)
     assert stats.generated == 2 and done.id
     said = [r.getMessage() for r in caplog.records if r.getMessage().startswith("Working out")]
-    assert said == ["Working out the chords of A - One (1 of 2)…", "Working out the chords of A - Two (2 of 2)…"]
+    assert said == ["Working out the chords of A - One (1 of 2)", "Working out the chords of A - Two (2 of 2)"]
     caplog.clear()
     one = get_song(conn, done.id)
     update_song(conn, one.id, audio_mtime=one.audio_mtime + 60)  # one song due alone: no count
     with caplog.at_level(logging.INFO, logger="caracole.autochords.run"):
         run(conn, cfg, only={one.id})
     assert [r.getMessage() for r in caplog.records if r.getMessage().startswith("Working out")] == [
-        "Working out the chords of A - Done…"]
+        "Working out the chords of A - Done"]
 
 
 def test_a_file_that_will_not_decode_fails_alone(conn, cfg, tmp_path, caplog):
@@ -2656,7 +2656,7 @@ def test_the_count_of_songs_due_counts_those_the_words_make_due(conn, cfg, tmp_p
     finally:
         hearing.close()
     said = [r.getMessage() for r in caplog.records if r.getMessage().startswith("Working out the chords")]
-    assert said == ["Working out the chords of Nobody - Two (1 of 2)…", "Working out the chords of Nobody - One (2 of 2)…"]
+    assert said == ["Working out the chords of Nobody - Two (1 of 2)", "Working out the chords of Nobody - One (2 of 2)"]
     assert all(over_words(conn, s) for s in songs)
 
 

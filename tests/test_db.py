@@ -861,9 +861,9 @@ def test_an_upgrade_says_so_and_one_waiting_for_another_caracoles_says_that(tmp_
         waiting.join(10)
     assert opened == [None]  # opened, migrated and closed in its thread
     said = [r.getMessage() for r in caplog.records if r.name == "caracole.progress"]
-    assert said == [f"Waiting for another caracole to upgrade the database ({path})…",
+    assert said == [f"Waiting for another caracole to upgrade the database ({path})",
                     f"Upgrading the database from schema 1 to {db.SCHEMA_VERSION} (a copy first: "
-                    "caracole.sqlite.v1.bak)…"]
+                    "caracole.sqlite.v1.bak)"]
     caplog.clear()
     with caplog.at_level(logging.INFO, logger="caracole.progress"):
         db.connect(tmp_path / "new.sqlite").close()

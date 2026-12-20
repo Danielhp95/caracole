@@ -153,7 +153,7 @@ def test_by_hand_each_long_stage_says_what_it_does_on_a_live_line_cleared_for_ea
     result = invoke(config, "--song", "Nick Cani - Vikingos veganos")
     assert result.exit_code == 0, result.output
     shown = screen.shown()
-    assert shown[:2] == ["Song…", "Vocals…"] and "Words · loading Whisper" in shown, shown
+    assert shown[:2] == ["Song", "Vocals"] and "Words · loading Whisper" in shown, shown
     assert any(line.startswith("Vocals · ~") and line.endswith(" min") for line in shown), shown
     assert any(line.startswith("Words · 0:00 of ") for line in shown), shown
     assert any(line.startswith("Chords · ") for line in shown), shown

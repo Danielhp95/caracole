@@ -5,17 +5,17 @@ It is read from the job (jobs.py) and, once the job is over, from what the
 library knows of its song (``SongFacts``), never from which commands the job
 ran. So a job of other commands reads the same way:
 
-- **Queued**: "Queued…", or "Queued · 2 requests ahead…".
-- **Running**: its running step's label, as "Adding to the library…". A
+- **Queued**: "Queued", or "Queued · 2 requests ahead".
+- **Running**: its running step's label, as "Adding to the library". A
   step's label is written to be this line. A lookup, one ``caracole get``,
   says its running stage's line instead (``STAGE_LINES``), as "Fetching from
-  UG…" ("Fetching from LaCuerda…" while its sheet stage says it
-  asks LaCuerda, ``get.SHEET_FROM``), or "Waiting for the library…"
+  UG" ("Fetching from LaCuerda" while its sheet stage says it
+  asks LaCuerda, ``get.SHEET_FROM``), or "Waiting for the library"
   while its lock is held by a nightly run that lets it go first at its next
   pause. A stage that takes minutes (``LONG_STAGES``: a sheet from a YouTube
   video's audio and chords, a transcription's vocals, words and chords, a
   sync's indexes and pages, an index merge) puts what it says it does after
-  its line, as it goes: "Transcribing the lyrics · 1:20 of 3:45…", so that a
+  its line, as it goes: "Transcribing the lyrics · 1:20 of 3:45", so that a
   line of half an hour moves.
 - **Cancelled**: taken out of the queue before it ran (``JobQueue.cancel``),
   whatever it was for.
@@ -49,7 +49,7 @@ ran. So a job of other commands reads the same way:
   read: …" for a cooldown, a block, a spent budget or an error), and a query
   of LaCuerda's search (``jobs.LACUERDA_SEARCH``) in the words ``caracole
   lacuerda --search`` ends with ("Searched: …", "Found already: …", "Nothing
-  found: …", or "Not searched: …"); while it runs, "Searching LaCuerda…"; and a
+  found: …", or "Not searched: …"); while it runs, "Searching LaCuerda"; and a
   harptabs.com artist page's read (``jobs.HARPTABS_ARTIST``), as a LaCuerda
   one's, in the words ``caracole harptabs --artist`` ends with, and a UG link's
   read (``jobs.UG_LINK``) in those ``caracole ug --link`` ends with. An add of a
@@ -64,7 +64,7 @@ ran. So a job of other commands reads the same way:
   singing heard", "the GPU failed: …"). So does a sheet from an audio file
   you gave (``jobs.AUDIO_SHEET``).
   A song's lyrics searched under a name (``jobs.LYRICS_SEARCH``), no song's, says
-  while it runs its step's label ("Looking for lyrics under “Artist - Title”…"),
+  while it runs its step's label ("Looking for lyrics under “Artist - Title”"),
   then the words ``caracole lyrics --as`` ends with, as LaCuerda's search's:
   "Searched: …", "Nothing found: …" or "Not searched: …" (a site failed or waited).
   A record of it picked (``jobs.LYRICS_PICK``) says Ready once its lyrics stage
@@ -80,7 +80,7 @@ ran. So a job of other commands reads the same way:
   another caracole sent taken (``caracole peer take``, peer_routes.py) or a pull of its units "Taken"; with a unit
   left as it was (the owner skipped it, or it changed on a side since the comparison), "Synced · 2 changes left as
   they were", a wait; and a stage that failed though the command ended (a take with no backup first), in that stage's
-  words, a wait too. While one runs, its running stage's line (``STAGE_LINES``: "Taking their entries…").
+  words, a wait too. While one runs, its running stage's line (``STAGE_LINES``: "Taking their entries").
   Another caracole's index pages merged (``caracole index merge --progress``) say "Merged".
 
 A caracole with no to-do page (the phone's, ``job_line``'s ``todo=None``) says a Not on the sites and a review with
@@ -292,13 +292,13 @@ def job_line(job: Job, song: SongFacts | None, *, ahead: int = 0, songbook_page:
     ``todo``: the to-do page a Not found or a review with nothing to pick links, None for a caracole with none (the
     phone's): the same words, with no link."""
     if job.state == "queued":
-        return Line("queued", f"Queued · {plural(ahead, 'request')} ahead…" if ahead else "Queued…")
+        return Line("queued", f"Queued · {plural(ahead, 'request')} ahead" if ahead else "Queued")
     if job.state == "running":
         if job.stages:
             return Line("running", _stage_line(job.stages, new=song is None))
         step = next((s for s in job.steps if s.state == "running"), None) or next(
             (s for s in job.steps if s.state == "waiting"), None)
-        return Line("running", f"{step.label}…" if step else "Running…")
+        return Line("running", f"{step.label}" if step else "Running")
     if job.state == "cancelled":  # it never ran: nothing to read from its song
         return Line("cancelled", "Cancelled")
     details = details_href(job.id)
@@ -479,18 +479,18 @@ def _stage_line(stages: list[Stage], *, new: bool = False) -> str:
     stage = next((s for s in stages if s.state == "running"), None) or next(
         (s for s in stages if s.state == "waiting"), None)
     if stage is None:
-        return "Running…"
+        return "Running"
     if stage.state == "running" and stage.detail.startswith(_WAITING):
-        return "Waiting for the library…"
+        return "Waiting for the library"
     if stage.name == "song" and new:
-        return "Adding to the library…"
+        return "Adding to the library"
     if stage.state == "running" and stage.name == "sheet" and stage.detail in _SHEET_LINES:
-        return f"{_SHEET_LINES[stage.detail]}…"
+        return f"{_SHEET_LINES[stage.detail]}"
     if stage.state == "running" and stage.name == "songbooks" and stage.detail:
-        return f"Remaking songbook {stage.detail}…"
+        return f"Remaking songbook {stage.detail}"
     if doing(stage):
-        return f"{STAGE_LINES.get(stage.name, stage.label)} · {stage.detail}…"
-    return f"{STAGE_LINES.get(stage.name, stage.label)}…"
+        return f"{STAGE_LINES.get(stage.name, stage.label)} · {stage.detail}"
+    return f"{STAGE_LINES.get(stage.name, stage.label)}"
 
 
 def doing(stage: Stage) -> bool:

@@ -272,7 +272,7 @@ def _export(cfg: Config, file: Path, sites: list[str]) -> None:
 
 
 def _kept(names: list[str]) -> None:
-    """``caracole index publish --kept NAME…``: those of the names the Keep rule deletes, a line each."""
+    """``caracole index publish --kept NAME``: those of the names the Keep rule deletes, a line each."""
     from caracole import catalogues, db
 
     keep = catalogues.kept(names, schema=db.SCHEMA_VERSION, now=utcnow())

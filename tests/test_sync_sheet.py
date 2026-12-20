@@ -827,7 +827,7 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
     url = served(fake, sync="sheet", jobs=(VIEWS[1],)) + "#sheet=sync"
     with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
         at_view(page, "going")
-        assert page.js("document.getElementById('sync-going-line').textContent") == "Taking their entries…"
+        assert page.js("document.getElementById('sync-going-line').textContent") == "Taking their entries"
         assert page.js("document.getElementById('sync-title').textContent") == "Syncing with Studio"
         assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", "done"], ["Library", "now"],
                                   ["Songbooks", "now"], ["Catalogues", ""]]

@@ -377,7 +377,7 @@ It is rows.js's, shared by both pages:
     the line;
   - as the removal is sent its card closes (`sendRemoval`, `closeForGood`: its ⋯ menu closed, its history entry taken
     back as card.js does; from 1200 px the pane let go, `unselect`), and its line alone, one line tall, says
-    "Removing…", then Removed once its job is done (a song removed elsewhere and learnt of as below says Removed
+    "Removing", then Removed once its job is done (a song removed elsewhere and learnt of as below says Removed
     too), for `GONE_AFTER` (2 s, the timers' `gone`), then leaves (`leaveSoon`);
   - leaving, the list is drawn again by `render` (a fresh page's bands, folds, runs, counts and A-Z strip, no removed
     song), the lines above where they were on the screen (`steady`), the focus on it given to the next line of its
@@ -640,7 +640,7 @@ It is rows.js's, shared by both pages:
   byte in the order of `library_page.STYLESHEETS`, `SCRIPTS` and `TEMPLATES`, where a new file is listed
   (test_library_assets.py).
 - **Four corner radii** (stage 1f; base.css `:root`): `--radius-s` 4 px, `--radius-m` 8 px, `--radius-l` 12 px and
-  `--radius-pill` 999 px, besides square and 50 %; every stylesheet takes its radii from them, caracole serve's own pages' too (base.css inlined first).
+  `--radius-pill` 999 px, besides square and 50 %, and every button, its track or a field beside it from `--radius-b` 8 px (`--radius-b-in` 5 px inside a track; the owner's pick of 2026-12-19, "not fully round"), round alone a play button's disc, a switch, a count's badge and the scroll's pill; every stylesheet takes its radii from them, caracole serve's own pages' too (base.css inlined first).
 - **The text's pixel** (base.css `--sp`, the owner's ask of 2026-11-22: on the phone a pinch that grew the text alone
   left the tiles and the chevrons as they were): the Android app's pinch sets the WebView's text zoom, which sizes the
   text and its line heights, never a length in px or rem (WebView 133, measured: `1rem` stays 16px at 200 %), so what
@@ -650,7 +650,7 @@ It is rows.js's, shared by both pages:
   height is 16px for it), at most `(100vw - 82px) / 152`, so a phone's line stays one row, its key on the screen (its
   title's least room, a button (43.2) and its key's cell (44 on a touch screen) are 152 of them; 82px the page's, an opened card's and the line's
   paddings, borders and gaps; 192 and 88px while it had its chevron; in Select mode the lists' own, `.selecting .list`
-  and `#found`, at most `(100vw - 132px) / 152`, its box's 44 px and gap off the room, and Select's columns in it too,
+  and `#found`, at most `(100vw - 112px) / 152`, its box's 24 px and gap off the room, and Select's columns in it too,
   songbooks.css), and 1px at least from that room; never in a
   `font-size` or a `line-height`, which the zoom sizes already (a line height in it grows twice), nor where a box's height is a line height (a count's
   digits centred by the grid). The tiles' container queries are in `rlh` (24.9375rlh is 399px at the pages' own
@@ -771,7 +771,7 @@ It is rows.js's, shared by both pages:
   as a bar across its foot (`.step-segs`, steps.css: done green, the one in hand amber, to come grey; the owner's pick
   5B of 2026-12-19), none while the server names no steps, with the step in hand and its place, "Chords · 3 of 6",
   which a song the library hasn't got yet has at its title's right (`.line-step`, library.js `stepTwin`), as its
-  "Queued…" and Cancel are;
+  "Queued" and Cancel are;
   its sheet made (the view done, its line's tone `ready`), a tick after its title and an orange wash with the
   accent's edge (`.line.made`), and 1.4 s on the line leaves "Just requested" for its artist's songs, by title, in
   the list's band or the sites' results' group (a folded artist's band unfolded), washed until the next search; an

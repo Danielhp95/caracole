@@ -346,7 +346,7 @@ def test_the_queue_moves_the_jobs_stages_as_the_command_reports_them(cfg, conn, 
         job = queue.job(1)
         assert [(s.name, s.state) for s in job.stages] == [("tab", "done"), ("artist", "running")]
         assert job.stages[0].detail == "斑马斑马 by 宋冬野, chords"
-        assert job_line(job, None).text == "Reading the artist's page on UG…"
+        assert job_line(job, None).text == "Reading the artist's page on UG"
         go_on.set()
         while time.monotonic() < deadline and queue.job(1).active:
             time.sleep(0.02)

@@ -276,7 +276,7 @@ def test_fetch_now_shows_its_progress_on_the_line_then_its_files(serve, cfg, con
 
     assert '<main class="list" id="list">' in dom  # still the library: no other page
     seen = attribute(dom, "data-seen")
-    assert "Fetching from UG…" in seen, seen
+    assert "Fetching from UG" in seen, seen
     shown = card(dom, "Creep")
     line = re.search(r'<p class="progress"[^>]*>.*?</p>', shown, re.S).group(0)
     assert 'role="status"' in line and 'data-tone="ready"' in line  # read out as it changes
@@ -329,11 +329,11 @@ def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, t
         "oasis", "radiohead"]
     shown = card(listed.group(1), "Creep")
     assert "Radiohead" in shown and "Ready" in shown and re.search(SHEET_BUTTON, shown)
-    # Its line is the one "Sending…" was written in, there as here: a screen reader hears it change, to the end.
+    # Its line is the one "Sending" was written in, there as here: a screen reader hears it change, to the end.
     assert shown.count('class="progress"') == 1
     assert attribute(dom, "data-same") == {"requested Creep": True, "list Creep": True}
     seen = attribute(dom, "data-seen")
-    assert "Adding to the library…" in seen or "Queued…" in seen, seen
+    assert "Adding to the library" in seen or "Queued" in seen, seen
     assert "Radiohead - Creep" in cfg.wanted_file.read_text(encoding="utf-8")
     # The foot line counts the songs, the one requested among them, and what is wanted.
     assert re.search(r'<p class="lib-foot" id="lib-foot"><b>2</b> songs · <a class="status-link"[^>]*>1 wanted</a></p>',
@@ -371,7 +371,7 @@ def test_a_new_songs_request_shows_after_a_reload(serve, cfg, conn, tmp_path):
     assert requested and "hidden" not in requested.group(0)[:80], dom[-3000:]
     shown = card(requested.group(1), "Creep")
     assert "Radiohead" in shown and "Ready" in shown and re.search(SHEET_BUTTON, shown)
-    assert "Adding to the library…" in attribute(dom, "data-seen")
+    assert "Adding to the library" in attribute(dom, "data-seen")
 
 
 def test_a_server_that_doesnt_answer_says_so_on_the_line_then_goes_on(serve, cfg, conn, tmp_path):
@@ -382,7 +382,7 @@ def test_a_server_that_doesnt_answer_says_so_on_the_line_then_goes_on(serve, cfg
     dom = dump_dom(url, tmp_path)
 
     seen = attribute(dom, "data-seen")
-    assert "The database can't be read: locked. Trying again…" in seen, seen
+    assert "The database can't be read: locked. Trying again." in seen, seen
     line = re.search(r'<p class="progress"[^>]*>.*?</p>', card(dom, "Creep"), re.S).group(0)
     assert 'data-tone="ready"' in line and "Trying again" not in line
 
@@ -517,7 +517,7 @@ def test_a_pick_on_a_line_shows_how_it_goes_there_then_the_sheet(serve, cfg, con
 
     assert '<main class="list" id="list">' in dom  # still the library: no other page
     seen = attribute(dom, "data-seen")
-    assert "Noting your answer in overrides.toml…" in seen and "Fetching from UG…" in seen, seen
+    assert "Noting your answer in overrides.toml" in seen and "Fetching from UG" in seen, seen
     shown = card(dom, "Creep")
     line = re.search(r'<p class="progress"[^>]*>.*?</p>', shown, re.S).group(0)
     assert 'data-tone="ready"' in line and "Open" not in line  # folded away: the line opens the sheet
@@ -622,7 +622,7 @@ COUNTDOWN = """(() => {
     const p = window.song.querySelector('.progress');
     if (!p) return;
     if (window.lines[window.lines.length - 1] !== p.textContent) window.lines.push(p.textContent);
-    if (window.sentAt === undefined && p.textContent.startsWith('Removing…')) {  // sent: Undo gone, its card closed
+    if (window.sentAt === undefined && /^Removing(?! in )/.test(p.textContent)) {  // sent: Undo gone, its card closed
       window.sentAt = performance.now();
       const card = cardOf(window.song);
       window.cardAtSend = Boolean(card && card.checkVisibility());
@@ -676,7 +676,7 @@ def test_remove_counts_down_on_the_line_then_removes_the_song_there(serve, cfg, 
     assert said[0].startswith("Removing in 5 s") and counted == sorted(counted, reverse=True), said
     assert set(counted) == {5, 4, 3, 2, 1}, said
     then = said[len(counted):]
-    assert then[0].startswith("Removing…") and then[-1] == "Removed", said
+    assert then[0].startswith("Removing") and then[-1] == "Removed", said
     assert not any(text.startswith("Removing in") for text in then), said
     assert counting, said  # what goes came while it counted down
     assert counting["role"] == "status" and counting["focus"] and counting["remove"]  # Remove… waits, Undo has it

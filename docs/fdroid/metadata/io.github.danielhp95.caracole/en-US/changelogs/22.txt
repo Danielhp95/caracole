@@ -1,0 +1,6 @@
+- One look on every screen: the same colours, corners and buttons
+- What you picked stands out the same way everywhere: a soft orange fill with orange text
+- Every button has the same slightly rounded corners, in Settings and Backups too
+- Picking songs for a songbook: small tick boxes, more room for the titles
+- Shorter labels: no more trailing dots
+- caracole asks to redraw your sheets once, to give them the new look

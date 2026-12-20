@@ -24,7 +24,7 @@ button.book-line:hover { background: var(--raised); }
 .book-line:focus-visible, .new-book:focus-visible { outline-offset: -3px; border-radius: var(--radius-l); }
 /* The one open beside the list (on a phone none is: the list is put away). */
 @media (min-width: 900px) {
-  .book-line[aria-current="true"] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+  .book-line[aria-current="true"] { background: var(--sel); }
   .book-line[aria-current="true"] .book-name { color: var(--accent); }
 }
 .book-name { font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
@@ -45,7 +45,7 @@ button.book-line:hover { background: var(--raised); }
 .book-head h2:focus { outline: none; }
 .book-head .book-meta { margin: 0; }
 .book-tool { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
-  border-radius: var(--radius-m); background: none; color: var(--muted); font: inherit; font-size: 1.3rem; line-height: 1;
+  border-radius: var(--radius-b); background: none; color: var(--muted); font: inherit; font-size: 1.3rem; line-height: 1;
   cursor: pointer; }
 .book-tool:hover, .book-tool[aria-expanded="true"] { background: var(--raised); color: var(--text); }
 .book-tool:disabled { opacity: .5; cursor: default; }
@@ -134,7 +134,7 @@ a.set-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .set-gone { color: var(--muted); font-size: .82rem; font-weight: 600; }
 /* A song dragged: over the others, which make room for it as it passes. */
 .set-line.dragging { position: relative; z-index: 2; border-radius: var(--radius-l); background: var(--raised);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 22%); }
+  box-shadow: var(--pop-shadow); }
 .set-line.dragging .grip { cursor: grabbing; }
 @media (prefers-reduced-motion: no-preference) {
   .set-line.making-room { transition: transform .12s ease-out; }
@@ -165,7 +165,7 @@ a.set-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* − value +: the value as wide whatever it says, so that a step stays under the finger. */
 .steps-of { display: flex; align-items: center; }
 .steps-of button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0;
-  border: 0; border-radius: var(--radius-m); background: var(--raised); color: var(--text); cursor: pointer;
+  border: 0; border-radius: var(--radius-b); background: var(--raised); color: var(--text); cursor: pointer;
   touch-action: manipulation; }
 .steps-of button:hover { background: color-mix(in srgb, var(--text) 8%, var(--raised)); }
 .steps-of button[aria-disabled="true"] { background: var(--raised); cursor: default; }
@@ -175,22 +175,22 @@ a.set-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .step-value { width: 8.6rem; height: 44px; color: var(--text); font: inherit; font-size: .95rem; font-weight: 650; }
 span.step-value { display: grid; place-items: center; }
 /* The key's name is a menu of its modes: its own words, a small chevron after them. */
-.set-card select { -webkit-appearance: none; appearance: none; border: 0; border-radius: var(--radius-m);
+.set-card select { -webkit-appearance: none; appearance: none; border: 0; border-radius: var(--radius-b);
   color: var(--text); cursor: pointer;
   background: right 5px center / 13px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24' fill='none' stroke='%23888279' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
 .set-card select:hover { background-color: var(--raised); }
 .set-card select option { background: var(--surface); color: var(--text); }
 .set-card .set-mode { padding: 0 18px; text-align: center; text-align-last: center; }
-.set-switch { display: flex; min-width: 0; padding: 3px; border-radius: var(--radius-l); background: var(--raised); }
+.set-switch { display: flex; min-width: 0; padding: 3px; border-radius: var(--radius-b); background: var(--raised); }
 .set-switch > *, .set-card .set-variant { min-width: 0; height: 38px; margin: 0; padding: 0 8px; border: 0;
-  border-radius: var(--radius-m); color: var(--muted); font: inherit; font-size: .88rem; font-weight: 600; }
+  border-radius: var(--radius-b-in); color: var(--muted); font: inherit; font-size: .88rem; font-weight: 600; }
 .set-switch > button { background: none; cursor: pointer; }
 .set-switch > button:hover { color: var(--text); }
 .set-card .set-switch > select { width: 4.4rem; padding-right: 20px; color: var(--muted); text-overflow: ellipsis; }
 .set-card .set-switch > select.on { width: 8.8rem; }  /* the one it is, whole: under its name on a phone */
 .set-card .set-variant { height: 44px; padding-right: 22px; background-color: var(--raised); color: var(--text); }
 .set-switch > button[aria-pressed="true"], .set-card .set-switch > select.on {
-  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+  background-color: var(--sel); color: var(--accent); }
 /* Add a song: a row whose second line is its field, and the results under it as lines. */
 .add-song { margin-top: 14px; }
 .add-label { display: flex; align-items: center; gap: calc(10 * var(--sp)); min-height: calc(54 * var(--sp));
@@ -235,13 +235,16 @@ span.step-value { display: grid; place-items: center; }
   .add-results .line-action .btn { min-width: 44px; }
 }
 .pick { display: none; }
-.selecting .pick { flex: none; position: relative; display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: var(--radius-l); border: 2px solid var(--control-edge); background: var(--surface); cursor: pointer; }
+.selecting .pick { position: relative; display: grid; place-items: center start; cursor: pointer; }
 .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
-.pick-n { font-weight: 750; font-variant-numeric: tabular-nums; }
+/* The box drawn: 18 px (the owner's size, 2026-12-19), its place in the songbook in it, wider
+   for three digits; the label round it takes the line's whole height. */
+.pick-n { box-sizing: border-box; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 2px;
+  border: 1.5px solid var(--control-edge); border-radius: var(--radius-s); background: var(--surface);
+  font-size: 11px; font-weight: 750; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pick:focus-within .pick-n { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Picked, while selecting: out of the mode the picks wait, unseen, for when it is on again. */
-.picked .pick { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.picked .pick-n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 /* While selecting, a song's line is one target: a tap anywhere on it lands on it, and the Select script picks it
    or lets it go; only its box takes a tap of its own. What opens a file or acts on the song is put away (its
    action, its chevron and what that holds), and so are the links of its request's line (which still says how the
@@ -257,9 +260,9 @@ span.step-value { display: grid; place-items: center; }
 .selecting [data-picker] button.artist { min-height: 0; }  /* no target of its own: the line is */
 /* A line's box comes first, beside its title (its buttons with it), its key and what is under it (both lines on a
    phone); its action and its chevron wait. */
-.selecting .line { grid-template-columns: 44px minmax(0, 1fr) auto;
+.selecting .line { grid-template-columns: 24px minmax(0, 1fr) auto;
   grid-template-areas: "pick title key" "pick meta meta"; }
-.selecting .line > .pick { grid-area: pick; align-self: center; }
+.selecting .line > .pick { grid-area: pick; align-self: stretch; }
 .selecting .line.picked { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
 /* The laptop's pane is put away with the rest of what a line opens (its card is the selected line's), and that line
    reads as any other until it is picked. */
@@ -268,29 +271,29 @@ span.step-value { display: grid; place-items: center; }
 /* A line its one-song artist folded into (library.css): on a phone the box beside its artist's overline and its title,
    its buttons and its key beside both; from 720 px its artist in the column a title-sorted line names its own in.
    Its columns in the text's pixels, as library.css's: the title keeps 64 of them (less the 6 px between columns). In
-   the lists, the box takes 44 px and a gap from the room the text's pixel is capped by (base.css --sp: a title, a
+   the lists, the box takes 24 px and a gap from the room the text's pixel is capped by (base.css --sp: a title, a
    button and a key in 152 of them, less 82 px), so a phone's line still keeps all three on one row, its key on the
    screen; the bar and the rest of the page keep theirs. */
 @supports (height: 1rlh) {
-  .selecting .list, .selecting #found { --sp: min(calc(1rlh / 16), max(1px, calc((100vw - 132px) / 152))); }
+  .selecting .list, .selecting #found { --sp: min(calc(1rlh / 16), max(1px, calc((100vw - 112px) / 152))); }
 }
 @media (max-width: 719px) {
   .selecting section.artist.folded .line, .selecting section.flat .line {
-    grid-template-columns: 44px minmax(calc(64 * var(--sp) - 6px), 1fr) auto auto;
+    grid-template-columns: 24px minmax(calc(64 * var(--sp) - 6px), 1fr) auto auto;
     grid-template-areas: "pick meta plays key" "pick name plays key"; }
 }
 @media (min-width: 720px) {
-  .selecting .line { grid-template-columns: 44px minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) calc(44 * var(--sp));
+  .selecting .line { grid-template-columns: 24px minmax(0, 1fr) minmax(0, .6fr) calc(104 * var(--sp)) calc(44 * var(--sp));
     grid-template-areas: "pick title by status key"; }
   .selecting section.artist.folded .line:not(.hit):not(.miss), .selecting section.flat .line:not(.hit):not(.miss) {
-    grid-template-columns: 44px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
+    grid-template-columns: 24px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
       minmax(0, 1fr) calc(104 * var(--sp)) auto calc(44 * var(--sp)); grid-template-areas: "pick name by . status plays key"; }
   /* Its title's least, as library.css's; the key's column the text's pixels, as every other line's (base.css --sp). */
-  .selecting section.artist:not(.folded) .line { grid-template-columns: 44px minmax(calc(64 * var(--sp)), 1fr)
+  .selecting section.artist:not(.folded) .line { grid-template-columns: 24px minmax(calc(64 * var(--sp)), 1fr)
     calc(104 * var(--sp)) auto calc(44 * var(--sp)); grid-template-areas: "pick title status plays key"; }
   /* A band's line's buttons under its title where they would wrap beside it (library.css). */
   .selecting section.artist:not(.folded) .line.plays-under:not(.hit):not(.miss) {
-    grid-template-columns: 44px minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp));
+    grid-template-columns: 24px minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp));
     grid-template-areas: "pick title status key" "pick plays plays ."; }
 }
 /* Beside the laptop's pane, a folded or flat line's buttons under its title where they don't fit beside it
@@ -298,28 +301,30 @@ span.step-value { display: grid; place-items: center; }
 @media (min-width: 1200px) {
   .selecting section.artist.folded .line.plays-under:not(.hit):not(.miss),
   .selecting section.flat .line.plays-under:not(.hit):not(.miss) {
-    grid-template-columns: 44px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
+    grid-template-columns: 24px minmax(calc(64 * var(--sp)), max-content) fit-content(calc(256 * var(--sp)))
       minmax(0, 1fr) calc(104 * var(--sp)) calc(44 * var(--sp));
     grid-template-areas: "pick name by . status key" "pick plays plays plays plays ."; }
 }
+/* What was just requested holds no song to pick: put away while picking. */
+.selecting #requested { display: none; }
 .selecting .page { padding-bottom: 104px; }
 .selecting:has(.pickbar.open, .pick-command:not([hidden])) .page { padding-bottom: 300px; }
 .pickbar { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--border);
-  background: var(--surface); box-shadow: 0 -6px 24px rgb(0 0 0 / 14%);
+  background: var(--surface); box-shadow: var(--pop-shadow);
   padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left)); }
 /* One line: the way out, the count, then the songbook's menu, its name and the buttons; on a phone a
-   "Make songbook…" button in their place, which unfolds them under the line (.open), the bar growing upwards. */
+   "Make songbook" button in their place, which unfolds them under the line (.open), the bar growing upwards. */
 .pickbar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 1320px; margin: 0 auto; }
 .pick-done { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px; padding: 0;
-  border: 0; border-radius: var(--radius-l); background: none; color: var(--muted); font: inherit; font-size: 1.5rem;
+  border: 0; border-radius: var(--radius-b); background: none; color: var(--muted); font: inherit; font-size: 1.5rem;
   line-height: 1; cursor: pointer; }
 .pick-done:hover { background: var(--raised); color: var(--text); }
 .pick-count { margin: 0 auto 0 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pick-open { display: none; }
 .pickbar-form { display: flex; flex: 1 1 340px; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin: 0; }
 .pickbar-form label { display: flex; flex: 1 1 150px; min-width: 0; }
-.pickbar-form input, .pickbar-form select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border-radius: var(--radius-m);
+.pickbar-form input, .pickbar-form select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border-radius: var(--radius-b);
   border: 1px solid var(--control-edge); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; }
 .pick-error { flex-basis: 100%; margin: 0; color: var(--failed); font-size: .85rem; }
 .pick-error:empty { display: none; }

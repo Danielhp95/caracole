@@ -207,7 +207,7 @@ def test_a_ticker_rewrites_its_live_line_on_a_terminal_and_logs_a_line_a_minute(
         t.close()
     assert progress_lines(caplog) == ["[6/20] lyrics · LRCLIB · 40 of up to 200 requests  up to about 1 min left"]
     screen = out.getvalue()
-    assert screen.startswith("\r[6/20] lyrics…")
+    assert screen.startswith("\r[6/20] lyrics")
     assert "\r[6/20] lyrics · LRCLIB · 37 of up to 200 requests  up to about 1 min left" not in screen  # 60 columns
     assert "\r[6/20] lyrics · LRCLIB · 37 of u...  up to about 1 min left" in screen  # the tail kept, the text cut
     assert screen.endswith("\r" + " " * len("[6/20] lyrics · LRCLIB · 99 of up to 200 requests") + "\r")
@@ -446,8 +446,8 @@ def test_a_ticker_tells_the_units_status_line_as_each_part_begins_and_every_few_
     clock.at += 1.5
     t.show("LRCLIB · 9 of up to 200 requests", "up to about 1 min left")
     t.begin("[7/20] megalobiz")  # a new part: at once
-    assert told == ["[6/20] lyrics…", "[6/20] lyrics · LRCLIB · 9 of up to 200 requests  up to about 1 min left",
-                    "[7/20] megalobiz…"]
+    assert told == ["[6/20] lyrics", "[6/20] lyrics · LRCLIB · 9 of up to 200 requests  up to about 1 min left",
+                    "[7/20] megalobiz"]
 
 
 def test_a_ticker_finishes_with_a_last_status_line_and_nothing_on_the_screen_or_the_log(caplog):
@@ -483,8 +483,8 @@ def test_the_status_line_goes_to_the_socket_systemd_names_and_nowhere_without_on
     name = f"caracole-test-{os.getpid()}-{id(object())}"
     with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as listening:
         listening.bind("\0" + name)  # an abstract address, as systemd's "@…" names one
-        assert systemd_status("[6/20] lyrics…", environ={"NOTIFY_SOCKET": "@" + name})
-        assert listening.recv(4096) == "STATUS=[6/20] lyrics…".encode()
+        assert systemd_status("[6/20] lyrics", environ={"NOTIFY_SOCKET": "@" + name})
+        assert listening.recv(4096) == "STATUS=[6/20] lyrics".encode()
     assert not systemd_status("x", environ={})
     assert not systemd_status("x", environ={"NOTIFY_SOCKET": "@" + name})  # gone: no error, nothing told
     assert not systemd_status("x", environ={"NOTIFY_SOCKET": "vsock:2:1234"})  # a kind caracole doesn't speak

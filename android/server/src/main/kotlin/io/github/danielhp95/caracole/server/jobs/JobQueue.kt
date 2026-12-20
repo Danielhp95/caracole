@@ -509,7 +509,7 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
     /** The songs a job that waits or runs will fetch (their keys). */
     fun fetchingKeys(): Set<String> = synchronized(lock) { jobs.filter { it.active && it.fetching }.map { it.key }.toSet() }
 
-    /** How many jobs wait or run before [job], queued as it waits ("Queued · 2 requests ahead…"). */
+    /** How many jobs wait or run before [job], queued as it waits ("Queued · 2 requests ahead"). */
     fun ahead(job: Job): Int = synchronized(lock) { jobs.count { it.active && it.id < job.id } }
 
     /**

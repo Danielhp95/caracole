@@ -443,7 +443,7 @@ def progress(job: Job, line: Line, facts: SongFacts | None, *, now: datetime | N
 
 def _waits_for_the_book(stages: list[Stage]) -> bool:
     """Whether the stage that runs waits for the library, a nightly run holding caracole's lock: its detail begins as
-    status.py's ``_WAITING``, as ``_stage_line`` reads it for "Waiting for the library…"; the step in hand is that stage's
+    status.py's ``_WAITING``, as ``_stage_line`` reads it for "Waiting for the library"; the step in hand is that stage's
     (the song's, a lookup's, a sheet from a YouTube video's and a transcription's)."""
     stage = next((s for s in stages if s.state == "running"), None)
     return stage is not None and stage.detail.startswith(_WAITING)

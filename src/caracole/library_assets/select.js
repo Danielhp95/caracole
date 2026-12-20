@@ -212,7 +212,7 @@
     }
   };
   done.addEventListener("click", () => setMode(false));
-  // A line's "Add to a songbook…" (library.js): Select, that song picked, and the bar's menu or name field to
+  // A line's "Add to a songbook" (library.js): Select, that song picked, and the bar's menu or name field to
   // say which songbook (unfolded on a phone).
   document.addEventListener("caracole:pick", (e) => {
     const id = String(e.detail && e.detail.id);

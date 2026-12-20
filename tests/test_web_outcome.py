@@ -356,10 +356,10 @@ def test_a_request_draws_nothing_for_its_first_second_and_none_if_it_ends_within
 
 def test_a_lookup_waiting_for_the_book_says_so_of_its_step_in_hand():
     # A nightly run holds caracole's lock: the song stage runs, waiting for it (get.py's words, the very ones its line
-    # says "Waiting for the library…" of), and the view says so beside the step in hand, Song, "1 of 7".
+    # says "Waiting for the library" of), and the view says so beside the step in hand, Song, "1 of 7".
     held = "waiting for the library (pid 42: run); a fetch goes first at its next pause"
     waiting = lookup(stages=upto("song", song=("running", held)))
-    assert job_line(waiting, None).text == "Waiting for the library…"
+    assert job_line(waiting, None).text == "Waiting for the library"
     shown = progress(waiting, job_line(waiting, None), None)
     assert (shown["at"], shown["count"], shown["waits"]) == (0, "1 of 7", True)
     assert list(shown) == ["steps", "at", "count", "waits"]  # right after the count
@@ -835,7 +835,7 @@ def test_a_transcription_shows_its_steps_and_says_what_it_holds_or_what_stopped_
                           Chip("Vocals", "done", "", "sung from 9.3 s, 4 stretches"),
                           Chip("Words", "running"), Chip("Chords", "waiting"), Chip("PDF", "waiting")]
     line = job_line(job, SongFacts())
-    assert line.text == "Transcribing the lyrics…"
+    assert line.text == "Transcribing the lyrics"
     assert progress(job, line, SongFacts()) == {"steps": [c.as_json() for c in steps(job)], "at": 2,
                                                 "count": "3 of 5"}
     waiting = transcribe_job(stages={"song": ("done", ""), "vocals": ("running", "waiting for the library (pid 9: x)")})

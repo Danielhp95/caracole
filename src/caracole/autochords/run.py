@@ -283,7 +283,7 @@ def autochords_pending(
     audio file the owner chose (staged.py, the owner's choice of 2026-12-04); everywhere else a human sheet is a skip.
 
     Before each song it works on, it logs which, and how many of those due it is
-    ("Working out the chords of A - T (3 of 12)…"), a song taking minutes: the due
+    ("Working out the chords of A - T (3 of 12)"), a song taking minutes: the due
     counted as it starts, which a lookup let in between two songs may change.
 
     ``on_step`` is told each step as it starts, in a few words (``STEPS``): the models set
@@ -336,7 +336,7 @@ def autochords_pending(
             continue
         worked += 1
         due = max(due, worked)
-        log.info("Working out the chords of %s%s…", song.display, f" ({worked} of {due})" if due > 1 else "")
+        log.info("Working out the chords of %s%s", song.display, f" ({worked} of {due})" if due > 1 else "")
         _generate(conn, cfg, song, loaded, stamp, stats, told, asked=beside)
     _record_run(conn, stats, stamp, only)
     return stats
@@ -431,7 +431,7 @@ class _Listening:
         from caracole.autochords.hearing import HearingFailed, Nothing
 
         self.tried += 1
-        log.info("Hearing the words of %s (%d of up to %d)…", song.display, self.tried, self.cap)
+        log.info("Hearing the words of %s (%d of up to %d)", song.display, self.tried, self.cap)
         separated = (song.audio_path, song.audio_mtime)
         told(STEPS[4])
         try:

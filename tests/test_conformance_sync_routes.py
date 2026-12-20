@@ -393,7 +393,7 @@ def view_records() -> list[dict[str, Any]]:
             view_record("failed in a stage's words", job("failed", {first: ("failed", sync_routes.STALE)},
                                                         output=["error: " + sync_routes.STALE]), kind),
             view_record("failed with an error line, its stage ended by the queue", _ended(job(
-                "failed", {first: done[first], second: ("running", "2 changes")}, output=["Comparing…", CRASH]),
+                "failed", {first: done[first], second: ("running", "2 changes")}, output=["Comparing", CRASH]),
                 second), kind),
         ]
         if kind == "sync":  # what it did, for the Sync tab's summary (peer_outcome's report, once over)
@@ -424,7 +424,7 @@ def view_records() -> list[dict[str, Any]]:
                                                                                        "caracole's.")},
                                                          output=["error: The file is not a caracole's."]), kind),
             view_record("failed with an error line, its stage ended by the queue", _ended(job(
-                "failed", {stage: ("running", "")}, output=["Taking…", "error: database is locked"]), stage), kind),
+                "failed", {stage: ("running", "")}, output=["Taking", "error: database is locked"]), stage), kind),
             view_record("cancelled", _cancelled(job("cancelled")), kind),
             view_record("interrupted while it ran", _ended(job("interrupted", {stage: ("running", "")}), stage,
                                                            "interrupted"), kind),

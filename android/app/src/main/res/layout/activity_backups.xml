@@ -58,7 +58,7 @@
 
                 <Button
                     android:id="@+id/backup_now"
-                    style="@style/PillFilled"
+                    style="@style/ButtonFilled"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:drawableStart="@drawable/glyph_backups"

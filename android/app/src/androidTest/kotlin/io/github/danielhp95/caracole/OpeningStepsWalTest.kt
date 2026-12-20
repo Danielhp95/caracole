@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * The opening screen's "Updating your library…" against the SQLite the app bundles, on the device: a migration's
+ * The opening screen's "Updating your library" against the SQLite the app bundles, on the device: a migration's
  * `PRAGMA user_version` that is still in the WAL (the process ended with no checkpoint, as Android ends one) is read
  * there, so nothing is said to update that SQLite won't migrate (OpeningSteps.userVersion; the JVM's OpeningStepsTest
  * holds the same over files the host's SQLite wrote).

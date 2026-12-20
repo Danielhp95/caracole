@@ -217,8 +217,8 @@ internal object VersionsPage {
         "clear" to "We take the song's <code>[pin]</code> out of overrides.toml and fetch it again: the title then " +
             "opens the version we rank first.",
     )
-    private val RUNNING = mapOf("choose" to "Making it the one…", "keep" to "Fetching the version…",
-                                "clear" to "Going back to our pick…")
+    private val RUNNING = mapOf("choose" to "Making it the one", "keep" to "Fetching the version",
+                                "clear" to "Going back to our pick")
     private val TITLES = mapOf("choose" to "Make this the one", "keep" to "Keep a version",
                                "clear" to "Back to our pick")
 

@@ -305,7 +305,7 @@ _TELLS = {
     "clear": ("We take the song's <code>[pin]</code> out of overrides.toml and fetch it again: the title then opens "
               "the version we rank first."),
 }
-_RUNNING = {"choose": "Making it the one…", "keep": "Fetching the version…", "clear": "Going back to our pick…"}
+_RUNNING = {"choose": "Making it the one", "keep": "Fetching the version", "clear": "Going back to our pick"}
 
 
 def _body(app: WebApp, do: str, asked: _Asked, job: Job | None) -> str:

@@ -254,7 +254,7 @@ def test_a_tab_in_the_cache_whose_artist_page_isnt_read_has_that_page_read(cfg, 
     browser.open(base)
     paste(browser, FOUND)
     names = f"['artist', 'title'].map((n) => {PANEL}.querySelector(`input[name=${{n}}]`).value)"
-    assert browser.wait(f"{PANEL} !== null && {NOTE}.textContent === 'Reading the artist\\'s page…'")
+    assert browser.wait(f"{PANEL} !== null && {NOTE}.textContent === 'Reading the artist\\'s page'")
     assert browser.js(f"{names}.join('|')") == "宋冬野|斑马斑马"
     runner.hold.set()
     assert browser.wait(f"{NOTE}.textContent === 'Check the name, then fetch this version.'", timeout=20)

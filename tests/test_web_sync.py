@@ -772,7 +772,7 @@ def peer_job(kind: str, state: str, stages: dict[str, tuple[str, str]] | None = 
 def test_a_syncs_view_while_it_runs_is_its_running_stage_and_once_over_what_it_did():
     running = peer_job("sync", "running", {"compare": ("done", "4 differences"), "take": ("running", "2 changes")})
     seen = view(running, [running], None, None)
-    assert seen["line"]["text"] == "Taking their entries…" and seen["outcome"] is None
+    assert seen["line"]["text"] == "Taking their entries" and seen["outcome"] is None
     assert seen["steps"][1] == {"name": "take", "label": "Take", "state": "running", "detail": "2 changes"}
     # A crash in its take: the line is the error, never what the stage said while it ran.
     crashed = peer_job("sync", "failed", {"compare": ("done", "4 differences"), "take": ("running", "2 changes")},
@@ -808,7 +808,7 @@ def test_another_caracoles_index_pages_are_a_job_of_no_song_with_one_stage():
     assert made.steps[0].args == ("index", "merge", "--delete", "--progress", "--", str(path))
     running = peer_job("index-merge", "running", {"merge": ("running", "")})
     seen = view(running, [running], None, None)
-    assert seen["kind"] == "index-merge" and seen["line"]["text"] == "Merging the other caracole's catalogue pages…"
+    assert seen["kind"] == "index-merge" and seen["line"]["text"] == "Merging the other caracole's catalogue pages"
     assert seen["steps"] == [{"name": "merge", "label": "Merge", "state": "running", "detail": ""}]
     done = peer_job("index-merge", "done", {"merge": ("done", "merged 12 pages: ug, lacuerda")})
     assert view(done, [done], None, None)["line"]["text"] == "Merged"

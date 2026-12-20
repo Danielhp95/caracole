@@ -395,7 +395,7 @@ def test_picks_survive_a_search_and_select_mode_works_on_a_phone(library, tmp_pa
       q("[data-show=all]").click();  // the list, drawn at once (typing draws it at the next frame)
       pick("De Música Ligera");
       q("#clear").click();  // the box empties, and the list is drawn at once
-      const box = q("#list .pick").getBoundingClientRect();
+      const box = q("#list .line:has(.pick)").getBoundingClientRect();  // the whole line is the target
       const bar = q(".pickbar").getBoundingClientRect();
       out = {count: q(".pick-count").textContent, creep: card("Creep").classList.contains("picked"),
              target: [Math.round(box.width), Math.round(box.height)], scroll: document.documentElement.scrollWidth,
@@ -438,13 +438,13 @@ def test_select_mode_puts_a_box_on_each_line_and_keeps_the_picks_when_the_list_i
       pickLine("De Música Ligera");
       const third = line("De Música Ligera").querySelector(".pick-n").textContent;
       out = {boxes, numbers, picked, again, third, count: q(".pick-count").textContent,
-             box: [Math.round(box.width), Math.round(box.height)], apart: !overlaps(box, title),
+             apart: !overlaps(box, title),
              scroll, page: window.innerWidth};
     """, size=size)
     assert out["boxes"] == 3  # a box on each line
     assert out["numbers"] == ["1", "2", ""] and out["picked"] == ["Hysteria", "Creep"]  # by artist: Muse, Radiohead
     assert out["again"] == ["1", "2"] and out["third"] == "3" and out["count"] == "3 selected"
-    assert out["box"] == [44, 44] and out["apart"]  # a thumb's target, beside the title
+    assert out["apart"]  # beside the title; the line is the target
     assert out["scroll"] <= out["page"]
 
 

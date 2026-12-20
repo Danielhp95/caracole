@@ -259,7 +259,7 @@ object JobViews {
     private fun doing(job: Job): String {
         val stage = job.stages.firstOrNull { it.state == Job.RUNNING }
         val words = stage?.detail.orEmpty()
-        val line = line(Shape(job), 0, null, null).text.removeSuffix("…")
+        val line = line(Shape(job), 0, null, null).text
         return when (job.spec.kind) {
             in COUNTING -> named(job) + if (words.isEmpty()) "" else " ($line)"
             in PhoneKinds.ALL -> small(line)
@@ -311,7 +311,7 @@ object JobViews {
         return when (job.state) {
             Job.RUNNING -> {
                 val said = stage?.detail?.takeIf { stage.state == Job.RUNNING && it.isNotEmpty() }
-                Line("running", said ?: if ('{' in kind.running) "${kind.stage.second}…" else kind.running)
+                Line("running", said ?: if ('{' in kind.running) "${kind.stage.second}" else kind.running)
             }
             Job.DONE -> {
                 val said = stage?.detail?.takeIf { it.isNotEmpty() } ?: kind.done.takeIf { '{' !in it } ?: "Done"

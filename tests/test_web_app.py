@@ -154,7 +154,7 @@ def test_the_busy_songs_and_the_queue_show_on_the_page(app, conn, queue):
     assert 'Journal <span class="n">1</span>' in body
     # The requests waiting or running, each with its line, so the cards show it at once.
     server = json.loads(JSON_BLOCK.search(body).group(1))["server"]
-    assert [(j["id"], j["songId"], j["line"]["text"]) for j in server["jobs"]] == [(1, creep.id, "Queued…")]
+    assert [(j["id"], j["songId"], j["line"]["text"]) for j in server["jobs"]] == [(1, creep.id, "Queued")]
 
 
 def test_the_page_keeps_its_own_timers_unless_a_test_sets_them(app, cfg, conn, queue):
@@ -465,12 +465,12 @@ def test_the_pages_remove_asks_what_goes_as_data_and_queues_nothing(app, conn, c
 
 def test_a_removal_the_pages_script_confirms_is_answered_with_its_job(app, conn, cfg, queue):
     # Its 5 seconds over, the page sends the removal and stays where it is: the answer is the job, whose line
-    # its card shows ("Queued…", "Removing from caracole…", "Removed"), never a page to go to.
+    # its card shows ("Queued", "Removing from caracole", "Removed"), never a page to go to.
     creep = a_kept_song(conn, cfg)
     response = post(app, "/remove", {"song": str(creep.id), "key": creep.key, "confirm": "1"}, accept=JSON)
     assert response.status == 200 and header(response, "location") is None
     view = answer(response)["job"]
-    assert view["kind"] == "remove" and view["songId"] == creep.id and view["line"]["text"] == "Queued…"
+    assert view["kind"] == "remove" and view["songId"] == creep.id and view["line"]["text"] == "Queued"
     assert [s.args for s in queue.snapshot()[0].steps] == [("remove", "--yes", "--", "Radiohead - Creep")]
     # Sent twice, it is the same request.
     again = answer(post(app, "/remove", {"song": str(creep.id), "key": creep.key, "confirm": "1"}, accept=JSON))
@@ -520,7 +520,7 @@ def test_a_removal_says_how_it_goes_in_the_requests_tab_and_on_the_songs_own_car
     server = json.loads(JSON_BLOCK.search(text(get(app, "/"))).group(1))["server"]
     assert server["removing"] == [creep.id]
     [view] = server["jobs"]
-    assert view["kind"] == "remove" and view["songId"] == creep.id and view["line"]["text"] == "Queued…"
+    assert view["kind"] == "remove" and view["songId"] == creep.id and view["line"]["text"] == "Queued"
     [item] = tab_requests(app)
     assert (item["display"], item["says"]["text"]) == ("Radiohead - Creep", "Queued · next")
     queue.run_pending()
@@ -576,7 +576,7 @@ def test_a_request_from_the_pages_script_is_answered_with_its_job_not_a_redirect
     assert response.status == 200 and header(response, "location") is None
     assert answer(response) == {"job": {
         "id": 1, "display": "Radiohead - Creep", "songId": None, "kind": "song", "state": "queued", "fetching": True,
-        "line": {"tone": "queued", "text": "Queued…", "link": None, "details": None}, "details": "#tab=requests&job=1"}}
+        "line": {"tone": "queued", "text": "Queued", "link": None, "details": None}, "details": "#tab=requests&job=1"}}
     assert queue.snapshot()[0].display == "Radiohead - Creep"
 
 
@@ -586,7 +586,7 @@ def test_a_fetch_from_the_pages_script_names_its_song_and_its_place_in_the_queue
     post(app, "/fetch", {"song": str(oasis.id)})
     job = answer(post(app, "/fetch", {"song": str(creep.id)}, accept=JSON))["job"]
     assert (job["id"], job["songId"], job["display"]) == (2, creep.id, "Radiohead - Creep")
-    assert job["line"]["text"] == "Queued · 1 request ahead…"
+    assert job["line"]["text"] == "Queued · 1 request ahead"
 
 
 def test_a_refusal_to_the_pages_script_is_one_sentence_of_json(app, conn, queue):
@@ -610,7 +610,7 @@ def test_the_status_endpoint_gives_each_requests_line_newest_first(app, conn, qu
     data = answer(response)
     assert data["active"] == 2
     assert [(j["id"], j["display"], j["songId"], j["line"]["text"]) for j in data["jobs"]] == [
-        (2, "Oasis - Wonderwall", None, "Queued · 1 request ahead…"), (1, "Radiohead - Creep", creep.id, "Queued…")]
+        (2, "Oasis - Wonderwall", None, "Queued · 1 request ahead"), (1, "Radiohead - Creep", creep.id, "Queued")]
     assert all("card" not in j for j in data["jobs"])
 
 
@@ -966,7 +966,7 @@ def test_a_pick_from_the_pages_script_is_answered_with_its_job_and_names_its_son
     assert response.status == 200 and header(response, "location") is None
     job = answer(response)["job"]
     assert (job["id"], job["songId"], job["display"], job["fetching"]) == (1, creep.id, "Radiohead - Creep", True)
-    assert job["line"] == {"tone": "queued", "text": "Queued…", "link": None, "details": None}
+    assert job["line"] == {"tone": "queued", "text": "Queued", "link": None, "details": None}
     # Like every request, it is the song's in the Requests tab and the page's list of requests; its title says the
     # pick.
     [queued] = queue.snapshot()
@@ -981,7 +981,7 @@ def test_a_pick_from_the_pages_script_is_answered_with_its_job_and_names_its_son
 
 
 def test_a_pick_says_on_the_cards_line_that_it_writes_the_answer(app, conn, queue):
-    # A step's label is what the card says while it runs (status.py): "Writing the answer to overrides.toml…".
+    # A step's label is what the card says while it runs (status.py): "Writing the answer to overrides.toml".
     from caracole.web.jobs import review_steps
 
     assert review_steps("Radiohead - Creep", pick="radiohead/creep") == [

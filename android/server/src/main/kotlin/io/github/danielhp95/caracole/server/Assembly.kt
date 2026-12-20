@@ -676,7 +676,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     fun importIndex(file: File): Job = queue.submit(importSpec(file)).first
 
     /** [importIndex]'s job: its stage says each step of the merge as a sync's index stage says them (Paced, each
-     * step's words its detail with one "…" left off, SyncEngine.detail: "Importing · gtptabs.com", "Tidying the
+     * step's words its detail: "Importing · gtptabs.com", "Tidying the
      * database"), its line "Merging the computer's catalogues · …" (JobViews). */
     internal fun importSpec(file: File): JobSpec =
         JobSpec(
@@ -684,7 +684,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
             stages = listOf("merge" to "Merging the catalogues"),
             run = { job ->
                 job.stage("merge", "running")
-                val paced = Paced({ words -> job.stage("merge", "running", SyncEngine.detail(words)) })
+                val paced = Paced({ words -> job.stage("merge", "running", words) })
                 try {
                     val merged = deps.database.write { db ->
                         IndexTransfer.merge(db, file, now(), progress = { paced.say(it.words(), it.step) })

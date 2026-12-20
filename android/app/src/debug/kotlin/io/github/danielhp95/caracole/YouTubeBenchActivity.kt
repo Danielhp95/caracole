@@ -231,7 +231,7 @@ class YouTubeBenchActivity : Activity() {
             override fun run(argv: List<String>, folders: RunFolders, timeoutS: Double, verbose: Boolean): BenchRan {
                 val stamped = mutableListOf<Stamped>()
                 val ran = client.run(argv, timeoutS, { ms, line -> synchronized(stamped) { stamped += Stamped(ms, line) } },
-                                     { say("waiting for another run of the app's to end…") }, folders, verbose)
+                                     { say("waiting for another run of the app's to end") }, folders, verbose)
                 return BenchRan(ran, synchronized(stamped) { stamped.toList() })
             }
 

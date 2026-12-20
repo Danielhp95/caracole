@@ -215,11 +215,11 @@ object Status {
 
     internal fun line(job: Shape, song: SongFacts?, ahead: Int, songbookPage: String?, todo: String?): Line {
         when (job.state) {
-            Job.QUEUED -> return Line("queued", if (ahead > 0) "Queued · ${plural(ahead, "request")} ahead…" else "Queued…")
+            Job.QUEUED -> return Line("queued", if (ahead > 0) "Queued · ${plural(ahead, "request")} ahead" else "Queued")
             Job.RUNNING -> {
                 if (job.stages.isNotEmpty()) return Line("running", stageLine(job.stages, new = song == null))
                 val step = job.steps.firstOrNull { it.state == Job.RUNNING } ?: job.steps.firstOrNull { it.state == Job.WAITING }
-                return Line("running", if (step != null) "${step.label}…" else "Running…")
+                return Line("running", if (step != null) "${step.label}" else "Running")
             }
             Job.CANCELLED -> return Line("cancelled", "Cancelled")
         }
@@ -401,14 +401,14 @@ object Status {
      * the library doesn't have yet, which the song stage adds. */
     internal fun stageLine(stages: List<Stage>, new: Boolean = false, lines: Map<String, String> = STAGE_LINES): String {
         val stage = stages.firstOrNull { it.state == Job.RUNNING } ?: stages.firstOrNull { it.state == Job.WAITING }
-            ?: return "Running…"
+            ?: return "Running"
         val running = stage.state == Job.RUNNING
-        if (running && stage.detail.startsWith(WAITING)) return "Waiting for the library…"
-        if (stage.name == "song" && new) return "Adding to the library…"
-        if (running && stage.name == "sheet" && stage.detail in SHEET_LINES) return "${SHEET_LINES.getValue(stage.detail)}…"
-        if (running && stage.name == "songbooks" && stage.detail.isNotEmpty()) return "Remaking songbook ${stage.detail}…"
-        if (doing(stage)) return "${lines[stage.name] ?: stage.label} · ${stage.detail}…"
-        return "${lines[stage.name] ?: stage.label}…"
+        if (running && stage.detail.startsWith(WAITING)) return "Waiting for the library"
+        if (stage.name == "song" && new) return "Adding to the library"
+        if (running && stage.name == "sheet" && stage.detail in SHEET_LINES) return "${SHEET_LINES.getValue(stage.detail)}"
+        if (running && stage.name == "songbooks" && stage.detail.isNotEmpty()) return "Remaking songbook ${stage.detail}"
+        if (doing(stage)) return "${lines[stage.name] ?: stage.label} · ${stage.detail}"
+        return "${lines[stage.name] ?: stage.label}"
     }
 
     /** Whether [stage] is a long one ([LONG_STAGES]) that says what it does while it runs, and not that it waits for

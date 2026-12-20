@@ -56,7 +56,7 @@ three holes but reads under ``HOLE_SHARE``, is a row shown as written (``Row.tru
 row's notation can't read is kept in its place (a group of kind "unread": ``$``, ``(DV)``). The line under a row is
 its words when it is a line of text that is no section's name, no address and no line of holes too few to be a row
 (``Scan.holey``: "do 3, slip to 6"). A line of text alone between blank lines after the first row is the tabber's
-prose; so is a block that holds an address or starts as an instruction does ("Repeat…", "Listen…"); a longer block is
+prose; so is a block that holds an address or starts as an instruction does ("Repeat", "Listen"); a longer block is
 words sung to the same tune (a later verse). Before the first row, every line is the tabber's notes. A short line that
 names a section ("Verse", "chorus-", "[Bridge]") starts one; right above or below a row, one that starts so but goes
 on in words ("End of the road") is sung. A tab that writes each row's words above it (``_above``: the lines of words

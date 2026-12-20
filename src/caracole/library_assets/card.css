@@ -114,12 +114,12 @@ a.tile-source:hover { background: var(--raised); }
 /* Its chevron, at the tile's end: turned while its drawer shows, in the accent. */
 .tile-more { grid-column: 3; display: grid; place-items: center; width: calc(32 * var(--sp)); height: calc(32 * var(--sp)); margin: 0;
   padding: 0;
-  border: 1px solid transparent; border-radius: var(--radius-m, 8px); background: transparent; color: var(--muted);
+  border: 1px solid transparent; border-radius: var(--radius-b); background: transparent; color: var(--muted);
   cursor: pointer; }
 .tile-more:hover { border-color: var(--border); background: var(--raised); color: var(--text); }
 .tile-more svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
-.tile-more[aria-expanded="true"] { border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+.tile-more[aria-expanded="true"] { border-color: transparent;
+  background: var(--sel); color: var(--accent); }
 .tile-more[aria-expanded="true"] svg.glyph { transform: rotate(180deg); }
 .dl { display: inline-flex; align-items: center; gap: calc(4 * var(--sp)); color: var(--muted); font-size: .8rem; font-weight: 600;
   text-decoration: none; white-space: nowrap; }
@@ -132,7 +132,7 @@ a.tile-source:hover { background: var(--raised); }
   border-radius: 0 0 var(--radius-l, 12px) var(--radius-l, 12px); background: var(--surface); }
 /* Its downloads, last, small chips of ⬇, no label and no line above them. */
 .drawer-files { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px 10px; }
-.drawer-files .dl { min-height: calc(30 * var(--sp)); padding: 0 calc(10 * var(--sp)); border-radius: var(--radius-pill);
+.drawer-files .dl { min-height: calc(30 * var(--sp)); padding: 0 calc(10 * var(--sp)); border-radius: var(--radius-b);
   background: var(--raised); }
 .vrows { margin: 0; padding: 0; list-style: none; }
 .vrow { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ver stars" "note note" "act act";
@@ -147,7 +147,7 @@ a.tile-source:hover { background: var(--raised); }
 .vrow .note:empty { display: none; }
 .vbtns { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vbtns form { margin: 0; }
-.vrow .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-m, 8px); font-size: .82rem; font-weight: 600; }
+.vrow .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-b); font-size: .82rem; font-weight: 600; }
 /* A drawer's row: its site's mark, its name (a link, the whole row its target), what you'd choose it by, and its one
    action (Use, ✓, a file's ⬇, a recording's ▶) over the link. */
 .drawer .vrow { position: relative; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: none;
@@ -172,7 +172,7 @@ a.tile-source:hover { background: var(--raised); }
 .dl-icon svg.glyph { width: calc(16 * var(--sp)); height: calc(16 * var(--sp)); }
 .dl-icon:hover { background: var(--surface); }
 .inuse { display: inline-grid; place-items: center; min-width: calc(36 * var(--sp)); min-height: calc(30 * var(--sp));
-  border-radius: var(--radius-m, 8px); color: var(--found); }
+  border-radius: var(--radius-b); color: var(--found); }
 .inuse svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); stroke-width: 2.4; }
 .vrow.cur { background: linear-gradient(90deg, color-mix(in srgb, var(--found) 9%, transparent), transparent 60%); }
 .vrow.gone .ver { color: var(--muted); font-weight: 500; }
@@ -183,24 +183,24 @@ a.tile-source:hover { background: var(--raised); }
 /* Its progressions: chips with a search's mark, which find your songs that play one, unlike a file or an action. */
 .progs { display: flex; flex-wrap: wrap; gap: 8px; }
 .prog { display: inline-flex; align-items: center; gap: calc(7 * var(--sp)); min-height: calc(32 * var(--sp)); margin: 0; padding: 0 12px 0 10px;
-  border: 1px solid var(--border); border-radius: var(--radius-pill, 999px); background: var(--sunk); color: var(--text); font: inherit;
+  border: 1px solid var(--border); border-radius: var(--radius-b); background: var(--sunk); color: var(--text); font: inherit;
   font-size: .88rem; font-weight: 550; cursor: pointer; }
 .prog:hover { border-color: var(--control-edge); }
 .prog svg.glyph { flex: none; width: calc(14 * var(--sp)); height: calc(14 * var(--sp)); color: var(--artist); }
 .prog-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prog { box-sizing: border-box; max-width: min(100%, calc(256 * var(--sp))); }
-.progs-more { min-height: calc(32 * var(--sp)); padding: 0 11px; border: 1px dashed var(--border-strong); border-radius: var(--radius-pill, 999px); background: none; color: var(--muted);
+.progs-more { min-height: calc(32 * var(--sp)); padding: 0 11px; border: 1px dashed var(--border-strong); border-radius: var(--radius-b); background: none; color: var(--muted);
   font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
 .progs-more:hover { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 /* A progression with its colours (the spec's 2A): its chip and a tag a colour at its end, buttons side by side drawn as
    one chip, its edge in the accent; the tag the colour's name on a wash of the accent (the mockup's .ctag), a press
    finding your songs with it. */
 .prog-pair { display: inline-flex; align-items: center; min-width: 0; max-width: min(100%, calc(256 * var(--sp)));
-  border: 1px solid var(--accent); border-radius: var(--radius-pill, 999px); background: var(--sunk); }
+  border: 1px solid var(--accent); border-radius: var(--radius-b); background: var(--sunk); }
 .prog-pair > .prog { min-width: 0; padding-right: 6px; border: 0; background: none; }
 .prog-pair > .prog:hover, .ctag:hover .ctag-text { text-decoration: underline; text-underline-offset: 2px; }
 .ctag { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: calc(32 * var(--sp));
-  margin: 0; padding: 0 5px 0 0; border: 0; border-radius: var(--radius-pill, 999px); background: none;
+  margin: 0; padding: 0 5px 0 0; border: 0; border-radius: var(--radius-b); background: none;
   color: var(--accent); font: inherit; cursor: pointer; }
 .ctag-text { display: inline-flex; align-items: center; height: calc(22 * var(--sp)); padding: 0 7px;
   border-radius: var(--radius-m, 8px); background: color-mix(in srgb, var(--accent) 12%, var(--sunk)); font-size: .78rem;
@@ -216,7 +216,7 @@ a.tile-source:hover { background: var(--raised); }
 .band-prog { margin: 0; overflow-wrap: anywhere; font-size: .95rem; font-weight: 700; }
 .band-parts { display: flex; flex-wrap: wrap; gap: 6px; }
 .part { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--card)); border-radius: var(--radius-m, 8px);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--card)); border-radius: var(--radius-b);
   background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); font-size: .75rem;
   font-weight: 700; letter-spacing: .09em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
 /* Its name in a box of its own, so a long one is cut with an ellipsis (a flex box's bare text is never), whole in the
@@ -272,7 +272,7 @@ details.lyrics-missing > summary::after { display: none; }  /* the pill says wha
 .lyrics-none { min-width: 0; color: var(--muted); }
 .lyrics-manual { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: calc(44 * var(--sp));
   max-width: 100%; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font-size: .9rem; font-weight: 600; }
+  border-radius: var(--radius-b); background: var(--surface); color: var(--text); font-size: .9rem; font-weight: 600; }
 details.lyrics-missing > summary:hover .lyrics-manual { border-color: var(--control-edge); }
 details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 /* Empty, the live line takes no room and stays a live region, so its first words are read out. */
@@ -305,7 +305,7 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
    a second row of their own where more won't fit: a long title is cut short first. */
 .line-plays { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--sp)); padding: 0; }
 .play { --mark-size: calc(9.9 * var(--sp)); position: relative; flex: none; display: inline-grid; place-items: center;
-  width: calc(27 * var(--sp)); height: calc(27 * var(--sp)); padding: 0; border: 0; border-radius: var(--radius-m, 8px); background: var(--raised);
+  width: calc(27 * var(--sp)); height: calc(27 * var(--sp)); padding: 0; border: 0; border-radius: var(--radius-b); background: var(--raised);
   color: var(--text); font-size: .8rem; font-weight: 600; line-height: 1; text-decoration: none; }
 .play:hover { background: color-mix(in srgb, var(--text) 8%, var(--raised)); }
 .play svg.glyph { flex: none; width: calc(16.2 * var(--sp)); height: calc(16.2 * var(--sp)); color: var(--accent); }
@@ -344,7 +344,7 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
      inside its corners. */
   .line-plays { gap: calc(8 * var(--sp)); }
   .play { --mark-size: calc(14.4 * var(--sp)); --hit: calc(1.2 * var(--sp)); --hit-y: calc(3 * var(--sp));
-    width: calc(43.2 * var(--sp)); height: calc(38.4 * var(--sp)); border-radius: var(--radius-l, 12px); }
+    width: calc(43.2 * var(--sp)); height: calc(38.4 * var(--sp)); border-radius: var(--radius-b); }
   .play svg.glyph { width: calc(21.6 * var(--sp)); height: calc(21.6 * var(--sp)); }
   .play .n { top: calc(3 * var(--sp)); right: calc(3 * var(--sp)); padding: 0 calc(3 * var(--sp)); font-size: 10px; }
   .play .marks { right: calc(3 * var(--sp)); bottom: calc(3 * var(--sp)); gap: calc(2 * var(--sp)); }
@@ -374,7 +374,7 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
 .line.hit:has(> .line-more[aria-expanded="true"]) .line-holds { display: none; }
 .line.hit:has(> .line-more[aria-expanded="true"]) > .line-action { display: flex; grid-area: act; justify-self: end; align-items: center; gap: 8px; }
 .line.hit:has(> .line-more[aria-expanded="true"]) > .line-action .btn { display: inline-flex; align-items: center; gap: 7px; width: auto; min-height: calc(44 * var(--sp));
-  padding: 0 15px 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill, 999px); font-size: .94rem; }
+  padding: 0 15px 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-b); font-size: .94rem; }
 .line.hit:has(> .line-more[aria-expanded="true"]) > .line-action .btn.line-fetch:not(:disabled) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .line.hit:has(> .line-more[aria-expanded="true"]) > .line-action .btn.line-fetch:not(:disabled):hover { border-color: var(--accent-hover); background: var(--accent-hover); }
 .line.hit:has(> .line-more[aria-expanded="true"]) > .line-action svg.glyph { flex: none; width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
@@ -389,7 +389,7 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
   border-radius: var(--radius-m, 8px); color: var(--muted); }
 a.away:hover { background: var(--raised); color: var(--text); }
 .away svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
-.tile-ends .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-m, 8px); font-size: .82rem;
+.tile-ends .btn { min-height: calc(30 * var(--sp)); padding: 0 11px; border-radius: var(--radius-b); font-size: .82rem;
   font-weight: 600; }
 .drawer .vrow.site-row .vmain { flex-direction: column; align-items: flex-start; gap: 1px; }
 .drawer .vrow.site-row .stars { display: none; }

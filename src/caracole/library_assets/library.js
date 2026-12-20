@@ -618,7 +618,7 @@
     if (s.identity) form.appendChild(hidden("identity", String(s.identity)));
     return form;
   };
-  // Sent by the page's script, the form leaves the page where it is: "Sending…" on the song's own line (the
+  // Sent by the page's script, the form leaves the page where it is: "Sending" on the song's own line (the
   // focus on it, as ``go``, its button, waits), then the request's line, which takes the form's place (``track``);
   // a refusal, or a server that doesn't answer, says so there, and ``go`` can be pressed again. ``viewOf``: the
   // job in the server's answer (its ``job``; a lookup's is its ``view``). ``holder``: what holds the form and its
@@ -631,7 +631,7 @@
       if (before) before();
       const item = itemOf(form);  // its line, the card in the pane or not
       const line = progressIn(item);  // in the page before its first words, so they are read out
-      showLine(line, { line: { tone: "queued", text: "Sending…" } });
+      showLine(line, { line: { tone: "queued", text: "Sending" } });
       if (had) focusOn(line);  // a disabled button would drop it
       go.disabled = true;
       send(form).then((answer) => {
@@ -1102,7 +1102,7 @@
       const allSent = () => {
         if (xhr !== sending || sent) return;
         sent = true;
-        said.textContent = "Taking the sound out of “" + name + "”…";
+        said.textContent = "Taking the sound out of “" + name + "”";
         count.textContent = "";
       };
       sending.upload.onprogress = (e) => {
@@ -1459,7 +1459,7 @@
         e.preventDefault();
         if (isBusy(button)) return;
         busyWith(button, true);
-        say("Sending…");
+        say("Sending");
         send(one).then((answer) => {
           busyWith(button, false);
           const view = answer.ok && answer.body && answer.body.job;
@@ -1592,7 +1592,7 @@
       searching: (on, state) => {
         busyWith(go, true);
         const doing = state === "running" ? "Asking" : "Waiting to ask";
-        say(on.said || doing + " LRCLIB, Megalobiz and AZLyrics under “" + on.named + "”…");
+        say(on.said || doing + " LRCLIB, Megalobiz and AZLyrics under “" + on.named + "”");
       },
       searched: (job) => {
         busyWith(go, false);
@@ -1604,7 +1604,7 @@
       e.preventDefault();
       if (lyricsSearches.has(id) || isBusy(go)) return;
       busyWith(go, true);
-      say("Sending…");
+      say("Sending");
       send(form).then((answer) => {
         const b = answer.body;
         if (!answer.ok || !b || typeof b.url !== "string" || !/^[/]api[/]jobs[/]\d+$/.test(b.url)) {
@@ -1862,7 +1862,7 @@
   const startRemoval = (s, item) => {
     const id = Number(s.id);
     if (removals.has(id)) return;
-    const r = { song: s, left: REMOVE_WAIT, timer: 0, brief: "Checking what goes…", key: null, ready: null,
+    const r = { song: s, left: REMOVE_WAIT, timer: 0, brief: "Checking what goes", key: null, ready: null,
                 spot: item && !isOwn(s, item) ? item : null, held: new Set() };
     removals.set(id, r);
     let undo = null;
@@ -1899,7 +1899,7 @@
     r.timer = setTimeout(tick, REMOVE_SECOND);
   };
   // The seconds are over, Undo gone: the removal, sent with the line's key (an id the library gave another song
-  // since removes nothing). Its card closes (from 1200 px the pane let go), once no pointer is down, so that only its line waits, one line tall, "Removing…" then Removed (the
+  // since removes nothing). Its card closes (from 1200 px the pane let go), once no pointer is down, so that only its line waits, one line tall, "Removing" then Removed (the
   // owner's ruling of 2026-11-26).
   const closeForGood = (item) => {
     if (item === selected) {
@@ -1917,7 +1917,7 @@
       const p = progressIn(item);
       const tall = p.getBoundingClientRect().height;
       if (tall) p.style.minHeight = tall + "px";  // the countdown's height until it moves (whenFree)
-      showLine(p, { line: { tone: "running", text: "Removing…" } });
+      showLine(p, { line: { tone: "running", text: "Removing" } });
       whenFree(() => {
         p.style.minHeight = "";
         if (item.isConnected || item === selected) closeForGood(item);
@@ -1950,7 +1950,7 @@
   const POLL = paced("poll", 1500);
   const BACKGROUND_POLL = 6000;  // a page in a background tab asks less often
   const UNREACHABLE = { line: { tone: "failed", text: "No answer from caracole serve. Is it running?" } };
-  const UNREACHABLE_NOW = "No answer from caracole serve. Trying again…";
+  const UNREACHABLE_NOW = "No answer from caracole serve. Trying again.";
   const MISSES = 3;  // asked in vain this many times in a row, the lines say so
   const views = new Map();  // job id -> what the server last said of it
   const songJob = new Map();  // song id -> the newest job of the song this page shows
@@ -2671,7 +2671,7 @@
     if (server && removing.has(Number(s.id))) {
       const job = jobOfSong(s.id);
       if (job && job.kind === "remove") return held(null);
-      const going = el("a", "line-busy", "Removing…");
+      const going = el("a", "line-busy", "Removing");
       going.href = "#tab=requests";
       going.title = "See it in the Journal";
       return held(going);
@@ -3399,7 +3399,7 @@
     if (job) {
       showRequest(line, job);
     } else if (server && s.status === "wanted" && !removing.has(id) && busy.has(id)) {
-      showLine(progressIn(line), { line: { tone: "running", text: "Fetching…" } });
+      showLine(progressIn(line), { line: { tone: "running", text: "Fetching" } });
     }
     if (removals.has(id)) countdownIn(line, removals.get(id));  // drawn again while its removal counts down
     return lensLine(line, s);
@@ -5799,7 +5799,7 @@
     const s = Math.round(Number(seconds));
     return s > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
   };
-  // What the search says of YouTube now (``ytLine``: "Looking on YouTube…", or that a video was found),
+  // What the search says of YouTube now (``ytLine``: "Looking on YouTube", or that a video was found),
   // under the results and the request form; the video found is unsaid while that form is open, which shows it picked
   // (library.css).
   let ytLine = null;
@@ -5818,7 +5818,7 @@
     const key = String(gate.key);
     ytSent.add(key);
     ytRunning = key;
-    const said = el("p", "hint youtube-said", "Looking on YouTube…");
+    const said = el("p", "hint youtube-said", "Looking on YouTube");
     said.setAttribute("role", "status");
     ytLine = said;
     ytPlace();
@@ -5918,7 +5918,7 @@
   const panelFor = (vid, pasted) => {
     const box = el("div", "link-panel");
     const media = el("div", "link-media");
-    const note = el("p", "hint link-note", "Reading the video…");
+    const note = el("p", "hint link-note", "Reading the video");
     note.setAttribute("role", "status");
     const form = el("form", "link-form");
     const field = (name, label) => {
@@ -5997,7 +5997,7 @@
       const g = d.guess && typeof d.guess === "object" ? d.guess : {};
       if (!artist.dataset.typed && g.artist) artist.value = String(g.artist);
       if (!title.dataset.typed && g.title) title.value = String(g.title);
-      note.textContent = d.state === "auto" ? "Reading the video…"
+      note.textContent = d.state === "auto" ? "Reading the video"
         : d.state === "found" ? (song ? "In your library as " + String(song.display || "") + "." : "Check the name, then add it.")
         : "Couldn't read the video" + (d.why ? " (" + String(d.why) + ")" : "") + ". Name it, then add it.";
     };
@@ -6068,7 +6068,7 @@
     box.dataset.ugType = ug.type || "";
     let address = "";  // the page's address as caracole asks for it, once the server said it
     const media = el("div", "link-media");
-    const reading = ug.kind === "tab" ? "Reading the tab page…" : "Reading the artist's page…";
+    const reading = ug.kind === "tab" ? "Reading the tab page" : "Reading the artist's page";
     const note = el("p", "hint link-note", reading);
     note.setAttribute("role", "status");
     const form = el("form", "link-form");
@@ -6130,7 +6130,7 @@
       if (!artist.dataset.typed && g.artist) artist.value = String(g.artist);
       if (!title.dataset.typed && g.title) title.value = String(g.title);
       const opens = song && typeof song.sheet === "string" && song.sheet ? song.sheet : "";
-      const said = d.state === "auto" ? (tab ? "Reading the artist's page…" : reading)  // a tab's page in the cache
+      const said = d.state === "auto" ? (tab ? "Reading the artist's page" : reading)  // a tab's page in the cache
         : d.state === "found" && ug.kind === "artist" ? (listOf(d.hits).length ? "Their songs, from their page on UG."
           : "Their page lists no chords or tabs caracole keeps.")
         : d.state === "found" && song && song.this_tab && song.has_sheet
@@ -7230,7 +7230,7 @@
         // miss in a row the lines say so, until an answer gives them back.
         misses += 1;
         if (misses >= MISSES) {
-          const text = e && e.said ? String(e.said) + " Trying again…" : UNREACHABLE_NOW;
+          const text = e && e.said ? String(e.said) + " Trying again." : UNREACHABLE_NOW;
           for (const id of pending()) {
             paint(Object.assign({}, views.get(id), { line: { tone: "waiting", text }, count: null }));
           }
@@ -7285,7 +7285,7 @@
     const placeholder = (artist, title) => {
       const line = resultRow({ title, artist });
       line.classList.add("pending");
-      showLine(progressIn(line), { line: { tone: "queued", text: "Sending…" } });
+      showLine(progressIn(line), { line: { tone: "queued", text: "Sending" } });
       return line;
     };
     // A result's line whose request the server has just answered, put where it would be had the answer come at
@@ -7299,12 +7299,12 @@
       }
       if (!state.all || !row.isConnected) settleSpots(state.all);
     };
-    // A result's request, its request line in the result's own line, from "Sending…" on: ``view`` finds the job in
+    // A result's request, its request line in the result's own line, from "Sending" on: ``view`` finds the job in
     // the answer.
     const askFrom = (path, fields, names, row, go, view) => {
       if (!row) return;
       const line = progressIn(row);  // in the page before its first words, so they are read out
-      showLine(line, { line: { tone: "queued", text: "Sending…" } });
+      showLine(line, { line: { tone: "queued", text: "Sending" } });
       if (row.contains(document.activeElement)) focusOn(line);  // a disabled button would drop it
       if (go) go.disabled = true;
       const body = new URLSearchParams({ csrf: String(server.csrf || "") });
@@ -7540,7 +7540,7 @@
       return null;
     };
     // A request of a song by its names (``sending``, its POST: the answer's ``job``): a line for it at once under the
-    // bar, "Sending…", which then says how its request goes; a song the library has, its own line there; one shown
+    // bar, "Sending", which then says how its request goes; a song the library has, its own line there; one shown
     // there already, asked for again, that line. A refusal says why on it until the next request. The view, or null.
     // The request form's, and a sheet from an audio file's (Make sheet in its dialog).
     const sendRequest = (artist, title, sending) => {
@@ -7690,7 +7690,7 @@
     if (!foot || !view || typeof view !== "object" || Number(view.id) !== redrawing) return;
     const line = view.line && typeof view.line === "object" ? view.line : {};
     if (isActive(view)) {
-      foot.going(typeof view.count === "string" && view.count ? view.count : String(line.text || "Redrawing your sheets…"),
+      foot.going(typeof view.count === "string" && view.count ? view.count : String(line.text || "Redrawing your sheets"),
                  fillOf(chipsOf(view)));
       return;
     }

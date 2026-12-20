@@ -29,7 +29,7 @@
 .req.queued .tile-ico { color: var(--wanted); }
 .req[data-tone="failed"] .tile-ico { color: var(--failed); }
 /* The outcome's word, or the line of the request that runs, which can be a sentence ("Looking for lyrics under
-   “Radiohead - Creep”…"): under its title then, wrapped, never past the row. */
+   “Radiohead - Creep”"): under its title then, wrapped, never past the row. */
 .req-says { min-width: 0; color: var(--muted); font-size: .84rem; font-weight: 650; line-height: 1.3;
   overflow-wrap: anywhere; }
 .req-says:is([data-tone="ready"], [data-tone="removed"], [data-tone="done"], [data-tone="added"]) { color: var(--found); }
@@ -47,8 +47,7 @@
 .req-reason { flex: 1 1 9rem; min-width: 0; margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 .req-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 10px; margin-left: auto; }
 .req-next form { margin: 0; }
-.req .btn.act { gap: 8px; min-height: 44px; border-radius: var(--radius-m); }
-.req .btn.act.primary { border-radius: 999px; }
+.req .btn.act { gap: 8px; min-height: 44px; }
 .req-error { flex-basis: 100%; margin: 0; color: var(--failed); font-size: .85rem; }
 .req > .req-error, .reqs-export .req-error { padding: 0 14px 10px; border: 0; }
 /* A file for debugging: the whole Journal's, the tab's last row, and a request's in its Output, a quiet button with

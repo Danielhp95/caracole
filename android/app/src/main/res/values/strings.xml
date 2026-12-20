@@ -2,10 +2,10 @@
 <resources>
     <string name="app_name">caracole</string>
     <string name="loading">caracole, opening</string>
-    <string name="opening_open">Opening your library…</string>
-    <string name="opening_update">Updating your library…</string>
-    <string name="opening_start">Starting caracole…</string>
-    <string name="opening_draw">Drawing your songs…</string>
+    <string name="opening_open">Opening your library</string>
+    <string name="opening_update">Updating your library</string>
+    <string name="opening_start">Starting caracole</string>
+    <string name="opening_draw">Drawing your songs</string>
     <string name="opening_slow">Still working: after an update this can take a minute.</string>
     <string name="settings">Settings</string>
     <string name="sync">Sync</string>
@@ -62,7 +62,7 @@
     <string name="open_song">Open the song</string>
     <string name="choose">Choose</string>
     <string name="not_now">Not now</string>
-    <string name="working">Working…</string>
+    <string name="working">Working</string>
 
     <!-- The unattended sync's stage and what it says (Working.doing): "Updating the indexes · …". -->
 
@@ -108,8 +108,8 @@
     <string name="backup_before_sync">Before a sync</string>
     <string name="backup_other">Backup</string>
     <string name="backup_restore">Restore</string>
-    <string name="backup_working">Backing up the library…</string>
-    <string name="backup_restoring">Restoring the library…</string>
+    <string name="backup_working">Backing up the library</string>
+    <string name="backup_restoring">Restoring the library</string>
     <string name="backup_exporting">Saving a copy</string>
     <string name="backup_exported">Saved.</string>
     <string name="backup_export_failed">Not saved: %1$s</string>

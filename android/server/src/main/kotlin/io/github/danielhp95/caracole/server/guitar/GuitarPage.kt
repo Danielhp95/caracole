@@ -114,7 +114,7 @@ object GuitarPage {
             "<div class=\"gp-titles\"><h1>${esc(title)}</h1>\n<p class=\"gp-sub\">$subLine</p></div>\n" +
             acts +
             "</header>\n" +
-            "<p class=\"gp-status\" id=\"gp-status\" role=\"status\">Loading alphaTab…</p>\n" +
+            "<p class=\"gp-status\" id=\"gp-status\" role=\"status\">Loading alphaTab</p>\n" +
             "<div class=\"score\" id=\"score\"></div>\n" +
             "<noscript><p class=\"gp-status\">$noscript</p></noscript>\n" +
             FOOT_HEAD + fileLink + FOOT_TAIL +

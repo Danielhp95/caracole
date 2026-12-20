@@ -476,11 +476,11 @@ class CataloguesRunnerTest {
         val told = Told()
         runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), told) }
         val steps = listOf(
-            "Asking GitHub for the catalogues…", "Downloading · 0.0 of 0.3 MB", "Downloading · 0.3 of 0.3 MB",
-            "Comparing with the phone's catalogues…", "Importing · Ultimate Guitar",
+            "Asking GitHub for the catalogues", "Downloading · 0.0 of 0.3 MB", "Downloading · 0.3 of 0.3 MB",
+            "Comparing with the phone's catalogues", "Importing · Ultimate Guitar",
             "Importing · Ultimate Guitar · 5 of 12 tabs", "Importing · Ultimate Guitar · 10 of 12 tabs",
             "Importing · Ultimate Guitar · 12 of 12 tabs", "Importing · gtptabs.com", "Importing · harptabs.com",
-            "Tidying the database…",
+            "Tidying the database",
         )
         assertTrue(inOrder(told.running(), steps), told.running().joinToString("\n"))
         assertEquals("done Catalogues of 24 Nov", told.said.last())
@@ -496,10 +496,10 @@ class CataloguesRunnerTest {
         runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), told) }
         val running = told.running()
         assertTrue(inOrder(running, listOf("Downloading · 0.0 of 0.3 MB", "Downloading · 0.3 of 0.3 MB",
-                                           "Comparing with the phone's catalogues…",
+                                           "Comparing with the phone's catalogues",
                                            "Importing · Ultimate Guitar · 5 of 12 tabs",
                                            "Importing · Ultimate Guitar · 12 of 12 tabs", "Importing · gtptabs.com",
-                                           "Tidying the database…")), "$running")
+                                           "Tidying the database")), "$running")
         assertTrue(running.none { "10 of 12" in it }, "$running")
         assertEquals(2, running.count { it.startsWith("Downloading · ") }, "$running")
         assertEquals(running, running.distinct(), "nothing said twice")
@@ -514,9 +514,9 @@ class CataloguesRunnerTest {
         val yields = said.indices.filter { said[it] == "yield" }
         assertEquals(2, yields.size, "$said")
         // Once GitHub's list is read, before the download; once the download is in, before the merge.
-        assertEquals("running Asking GitHub for the catalogues…", said[yields[0] - 1])
+        assertEquals("running Asking GitHub for the catalogues", said[yields[0] - 1])
         assertEquals("running Downloading · 0.3 of 0.3 MB", said[yields[1] - 1], "the download's last count first")
-        assertEquals("running Comparing with the phone's catalogues…", said[yields[1] + 1])
+        assertEquals("running Comparing with the phone's catalogues", said[yields[1] + 1])
         // A job of the queue's: a lookup queued as GitHub lists the release runs before anything is downloaded, one
         // queued as the file comes before anything is merged.
         val other = phone()

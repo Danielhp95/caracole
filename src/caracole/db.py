@@ -726,7 +726,7 @@ def _migrate(conn: sqlite3.Connection, path: Path) -> None:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            _said.info("Waiting for another caracole to upgrade the database (%s)…", path)
+            _said.info("Waiting for another caracole to upgrade the database (%s)", path)
             fcntl.flock(lock, fcntl.LOCK_EX)
         _migrate_locked(conn, path)
     finally:
@@ -738,7 +738,7 @@ def _migrate_locked(conn: sqlite3.Connection, path: Path) -> None:
     pending = sorted(v for v in _MIGRATIONS if v > current)
     if current and pending:
         backup = path.with_name(f"{path.name}.v{current}.bak")
-        _said.info("Upgrading the database from schema %s to %s (a copy first: %s)…", current, pending[-1],
+        _said.info("Upgrading the database from schema %s to %s (a copy first: %s)", current, pending[-1],
                    backup.name)
         # Made whole under a name of its own, then put in the older copy's place (VACUUM INTO overwrites nothing).
         partial = path.with_name(f"{backup.name}.{secrets.token_hex(6)}.part")

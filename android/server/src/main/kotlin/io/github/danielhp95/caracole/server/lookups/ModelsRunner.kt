@@ -58,9 +58,9 @@ import kotlin.concurrent.read
  *    nothing starts it again on Wi-Fi by itself); asked again with `--metered-ok` (the go-ahead, a job of its own
  *    key, [GO]), downloaded whatever the network;
  * 5. the lookups queued meanwhile let go first (JobContext.yieldToQueued, holding no write: the download takes a
- *    minute), then [ModelsSource.fetch], saying "Asking GitHub for the chord models…", "Downloading the chord models ·
+ *    minute), then [ModelsSource.fetch], saying "Asking GitHub for the chord models", "Downloading the chord models ·
  *    21 of 55 MB" (its done and total as the stage's progress too) and, its last byte in, "Checking the chord
- *    models…", at most once a second of [ticks] within a step (Paced); then the lookups queued as it came let go
+ *    models", at most once a second of [ticks] within a step (Paced); then the lookups queued as it came let go
  *    first again (never between its requests: a connection held open while a lookup runs);
  * 6. the folder judged again ([ModelFiles.installed]), then kv [INSTALLED] written, and "Chord models ready · 55 MB".
  *
@@ -287,8 +287,8 @@ class ModelsRunner(
             "remove them once that's done."
 
         private const val STAGE = "models"
-        private const val ASKING = "Asking GitHub for the chord models…"
-        private const val CHECKING = "Checking the chord models…"
+        private const val ASKING = "Asking GitHub for the chord models"
+        private const val CHECKING = "Checking the chord models"
 
         /** The download's step, whatever its count says (Paced). */
         private const val DOWNLOADING = "downloading"

@@ -255,9 +255,9 @@ class Ticker:
     def begin(self, prefix: str) -> None:
         self.prefix = prefix
         self._said = self._told = self._clock()
-        self._on_screen(lambda console: console.status(prefix + "…"))
+        self._on_screen(lambda console: console.status(prefix))
         if self._status is not None:
-            self._status(prefix + "…")
+            self._status(prefix)
 
     def show(self, text: str = "", tail: str = "") -> None:
         line = " · ".join(part for part in (self.prefix, text) if part)

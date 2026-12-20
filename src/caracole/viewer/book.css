@@ -23,14 +23,14 @@ html:not([data-view="song"]) .book-head .back { grid-row: 1 / span 2; align-self
 .toc .k .cap { font-size: .78rem; font-weight: 400; }
 .toc .why { grid-column: 2; color: var(--muted); font-size: .8rem; }
 .toc .missing .t { color: var(--muted); font-weight: 500; }
-.toc .here a.row { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border-radius: 12px; }
+.toc .here a.row { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border-radius: var(--radius-l); }
 .toc .here a.row::after { content: "last opened"; grid-column: 2; color: var(--muted); font-size: .75rem; }
 /* The songbook's files, a tile each under its name; the foot's links are for the end of a song. */
 .files { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
-.file-tile { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px 7px 7px; border-radius: 12px;
+.file-tile { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px 7px 7px; border-radius: var(--radius-l);
   background: var(--sunk); color: var(--text); text-decoration: none; }
 @media (hover: hover) { .file-tile:hover { background-color: var(--raised); } }
-.foot .pdf { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px;
+.foot .pdf { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius-b);
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
 html[data-view="song"] .files { display: none; }
 
@@ -46,7 +46,7 @@ html[data-view="song"] .book-head .artist { display: none; }
 .pager { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px;
   margin: 6px 0 4px; }
 .pager a { display: inline-flex; align-items: center; justify-content: center; gap: .3em; max-width: 100%;
-  min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border);
+  min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-b); border: 1px solid var(--border);
   background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .pager .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pager .lead, .pager .arrow { flex: none; }

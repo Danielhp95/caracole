@@ -14,7 +14,8 @@
   --border-strong: #cdc7bb; --faint: #857f74; --control-edge: #8d877c; --accent: #b4441e; --accent-hover: #9a3915; --press: 16%;
   --on-accent: #ffffff; --artist: #7a4219; --focus: #1f6feb;
   --shadow: 0 1px 2px rgb(31 30 28 / 6%), 0 6px 18px rgb(31 30 28 / 5%); --card: #faf9f6; --sunk: #f3f1ec;
-  --card-shadow: 0 8px 24px rgb(31 30 28 / 12%); --found: #1d6b43; --found-bg: #def1e5; --wanted: #7a4c00;
+  --card-shadow: 0 8px 24px rgb(31 30 28 / 12%);
+  --pop-shadow: 0 14px 36px rgb(31 30 28 / 16%), 0 2px 6px rgb(31 30 28 / 8%); --found: #1d6b43; --found-bg: #def1e5; --wanted: #7a4c00;
   --wanted-bg: #fbeed2; --ignored: #5c5c5c; --ignored-bg: #ebebeb; --review: #5b34a8; --review-bg: #ece4fa;
   --auto: #0e5c6e; --auto-bg: #dbf0f5; --failed: #a3261b; --failed-bg: #fbe1dd; --have-tint: 9%;
 }
@@ -23,7 +24,8 @@
   --bg: #131312; --surface: #1c1b1a; --raised: #282725; --text: #edebe7; --muted: #aaa59c; --border: #34322f;
   --border-strong: #4b4844; --faint: #7d786f; --control-edge: #7a756e; --accent: #f0895c; --accent-hover: #f5a47f; --press: 24%;
   --on-accent: #1b0e07; --artist: #e3b48a; --focus: #6ea8fe; --shadow: none; --card: #211f1e; --sunk: #181716;
-  --card-shadow: 0 8px 24px rgb(0 0 0 / 28%); --found: #83d6a6; --found-bg: #133222; --wanted: #f2c46e;
+  --card-shadow: 0 8px 24px rgb(0 0 0 / 28%); --pop-shadow: 0 18px 40px rgb(0 0 0 / 55%);
+  --found: #83d6a6; --found-bg: #133222; --wanted: #f2c46e;
   --wanted-bg: #36290d; --ignored: #b8b8b8; --ignored-bg: #2d2d2d; --review: #c6adff; --review-bg: #2b2047;
   --auto: #8fd6e8; --auto-bg: #102f37; --failed: #ff9d92; --failed-bg: #3d1713; --have-tint: 15%;
 }
@@ -57,7 +59,7 @@
 /* View's and More's menus: a popover over the bar, at the tool's right (below). */
 .gp-menu { position: absolute; z-index: 9; top: calc(100% + 4px); right: 0; display: grid; gap: 4px;
   min-width: 13rem; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
-  background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); }
+  background: var(--surface); color: var(--text); box-shadow: var(--pop-shadow); }
 .gp-menu-item { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-m);
   color: var(--text); font-weight: 600; text-decoration: none; }
 .gp-menu-item:hover:not(:disabled) { background: var(--raised); }
@@ -70,7 +72,7 @@
   letter-spacing: .04em; text-transform: uppercase; }
 .view { display: grid; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--border); }
 .view label { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px;
-  border-radius: var(--radius-m); font-size: .92rem; font-weight: 550; cursor: pointer; }
+  border-radius: var(--radius-b); font-size: .92rem; font-weight: 550; cursor: pointer; }
 .view label:hover { background: var(--raised); }
 .view input { position: absolute; opacity: 0; pointer-events: none; }
 .view label:has(input:checked) { color: var(--accent); font-weight: 700; }
@@ -91,7 +93,7 @@
 .gp-tip-text { position: absolute; z-index: 9; top: calc(100% + 6px); left: 0; width: 1px; height: 1px;
   max-width: min(24rem, 100%); margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   box-sizing: border-box; border: 0 solid var(--border-strong); border-radius: var(--radius-m);
-  background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); font-size: .88rem;
+  background: var(--surface); color: var(--text); box-shadow: var(--pop-shadow); font-size: .88rem;
   line-height: 1.35; }
 .gp-tip:has(.gp-tip-btn[aria-expanded="true"]) .gp-tip-text { width: max-content; height: auto; margin: 0;
   padding: 8px 12px; overflow: visible; clip-path: none; white-space: normal; border-width: 1px; }
@@ -113,7 +115,7 @@
   margin: 0 auto; }
 .gp-tool, .gp-pop, .gp-tempo { flex: 1 1 0; min-width: 44px; max-width: 88px; }
 .gp-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  box-sizing: border-box; height: 54px; padding: 0; border: 0; border-radius: var(--radius-l); background: none;
+  box-sizing: border-box; height: 54px; padding: 0; border: 0; border-radius: var(--radius-b); background: none;
   color: var(--text); font: inherit; font-weight: 650; line-height: 1; cursor: pointer; list-style: none;
   -webkit-tap-highlight-color: transparent; }
 .gp-pop > .gp-tool, .gp-tempo > .gp-tool { max-width: none; }
@@ -122,6 +124,7 @@
 .gp-tool > :first-child { flex: none; height: 34px; }
 .gp-tool svg { width: 16px; height: 16px; fill: currentColor; }
 .gp-w { font-size: .66rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
+.gp-tool[aria-expanded="true"] { background: var(--sel); }
 .gp-tool[aria-expanded="true"] .gp-w, details[open] > summary .gp-w { color: var(--accent); }
 .gp-val { display: grid; place-items: center; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Play: the viewer's ▶ or ❚❚ in a disc of the accent. */
@@ -147,8 +150,8 @@
    start). */
 .gp-settings { position: fixed; z-index: 9; left: 0; right: 0; bottom: var(--gp-foot); box-sizing: border-box;
   max-height: calc(100vh - var(--gp-foot) - 8px); overflow-y: auto; padding: 6px 14px 12px;
-  border: 1px solid var(--border-strong); border-bottom: 0; border-radius: 20px 20px 0 0; background: var(--surface);
-  color: var(--text); box-shadow: 0 -10px 30px rgb(0 0 0 / 22%); }
+  border: 1px solid var(--border-strong); border-bottom: 0; border-radius: var(--radius-l) var(--radius-l) 0 0; background: var(--surface);
+  color: var(--text); box-shadow: var(--pop-shadow); }
 /* Shut, it has no box at all (a closed More hides its content by content-visibility, which still lays it out). */
 .gp-more:not([open]) .gp-settings { display: none; }
 .gp-settings-head { display: flex; align-items: center; padding: 0 0 0 6px; }
@@ -161,20 +164,19 @@
   text-transform: uppercase; }
 .gp-text-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
   padding: 2px 6px 8px; }
-.gp-size { display: flex; align-items: stretch; border: 1px solid var(--border-strong); border-radius: 10px; }
+.gp-size { display: flex; align-items: stretch; border: 1px solid var(--border-strong); border-radius: var(--radius-b); }
 .gp-size button { width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--text);
   font: inherit; font-weight: 650; cursor: pointer; }
 .gp-size output { display: flex; align-items: center; justify-content: center; min-width: 58px;
   border-inline: 1px solid var(--border); font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 /* The segments: each a 44 px target, its pill drawn 3 px inside it (a transparent border the background stops at), so
    the track shows 3 px round them as the sheet's does. */
-.gp-seg { display: flex; border: 1px solid var(--border); border-radius: 10px; background: var(--sunk); }
+.gp-seg { display: flex; border: 1px solid var(--border); border-radius: var(--radius-b); background: var(--sunk); }
 .gp-seg button { min-width: 44px; height: 44px; margin: 0; padding: 0 6px; border: 3px solid transparent;
-  border-radius: 11px; background: none; background-clip: padding-box; color: var(--muted); font: inherit;
+  border-radius: var(--radius-b-in); background: none; background-clip: padding-box; color: var(--muted); font: inherit;
   font-size: .88rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .gp-seg button + button { margin-left: -3px; }
-.gp-seg button[aria-pressed="true"] { background: var(--raised); color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--border-strong); }
+.gp-seg button[aria-pressed="true"] { background: var(--sel); background-clip: padding-box; color: var(--accent); }
 /* A step past its end is said and does nothing: muted, with no hover. */
 .gp-size button[aria-disabled="true"] { color: var(--muted); cursor: default; }
 @media (hover: hover) {
@@ -197,25 +199,24 @@
    no text of. */
 .gp-tracks { display: flex; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
 .track { display: inline-flex; flex: none; align-items: stretch; border: 1px solid var(--control-edge);
-  border-radius: var(--radius-pill); background: var(--surface); -webkit-user-select: none; user-select: none;
+  border-radius: var(--radius-b); background: var(--surface); -webkit-user-select: none; user-select: none;
   -webkit-touch-callout: none; }
 .track button { display: inline-flex; align-items: center; min-height: 44px; margin: 0; border: 0; background: none;
   color: var(--text); font: inherit; cursor: pointer; }
 .track button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .track .mute { justify-content: center; width: 44px; padding: 0; border-right: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill) 0 0 var(--radius-pill); color: var(--muted); }
+  border-radius: var(--radius-b) 0 0 var(--radius-b); color: var(--muted); }
 .track .mute:hover { color: var(--text); }
 .track .mute svg, .tracks-list .mute svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
   stroke-linejoin: round; }
 .track .mute .cone, .tracks-list .mute .cone { fill: currentColor; }
 .track .mute .cross, .tracks-list .mute .cross { display: none; }
 .track .show { flex-direction: column; align-items: flex-start; justify-content: center; max-width: 13rem;
-  padding: 2px 16px 2px 10px; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; font-size: .88rem; font-weight: 600; line-height: 1.2;
+  padding: 2px 16px 2px 10px; border-radius: 0 var(--radius-b) var(--radius-b) 0; font-size: .88rem; font-weight: 600; line-height: 1.2;
   text-align: left; }
 .track .show .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track .show .kind { color: var(--muted); font-size: .74rem; font-weight: 500; white-space: nowrap; }
-.track:has(.show[aria-pressed="true"]) { border-color: var(--accent); }
-.track .show[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.track .show[aria-pressed="true"] { background: var(--sel); color: var(--accent); font-weight: 700; }
 .track .show[aria-pressed="true"] .kind { color: inherit; opacity: .85; }
 .track.muted .mute, .tracks-list .muted .mute { color: var(--failed); }
 .track.muted .mute .waves, .tracks-list .muted .mute .waves { display: none; }
@@ -272,7 +273,7 @@
      the panel's full width. */
   .gp-panel { position: fixed; z-index: 8; left: 12px; right: 12px; bottom: calc(var(--gp-foot) + 8px); display: flex;
     padding: 6px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
-    background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / 18%); }
+    background: var(--surface); box-shadow: var(--pop-shadow); }
   .gp-panel .tempo { flex-wrap: wrap; gap: 0 8px; padding: 6px 0 2px; }
   .gp-panel .gp-tempo-w { flex: 1 1 auto; color: var(--text); font-size: .9rem; }
   .gp-panel .tempo input { order: 3; flex: 1 1 100%; width: auto; }
@@ -287,7 +288,7 @@
   .gp-foot-in { justify-content: flex-start; gap: 8px; max-width: none; }
   .gp-tool, .gp-pop, .gp-tempo { flex: none; max-width: none; }
   .gp-tool { flex-direction: row; gap: 7px; width: auto; height: 44px; min-height: 44px; padding: 0 15px 0 12px;
-    border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+    border-radius: var(--radius-b); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
   .gp-tool > :first-child { height: auto; }
   .gp-w { font-size: .84rem; color: var(--text); }
   .gp-play .gp-disc { width: 26px; height: 26px; }
@@ -301,7 +302,7 @@
   .gp-tracks { flex: 1 1 auto; align-self: flex-start; min-width: 0;
     margin: -3px 0 calc(-1 * (var(--gp-foot-pad) + 4px)); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
   .gp-settings { left: auto; right: 16px; bottom: calc(var(--gp-foot) + 8px); width: 400px;
-    border-bottom: 1px solid var(--border-strong); border-radius: 16px; }
+    border-bottom: 1px solid var(--border-strong); border-radius: var(--radius-l); }
   .track .show { max-width: 11rem; }
 }
 @media (max-width: 599px) {

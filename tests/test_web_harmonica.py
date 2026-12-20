@@ -209,7 +209,7 @@ def test_a_pins_request_is_the_songs_change_never_one_of_its_requests(app, spoke
 
     post(app, "/harmonica/pin", {"page": PAGE, "as": "letters"})
     [queued] = answer(get_json(app, "/jobs.json"))["jobs"]
-    assert (queued["kind"], queued["songId"], queued["line"]["text"]) == ("export", None, "Queued…")
+    assert (queued["kind"], queued["songId"], queued["line"]["text"]) == ("export", None, "Queued")
     app.queue.run_pending()
     [done] = answer(get_json(app, "/jobs.json?jobs=1"))["jobs"]
     assert done["line"] == {"tone": "ready", "text": "Tab read as you set it",

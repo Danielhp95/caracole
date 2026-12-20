@@ -437,16 +437,16 @@ data class MergeProgress(val site: String, val action: String, val done: Long, v
         const val TAB = "tab"
         const val OPTIMIZE = "optimize"
 
-        const val COMPARING = "Comparing with the phone's catalogues…"
+        const val COMPARING = "Comparing with the phone's catalogues"
         const val IMPORTING = "Importing"
 
         /** Where an [Updating] merge's rows were read: the computer's export, or a `.caracole` file's indexes. */
         const val ON_THE_COMPUTER = "on the computer"
         const val IN_THE_FILE = "in the file"
-        const val READYING = "Making the search index ready…"
+        const val READYING = "Making the search index ready"
 
         /** What a merge's caller says as it gives the WAL the merge grew back (Database.checkpoint). */
-        const val TIDYING = "Tidying the database…"
+        const val TIDYING = "Tidying the database"
 
         /** index_transfer.counted: "1 game page", "2 game pages", "3 tabs of its artist pages". */
         fun counted(n: Long, noun: String): String =

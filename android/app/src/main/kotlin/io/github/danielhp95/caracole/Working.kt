@@ -123,8 +123,8 @@ internal class Working(
                     val said = JobViews.line(job).text
                     val doing = PhoneKinds.fill(own.doing, "name" to job.display,
                                                 "date" to (blank(job.display, own.display) ?: job.display))
-                    // Before its stage says anything, JobViews says its stage's label ("Catalogues…"): starting.
-                    if (said == "${own.stage.second}…") Triple(doing, "", null) else Triple(doing, said, said)
+                    // Before its stage says anything, JobViews says its stage's label ("Catalogues"): starting.
+                    if (said == "${own.stage.second}") Triple(doing, "", null) else Triple(doing, said, said)
                 }
                 job.spec.kind == "sync" -> {
                     // "Sync with <its name>" or "Sync with a file from <its name>": "Syncing with …" either way
@@ -162,11 +162,11 @@ internal class Working(
         }
 
         /** What a sync's running stage is doing: its label, and what it says ("Copying the computer's pages · 120 of
-         * 640 pages"), or its label alone with "…" while it says nothing; none while no stage runs. The notification
+         * 640 pages"), or its label alone while it says nothing; none while no stage runs. The notification
          * and the library screen's line of an unattended sync say it alike. */
         fun doing(job: Job): String? {
             val stage = job.stages.firstOrNull { it.state == Job.RUNNING } ?: return null
-            return if (stage.detail.isBlank()) "${stage.label}…" else "${stage.label} · ${stage.detail}"
+            return if (stage.detail.isBlank()) "${stage.label}" else "${stage.label} · ${stage.detail}"
         }
 
         /**
@@ -183,8 +183,8 @@ internal class Working(
 
         /** "N of M", each a number as the phone's lines write one (digits grouped by commas, tenths after a point), at
          * the start of what a stage says or right after its " · ", and words of their own after it (a space, a stop,
-         * "…", "·", or the line's end): never the digits of a name it says ("Filing Top 10 of 2020 (2).gp5…",
-         * "Filing Live 1 of 2 - Song.gp5…"). */
+         * "…", "·", or the line's end): never the digits of a name it says ("Filing Top 10 of 2020 (2).gp5",
+         * "Filing Live 1 of 2 - Song.gp5"). */
         private val COUNT = Regex("(?:^|· )([0-9][0-9,]*(?:[.][0-9]+)?) of ([0-9][0-9,]*(?:[.][0-9]+)?)" +
                                   "(?=$|[\\s…·),;:]|[.](?:$|\\s))")
 

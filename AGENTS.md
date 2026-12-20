@@ -318,6 +318,8 @@ python3 -m tests.helpers.gates --all                # a release (--list --all: e
 - **No new test pins a UI detail**: a size, a breakpoint, wording, a class, DOM order, an icon. A presentation change
   is checked by the ui gate (every page drawn, nothing thrown, no policy refused, no overflow) and by the screenshots
   the owner looks at; a test holds behaviour (what a control does, what a page sends, what the phone must match).
+- **No label ends in dots**, the owner's word of 2026-12-19 ("Queued", never "Queued…"): the pages, the app and what a
+  command says as it works. "…" stays where it marks a text cut short.
 - **Never a live request in a test**: not to ultimate-guitar.com, lrclib.net, megalobiz.com, azlyrics.com,
   lacuerda.net, gtptabs.com or YouTube.
   - Give `PoliteClient` an `httpx.MockTransport` as `transport=`.

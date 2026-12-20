@@ -249,7 +249,7 @@ def _how_it_goes(asked: _Asked, job: Job | None) -> str:
                 f'{details}</p>\n')
     if job.state != "done":
         state = ("Queued · runs after those ahead." if job.state == "queued"
-                 else "Reading it as you set it…")
+                 else "Reading it as you set it.")
         return f'<p class="says {job.state}">{escape(state)}</p>\n'
     clearing = "--clear" in job.steps[0].args
     if clearing:

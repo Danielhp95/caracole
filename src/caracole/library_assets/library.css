@@ -46,7 +46,7 @@
    without them keeps its grid as it was. */
 .app-tools { display: flex; flex: none; }
 .app-tool { inline-size: 44px; block-size: 44px; display: grid; place-items: center; color: var(--text);
-  border-radius: var(--radius-pill); text-decoration: none; font-size: 1.4rem; line-height: 1; }
+  border-radius: var(--radius-b); text-decoration: none; font-size: 1.4rem; line-height: 1; }
 .app-tool svg { width: 24px; height: 24px; }
 /* One side behind (library.js, core.sync.Behind): an accent dot on Sync, named in its aria-label. */
 .app-tool.behind { position: relative; }
@@ -94,7 +94,7 @@ details.request[open] > summary::after { color: var(--accent); }
 .name-row > input:not([type]), .name-row > input[inputmode] { flex: 1 1 0; min-width: 0; min-height: calc(44 * var(--sp)); padding: 0; border: 0;
   background: none; color: var(--text); font: inherit; font-weight: 600; outline: none; }
 .name-row > input::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
-.name-row:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-m); }
+.name-row:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-b); }
 .name-more > summary { display: flex; align-items: center; min-height: calc(44 * var(--sp)); padding: 0 14px;
   color: var(--muted); font-size: .9rem; cursor: pointer; }
 details.name-more > summary::after { margin-inline-start: auto; }
@@ -108,7 +108,7 @@ details.name-more > summary::after { margin-inline-start: auto; }
 .fetch-row > input:checked::before { left: auto; right: calc(4 * var(--sp)); background: var(--on-accent); }
 @media (forced-colors: active) { .fetch-row > input { appearance: auto; } }
 .request-go { padding: 10px; }
-.request-go .btn { gap: 8px; width: 100%; border-radius: var(--radius-pill); }
+.request-go .btn { gap: 8px; width: 100%; }
 .request-form > .hint { padding: 8px 14px; }
 .youtube-field + .hint { padding-top: 0; border-top: 0; }
 .youtube-field:has(> input:placeholder-shown) + .hint { display: none; }  /* where its lyrics come from: once there is a video */
@@ -125,7 +125,7 @@ details.name-more > summary::after { margin-inline-start: auto; }
 .bar-edge { height: 0; }
 .field { position: relative; }
 .field input {
-  width: 100%; height: calc(46 * var(--sp)); padding: 0 16px; border-radius: var(--radius-l); border: 1px solid var(--border);
+  width: 100%; height: calc(46 * var(--sp)); padding: 0 16px; border-radius: var(--radius-b); border: 1px solid var(--border);
   background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; -webkit-appearance: none; appearance: none;
 }
 .field input::placeholder { color: var(--muted); opacity: 1; }
@@ -149,10 +149,10 @@ details.name-more > summary::after { margin-inline-start: auto; }
 }
 .field input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .field input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent); }
-.clear { position: absolute; top: 1px; right: 1px; width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); border: 0; border-radius: var(--radius-l);
+.clear { position: absolute; top: 1px; right: 1px; width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); border: 0; border-radius: var(--radius-b);
   background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 /* Searching (body.search-mode): the ← at the box's left that leaves the search, the text typed after it. */
-.leave { position: absolute; top: 1px; left: 1px; width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); border: 0; border-radius: var(--radius-l);
+.leave { position: absolute; top: 1px; left: 1px; width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); border: 0; border-radius: var(--radius-b);
   background: transparent; color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
 .field:has(> .leave:not([hidden])) input { padding-left: calc(44 * var(--sp)); }
 /* On a phone, search takes the screen: the logo and tabs slide away (--mast-h measured by searchMode before the class
@@ -275,7 +275,7 @@ details.name-more > summary::after { margin-inline-start: auto; }
 .empty + .btn.primary { margin-top: 4px; }
 .jump { display: flex; gap: 2px; margin: 10px 0 0; padding: 2px 0; overflow-x: auto; scrollbar-width: none; }
 .jump::-webkit-scrollbar { display: none; }
-.jump button { flex: none; min-width: calc(36 * var(--sp)); height: calc(36 * var(--sp)); padding: 0 8px; border: 0; border-radius: var(--radius-m);
+.jump button { flex: none; min-width: calc(36 * var(--sp)); height: calc(36 * var(--sp)); padding: 0 8px; border: 0; border-radius: var(--radius-b);
   background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; }
 .jump button:hover { background: var(--raised); color: var(--text); }
 /* The songs: by artist, groups, each artist's name and how many of their songs are yours on a band over their lines;
@@ -462,7 +462,7 @@ section.artist.folded .line-by, section.flat .line-by { flex: 0 1 auto; color: v
 .progress .dot { margin: 0 .4em; opacity: .6; }
 /* A removal counting down: its seconds, Undo, and what goes, under it. */
 .progress .left { font-variant-numeric: tabular-nums; }
-.progress .undo { min-height: calc(32 * var(--sp)); margin: 0; padding: 0 6px; border: 0; border-radius: var(--radius-m); background: none;
+.progress .undo { min-height: calc(32 * var(--sp)); margin: 0; padding: 0 6px; border: 0; border-radius: var(--radius-b); background: none;
   color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px;
   cursor: pointer; }
 .progress .undo:hover { background: var(--raised); }
@@ -494,7 +494,7 @@ body.with-tray .requested:not(:has(.lines > .untaken)) + .yours-label { display:
 /* The requests, folded to a pill in the corner over the page's margin, on every width; opened, a list above it. */
 .tray { position: fixed; z-index: 3; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex;
   flex-direction: column-reverse; width: max-content; max-width: calc(100vw - 32px); border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 8px 28px rgb(0 0 0 / 18%); }
+  border-radius: var(--radius-b); background: var(--surface); box-shadow: var(--pop-shadow); }
 /* Over a message at the foot (message.css) while one shows: never under it. */
 body.saying .tray { bottom: calc(24px + env(safe-area-inset-bottom) + var(--say-h, 56px)); }
 .tray.open { width: min(26rem, calc(100vw - 32px)); border-radius: var(--radius-l); }
@@ -633,6 +633,6 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   color: var(--accent); font-size: 1.05rem; font-weight: 700; }
 .card-key > .info-tip-text { left: auto; right: 0; }
 .card-close { flex: none; display: grid; place-items: center; width: calc(44 * var(--sp)); height: calc(44 * var(--sp)); padding: 0; border: 0;
-  border-radius: var(--radius-m); background: transparent; color: var(--muted); cursor: pointer; }
+  border-radius: var(--radius-b); background: transparent; color: var(--muted); cursor: pointer; }
 .card-close:hover { background: var(--raised); color: var(--text); }
 .card-close svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
