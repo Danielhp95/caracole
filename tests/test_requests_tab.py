@@ -712,8 +712,8 @@ KEEP_LINKS = """(() => {
 @in_chromium
 def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tmp_path):  # noqa: F811
     """"Export for debugging" at the Journal tab's end, "Export this request" in an open request, its Output shut or
-    open, each with the line that says what a file holds: each makes its file (web/journal_export_routes.py) and follows the link to it,
-    which the browser saves and the phone hands to its share sheet. Every control a thumb's size."""
+    open, what a file holds said with each: each makes its file (web/journal_export_routes.py) and follows the link to
+    it, which the browser saves and the phone hands to its share sheet. Every control a thumb's size."""
     from caracole.web.debug_export import HOLDS, JOURNAL_ACTION, REQUEST_ACTION
 
     url = serve(FakeCaracole(cfg), "(() => {})();\n", before=adds(("Radiohead", "Creep"), ("Oasis", "Wonderwall")),
@@ -733,7 +733,7 @@ def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tm
         assert [r["request"]["id"] for r in whole["requests"]] == [2, 1] and whole["side"] == "computer"
         page.click("#req-1 [data-focus=row]")
         assert page.js("document.querySelector('#req-1 [data-focus=export]').getAttribute('aria-label')") == REQUEST_ACTION
-        assert HOLDS in page.js("document.querySelector('#req-1').innerText")
+        assert page.js("document.querySelector('#req-1 [data-focus=export]').title") == HOLDS
         page.click("#req-1 [data-focus=export]")  # its Output still shut
         assert page.js("document.querySelector('#req-1 [data-focus=output]').getAttribute('aria-expanded')") == "false"
         assert page.wait("window.kept.length === 2"), page.js("document.querySelector('#req-1').innerText")

@@ -477,8 +477,8 @@ It is rows.js's, shared by both pages:
   (test_requests_tab.py).
 - **The Journal's files for debugging** (requests.js `exporting`, requests.css `.reqs-export`, `.req-holds`): "Export
   for debugging" the tab's last row, and a request's own, "Export" ("Export this request" to a screen reader), beside
-  its Output button, whether Output is open or shut; each with, muted, what a file holds (`HOLDS`, debug_export.py's
-  words), under it what went wrong (`.req-export-said`, never the line a refused next step writes); pressed, `POST journal/export` (`{}` or `{"job": N}`, the form token in its header), then a link
+  its Output button, whether Output is open or shut; the first with, muted, what a file holds (`HOLDS`, debug_export.py's
+  words; the second's title), under each what went wrong (`.req-export-said`, never the line a refused next step writes); pressed, `POST journal/export` (`{}` or `{"job": N}`, the form token in its header), then a link
   with `download` to `GET api/journal/export?export=` clicked, as the sync's Export does: the browser saves the file,
   the phone's download listener hands it to Android's share sheet as JSON (Exports, `JOURNAL_PATH`). Its words are the
   page's own; the routes and the file are web/AGENTS.md's (journal_export_routes.py) (test_requests_tab.py).

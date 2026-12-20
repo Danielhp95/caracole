@@ -87,7 +87,7 @@
 
   // A file for debugging (web/journal_export_routes.py, debug_export.py): the whole Journal's, or a request's, made
   // with the form token, then its link followed, once: the browser saves it, the phone hands it to its share sheet.
-  // With each, what a file holds; under it, what went wrong. The Journal's is a row of its own, its last; a request's
+  // With the Journal's, what a file holds (a request's says it as its title); under each, what went wrong. The Journal's is a row of its own, its last; a request's
   // a button beside its Output.
   const HOLDS = "Your songs' names, the sites' addresses asked and this device's records of them. No password or token.";
   const exporting = (go, doc) => {  // makes ``go`` the button of one: gives the line that says what went wrong
@@ -451,8 +451,9 @@
     const buttons = el("div", "req-buttons");
     const save = el("button", "btn act", "Export");
     save.setAttribute("aria-label", "Export this request");
+    save.title = HOLDS;
     buttons.append(output.go, save, ...(state === "queued" ? [] : actions));
-    next.append(buttons, el("p", "req-holds", "Export: " + HOLDS), exporting(save, { job: id }));
+    next.append(buttons, exporting(save, { job: id }));
     if (chips.length) more.appendChild(stepsOf(chips, !active));
     more.appendChild(next);
     if (offer) more.appendChild(transcribeForm(offer));
