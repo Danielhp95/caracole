@@ -58,7 +58,7 @@ from caracole.lyrics import expected_seconds
 from caracole.overrides import Overrides
 from caracole.provider_pass import PassStats, as_now, each_song
 from caracole.songs import AUTO_SHEET, HUMAN_SHEET, Song, get_song, list_songs, update_song
-from caracole.youtube import PROVIDER, Video, VideoUnavailable, YtDlp, choose, search_query
+from caracole.youtube import PROVIDER, Video, VideoUnavailable, YtDlp, choose, refused, search_query
 
 log = logging.getLogger(__name__)
 
@@ -424,11 +424,14 @@ def youtube_pass(
     songs: list[Song] | None = None,
     on_song: Callable[[Song, str, Record], None] | None = None,
     on_download: Callable[[Song, Video], None] | None = None,
+    on_refused: Callable[[Song, list[dict[str, str]]], None] | None = None,
 ) -> YouTubeStats:
     """Take the audio of the due songs (or of ``songs``) from YouTube; see the module docstring.
 
     ``on_song`` hears each song's outcome (``DOWNLOADED_NOW``, ``MISSED``, ``PASSED_OVER``,
-    ``GAVE_UP`` or "error") with its record; ``on_download`` each video as its download starts. ``ProviderBlocked`` propagates; ``BudgetExhausted`` ends
+    ``GAVE_UP`` or "error") with its record; ``on_download`` each video as its download starts;
+    ``on_refused`` a search none of whose videos fits, each with why (``youtube.refused``; none: YouTube answered
+    none). ``ProviderBlocked`` propagates; ``BudgetExhausted`` ends
     the pass (``budget_exhausted``); any other ``ProviderError`` leaves its song for the
     next run. Before any of it, audio no song needs any more goes (``tidy``).
     """
@@ -449,7 +452,7 @@ def youtube_pass(
         due = as_now(conn, songs_for_youtube(conn, overrides, now),
                      lambda song: song.id in {s.id for s in songs_for_youtube(conn, overrides, now)})
     for song, outcome in each_song(due, stats, lambda song: _one(conn, runner, cfg, song, overrides, now,
-                                                                 on_download),
+                                                                 on_download, on_refused),
                                    site="YouTube", level=logging.WARNING, on_error=failed):
         stats.downloaded += outcome == DOWNLOADED_NOW
         stats.missing += outcome == MISSED
@@ -460,7 +463,8 @@ def youtube_pass(
 
 
 def _one(conn: sqlite3.Connection, runner: YtDlp, cfg: Config, song: Song, overrides: Overrides,
-         now: datetime, on_download: Callable[[Song, Video], None] | None = None) -> str:
+         now: datetime, on_download: Callable[[Song, Video], None] | None = None,
+         on_refused: Callable[[Song, list[dict[str, str]]], None] | None = None) -> str:
     stamp = stamps.stamp(now)
     record = load_record(conn, song.id)
     pasted = overrides.youtube.get(song.key)
@@ -471,12 +475,15 @@ def _one(conn: sqlite3.Connection, runner: YtDlp, cfg: Config, song: Song, overr
         video, source = record.video, "search"  # picked before a spent budget stopped its download
     else:
         query = search_query(song)
-        picked = choose(song, runner.search(query), expected_seconds(song), skip=record.skip)
+        found, expected = runner.search(query), expected_seconds(song)
+        picked = choose(song, found, expected, skip=record.skip)
         record.query, record.error, record.error_at = query, None, None
         if picked is None:
             record.missing_at = stamp
             _save(conn, song.id, record)
             log.info("YouTube for %s: no video fits (%s)", song.display, query)
+            if on_refused is not None:
+                on_refused(song, refused(song, found, expected, skip=record.skip))
             return MISSED
         video, source = picked, "search"
         record.video, record.source, record.missing_at = picked, source, None

@@ -473,7 +473,8 @@ It is rows.js's, shared by both pages:
   its `.card-rows` a row a request (`li.req`, its `.card-row` button opening `.req-more`). Its mark is the data's
   `about` (`MARKS`, rows.js's glyphs), its names the data's `song`, never `display` split. `folds` holds which rows
   are open: the first of Needs you and one that runs open as they are first seen so, and nothing but a tap shuts one,
-  nor does an answer. One button is filled at most, the first next step of the first that needs you
+  nor does an answer. The videos a YouTube search answered that don't fit (`videosOf`) come after its next step, as
+  text and links made of checked addresses, each with its Use this one. One button is filled at most, the first next step of the first that needs you
   (test_requests_tab.py).
 - **The Journal's files for debugging** (requests.js `exportBox`, requests.css `.reqs-export`, `.req-export`): "Export
   for debugging" the tab's last row, "Export this request" at the end of each request's

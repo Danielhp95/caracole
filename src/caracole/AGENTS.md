@@ -371,6 +371,11 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   seed (a featuring artist's video was accepted or dropped by a set's order); a duration no float holds (an int
   past one, in a search's, a video's or a download's answer) is an answer error in the words of an answer that isn't
   JSON (`_duration`), never a bug.
+  - A censored word of a title is read as the song's (`_Names.uncensored`, `_CENSORED`, `_fits`: one mark a letter,
+    `CENSORED_LEAST` letters, one mark in `CENSORED_PER_MARK`, never an artist's word), in the picker alone:
+    normalize's keys know nothing of it.
+  - `refused` says why each video of a search doesn't fit, by `_refusal`, the one reading of the rules, which
+    `_ranked` takes its videos by; `youtube_pass(on_refused=)` gives them when none fits, from the answer already read.
 - youtube_urls.py: a video's address.
 - youtube_fetch.py: the step.
   - `song_states`: where each song stands for the pages: `todo.write_pages` asks once and hands it to both, a

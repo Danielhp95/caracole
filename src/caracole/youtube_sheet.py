@@ -304,7 +304,8 @@ class _Sheet(HearsWords, StagedRun):
         try:
             stats = youtube_pass(self.conn, runner, self.cfg, self.now, overrides=self.overrides, songs=[self.song],
                                  on_song=lambda song, outcome, record: heard.append((outcome, record)),
-                                 on_download=lambda song, video: self._doing("audio", DOWNLOADING))
+                                 on_download=lambda song, video: self._doing("audio", DOWNLOADING),
+                                 on_refused=lambda song, videos: self.progress.refused(videos))
         except ProviderBlocked as e:
             state = record_block(self.conn, PROVIDER, self.now, str(e))
             until = stamps.said_soon(state.cooldown_until, COOLING_LATER)

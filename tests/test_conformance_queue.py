@@ -871,6 +871,8 @@ def history_cases() -> list[tuple[str, list[dict[str, Any]], dict[str, Any]]]:
                            "status": None, "error": "ReadTimeout", "cached": False, "ms": 30000},
                           {"site": "ug", "method": "GET", "url": "https://tabs.ultimate-guitar.com/tab/8",
                            "status": 200, "error": None, "cached": True, "ms": None}], "asks_dropped": 3,
+                 "videos": [{"id": "dQw4w9WgXcQ", "title": "Otra 🎸", "channel": "Artist", "length": "3:20",
+                             "why": "another title"}, {"id": "not a video"}, "x", {"id": "lzN7Thn3FV4", "title": 5}],
                  "stages": [{"name": "song", "label": "Find the song", "state": "done", "detail": "in the library",
                              "running_detail": "looking"}, {"name": "pdf", "label": "The PDF"}]})
     times = [_job_line(10, at="2026-11-02T09:00:00Z"), _job_line(11, at="2026-11-02T10:00:00+01:00"),
@@ -917,6 +919,9 @@ def history_cases() -> list[tuple[str, list[dict[str, Any]], dict[str, Any]]]:
         json.dumps({**_job_line(40), "seconds_to_sheet": 10**20}),
         json.dumps({**_job_line(41), "seconds_to_sheet": -0.0, "queued_at": "2026-11-02T09:00:00 +01:00"}),
         json.dumps({**_job_line(42), "queued_at": "2026-W45-1T09:00"}),
+        json.dumps({**_job_line(45), "videos": []}),
+        json.dumps({**_job_line(46), "videos": {"id": "dQw4w9WgXcQ"}}),
+        json.dumps({**_job_line(47), "videos": [{"id": f"{n:011d}"} for n in range(9)]}),
     ]
     old = [_job_line(n, at="2026-09-01T08:00:00+00:00") for n in (50, 51)]
     many = [_job_line(n, at=f"2026-11-0{1 + n % 3}T08:00:00+00:00") for n in range(60, 66)]

@@ -453,6 +453,11 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     (`outcome.lists_steps`; the phone's
     `Outcomes.listsSteps`, whose `RequestsRoutes` hands `Feed.feed` their chips), never one cancelled before it ran
     nor a request of other commands.
+  - A sheet's search that found no video that fits: its progress line `{"event": "videos", "videos": […]}`
+    (commands/get.py `_Lines.refused`, youtube.py `refused`) is `Job.videos` (`jobs.videos_of`, `VIDEOS_KEPT` at most,
+    an entry with no video's id passed over), history.py's `videos` (written only when known, so a line of before
+    reads as none known), and feed.py's `videos` after `steps`: what is said and each video, its address made of its
+    id, with Use this one, `POST /youtube` with the song and the address, as a card's Make a sheet posts.
   - The four staged jobs over one song (staged.py: a sheet from a YouTube video, `YOUTUBE_STEPS`; a transcription,
     `TRANSCRIBE_STEPS`; a sheet from an audio file, `AUDIO_STEPS`, the YouTube sheet's, its Audio step naming no site;
     a lyrics pick, `LYRICS_PICK_STEPS`, Song, Lyrics, Chords and PDF, its Lyrics step naming the record's site) share

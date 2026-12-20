@@ -380,8 +380,31 @@
    "script_run": {
     "pattern": "[ᄀ-ᇿ぀-ヿ㐀-䶿一-鿿가-힯豈-﫿𠀀-𮯯]+|[^ᄀ-ᇿ぀-ヿ㐀-䶿一-鿿가-힯豈-﫿𠀀-𮯯]+",
     "ignorecase": false
+   },
+   "censored": {
+    "pattern": "[^\\W_]+(?:[*!#@$]+[^\\W_]+)+",
+    "ignorecase": false
+   },
+   "censor_mark": {
+    "pattern": "[*!#@$]",
+    "ignorecase": false
    }
   },
+  "censored_least": 5,
+  "censored_per_mark": 3,
+  "refusals": {
+   "tried": "tried before, and it couldn't be downloaded",
+   "live": "a live stream",
+   "short": "a YouTube Short",
+   "other_title": "another title",
+   "other_artist": "another artist: neither its title nor its channel names {artist}",
+   "too_long": "too long: {length}, and the song is {expected}",
+   "too_short": "too short: {length}, and the song is {expected}",
+   "long_unknown": "too long: {length}, and we don't know the song's length",
+   "short_unknown": "too short: {length}, and we don't know the song's length",
+   "no_real_length": "its length makes no sense"
+  },
+  "refused_chars": 200,
   "variant": "\\b{variant}\\b|unplugged",
   "decoration": [
    "1080p",

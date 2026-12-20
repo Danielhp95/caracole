@@ -13,7 +13,8 @@ page draws under a song's line), and those queued under them in order, each with
 YouTube video's steps as it left them, right after the reason (outcome.py's ``lists_steps``: one that started), and
 when it ended ("3 Dec, 14:05", stamps.said: the pages' one form, in the server's zone). A next step is a link
 (``href``) or a form the tab posts with the form token (``post`` and its ``fields``); the ones that are the
-request's way on are ``primary`` (``PRIMARY``).
+request's way on are ``primary`` (``PRIMARY``). A sheet from YouTube whose search answered no video that fits lists
+those it did answer (``videos``: ``_videos``), each with why it was refused and a form that takes it.
 
 Every request says what it is about (``about``: ``_about``, whose mark the tab draws) and, for a song's, the song as
 data (``song``: its artist and its title, as its command or the library names them, never split out of its display).
@@ -47,6 +48,7 @@ from caracole.web.jobs import (
     TRANSCRIBE,
     YOUTUBE_SHEET,
 )
+from caracole.youtube_urls import watch_url
 
 if TYPE_CHECKING:
     from caracole.web.jobs import Job, Stage, Step
@@ -56,6 +58,11 @@ if TYPE_CHECKING:
 
 STATE_TEXT = {"queued": "Queued", "running": "Running", "done": "Done", "failed": "Failed",
               "waiting": "Waiting", "skipped": "Skipped", "cancelled": "Cancelled", "interrupted": "Cut short"}
+# What the Journal says of the videos a search answered, none of which fits its song (``_videos``)
+NO_VIDEOS = "YouTube answered with no videos."
+ONE_VIDEO = "YouTube answered with one video, and it doesn't fit."
+SOME_VIDEOS = "YouTube answered with {n} videos, and none fits."
+USE_VIDEO = "Use this one"
 # The next steps that are the request's way on; the others (Try again, Ask by name…) are plain buttons.
 PRIMARY = frozenset({"Open", "Pick", "Fetch from there", "Open songbook", "Search the catalogue"})
 SEARCH = "Search the catalogue"
@@ -163,6 +170,8 @@ def _finished(job: Job, said: Outcome | None, ended: datetime, pick: Pick | None
         actions = [a for a in (_action(said.action), _action(said.also, primary=False)) if a is not None]
     if chips is not None:
         shown_job["steps"] = [chip.as_json() for chip in chips]
+    if job.videos is not None:
+        shown_job["videos"] = _videos(job, job.videos)
     if pick is not None and pick.search:  # a song the index didn't match: what caracole search finds, if not there
         href = f"/review?song={pick.song_id}"
         if not any(a.get("href") == href for a in actions):
@@ -171,6 +180,25 @@ def _finished(job: Job, said: Outcome | None, ended: datetime, pick: Pick | None
         shown_job["actions"] = actions
     shown_job["when"] = {"stamp": stamp(ended), "text": said_at(ended, now)}
     return shown_job
+
+
+def _videos(job: Job, videos: list[dict[str, str]]) -> dict[str, Any]:
+    """The videos YouTube answered a sheet's search with, none of which fits (``Job.videos``): what is said of them,
+    and each with its address, made of its id, why it was refused and its Use this one: ``POST /youtube`` of the song
+    with that video, as its card's Make a sheet posts a pasted one; none for a request of no song known."""
+    said = NO_VIDEOS if not videos else ONE_VIDEO if len(videos) == 1 else SOME_VIDEOS.format(n=len(videos))
+    found: list[dict[str, Any]] = []
+    for video in videos:
+        href = watch_url(video["id"])
+        entry: dict[str, Any] = {"title": video["title"] or href, "channel": video["channel"],
+                                 "length": video["length"], "why": video["why"], "href": href}
+        if job.song_id is not None and job.song_key.startswith(YOUTUBE_SHEET):
+            entry["action"] = {"label": USE_VIDEO, "post": "/youtube",
+                               "fields": {"song": str(job.song_id), "youtube": href,
+                                          "identity": job.song_key.removeprefix(YOUTUBE_SHEET)},
+                               "aria": f"{USE_VIDEO}: {entry['title']}", "primary": False}
+        found.append(entry)
+    return {"said": said, "found": found}
 
 
 def _head(job: Job, tone: str, text: str) -> dict[str, Any]:

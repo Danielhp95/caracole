@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.server.jobs
 
 import io.github.danielhp95.caracole.core.http.Ask
 import io.github.danielhp95.caracole.core.http.Asks
+import io.github.danielhp95.caracole.core.youtube.Choose
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.py.Py
@@ -79,6 +80,10 @@ interface JobContext {
 
     /** The files a reader can open already, and how long they took (get.py's `readable` event). */
     fun readable(files: Map<String, String>, seconds: Double) {}
+
+    /** The videos a search of YouTube answered, none of which fits the song, each with why (youtube_sheet.py's `videos`
+     * event; none: it answered none). */
+    fun refused(videos: List<Choose.Refused>) {}
 
     /**
      * Runs the lookups queued since (JobCommands.isLookup's jobs, in the order queued, those queued meanwhile too, but
@@ -191,6 +196,11 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
     var asksDropped: Int = 0
         internal set
 
+    /** The videos YouTube answered a sheet's search with when none fits its song, each with why (web/jobs.py's
+     * `Job.videos`); none in it when it answered none, null when nothing of it is known. */
+    var videos: List<Choose.Refused>? = null
+        internal set
+
     /** While it lets the lookups queued behind it go first (JobContext.yieldToQueued): how many of them wait or run;
      * 0 else. */
     var waitingFor: Int = 0
@@ -253,6 +263,7 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
         it.units = units
         it.asks = asks
         it.asksDropped = asksDropped
+        it.videos = videos
         it.waitingFor = waitingFor
         it.named = named
     }
@@ -917,6 +928,8 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
         override val isCancelled: Boolean get() = worker?.isCancelled == true
         override val adds: NamedSong? get() = job.spec.song
         override val automatic: Boolean get() = job.spec.automatic
+
+        override fun refused(videos: List<Choose.Refused>) = synchronized(lock) { job.videos = videos }
 
         override fun song(id: Long, display: String) {
             if (asLine(JsonObject(linkedMapOf("song" to JsonObject(linkedMapOf(

@@ -68,7 +68,7 @@
   const UNREACHABLE = "No answer from caracole serve. Trying again.";
   // The forms the server answers with data, so the page stays where it is; any other (a failed removal's Try again,
   // POST /remove) posts as a form, and the server asks what goes on a page of its own.
-  const SENT = ["/jobs/cancel", "/jobs/again", "/lookup"];
+  const SENT = ["/jobs/cancel", "/jobs/again", "/lookup", "/youtube"];
   // Lyrics transcribed from a song's audio (web/transcribe_routes.py): where this caracole transcribes, the song a
   // request names (``display``, as the song's card names it) when it is offered one now: library.js's word, which it
   // reads again; without library.js, the songs offered when the page was made.
@@ -347,6 +347,35 @@
     }
     return list;
   };
+  // The videos YouTube answered a sheet's search with, none of which fits (feed.py's ``videos``): each its title, a link
+  // to it, its length, its channel, why it was refused, and Use this one. Their words are YouTube's: text alone.
+  const videosOf = (videos) => {
+    const box = el("div", "req-videos");
+    box.appendChild(el("p", "req-meta", videos.said || ""));
+    const list = el("ol", "req-steps");
+    for (const v of listOf(videos.found)) {
+      if (!v || typeof v !== "object" || !/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(v.href)) continue;
+      const li = el("li", "req-step");
+      const head = el("div", "req-step-head");
+      const link = el("a", null, v.title || v.href);
+      link.href = v.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      head.append(link, el("span", "req-when", v.length || ""));
+      const next = el("div", "req-next");
+      next.appendChild(el("p", "req-reason", [v.channel, v.why].filter(Boolean).join(" · ")));
+      const use = v.action && v.action.post ? actionOf(v.action, false) : null;
+      link.dataset.focus = "video:" + v.href;
+      if (use) {
+        use.querySelector("button").dataset.focus = "use:" + v.href;
+        next.appendChild(use);
+      }
+      li.append(head, next);
+      list.appendChild(li);
+    }
+    if (list.children.length) box.appendChild(list);
+    return box;
+  };
   // Output: its button, and what it opens: the request's title and when it was asked for, its stages and its commands.
   // Opened, the tab asks for what each command printed, unless this answer has it.
   const outputOf = (id, given) => {
@@ -453,6 +482,7 @@
     next.appendChild(buttons);
     if (chips.length) more.appendChild(stepsOf(chips, !active));
     more.appendChild(next);
+    if (r.videos && typeof r.videos === "object") more.appendChild(videosOf(r.videos));
     if (offer) more.appendChild(transcribeForm(offer));
     more.appendChild(output.box);
     const unfold = (open) => {

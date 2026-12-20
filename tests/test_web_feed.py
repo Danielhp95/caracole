@@ -168,3 +168,24 @@ def test_each_request_says_what_it_is_about_and_its_song_as_data_never_split_fro
     assert shown[1]["song"] == {"artist": "A - B", "title": "C"}
     assert shown[3]["song"] == {"artist": "A", "title": "B"}  # the library's
     assert not any("song" in shown[n] for n in (2, 4, 5, 6, 7))  # a song gone, or of no song's: its display alone
+
+
+def test_a_sheet_whose_search_found_no_video_that_fits_lists_them_each_with_its_form():
+    from test_web_outcome import youtube_job
+
+    job = youtube_job("failed", {"audio": ("failed", "no video fits; give it one")})
+    assert "videos" not in by_id(feed([job], {}))[6]  # a request of before, or that searched nothing
+    job.song_id = 7
+    job.videos = [{"id": "dQw4w9WgXcQ", "title": "<b>Otra</b>", "channel": "Nick Cani", "length": "3:20",
+                   "why": "another title"}]
+    shown = by_id(feed([job], {}))[6]["videos"]
+    [video] = shown["found"]
+    href = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    assert (video["title"], video["channel"], video["length"], video["why"], video["href"]) == (
+        "<b>Otra</b>", "Nick Cani", "3:20", "another title", href)
+    assert (video["action"]["post"], video["action"]["fields"]) == (
+        "/youtube", {"song": "7", "youtube": href, "identity": "nick cani/vikingos veganos"})
+    job.song_id = None  # no song known: nothing to make it for
+    assert "action" not in by_id(feed([job], {}))[6]["videos"]["found"][0]
+    job.videos = []
+    assert by_id(feed([job], {}))[6]["videos"] == {"said": "YouTube answered with no videos.", "found": []}

@@ -57,7 +57,7 @@ from caracole.commands._common import (
     utcnow,
     write_pages,
 )
-from caracole.logs import plural
+from caracole.logs import plural, provider_name
 from caracole.stamps import said_soon, shown
 
 if TYPE_CHECKING:
@@ -245,8 +245,8 @@ def _sheet(cfg: Config, display: str, url: str | None, *, progress: bool) -> Non
 
 def sent_words(requests: dict[str, int]) -> str:
     """What ``--sheet``'s done line says it sent ("1 yt-dlp run, 2 LRCLIB requests"): each provider's count, yt-dlp's
-    runs by their name and every other's as LRCLIB requests, those of none left out; "" for none."""
-    return ", ".join(f"{plural(n, 'yt-dlp run') if p == PROVIDER else plural(n, 'LRCLIB request')}"
+    runs by their name and every other's as its requests, those of none left out; "" for none."""
+    return ", ".join(plural(n, "yt-dlp run" if p == PROVIDER else f"{provider_name(p)} request")
                      for p, n in requests.items() if n)
 
 
