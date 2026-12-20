@@ -25,7 +25,7 @@ internal object CardText {
     /** _sort_key: "The Beatles" under B, 宋冬野 under S (by pinyin). */
     fun sortKey(text: String): String = Normalize.slugKey(Normalize.romanize(text)).ifEmpty { Normalize.fold(text) }
 
-    /** _letter: the A–Z strip's letter for a sort key, "#" for a digit or anything else. */
+    /** _letter: a sort key's letter, "#" for a digit or anything else (drawn nowhere, kept for an app of before). */
     fun letter(sortKey: String): String {
         val first = sortKey.firstOrNull()
         return if (first != null && first in 'a'..'z') (first - ('a' - 'A')).toString() else "#"

@@ -2,7 +2,7 @@
 page in the sheet viewer's look, written beside it at render time (render.py) and recorded as the viewers are.
 
 It is sheet.html's kind of page (page.py ``_page``): one self-contained file that loads nothing, its policy allowing its
-six scripts (screen.js in its head; strum.js, overlay.js, layers.js, kinds.js, then harptab.js after its body) and two
+seven scripts (screen.js in its head; strum.js, overlay.js, layers.js, kinds.js, hold.js, then harptab.js after its body) and two
 stylesheets (viewer.css, harptab.css) by their hashes, and served in a sandbox (``page.viewer_csp``). The tab is read by
 harptab.py: each hole over the syllable it is blown on, as a chord sits over its syllable on sheet.html (page.py's
 ``.s`` and ``.w`` columns: a line wraps between its words, never parting a hole from its syllable), a blow in the accent
@@ -83,6 +83,7 @@ from caracole.viewer.page import (
     HERE,
     LIBRARY_PAGE,
     _HANDLE,
+    _hold,
     _SCROLL_ICON,
     _VERSION_LIST,
     _assets,
@@ -182,7 +183,7 @@ def build_harmonica_viewer(
         + (json_block("song-names", names) if names else "")
     )
     return _page(page_title, body, styles=(style, own_style),
-                 scripts=(_sound(), _overlay(), _layers(), _kinds(), script), names=names,
+                 scripts=(_sound(), _overlay(), _layers(), _kinds(), _hold(), script), names=names,
                  head_scripts=(_screen(),))
 
 

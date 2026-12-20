@@ -2212,8 +2212,7 @@ The filters that are on show as tags under the box. Click a tag to drop it. **Cl
 all and keeps the search. When the filters hide every song, the list says which and offers
 **Show all** in Clear's place.
 
-**Sort** orders the list by artist, by title or by when the songs were added. When more than 40
-songs show, sorted by artist or title, a row of letters jumps to each letter.
+**Sort** orders the list by artist, by title or by when the songs were added.
 
 #### Songs by progression
 
@@ -2350,8 +2349,13 @@ left out of the notes on the page; the `.cho` and the PDF keep it ("Tempo: 136 b
 wide the facts sit on the toolbar's row, right of **More**, so the song starts a line higher; with a
 rail open beside the song and no room there, they stay under the title.
 
-Under **About**, a song's card names the video its auto sheet's chords came from ("Chords from"). Hold
-a finger on that link to copy its address ("Link copied" at the foot); a tap opens it.
+Under **About**, a song's card names the video its auto sheet's chords came from ("Chords from"). A tap
+on that link opens it.
+
+**Copy a link** by holding a finger on it, on a sheet (the video at its head) as on the library page. A link to
+another site, YouTube or Ultimate Guitar, copies its address ("Link copied" at the foot); a file, a PDF, a Guitar Pro
+file or the audio file an auto sheet was made from, copies its name ("Name copied"). With a mouse, the right click's
+menu copies, as anywhere.
 
 The tab's notes before its first section are folded to two lines, and **More** opens the rest. In
 a window 1100 px wide or more, a song that fits whole in two to five columns is shown that way.

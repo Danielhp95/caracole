@@ -353,6 +353,12 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - the strip of shapes shows by default here (`stripShown()`: `state.shapes`, null until a hand presses the switch,
     then true or false, kept per song; from 1200 px the rail holds the shapes and the strip waits for its switch),
     above the song's first section (test_viewer_strip.py).
+- **A link held** (hold.js, inlined on every viewer page before its own script, and on the library page:
+  `library_page.SCRIPTS`' `../viewer/hold.js`, the phone's LibraryAssets.kt `inFolder`): a finger held 500 ms, not moved
+  more than 10 px, copies another site's address ("Link copied"), a file's name ("Name copied": its address is this
+  caracole's own) or what a `[data-copy]` says, and neither follows it nor opens the browser's menu; a link about
+  caracole is left alone, and a mouse's right click keeps its menu. Refused as the hold is reached, the copy is made
+  again as the finger lifts; said only once made, in `#held-say` here (test_hold_to_copy.py).
 - **Layers and Back**: layers.js (`window.caracoleLayers`, inlined on every viewer page before its own script) keeps
   a page's layers in the browser's history, one entry each while it is open, marked `history.state.caracoleLayer`
   (its depth, from 1), so Back closes the one on top and leaves the page only once none is open:

@@ -230,7 +230,7 @@ details.name-more > summary::after { margin-inline-start: auto; }
   #library-view #results .line.selected {
     background: color-mix(in srgb, var(--accent) calc(var(--have-tint) + 7%), var(--surface)); }
 }
-.searching-all .toolbar, .searching-all .jump, .searching-all .in-count, .searching-all .list,
+.searching-all .toolbar, .searching-all .in-count, .searching-all .list,
 .searching-all .lib-foot { display: none; }
 .waiting-sites .results .request, .waiting-sites .footer { display: none; }
 .results-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0 0; }
@@ -273,11 +273,6 @@ details.name-more > summary::after { margin-inline-start: auto; }
 .command { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .command code { flex: 1 1 240px; padding: 8px 10px; user-select: all; }
 .empty + .btn.primary { margin-top: 4px; }
-.jump { display: flex; gap: 2px; margin: 10px 0 0; padding: 2px 0; overflow-x: auto; scrollbar-width: none; }
-.jump::-webkit-scrollbar { display: none; }
-.jump button { flex: none; min-width: calc(36 * var(--sp)); height: calc(36 * var(--sp)); padding: 0 8px; border: 0; border-radius: var(--radius-b);
-  background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; }
-.jump button:hover { background: var(--raised); color: var(--text); }
 /* The songs: by artist, groups, each artist's name and how many of their songs are yours on a band over their lines;
    by title or by when they came, lines. No box around them, no outline, shadow or fill of their own: the bands and the
    dividers between lines and groups are the list's shape. */
@@ -514,8 +509,13 @@ body.saying .tray { bottom: calc(24px + env(safe-area-inset-bottom) + var(--say-
 .tray .progress { font-size: .85rem; }
 body.with-tray .page { padding-bottom: 88px; }
 .youtube { margin: 0; color: var(--auto); font-size: .85rem; }
-/* Its video, on a line of its own: a finger held on it copies it (library.js holdToCopy), so no callout or selection. */
-.youtube a { overflow-wrap: anywhere; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Its video, on a line of its own: a finger held on it copies it (viewer/hold.js). */
+.youtube a { overflow-wrap: anywhere; }
+/* What a finger held copies (viewer/hold.js): no callout, and no words of it selected. */
+@media (pointer: coarse) {
+  a[href^="http"], a[download], [data-copy] { -webkit-touch-callout: none; -webkit-user-select: none;
+    user-select: none; }
+}
 .copy-field { position: fixed; top: 0; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 /* A sheet from a YouTube video: the request form's field, across it. */
 form.youtube-sheet { display: grid; gap: 8px; margin: 0; }

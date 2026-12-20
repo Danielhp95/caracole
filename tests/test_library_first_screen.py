@@ -1,6 +1,6 @@
 """The library's first screen first (the page-transitions spec's D5), in Chromium: on a fresh open (a navigation whose
 address names no song), index.html's first draw makes every run of its list (``.cv``, with what each holds, so that
-the page's height and the A-Z strip are whole from the first paint) and fills the lines of the first ``FIRST_SCREEN``
+the page's height is whole from the first paint) and fills the lines of the first ``FIRST_SCREEN``
 (60) shown; drawn.js then shows the page, and the rest of the lines are filled in a later task, after which
 ``document.body.dataset.filled`` is "1". A reload, a Back (``back_forward``), or an address naming a song draws the
 whole list before the page shows, so that the browser puts the reader back at their place. A page given
@@ -38,7 +38,6 @@ FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFram
 SHOWN = "!document.body.classList.contains('drawing')"
 FILLED = "document.body.dataset.filled === '1'"
 LINES = "document.querySelectorAll('#list article.line').length"
-JUMPS = "Array.from(document.querySelectorAll('#jump button'), (b) => b.textContent)"
 # Each run of the list (a .cv) as it is cut and what it says it holds, in order; a folded artist of a short row made
 # a run of its own until its line is filled (``data-later``) left out.
 RUNS = """Array.from(document.querySelectorAll('#list .cv:not([data-later])'), (cv) => [cv.tagName, cv.className,
@@ -74,13 +73,13 @@ def _shown(b: Browser, url: str) -> None:
 
 
 def _whole(b: Browser, url: str) -> dict:
-    """The list as a reload draws it, whole: its groups, its runs, its letters and its height."""
+    """The list as a reload draws it, whole: its groups, its runs and its height."""
     _shown(b, url)
     b.leave("location.reload()")
     assert b.wait(SHOWN, 60)
     assert b.js(NAVIGATION) == "reload"
     b.js(FRAMES)
-    return {"groups": b.js(GROUPS), "runs": b.js(RUNS), "jumps": b.js(JUMPS), "height": b.js(HEIGHT),
+    return {"groups": b.js(GROUPS), "runs": b.js(RUNS), "height": b.js(HEIGHT),
             "lines": b.js(LINES)}
 
 

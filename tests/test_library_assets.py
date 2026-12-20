@@ -89,7 +89,7 @@ def test_every_file_of_the_folder_is_text_index_html_inlines():
     from caracole.library_page import SCRIPTS, STYLESHEETS, TEMPLATES
 
     names = sorted(p.name for p in HERE.iterdir() if p.suffix in (".css", ".js", ".html"))
-    assert names == sorted(STYLESHEETS + SCRIPTS + TEMPLATES)
+    assert names == sorted(n for n in STYLESHEETS + SCRIPTS + TEMPLATES if not n.startswith("../"))
     for name in names:
         data = (HERE / name).read_bytes()
         # Read as bytes, so nothing turns a line's end into another; a page's hash is of exactly these.

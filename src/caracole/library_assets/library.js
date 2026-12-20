@@ -59,7 +59,6 @@
   const found = byId("found");
   const sort = byId("sort");
   const count = byId("count");
-  const jump = byId("jump");
   // Filter, beside the search, and the panel it opens in the search bar (body.html): the songs' Status, what they have
   // something for, their Key.
   const filterButton = byId("filter");
@@ -69,7 +68,6 @@
   const modeButtons = Array.from(panel.querySelectorAll("[data-mode]"));
   const libraryView = byId("library-view");
   const progLine = byId("prog");
-  const JUMP_FROM = 40;  // songs shown before the A-Z strip is worth its room: fewer, and a thumb scrolls
 
   let data;
   try {
@@ -165,7 +163,6 @@
     review: (s) => Boolean(s.review) && s.status !== "ignored" && s.status !== "removed",
   };
   const SORTS = ["artist", "title", "recent"];
-  const LETTERS = { artist: "artistLetter", title: "titleLetter" };  // the A-Z strip's letter, by sort
   // A key is "A minor" or "C" (keys.py); where it came from, as keys.SOURCES says.
   const KEY_SOURCES = { tab: "from the tab", chords: "guessed from the chords", audio: "from the audio" };
   const keyName = (key) => (/ minor$/.test(key) ? key : key + " major");
@@ -505,7 +502,7 @@
 
   // The song has no human sheet, and caracole takes its audio from YouTube (youtube_fetch.py): where
   // that stands, and on a line of its own the video its audio came from, named by its title (the owner's pick of
-  // 2026-12-04), which a finger held on copies (``holdToCopy``).
+  // 2026-12-04), which a finger held on copies (viewer/hold.js).
   // The video its auto sheet's chords were heard from, a line of the card's About; none: null.
   // ``heard`` (library_page.py): a newer video's audio, its chords still to work out, is the note's to say.
   const chordsVideo = (s) => (s.auto === true && s.youtube && s.youtube.heard === true && s.youtube.video &&
@@ -515,81 +512,9 @@
     const note = el("p", "youtube", s.youtube.text);
     if (s.youtube.video && typeof s.youtube.video === "object") {
       note.appendChild(document.createElement("br"));
-      note.appendChild(holdToCopy(link(s.youtube.video, null, true)));
+      note.appendChild(link(s.youtube.video, null, true));
     }
     return note;
-  };
-  // A link a finger holds (``HOLD_MS``, not moved more than ``HOLD_SLOP`` px) has its address copied, "Link copied"
-  // said at the foot (message.js), and is neither followed nor given the browser's own menu; a tap still follows it,
-  // and a mouse's right click keeps the browser's menu (which copies). The owner's ask of 2026-12-04, for the auto
-  // sheet's video alone.
-  const HOLD_MS = 500, HOLD_SLOP = 10;
-  const copyLink = (text) => {
-    const said = () => window.caracoleMessage && window.caracoleMessage.say("Link copied");
-    const byHand = () => {  // no async clipboard (a page served over http to another host): a field's selection
-      const field = el("textarea");
-      field.value = text;
-      field.setAttribute("readonly", "");
-      field.className = "copy-field";
-      document.body.appendChild(field);
-      field.select();
-      let done = false;
-      try {
-        done = document.execCommand("copy");
-      } catch (err) {
-        done = false;
-      }
-      field.remove();
-      if (done) said();
-    };
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      navigator.clipboard.writeText(text).then(said, byHand);
-    } else {
-      byHand();
-    }
-  };
-  const holdToCopy = (a) => {
-    let timer = 0, at = null, held = false;
-    const stop = () => {
-      clearTimeout(timer);
-      timer = 0;
-      at = null;
-    };
-    a.addEventListener("pointerdown", (e) => {
-      stop();
-      held = false;
-      if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
-      at = [e.clientX, e.clientY];
-      timer = setTimeout(() => {
-        timer = 0;
-        held = true;
-        copyLink(a.href);
-      }, HOLD_MS);
-    });
-    a.addEventListener("pointermove", (e) => {
-      if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > HOLD_SLOP) stop();
-    });
-    for (const kind of ["pointerup", "pointercancel", "pointerleave"]) a.addEventListener(kind, () => {
-      if (timer) stop();
-    });
-    // A finger's long press brings the browser's menu: never for this link (a mouse's right click keeps it). Where the
-    // browser's own long press comes first, it is the hold.
-    a.addEventListener("contextmenu", (e) => {
-      if (!at && !held) return;
-      e.preventDefault();
-      if (!held) {
-        clearTimeout(timer);
-        timer = 0;
-        held = true;
-        copyLink(a.href);
-      }
-    });
-    a.addEventListener("click", (e) => {
-      if (!held) return;
-      held = false;
-      e.preventDefault();
-    });
-    return a;
   };
   // A wanted song whose sheet you picked on LaCuerda: tonight's run gets it, a link to its page.
   const lacuerdaNote = (s) => {
@@ -2660,7 +2585,7 @@
   };
 
   // Lines: a song a line (resultRow, from ROWS_SCRIPT: the seam the module docstring describes), in
-  // its artist's group. A line is an article titled by its h3; the A-Z strip moves the focus to its group.
+  // its artist's group. A line is an article titled by its h3.
   // A song's main action on its line when the server's control holds the line's button (``held``): a wanted
   // song's fetch (Fetch now's download icon), or the button that opens its picker; Removing… while caracole removes
   // it; no button at all (``action`` null) while its request, or its removal, waits or runs, as the line's request
@@ -2763,7 +2688,7 @@
     if (label(LYRICS_STATE, s.lyrics)) add("Lyrics", label(LYRICS_STATE, s.lyrics));
     if (s.added) add("Added", rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "added"));
     const video = chordsVideo(s);
-    if (video) add("Chords from", holdToCopy(link(video, null, true)));
+    if (video) add("Chords from", link(video, null, true));
     if (sites) add("Sites", sites);
     return box.childNodes.length ? box : null;
   };
@@ -3460,7 +3385,6 @@
     const folds = listOf(items).length === 1 && !a.meant && !tail && a.search !== false;
     const section = el("section", a.meant ? "artist meant" : folds ? "artist folded" : "artist");
     section.dataset.artist = String(a.key || "");
-    section.tabIndex = -1;  // the A-Z strip moves the focus to it
     const heading = el("h2", "artist-title");
     groupSerial += 1;
     heading.id = "artist-" + groupSerial;
@@ -4087,7 +4011,7 @@
   const BIG_GROUP = 50;
   // The first screen first (the page-transitions spec's D5): on a fresh open (a navigation whose address names no song
   // to go back to), render's first draw makes every group and run of the list, with what each holds (so the page's
-  // height and the A-Z strip are whole from the first paint), but draws only the first FIRST_SCREEN lines shown and
+  // height is whole from the first paint), but draws only the first FIRST_SCREEN lines shown and
   // the rest of the run the last of them is in; each other line is a stand-in (``div.line-later``, empty, hidden from
   // a screen reader, focusable by nothing) in its place, in a run of stand-ins alone off the screen, whose estimate is
   // its height until its lines are drawn. drawn.js shows the page, and fillRest draws the rest once it is painted
@@ -4096,7 +4020,6 @@
   // page as long as it was.
   const FIRST_SCREEN = 60;
   const standIns = new Map();  // a line's stand-in -> its song's index, until fillRest draws it
-  const filledAs = new WeakMap();  // a stand-in fillRest replaced -> the line it drew
   const freshOpen = (() => {
     try {
       const nav = performance.getEntriesByType("navigation")[0];
@@ -4110,9 +4033,7 @@
     standIns.clear();
     for (const [spot, i] of spots) {
       if (!spot.isConnected) continue;  // drawn again since: whole
-      const line = lineOf(i);
-      filledAs.set(spot, line);
-      spot.replaceWith(line);
+      spot.replaceWith(lineOf(i));
     }
     for (const section of list.querySelectorAll("section.artist[data-later]")) {  // in its short row again
       section.classList.remove("cv");
@@ -4154,45 +4075,6 @@
       at += size;
       return run;
     });
-  };
-
-  // A smooth scroll's end is set as it starts, the runs it passes as tall as their estimates: laid out on the way, they
-  // make a long one land off its mark. Once it ends, the item is taken where it was to go, smoothly too (the runs about
-  // it laid out by then, so that one lands); a scroll the reader takes over (a wheel, a touch, a key, a press) is
-  // theirs. A jump that won't move the page (the item at the top already, or the page at its end) has no end to wait
-  // for, and waits for none, so that no later scroll's end is taken for its; nor does one whose scroll never begins.
-  const TAKEN_OVER = ["wheel", "touchstart", "keydown", "pointerdown"];
-  const NEVER_BEGUN = 2000;  // ms
-  let landing = null;  // the one a smooth scroll is on its way to
-  const moves = (item) => {
-    const margin = parseFloat(getComputedStyle(item).scrollMarginTop) || 0;
-    const end = Math.max(0, document.scrollingElement.scrollHeight - innerHeight);
-    const to = Math.min(Math.max(scrollY + item.getBoundingClientRect().top - margin, 0), end);
-    return Math.abs(to - scrollY) >= 1;
-  };
-  const landsOn = (item) => {
-    if (landing) landing.off();
-    if (smooth() !== "smooth" || !("onscrollend" in window) || !moves(item)) return;
-    let timer = 0;
-    const begun = () => {
-      clearTimeout(timer);
-      removeEventListener("scroll", begun);
-    };
-    const off = () => {
-      begun();
-      removeEventListener("scrollend", land);
-      for (const name of TAKEN_OVER) removeEventListener(name, off, true);
-      if (landing && landing.off === off) landing = null;
-    };
-    const land = () => {
-      off();
-      if (item.isConnected) item.scrollIntoView({ block: "start", behavior: smooth() });
-    };
-    landing = { off };
-    timer = setTimeout(off, NEVER_BEGUN);
-    addEventListener("scroll", begun, { passive: true });
-    addEventListener("scrollend", land);
-    for (const name of TAKEN_OVER) addEventListener(name, off, true);
   };
 
   const render = () => {
@@ -4237,15 +4119,9 @@
     }
 
     // By artist, a group of lines per artist, A to Z, each song's line under its artist's name. By title or by
-    // when they came, the lines alone, each with its artist. The strip jumps to a letter's first group, or line.
+    // when they came, the lines alone, each with its artist.
     list.textContent = "";
-    jump.textContent = "";
     let moreShown = false;  // an artist's More by… drawn: the one search button
-    const letterOf = state.like ? null : LETTERS[state.sort];  // likest first: no letters
-    const firsts = new Map();
-    const first = (letter, item) => {
-      if (!firsts.has(letter)) firsts.set(letter, item);
-    };
     if (state.sort === "artist" && !state.like) {
       const artists = [];  // ORDERS.artist has each artist's songs together
       for (const i of shown) {
@@ -4277,7 +4153,6 @@
         if (more) moreShown = true;
         const group = artistGroup({ key, name, tail: more ? moreOnSites(String(head.artist), name) : null },
           items.map(lineAt), { mine: yours.get(key) || 0 });
-        first(String(songs[items[0]].artistLetter || "#"), group);
         if (group.classList.contains("folded")) {
           folds.push(group);
           continue;
@@ -4299,11 +4174,7 @@
       flat.appendChild(el("h2", "visually-hidden", state.like ? "Songs like " + likeTitle() + ", likest first"
         : state.sort === "title" ? "Songs by title" : "Newest first"));
       const box = el("div", "lines");
-      box.append(...runsOf(shown.map((i) => {
-        const line = lineAt(i);
-        if (letterOf) first(String(songs[i][letterOf] || "#"), line);
-        return line;
-      }), "folds"));
+      box.append(...runsOf(shown.map(lineAt), "folds"));
       flat.appendChild(box);
       list.appendChild(flat);
     }
@@ -4320,26 +4191,9 @@
         if (cv && !whole.has(cv)) whole.set(cv, !cv.querySelector("article.line"));
         if (cv && whole.get(cv)) continue;
         standIns.delete(spot);
-        const line = lineOf(i);
-        filledAs.set(spot, line);
-        spot.replaceWith(line);
+        spot.replaceWith(lineOf(i));
       }
     }
-    for (const [letter, item] of firsts) {
-      const to = el("button", null, letter);
-      to.type = "button";
-      to.setAttribute("aria-label", "Jump to " + letter);
-      to.addEventListener("click", () => {
-        fillRest();  // a line not drawn yet: drawn now, in its stand-in's place
-        const at = filledAs.get(item) || item;
-        landsOn(at);  // first: whether the page moves is read before it does
-        at.scrollIntoView({ block: "start", behavior: smooth() });
-        at.focus({ preventScroll: true });  // so the next Tab goes on from there
-      });
-      jump.appendChild(to);
-    }
-    jump.hidden = firsts.size < 2 || shown.length < JUMP_FROM;
-
     if (!songs.length) {
       list.appendChild(el("p", "empty", "No songs yet"));
       if (!server) {  // the file: how a song comes (served, the box above adds one, and Getting started says so)
@@ -6906,7 +6760,7 @@
   };
   // A removed song's line says Removed where it was for GONE_AFTER ms, its card closed when the removal was sent
   // (sendRemoval), then leaves the list (the owner's ask of 2026-11-26: "the tile should dissapear"), once no pointer
-  // is down (whenFree). The list is drawn again as render draws it (its bands, folds, runs, counts and the A-Z strip),
+  // is down (whenFree). The list is drawn again as render draws it (its bands, folds, runs, counts),
   // the lines above it where they were on the screen (``steady``); the focus on it goes to the next line of its list,
   // else the one before, else the search box. A line under "Just requested" (a spot) just goes.
   const GONE_AFTER = paced("gone", 2000);
@@ -7637,7 +7491,7 @@
   }
   if (cameBy) save();
   // Back from a page of caracole serve's about a song (Remove's question): its line in view, and the focus
-  // on it, as the A-Z strip leaves a group; the address keeps the rest. In the next frame, once every script
+  // on it; the address keeps the rest. In the next frame, once every script
   // has drawn what it draws (the Songbooks tab, shown as it was left).
   function openAsked() {
     try {
