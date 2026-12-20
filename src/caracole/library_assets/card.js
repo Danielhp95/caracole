@@ -269,9 +269,10 @@ const caracoleCard = (icons, rows) => {
     } else if (a && !youtube && acts.play) {
       actions.push(acts.play(s, a));
     }
-    ol.appendChild(versionRow({ source: youtube ? "youtube" : "auto", ver: a && a.name ? String(a.name) : "Auto chords",
+    const row = ol.appendChild(versionRow({ source: youtube ? "youtube" : "auto", ver: a && a.name ? String(a.name) : "Auto chords",
       href, said: "Open the auto chords of " + title, note, actions, cls: "auto-row" + (a && !youtube && a.here !== true
         ? " absent" : "") }));
+    if (a && !youtube && a.name) row.dataset.copy = String(a.name);  // held: the file's name (viewer/hold.js)
   };
   // One source's files of a tile (``group``): a row each, its name (a Guitar Pro file's, else "Tab 1"), opening it
   // where the page shows it, and its own ⬇.

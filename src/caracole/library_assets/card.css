@@ -51,7 +51,7 @@
   margin: 0; overflow-wrap: anywhere; text-align: right; }
 /* A tip's words open leftwards from the card's right edge, as the sites' marks' do. */
 .about .tap-tip > .info-tip-text { left: auto; right: 0; margin: 0; }
-.about dd > a { color: var(--auto); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.about dd > a { color: var(--auto); }
 .card-label em { margin-left: 8px; font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; }
 
 /* What you play from it: a tile each, a row each, one row at every width: its body opening what it holds (its name,

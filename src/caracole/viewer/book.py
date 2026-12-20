@@ -21,8 +21,8 @@ they go to, a swipe or the arrow keys go from song to song, skipping the missing
 each step reloads the page, so the viewer starts afresh on each song.
 
 The page is self-contained and loads nothing, as a sheet.html: a Content-Security-Policy
-with the hashes of its eight scripts (the viewer's screen.js in its head; book.js, the viewer's strum.js, overlay.js,
-instruments.js, winds.js, handpan.js, layers.js and viewer.js after its body) and
+with the hashes of its nine scripts (the viewer's screen.js in its head; book.js, the viewer's strum.js, overlay.js,
+instruments.js, winds.js, handpan.js, layers.js, hold.js and viewer.js after its body) and
 two stylesheets. A server serves it only while it is the page caracole wrote, with
 ``songbook_csp(page)``.
 """
@@ -43,6 +43,7 @@ from caracole.viewer.page import (
     HERE,
     LIBRARY_PAGE,
     _assets,
+    _hold,
     _instruments,
     _layers,
     _overlay,
@@ -105,7 +106,7 @@ def assets_version() -> str:
     return digest.hexdigest()
 
 
-# The header a server sends with a songbook's page caracole wrote: its own policy (its eight scripts and
+# The header a server sends with a songbook's page caracole wrote: its own policy (its nine scripts and
 # two stylesheets, by their hashes) in a sandbox, as a sheet.html's (``page.viewer_csp``).
 songbook_csp = viewer_csp
 
@@ -156,7 +157,7 @@ def build_songbook(name: str, songs: list[BookSong], *, pdf: str | None = None, 
         + _CONTROLS
     )
     return _page(f"{name} · songbook", body, styles=(style, book_style),
-                 scripts=(book_script, _sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), script),
+                 scripts=(book_script, _sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _hold(), script),
                  head_scripts=(_screen(),))
 
 
