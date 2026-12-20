@@ -1,5 +1,7 @@
 package io.github.danielhp95.caracole
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,7 +40,7 @@ import java.net.URL
  * policy and the viewer's sandbox (SheetPage.viewerCsp, framed by none): in the WebView it runs in an opaque origin,
  * its script drawing the sheet's chords. Changed on disk it is refused (404, Not sent); once the song's unit moves (a
  * take's, or a change on the phone) it is never served (409, a link to the phone's sheet.txt), until the phone makes
- * the song's pages again.
+ * the song's pages again. A link of the sheet's held by a finger is on the phone's clipboard.
  */
 @RunWith(AndroidJUnit4::class)
 class PagesServedTest {
@@ -96,6 +98,25 @@ class PagesServedTest {
             assertTrue(shown.toString(), "De Música Ligera" in shown.getString("title"))
             assertTrue(shown.toString(), shown.getString("chords").isNotBlank())
 
+            // A link of the sheet's held by a finger copies its address, said at the foot, in the sandbox too (hold.js).
+            val held = "a[href^='https://']"
+            val link = evaluate(main, "document.querySelector(\"$held\").href") as String
+            main.onActivity { clipboard(it).setPrimaryClip(ClipData.newPlainText("before", "before")) }
+            evaluate(main, HEARD)
+            Pages.hold(main, held)
+            try {
+                waitUntil("Link copied said", 5_000) {
+                    evaluate(main, "(() => { const p = document.getElementById('held-say'); " +
+                        "return p && !p.hidden ? p.textContent : ''; })()") == "Link copied"
+                }
+            } catch (e: AssertionError) {
+                throw AssertionError("${e.message}; what the page heard: ${evaluate(main, "JSON.stringify(heard)")}", e)
+            }
+            var copied: String? = null
+            main.onActivity { copied = clipboard(it).primaryClip?.getItemAt(0)?.text?.toString() }
+            assertEquals(link, copied)
+            assertTrue("the link isn't followed", url(main).substringBefore('#').endsWith("/sheet.html"))
+
             // Changed on disk (its length kept): never sent.
             file.writeBytes(bytes.copyOf().also { it[it.size - 2] = (it[it.size - 2] + 1).toByte() })
             assertEquals(404, get(PATH).first)
@@ -137,9 +158,30 @@ class PagesServedTest {
         }
     }
 
+    private fun clipboard(activity: MainActivity): ClipboardManager =
+        activity.getSystemService(ClipboardManager::class.java)
+
     private companion object {
         /** The fixture's song, and where its pages are. */
         const val SONG = 1L
+
+        /** What a hold is to the page, kept for a failure's words: each event of the finger, what it was on, and each
+         * copy the browser refused. */
+        const val HEARD = """(() => {
+            window.heard = [["secure", isSecureContext, "clipboard", !!navigator.clipboard, "focus", document.hasFocus()]];
+            for (const kind of ["pointerdown", "pointerup", "pointercancel", "touchend", "touchcancel", "contextmenu",
+                                "dragstart", "selectstart", "click"]) {
+                addEventListener(kind, (e) => heard.push([Math.round(e.timeStamp), kind, e.target.outerHTML?.slice(0, 80),
+                    e.pointerType, navigator.userActivation?.isActive]), true);
+            }
+            if (navigator.clipboard) {
+                const real = navigator.clipboard.writeText.bind(navigator.clipboard);
+                navigator.clipboard.writeText = (text) => real(text).then(() => { heard.push(["written"]); },
+                    (err) => { heard.push(["refused", String(err)]); throw err; });
+            }
+            const exec = document.execCommand.bind(document);
+            document.execCommand = (...a) => { const ok = exec(...a); heard.push(["exec", ok]); return ok; };
+            return true; })()"""
         const val FOLDER = "Soda Stereo/De Música Ligera"
         const val PATH = "/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/sheet.html"
     }

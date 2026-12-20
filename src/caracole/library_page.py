@@ -58,8 +58,7 @@ Remove. Served, a Guitar Pro file caracole serve shows in the browser (its
 ``guitarPage``, ``guitar_pages``) opens there from its tile and its drawer
 (web/guitar_routes.py); without alphaTab there (``WebControls.guitar``), a note says they are downloads. An
 artist's name searches for them (``artistSearch``, ROWS_SCRIPT's; library.js ``searchFor``), served or from a
-file: their name in the box, as typed; no view of one artist's songs alone. An A-Z strip jumps to the first group
-(or line) of a letter once more than 40 songs show. On a phone the header is short (the numbers beside
+file: their name in the box, as typed; no view of one artist's songs alone.  On a phone the header is short (the numbers beside
 the title, then one row of buttons and menus that scrolls sideways), so the first
 song starts on the first screen; the bar stays at the top, with an edge once the
 page scrolls under it. The address remembers the search, the filters, the sort
@@ -1363,7 +1362,8 @@ def _sort_key(text: str) -> str:
 
 
 def _letter(sort_key: str) -> str:
-    """The A-Z strip's letter for a sort key; "#" for a digit or anything else."""
+    """A sort key's letter; "#" for a digit or anything else. Drawn nowhere since the A-Z strip went (2026-12-19), but
+    kept in a song's data: an app of before refuses a computer's page data without it (MirrorPageData.kt)."""
     first = sort_key[:1]
     return first.upper() if "a" <= first <= "z" else "#"
 
@@ -1396,7 +1396,8 @@ def _haystack(texts: list[str]) -> str:
 STYLESHEETS = ("base.css", "picker.css", "library.css", "filter.css", "rows.css", "card.css", "steps.css",
                "library-screens.css", "songbooks.css", "sites.css", "sync.css", "requests.css",
                "message.css")
-SCRIPTS = ("rows.js", "card.js", "message.js", "library.js", "select.js", "tabs.js", "songbooks.js", "sites.js",
+SCRIPTS = ("../viewer/hold.js", "rows.js", "card.js", "message.js", "library.js", "select.js", "tabs.js",
+           "songbooks.js", "sites.js",
            "sync-words.js", "sync.js", "requests.js", "drawn.js")
 _SCRIPT = read_asset("library.js")  # the page's own
 _PAGE_STYLE = "".join(read_asset(name) for name in STYLESHEETS)

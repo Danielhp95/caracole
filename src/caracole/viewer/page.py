@@ -2,7 +2,7 @@
 
 The page is one self-contained file. It opens from the synced library folder with
 no server: it loads nothing (a Content-Security-Policy with the hashes of its eight
-scripts, screen.js in its head, then strum.js, overlay.js, instruments.js, winds.js, layers.js, kinds.js and viewer.js
+scripts, screen.js in its head, then strum.js, overlay.js, instruments.js, winds.js, layers.js, kinds.js, hold.js and viewer.js
 after its body, and its stylesheet makes the browser enforce that)
 and links only to the PDF beside it and to the library's index.html two folders up: its ‹ (named Library), and the
 artist's name under the title, to the library page on their songs (``artist_line``); and out, in the same tab, to
@@ -206,7 +206,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 17  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 18  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -226,7 +226,8 @@ PAGES_VERSION = 17  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # no tool, the focus keeping it awake, and a phone's long lines laid out again in a moment (2026-12-18); 16: the song
 # card's look: the versions list's kinds as tiles that open, Default and Use on its rows; Instruments' two choices as
 # icons, its Harmony a row a progression with its chords; a songbook's contents as rows under its two files (2026-12-19); 17: one look with
-# the library: its greys, corners and shadow, and what is picked in the accent's words on a wash of it (2026-12-19)
+# the library: its greys, corners and shadow, and what is picked in the accent's words on a wash of it (2026-12-19); 18: a
+# link held copies it, the video's address at the sheet's head among them (2026-12-19)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -258,6 +259,7 @@ BUILD_FILES = (
     HERE / "overlay.js",  # the rail on a wide screen, Guitar and Harmonica, on a sheet and a harmonica tab's page
     HERE / "layers.js",  # a page's layers in the browser's history, Back closing the one on top, on every viewer page
     HERE / "kinds.js",  # the version line, its icons and its list, on a sheet's and a harmonica tab's page
+    HERE / "hold.js",  # a link held copies it, on every viewer page (and the library page)
     HERE / "screen.js",  # the screen's choices, in the head of every viewer page
     HERE / "sung.py",  # the song's timed lyrics matched to the sheet's lines, the data's sung
     HERE / "keyread.py",  # the one key reader: tonic, mode, blues, lifts, a section's own key, the margin
@@ -359,6 +361,13 @@ def _kinds() -> str:
     which attaches it, in a sheet.html and a kept version's page, and before harptab.js in a harmonica tab's page
     (harptab_page.py); never in a songbook (book.py), whose songs have no versions."""
     return (HERE / "kinds.js").read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
+def _hold() -> str:
+    """hold.js: a link held copies it (another site's address, a file's name), inlined on every viewer page before its
+    own script, viewer.js or harptab.js, and on the library page (``library_page.SCRIPTS``)."""
+    return (HERE / "hold.js").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=1)
@@ -474,7 +483,7 @@ def build_viewer(
               credit=video is not None, model=model)
         + json_block("song", data) + (json_block("song-names", names) if names else ""),
         styles=(style,),
-        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), script),
+        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), _hold(), script),
         names=names,
         head_scripts=(_screen(),),
     )

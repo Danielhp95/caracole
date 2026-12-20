@@ -303,7 +303,7 @@ It is rows.js's, shared by both pages:
     stored, the spec's first step alone (no alignment): the cyclic 2- and 3-grams of a song's progressions' `steps` of
     two steps or more (a one-chord section's one step none, a song with fewer than 2 grams none), `idf(g) = log(N /
     df(g))` over the songs with grams, a song's score the sum over the grams the two share, its 12 likest above 0,
-    ties by title; shown likest first, flat, with no A–Z strip; the `#like=` song's set worked out once for each
+    ties by title; shown likest first, flat; the `#like=` song's set worked out once for each
     `state.like` (`likeOrder`), and every song's grams, the weights and the likeness dropped when a job's card data or
     a removal changes the songs (`forgetLikeness`, test_web_page.py). No button where it finds none; it is the Harmony
     box's last chip; its name is "Similar songs to <song>", its words in it. **Hidden**: the bug
@@ -379,7 +379,7 @@ It is rows.js's, shared by both pages:
     back as card.js does; from 1200 px the pane let go, `unselect`), and its line alone, one line tall, says
     "Removing", then Removed once its job is done (a song removed elsewhere and learnt of as below says Removed
     too), for `GONE_AFTER` (2 s, the timers' `gone`), then leaves (`leaveSoon`);
-  - leaving, the list is drawn again by `render` (a fresh page's bands, folds, runs, counts and A-Z strip, no removed
+  - leaving, the list is drawn again by `render` (a fresh page's bands, folds, runs and counts, no removed
     song), the lines above where they were on the screen (`steady`), the focus on it given to the next line of its
     list (#list's, the results' or "Just requested"'s), else the one before, else the search box; a line under "Just
     requested" just goes;
@@ -671,8 +671,8 @@ It is rows.js's, shared by both pages:
     heights (`--band-h`, `--line-h`, `--fold-h`, by width and pointer, the means over tests/helpers/big_library.py's
     songs), each within a quarter of what it lays out to; under a progression's or a colour's filter also `--parts`
     and `--fold-parts`, its lines with a row of parts (`partsRows`, read from `lens-line`, never measured), times
-    `--parts-h` and `--fold-parts-h`, so that the A-Z strip's first jump on a page just opened lands under a filter as
-    without one (test_library_long.py: the page's estimate within 8 % of its laid-out height); once laid out, as tall
+    `--parts-h` and `--fold-parts-h`, so that the page is as long under a filter as it lays out to
+    (test_library_long.py: the page's estimate within 8 % of its laid-out height); once laid out, as tall
     as it was; a flow root, so that an
     open card's margins never move it as its containment comes and goes (test_web_page.py's Remove: no shift).
   - Its containment clips what is painted outside it `overflow-clip-margin: 6px` out, room for a focused line's ring
@@ -681,10 +681,6 @@ It is rows.js's, shared by both pages:
     (`.cv:has(.line-panel:not([hidden]))`), so that its containment never cuts the card's "⋯" menu or
     its shadow; the dividers' rules follow the runs (a run's first line or group keeps the one over it, but the first
     in its box); find in page finds a line off the screen.
-  - The A–Z strip's smooth jump, whose end is set while the runs it passes are as tall as their estimates, is taken
-    where it aimed once it ends, smoothly too (`landsOn`, on `scrollend`; a wheel, touch, key or press in between
-    leaves the scroll to the reader; a jump with no scroll begun two frames on waits for no end, so no later scroll's
-    is taken for its).
   - What reads a line's layout reads it where the line is laid out: `placePlays` measures a line only while
     `checkVisibility({ contentVisibilityAuto: true })`, or in a run whose own box is on the screen (a list just drawn,
     whose runs on the screen the next frame would lay out anyway: placed before that frame is painted), and the others
@@ -702,7 +698,7 @@ It is rows.js's, shared by both pages:
     next frame (at once for a page out of sight); fill draws every line in its stand-in's place, gives the short
     rows back their artists, places the plays and sets `body[data-filled="1"]`. A reload, a Back (`back_forward`)
     or a song in the address draws whole before the page shows, so the browser puts the reader back at their place.
-    The A–Z strip fills first (a flat list's letter may name a stand-in). A page given `window.caracoleHoldFill =
+    A page given `window.caracoleHoldFill =
     true` before its scripts waits for `fill()` (test_library_first_screen.py). On a phone the page's height is the
     same before and after fill; with a mouse a short row's folded artist's estimate is a few px more than it lays out
     to (2 % of the 2,000-song list's height, off the screen). Measured with `big_library measure`, 2,000 songs, 390 x
@@ -843,9 +839,9 @@ It is rows.js's, shared by both pages:
     YouTube or a file" (or the one offered), the dialog "Auto chords for <title>", its button Make auto
     chords, the buttons' names "Make auto chords of …"; after the song's own tiles, as every song's row;
   - the video its chords came from, under About by its title alone (the YouTube route's note says its words only
-    where there is no auto sheet from it yet); a finger held on it (`holdToCopy`: 500 ms, not moved) copies its address and says "Link copied" at the foot (message.js),
-    neither following it nor giving the browser's menu; a mouse's right click keeps the browser's menu
-    (test_library_page.py);
+    where there is no auto sheet from it yet); a finger held on it copies it, as every link (viewer/hold.js, the first of `library_page.SCRIPTS`; viewer/AGENTS.md,
+    "A link held"), said by message.js; the auto chords' row of an audio file copies the file's name
+    (`data-copy`, card.js `autoRows`);
   - in place, its head takes no room and sticks under the search bar (`--bar-h` on `:root`, the bar's border box,
     which a ResizeObserver writes; the panel a flex column, so it sticks the whole card): shown (`head-away` on the
     card) only while the card is on the screen and the whole of its line (its title's row, a request's `.progress`

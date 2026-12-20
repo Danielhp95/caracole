@@ -122,6 +122,42 @@ internal object Pages {
     }
 
     /**
+     * A finger held on the first element [selector] finds in the page for [ms], not moved, then lifted: what a long
+     * press is to the WebView and to the page's hold (viewer/hold.js).
+     */
+    fun hold(scenario: ActivityScenario<MainActivity>, selector: String, ms: Long = 1_000) {
+        val at = JSONObject(evaluate(scenario, """(() => { const a = document.querySelector(${JSONObject.quote(selector)});
+            a.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const r = a.getBoundingClientRect();
+            return JSON.stringify({ x: (r.x + Math.min(r.width, 60) / 2) / innerWidth,
+              y: (r.y + r.height / 2) / innerHeight }); })()""") as String)
+        instrumentation.waitForIdleSync()
+        val origin = IntArray(2)
+        var width = 0
+        var height = 0
+        scenario.onActivity {
+            val web = it.findViewById<WebView>(R.id.web)
+            web.getLocationOnScreen(origin)
+            width = web.width
+            height = web.height
+        }
+        val x = origin[0] + width * at.getDouble("x").toFloat()
+        val y = origin[1] + height * at.getDouble("y").toFloat()
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            // A finger by its tool type, or the page hears a pointer of no type ("") and never a touch.
+            val finger = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
+            val spot = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f }
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, arrayOf(finger), arrayOf(spot),
+                                           0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+            check(instrumentation.uiAutomation.injectInputEvent(event, true)) { "the finger wasn't taken" }
+            event.recycle()
+            if (action == MotionEvent.ACTION_DOWN) Thread.sleep(ms)
+        }
+        instrumentation.waitForIdleSync()
+    }
+
+    /**
      * A link to [url] tapped as a finger taps it: a link laid over the whole page by script, then one touch down and
      * up at the WebView's middle, so its navigation carries a gesture (`WebResourceRequest.hasGesture`), as a link the
      * owner taps does and a script's own navigation doesn't.

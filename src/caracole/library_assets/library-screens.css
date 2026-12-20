@@ -1,18 +1,16 @@
 .list section.artist, .list .line, .requested .line { scroll-margin-top: calc(var(--bar-h) + 8px); }  /* below the
    bar kept at the top (--bar-h: library.css) */
 @media (min-width: 720px) {
-  .jump { flex-wrap: wrap; overflow: visible; }
   .searchbar { margin: 0 -24px; padding: 12px 24px 8px; }
   .masthead.lib { padding-top: 18px; }
 }
-/* A thumb's targets: the tabs, the letters and "+ N more" (the toolbar's and the Filter panel's are filter.css's).
+/* A thumb's targets: the tabs and "+ N more" (the toolbar's and the Filter panel's are filter.css's).
    Every .btn has its 44 px from BASE_STYLE, and a line's, its chevron and an artist's name theirs from ROWS_STYLE. */
 @media (pointer: coarse) {
   .tab { min-height: 48px; }
   .btn.more-by { min-height: 44px; }
   .tab { min-width: 44px; justify-content: center; }  /* Sites, the shortest name */
   .progress .undo { min-width: 44px; min-height: 44px; }
-  .jump button { min-width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .progress[data-tone="running"]::before { animation: pulse 1.2s ease-in-out infinite; }

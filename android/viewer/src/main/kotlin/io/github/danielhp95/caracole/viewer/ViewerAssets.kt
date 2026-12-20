@@ -24,18 +24,18 @@ object ViewerAssets {
             listOf("viewer.css"),
             listOf("screen.js"),
             listOf("strum.js", "overlay.js", "instruments.js", "winds.js", "handpan.js", "layers.js", "kinds.js",
-                   "viewer.js"),
+                   "hold.js", "viewer.js"),
         ),
         SONGBOOK(
             listOf("viewer.css", "book.css"),
             listOf("screen.js"),
             listOf("book.js", "strum.js", "overlay.js", "instruments.js", "winds.js", "handpan.js", "layers.js",
-                   "viewer.js"),
+                   "hold.js", "viewer.js"),
         ),
         HARMONICA(
             listOf("viewer.css", "harptab.css"),
             listOf("screen.js"),
-            listOf("strum.js", "overlay.js", "layers.js", "kinds.js", "harptab.js"),
+            listOf("strum.js", "overlay.js", "layers.js", "kinds.js", "hold.js", "harptab.js"),
         ),
     }
 

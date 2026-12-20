@@ -180,7 +180,7 @@ def test_a_removal_that_fails_puts_the_line_back_with_its_reason(serve, cfg, con
 
 
 # The list as it is drawn: each band or folded artist (its key, folded, its counts), each run of lines or folds and
-# what its estimate holds, each line's title, in order; and the A-Z strip's letters.
+# what its estimate holds, each line's title, in order.
 SHAPE = """(() => Array.from(document.querySelectorAll('#list section.artist, #list section.flat, #list .cv, #list article.line'))
   .map((e) => {
     const cv = e.classList.contains('cv') ? ['--bands', '--lines', '--folds']
@@ -192,23 +192,12 @@ SHAPE = """(() => Array.from(document.querySelectorAll('#list section.artist, #l
     if (e.matches('article.line')) return ['line', e.querySelector('h3').textContent];
     return [e.matches('section.flat') ? 'flat' : 'run', cv];
   }))()"""
-JUMP = "(() => { const j = document.getElementById('jump'); return [j.hidden, [...j.querySelectorAll('button')].map((b) => b.textContent)]; })()"
-# Each letter of the strip pressed: what it brings into view and gives the focus to is in the page, the first group
-# of that letter.
-JUMPS = """(() => [...document.querySelectorAll('#jump button')].map((b) => {
-  b.click();
-  const at = document.activeElement;
-  const groups = [...document.querySelectorAll('#list section.artist')];
-  const first = groups.find((g) => (g.dataset.artist || '').toUpperCase().startsWith(b.textContent));
-  return [b.textContent, at.isConnected, at === first];
-}))()"""
 
 
 def test_the_list_a_removal_leaves_is_what_a_fresh_page_draws(serve, cfg, conn, tmp_path):  # noqa: F811
-    # Over 40 songs, the A-Z strip shown: the only song of a letter (Eels: E goes from the strip), the first song of a
-    # letter with others (Beatles' Help), and one of an artist's two (ABBA folds into Waterloo). The list each leaves,
-    # its bands, folds, runs and their estimates, its counts and its strip, is the one a fresh page draws of what is
-    # left, each letter pressed landing on its first group.
+    # The only song of an artist (Eels), the first song of one with others (Beatles' Help), and one of an artist's two (ABBA folds into Waterloo). The list each leaves,
+    # its bands, folds, runs and their estimates, its counts, is the one a fresh page draws of what is
+    # left.
     dancing = add_song(conn, "ABBA", "Dancing Queen")
     add_song(conn, "ABBA", "Waterloo")
     help_ = add_song(conn, "Beatles", "Help")
@@ -222,19 +211,15 @@ def test_the_list_a_removal_leaves_is_what_a_fresh_page_draws(serve, cfg, conn, 
     url = serve(FakeCaracole(cfg), "(() => {})();\n", timers=QUICK)
     with browser.Browser(tmp_path / "chrome", width=LAPTOP[0], height=LAPTOP[1]) as page:
         page.open(url)
-        first_strip = page.js(JUMP)
         for song in (singles["Eels"], help_, dancing):
             item = f'#list [data-id="{song.id}"]'
             page.js(f"window.song = document.querySelector('{item}')")
             page.click(cards.name_of(item))
             press_remove(page, item)
             assert page.wait("!window.song.isConnected", timeout=20), page.js("window.song.textContent")
-        shape, strip, jumps = page.js(SHAPE), page.js(JUMP), page.js(JUMPS)
+        shape = page.js(SHAPE)
         page.open(url)  # a fresh page of what is left
-        fresh_shape, fresh_strip = page.js(SHAPE), page.js(JUMP)
-    assert first_strip == [False, ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "W"]], first_strip
-    assert strip == fresh_strip == [False, ["A", "B", "C", "D", "F", "G", "H", "I", "J", "K", "W"]], strip
-    assert all(connected and first for _, connected, first in jumps), jumps
+        fresh_shape = page.js(SHAPE)
     assert shape == fresh_shape, (shape, fresh_shape)
     assert shape[0][:3] == ["artist", "abba", True], shape[:3]  # folded into Waterloo
 
