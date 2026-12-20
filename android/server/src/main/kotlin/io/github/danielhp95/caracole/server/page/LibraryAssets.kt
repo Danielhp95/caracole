@@ -62,7 +62,7 @@ class LibraryAssets private constructor(
         }
 
         /** library_assets/' file [name] ("base.css"), as [load] reads it. */
-        fun file(name: String): String = text(FOLDER + name)
+        fun file(name: String): String = text(inFolder(name))
 
         /** A name's place on the classpath, which takes no "..": "../viewer/hold.js" is caracole/viewer/'s (:viewer's
          * copy), which the library page and the viewer's pages share. */
