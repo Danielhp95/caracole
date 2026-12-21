@@ -5,12 +5,17 @@ What each document is for.
 ## `docs/`
 
 - usage.md: configuration, commands, the to-do page, overrides.toml, the library folder.
-- deploy.md: a server: the NixOS module, or Ubuntu 24.04 without Nix, whose units and caracole-admin do what
+- deploy.md: a server: the NixOS module (what follows the README's install: Syncthing, restic, auto-chords, the
+  page on a network, publishing), or Ubuntu 24.04 without Nix, whose units and caracole-admin do what
   nix/module.nix's do, so a change to a unit there changes them too.
 - install.md, and the design files above.
 - A short page for each thing caracole does, which the README's bullets link to: sheets.md, search.md, songbooks.md,
   autochords.md, phone.md; sources.md: the sites and the exceptions to their rules. README.md is the front page: what
-  it is, computer and phone, Install, the Gallery, links. usage.md is the reference under them. All in plain, short
+  it is, computer and phone, Install, the Gallery, links. Its Install is a newcomer's: a route for each reader
+  (the Android app, NixOS, Ubuntu without Nix), numbered steps and a check that it works. The NixOS route is the
+  one place the NixOS install is told, caracole as a flake input (the owner's ask of 2026-12-20: no channels, one
+  section), with every option of nix/module.nix in one table (type, default, what it does) and two examples:
+  deploy.md and install.md link to it. usage.md is the reference under them. All in plain, short
   prose (the owner's ask of 2026-11-23: concise, for people, nothing that reads as machine-written).
 - web-search.md designs a search-API fallback for matching, not built.
 - android_port.md: caracole in Kotlin on the phone, its plan and what is built of it, milestones 1 to 6 (its research:
