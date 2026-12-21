@@ -965,8 +965,9 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   the site indexes too. Either way the new phone keeps its own cooldowns and pace, and a computer it syncs with
   next gets the library as the phone's.
 - **Restore**, on a backup's row (asked first), first backs up the library as it is, in a box of its own, **Before a
-  restore** (the newest three kept; none made, no room say, and nothing is restored), so a restore can be undone by
-  restoring that one. Then it puts the library back as that backup has it: the songs, versions, songbooks and files
+  restore** (the newest three kept), so a restore can be undone by restoring that one. With no room for it, the
+  restore goes on all the same, with no way back, and its line says so ("Restored the library of 10 Nov, 09:14: no
+  backup could be made first (no room), so it can't be undone"). Then it puts the library back as that backup has it: the songs, versions, songbooks and files
   changed or added since are gone from the phone, and from the computer too at the next sync (below). What the phone has learnt of the sites since stays as it is now: each
   site's cooldown, the pace, which searches it asked and which songs it checked, the computer's settings, and what it
   agreed with the computer at the last sync. So the next sync gives the restored library to the computer as the

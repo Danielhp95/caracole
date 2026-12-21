@@ -634,6 +634,18 @@ class BackupsTest {
         Backups.restore(phone.database, phone.store, first.file, backupFirst = at(5))
         assertEquals(since, phone.read { db -> library(db) }, "undone")
         assertEquals(3, Backups.list(phone.state).count { it.label == Backups.BEFORE_RESTORE })
+        // No room for the backup first: restored all the same, with no way back.
+        val listed = Backups.list(phone.state).map { it.file }
+        Backups.freeSpace = { 10L }
+        val restored = try {
+            Backups.restore(phone.database, phone.store, made, backupFirst = at(6))
+        } finally {
+            Backups.freeSpace = { it.usableSpace }
+        }
+        assertFalse(restored.undoable)
+        assertNull(restored.first)
+        assertEquals(before, phone.read { db -> library(db) })
+        assertEquals(listed, Backups.list(phone.state).map { it.file })
     }
 
     @Test fun aRestoreTwiceIsTheSameAndANonBackupIsRefusedChangingNothing() {

@@ -2328,7 +2328,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - nothing posted without the right to notify (`areNotificationsEnabled`); AlertsTest on the device.
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
   `before-sync`, `before-restore`: the one a restore's `backupFirst` makes in its write, of the library as it was, so
-  it can be undone; none made, nothing restored; the backup restored never rotated out meanwhile), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
+  it can be undone; with no room for it, restored all the same with no way back, `Restored.undoable` false and the
+  job's line saying so, the owner's choice of 2026-12-20; the backup restored never rotated out meanwhile), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
   made without twice the room (`freeSpace`), `stateDir/backups/<label>-<UTC time>.sqlite`:
   - the library's tables (`BackupTables.TABLES`: songs, versions, files, removed, kv and the phone's), the index tables
     empty, and the library's kept files by SHA-256 in `stateDir/backups/blobs/`, each read once and checked as it is

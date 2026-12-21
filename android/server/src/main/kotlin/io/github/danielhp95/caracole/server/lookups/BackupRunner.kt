@@ -28,7 +28,8 @@ import java.time.ZoneId
  *   kept files it couldn't keep (each no longer the bytes its row names: a restore of it is refused while the library's
  *   files aren't those bytes either);
  * - `backup --restore NAME`: a backup of the library as it is made first, labelled `before-restore`, so the restore
- *   can be undone (none made, no room say, and nothing is restored), then the backup of that name in
+ *   can be undone (with no room for one, the restore goes on with no way back, and its line says so: [NO_WAY_BACK]),
+ *   then the backup of that name in
  *   `stateDir/backups/` restored ([Backups.restore]: the tables
  *   and the kept files put back, this side's own records kept as they are, [OwnRecords]), and in the same savepoint
  *   the phone's pages owed again (every song's `render:<id>:phone` and `phone:render-build` forgotten, so the render
@@ -105,8 +106,11 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         }
         context.outcome(JsonObject(linkedMapOf(
             "written" to JsonPrimitive(restored.written), "removed" to JsonPrimitive(restored.removed),
+            "undoable" to JsonPrimitive(restored.undoable),
         )))
-        context.stage(stage, "done", PhoneKinds.fill(kind.done, "date" to date(backup.at, clock(), zone)))
+        val done = PhoneKinds.fill(kind.done, "date" to date(backup.at, clock(), zone))
+        if (!restored.undoable) context.say(NO_WAY_BACK)
+        context.stage(stage, "done", if (restored.undoable) done else "$done: $NO_WAY_BACK")
     }
 
     /** The job's stage failed with [kind]'s words for [why], and the command with them. */
@@ -123,6 +127,9 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         const val COMMAND = "backup"
         const val LABEL = "--label"
         const val RESTORE = "--restore"
+
+        /** A restore's words when no backup could be made first (no room): it can't be undone. */
+        const val NO_WAY_BACK = "no backup could be made first (no room), so it can't be undone"
 
         /** Why a backup wasn't made when there is no room. */
         const val NO_ROOM = "there isn't room for it on the phone"

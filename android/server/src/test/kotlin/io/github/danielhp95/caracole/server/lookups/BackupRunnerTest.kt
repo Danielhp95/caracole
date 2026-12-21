@@ -158,7 +158,7 @@ class BackupRunnerTest {
         assertEquals(2, Backups.list(phone.parts.stateDir).count { it.label == Backups.BEFORE_RESTORE })
     }
 
-    @Test fun aRestoreWithNoRoomToBackUpFirstChangesNothing() {
+    @Test fun aRestoreWithNoRoomToBackUpFirstGoesOnWithNoWayBack() {
         val phone = phone()
         assertEquals(Job.DONE, run(phone, phone.runner.backup(Backups.BY_HAND)).state)
         val backup = Backups.list(phone.parts.stateDir).single()
@@ -167,14 +167,14 @@ class BackupRunnerTest {
         val room = Backups.freeSpace
         try {
             Backups.freeSpace = { 1024L }
-            val refused = run(phone, phone.runner.restore(backup))
-            assertEquals(Job.FAILED, refused.state)
-            assertTrue(JobViews.line(refused).text.startsWith("Not restored: "), JobViews.line(refused).text)
+            val restored = run(phone, phone.runner.restore(backup))
+            assertEquals(Job.DONE, restored.state, restored.asJson().toString())
+            assertEquals(false, restored.outcome?.get("undoable")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toBoolean() })
         } finally {
             Backups.freeSpace = room
         }
-        phone.parts.database.read { db -> assertEquals("Changed since", Songs.byId(db, creep.id)!!.title) }
-        assertEquals(listOf(backup.file), Backups.list(phone.parts.stateDir).map { it.file })
+        phone.parts.database.read { db -> assertEquals("Creep", Songs.byId(db, creep.id)!!.title) }
+        assertEquals(listOf(backup.file), Backups.list(phone.parts.stateDir).map { it.file }, "no backup made first")
     }
 
     @Test fun aBackupSaysWhichFilesItCouldntKeepAndItsRestoreIsRefusedChangingNothing() {

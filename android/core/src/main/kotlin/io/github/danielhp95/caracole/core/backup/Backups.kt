@@ -44,8 +44,9 @@ data class Backup(val file: File, val at: Instant, val label: String?, val size:
                   val schema: Int? = null)
 
 /** What a restore did to the library's files: how many it wrote (a kept file from its blob, the lyrics of a row) and
- * removed (a file kept since the backup, lyrics a row no longer has). */
-data class Restored(val written: Int, val removed: Int)
+ * removed (a file kept since the backup, lyrics a row no longer has); and the backup it made first of the library as
+ * it was ([first]: null when it was asked for none, or there was no room for one, [undoable] false then). */
+data class Restored(val written: Int, val removed: Int, val first: File? = null, val undoable: Boolean = true)
 
 /** A restore refused before it changed anything: the backup holds no bytes of the kept files at [paths] its rows
  * name, and the library's files there no longer hold them either, so the restore would leave rows naming bytes no
@@ -399,20 +400,20 @@ object Backups {
      * that fails after the tables came back is a [PartlyRestored]: restoring again finishes it.
      *
      * Given [backupFirst], a backup labelled [BEFORE_RESTORE] of the library as it is is made at that time first, in
-     * the same write, so the restore can be undone by restoring it: none made (no room, a blob that can't be
-     * written), an IOException and nothing restored. Meanwhile [file] is never rotated out, a backup made first
-     * restored itself among them.
+     * the same write, so the restore can be undone by restoring it; with no room for one (the owner's choice of
+     * 2026-12-20), the restore goes on with no way back, [Restored.undoable] false. A blob that can't be written is
+     * an IOException and nothing is restored. Meanwhile [file] is never rotated out, a backup made first restored
+     * itself among them.
      */
     fun restore(database: Database, lib: LibraryStore, file: File,
                 keep: (Db) -> JsonObject = OwnRecords::document,
                 putBack: (Db, JsonObject) -> Unit = OwnRecords::putBack,
                 backupFirst: Instant? = null): Restored = database.writeBlocking { db ->
-        if (backupFirst != null) {
+        val first = if (backupFirst == null) null else {
             val key = file.toPath().toAbsolutePath().normalize().toString()
             synchronized(lock) { exporting += key }
             try {
                 makeAt(db, lib, file.parentFile.parentFile, Stamps.of(backupFirst), BEFORE_RESTORE)
-                    ?: throw IOException("there isn't room on the phone for a backup of the library first")
             } finally {
                 synchronized(lock) { exporting -= key }
             }
@@ -441,7 +442,7 @@ object Backups {
             throw PartlyRestored(e)
         }
         owed.delete()
-        done
+        done.copy(first = first, undoable = backupFirst == null || first != null)
     }
 
     /** Beside the backups: the kept files (path, SHA-256) before a restore whose files are not made its rows' yet,
