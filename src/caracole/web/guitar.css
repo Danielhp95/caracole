@@ -1,9 +1,9 @@
 /* caracole serve's Guitar Pro page (guitar_page.py), after base.css, laid out as the sheet viewer is: a header of
    icons (‹ back to the song, the title and the artist's line, the sheet at its right), the score alphaTab draws, and
-   one bar at the foot in the viewer's form (viewer.css .bar): Play, Tempo, Tracks, View and More, an icon over a word
-   each. Under 1200 px Tempo and Tracks open the slider and the sheet of tracks; from 1200 px the bar is one row of
-   pills, as the viewer's wide toolbar, holding the slider (its word and "96 bpm · 100%" beside it) and the track
-   chips. More opens Settings, the tab's size and the theme, then the file. The head's second line, the artist and
+   one bar at the foot in the viewer's form (viewer.css .bar): Play, Tempo, Tracks, Loop, View and More, an icon over a
+   word each. Under 1200 px Tempo and Tracks open the slider (Count-in and Metronome under it) and the sheet of tracks;
+   from 1200 px the bar is one row of pills, as the viewer's wide toolbar, holding the slider (its word and "96 bpm ·
+   100%" beside it, then Count-in and Metronome) and the track chips. More opens Settings, the tab's size and the theme, then the file. The head's second line, the artist and
    the file, keeps to one line. Every target 44 px; the page's tokens, light and dark, or the theme chosen. */
 /* The theme chosen in Settings (html[data-theme], set from the address before the body: guitar_page.THEME_HEAD):
    base.css's palette whole, light or dark, which outranks its own @media (prefers-color-scheme: dark), so no token is
@@ -194,6 +194,40 @@
 .gp-tempo-w { color: var(--muted); font-size: .84rem; font-weight: 600; white-space: nowrap; }
 #tempo-bpm:empty { display: none; }
 #tempo-bpm:not(:empty) + #tempo-pct { color: var(--muted); font-weight: 500; }
+/* Count-in and Metronome, in Tempo's panel: two switches, each a 44 px pill; on, the tinted fill and the accent's
+   text, as a segment picked. */
+.gp-clicks { display: flex; flex-wrap: wrap; gap: 8px; }
+.gp-switch { min-width: 44px; height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-b); background: none; color: var(--muted); font: inherit; font-size: .88rem;
+  font-weight: 600; white-space: nowrap; cursor: pointer; }
+.gp-switch[aria-pressed="true"] { border-color: transparent; background: var(--sel); color: var(--accent); }
+.gp-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+@media (hover: hover) {
+  .gp-switch:not([aria-pressed="true"]):hover { color: var(--text); background: var(--raised); }
+}
+/* Loop's popover (guitar.js): its head, Off, Song and Bars, then From bar and to, then how to pick them with a mouse
+   (where a fine pointer is: a finger has no drag on the score). Its tool, while a loop is on, tinted as a picked
+   segment. */
+.gp-loop.on > summary { background: var(--sel); }
+.gp-loop.on > summary .gp-w, .gp-loop.on > summary svg { color: var(--accent); }
+.gp-loop-menu { gap: 6px; min-width: 15rem; }
+.gp-loop-menu .gp-menu-head { padding-top: 2px; }
+.gp-loop-menu .gp-seg button { flex: 1 1 0; }
+.gp-loop-menu .gp-seg button:disabled { cursor: default; opacity: .55; }
+.gp-loop-bars { display: flex; align-items: center; gap: 10px; padding: 2px 6px; }
+.gp-loop-bars label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .88rem;
+  font-weight: 600; white-space: nowrap; }
+.gp-loop-bars input { box-sizing: border-box; width: 4.2rem; height: 44px; margin: 0; padding: 0 8px;
+  border: 1px solid var(--control-edge); border-radius: var(--radius-b); background: var(--surface);
+  color: var(--text); font: inherit; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gp-loop-bars input:focus-visible { outline: 3px solid var(--focus); outline-offset: -1px; }
+.gp-loop-bars input:disabled { color: var(--muted); }
+.gp-loop-here { margin: 0 6px; }
+.gp-loop-here:disabled { cursor: default; opacity: .55; }
+.gp-loop-hint { display: none; margin: 0; padding: 0 6px 4px; color: var(--muted); font-size: .82rem; }
+@media (hover: hover) and (pointer: fine) {
+  .gp-loop-hint { display: block; }
+}
 /* The tracks: chips in the bar on a wide screen; under it, Tracks opens a sheet of them (below). Each is a chip of
    two buttons, the speaker that mutes it and its name, which shows it (pressed: shown), and which a long press selects
    no text of. */
@@ -277,6 +311,12 @@
   .gp-panel .tempo { flex-wrap: wrap; gap: 0 8px; padding: 6px 0 2px; }
   .gp-panel .gp-tempo-w { flex: 1 1 auto; color: var(--text); font-size: .9rem; }
   .gp-panel .tempo input { order: 3; flex: 1 1 100%; width: auto; }
+  .gp-panel { flex-wrap: wrap; }
+  .gp-panel .gp-clicks { flex: 1 1 100%; padding: 2px 0 6px; }
+  .gp-panel .gp-switch { flex: 1 1 0; }
+}
+@media (max-width: 599px) {
+  .gp-loop .gp-menu { position: fixed; left: 12px; right: 12px; bottom: calc(var(--gp-foot) + 8px); }
 }
 /* From 1200 px the bar is one row, as the viewer's wide toolbar (viewer.css): Play, "Tempo", the slider and what it
    comes to, the chips, View and More, each tool a pill with its icon beside its word; 63 px tall with its line, as
@@ -293,7 +333,7 @@
   .gp-w { font-size: .84rem; color: var(--text); }
   .gp-play .gp-disc { width: 26px; height: 26px; }
   .gp-disc svg { width: 15px; height: 15px; }
-  .gp-panel { display: flex; }
+  .gp-panel { display: flex; align-items: center; gap: 8px; }
   .gp-panel .tempo input { width: 9rem; }
   /* The chips keep to one row, scrolling sideways in their own box: the bar's height never changes. The box is
      lifted 3 px, its 46 px chips (44 and their borders) level with the 44 px tools, and its foot pulled in by the
