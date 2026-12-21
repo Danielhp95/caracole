@@ -12,6 +12,9 @@
 // library.js's progress.step-fill), with no timer, changed in place as it goes (library.js follows a Redraw so: "120 /
 // 312 sheets redrawn", then its end said). A say or an ask takes its place for as long as it shows, the job's words
 // kept meanwhile and shown again once it leaves; going(null) ends the job, as its end is about to be said.
+// window.caracoleMessage.carry(): the message showing (a say's, not a question or a job), kept in the tab's
+// sessionStorage for the next document, which says it again as it starts: library.js calls it as it loads the page
+// again by itself (reloadOnce: a check's token moved as the app said its note), so that no message is lost to it.
 (() => {
   "use strict";
   const region = document.getElementById("say");
@@ -150,5 +153,25 @@
     // as they read it, and the message leaves once they have.
     setTimeout(leave, 0);
   });
-  window.caracoleMessage = Object.freeze({ say, ask, going, leaveAfter });
+  const CARRIED = "caracole:say";
+  const carry = () => {
+    if (box.hidden || answers.length || bar) return;
+    try {
+      sessionStorage.setItem(CARRIED, JSON.stringify({
+        words: text.textContent, label: go.hidden ? null : go.textContent, href: go.getAttribute("href") }));
+    } catch (err) {
+      // no storage here: the message goes with the page
+    }
+  };
+  let carried = null;
+  try {
+    carried = JSON.parse(sessionStorage.getItem(CARRIED) || "null");
+    sessionStorage.removeItem(CARRIED);
+  } catch (err) {
+    carried = null;
+  }
+  if (carried && typeof carried === "object" && typeof carried.words === "string") {
+    say(carried.words, carried.label, carried.href);
+  }
+  window.caracoleMessage = Object.freeze({ say, ask, going, leaveAfter, carry });
 })();
