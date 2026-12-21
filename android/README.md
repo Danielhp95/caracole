@@ -72,7 +72,9 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
    computer off](#search-with-the-computer-off)). With no computer, Download the site catalogues; once they are on
    the phone, the app looks for newer ones once a week by itself (one request, GitHub's release listing, on Wi-Fi),
    says what it found in Settings and once on the library page, and downloads nothing until you tap; Settings' **Look
-   for newer ones weekly** turns the look off.
+   for newer ones weekly** turns the look off. Settings' Download says the file's size once the phone knows it (the
+   weekly look, or the release listing an earlier tap read: no request of its own), and **Stop** ends a download that
+   runs, nothing imported.
 
 The debug APK is signed with your machine's debug key (`~/.android/debug.keystore`), F-Droid's with the release
 key, and they are two apps: `io.github.danielhp95.caracole.debug` and `io.github.danielhp95.caracole`.
@@ -106,7 +108,7 @@ sync with the same computer, as two phones would.
 
 **An older checkout over a newer one**: a build's database moves forward with its schema, never back. Installing an
 older checkout's debug build over the data a newer one left opens to "Couldn't start · …" (the database is too new
-for it) until the debug app's data is cleared, its library with it:
+for it; its Try again starts once more, for a failure that passes, a full disk say) until the debug app's data is cleared, its library with it:
 `adb shell pm clear --user 0 io.github.danielhp95.caracole.debug`. If that library holds anything the computer
 doesn't, sync it from the newer build before installing the older one.
 
@@ -1203,7 +1205,8 @@ the emulator (2026-11-27): queued to Ready in 4.9-8.2 s, WCSR 1.0 (majmin and te
 "Downloading · 21 of 55 MB", "Ready · 55 MB on the phone", "Not downloaded: why" (a phone that can't make chords, a
 download that failed), or "Waiting for your go-ahead (a metered network)". Download asks first (the size still to
 fetch: a file a failed download kept is none of it), then, on a metered network, again; then it queues the `models`
-job and follows its line. Remove asks, then deletes `files/state/models/` (refused while a sheet is being made from
+job and follows its line; while it downloads, **Stop** ends it with nothing installed (the files it had whole are kept
+for the next Download). Remove asks, then deletes `files/state/models/` (refused while a sheet is being made from
 them). The debug build's Chords bench is the row after it. `SettingsChordsTest` downloads the real files from
 a GitHub of its own on loopback (CaracoleTestRunner's `Caracole.modelsForTests`, port 8746), sees the library page's
 "+", then removes them:

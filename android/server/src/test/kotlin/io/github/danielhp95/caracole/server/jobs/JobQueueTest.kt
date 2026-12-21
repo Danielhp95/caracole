@@ -291,6 +291,42 @@ class JobQueueTest {
         assertTrue(queue.submit(spec("b")).second)
     }
 
+    /** Stop: only a running job whose runner says it may stop now (JobContext.stoppable) is asked to; the runner
+     * stops at its own point (stopAsked), and nothing else (one queued, one over, one not stoppable) is touched. */
+    @Test fun stopAsksARunningJobThatMayStopAndNoOther() = runTest {
+        val queue = queue()
+        val mayStop = CompletableDeferred<Unit>()
+        val stopped = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val download = queue.submit(spec("download") { context ->
+            context.stage("add", "running")
+            gate.await()
+            context.stoppable(true)
+            mayStop.complete(Unit)
+            while (!context.stopAsked) kotlinx.coroutines.delay(10)
+            context.stoppable(false)
+            stopped.complete(Unit)
+            context.stage("add", "done", "Stopped")
+        }).first
+        val queued = queue.submit(spec("later")).first
+        runCurrent()
+        assertFalse(queue.stop(download.id), "it runs, but hasn't said it may stop")
+        assertFalse(queue.job(download.id)!!.stoppable)
+        assertFalse(queue.stop(queued.id), "one that waits is cancelled, never stopped")
+        gate.complete(Unit)
+        mayStop.await()
+        assertTrue(queue.job(download.id)!!.stoppable)
+        assertTrue(queue.stop(download.id))
+        stopped.await()
+        val over = queue.await(download.id)
+        assertEquals(Job.DONE, over.state)
+        assertEquals("Stopped", over.stages.single().detail)
+        assertFalse(over.stoppable)
+        assertFalse(queue.stop(download.id), "over")
+        assertFalse(queue.stop(99), "never queued")
+        assertEquals(Job.DONE, queue.await(queued.id).state, "the queue goes on")
+    }
+
     @Test fun aRunThatThrowsFailsItsJobWhatItThrewItsLastLineAndTheQueueGoesOn() = runTest {
         val queue = queue()
         val failing = queue.submit(spec("a", kind = "sync", stages = listOf("compare" to "Compare", "take" to "Take")) {

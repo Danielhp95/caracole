@@ -236,7 +236,9 @@ class MainActivity : Activity() {
         } catch (e: Throwable) {
             // Anything, an Error among them (the bundled SQLite's native library that won't load, say): said on the
             // screen, never a crash.
-            opening.failed(getString(R.string.no_server, e.message ?: e.javaClass.simpleName))
+            opening.failed(getString(R.string.no_server, e.message ?: e.javaClass.simpleName)) {
+                screen.launch { start(saved) }  // Try again: Caracole.phone keeps only a start that worked
+            }
             return
         }
         opening.show(OpeningSteps.Step.DRAW)
@@ -246,7 +248,7 @@ class MainActivity : Activity() {
         links = Links(URI(origin)) { Caracole.isFile(this, it) }
         this.origin = origin
         if (!withCookie(origin)) {
-            opening.failed(getString(R.string.no_cookie))
+            opening.failed(getString(R.string.no_cookie)) { screen.launch { start(saved) } }
             return
         }
         val page = asked ?: if (saved == null) SharedLink.shown(intent?.getStringExtra(SharedLink.PAGE)) else null

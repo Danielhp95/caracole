@@ -33,4 +33,16 @@ class ChordModelsRowTest {
             assertEquals(want, Triple(row.line, row.download, row.remove), "case $i")
         }
     }
+
+    /** A download that runs offers Stop while its runner says it may stop now (Job.stoppable); one stopped is "Not
+     * downloaded" again with Download, never a failure's words. */
+    @Test fun `a running download offers Stop and a stopped one Download again`() {
+        val stoppable = ChordModelsRow.of(size, missing, null, Last(Job.RUNNING, "", 21_000_000, size, stoppable = true))
+        assertEquals(Triple(Line.DOWNLOADING, true, false), Triple(stoppable.line, stoppable.stop, stoppable.download))
+        val checking = ChordModelsRow.of(size, missing, null, Last(Job.RUNNING, "", size, size, stoppable = false))
+        assertEquals(false, checking.stop)
+        val stopped = ChordModelsRow.of(size, missing, null,
+                                        Last(Job.DONE, io.github.danielhp95.caracole.server.jobs.PhoneKinds.STOPPED))
+        assertEquals(Triple(Line.NOT_DOWNLOADED, true, false), Triple(stopped.line, stopped.download, stopped.stop))
+    }
 }

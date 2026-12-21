@@ -20,6 +20,7 @@ class OpeningScreen(private val root: View) {
     }
     private val said: TextView = root.findViewById(R.id.opening_said)
     private val more: TextView = root.findViewById(R.id.opening_more)
+    private val again: View = root.findViewById(R.id.opening_again)
     private var shine: ValueAnimator? = null
     private val slow = Runnable { more.visibility = View.VISIBLE }
     private var stopped = false
@@ -61,9 +62,11 @@ class OpeningScreen(private val root: View) {
     /**
      * What stops the app from opening ("Couldn't start · {why}"; the spec's 9.7): the shine stopped, the segments
      * hidden, [text] in place of the step's words on as many lines as it takes, the slow step's words hidden; the
-     * screen stays, never [done]: no page came.
+     * screen stays, never [done]: no page came. With [tryAgain], a Try again under the words: pressed, the screen as
+     * it opened (its words the first step's) and [tryAgain] run, the start once more (a disk that had no room, a
+     * migration that failed once).
      */
-    fun failed(text: String) {
+    fun failed(text: String, tryAgain: (() -> Unit)? = null) {
         if (stopped) return
         stuck = true
         shine?.cancel()
@@ -76,6 +79,16 @@ class OpeningScreen(private val root: View) {
         said.maxLines = Int.MAX_VALUE
         said.text = text
         more.visibility = View.INVISIBLE
+        again.visibility = if (tryAgain == null) View.GONE else View.VISIBLE
+        again.setOnClickListener {
+            if (stopped) return@setOnClickListener
+            again.visibility = View.GONE
+            again.setOnClickListener(null)
+            stuck = false
+            root.findViewById<View>(R.id.opening_steps).visibility = View.VISIBLE
+            said.setText(R.string.opening_open)
+            tryAgain?.invoke()
+        }
     }
 
     /** The first page drawn: the screen fades out, once, then what waited for it is shown; never once it [failed]. */

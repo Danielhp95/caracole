@@ -116,9 +116,12 @@ class CataloguesRunner(
         } catch (e: Limited) {
             quietly { parts.database.write { db -> db.kvSet(Catalogues.NOT_BEFORE, Stamps.of(e.until)) } }
             fail(context, e.message.orEmpty())
+        } catch (e: Stopped) {
+            context.stage(STAGE, "done", PhoneKinds.STOPPED)  // the file deleted (download's own, then the folder's)
         } catch (e: CatalogueError) {
             fail(context, e.message.orEmpty())
         } finally {
+            context.stoppable(false)
             empty(cache)
         }
     }
@@ -151,6 +154,12 @@ class CataloguesRunner(
             else -> throw CatalogueError(words(choice)!!)
         }
         val bytes = take.file.bytes
+        // What the listing said of the file chosen, kept so that Settings says its size before the next tap, with no
+        // request of its own (SiteCatalogues.sizeBefore).
+        parts.database.write { db ->
+            db.kvSetJson(LISTED, JsonObject(linkedMapOf("name" to JsonPrimitive(take.file.name),
+                                                        "bytes" to JsonPrimitive(bytes))))
+        }
         if (metered() && !meteredOk) {
             parts.database.write { db ->
                 db.kvSetJson(ASKING, JsonObject(linkedMapOf("name" to JsonPrimitive(take.file.name),
@@ -168,9 +177,15 @@ class CataloguesRunner(
         val to = File(cache, take.file.name.removeSuffix(".gz"))
         context.yieldToQueued()  // the lookups queued as GitHub was asked go first: the download takes minutes
         doing(downloading(0, bytes), DOWNLOADING)
-        val fetched = download(http, take.file, to, source.redirects) { got -> doing(downloading(got, bytes), DOWNLOADING) }
+        context.stoppable(true)  // a Stop ends the download at its next chunk: the file deleted, nothing merged
+        val fetched = download(http, take.file, to, source.redirects) { got ->
+            if (context.stopAsked) throw Stopped()
+            doing(downloading(got, bytes), DOWNLOADING)
+        }
         paced.flush()  // "Downloading · 52 of 52 MB", its last count, before the lookups go
         context.yieldToQueued()  // and those queued as it came, before the merge's write holds the worker for a minute
+        if (context.stopAsked) throw Stopped()  // asked as the last bytes came, or while the lookups ran
+        context.stoppable(false)  // the merge is one write: whole or nothing, never stopped in its middle
         val unknown = try {
             parts.database.write { db ->
                 val merged = IndexTransfer.merge(db, fetched.file, Stamps.of(clock()), notAfter = notAfter(),
@@ -231,6 +246,9 @@ class CataloguesRunner(
         cache.listFiles()?.forEach { it.deleteRecursively() }
     }
 
+    /** A Stop asked of the download (JobContext.stopAsked), thrown from its progress: Download deletes its file. */
+    private class Stopped : Exception("stopped")
+
     /** [text] with its first letter, an ASCII one, a capital. */
     private fun capital(text: String): String =
         if (text.isNotEmpty() && text[0] in 'a'..'z') (text[0] - 32) + text.substring(1) else text
@@ -241,6 +259,10 @@ class CataloguesRunner(
 
         /** kv: the file a metered network left waiting for the owner's go-ahead, `{"name": …, "bytes": …}`. */
         const val ASKING = "catalogues:asking"
+
+        /** kv: the file the last run chose from the release's listing, `{"name": …, "bytes": …}`: its size said
+         * before the next tap (Settings), never asked for on its own. */
+        const val LISTED = "catalogues:listed"
 
         /** Where a file is downloaded to, under `stateDir`, and gone after. */
         const val CACHE = "cache/catalogues"

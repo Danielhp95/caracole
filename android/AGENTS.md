@@ -508,7 +508,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `catalogues:imported`, saying each step (`MergeProgress.words` through `Paced`), the lookups queued meanwhile let
   go first once GitHub's list is read and once the file is in (`yieldToQueued`), never inside the merge's write; a metered network's stop waits for the go-ahead alone
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
-  the phone starts (`CataloguesRunner.sweep`). The app's Settings row and the library's Getting started card
+  the phone starts (`CataloguesRunner.sweep`). It keeps the file it chose from the listing in kv `catalogues:listed`
+  (`{"name", "bytes"}`), so Settings says "Download · 52 MB" before the next tap with no request of its own
+  (`SiteCatalogues.sizeBefore`: the weekly look's note, then `catalogues:asking`, then that, never the file imported
+  already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
+  (`JobContext.stoppable`, off before the merge's one write): its progress throws, Download deletes the file, the
+  folder is emptied, and the job ends done in `PhoneKinds.STOPPED`'s words ("Stopped: nothing was installed", a
+  pause: no alert, no metered question after it). The app's Settings row and the library's Getting started card
   ask natively, `CataloguesFlow` (`SiteCatalogues`; the card's row is `/app/catalogues`, its step marked done on the
   page as the download ends done); no first-start offer. The card's data is `server.start`, `StartCard`, written on
   every page from a site's catalogue on the phone and a sync with a computer (kv `sync:peer:`).
@@ -544,7 +550,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   a request while one waits or runs answered by that one; the queue's one worker and nothing else calling `fetch`
   are its "one fetch at a time"), modelled on `CataloguesRunner`: its one stage says "Asking GitHub for the chord
   models…", "Downloading the chord models · 21 of 55 MB" (its done and total the stage's progress too) and "Checking
-  the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; the
+  the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; a Stop
+  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone, its progress throwing: the `.part` folder
+  deleted, the whole files kept in `.c*.kept` as a failed fetch keeps them, nothing placed, the job done in
+  `PhoneKinds.STOPPED` (a pause), and the row "Not downloaded · 55 MB" with Download again; the
   lookups queued meanwhile let go first before and after `fetch`, never between its requests; a metered network's
   stop the catalogues' own (`otherwise`, a wait), a `Limited` a wait too in its own words (the kind's `pauses`), kept
   in kv `models:not-before`; any other refusal "Not downloaded: WHY". `PhoneDeps.models` (a `ModelsSource`, this

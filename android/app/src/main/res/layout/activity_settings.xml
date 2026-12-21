@@ -169,6 +169,16 @@
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/catalogues_download"
                         android:text="@string/download" />
+
+                    <!-- While the download runs: Stop, nothing left half-installed (CataloguesFlow.stop). -->
+                    <Button
+                        android:id="@+id/catalogues_stop"
+                        style="@style/RowButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/catalogues_stop"
+                        android:text="@string/stop"
+                        android:visibility="gone" />
                 </io.github.danielhp95.caracole.BoxRow>
 
                 <!-- The weekly look for newer site catalogues (CataloguesWorker), on by default. -->
@@ -222,6 +232,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/download"
+                        android:visibility="gone" />
+
+                    <!-- While the download runs: Stop, nothing installed (JobQueue.stop). -->
+                    <Button
+                        android:id="@+id/chords_stop"
+                        style="@style/RowButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/chords_stop"
+                        android:text="@string/stop"
                         android:visibility="gone" />
                 </io.github.danielhp95.caracole.BoxRow>
 

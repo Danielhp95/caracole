@@ -178,12 +178,16 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.pages_redraw).setOnClickListener { redrawPages() }
         if (BuildConfig.CHORDS_BENCH) addChordsBench()
         if (BuildConfig.DEBUG) addYouTubeBench()
-        catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say) { showCatalogues() }
+        val cataloguesStop = findViewById<Button>(R.id.catalogues_stop)
+        catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say, ended = { showCatalogues() },
+                                    canStop = { on -> cataloguesStop.visibility = if (on) View.VISIBLE else View.GONE })
         findViewById<Button>(R.id.catalogues_download).setOnClickListener {
             askToNotify()  // the download's notification, with its bar
             catalogues.download(meteredOk = false)
         }
+        cataloguesStop.setOnClickListener { catalogues.stop() }
         chordsDownload.setOnClickListener { askToDownloadChords() }
+        findViewById<Button>(R.id.chords_stop).setOnClickListener { stopChords() }
         chordsRemove.removes()
         chordsRemove.setOnClickListener { askToRemoveChords() }
         chordsRow.setOnClickListener {
@@ -418,6 +422,7 @@ class SettingsActivity : Activity() {
                 return@launch
             }
             findViewById<View>(R.id.catalogues_hint).visibility = if (fresh == null) View.VISIBLE else View.GONE
+            showCataloguesSize(phone)
             cataloguesDate.say(when (fresh?.source) {
                 null -> null
                 SiteCatalogues.Source.CATALOGUES, SiteCatalogues.Source.INDEXES ->
@@ -426,6 +431,26 @@ class SettingsActivity : Activity() {
                     getString(R.string.catalogues_of_computer, SiteCatalogues.day(fresh.at), ageOf(fresh.at))
             })
             showCataloguesCheck(phone)
+        }
+    }
+
+    /** Download's size before the tap ("Download · 52 MB"), from what the phone knows already (SiteCatalogues.sizeBefore:
+     * the weekly look's note, a metered stop's record, the last run's listing), never a request of its own; plain
+     * "Download" before any of those. */
+    private suspend fun showCataloguesSize(phone: Phone) {
+        val bytes = withContext(Dispatchers.IO) {
+            guarded("the site catalogues' size couldn't be read") {
+                phone.parts.database.read { db -> SiteCatalogues.sizeBefore(db) }
+            }
+        }.getOrNull()
+        val button = findViewById<Button>(R.id.catalogues_download)
+        if (bytes == null) {
+            button.setText(R.string.download)
+            button.contentDescription = getString(R.string.catalogues_download)
+        } else {
+            val size = SiteCatalogues.size(bytes)
+            button.text = getString(R.string.download_size, size)
+            button.contentDescription = getString(R.string.catalogues_download_size, size)
         }
     }
 
@@ -527,6 +552,7 @@ class SettingsActivity : Activity() {
             ChordModelsRow.Line.WAITING -> getString(R.string.chords_waiting)
         }
         chordsDownload.visibility = if (row.download) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.chords_stop).visibility = if (row.stop) View.VISIBLE else View.GONE
         bytes?.let { chordsDownload.contentDescription = getString(R.string.chords_download, SiteCatalogues.size(it)) }
         // What the models are for, until they are here.
         findViewById<View>(R.id.chords_hint).visibility = if (row.line == ChordModelsRow.Line.READY) View.GONE else View.VISIBLE
@@ -594,6 +620,19 @@ class SettingsActivity : Activity() {
                 }
             }
             if (queued == null) sayChords(getString(R.string.chords_queue_full)) else chordsStatus.visibility = View.GONE
+            followChords()
+        }
+    }
+
+    /** Stop: the running models job asked to stop (JobQueue.stop); its row says "Not downloaded" again once it has,
+     * nothing installed (whole files kept for the next try, as a failed download keeps them). */
+    private fun stopChords() {
+        findViewById<View>(R.id.chords_stop).visibility = View.GONE
+        scope.launch {
+            val phone = phone() ?: return@launch
+            withContext(Dispatchers.IO) {
+                ChordModelsRow.lastOf(phone.queue.snapshot())?.let { phone.queue.stop(it.id) }
+            }
             followChords()
         }
     }
