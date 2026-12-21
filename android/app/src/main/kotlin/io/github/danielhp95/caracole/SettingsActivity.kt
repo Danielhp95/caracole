@@ -154,8 +154,9 @@ class SettingsActivity : Activity() {
         val wifi = findViewById<Switch>(R.id.wifi)
         wifi.isChecked = settings.syncOnWifi
         wifi.setOnCheckedChangeListener { _, on ->
-            settings.syncOnWifi = on
+            settings.syncOnWifi = on  // off: what Wi-Fi found no longer said
             Syncs.onWifi(this, on)
+            showLastSync()
             // The notification of the conflicts it leaves, from Android 13 only once asked.
             if (on) askToNotify()
         }
@@ -241,15 +242,16 @@ class SettingsActivity : Activity() {
      */
     private fun showLastSync() {
         val typed = address.text.toString().trim()
-        val unreached = settings.unreached?.takeIf { it.address == typed }
+        val unreached = settings.unreached
         val kept = settings.lastOutcome
         scope.launch {
             val phone = phone()
             val jobs = withContext(Dispatchers.IO) { phone?.queue?.snapshot().orEmpty() }
+            if (address.text.toString().trim() != typed) return@launch  // typed on since: its own read says it
             val last = Syncs.last(kept, jobs)
             findViewById<TextView>(R.id.sync_last).say(last?.let { getString(R.string.sync_last, whenSaid(it.at), it.text) })
             findViewById<TextView>(R.id.sync_unreached).say(
-                unreached?.takeIf { last == null || it.at > last.at }
+                Syncs.unreachedSaid(unreached, typed, jobs)
                     ?.let { getString(R.string.sync_unreached, whenSaid(it.at), it.words.trimEnd('.')) })
         }
     }

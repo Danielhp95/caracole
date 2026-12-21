@@ -115,6 +115,7 @@ object Syncs {
                 }
                 return null
             }
+            if (e is OtherKeys) settings.unreached = null  // a caracole answers there now, though keyed otherwise
             // No address: typed in Settings' computer card. Nothing else here ran a job the Journal could tell of.
             return ended(settings, Outcome(System.currentTimeMillis(), false, words(e),
                                            next = if (e is SyncError.NoAddress) SETTINGS else null))
@@ -186,6 +187,17 @@ object Syncs {
             .maxByOrNull { it.finishedAt!! }
         val fromJob = job?.let { outcomeOf(it, it.finishedAt!!.toEpochMilli()) }
         return listOfNotNull(kept, fromJob).maxByOrNull { it.at }
+    }
+
+    /**
+     * [unreached] (Settings.unreached) while Settings says it: at the address [typed], and no sync with that computer
+     * over since ([jobs], the queue's; a sync with another computer's address hides nothing). Null else.
+     */
+    fun unreachedSaid(unreached: Unreached?, typed: String, jobs: List<Job>): Unreached? {
+        if (unreached == null || unreached.address != typed.trim()) return null
+        val key = runCatching { SYNCING + SyncEngine.peerAddress(unreached.address) }.getOrNull() ?: return unreached
+        val since = jobs.any { it.key == key && it.state in OVER && (it.finishedAt?.toEpochMilli() ?: 0) > unreached.at }
+        return unreached.takeIf { !since }
     }
 
     private fun ended(settings: Settings, outcome: Outcome): Outcome {

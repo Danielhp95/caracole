@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.core.sync.Take
 import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.mirror.Http
+import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobHistory
 import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobSpec
@@ -465,5 +466,23 @@ class SyncsTest {
         } finally {
             state.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `Wi-Fi finding no computer is said until a sync with that computer, never another's`() = runBlocking {
+        val here = "192.168.1.20:8737"
+        val queue = JobQueue(scope)
+        val other = queue.await(queue.submit(sheetSync(SyncEngine.peerAddress("192.168.1.99:8737"),
+            """{"taken": [], "given": [], "left": [], "agreed": 9}""")).first.id)
+        val before = Unreached(other.finishedAt!!.toEpochMilli() - 1, here, "No answer from $here (refused).")
+        assertEquals(before, Syncs.unreachedSaid(before, here, queue.snapshot()), "another computer's sync hides nothing")
+        assertNull(Syncs.unreachedSaid(before, "192.168.1.21:8737", queue.snapshot()), "another address typed")
+        val mine = queue.await(queue.submit(sheetSync(SyncEngine.peerAddress(here),
+            """{"taken": [], "given": [], "left": [], "agreed": 9}""")).first.id)
+        assertEquals(Job.DONE, mine.state)
+        assertNull(Syncs.unreachedSaid(before, here, queue.snapshot()), "a sync with it since")
+        val after = before.copy(at = mine.finishedAt!!.toEpochMilli() + 1)
+        assertEquals(after, Syncs.unreachedSaid(after, here, queue.snapshot()))
+        assertNull(Syncs.unreachedSaid(null, here, queue.snapshot()))
     }
 }
