@@ -2348,7 +2348,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
   `before-sync`, `before-restore`: the one a restore's `backupFirst` makes in its write, of the library as it was, so
   it can be undone; with no room for it, restored all the same with no way back, `Restored.undoable` false and the
-  job's line saying so, the owner's choice of 2026-12-20; the backup restored never rotated out meanwhile), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
+  job's line saying so, the owner's choice of 2026-12-20; made only once the restore's checks pass, taking an older
+  one's place only once the tables came back and deleted again when the restore changed nothing, none for a restore
+  run again after `PartlyRestored`, so refused or retried restores never rotate out the way back), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
   made without twice the room (`freeSpace`), `stateDir/backups/<label>-<UTC time>.sqlite`:
   - the library's tables (`BackupTables.TABLES`: songs, versions, files, removed, kv and the phone's), the index tables
     empty, and the library's kept files by SHA-256 in `stateDir/backups/blobs/`, each read once and checked as it is
@@ -2358,7 +2360,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `Take.backupBeforeSync(db, stateDir, now, store)` is the `before-sync` one, its store required, so every take keeps
     the files too (an older app's before-sync copies hold the tables alone);
   - `exportTo`: one zip of the copy and `blobs/<sha256>`, `exportName` its name, refused for a backup that lacks a
-    blob; a backup being exported is never rotated out nor its blobs swept until it ends;
+    blob; a backup being exported or restored is never rotated out nor its blobs swept until its export or restore
+    ends (held from start to end), and no sweep deletes anything while a backup is being made (`making`), whatever
+    ends beside them (a take-in, another backup);
   - `takeIn`: such a zip (from this phone or another) taken in as a backup labelled `from-a-file` (`FROM_FILE`, never
     one `make` takes; named by the copy's own time, its newest `KEEP` kept), then restored as any backup is: read
     whole into a staging folder of its own (`backups/.take-<hex>.part/`, swept by the next take-in or backup unless

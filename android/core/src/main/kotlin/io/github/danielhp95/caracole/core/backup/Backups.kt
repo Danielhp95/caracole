@@ -147,8 +147,10 @@ object Backups {
 
     /** [make] at [stamp] (a stored time): Take.backupBeforeSync's too. A blob that can't be written (no room, a write
      * that failed) is an IOException, and no backup is made: a file that can't be read, or no longer holds its row's
-     * bytes, is one the backup doesn't hold ([Backup.missing]). */
-    internal fun makeAt(db: Db, lib: LibraryStore, stateDir: File, stamp: String, label: String): File? {
+     * bytes, is one the backup doesn't hold ([Backup.missing]). [rotateNow] false leaves the older ones of its label
+     * for its caller to rotate (a restore's, once it changed the library). */
+    internal fun makeAt(db: Db, lib: LibraryStore, stateDir: File, stamp: String, label: String,
+                        rotateNow: Boolean = true): File? {
         require(label in LABELS) { "no backup is labelled $label: a backup is ${LABELS.joinToString(", ")}" }
         val folder = File(stateDir, FOLDER)
         folder.mkdirs()
@@ -185,7 +187,7 @@ object Backups {
             if (counted) synchronized(lock) { making-- }
         }
         synchronized(lock) {
-            rotate(folder, label, target)
+            if (rotateNow) rotate(folder, label, target)
             sweep(folder)
         }
         return target
@@ -406,7 +408,10 @@ object Backups {
      *
      * Given [backupFirst], a backup labelled [BEFORE_RESTORE] of the library as it is is made at that time first, in
      * the same write, so the restore can be undone by restoring it; with no room for one (the owner's choice of
-     * 2026-12-20), the restore goes on with no way back, [Restored.undoable] false. A blob that can't be written is
+     * 2026-12-20), the restore goes on with no way back, [Restored.undoable] false. It is made only once the
+     * restore's checks pass (one refused makes none), takes an older one's place only once the tables came back, and
+     * is deleted again when the restore fails before changing anything, so refused or failed restores never rotate
+     * out the way back; a restore run again after a [PartlyRestored] makes none (its first run's undoes it). A blob that can't be written is
      * an IOException and nothing is restored. From its start to its end [file] is never rotated out nor its blobs
      * swept, by the backup made first (a [BEFORE_RESTORE] backup restored itself among them) or by a take-in or backup
      * that ends meanwhile.
@@ -437,15 +442,19 @@ object Backups {
 
     private fun restoreHeld(db: Db, lib: LibraryStore, file: File, keep: (Db) -> JsonObject,
                             putBack: (Db, JsonObject) -> Unit, backupFirst: Instant?): Restored {
-        val first = if (backupFirst == null) null else {
-            makeAt(db, lib, file.parentFile.parentFile, Stamps.of(backupFirst), BEFORE_RESTORE)
-        }
         // The kept files of before, and those of a restore before this one that its files never caught up with (a
         // PartlyRestored's, [RESTORING] beside the backups): its tables came back, so they are no rows here any more.
         val owed = File(file.parentFile, RESTORING)
+        val again = owed.isFile
         val pending = pending(owed)
         val before = (keptRows(db) + pending).distinct().sortedBy { it.first }
         val blobs = File(file.parentFile, BLOBS)
+        val folder = file.parentFile
+        // None made again on a restore run again: the library is half restored, and the first run's is its way back.
+        val first = if (backupFirst == null || again) null else {
+            refuseBeforeChanging(lib, file, blobs, before)
+            makeAt(db, lib, folder.parentFile, Stamps.of(backupFirst), BEFORE_RESTORE, rotateNow = false)
+        }
         writeOwed(owed, before)
         try {
             BackupTables.restore(db, file) { copy ->
@@ -456,7 +465,16 @@ object Backups {
             }
         } catch (e: Throwable) {
             if (pending.isEmpty()) owed.delete() else writeOwed(owed, pending)  // nothing changed: as it was
+            // Nor is the backup made first anything to undo: gone, so no way back is rotated out for it.
+            if (first != null) synchronized(lock) {
+                first.delete()
+                sweep(folder)
+            }
             throw e
+        }
+        if (first != null) synchronized(lock) {
+            rotate(folder, BEFORE_RESTORE, first)
+            sweep(folder)
         }
         val done = try {
             putFiles(db, lib, blobs, before)
@@ -464,7 +482,23 @@ object Backups {
             throw PartlyRestored(e)
         }
         owed.delete()
-        return done.copy(first = first, undoable = backupFirst == null || first != null)
+        return done.copy(first = first, undoable = backupFirst == null || first != null || again)
+    }
+
+    /** What the restore of [file] refuses before it changes anything, checked before a backup is made first, so a
+     * refused one makes none: no backup there, one of a schema not restored here, or one that couldn't put back every
+     * kept file's bytes ([refuseUnlessWhole]). A copy whose kept files can't be read is left for the restore to say
+     * why. */
+    private fun refuseBeforeChanging(lib: LibraryStore, file: File, blobs: File, before: List<Pair<String, String>>) {
+        require(file.isFile) { "no backup at $file" }
+        val schema = BackupTables.schemaOf(file)?.toLong() ?: 0L
+        require(restorable(schema)) { "$file is no backup of this caracole's (schema $schema, not ${Database.SCHEMA_VERSION})" }
+        val rows = try {
+            BackupTables.keptOf(file)
+        } catch (_: Exception) {
+            return
+        }
+        refuseUnlessWhole(lib, blobs, rows, before)
     }
 
     /** Beside the backups: the kept files (path, SHA-256) before a restore whose files are not made its rows' yet,

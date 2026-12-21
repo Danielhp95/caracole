@@ -28,8 +28,9 @@ import java.time.ZoneId
  *   kept files it couldn't keep (each no longer the bytes its row names: a restore of it is refused while the library's
  *   files aren't those bytes either);
  * - `backup --restore NAME`: a backup of the library as it is made first, labelled `before-restore`, so the restore
- *   can be undone (with no room for one, the restore goes on with no way back, and its line says so: [NO_WAY_BACK]),
- *   then the backup of that name in
+ *   can be undone (with no room for one, the restore goes on with no way back, and its line says so: [NO_WAY_BACK];
+ *   none for a restore refused or failed before it changed anything, nor for one run again after its files failed,
+ *   whose first run's undoes it: Backups.restore), then the backup of that name in
  *   `stateDir/backups/` restored ([Backups.restore]: the tables
  *   and the kept files put back, this side's own records kept as they are, [OwnRecords]), and in the same savepoint
  *   the phone's pages owed again (every song's `render:<id>:phone` and `phone:render-build` forgotten, so the render

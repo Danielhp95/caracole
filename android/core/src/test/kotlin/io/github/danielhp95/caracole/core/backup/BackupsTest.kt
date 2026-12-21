@@ -930,6 +930,53 @@ class BackupsTest {
         assertTrue(sha in blobs(phone))
     }
 
+    @Test fun aRestoreRefusedOrFailedLeavesTheEarlierWayBackInPlace() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(2))
+        val wayBack = Backups.list(phone.state).single { it.label == Backups.BEFORE_RESTORE }.file
+        // A backup whose sheet no file or blob holds any more: refused whole.
+        sheetMade(phone, "[G]lost")
+        val lost = make(phone, at(3), Backups.DAILY)
+        val lostSha = sheetSha(phone)
+        sheetMade(phone, "[G]now")
+        File(File(backups(phone), Backups.BLOBS), lostSha).delete()
+        // A newer caracole's, refused; an older one's whose migration fails.
+        val newer = made.copyTo(File(backups(phone), "daily-2026-11-04T080000Z.sqlite")).also {
+            BundledSQLiteDriver().open(it.path).use { c -> c.execSQL("PRAGMA user_version = ${Database.SCHEMA_VERSION + 1}") }
+        }
+        val older = olderBackup(phone, made, 13, day = 1, rows = false) { it.execSQL("DROP TRIGGER ug_keys_words") }
+        val now = phone.read { db -> library(db) }
+        for ((i, refused) in listOf(lost, newer, older, lost, newer, older).withIndex()) {
+            assertFailsWith<Exception>(refused.name) {
+                Backups.restore(phone.database, phone.store, refused, backupFirst = at(10 + i))
+            }
+            assertEquals(now, phone.read { db -> library(db) }, refused.name)
+        }
+        assertEquals(listOf(wayBack), Backups.list(phone.state).filter { it.label == Backups.BEFORE_RESTORE }.map { it.file })
+    }
+
+    @Test fun aRestoreRunAgainAfterItsFilesFailedMakesNoSecondBackupFirst() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        val creep = phone.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        val sheet = phone.read { db -> Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" } }
+        sheetMade(phone, "[G]since")
+        val folder = File(phone.library, sheet.path).parentFile
+        assumeTrue("a folder this process can't write to (not root)", folder.setWritable(false) && !folder.canWrite())
+        try {
+            assertFailsWith<PartlyRestored> { Backups.restore(phone.database, phone.store, made, backupFirst = at(2)) }
+        } finally {
+            folder.setWritable(true)
+        }
+        val wayBack = Backups.list(phone.state).filter { it.label == Backups.BEFORE_RESTORE }.map { it.file }
+        assertEquals(1, wayBack.size, "the library before the restore, its way back")
+        val again = Backups.restore(phone.database, phone.store, made, backupFirst = at(3))
+        assertTrue(again.undoable, "the first one's backup undoes it")
+        assertEquals(wayBack, Backups.list(phone.state).filter { it.label == Backups.BEFORE_RESTORE }.map { it.file })
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
+    }
+
     private companion object {
         /** The library's tables (Take's backup's). */
         val TABLES = listOf("songs", "versions", "files", "removed", "kv", "phone_overrides", "phone_songbooks")
