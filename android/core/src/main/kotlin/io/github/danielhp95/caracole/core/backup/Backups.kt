@@ -131,6 +131,10 @@ object Backups {
     private val lock = Any()
     private val held = HashMap<String, Int>()
 
+    /** How many backups are being made meanwhile: while any is, [sweep] deletes nothing, as the blobs a copy keeps (and
+     * those it found kept already, which it keeps no copy of) are named by no backup until it takes its place. */
+    private var making = 0
+
     /** The staging folders of the saved copies being taken in meanwhile (their names: [TAKING]...[PART]). */
     private val taking = HashSet<String>()
     private const val TAKING = ".take-"
@@ -149,12 +153,16 @@ object Backups {
         val folder = File(stateDir, FOLDER)
         folder.mkdirs()
         folder.listFiles()?.filter { it.isFile && isCutShort(it.name) }?.forEach { it.delete() }
-        synchronized(lock) { sweepTakes(folder) }
+        synchronized(lock) {
+            sweepTakes(folder)
+            making++
+        }
+        var counted = true
         val target = File(folder, "$label-${Stamps.stampOf(stamp).replace(":", "")}$SUFFIX")
         val part = File(folder, "${target.name}.${hex(6)}$PART")
         val blobs = File(folder, BLOBS)
-        val kept = keptRows(db)
         try {
+            val kept = keptRows(db)
             BackupTables.fresh(part)
             val fresh = kept.groupBy { it.second }.filterKeys { !File(blobs, it).isFile }
             val bytes = fresh.values.sumOf { rows -> rows.firstNotNullOfOrNull { size(lib, it.first) } ?: 0L }
@@ -166,10 +174,15 @@ object Backups {
         } catch (e: Throwable) {
             // The blobs this copy kept are named by no backup now.
             part.delete()
-            runCatching { synchronized(lock) { sweep(folder) } }
+            synchronized(lock) {
+                making--
+                counted = false
+                runCatching { sweep(folder) }
+            }
             throw e
         } finally {
             part.delete()
+            if (counted) synchronized(lock) { making-- }
         }
         synchronized(lock) {
             rotate(folder, label, target)
@@ -658,8 +671,10 @@ object Backups {
             .forEach { it.delete() }
     }
 
-    /** Each kept file's bytes no backup names any more deleted, with what a copy left half made (under [lock]). */
+    /** Each kept file's bytes no backup names any more deleted, with what a copy left half made (under [lock]); nothing
+     * while a backup is being made ([making]): the next sweep deletes them. */
     private fun sweep(folder: File) {
+        if (making > 0) return
         val blobs = File(folder, BLOBS)
         val held = blobs.listFiles() ?: return
         val named = folder.listFiles()?.filter { it.isFile && named(it.name) != null }

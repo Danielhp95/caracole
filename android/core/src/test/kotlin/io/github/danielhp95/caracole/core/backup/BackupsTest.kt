@@ -906,6 +906,30 @@ class BackupsTest {
         assertFalse(restored.exists())
     }
 
+    @Test fun aTakeInThatEndsWhileABackupIsMadeSweepsNoneOfItsFiles() {
+        val phone = phone()
+        withOneCopyTakenIn(phone)
+        val sha = sheetSha(phone)
+        val copies = othersCopies()
+        val check = Backups.check
+        var taken = false
+        Backups.check = { copy ->
+            if (!taken) {
+                taken = true
+                for (bytes in copies) Backups.takeIn(bytes.inputStream(), phone.state, null)
+            }
+            check(copy)
+        }
+        val made = try {
+            make(phone, at(5))
+        } finally {
+            Backups.check = check
+        }
+        assertTrue(taken)
+        assertEquals(0, Backups.of(made)!!.missing)
+        assertTrue(sha in blobs(phone))
+    }
+
     private companion object {
         /** The library's tables (Take's backup's). */
         val TABLES = listOf("songs", "versions", "files", "removed", "kv", "phone_overrides", "phone_songbooks")
