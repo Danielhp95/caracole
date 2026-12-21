@@ -69,7 +69,19 @@ class OpeningStepsTest {
     fun aRestartedWalIsReadByItsSaltsNeverItsStaleFrames() {
         // The file's header says 17 and the stale frames after the first say 17; SQLite reads the restarted one's 16.
         assertEquals(16, OpeningSteps.userVersion(withWal("restarted")))
-        assertTrue(OpeningSteps.updating(withWal("restarted"), schema = 17))
+        assertTrue(OpeningSteps.updating(withWal("restarted"), schema = 18))
+    }
+
+    @Test
+    fun aHeaderAtTheSchemaIsTakenAtItsWordItsWalUnread() {
+        // The start's usual case: the file's header says the schema already. A user_version only goes up (caracole's
+        // migrations raise it), so no WAL frame can hold an older one SQLite would migrate from: the WAL isn't read,
+        // the restarted one's 16 left unseen (a WAL that says less than its file is none caracole writes).
+        assertFalse(OpeningSteps.updating(withWal("restarted"), schema = 17))
+        assertFalse(OpeningSteps.updating(withWal("restarted") { ByteArray(4096) { 7 } }, schema = 17))
+        // Below the schema the WAL is still read: a migration it holds is no update, one it doesn't is.
+        assertFalse(OpeningSteps.updating(withWal("migrated"), schema = 17))
+        assertTrue(OpeningSteps.updating(withWal("migrated") { ByteArray(0) }, schema = 17))
     }
 
     @Test

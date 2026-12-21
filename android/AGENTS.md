@@ -500,7 +500,18 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `SongPages.NONE` and `SongbookPages.NONE`, a caracole that makes no page, are what the corpus's lookup replays
     run with, as get.py's words for one (`NO_PDFS`) are recorded.
 - Building a `Phone` queues nothing: `Phone.start`, which the app calls once it has wired the queue's `onBusy`, queues
-  the render job when the phone owes pages, and a take that owes some queues it after the sync, never inside it.
+  the render job when the phone owes pages, and a take that owes some queues it after the sync, never inside it; then
+  it starts the database's warm-up (`Database.warmUp`, in the background; no longer as the `Phone` is built).
+- The app's start (`Caracole.phone`): MainActivity begins it at `onCreate`'s first line on a thread of its own
+  (`EarlyStart`: `OpeningSteps.updating`, then the phone; the opening screen told each step as it comes), and sets
+  the launch's cookie beside it for `Caracole.COOKIE_ORIGIN` (`http://127.0.0.1/`: a cookie is the host's, whatever
+  port the server takes). Started so (`later`), the phone calls `Phone.startLater` before its server starts, and what
+  can wait runs once the first page has finished loading (`Caracole.afterDraw`, from `onPageFinished`), or 10 s after
+  the start whatever came (`AFTER_DRAW_MOST_MS`), once a phone (`Caracole.afterStart`): `Phone.start`, YouTube's daily
+  and the catalogues' weekly WorkManager schedules, the models' checkpoint sweep, each failure logged. Any other first
+  caller (a worker, a share, Settings, a device test) runs it at once, as before.
+- The opening screen's upgrade check (`OpeningSteps.updating`) reads the database's own header first and walks the WAL
+  only when the header is below the schema: a user_version only goes up.
 - `core.catalogues` (core/catalogues/) is the one place that knows GitHub's API: `Names` reads a catalogue file's name
   (catalogues.py's, held by vectors/catalogues/), `CatalogueSource` lists the release, `choose` picks the newest `uploaded`
   file of this app's schema, `download` streams it through `GZIPInputStream` into `stateDir/cache/catalogues/`, checks
@@ -1434,6 +1445,26 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     new process's first page would not have (the kept data, MirrorPageData's pages parsed and SitesTab's counts:
     `PhonePageData.forget`) and reads the key memo again from its file (the spec's call 9: the acceptance's measure of
     a first page). `JobQueue.changes` counts every save, for the page's token.
+  - The page's data is kept across the app's starts too: each build is written in the background (the newest alone)
+    to `stateDir/cache/page/library.kept` (`Phone.KEPT_PAGE`, `KeptFile`: a head of the format, the stamp, the body's
+    SHA-256 and each member's name and length, then the members' texts; written beside it and moved into place),
+    under the Phone's stamp (`Phone.pageStamp`: what survives a process of the fingerprint, from `SURVIVES` on:
+    caracole.sqlite's identity, the mirror's list file and its layers', every folder two deep in the library; with the
+    app's version, `PhoneDeps.build` (the version code and install time), `PagesDesign.VERSION` and the day). A
+    process's first page, nothing kept in memory, reads it once (never again after `forget`) when its stamp is the
+    Phone's, and builds nothing; a file cut short, changed (its digest), of another format or another stamp is never
+    served: the page is built and written again. Such data isn't `vouched`: a write to the database alone after the
+    last build, by a process Android then ended, moves no part of the stamp. Its page says `server.check` (true, after
+    `page`; so does a page served while the app's start goes on, `Phone.startLater` until `Phone.start` is over), and
+    library.js asks `/jobs.json?page=1` once it is whole; `PageRoutes.token` then waits for the start
+    (`START_WAIT_SECONDS`, 10 at most) and vouches (`KeptPage.vouch`: one build under the fingerprint of now). The token
+    is of the kept data's `basis`: the fingerprint it was built under; data read from the file, that fingerprint marked
+    `FROM_FILE`; a vouch that found the same members keeps the basis read, so the page served stays current and isn't
+    loaded again (a no-op write meanwhile included), and one that found other data takes its own, so the page loads
+    again, once, and the page then served is vouched for (no `check`). A vouch that fails keeps nothing: the token
+    moves, and the page loaded again is told why (a 503). `pages:design` is noted by `Phone.startLater` (before the
+    server starts) or `Phone.start`, written only when it isn't yet, so what the start does after the first page moves
+    no fingerprint (StartupTest: a first start's page isn't loaded again).
   - The page's headers are caracole serve's (web/AGENTS.md, library_routes.py): PageRoutes sends `Cache-Control:
     private, no-cache` (`App.LIBRARY_CACHE`; every other answer keeps `COMMON_HEADERS`' `no-store`), which the app's
     back/forward cache restores the page under (never under `no-store`), and App gives such an answer its `ETag` of
@@ -1442,7 +1473,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     headers alone (vectors/web/library_page.json's `routes`, `/ 304`). The page says its token, `server.page`
     (`KeptPage.token` of the fingerprint it was served under and `JobQueue.changes`, read before `controls()`), and
     `/jobs.json?page=1` says the token of now (JobsRoutes' `pageToken`, `PageRoutes.token`). The token means what
-    caracole serve's does (web/AGENTS.md): it moves with the Phone's fingerprint and `JobQueue.changes` alone, never
+    caracole serve's does (web/AGENTS.md), but for data read from the kept file (above): it moves with the Phone's
+    fingerprint and `JobQueue.changes` alone, never
     as the kept page is built again after `KEPT_MILLIS` nor as `guitar`, `youtube`, `audio`, `behind`, the words or
     the badge change; `GET /jobs.json?page=1` answers `{"active":N,"jobs":[…],"page":"<16 hex>"}` and walks every
     folder two deep in the library, so a page asks it once as it is shown again, never in its poll. Its text is the
@@ -2192,7 +2224,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `MlChordModels` over the folder the models' job installs, `forgetHeard`, the device's reasons with this APK's ABIs,
   `BuildConfig.ML_ABIS`; src/noMl's, a build without `:ml`: null, and `audioProblem()` says auto-chords isn't on the
   phone); `PhoneDeps.models` is its default (`ModelFiles.carried()`: `:ml`'s pins). `PhoneChords.sweep` after
-  `Phone.start`, a failure logged (`guarded`). A device test sets `PhoneChords.anyPhoneHearsForTests` (the emulator's
+  `Phone.start` (`Caracole.afterStart`), a failure logged (`guarded`). A device test sets `PhoneChords.anyPhoneHearsForTests` (the emulator's
   2 GB) and `Caracole.examinerForTests`.
   ChordsEndToEndTest (`device-test.sh --models --sites chords
   ChordsEndToEndTest`; `--models` pushes the models with none of `:ml`'s classes) installs the pushed models through

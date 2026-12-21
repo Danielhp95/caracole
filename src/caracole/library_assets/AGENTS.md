@@ -747,6 +747,12 @@ It is rows.js's, shared by both pages:
   follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll goes in a task of
   its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here touches the
   scroll.
+- **A page its server can't yet vouch for asks once** (`server.check`, true, the phone's alone, never caracole
+  serve's: its data read from the file a start before kept, or served while the phone's start goes on; android/AGENTS.md,
+  "kept between requests"): a load (not a `back_forward` one, which asks anyway) with a token asks it as a page shown
+  again does, once the page is whole (its `load`, a frame, then a task: after the rest of the list is drawn), and loads
+  again once if it moved, under the same rules (`reloadOnce`). The page loaded again is vouched for and says no
+  `check`.
 - **The reader's place drawn on a restore's first frame** (the demo's glitches 1 and 2,
   .superpowers/sdd/transitions/reports/demo-glitches.md; library.js `KEPT_SCREENS`, `KEPT_MS`, `PUT_BACK_MS`,
   library.css `#list .cv.kept`; test_library_restore.py). A WebView (133, measured by the app lane on the emulator)

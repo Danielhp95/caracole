@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server
 
+import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.catalogues.CatalogueSource
 import io.github.danielhp95.caracole.core.models.ModelFiles
 import io.github.danielhp95.caracole.core.models.ModelsSource
@@ -68,6 +69,7 @@ import io.github.danielhp95.caracole.server.lookups.RenderRunner
 import io.github.danielhp95.caracole.server.lookups.ReviewRunner
 import io.github.danielhp95.caracole.server.lookups.UgLinkRunner
 import io.github.danielhp95.caracole.server.lookups.VersionsRunner
+import io.github.danielhp95.caracole.server.page.KeptPage
 import io.github.danielhp95.caracole.server.page.LibraryAssets
 import io.github.danielhp95.caracole.server.page.LibraryPage
 import io.github.danielhp95.caracole.server.page.MirrorPageData
@@ -119,7 +121,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import io.github.danielhp95.caracole.viewer.autochords.ChordModels
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import io.github.danielhp95.caracole.mirror.SyncEngine as MirrorSync
 
 /**
@@ -141,6 +146,8 @@ import io.github.danielhp95.caracole.mirror.SyncEngine as MirrorSync
  * [examiner]: the reader of an audio file's length and tags the audio store needs (the app's, E24's); by default one
  * that reads none ([NO_EXAMINER]: every file refused as audio caracole doesn't read here).
  * [sounds]: what takes the sound out of a video the owner gives (the app's, beside the examiner's); by default none.
+ * [build]: which build of [version] this is (the app's version code and install time), in the stamp the library page's
+ * data is kept on disk under (Phone.pageStamp): a new install never reads the page another build kept.
  */
 data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir: File, val mirror: Mirror?,
                      val scope: CoroutineScope, val settings: SyncSettings, val secret: String, val csrf: String,
@@ -152,7 +159,8 @@ data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir:
                      val youtube: YouTubeEngine? = null,
                      val models: ModelsSource? = ModelFiles.carried()?.let { pins -> ModelsSource(pins = { pins }) },
                      val chords: ChordModels? = null, val examiner: AudioStore.Examiner = NO_EXAMINER,
-                     val sounds: AudioStore.Sounds = AudioStore.Sounds { _, _, _ -> null }) {
+                     val sounds: AudioStore.Sounds = AudioStore.Sounds { _, _, _ -> null },
+                     val build: String = "") {
     companion object {
         /** An examiner that reads no audio: what it is handed is refused (AudioStore's NOT_AUDIO), as a phone whose app
          * gave none reads no file. */
@@ -372,10 +380,14 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     /** The Journal tab's routes, whose drawing of the Journal its debugging files hold too. */
     private val requests = RequestsRoutes(parts, outcomeWords = words::outcome, printed = words::printed)
 
-    /** The library page's routes, its data kept between requests under [pageFingerprint]. */
+    /** The library page's routes, its data kept between requests under [pageFingerprint], and across the app's
+     * starts in `stateDir/cache/page/library.kept` ([KEPT_PAGE]) under [pageStamp], written in the background. */
     private val pages = PageRoutes(deps.database, LibraryPage(LibraryAssets.load()), cards, ::controls,
                                    libraryName = { config().libraryName.orEmpty() },
-                                   keeping = PageRoutes.Keeping(::pageFingerprint, ::held),
+                                   keeping = PageRoutes.Keeping(::pageFingerprint, ::held, stamp = ::pageStamp,
+                                                                starting = ::starting, awaitStart = ::awaitStart),
+                                   kept = KeptPage(file = File(deps.stateDir, KEPT_PAGE),
+                                                   later = { write -> deps.scope.launch(Dispatchers.IO) { write.run() } }),
                                    afterBuild = { KeyMemo.save(keyMemo, deps.version) }, changes = { queue.changes })
 
     /** The route modules, in their order. */
@@ -420,24 +432,58 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
     init {
         queue.onEnd = ::afterJob
-        deps.scope.launch(Dispatchers.IO) { runCatching { deps.database.warmUp() } }
+    }
+
+    /** Whether the app's start goes on after the phone's server answers ([startLater]): until [start] is over. */
+    @Volatile private var later = false
+    private val started = CountDownLatch(1)
+
+    /** The app's (Caracole): [start] comes later, once the library page is drawn, so the library page served before it
+     * asks its check, which waits for it (PageRoutes.token). Called before the server starts: the sheets' design is
+     * noted now ([settle]), so [start] writes nothing a page served before it would miss. */
+    fun startLater() {
+        later = true
+        settle()
+    }
+
+    /** The design the phone's pages are in, noted before any is made (PagesDesign.settle: a phone with none takes this
+     * design silently); read first, so that a start writes nothing once it is noted (a write moves the library page's
+     * fingerprint). */
+    private fun settle() {
+        if (deps.database.read { db -> db.kvGet(PagesDesign.DESIGN_KEY) == null }) {
+            deps.database.writeBlocking { db -> PagesDesign.settle(db) }
+        }
+    }
+
+    private fun starting(): Boolean = later && started.count > 0
+
+    /** [start] over, or [START_WAIT_SECONDS] gone. */
+    private fun awaitStart() {
+        started.await(START_WAIT_SECONDS, TimeUnit.SECONDS)
     }
 
     /**
      * What the phone queues at its start, called by the app once it has wired the queue's listeners (Caracole.start:
      * `queue.onBusy`, so the foreground service hears every job, this one too): the render job when the phone owes
      * pages ([PhoneRender.stale]: a new build's, say). Nothing while the render is neutral, nor while the overrides
-     * can't be read (OverridesError): the phone starts all the same, so that its Backups can restore a library.
+     * can't be read (OverridesError): the phone starts all the same, so that its Backups can restore a library. Then
+     * the database's warm-up, one search in the background (Database.warmUp). The app calls it once the library page
+     * is drawn ([startLater]), so neither competes with the first page.
      */
     fun start() {
-        // the design the phone's pages are in, noted before any is made: a phone with none takes this design silently
-        deps.database.writeBlocking { db -> PagesDesign.settle(db) }
-        val stale = try {
-            render.stale()
-        } catch (_: OverridesError) {
-            false
+        try {
+            settle()
+            val stale = try {
+                render.stale()
+            } catch (_: OverridesError) {
+                false
+            }
+            if (stale) renderAgain()
+        } finally {
+            started.countDown()
         }
-        if (stale) renderAgain()
+        // The database's warm-up (Warmup): one search in the background, so the owner's first is quick.
+        deps.scope.launch(Dispatchers.IO) { runCatching { deps.database.warmUp() } }
     }
 
     /** After a sync's take, inside the sync's job (SyncRoutes' `afterSync`, its stages over): the copy reloaded, the
@@ -596,13 +642,28 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         val writes = deps.database.writeCount
         val db = deps.database.path
         val mirror = deps.mirror
+        val layers = mirror?.layers()
         return listOf(
-            ended, writes, KeyMemo.identity(db), KeyMemo.identity(File(db.path + "-wal")),
-            mirror?.let { Same(it.manifest()) }, mirror?.let { KeyMemo.identity(it.manifestFile) },
-            mirror?.let { m -> m.layers().let { layers -> listOf(Same(layers)) + layers.map { KeyMemo.identity(it.manifestFile) } } },
-            folders(deps.libraryDir),
+            // what a process starts again (a count, a list as read) or moves as it opens the database (its WAL's time)
+            ended, writes, KeyMemo.identity(File(db.path + "-wal")), mirror?.let { Same(it.manifest()) }, layers?.let(::Same),
+            // what survives it ([pageStamp]: from [SURVIVES] on)
+            KeyMemo.identity(db), mirror?.let { KeyMemo.identity(it.manifestFile) },
+            layers?.map { KeyMemo.identity(it.manifestFile) }, folders(deps.libraryDir),
         )
     }
+
+    /**
+     * The stamp the library page's data is kept on disk under (KeptPage.file), of a [fingerprint] taken just before:
+     * what of it survives a process (caracole.sqlite's identity, which a checkpoint moves; the mirror's list's file and
+     * its layers'; every folder two deep in the library), the app's version and [PhoneDeps.build], the sheets' design
+     * (PagesDesign.VERSION), and the day (the cards' and the Sites tab's days said relative to it). A write to the
+     * database alone, made after the last build by a process Android then ended, moves none of it: the page's check
+     * builds once to see (PageRoutes.token).
+     */
+    internal fun pageStamp(fingerprint: List<Any?>): String = Canonical.sha256Hex(
+        listOf(deps.version, deps.build, PagesDesign.VERSION, LocalDate.now(), fingerprint.drop(SURVIVES))
+            .toString().toByteArray(),
+    )
 
     /** An object compared by its identity alone (the mirror's list as read: a new one after each reload). */
     private class Same(val of: Any?) {
@@ -709,6 +770,15 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     companion object {
         /** The sheets' keys kept across the app's starts, under `stateDir` (KeyMemo's file). */
         const val KEY_MEMO = "cache/page/keys.json"
+
+        /** The library page's data kept across the app's starts, under `stateDir` (KeptPage's file, KeptFile). */
+        const val KEPT_PAGE = "cache/page/library.kept"
+
+        /** Where [pageFingerprint]'s parts that survive a process begin ([pageStamp]). */
+        private const val SURVIVES = 5
+
+        /** How long the page's check waits for the app's start ([startLater]) at most. */
+        const val START_WAIT_SECONDS = 10L
     }
 }
 

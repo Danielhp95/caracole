@@ -73,6 +73,7 @@ SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "NoNetworkTest": ((), 1),
     "BundledSqliteTest": ((), 0.2),
     "OpeningStepsWalTest": ((), 0.04),
+    "StartupTest": ((), None),
     "NoSitesTest": ((), 0.01),
     "RealTransportOnDeviceTest": ((), None),
 }

@@ -26,6 +26,8 @@ import io.github.danielhp95.caracole.server.jobs.SongFacts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 import java.net.URI
@@ -130,14 +132,55 @@ object Caracole {
 
     /**
      * The phone's caracole, its server listening: made once a process, by the first caller, on its own thread (never
-     * the main one: it opens the database, migrating and seeding it on the first start, and binds the port).
+     * the main one: it opens the database, migrating and seeding it on the first start, and binds the port). [later]
+     * (the library screen's start, EarlyStart): what can wait is left until [afterDraw] ([afterStart]: the phone's
+     * start-time jobs, WorkManager's schedules, the models' sweep, the database's warm-up), so it doesn't compete with
+     * the first page; else, and for any other first caller (a worker, a share, Settings), it is done at once.
      */
-    fun phone(context: Context, starting: () -> Unit = {}): Phone = phone ?: synchronized(this) {
+    fun phone(context: Context, starting: () -> Unit = {}, later: Boolean = false): Phone = phone ?: synchronized(this) {
         check(!isModelsProcess(processName(), context.packageName)) {
             "the phone's caracole doesn't start in the chord models' process"
         }
-        phone ?: start(context.applicationContext, starting).also { phone = it }
+        phone ?: start(context.applicationContext, starting, later).also { phone = it }
     }
+
+    /** The phone [afterStart] ran for (or runs for): once a phone. */
+    @Volatile private var afterStarted: Phone? = null
+
+    /**
+     * The library page drawn (MainActivity), or [AFTER_DRAW_MOST_MS] after a [later] start whatever happened: what
+     * the start left for after the first page, on a background thread, once ([afterStart]). Nothing before the phone
+     * has started.
+     */
+    fun afterDraw(context: Context) {
+        val phone = phone ?: return
+        if (afterStarted === phone) return
+        background.launch(Dispatchers.IO) { afterStart(context.applicationContext, phone) }
+    }
+
+    /**
+     * What a start does once nothing else waits for it, once a phone: the phone's own start-time jobs (Phone.start:
+     * its pages made again for a new build, then the database's warm-up), the automatic YouTube pass's daily work and
+     * the catalogues' weekly look scheduled with WorkManager, and the chord models' old checkpoints swept; each failure
+     * logged, the rest going on.
+     */
+    private fun afterStart(context: Context, phone: Phone) {
+        synchronized(this) {
+            if (afterStarted === phone) return
+            afterStarted = phone
+        }
+        // The phone's own start-time jobs (its pages made again for a new build), once the service hears them.
+        guarded("the phone's start-time jobs") { phone.start() }
+        // The automatic YouTube pass (YouTubeWorker): daily on a phone with no computer.
+        guarded("scheduling YouTube's daily pass") { YouTubeWorker.schedule(context, phone) }
+        // The weekly look for newer site catalogues (CataloguesWorker), while its switch is on.
+        guarded("scheduling the weekly look for newer site catalogues") { CataloguesWorker.schedule(context, phone) }
+        // A hearing's checkpoints a killed app left a day ago; a failure logged, the start going on.
+        guarded("sweeping the chord models' old checkpoints") { PhoneChords.sweep(context, File(context.filesDir, "state")) }
+    }
+
+    /** How long a [later] start waits for the first page at most before [afterStart] runs all the same: 10 s. */
+    const val AFTER_DRAW_MOST_MS = 10_000L
 
     /** The chord models' process's name's end (`:ml`'s, its MlService's): nothing of the phone's caracole (its
      * database, its queue, its server) starts there, so the models' memory and their end are theirs alone. Named,
@@ -160,7 +203,7 @@ object Caracole {
     /** What keeps the phone's caracole working while its queue works ([SyncService]), once it has started. */
     internal fun working(): Working? = working
 
-    private fun start(context: Context, starting: () -> Unit): Phone {
+    private fun start(context: Context, starting: () -> Unit, later: Boolean): Phone {
         val files = context.filesDir
         val database = openDatabase(File(files, DATABASE))
         var made: Phone? = null
@@ -184,7 +227,7 @@ object Caracole {
                         ?: ModelsSource(pins = { pins })
                 },
                 examiner = { file, format -> (examinerForTests ?: PhoneExaminer).examine(file, format) },
-                sounds = PhoneSounds,
+                sounds = PhoneSounds, build = build(context),
             ))
             made = phone
             // A job the queue gets (a sync from the Sync tab, an add, a removal, a lookup) keeps the process going in
@@ -193,18 +236,17 @@ object Caracole {
             val working = Working(phone.queue::snapshot, background, start = { SyncService.start(context) },
                                   facts = { job -> songFacts(phone, job) })
             phone.queue.onBusy = working::busy
+            if (later) phone.startLater()  // a page served before afterStart asks its check, which waits for it
             phone.server.start(PORT)
             this.working = working
-            // The phone's own start-time jobs (its pages made again for a new build), once the service hears them.
-            phone.start()
-            // The automatic YouTube pass (YouTubeWorker): soon after a lookup left its song with no sheet, and daily on
-            // a phone with no computer.
+            // The automatic YouTube pass (YouTubeWorker): soon after a lookup left its song with no sheet.
             phone.onNoSheet = { guarded("asking YouTube's pass for soon") { YouTubeWorker.soon(context, phone) } }
-            guarded("scheduling YouTube's daily pass") { YouTubeWorker.schedule(context, phone) }
-            // The weekly look for newer site catalogues (CataloguesWorker), while its switch is on.
-            guarded("scheduling the weekly look for newer site catalogues") { CataloguesWorker.schedule(context, phone) }
-            // A hearing's checkpoints a killed app left a day ago; a failure logged, the start going on.
-            guarded("sweeping the chord models' old checkpoints") { PhoneChords.sweep(context, state) }
+            if (later) {
+                // what waits for the first page, and runs all the same if it never comes
+                background.launch { delay(AFTER_DRAW_MOST_MS); afterDraw(context) }
+            } else {
+                afterStart(context, phone)
+            }
             return phone
         } catch (e: Throwable) {
             // A start that failed late leaves nothing behind: its server stopped (Try again's then takes the same
@@ -234,6 +276,21 @@ object Caracole {
 
     /** The launch's cookie, for the server's origin alone (the WebView loads no other: Links). */
     fun cookie(): String = "${Security.SECRET_COOKIE}=$secret; Path=/; HttpOnly; SameSite=Lax"
+
+    /** Where the launch's cookie is set before the server has a port ([cookie]: a cookie is a host's, whatever the
+     * port, and the server listens on 127.0.0.1 alone), so it is set while the phone's caracole starts. */
+    const val COOKIE_ORIGIN = "http://127.0.0.1/"
+
+    /** Which build this is ([PhoneDeps.build]): its version code and when it was installed, so the library page kept
+     * on disk by another build is never read. */
+    private fun build(context: Context): String {
+        val installed = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        } catch (e: Exception) {
+            0L
+        }
+        return "${BuildConfig.VERSION_CODE}:$installed"
+    }
 
     /** Where an index waits to be merged: `files/state/cache/`. */
     /** What the library knows of [job]'s song now (SongFacts.songOf, as /jobs.json reads it); null for none, or when

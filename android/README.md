@@ -595,7 +595,8 @@ Now:
 - a merge that changed many of UG's rows (`Warmup.OPTIMIZE_AFTER`, 100,000 rows written, its triggers' included: an
   import, never a sync's nightly few, which FTS5's own merging keeps) makes each of UG's three full-text indexes one
   segment (`'optimize'`, a fraction of a second for 300,000 rows);
-- the app's start runs one search in the background (`Database.warmUp`), so that the code, the data it loads lazily
+- the app's start runs one search in the background (`Database.warmUp`, in `Phone.start`: after the first page since
+  2026-12-21), so that the code, the data it loads lazily
   and the pages a search reads are ready before the owner's first search; a search that comes meanwhile runs beside
   it;
 - the words of UG's keys a search kept are read again, whole, after an import added more than 1,000 of them
@@ -692,6 +693,29 @@ a twentieth of a build. A build, the first after a start or after a change, cost
 of a shared machine). If the emulator is about ten times slower than the JVM, as inferred above, a return to the
 library with nothing changed would take about 0.4 s of server time there, where it was 7 to 10 s: an inference from
 the JVM's ratio, not a measure, which lane A's acceptance probe on the emulator is to measure.
+
+**A cold start** (2026-12-21, the startup-speed study's 1, 3 and 5, .superpowers/startup-speed/report.md). From the
+library screen's launch to its opening screen gone, the songs drawn, in a new process (begun by the instrumentation just
+before, the phone's caracole not started): the phone synced with
+big_library's computer of 150 or 420 songs, its page built once, the app stopped, then started cold three times a
+run, each run through device-test.sh. Before (main) and after ran alternately, two or three rounds each, so both met
+the same load of a laptop other builds share:
+
+| Emulator (Android 36, x86_64) | Before, median (range) | After, median (range) |
+|---|---|---|
+| 150 songs, a quiet machine (9 starts each) | 2,340 ms (2,045 to 3,153) | 1,810 ms (1,196 to 4,271) |
+| 150 songs, a loaded machine (6 each) | 4,826 ms (3,284 to 6,181) | 1,754 ms (1,135 to 2,628) |
+| 420 songs, a quiet machine (6 each) | 3,730 ms (3,525 to 4,069) | 2,283 ms (2,052 to 2,887) |
+| the server's part of the first page, 420 songs | 2,382 ms | 1,292 ms |
+
+What moved it: the page's data read from the file the last start kept (`KeptPage`, `KeptFile`), no build; the
+phone's caracole begun at `onCreate`'s first line (`EarlyStart`) and the launch's cookie set beside it; WorkManager's
+schedules, `Phone.start`, the models' sweep and the warm-up search after the first page (`Caracole.afterStart`); and
+the upgrade check reading the database's header alone. No start loaded its page again: each page's check
+(`server.check`) found its token current. The quiet 150-song "after" is bimodal: one round's three starts took 2.9 to
+4.3 s, their process itself starting 2.5 times slower than the other rounds' (800 to 900 ms against 330), the
+emulator's or the machine's, the rest 1.2 to 1.8 s. The measure (a throwaway androidTest class and a device-test.sh
+that keeps the app's data between its classes) is kept in .superpowers/startup-speed/measure/, never committed.
 
 **Moving between pages on the device**: `TransitionsTest`, the page-transitions acceptance, was deleted on
 2026-12-18 (the test prune) without its 2,000-song run ever completing; `python -m tests.helpers.big_library measure`

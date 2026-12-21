@@ -38,12 +38,13 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import io.github.danielhp95.caracole.mirror.Links
 import io.github.danielhp95.caracole.mirror.Route
-import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -102,6 +103,11 @@ class MainActivity : Activity() {
     /** The screen's own work, from its creation to its end: the server's start, a file handed off. */
     private val screen: CoroutineScope = MainScope()
     private var shown = false
+    /** The phone's caracole begun at this screen's first line ([EarlyStart]), until a start fails (Try again begins
+     * another). */
+    private var early: EarlyStart? = null
+    /** The launch's cookie being set beside the start ([withCookie], [Caracole.COOKIE_ORIGIN]), until [start] takes it. */
+    private var cookie: Deferred<Boolean>? = null
     /** The page an intent asked the screen to show (a song shared to the app: ShareLinkActivity's), until the server
      * has started. */
     private var asked: String? = null
@@ -152,6 +158,8 @@ class MainActivity : Activity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        // First: the phone's caracole starts on its own thread while this screen makes its WebView.
+        early = EarlyStart.begin(this)
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) Answered.cancel(this, intent)  // opened by a notification's button
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -213,29 +221,33 @@ class MainActivity : Activity() {
 
         pullToSync()
         backCallback()
+        // The launch's cookie, set while the phone's caracole starts: it is the host's, whatever port it takes.
+        cookie = screen.async { withCookie(Caracole.COOKIE_ORIGIN) }
         screen.launch { start(savedInstanceState) }
     }
 
     /**
-     * The phone's caracole started (in this process, once), then the launch's cookie set for its origin, then its
-     * library page, or the history Android saved when it is today's origin's. A first start opens nothing else: the
-     * library page's Getting started card leads to the catalogues and Settings.
+     * The phone's caracole started (in this process, once: [EarlyStart], begun at [onCreate]'s first line), and the
+     * launch's cookie set beside it, then its library page, or the history Android saved when it is today's origin's. A
+     * first start opens nothing else: the library page's Getting started card leads to the catalogues and Settings.
+     * What the start left for later runs once the page is drawn (Caracole.afterDraw, [Client.onPageFinished]).
      */
     private suspend fun start(saved: Bundle?) {
+        val begun = early ?: EarlyStart.begin(this).also { early = it }
         val phone = try {
-            withContext(Dispatchers.IO) {
+            if (!begun.phone.isCompleted) {
                 // What the opening screen says (OpeningSteps): the library opened, upgraded first after an update.
-                if (Caracole.started() == null) {
-                    val updating = OpeningSteps.updating(Caracole.databaseFile(this@MainActivity), Database.SCHEMA_VERSION)
-                    runOnUiThread { opening.show(OpeningSteps.Step.OPEN, updating) }
-                }
-                Caracole.phone(this@MainActivity) { runOnUiThread { opening.show(OpeningSteps.Step.START) } }
+                begun.updating.await()?.let { updating -> opening.show(OpeningSteps.Step.OPEN, updating) }
+                begun.opened.await()
+                if (!begun.phone.isCompleted) opening.show(OpeningSteps.Step.START)
             }
+            begun.phone.await()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             // Anything, an Error among them (the bundled SQLite's native library that won't load, say): said on the
             // screen, never a crash.
+            early = null
             opening.failed(getString(R.string.no_server, e.message ?: e.javaClass.simpleName)) {
                 screen.launch { start(saved) }  // Try again: Caracole.phone keeps only a start that worked
             }
@@ -247,7 +259,9 @@ class MainActivity : Activity() {
         files = LocalFiles(phone.app::handle, URI(origin), Caracole.secret)
         links = Links(URI(origin)) { Caracole.isFile(this, it) }
         this.origin = origin
-        if (!withCookie(origin)) {
+        val set = (cookie ?: screen.async { withCookie(Caracole.COOKIE_ORIGIN) }).await()
+        cookie = null  // Try again sets it anew
+        if (!set) {
             fading.cancel()  // the failure stays said: no fade of the opening screen under Try again
             opening.failed(getString(R.string.no_cookie)) { screen.launch { start(saved) } }
             return
@@ -794,6 +808,7 @@ class MainActivity : Activity() {
             pageLoad.arrived(url)
             loaded()
             ready(view, url)
+            Caracole.afterDraw(applicationContext)  // the first page drawn: what the start left for after it (once)
         }
 
         /**
