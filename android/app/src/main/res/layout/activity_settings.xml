@@ -233,8 +233,8 @@
                     android:title="@string/chords_remove"
                     android:visibility="gone" />
 
-                <!-- YouTube audio (YouTubeRow): what sheets from a YouTube video stand on now, "On · yt-dlp
-                     2026.11.23 · 2 of 50 runs in the last 24 hours"; it and the next row gone in a build that carries
+                <!-- YouTube audio (YouTubeRow): what sheets from a YouTube video stand on now, "On · 2 of 50
+                     YouTube visits in the last 24 hours"; it and the next row gone in a build that carries
                      no yt-dlp. -->
                 <io.github.danielhp95.caracole.BoxRow
                     android:id="@+id/youtube_row"

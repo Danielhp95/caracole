@@ -1493,7 +1493,7 @@ its title and thumbnail first: one yt-dlp run of its metadata, one request for t
 mobile data, on YouTube's terms as the computer keeps them (AGENTS.md, "The one exception is YouTube"): within
 YouTube's budget of 50 runs, one run at a time, a pause between two, a block honoured with no retry, audio alone.
 
-Settings' **YouTube audio** row says where it stands: "On · yt-dlp 2026.11.23 · 2 runs in the last 24 hours", "Off
+Settings' **YouTube audio** row says where it stands: "On · 2 of 50 YouTube visits in the last 24 hours" (each a yt-dlp run), "Off
 (the computer's settings)", "Needs the chord models", "Cooling down until …" or "Out of date: …" (`YouTubeRow`); a
 build without yt-dlp has no row. When it says out of date, see [A release when YouTube
 changes](#a-release-when-youtube-changes).

@@ -242,9 +242,9 @@ class CataloguesRunnerTest {
         publish(newer to export(schema + 1))
         val job = run(phone)
         assertEquals(Job.FAILED, job.state)
-        assertEquals("Not imported: The published catalogues are for a newer caracole (schema ${schema + 1}): update the app.",
+        assertEquals("Not imported: The published catalogues are for a newer caracole: update the app.",
                      detail(job))
-        assertEquals("Not imported: The published catalogues are for a newer caracole (schema ${schema + 1}): update the app.",
+        assertEquals("Not imported: The published catalogues are for a newer caracole: update the app.",
                      JobViews.line(job).text, "what to do is kept in the line's one sentence")
         assertEquals(listOf(release), asked())
         // No file at all: none published yet.

@@ -472,8 +472,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     requests LRCLIB's and its own, the audio gone after). Settings' YouTube audio row (server's `YouTubeRow`, the
     design's §7, `BuildConfig.YTDLP_VERSION` pins.json's): no row without an engine (an x86_64 phone of the release),
     whatever `youtubeProblem` says; else "Off (the computer's settings)", "Needs the chord models", "Cooling down
-    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · yt-dlp 2026.11.23 · N runs in the last
-    24 hours" (core.youtube's `DayBudget.runs`, the phone's day's one count: a rolling 24 hours of `events` of `youtube`
+    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · N of 50 YouTube visits in the
+    last 24 hours", no "yt-dlp" or version in a reader's row (core.youtube's `DayBudget.runs`, the phone's day's one count: a rolling 24 hours of `events` of `youtube`
     that ran, ok, error or blocked, never budget; no limit said); a read that fails said in the row and logged;
     YouTubeRowTest on the JVM.
     `process()` is a `ProcessYtDlp`, core's `YtDlpProcess` over `YtDlpClient`, a client of its own a run, closed with

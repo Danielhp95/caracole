@@ -63,7 +63,7 @@ import java.time.Instant
  *   (a metered network)"), Download (§6's question, then a metered network's, then ModelsRunner's job queued, its line
  *   followed) or, once they are here, a chevron that unfolds Remove (its question, then ModelsRunner.remove, its refusal
  *   said). YouTube audio ([YouTubeRow], the phone-youtube design's §7): what a sheet from a YouTube video stands on now
- *   ("On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours", off, the chord models needed, a cooldown, out of
+ *   ("On · 2 of 50 YouTube visits in the last 24 hours", off, the chord models needed, a cooldown, out of
  *   date), and the automatic pass's switch; neither in a build without yt-dlp. In the debug build, a row for each bench
  *   after its subject's. Under the box, the storage the copy takes.
  * - Reading: the text size, as a pinch or its − and + left it, with Reset once it isn't the pages' own.
