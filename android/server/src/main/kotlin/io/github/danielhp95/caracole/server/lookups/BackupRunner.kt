@@ -9,6 +9,7 @@ import io.github.danielhp95.caracole.core.web.Dates
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.jobs.CommandExit
 import io.github.danielhp95.caracole.server.jobs.CommandRunner
+import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobContext
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.jobs.PhoneKinds
@@ -16,6 +17,7 @@ import io.github.danielhp95.caracole.viewer.render.RenderNames
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
+import java.io.InputStream
 import java.time.Instant
 import java.time.ZoneId
 
@@ -40,6 +42,9 @@ import java.time.ZoneId
  *   came back says so ("Not restored: its tables came back but not all its files …: restore it again"). Its outcome
  *   is what it did to the files.
  *
+ * [takeIn] is a third, with no command line: a saved copy read in as a backup (Backups.takeIn), its outcome the
+ * backup's name ([takenIn]).
+ *
  * [backup] and [restore] are the jobs the app queues (BackupsActivity, BackupWorker): jobs of the phone's own, whose
  * lines are PhoneKinds' words (JobViews), each run by this runner as its command line says; Try again runs one again
  * while the app runs (one read back from the history after a restart has nothing to run, as the render job's).
@@ -61,6 +66,21 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         return JobSpec(title = kind.title, key = kind.key + label, kind = kind.kind, stages = listOf(kind.stage),
                        display = PhoneKinds.fill(kind.display, "label" to label),
                        run = { context -> run(listOf(COMMAND, LABEL, label), context) })
+    }
+
+    /**
+     * The job of a saved copy read in as a backup (Backups.takeIn), PhoneKinds' take-in kind, [name] its file's name
+     * (and [key], what tells it from another of that name: its document's address) and [open] its bytes and size
+     * (null where its provider says none), opened as the job runs: on the queue's one
+     * worker, so never beside a backup made, a restore or a sync's backup, and outliving the screen that queued it,
+     * which learns the backup from the job ([takenIn]). A job of the phone's own with no command line: one read back
+     * from the history has nothing to run.
+     */
+    fun takeIn(name: String, key: String = name, open: () -> Pair<InputStream, Long?>): JobSpec {
+        val kind = PhoneKinds.TAKE_IN
+        return JobSpec(title = kind.title, key = kind.key + key, kind = kind.kind, stages = listOf(kind.stage),
+                       display = PhoneKinds.fill(kind.display, "name" to name), join = false,
+                       run = { context -> takeIn(name, open, context) })
     }
 
     /** The job of [backup] restored: PhoneKinds' restore kind, its run `backup --restore NAME`. */
@@ -114,6 +134,21 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         context.stage(stage, "done", if (restored.undoable) done else "$done: $NO_WAY_BACK")
     }
 
+    private fun takeIn(name: String, open: () -> Pair<InputStream, Long?>, context: JobContext) {
+        val kind = PhoneKinds.TAKE_IN
+        val stage = kind.stage.first
+        context.stage(stage, "running", PhoneKinds.fill(kind.running, "name" to name))
+        val file = try {
+            val (input, size) = open()
+            input.use { Backups.takeIn(it, parts.stateDir, size) }
+        } catch (e: Exception) {
+            fail(context, kind, said(e))
+        }
+        context.say(file.name)
+        context.outcome(JsonObject(mapOf(TAKEN to JsonPrimitive(file.name))))
+        context.stage(stage, "done", PhoneKinds.fill(kind.done, "name" to name))
+    }
+
     /** The job's stage failed with [kind]'s words for [why], and the command with them. */
     private fun fail(context: JobContext, kind: PhoneKinds.Kind, why: String): Nothing {
         val line = PhoneKinds.fill(kind.failed, "why" to why)
@@ -128,6 +163,15 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         const val COMMAND = "backup"
         const val LABEL = "--label"
         const val RESTORE = "--restore"
+
+        /** A take-in's outcome: the backup's file name in the backups folder. */
+        private const val TAKEN = "backup"
+
+        /** The backup's file name a take-in [job] made, once it is done; null for any other job, or one not done. */
+        fun takenIn(job: Job): String? {
+            if (job.state != Job.DONE || job.spec.kind != PhoneKinds.TAKE_IN.kind) return null
+            return (job.outcome?.get(TAKEN) as? JsonPrimitive)?.takeIf { it.isString }?.content
+        }
 
         /** A restore's words when no backup could be made first (no room): it can't be undone. */
         const val NO_WAY_BACK = "no backup could be made first (no room), so it can't be undone"

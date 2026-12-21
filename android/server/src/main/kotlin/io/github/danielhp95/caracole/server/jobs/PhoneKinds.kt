@@ -5,7 +5,8 @@ import io.github.danielhp95.caracole.core.catalogues.Limited
 /**
  * The phone's own job kinds, which Python never queues, their key, names, stage and words, one table that JobViews
  * reads (AGENTS.md records them as the phone's; the plan's §5.3): the render job (the phone's pages made again by a
- * new build, or after a take), a file shared to the app filed, a backup made and one restored, and the site catalogues
+ * new build, or after a take), a file shared to the app filed, a backup made, one restored and a saved copy read in
+ * as one, and the site catalogues
  * downloaded and imported (CataloguesRunner), and the chord models downloaded (ModelsRunner). Each line's `{…}`
  * blanks are filled by whoever queues or runs the job ([fill]).
  */
@@ -40,6 +41,10 @@ object PhoneKinds {
     val RESTORE = Kind("restore", "restore:", "Restore the library of {date}", "The library of {date}",
                        "restore" to "Restoring", "Restoring the library", "Restored the library of {date}",
                        "Not restored: {why}", doing = "Restoring the library of {date}")
+    /** A saved copy (Save a copy's zip) read in as a backup of its own label (Backups.takeIn), {name} its file's. */
+    val TAKE_IN = Kind("take-in", "take-in:", "Read a saved copy", "{name}", "read" to "Reading",
+                       "Reading {name}", "Listed under From a file · {name}", "Not taken in: {why}",
+                       doing = "Reading {name}")
 
     /** The site catalogues GitHub's release holds, downloaded and merged: its stage's words while it runs are what it
      * is doing (`{doing}`), its date the file's; its [Kind.otherwise], a wait, the download a metered network leaves
@@ -71,7 +76,7 @@ object PhoneKinds {
      * whose words say nothing was left half-installed. The catalogues' and the chord models' alike. */
     const val STOPPED = "Stopped: nothing was installed"
 
-    val ALL: Map<String, Kind> = listOf(RENDER, REDRAW, INBOX, BACKUP, RESTORE, CATALOGUES, MODELS).associateBy { it.kind }
+    val ALL: Map<String, Kind> = listOf(RENDER, REDRAW, INBOX, BACKUP, RESTORE, TAKE_IN, CATALOGUES, MODELS).associateBy { it.kind }
 
     /** Whether [line] is [template] with its `{name}` blanks filled (each blank any text): its words between the blanks,
      * in their order, the first at its start and the last at its end. */

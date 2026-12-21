@@ -1135,7 +1135,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - the catalogues' line never carries the import's count of tabs (every row of GitHub's file, none of the request's):
     its share is the stage's `done` and `total` (`JobContext.progress`, `Stage.done`), data beside the words, left out
     while there is no total;
-  - PhoneKinds' kinds (render, redraw, inbox, backup, restore, catalogues) say §5.3's table's words, the ones their run filled in as
+  - PhoneKinds' kinds (render, redraw, inbox, backup, restore, take-in, catalogues, models) say §5.3's table's words, the ones their run filled in as
     their stage's detail (`context.stage(<its stage>, state, PhoneKinds.fill(…))`, done, running or failed; inbox's
     wait a done detail in `otherwise`'s words: `JobViewsTest.thePhonesOwnKindsSayTheirTablesWordsAsTheirRunFilledThemIn`),
     and the phone's index import "Merging the computer's index…", its merge's words after it (a long stage);
@@ -2368,8 +2368,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     whole into a staging folder of its own (`backups/.take-<hex>.part/`, swept by the next take-in or backup unless
     live), its members one copy named as a backup is and `blobs/<64 hex>` alone (a member's name never a path),
     each blob checked by its SHA-256, the copy's quick check, its schema `restorable`, its kept files exactly the
-    blobs, `takeInMax` read at most (`SyncFiles.IMPORT_MAX`), none without twice its size free where the provider
-    says it; otherwise `NotABackupFile` in words, the folder as it was; placed under the rotate/sweep lock;
+    blobs, `takeInMax` read at most (`SyncFiles.IMPORT_MAX`) and `takeInMembers` members (200,000), none without
+    twice its size free where the provider says it, and none staged past leaving `TAKE_IN_ROOM` (128 MiB) free,
+    checked as each member starts and every 4 MiB; otherwise `NotABackupFile` in words, the folder as it was; placed
+    under the rotate/sweep lock; its zip stream closed as it ends, the caller's stream left open (`exportTo`'s too);
   - `restore(database, lib, file)`: in one write, this side's own records read (`OwnRecords.document`), the tables put
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
@@ -2413,12 +2415,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   failed once its tables came back (`BackupsActivity.afterRestore`; a restore run again from the Requests tab leaves
   them to the next start's render job). Meanwhile written-pages' gating serves none of the phone's pages whose bytes or
   unit the restored records no longer match, a songbook's as a song's, until the render job makes them again, its
-  songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest).
+  songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest). A saved copy is taken in as a third job,
+  `takeIn(name, key, open)`, PhoneKinds' take-in kind (no command line: the document opened as it runs), its
+  outcome the backup's name (`BackupRunner.takenIn`), so it is serialized with makes, restores and syncs' backups and
+  outlives the screen.
 - **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
   a backup missing files; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
-  taken in off the main thread (`takeIn`), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
+  taken in as the take-in job, awaited in `Caracole.background` (the companion's `taking`, so the screen that comes
+  back after a rotation awaits it too, and asks its Restore; one left, not turned, forgets it), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
   its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:
   `allowBackup` stays false); How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept

@@ -916,15 +916,18 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   as a backup in a box of its own, **From a file** (the newest three kept), then asks at once whether to restore it
   (or restore it later from its row). The file is read whole before anything changes: one that isn't a saved copy of
   caracole's, holds anything else, a file whose bytes aren't those it is named by, a damaged copy, one of a newer
-  caracole, or more than 8 GiB, is refused in words and nothing changes ("Not taken in: its file 3f2a…
-  isn't the bytes it is named by").
+  caracole, more than 8 GiB, or one that would leave the phone less than 128 MiB free, is refused in words and
+  nothing changes ("Not taken in: its file 3f2a… isn't the bytes it is named by"). Reading it is a request in the
+  Journal like a backup, so it goes on if you turn the phone or leave the screen.
 - **A new phone**: Android's own backup doesn't carry caracole's library (the app turns it off), so Backups says
   the two ways to move it. Save a copy here and Restore from a file there brings the library (songs, versions,
   songbooks, picks, kept files); Export here and Import a file there, in Settings, brings the library and, ticked,
   the site catalogues too. Either way the new phone keeps its own cooldowns and pace, and a computer it syncs with
   next gets the library as the phone's.
 - **Restore**, on a backup's row (asked first), first backs up the library as it is, in a box of its own, **Before a
-  restore** (the newest three kept), so a restore can be undone by restoring that one. With no room for it, the
+  restore** (the newest three kept), so a restore can be undone by restoring that one. A restore refused or failed
+  before it changed anything leaves none, and restoring again after one whose files failed makes no second one (the
+  first undoes it), so the way back is never pushed out by retries. With no room for it, the
   restore goes on all the same, with no way back, and its line says so ("Restored the library of 10 Nov, 09:14: no
   backup could be made first (no room), so it can't be undone"). Then it puts the library back as that backup has it: the songs, versions, songbooks and files
   changed or added since are gone from the phone, and from the computer too at the next sync (below). What the phone has learnt of the sites since stays as it is now: each
