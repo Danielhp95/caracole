@@ -4089,7 +4089,7 @@
   // slider to the keyboard: Up and Down, Page Up and Page Down the letter before or after, Home and End the first and
   // the last. A letter is the sort key's first character upper-cased where it is a to z, else "#" (render's
   // ``sortLetter``). Shown for a list sorted by artist or by title, with no likeness, of two letters or more, more than
-  // two screens long. As the page scrolls it reads no layout inside the list: the letter at the top is that of the
+  // three screens long. As the page scrolls it reads no layout inside the list: the letter at the top is that of the
   // element there (elementFromPoint); a jump scrolls the letter's first element into view (its scroll-margin-top
   // leaves it under the bar), and again on the next two frames, once the runs around it are laid out in place of their
   // estimates.
@@ -4173,14 +4173,25 @@
         const at = jumped && Math.abs(scrollY - jumped.y) < 2 ? jumped.at : letterAt();
         if (at != null) show(at);
         else if (scrollY < 1) show(0);
+        else return false;
       }
+      return true;
     };
+    // The library's view hidden (another tab shown): its list measures nothing and its slider answers no scroll.
+    const away = () => libraryView.hidden;
+    // A scroll's frame where the runs at the top of the screen aren't laid out yet (a jump of the whole page: Home,
+    // End, a scroll place restored) finds no letter there: read again on the next two frames, as a jump places again.
     const scrolled = () => {
-      if (strip.hidden) return;
+      if (strip.hidden || away()) return;
       wake();
       if (!frame) frame = requestAnimationFrame(() => {
         frame = 0;
-        seen();
+        if (seen() || dragging) return;
+        requestAnimationFrame(() => {
+          if (!frame && !seen()) requestAnimationFrame(() => {
+            if (!frame) seen();
+          });
+        });
       });
     };
     // A mark's element now: its group, or its line (drawn since in its stand-in's place).
@@ -4261,6 +4272,7 @@
     let checking = 0;
     const check = () => {
       checking = 0;
+      if (away()) return;  // measured again as the library is shown
       const scroller = document.scrollingElement || document.documentElement;
       strip.hidden = marks.length < 2 || scroller.scrollHeight <= 3 * innerHeight;
       if (!strip.hidden) seen();
@@ -4269,6 +4281,9 @@
       if (!checking) checking = requestAnimationFrame(check);
     };
     addEventListener("resize", checkSoon, { passive: true });
+    document.addEventListener("caracole:tab", () => {
+      if (!away()) checkSoon();
+    });
     return {
       // The list's letters as render drew them (none: no slider), each with its first element and what is under it.
       set: (made) => {

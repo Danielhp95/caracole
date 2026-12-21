@@ -105,3 +105,30 @@ def test_the_keyboard_steps_the_slider_to_the_next_letter(big, tmp_path):
         assert abs(_below_bar(b, now) - 8) <= 2
     finally:
         b.close()
+
+
+def test_the_slider_shows_once_the_library_is_shown_after_the_page_opened_on_another_tab(big, tmp_path):
+    b = _open(tmp_path, big + "#tab=songbooks")
+    try:
+        assert b.js("document.body.dataset.tab") == "songbooks"
+        b.js(FRAMES)
+        b.click("#tab-library")
+        assert b.wait(f"{SLIDER} !== null && !{SLIDER}.closest('[hidden]')")
+    finally:
+        b.close()
+
+
+def test_sorted_by_title_a_jump_to_the_end_says_its_letter_at_once(big, tmp_path):
+    b = _open(tmp_path, big + "#sort=title")
+    try:
+        assert b.wait(f"{SLIDER} !== null && !{SLIDER}.closest('[hidden]')")
+        b.js("scrollTo(0, document.scrollingElement.scrollHeight)")
+        b.js(FRAMES)
+        b.js(FRAMES)
+        soon = b.js(f"{SLIDER}.getAttribute('aria-valuenow')")
+        b.js("new Promise((done) => setTimeout(done, 1500))")
+        later = b.js(f"{SLIDER}.getAttribute('aria-valuenow')")
+        assert later != "0"
+        assert soon == later
+    finally:
+        b.close()
