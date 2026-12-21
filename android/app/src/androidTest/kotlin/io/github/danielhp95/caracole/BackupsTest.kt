@@ -58,7 +58,8 @@ import java.util.zip.ZipInputStream
  * Back up now makes a backup by hand, a queued job, listed once it is over; its ⋯'s Save a
  * copy asks the document picker (ACTION_CREATE_DOCUMENT, answered here as the picker would) and writes one zip of the
  * copy and the kept files there; its Restore, asked first, puts the library back, keeps the cooldown the phone met since and has the render job make
- * the phone's pages again; the daily backup is scheduled (WorkManager's unique periodic work, while the phone is idle)
+ * the phone's pages again; a saved copy, picked with ACTION_OPEN_DOCUMENT, is taken in, listed and its Restore asked at
+ * once; the daily backup is scheduled (WorkManager's unique periodic work, while the phone is idle)
  * and, run, queues a backup labelled daily and waits for it.
  */
 @RunWith(AndroidJUnit4::class)
@@ -189,6 +190,46 @@ class BackupsTest {
         assertEquals(Canonical.sha256Hex(bytes), tab.sha256)
         // The restore owed every page (none is the phone's until made again): the render job, queued after it,
         // makes them, and nothing else would.
+        waitUntil("the pages made again by the render job", 120_000) { !phone.render.stale() }
+    }
+
+    @Test fun aSavedCopyIsTakenInThroughTheDocumentPickerAndRestored() {
+        val bytes = "e|-2-4-5-|".toByteArray()
+        seed("Matador", bytes)
+        val phone = Caracole.phone(context)
+        val made = runBlocking {
+            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.BY_HAND)).first.id) }
+        }
+        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+        val backup = Backups.list(phone.parts.stateDir).first()
+        val saved = File(context.cacheDir, "saved.zip").apply { outputStream().use { Backups.exportTo(backup.file, it) } }
+        // Since: a song added. The saved copy, taken in and restored, takes it away again.
+        seed("Vasos vacíos", "e|-0-|".toByteArray())
+        val taken = Backups.FROM_FILE + backup.file.name.removePrefix(Backups.BY_HAND)
+        Intents.init()
+        try {
+            intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
+                .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(saved))))
+            ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
+                waitUntil("the backups listed", 30_000) { backup.file.name in listed(scenario) }
+                onActivity(scenario) { it.findViewById<Button>(R.id.restore_file).performClick() }
+                intended(hasAction(Intent.ACTION_OPEN_DOCUMENT))
+                waitUntil("the file taken in and its restore asked", 60_000) {
+                    onActivity(scenario) { it.asked?.isShowing == true }
+                }
+                waitUntil("the file listed", 30_000) { taken in listed(scenario) }
+                onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+                val restored = "Restored the library of ${BackupRunner.date(backup.at)}"
+                waitUntil("the library restored", 60_000) { status(scenario) == restored }
+            }
+        } finally {
+            Intents.release()
+            saved.delete()
+        }
+        phone.parts.database.read { db ->
+            assertNull("the song added since is gone", Songs.list(db).firstOrNull { it.title == "Vasos vacíos" })
+            assertNotNull(Songs.list(db).firstOrNull { it.title == "Matador" })
+        }
         waitUntil("the pages made again by the render job", 120_000) { !phone.render.stale() }
     }
 

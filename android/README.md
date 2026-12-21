@@ -951,8 +951,19 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   made; none is made without twice the room it needs (the Journal then says "Not backed up: there isn't room for
   it on the phone").
 - **Save a copy**, under a backup's ⋯, saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
-  and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder. It is a copy
-  kept outside the phone: the phone can't restore from an exported file yet, only from the backups it lists.
+  and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder: a copy kept
+  outside the phone.
+- **Restore from a file** opens Android's file picker for such a copy, from this phone or another, and takes it in
+  as a backup in a box of its own, **From a file** (the newest three kept), then asks at once whether to restore it
+  (or restore it later from its row). The file is read whole before anything changes: one that isn't a saved copy of
+  caracole's, holds anything else, a file whose bytes aren't those it is named by, a damaged copy, one of a newer
+  caracole, or more than 8 GiB, is refused in words and nothing changes ("Not taken in: its file 3f2a…
+  isn't the bytes it is named by").
+- **A new phone**: Android's own backup doesn't carry caracole's library (the app turns it off), so Backups says
+  the two ways to move it. Save a copy here and Restore from a file there brings the library (songs, versions,
+  songbooks, picks, kept files); Export here and Import a file there, in Settings, brings the library and, ticked,
+  the site indexes too. Either way the new phone keeps its own cooldowns and pace, and a computer it syncs with
+  next gets the library as the phone's.
 - **Restore**, on a backup's row (asked first), puts the library back as that backup has it: the songs, versions, songbooks and files
   changed or added since are gone from the phone. What the phone has learnt of the sites since stays as it is now: each
   site's cooldown, the pace, which searches it asked and which songs it checked, the computer's settings, and what it

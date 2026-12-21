@@ -2338,6 +2338,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     the files too (an older app's before-sync copies hold the tables alone);
   - `exportTo`: one zip of the copy and `blobs/<sha256>`, `exportName` its name, refused for a backup that lacks a
     blob; a backup being exported is never rotated out nor its blobs swept until it ends;
+  - `takeIn`: such a zip (from this phone or another) taken in as a backup labelled `from-a-file` (`FROM_FILE`, never
+    one `make` takes; named by the copy's own time, its newest `KEEP` kept), then restored as any backup is: read
+    whole into a staging folder of its own (`backups/.take-<hex>.part/`, swept by the next take-in or backup unless
+    live), its members one copy named as a backup is and `blobs/<64 hex>` alone (a member's name never a path),
+    each blob checked by its SHA-256, the copy's quick check, its schema `restorable`, its kept files exactly the
+    blobs, `takeInMax` read at most (`SyncFiles.IMPORT_MAX`), none without twice its size free where the provider
+    says it; otherwise `NotABackupFile` in words, the folder as it was; placed under the rotate/sweep lock;
   - `restore(database, lib, file)`: in one write, this side's own records read (`OwnRecords.document`), the tables put
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
@@ -2385,7 +2392,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
-  a backup missing files; How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
+  a backup missing files; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
+  taken in off the main thread (`takeIn`), listed in a From a file box (`BackupCards`, only once there is one) and
+  its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:
+  `allowBackup` stays false); How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.

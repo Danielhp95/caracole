@@ -10,7 +10,8 @@ import java.time.temporal.ChronoUnit
 
 /**
  * The Backups screen's boxes: one for each kind, By hand, Daily and Before a sync, always and
- * in that order, each newest first; a fourth, "Backup", only for backups of another label (or none).
+ * in that order, each newest first; then From a file, only for saved copies taken in ([Backups.FROM_FILE]), and
+ * "Backup", only for backups of another label (or none).
  */
 object BackupCards {
     /** A card: its kind's label ([Backups.BY_HAND], ...; null for the others) and its backups, newest first. */
@@ -21,8 +22,10 @@ object BackupCards {
     fun of(backups: List<Backup>): List<Card> {
         val newest = backups.sortedByDescending { it.at }
         val kinds = KINDS.map { kind -> Card(kind, newest.filter { it.label == kind }) }
-        val others = newest.filter { it.label !in KINDS }
-        return if (others.isEmpty()) kinds else kinds + Card(null, others)
+        val taken = newest.filter { it.label == Backups.FROM_FILE }
+        val others = newest.filter { it.label !in KINDS && it.label != Backups.FROM_FILE }
+        return kinds + listOfNotNull(Card(Backups.FROM_FILE, taken).takeIf { taken.isNotEmpty() },
+                                     Card(null, others).takeIf { others.isNotEmpty() })
     }
 
     /** When a backup was made: [TODAY] or [YESTERDAY] with its time ("04:10"), else its day and time ("18 Dec, 21:40"). */

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -34,6 +35,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * The phone's backups, from Settings' Backups row, under the pages' head (its arrow back to Settings): one line, "Three
@@ -41,7 +43,10 @@ import java.io.File
  * By hand, Daily, "While the phone is idle", and Before a sync. Each backup is a row, newest first (when, its size, and
  * how many of its kept files it doesn't hold: a copy of the tables alone, say), its Restore (asked first; refused, nothing changed, when it can't put every kept file's bytes back) and, under its ⋯, Save a copy (the
  * document picker's ACTION_CREATE_DOCUMENT, a zip of the copy and the files it keeps: Backups.exportTo, which refuses
- * one that doesn't hold them all). A backup and a restore are the phone's queued jobs
+ * one that doesn't hold them all). Restore from a file (ACTION_OPEN_DOCUMENT) takes such a zip in, from this phone or
+ * another, as a backup of its own box, From a file (Backups.takeIn: checked whole, or refused in words with nothing
+ * changed), and asks its Restore at once; beside it, a line says how to move to a new phone (that, or Settings' Export
+ * and Import a file). A backup and a restore are the phone's queued jobs
  * (BackupRunner's), never run beside a lookup's write, each said on the Requests tab too; once a restore is done, the
  * copy of the computer's library is read again, the search's answers forgotten and the phone's pages made again by
  * the render job ([afterRestore]).
@@ -52,6 +57,9 @@ class BackupsActivity : Activity() {
 
     /** Back up now, off while a backup by hand is queued and not over. */
     private lateinit var backupNow: Button
+
+    /** Restore from a file, off while a file is being read. */
+    private lateinit var restoreFile: Button
     private var scope: CoroutineScope = MainScope()
 
     /** The backup an export is under way for, while the picker is open (its file's name). */
@@ -83,6 +91,8 @@ class BackupsActivity : Activity() {
         status = findViewById(R.id.backups_status)
         backupNow = findViewById(R.id.backup_now)
         backupNow.setOnClickListener { backUp() }
+        restoreFile = findViewById(R.id.restore_file)
+        restoreFile.setOnClickListener { openFile() }
         exporting = savedInstanceState?.getString(EXPORTING)
         refresh()
     }
@@ -227,8 +237,42 @@ class BackupsActivity : Activity() {
         }
     }
 
+    /** Restore from a file: the document picker asked for a saved copy. */
+    private fun openFile() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, ZIPS)
+        try {
+            startActivityForResult(intent, TAKE_IN)
+        } catch (e: android.content.ActivityNotFoundException) {
+            status.say(getString(R.string.backup_no_picker))
+        }
+    }
+
+    /** The saved copy at [uri] taken in off the main thread, the list again, and its Restore asked at once. */
+    private fun takeIn(uri: Uri) {
+        status.say(getString(R.string.backup_taking_in))
+        restoreFile.isEnabled = false
+        scope.launch {
+            val taken = withContext(Dispatchers.IO) {
+                guarded("a saved copy couldn't be taken in") { takeIn(this@BackupsActivity, phone(), uri) }
+            }
+            restoreFile.isEnabled = true
+            taken.onFailure { status.say(getString(R.string.backup_take_failed, why(it))); return@launch }
+            status.say(getString(R.string.backup_taken_in))
+            refresh()
+            askToRestore(taken.getOrThrow())
+        }
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == TAKE_IN) {
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) takeIn(uri)
+            return
+        }
         if (requestCode != EXPORT) return
         val name = exporting
         exporting = null
@@ -301,7 +345,10 @@ class BackupsActivity : Activity() {
 
     companion object {
         const val EXPORT = 1
+        const val TAKE_IN = 2
         const val ZIP = "application/zip"
+        /** The types a saved copy may come as from a picker's providers (a cloud app's zip is often of the others). */
+        val ZIPS = arrayOf(ZIP, "application/x-zip-compressed", "application/octet-stream")
         /** A backup row's Restore is tagged this and the backup's file name. */
         const val RESTORE_TAG = "restore:"
         /** A backup row's ⋯ is tagged this and the backup's file name. */
@@ -314,6 +361,7 @@ class BackupsActivity : Activity() {
             Backups.BY_HAND -> R.string.backup_by_hand
             Backups.DAILY -> R.string.backup_daily
             Backups.BEFORE_SYNC -> R.string.backup_before_sync
+            Backups.FROM_FILE -> R.string.backup_from_file
             else -> R.string.backup_other
         })
 
@@ -329,6 +377,19 @@ class BackupsActivity : Activity() {
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
                 throw e
             }
+        }
+
+        /** The saved copy at [uri] (the document the picker chose) taken in as a backup (Backups.takeIn), its size
+         * from its provider where it says one. */
+        fun takeIn(context: Context, phone: Phone, uri: Uri): Backup {
+            val size = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                    if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+                }
+            }.getOrNull()
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("the file can't be opened")
+            val file = input.use { Backups.takeIn(it, phone.parts.stateDir, size) }
+            return Backups.of(file) ?: throw IOException("the file taken in isn't listed")
         }
 
         /**
