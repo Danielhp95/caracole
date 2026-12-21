@@ -68,7 +68,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
   (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
   its intent names (`Answered`; Android does so for a tap of its body alone); its words, Settings'
-  last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
+  last sync (`Syncs.last`: the newer of the unattended outcome and the queue's newest `sync:` job over, a sheet's
+  sync among them, `Syncs.outcomeOf` its words; "Last sync today, 10:20 · Up to date") and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
   job's view `appSays`, `SyncRoutes.alone`), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
@@ -472,8 +473,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     requests LRCLIB's and its own, the audio gone after). Settings' YouTube audio row (server's `YouTubeRow`, the
     design's §7, `BuildConfig.YTDLP_VERSION` pins.json's): no row without an engine (an x86_64 phone of the release),
     whatever `youtubeProblem` says; else "Off (the computer's settings)", "Needs the chord models", "Cooling down
-    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · yt-dlp 2026.11.23 · N runs in the last
-    24 hours" (core.youtube's `DayBudget.runs`, the phone's day's one count: a rolling 24 hours of `events` of `youtube`
+    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · N of 50 YouTube visits in the
+    last 24 hours", no "yt-dlp" or version in a reader's row (core.youtube's `DayBudget.runs`, the phone's day's one count: a rolling 24 hours of `events` of `youtube`
     that ran, ok, error or blocked, never budget; no limit said); a read that fails said in the row and logged;
     YouTubeRowTest on the JVM.
     `process()` is a `ProcessYtDlp`, core's `YtDlpProcess` over `YtDlpClient`, a client of its own a run, closed with
@@ -508,7 +509,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `catalogues:imported`, saying each step (`MergeProgress.words` through `Paced`), the lookups queued meanwhile let
   go first once GitHub's list is read and once the file is in (`yieldToQueued`), never inside the merge's write; a metered network's stop waits for the go-ahead alone
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
-  the phone starts (`CataloguesRunner.sweep`). The app's Settings row and the library's Getting started card
+  the phone starts (`CataloguesRunner.sweep`). It keeps the file it chose from the listing in kv `catalogues:listed`
+  (`{"name", "bytes"}`), so Settings says "Download · 52 MB" before the next tap with no request of its own
+  (`SiteCatalogues.sizeBefore`: the weekly look's note, then `catalogues:asking`, then that, never the file imported
+  already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
+  (`JobContext.stoppable`, off before the merge's one write): its progress throws, Download deletes the file, the
+  folder is emptied, and the job ends done in `PhoneKinds.STOPPED`'s words ("Stopped: nothing was installed", a
+  pause: no alert, no metered question after it). The app's Settings row and the library's Getting started card
   ask natively, `CataloguesFlow` (`SiteCatalogues`; the card's row is `/app/catalogues`, its step marked done on the
   page as the download ends done); no first-start offer. The card's data is `server.start`, `StartCard`, written on
   every page from a site's catalogue on the phone and a sync with a computer (kv `sync:peer:`).
@@ -544,7 +551,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   a request while one waits or runs answered by that one; the queue's one worker and nothing else calling `fetch`
   are its "one fetch at a time"), modelled on `CataloguesRunner`: its one stage says "Asking GitHub for the chord
   models…", "Downloading the chord models · 21 of 55 MB" (its done and total the stage's progress too) and "Checking
-  the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; the
+  the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; a Stop
+  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone, its progress throwing: the `.part` folder
+  deleted, the whole files kept in `.c*.kept` as a failed fetch keeps them, nothing placed, the job done in
+  `PhoneKinds.STOPPED` (a pause), and the row "Not downloaded · 55 MB" with Download again; the
   lookups queued meanwhile let go first before and after `fetch`, never between its requests; a metered network's
   stop the catalogues' own (`otherwise`, a wait), a `Limited` a wait too in its own words (the kind's `pauses`), kept
   in kv `models:not-before`; any other refusal "Not downloaded: WHY". `PhoneDeps.models` (a `ModelsSource`, this
@@ -1252,7 +1262,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`PeerState.keyVersion`, `Units.otherKeys`: an `OtherKeys`, a PeerError, in `Units.OTHER_KEYS`' words), so
   `compare` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
   (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words at the page's foot, never the
-  silence of no caracole answering (any other PeerError or SyncError there); `Give.document` and `SyncFiles.export`
+  silence of no caracole answering (any other PeerError or SyncError there, which Settings alone says: kept as
+  `Settings.unreached`, the address, when and why, until a sync reaches it, shown under the computer's card with what
+  to check, never a notification or a page message); `Give.document` and `SyncFiles.export`
   say the phone's (`key_version`, Normalize.KEY_VERSION), and `SyncFiles.read` refuses a file of other rules
   (`FileError.OTHER_KEYS`, SyncFileRoutes: 409). A computer or a file that names none is read as before.
 - **The engine's comparison** (`SyncEngine.compare`) carries, beside its differences, its `kind` (`"computer"` or
@@ -2010,10 +2022,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   EXTRA_STREAM (else the share's ClipData), one at a time, read whole while the share's grant holds, at most
   `InboxShare.MAX_BYTES` (64 MiB), with its display name and type, and staged and queued before the next is read, each
   its own line; only a `content:` address (`ShareActivity.refused`: a `file:` one could name caracole's own files, which
-  its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, each file's answer
-  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") said on the library page
-  when it is in front (`PageMessages.offer`, Open to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
-  (`Notifications.shared`), Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
+  its process may open; its own FileProvider shares the cache's `handoff/` alone). Its screen is a dialog over the app
+  that shared (`Theme.Caracole.Share`, translucent, no recreation on a rotation, none taking the share again after its
+  process went): "Filing {name}" (or "Filing 2 files") and Close while it reads and waits; each file's answer
+  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") goes where `ShareRoute`
+  says, the first that takes it: that dialog while it shows (its title and text, Open the song or Open the Journal,
+  Close; `ShareActivity.onScreen`), closed before it the library page when it is in front (`PageMessages.offer`, Open
+  to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
+  (`Notifications.shared`, false where notifications are refused), else kept for the library page's next showing
+  (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
+  Close before the answer on Android 13+ without the right to notify asks for it first (ShareRouteTest on the JVM,
+  ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
   anew; `ShareActivity.answered`, ShareTest's); a share of several said once (`ShareAnswers.together`: "2 filed · 1
   waiting for its song", Journal, Open the Journal), each share its own notification id (`Notifications.nextShare`).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio

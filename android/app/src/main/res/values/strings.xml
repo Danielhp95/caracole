@@ -17,6 +17,20 @@
     <string name="library">Library</string>
     <!-- A row's button (the site catalogues', the chord models'), each with its full name for a screen reader. -->
     <string name="download">Download</string>
+    <string name="download_size">Download · %1$s</string>
+    <string name="stop">Stop</string>
+    <string name="try_again">Try again</string>
+    <string name="close">Close</string>
+    <string name="share_filing">Filing %1$s</string>
+    <plurals name="share_filing_files">
+        <item quantity="one">Filing %1$d file</item>
+        <item quantity="other">Filing %1$d files</item>
+    </plurals>
+    <string name="share_filing_text">The answer comes here. Close this, and a notification says it.</string>
+    <string name="when_today">today, %1$s</string>
+    <string name="when_yesterday">yesterday, %1$s</string>
+    <string name="sync_last">Last sync %1$s · %2$s</string>
+    <string name="sync_unreached">Sync on Wi-Fi found no computer here %1$s: %2$s. Check that the computer is on and on this Wi-Fi, and that caracole serve runs on it.</string>
     <!-- A row that unfolds, for a screen reader. -->
     <string name="row_open">Open</string>
     <string name="row_closed">Closed</string>
@@ -148,6 +162,7 @@
     <string name="chords_waiting">Waiting for your go-ahead (a metered network)</string>
     <string name="chords_download">Download the chord models (%1$s)</string>
     <string name="chords_remove">Remove the chord models</string>
+    <string name="chords_stop">Stop downloading the chord models</string>
     <string name="chords_hint">Sheets from audio files, on the phone</string>
     <string name="chords_ask_title">Download the chord models?</string>
     <string name="chords_ask_message">%1$s, once: beat_this\'s (MIT) from caracole\'s GitHub release and BTC\'s from its authors\' repository on GitHub. Chords are then worked out on the phone; nothing about your audio leaves it.</string>
@@ -196,6 +211,8 @@
         <item quantity="other">%d years old</item>
     </plurals>
     <string name="catalogues_download">Download the site catalogues</string>
+    <string name="catalogues_download_size">Download the site catalogues (%1$s)</string>
+    <string name="catalogues_stop">Stop downloading the site catalogues</string>
     <string name="catalogues_hint">Search six sites with no computer</string>
     <string name="catalogues_newer">Newer ones are out (%1$s)</string>
     <string name="catalogues_check">Look for newer ones weekly</string>

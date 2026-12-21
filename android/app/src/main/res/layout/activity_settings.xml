@@ -80,6 +80,22 @@
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
 
+                    <!-- The last sync, when and what it came to (Syncs.last); and, while the last Wi-Fi try found no
+                         computer at this address (Settings.unreached), that, and what to check. -->
+                    <TextView
+                        android:id="@+id/sync_last"
+                        style="@style/Hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/sync_unreached"
+                        style="@style/RowSaid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
                     <!-- With no address, why Sync opens nothing. -->
                     <TextView
                         android:id="@+id/sync_said"
@@ -169,6 +185,16 @@
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/catalogues_download"
                         android:text="@string/download" />
+
+                    <!-- While the download runs: Stop, nothing left half-installed (CataloguesFlow.stop). -->
+                    <Button
+                        android:id="@+id/catalogues_stop"
+                        style="@style/RowButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/catalogues_stop"
+                        android:text="@string/stop"
+                        android:visibility="gone" />
                 </io.github.danielhp95.caracole.BoxRow>
 
                 <!-- The weekly look for newer site catalogues (CataloguesWorker), on by default. -->
@@ -223,6 +249,16 @@
                         android:layout_height="wrap_content"
                         android:text="@string/download"
                         android:visibility="gone" />
+
+                    <!-- While the download runs: Stop, nothing installed (JobQueue.stop). -->
+                    <Button
+                        android:id="@+id/chords_stop"
+                        style="@style/RowButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/chords_stop"
+                        android:text="@string/stop"
+                        android:visibility="gone" />
                 </io.github.danielhp95.caracole.BoxRow>
 
                 <io.github.danielhp95.caracole.BoxRow
@@ -233,8 +269,8 @@
                     android:title="@string/chords_remove"
                     android:visibility="gone" />
 
-                <!-- YouTube audio (YouTubeRow): what sheets from a YouTube video stand on now, "On · yt-dlp
-                     2026.11.23 · 2 of 50 runs in the last 24 hours"; it and the next row gone in a build that carries
+                <!-- YouTube audio (YouTubeRow): what sheets from a YouTube video stand on now, "On · 2 of 50
+                     YouTube visits in the last 24 hours"; it and the next row gone in a build that carries
                      no yt-dlp. -->
                 <io.github.danielhp95.caracole.BoxRow
                     android:id="@+id/youtube_row"

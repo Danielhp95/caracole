@@ -72,7 +72,9 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
    computer off](#search-with-the-computer-off)). With no computer, Download the site catalogues; once they are on
    the phone, the app looks for newer ones once a week by itself (one request, GitHub's release listing, on Wi-Fi),
    says what it found in Settings and once on the library page, and downloads nothing until you tap; Settings' **Look
-   for newer ones weekly** turns the look off.
+   for newer ones weekly** turns the look off. Settings' Download says the file's size once the phone knows it (the
+   weekly look, or the release listing an earlier tap read: no request of its own), and **Stop** ends a download that
+   runs, nothing imported.
 
 The debug APK is signed with your machine's debug key (`~/.android/debug.keystore`), F-Droid's with the release
 key, and they are two apps: `io.github.danielhp95.caracole.debug` and `io.github.danielhp95.caracole`.
@@ -106,7 +108,7 @@ sync with the same computer, as two phones would.
 
 **An older checkout over a newer one**: a build's database moves forward with its schema, never back. Installing an
 older checkout's debug build over the data a newer one left opens to "Couldn't start · …" (the database is too new
-for it) until the debug app's data is cleared, its library with it:
+for it; its Try again starts once more, for a failure that passes, a full disk say) until the debug app's data is cleared, its library with it:
 `adb shell pm clear --user 0 io.github.danielhp95.caracole.debug`. If that library holds anything the computer
 doesn't, sync it from the newer build before installing the older one.
 
@@ -269,8 +271,10 @@ and the usual release, under an hour once yt-dlp has one:
 
 **Sync on Wi-Fi** syncs every 6 hours on an unmetered network, leaving what changed on both sides for you
 to choose ([below](#sync-from-the-phone)). First it checks that caracole answers at the address. When nothing
-answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing and says
-nothing. The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
+answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing, sends no
+notification, and Settings' Computer card says so under the address (when, why, and what to check: the computer on,
+on this Wi-Fi, caracole serve running) until a sync reaches it. The card also says the last sync, by hand or by
+itself: "Last sync today, 10:20 · Up to date". The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
 Settings.
 
 The sync is two-way: what you add, remove or change on the phone goes to the computer too, and the computer's pages
@@ -911,11 +915,13 @@ caracole files each one as the computer files what you drop into `_inbox/`:
 
 Each file's answer comes once it is filed (or a minute on): "Filed in Oasis - Wonderwall" (and its file's name),
 "Waiting for its song", "Not filed" and why (a file of another kind, say: caracole keeps Guitar Pro files and scores
-alone), or "Filing …" while it still runs (the Journal says when it's done). With the library page in front it is a
-message at the page's foot, with Open to the song's card; otherwise, the usual case after a share from another app, a
-notification on its own channel, Shared files, with Open the song. Several files shared at once are said once: how
-many came to each end ("2 filed · 1 waiting for its song"), with the Journal, where each is said; each share its own
-notification, so a second never replaces the first's. A file shared with no extension takes the one its bytes or its type tell.
+alone), or "Filing …" while it still runs (the Journal says when it's done). A share shows a small caracole window
+over the app you shared from, "Filing Oasis - Wonderwall.gp5", and the answer comes there, with Open the song and
+Close. Closed before the answer, it is a message at the library page's foot when that page is in front, else a
+notification on its own channel, Shared files, with Open the song (Android 13 and later ask for the right to notify as
+you close it); with notifications refused, the library page says it the next time it opens. Several files shared at
+once are said once: how many came to each end ("2 filed · 1 waiting for its song"), with the Journal, where each is
+said; each share its own notification, so a second never replaces the first's. A file shared with no extension takes the one its bytes or its type tell.
 
 caracole is offered for files: never to open a PDF (Android's Open with), and never for a text (a music app's song,
 above, is another share). A share of several kinds of file at once (a PDF with a photo, say) offers caracole too, as
@@ -1217,7 +1223,8 @@ the emulator (2026-11-27): queued to Ready in 4.9-8.2 s, WCSR 1.0 (majmin and te
 "Downloading · 21 of 55 MB", "Ready · 55 MB on the phone", "Not downloaded: why" (a phone that can't make chords, a
 download that failed), or "Waiting for your go-ahead (a metered network)". Download asks first (the size still to
 fetch: a file a failed download kept is none of it), then, on a metered network, again; then it queues the `models`
-job and follows its line. Remove asks, then deletes `files/state/models/` (refused while a sheet is being made from
+job and follows its line; while it downloads, **Stop** ends it with nothing installed (the files it had whole are kept
+for the next Download). Remove asks, then deletes `files/state/models/` (refused while a sheet is being made from
 them). The debug build's Chords bench is the row after it. `SettingsChordsTest` downloads the real files from
 a GitHub of its own on loopback (CaracoleTestRunner's `Caracole.modelsForTests`, port 8746), sees the library page's
 "+", then removes them:
@@ -1507,7 +1514,7 @@ its title and thumbnail first: one yt-dlp run of its metadata, one request for t
 mobile data, on YouTube's terms as the computer keeps them (AGENTS.md, "The one exception is YouTube"): within
 YouTube's budget of 50 runs, one run at a time, a pause between two, a block honoured with no retry, audio alone.
 
-Settings' **YouTube audio** row says where it stands: "On · yt-dlp 2026.11.23 · 2 runs in the last 24 hours", "Off
+Settings' **YouTube audio** row says where it stands: "On · 2 of 50 YouTube visits in the last 24 hours" (each a yt-dlp run), "Off
 (the computer's settings)", "Needs the chord models", "Cooling down until …" or "Out of date: …" (`YouTubeRow`); a
 build without yt-dlp has no row. When it says out of date, see [A release when YouTube
 changes](#a-release-when-youtube-changes).

@@ -1,14 +1,18 @@
 package io.github.danielhp95.caracole
 
+import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
+import android.view.View
 import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.http.Refused
@@ -37,49 +41,155 @@ import java.io.IOException
  * (`/share/audio?upload=ID`: the guess, Make sheet, Cancel), the share's other files the inbox's; each audio file of
  * a share of several audio files is answered [ONE_AT_A_TIME].
  * Once each job is over (or [WAIT_MS] on), each file is answered ([ShareAnswers]: "Filed in Oasis - Wonderwall",
- * "Waiting for its song" (tried again after each sync and lookup, for 30 days), "Not filed", "Filing …"): on the
- * library page, a message at its foot with Open to the song, when the library screen is in front showing it
- * ([PageMessages]), else a notification with Open the song (Notifications.shared), the usual case after a share from
- * another app.
+ * "Waiting for its song" (tried again after each sync and lookup, for 30 days), "Not filed", "Filing …"), where
+ * [ShareRoute] says: on this screen's own dialog while it shows ("Filing Oasis - Wonderwall.gp5" until then, Close,
+ * and the answer with Open the song or Open the Journal); closed before the answer, on the library page in front, else
+ * a notification (Notifications.shared), else, notifications refused, kept for the library page's next showing
+ * (PageMessages.keep). Closed before the answer on Android 13 or later without the right to notify, it asks for it
+ * first, since the notification is then the answer. A recreation (the process brought back) takes no share again.
  */
 class ShareActivity : Activity() {
+    /** The share's dialog: "Filing …" until the answer, then the answer. */
+    private var dialog: AlertDialog? = null
+
+    /** Whether the dialog shows, so that the answer goes there (main thread alone). */
+    private var showing = false
+
+    /** Whether the answer was said on the dialog: closed after it, nothing more to ask. */
+    private var answeredHere = false
+
+    /** Whether an audio file's page opened in the library screen: this screen goes, its page says the rest. */
+    @Volatile private var openedPage = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {  // brought back after its process went: the share was taken once
+            finish()
+            return
+        }
         val streams = streams(intent)
         val app = applicationContext
+        current = this
+        filing(streams.size)
         if (streams.isEmpty()) {
-            finish()
-            Caracole.background.launch { answer(app, listOf(ShareAnswers.NOTHING)) }
+            Caracole.background.launch { answer(app, listOf(ShareAnswers.NOTHING), this@ShareActivity) }
             return
         }
         val type = intent?.type
         Caracole.background.launch(Dispatchers.IO) {
             // Read while the share's grant holds, and queued while the activity is in front, so the phone's queue
-            // may start its foreground service and keep the process going: then finished. One file at a time, each
-            // read, staged and queued apart: one file in memory, and one that fails says so on its own line. An
-            // audio file shared alone is staged as an upload (streamed, never held whole) and its page opened.
-            val queued = try {
-                val phone = runCatching { Caracole.phone(app) }
-                val abouts = streams.map { it to about(it, type) }
-                val audios = abouts.count { (_, about) -> AudioShare.isAudio(about.type, about.name) }
-                abouts.map { (uri, about) ->
-                    when {
-                        !AudioShare.isAudio(about.type, about.name) -> queue(uri, about, phone)
-                        audios > 1 -> Queued(ONE_AT_A_TIME)
-                        else -> audio(uri, about, phone)
-                    }
+            // may start its foreground service and keep the process going. One file at a time, each read, staged and
+            // queued apart: one file in memory, and one that fails says so on its own line. An audio file shared
+            // alone is staged as an upload (streamed, never held whole) and its page opened, this screen gone.
+            val phone = runCatching { Caracole.phone(app) }
+            val abouts = streams.map { it to about(it, type) }
+            withContext(Dispatchers.Main) { filingName(abouts) }
+            val audios = abouts.count { (_, about) -> AudioShare.isAudio(about.type, about.name) }
+            val queued = abouts.map { (uri, about) ->
+                when {
+                    !AudioShare.isAudio(about.type, about.name) -> queue(uri, about, phone)
+                    audios > 1 -> Queued(ONE_AT_A_TIME)
+                    else -> audio(uri, about, phone)
                 }
-            } finally {
-                withContext(Dispatchers.Main) { finish() }
             }
+            if (openedPage) withContext(Dispatchers.Main) { leave() }
             val answers = queued.mapNotNull { q ->
                 val job = q.job ?: return@mapNotNull q.said?.let { ShareAnswers.of(null, it) }
                 val phone = q.phone!!
                 val over = withTimeoutOrNull(WAIT_MS) { phone.queue.await(job.id) }
                 ShareAnswers.of(over ?: phone.queue.job(job.id) ?: job, null)
             }
-            answer(app, answers)
+            answer(app, answers, this@ShareActivity)
         }
+    }
+
+    /** The dialog as the share begins: "Filing 2 files" (a name once read, [filingName]), what comes, and Close. */
+    private fun filing(files: Int) {
+        val made = AlertDialog.Builder(this)
+            .setTitle(resources.getQuantityString(R.plurals.share_filing_files, maxOf(files, 1), maxOf(files, 1)))
+            .setMessage(R.string.share_filing_text)
+            .setPositiveButton(R.string.open_song, null)
+            .setNegativeButton(R.string.close) { _, _ -> close() }
+            .setOnCancelListener { close() }
+            .create()
+        made.setCanceledOnTouchOutside(false)
+        made.show()
+        made.getButton(AlertDialog.BUTTON_POSITIVE).visibility = View.GONE
+        dialog = made
+        showing = true
+    }
+
+    /** One file's name, once read: "Filing Oasis - Wonderwall.gp5". */
+    private fun filingName(abouts: List<Pair<Uri, About>>) {
+        val name = abouts.singleOrNull()?.second?.name ?: return
+        if (showing && !answeredHere) dialog?.setTitle(getString(R.string.share_filing, name))
+    }
+
+    /** [answer] said on the dialog, while it shows (ShareRoute's first way): its title and text, Open the song or Open
+     * the Journal where there is one to open, Close. False once it is closed. */
+    private fun sayHere(answer: ShareAnswer): Boolean {
+        val shown = dialog
+        if (!showing || shown == null || isFinishing || isDestroyed) return false
+        answeredHere = true
+        shown.setTitle(answer.title)
+        shown.setMessage(answer.text)
+        val open = shown.getButton(AlertDialog.BUTTON_POSITIVE)
+        val at = when {
+            answer.journal -> "journal"
+            answer.songId != null -> "song:${answer.songId}"
+            else -> null
+        }
+        if (at != null) {
+            open.setText(if (answer.journal) R.string.open_journal else R.string.open_song)
+            open.visibility = View.VISIBLE
+            open.setOnClickListener {
+                startActivity(Intent(this, MainActivity::class.java).putExtra(LibraryAt.EXTRA, at)
+                                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                leave()
+            }
+        }
+        onScreen = answer
+        return true
+    }
+
+    /**
+     * Close (or Back): the dialog gone. Before the answer, on Android 13 or later without the right to notify, that
+     * right asked for first (the notification is then the answer; refused, the library page says it next time,
+     * ShareRoute), then the screen finished.
+     */
+    internal fun close() {
+        if (!showing) return
+        showing = false
+        dialog?.setOnCancelListener(null)
+        dialog?.dismiss()
+        if (!answeredHere && Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
+            return  // finished once answered
+        }
+        finish()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NOTIFY) finish()
+    }
+
+    /** The screen gone with no question: an audio file's page opened, or Open pressed. */
+    private fun leave() {
+        showing = false
+        dialog?.setOnCancelListener(null)
+        dialog?.dismiss()
+        finish()
+    }
+
+    override fun onDestroy() {
+        showing = false  // Home, or another app over it (noHistory): the answer goes elsewhere
+        dialog?.setOnCancelListener(null)
+        dialog?.dismiss()
+        dialog = null
+        if (current === this) current = null
+        super.onDestroy()
     }
 
     /**
@@ -108,6 +218,7 @@ class ShareActivity : Activity() {
             startActivity(Intent(this@ShareActivity, MainActivity::class.java).putExtra(SharedLink.PAGE, page))
         }
         opened = page
+        openedPage = true
         return Queued(null)
     }
 
@@ -179,6 +290,14 @@ class ShareActivity : Activity() {
     companion object {
         private const val TAG = "caracole-share"
 
+        private const val NOTIFY = 3
+
+        /** The share screen showing now (ShareTest closes it), the answer it said last, and where the last answer
+         * went. */
+        @Volatile var current: ShareActivity? = null
+        @Volatile var onScreen: ShareAnswer? = null
+        @Volatile var route: ShareRoute? = null
+
         /** How long the toast waits for the files' jobs: a sync before them may take longer, and the Requests tab
          * says the rest. */
         const val WAIT_MS = 60_000L
@@ -235,13 +354,18 @@ class ShareActivity : Activity() {
              else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)).orEmpty().filterNotNull()
 
         /** [answers] said once ([ShareAnswers.together]: a file's own answer, or how many of several came to each
-         * end): on the library page when the library screen in front shows it, else as the share's own notification
-         * (an audio file whose page opened has none: its page says the rest). */
-        private suspend fun answer(context: Context, answers: List<ShareAnswer>) {
+         * end) where [ShareRoute] says: on [screen]'s dialog while it shows, else the library page in front, else the
+         * share's own notification, else kept for the library page (an audio file whose page opened has none: its
+         * page says the rest). */
+        private suspend fun answer(context: Context, answers: List<ShareAnswer>, screen: ShareActivity) {
             if (answers.isNotEmpty()) {
                 val answer = ShareAnswers.together(answers)
-                val taken = withContext(Dispatchers.Main) { PageMessages.offer(answer.message()) }
-                if (!taken) Notifications.shared(context, Notifications.nextShare(), answer)
+                route = withContext(Dispatchers.Main) {
+                    ShareRoute.of(answer, onScreen = screen::sayHere, onPage = PageMessages::offer,
+                                  notify = { Notifications.shared(context, Notifications.nextShare(), it) })
+                }
+            } else {
+                withContext(Dispatchers.Main) { if (screen.showing) screen.leave() }
             }
             answered = answers  // once they are said
         }

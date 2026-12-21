@@ -63,7 +63,7 @@ import java.time.Instant
  *   (a metered network)"), Download (§6's question, then a metered network's, then ModelsRunner's job queued, its line
  *   followed) or, once they are here, a chevron that unfolds Remove (its question, then ModelsRunner.remove, its refusal
  *   said). YouTube audio ([YouTubeRow], the phone-youtube design's §7): what a sheet from a YouTube video stands on now
- *   ("On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours", off, the chord models needed, a cooldown, out of
+ *   ("On · 2 of 50 YouTube visits in the last 24 hours", off, the chord models needed, a cooldown, out of
  *   date), and the automatic pass's switch; neither in a build without yt-dlp. In the debug build, a row for each bench
  *   after its subject's. Under the box, the storage the copy takes.
  * - Reading: the text size, as a pinch or its − and + left it, with Reset once it isn't the pages' own.
@@ -147,6 +147,7 @@ class SettingsActivity : Activity() {
                 settings.server = s?.toString().orEmpty().trim()
                 syncSaid.visibility = View.GONE  // what Sync said of the address before, gone with it
                 showComputer()  // what a sync learned of the computer at that address alone
+                showLastSync()
             }
         })
 
@@ -178,12 +179,16 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.pages_redraw).setOnClickListener { redrawPages() }
         if (BuildConfig.CHORDS_BENCH) addChordsBench()
         if (BuildConfig.DEBUG) addYouTubeBench()
-        catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say) { showCatalogues() }
+        val cataloguesStop = findViewById<Button>(R.id.catalogues_stop)
+        catalogues = CataloguesFlow(this, { scope }, settings, ::phone, ::say, ended = { showCatalogues() },
+                                    canStop = { on -> cataloguesStop.visibility = if (on) View.VISIBLE else View.GONE })
         findViewById<Button>(R.id.catalogues_download).setOnClickListener {
             askToNotify()  // the download's notification, with its bar
             catalogues.download(meteredOk = false)
         }
+        cataloguesStop.setOnClickListener { catalogues.stop() }
         chordsDownload.setOnClickListener { askToDownloadChords() }
+        findViewById<Button>(R.id.chords_stop).setOnClickListener { stopChords() }
         chordsRemove.removes()
         chordsRemove.setOnClickListener { askToRemoveChords() }
         chordsRow.setOnClickListener {
@@ -225,7 +230,38 @@ class SettingsActivity : Activity() {
         showYouTube()
         showPages()
         showComputer()
+        showLastSync()
         showLastBackup()
+    }
+
+    /**
+     * The last sync, when and what it came to ("Last sync today, 10:20 · Up to date": Syncs.last, the unattended one's
+     * outcome or the sheet's newest sync job, the queue's history); and, while the last Sync on Wi-Fi found no caracole
+     * at the address typed (Settings.unreached), that, its words and what to check. Neither before any.
+     */
+    private fun showLastSync() {
+        val typed = address.text.toString().trim()
+        val unreached = settings.unreached?.takeIf { it.address == typed }
+        val kept = settings.lastOutcome
+        scope.launch {
+            val phone = phone()
+            val jobs = withContext(Dispatchers.IO) { phone?.queue?.snapshot().orEmpty() }
+            val last = Syncs.last(kept, jobs)
+            findViewById<TextView>(R.id.sync_last).say(last?.let { getString(R.string.sync_last, whenSaid(it.at), it.text) })
+            findViewById<TextView>(R.id.sync_unreached).say(
+                unreached?.takeIf { last == null || it.at > last.at }
+                    ?.let { getString(R.string.sync_unreached, whenSaid(it.at), it.words.trimEnd('.')) })
+        }
+    }
+
+    /** "today, 10:20", "yesterday, 10:20", "18 Dec, 21:40" (BackupCards.made's days). */
+    private fun whenSaid(at: Long): String {
+        val (day, said) = BackupCards.made(Instant.ofEpochMilli(at))
+        return when (day) {
+            BackupCards.Day.TODAY -> getString(R.string.when_today, said)
+            BackupCards.Day.YESTERDAY -> getString(R.string.when_yesterday, said)
+            BackupCards.Day.OTHER -> said
+        }
     }
 
     /** What the last sync learned of the computer at the address typed (KnownComputer.at): "Desk · caracole 0.9.9";
@@ -418,6 +454,7 @@ class SettingsActivity : Activity() {
                 return@launch
             }
             findViewById<View>(R.id.catalogues_hint).visibility = if (fresh == null) View.VISIBLE else View.GONE
+            showCataloguesSize(phone)
             cataloguesDate.say(when (fresh?.source) {
                 null -> null
                 SiteCatalogues.Source.CATALOGUES, SiteCatalogues.Source.INDEXES ->
@@ -426,6 +463,26 @@ class SettingsActivity : Activity() {
                     getString(R.string.catalogues_of_computer, SiteCatalogues.day(fresh.at), ageOf(fresh.at))
             })
             showCataloguesCheck(phone)
+        }
+    }
+
+    /** Download's size before the tap ("Download · 52 MB"), from what the phone knows already (SiteCatalogues.sizeBefore:
+     * the weekly look's note, a metered stop's record, the last run's listing), never a request of its own; plain
+     * "Download" before any of those. */
+    private suspend fun showCataloguesSize(phone: Phone) {
+        val bytes = withContext(Dispatchers.IO) {
+            guarded("the site catalogues' size couldn't be read") {
+                phone.parts.database.read { db -> SiteCatalogues.sizeBefore(db) }
+            }
+        }.getOrNull()
+        val button = findViewById<Button>(R.id.catalogues_download)
+        if (bytes == null) {
+            button.setText(R.string.download)
+            button.contentDescription = getString(R.string.catalogues_download)
+        } else {
+            val size = SiteCatalogues.size(bytes)
+            button.text = getString(R.string.download_size, size)
+            button.contentDescription = getString(R.string.catalogues_download_size, size)
         }
     }
 
@@ -527,6 +584,7 @@ class SettingsActivity : Activity() {
             ChordModelsRow.Line.WAITING -> getString(R.string.chords_waiting)
         }
         chordsDownload.visibility = if (row.download) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.chords_stop).visibility = if (row.stop) View.VISIBLE else View.GONE
         bytes?.let { chordsDownload.contentDescription = getString(R.string.chords_download, SiteCatalogues.size(it)) }
         // What the models are for, until they are here.
         findViewById<View>(R.id.chords_hint).visibility = if (row.line == ChordModelsRow.Line.READY) View.GONE else View.VISIBLE
@@ -594,6 +652,19 @@ class SettingsActivity : Activity() {
                 }
             }
             if (queued == null) sayChords(getString(R.string.chords_queue_full)) else chordsStatus.visibility = View.GONE
+            followChords()
+        }
+    }
+
+    /** Stop: the running models job asked to stop (JobQueue.stop); its row says "Not downloaded" again once it has,
+     * nothing installed (whole files kept for the next try, as a failed download keeps them). */
+    private fun stopChords() {
+        findViewById<View>(R.id.chords_stop).visibility = View.GONE
+        scope.launch {
+            val phone = phone() ?: return@launch
+            withContext(Dispatchers.IO) {
+                ChordModelsRow.lastOf(phone.queue.snapshot())?.let { phone.queue.stop(it.id) }
+            }
             followChords()
         }
     }

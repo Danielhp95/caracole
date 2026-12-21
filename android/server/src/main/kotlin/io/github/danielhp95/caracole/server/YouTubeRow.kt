@@ -24,10 +24,11 @@ import java.time.Instant
  * - "Cooling down until 28 Nov, 14:00": YouTube refused caracole, asked again after that (the phone's time, core.web.Dates);
  * - "Out of date: …": the app's yt-dlp no longer reads YouTube (Outdated.state: kv `youtube-outdated` naming this
  *   version, within 7 days), its words Outcomes.outdated;
- * - "On · yt-dlp 2026.11.23 · 2 of 50 runs in the last 24 hours": the version, and the yt-dlp runs of a rolling 24
- *   hours (`events` of provider `youtube` that ran: ok, error or blocked, and the runs reserved no row followed; a
- *   budget's refusal ran nothing), the bench's among them, of the day's budget (DayBudget: the count and the limit the
- *   automatic pass goes by, PhoneConfig's `youtube` budget); with no [State.budget], the runs alone.
+ * - "On · 2 of 50 YouTube visits in the last 24 hours": the yt-dlp runs of a rolling 24 hours, in a reader's words
+ *   (`events` of provider `youtube` that ran: ok, error or blocked, and the runs reserved no row followed; a budget's
+ *   refusal ran nothing), the bench's among them, of the day's budget (DayBudget: the count and the limit the
+ *   automatic pass goes by, PhoneConfig's `youtube` budget); with no [State.budget], the visits alone. Neither
+ *   "yt-dlp" nor its version: the row is a reader's (the version is the README's and the out-of-date line's).
  */
 object YouTubeRow {
     /** What the line is made of ([of] reads it; a test gives it). [engine]: PhoneDeps.youtube is there; [problem]:
@@ -48,15 +49,15 @@ object YouTubeRow {
         s.problem != null -> s.problem.replaceFirstChar { if (it in 'a'..'z') it - 32 else it }
         s.coolingUntil != null -> COOLING.replace("{when}", s.coolingUntil)
         s.outdated != null -> OUTDATED.replace("{words}", Outcomes.outdated(s.outdated))
-        else -> listOfNotNull("On", s.version?.let { "yt-dlp $it" }, runs(s.runs, s.budget)).joinToString(" · ")
+        else -> "On · " + runs(s.runs, s.budget)
     }
 
     private fun runs(n: Long, budget: Long?): String = if (budget != null) {
-        "$n of $budget run${if (budget == 1L) "" else "s"} in the last 24 hours"
+        "$n of $budget YouTube visit${if (budget == 1L) "" else "s"} in the last 24 hours"
     } else when (n) {
-        0L -> "no runs in the last 24 hours"
-        1L -> "1 run in the last 24 hours"
-        else -> "$n runs in the last 24 hours"
+        0L -> "no YouTube visits in the last 24 hours"
+        1L -> "1 YouTube visit in the last 24 hours"
+        else -> "$n YouTube visits in the last 24 hours"
     }
 
     /** The state as the phone holds it at [now]: [engine] whether it has a yt-dlp, [problem] Phone.youtubeProblem(),

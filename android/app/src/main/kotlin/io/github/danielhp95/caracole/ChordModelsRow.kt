@@ -18,24 +18,29 @@ import io.github.danielhp95.caracole.server.lookups.ModelsRunner
 object ChordModelsRow {
     enum class Line { NOT_DOWNLOADED, DOWNLOADING, READY, CANT, WAITING }
 
-    /** The row: its [line] with its [text] filled in (a size, a count, a why), and what it offers. */
-    data class Row(val line: Line, val text: String, val download: Boolean, val remove: Boolean)
+    /** The row: its [line] with its [text] filled in (a size, a count, a why), and what it offers ([stop]: Stop, while
+     * the download runs and its runner says it may stop now). */
+    data class Row(val line: Line, val text: String, val download: Boolean, val remove: Boolean,
+                   val stop: Boolean = false)
 
-    /** The newest models job: its state, its stage's detail, and its progress (done and total bytes, none before). */
-    data class Last(val state: String, val detail: String, val done: Long? = null, val total: Long? = null)
+    /** The newest models job: its id, its state, its stage's detail, its progress (done and total bytes, none before),
+     * and whether a Stop may end it now (Job.stoppable). */
+    data class Last(val state: String, val detail: String, val done: Long? = null, val total: Long? = null,
+                    val stoppable: Boolean = false, val id: Int = 0)
 
     /** The newest models job of [jobs], as [Last]; none for none. */
     fun lastOf(jobs: List<Job>): Last? {
         val job = jobs.filter { it.spec.kind == PhoneKinds.MODELS.kind }.maxByOrNull { it.id } ?: return null
         val stage = job.stages.firstOrNull()
-        return Last(job.state, stage?.detail.orEmpty(), stage?.done, stage?.total)
+        return Last(job.state, stage?.detail.orEmpty(), stage?.done, stage?.total, job.stoppable, job.id)
     }
 
     fun of(bytes: Long?, ready: String?, cant: String?, last: Last?): Row {
         if (bytes == null) return Row(Line.CANT, ModelsRunner.NOT_CARRIED, download = false, remove = false)
         val size = Sizes.size(bytes)
         if (last != null && (last.state == Job.QUEUED || last.state == Job.RUNNING)) {
-            return Row(Line.DOWNLOADING, Sizes.of(last.done ?: 0, last.total ?: bytes), download = false, remove = false)
+            return Row(Line.DOWNLOADING, Sizes.of(last.done ?: 0, last.total ?: bytes), download = false, remove = false,
+                       stop = last.state == Job.RUNNING && last.stoppable)
         }
         if (ready == null) return Row(Line.READY, size, download = false, remove = true)
         if (cant != null) return Row(Line.CANT, cant, download = false, remove = false)
@@ -45,7 +50,8 @@ object ChordModelsRow {
         if (last != null && last.state == Job.FAILED && last.detail.startsWith(FAILED)) {
             return Row(Line.CANT, last.detail.removePrefix(FAILED), download = true, remove = false)
         }
-        if (last != null && last.state == Job.DONE && last.detail.isNotEmpty() && !last.detail.startsWith(READY)) {
+        if (last != null && last.state == Job.DONE && last.detail.isNotEmpty() && !last.detail.startsWith(READY) &&
+            last.detail != PhoneKinds.STOPPED) {  // a Stop: as none, "Not downloaded · 54 MB" and Download
             return Row(Line.CANT, last.detail, download = true, remove = false)  // GitHub's wait, in its words
         }
         return Row(Line.NOT_DOWNLOADED, size, download = true, remove = false)
