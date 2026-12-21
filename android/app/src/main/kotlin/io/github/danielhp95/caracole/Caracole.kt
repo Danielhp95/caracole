@@ -163,6 +163,7 @@ object Caracole {
     private fun start(context: Context, starting: () -> Unit): Phone {
         val files = context.filesDir
         val database = openDatabase(File(files, DATABASE))
+        var made: Phone? = null
         try {
             starting()  // the database open: caracole's own server next (MainActivity's opening screen)
             val library = File(files, "library").apply { mkdirs() }
@@ -185,6 +186,7 @@ object Caracole {
                 examiner = { file, format -> (examinerForTests ?: PhoneExaminer).examine(file, format) },
                 sounds = PhoneSounds,
             ))
+            made = phone
             // A job the queue gets (a sync from the Sync tab, an add, a removal, a lookup) keeps the process going in
             // the foreground until none waits or runs: the queue tells, the service follows, a lookup's line the
             // library page's, read with what the library knows of its song (jobs_routes.song_of's facts).
@@ -205,6 +207,13 @@ object Caracole {
             guarded("sweeping the chord models' old checkpoints") { PhoneChords.sweep(context, state) }
             return phone
         } catch (e: Throwable) {
+            // A start that failed late leaves nothing behind: its server stopped (Try again's then takes the same
+            // port, so the viewers' origin and their localStorage stay), the queue's service unwired, then the database.
+            made?.let { phone ->
+                phone.queue.onBusy = {}
+                runCatching { phone.server.close() }
+            }
+            this.working = null
             database.close()
             throw e
         }
