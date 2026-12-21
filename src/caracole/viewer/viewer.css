@@ -640,7 +640,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .bar .tool > .ic { display: grid; place-items: center; }  /* Aa, ♪: a glyph */
 .bw { font-size: .66rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
 .bar .tool:is([aria-pressed="true"], [aria-expanded="true"]) .bw { color: var(--accent); }
-/* Scroll: an arrow down to a line (page.py's _SCROLL_ICON, a stroke: no fill) in a disc of the accent, ringed in it
+/* Scroll: two chevrons down (page.py's _SCROLL_ICON, a stroke: no fill) in a disc of the accent, ringed in it
    while it is on, counting down, scrolling or paused (viewer.js: aria-pressed). */
 .bar .play .disc { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
   background: var(--accent); color: var(--on-accent); }

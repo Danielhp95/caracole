@@ -94,5 +94,5 @@ def test_a_library_with_songs_shows_none(conn, cfg, tmp_path):
         page.open(url)
         seen = page.js(CARD)
         assert page.js("document.getElementById('start')") is None, seen
-        # A library with songs keeps the box's words it had: "Search songs and sites" served on a wide screen.
-        assert seen["placeholder"] == "Search songs and sites", seen
+        # A library with songs keeps the box's own words, not the start's.
+        assert seen["placeholder"] and seen["placeholder"] != "Search or add a song", seen

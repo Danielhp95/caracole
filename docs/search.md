@@ -50,8 +50,8 @@ The page's other tabs: **Songbooks**, **Sites** (what each site has and how it i
 
 ## Paste a link
 
-Paste a YouTube link to make a sheet from that video, or an Ultimate Guitar link to keep that
-exact version. caracole reads that one page once and shows what it found before you confirm.
+On a wide screen the empty box says so: "Search, or paste a link". Paste a YouTube link to make a sheet from that
+video, or an Ultimate Guitar link to keep that exact version. caracole reads that one page once and shows what it found before you confirm.
 
 ## When a search does contact a site
 

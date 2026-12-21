@@ -670,6 +670,7 @@
   // and each shows by its width; Tracks says "Tracks" alone (the sheet's ticks say which are shown).
   const HOLD = 450;
   const bar = $("tracks");
+  bar.title = "A tap shows a track alone; Shift-click, or hold it, to show it beside the others";  // the chips' hint
   const trackName = (track, index) => String(track.name || "").trim() || "Track " + (index + 1);
   const trackKind = (track) => {
     if (drums(track)) return "drums";

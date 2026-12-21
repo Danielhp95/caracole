@@ -207,8 +207,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     from the kept `guitar` and `guitarDownload` data) is: one way, never two and never none (the owner's ask of
     2026-12-01).
   - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
-    `GLYPH_OF`, card.js's glyph of each kind: a library lane that redraws a glyph, or draws a kind with another,
-    changes kinds.js too.
+    `GLYPH_OF`, card.js's glyph of each kind, no two kinds one glyph: a library lane that redraws a glyph, or draws
+    a kind with another, changes kinds.js too (test_viewer_versions.py
+    `test_the_sheets_glyphs_are_the_librarys_and_each_kind_has_its_own`).
 - **The parts it was opened at** (the spec's 3A, docs/superpowers/specs/2026-12-10-jump-to-parts-design.md): the
   data's `parts` (page.py `part_names_of`, right after `shapes`; PageData.kt alike) names each section by its place;
   viewer.js holds one found set, `found` (`{ words, parts, at }`, never in `state` nor the browser's storage), read once
@@ -560,7 +561,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - opened by the settings' Hide controls (`_FULL_OPEN`, `#full-open`, an icon in their head) or a double tap beside
     the song: layers.js `doubleTap(root, skip, then)` (two clicks within `DOUBLE_MS` 350 ms and `DOUBLE_PX` 30 px,
     neither inside `skip` by the click's dispatched path, a keyboard's never) with `MARGIN_SKIP`, the song's own
-    elements and the controls, which the harmonica page extends with its own (one selector, in layers.js);
+    elements and the controls, which the harmonica page extends with its own (one selector, in layers.js); the
+    double tap said in a hint where it can be read, `#full-hint` (the settings' Screen; the harmonica page's More,
+    its one way to full screen), always shown there, nothing kept of it;
   - closed by the handle, Escape or Back; a double tap while `data-full` is set does nothing; on a phone a layer opened
     over it takes its place (the controls back), from 900 px one opens over it; it pauses no scroll
     (test_viewer_full_screen.py).
