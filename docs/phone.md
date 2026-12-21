@@ -10,13 +10,51 @@ off. It syncs with the computer when you ask, or by itself on Wi-Fi.
 
 ## Install and connect
 
-1. In F-Droid, go to Settings › Repositories › **+** and add
-   `https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`.
-   Install caracole from there. (Or [build it yourself](../android/README.md#build).)
-2. On the computer, run `caracole serve --address 0.0.0.0`. It has no sign-in, so do this only
-   on a network you trust.
-3. In the app's Settings, type the computer's address, for example `http://192.168.1.20:8737`.
-4. Tap **Sync** beside it, or **Sync** at the end of the library page's tabs. It compares first,
+caracole isn't in Google Play. It comes through F-Droid, a free app store for Android, which reads
+caracole's own list of apps (its *repository*). The phone needs Android 8 or newer. Do every step
+on the phone:
+
+1. **Get F-Droid.** Open [f-droid.org](https://f-droid.org) and tap its download button. A file
+   downloads.
+2. **Install F-Droid.** Open that file. Android asks whether your browser may install apps
+   ("Install unknown apps"): allow it, then install.
+3. **Add caracole's repository.** Tap **[Add caracole to F-Droid](https://fdroid.link/#https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397)**.
+   F-Droid opens and offers to add the repository: accept.
+4. **Install caracole.** In F-Droid, search for "caracole" and install it. Android asks once more,
+   now whether F-Droid may install apps: allow it. From then on F-Droid keeps caracole updated.
+
+(Or [build the app yourself](../android/README.md#build).)
+
+### Other ways to add the repository
+
+- **From a computer's screen:** open [the repository's page](https://danielhp95.github.io/caracole/fdroid/repo/) on
+  the computer. On the phone, in F-Droid, go to Settings › Repositories › **+** and scan the
+  page's QR code.
+- **By hand:** in the same place, paste this address:
+  `https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`
+
+The long code after `fingerprint=` names the key caracole's repository is signed with. With it,
+F-Droid refuses a repository that isn't caracole's own. The link, the QR code and the address all carry it, and the
+repository's page shows it too, to compare.
+
+### If caracole doesn't show up
+
+- **Refresh.** Pull F-Droid's first screen down to update its lists, wait for it to finish, and
+  search again. F-Droid reads a new repository's list before it can show its apps.
+- **Check the repository.** In F-Droid's Settings › Repositories, "Caracole" should be in the list
+  and switched on. If it isn't there, do step 3 again.
+- **Check the phone.** caracole needs Android 8 or newer on a 64-bit phone, as most phones are.
+  F-Droid hides an app the phone can't run.
+
+### Connect it to your computer
+
+Without a computer the app works [by itself](#without-a-computer). With caracole on a computer:
+
+1. On the computer, run `caracole serve --address 0.0.0.0`. It has no sign-in, so do this only
+   on a network you trust. A service's library page does the same once it listens on your network
+   ([NixOS](nixos.md#the-library-page-on-your-network), [Ubuntu](deploy.md#11-the-library-page-on-your-network)).
+2. In the app's Settings, type the computer's address, for example `http://192.168.1.20:8737`.
+3. Tap **Sync** beside it, or **Sync** at the end of the library page's tabs. It compares first,
    and says so if nothing answers at that address.
 
 The app has no title bar: the library page's tabs end in **Sync** and **⋮** (Settings), and the

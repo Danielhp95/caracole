@@ -101,8 +101,7 @@ find a program or file it needs skips:
 
 ## On Android
 
-- **From F-Droid**: in the F-Droid app, Settings › Repositories › **+**, scan or paste
-  `https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`,
-  then install caracole from its list. F-Droid keeps it updated.
+- **From F-Droid**: [phone.md](phone.md#install-and-connect) has the steps, one action each, from getting
+  F-Droid to caracole installed. F-Droid keeps it updated.
 - **Built yourself**: [android/README.md](../android/README.md#build).
-- Then connect it to your computer: [phone.md](phone.md#install-and-connect).
+- Then connect it to your computer: [phone.md](phone.md#connect-it-to-your-computer).
