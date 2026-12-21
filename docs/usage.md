@@ -5,8 +5,8 @@ sheet with the chords over the lyrics, the lyrics on their own, and guitar parts
 A nightly `caracole run` does the work within a small request budget. `Library/_todo.md` lists
 what it can't decide without you.
 
-This page covers using caracole on any machine. [deploy.md](deploy.md) sets it up as a nightly
-service, on NixOS or on Ubuntu without Nix, with Syncthing and backups. `caracole --help` and
+This page covers using caracole on any machine. [nixos.md](nixos.md) and [deploy.md](deploy.md)
+set it up as a nightly service, on NixOS and on Ubuntu without Nix, with Syncthing and backups. `caracole --help` and
 `caracole COMMAND --help` list every command and option.
 
 - [Configure](#configure)
@@ -1834,6 +1834,10 @@ A cover or a live, karaoke, instrumental, lesson, slowed, sped-up or remixed ver
 any other, unless the song itself is live or acoustic. After that an exact title wins, then the
 closest length, then the artist's own or official uploads.
 
+- A censored spelling fits: "Ren - Suic*de" or "Su!cide" is the song "Suicide". One of `*`, `!`, `#`, `@` or `$`
+  inside a word stands for one letter, in a word of five letters or more, at most one mark in three letters, the
+  rest of the word matching. A letter left out ("Suicde") doesn't fit, and an artist's name is never read so. The
+  artist and the length are asked as of any video.
 - If nothing fits, the song is a miss, asked about again after 30 days.
 - For a wrong pick, or a song the search found nothing for, paste the right video under
   `[youtube]` in overrides.toml, or run `caracole youtube --song "Artist - Title" --url URL`.
@@ -3601,6 +3605,12 @@ first, with the outcome, the reason, a lookup's steps, the time and a next step:
 - **Interrupted**: caracole serve stopped while the request ran or waited. **Try again** queues it
   again. Its Output keeps what it printed, the step it was in marked Cut short.
 
+A sheet from YouTube whose search found no video that fits lists, opened, the videos YouTube answered, 8 at
+most, each with its channel, its length, a link and why it was refused ("another title", "too long: 8:33, and the
+song is 3:33"). **Use this one** makes the song's sheet from that video, as a link pasted in Make a sheet does.
+It says "YouTube answered with no videos." when there were none. Listing them asks YouTube nothing more.
+Requests from before this was kept list none.
+
 Every request keeps its **Output**: when it was asked, the commands it ran and what each
 printed (at `-v`), and a lookup's stages. A Details link on the library page opens it
 (`#tab=requests&job=N`). A request that ended in review (`caracole add` found only candidates)
@@ -3790,12 +3800,18 @@ the library at the song), the title, the artist and the file on one line, then t
 as an icon.
 The player is a bar at the foot: **Play** (**Pause** while it plays), **Tempo** (the slider, 50 to
 125 %, beside it the tempo it plays at, "96 bpm · 100%": the bar being played's tempo, the % alone
-for a text tab whose tempo neither it nor its song's sheet names), **Tracks**, **View** (Tab only or
-Score and tab) and **More**, which opens **Settings**: **Text** (A−, the size, A+: 75 to 200 % of
+for a text tab whose tempo neither it nor its song's sheet names; under it **Count-in**, a bar of
+clicks before playing starts, and **Metronome**, a click on each beat while it plays), **Tracks**,
+**Loop**, **View** (Tab only or Score and tab) and **More**, which opens **Settings**: **Text** (A−, the size, A+: 75 to 200 % of
 the tab's size; Auto, Light, Dark) and **File** (Download, a text tab's Text, and Back to the
 start). The size changes the tab alone, keeping the bar you were reading in view; the theme the page
 and the tab. Both are kept in the page's address (`#size=125`, `#theme=dark`), so a reload and Back
-keep them. A served sheet's link to it carries the sheet's theme and how long it keeps the screen
+keep them, and so are Count-in and Metronome while on (`#countin=1`, `#metronome=1`).
+**Loop** plays the whole song again and again (**Song**), or a few bars (**Bars**, from one bar to
+another: the bars are marked on the score); **From here** loops the bar the cursor is in and the
+three after it (tap or click a bar first; **to** changes where it ends); **Off** stops looping. With a mouse, drag across the
+score to loop those bars (whole bars, from the one you start in to the one you end in); a click on
+the score still moves the cursor and keeps the loop. A loop lasts until you leave the page. A served sheet's link to it carries the sheet's theme and how long it keeps the screen
 on, and its Sheet icon carries both back; from the library it opens at Auto and 100 %. On a screen
 1200 px wide or more the bar holds the slider and the track chips itself. Playing, the page moves
 only to bring the bar played back into view.
@@ -3897,8 +3913,9 @@ tailnet, never the internet.
 These checks keep other sites' pages, open in a browser on your network, from using the server.
 They keep out no person or program on the network itself.
 
-It runs until Ctrl-C. On a server, `caracole-web.service` runs it
-([deploy.md](deploy.md#5-the-library-page-on-your-network)).
+It runs until Ctrl-C. On a server, `caracole-web.service` runs it (on NixOS,
+[nixos.md](nixos.md#the-library-page-on-your-network); on Ubuntu,
+[deploy.md](deploy.md#11-the-library-page-on-your-network)).
 ## Songbooks
 
 A songbook is a name and some songs of your library, in order: a set list, the songs for a trip, a
@@ -4514,7 +4531,7 @@ counts as complete either way.
 **6. No human sheet anywhere? Buy it, drop it into Music/, and run `caracole autochords`.** The
 buy list links the stores. The command needs the flake's `packages.autochords`
 (`nix shell .#autochords`; on a server the `caracole-autochords` unit runs it after each nightly
-run, see [deploy.md](deploy.md#4-auto-chords)). It links the new file to the song by its tags and
+run, see [nixos.md](nixos.md#auto-chords) or [deploy.md](deploy.md#12-auto-chords)). It links the new file to the song by its tags and
 duration, and writes `sheet (auto).txt`, which starts with "auto-generated, unverified". If the
 scan reports the file as unmatched, make its artist and title tags match the song's line in
 wanted.txt.
@@ -4632,13 +4649,13 @@ and each site's rows) and deletes the older `indexes-*.sqlite.gz` in `DIR`. It t
 `index build` it is refused beside a service unless you name its config or pass `--home`.
 On a NixOS or Ubuntu service, `sudo caracole-admin` writes the publish folder,
 `/var/lib/caracole/publish`, beside the library, state and cache folders, once publishing is set up
-there (deploy.md); it can write no other.
+there (nixos.md, deploy.md); it can write no other.
 
 It says what it does as it goes (the export, each site's rows, the check, then `Compressing · 31 of 75
 MB`): one live line in a terminal, plain lines in a journal. To watch the service's run, `sudo
 systemctl start --no-block caracole-publish && journalctl -fu caracole-publish`; for the live line,
 run it in a terminal with `sudo caracole-admin index publish /var/lib/caracole/publish`. A publish
-by hand starts no upload, as the service's run does with `publish.uploadUser` (deploy.md): then run
+by hand starts no upload, as the service's run does with `publish.uploadUser` (nixos.md): then run
 `systemctl --user start caracole-upload`.
 
 It exits 1, leaving nothing behind, when the name exists, when UG's index isn't built whole, or
@@ -5066,8 +5083,8 @@ wrong, and the app keeps the copy it has. The list's `format` is still 1.
 
 ## Running it on a server
 
-[deploy.md](deploy.md) sets caracole up as a nightly service, on NixOS with the flake's module or
-on Ubuntu 24.04 without Nix. It covers the timer, the hardened units, Syncthing, restic backups,
+[nixos.md](nixos.md) sets caracole up as a nightly service on NixOS, with the flake's module, and
+[deploy.md](deploy.md) on Ubuntu 24.04 without Nix. They cover the timer, the hardened units, Syncthing, restic backups,
 the offline auto-chords unit, and caracole-web, which serves the library page to your LAN or
 tailnet with no sign-in. On the server, run any command as the service does with
 `sudo caracole-admin COMMAND`, for example `sudo caracole-admin index build`.

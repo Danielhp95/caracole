@@ -303,7 +303,7 @@ python3 -m tests.helpers.gates --all                # a release (--list --all: e
 - A change to the NixOS module's options (nix/module.nix: one added, removed or renamed, a default or a description
   changed) updates docs/nixos.md's options table and examples in the same commit, and README.md's NixOS route where
   it shows the line; no test checks it (nix/AGENTS.md says how to check by hand).
-- docs/deploy.md's Ubuntu part pins by hand what Nix pins:
+- docs/deploy.md, the Ubuntu guide, pins by hand what Nix pins:
   - its constraints.txt is the package's versions in flake.lock's nixpkgs;
   - its CPython and deno are nixpkgs' too;
   - and its SHA-256s are nix/'s (alphaTab's and the model files', which test_nix_package.py checks, and the fonts

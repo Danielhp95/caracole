@@ -5,14 +5,16 @@ What each document is for.
 ## `docs/`
 
 - usage.md: configuration, commands, the to-do page, overrides.toml, the library folder.
-- deploy.md: a server: the NixOS module (what follows nixos.md's install: Syncthing, restic, auto-chords, the
-  page on a network, publishing), or Ubuntu 24.04 without Nix, whose units and caracole-admin do what
-  nix/module.nix's do, so a change to a unit there changes them too.
+- deploy.md: a server on Ubuntu 24.04 without Nix, and nothing of NixOS's (the owner's own deploy; the owner's
+  ask of 2026-12-20): its units and caracole-admin do what nix/module.nix's do, so a change to a unit there changes
+  them too. Its last sections (the first run, checking auto-chords, logs, moving an index, restoring the database,
+  when something is wrong) are the same on NixOS, and nixos.md links to them.
 - nixos.md: caracole on NixOS as a flake input (the owner's ask of 2026-12-20: no channels, one section): the
   steps, every option of nix/module.nix in one table (type, default, what it does and when to change it), a minimal
-  and a fuller example. A change to the module's options (one added, removed or renamed, a default or a description
-  changed) changes its table and examples in the same commit; no test checks it. Both examples evaluate against the
-  flake's module with no failed assertion.
+  and a fuller example, then what a configuration adds after (Syncthing, restic, auto-chords, the page on a
+  network, publishing the site indexes), each with its snippet for `configuration.nix`. A change to the module's options (one added, removed or renamed, a default or a description
+  changed) changes its table and examples in the same commit; no test checks it. Its examples and snippets evaluate against the
+  flake's module with no failed assertion and no warning.
 - install.md, and the design files above.
 - A short page for each thing caracole does, which the README's bullets link to: sheets.md, search.md, songbooks.md,
   autochords.md, phone.md; sources.md: the sites and the exceptions to their rules. README.md is the front page: what

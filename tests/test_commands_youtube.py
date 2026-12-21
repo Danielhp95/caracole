@@ -955,3 +955,10 @@ def test_a_chords_only_sheet_another_caracole_made_still_gets_its_audio_by_hand_
     assert result.exit_code == 0, result.output
     assert "Radiohead - Creep: downloaded Creep (Radiohead - Topic)" in result.output
     assert get_song(conn, song.id).audio_path
+
+
+def test_the_done_line_names_each_site_asked_by_its_own_name():
+    from caracole.commands.youtube import sent_words
+
+    assert sent_words({"youtube": 1, "lrclib": 1, "megalobiz": 2, "azlyrics": 0}) == (
+        "1 yt-dlp run, 1 LRCLIB request, 2 Megalobiz requests")

@@ -69,7 +69,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
   its intent names (`Answered`; Android does so for a tap of its body alone); its words, Settings'
   last sync (`Syncs.last`: the newer of the unattended outcome and the queue's newest `sync:` job over, a sheet's
-  sync among them, `Syncs.outcomeOf` its words; "Last sync today, 10:20 · Up to date") and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
+  sync among them, its outcome kept across a restart in JobHistory's `phone` member (`outcome`; a done one whose outcome an older history lost says nothing), `Syncs.outcomeOf` its words; "Last sync today, 10:20 · Up to date") and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
   job's view `appSays`, `SyncRoutes.alone`), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
@@ -511,8 +511,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
   the phone starts (`CataloguesRunner.sweep`). It keeps the file it chose from the listing in kv `catalogues:listed`
   (`{"name", "bytes"}`), so Settings says "Download · 52 MB" before the next tap with no request of its own
-  (`SiteCatalogues.sizeBefore`: the weekly look's note, then `catalogues:asking`, then that, never the file imported
-  already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
+  (`SiteCatalogues.sizeBefore`: the weekly look's note, then the newer of `catalogues:asking` and that, each of the app's
+  schema alone, never the file imported already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
   (`JobContext.stoppable`, off before the merge's one write): its progress throws, Download deletes the file, the
   folder is emptied, and the job ends done in `PhoneKinds.STOPPED`'s words ("Stopped: nothing was installed", a
   pause: no alert, no metered question after it). The app's Settings row and the library's Getting started card
@@ -552,7 +552,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   are its "one fetch at a time"), modelled on `CataloguesRunner`: its one stage says "Asking GitHub for the chord
   models…", "Downloading the chord models · 21 of 55 MB" (its done and total the stage's progress too) and "Checking
   the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; a Stop
-  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone, its progress throwing: the `.part` folder
+  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone until its last bytes are in (`JobContext.stoppable` turned off under the queue's lock, then `stopAsked` read again: a Stop is obeyed or refused, never accepted and ignored; one accepted by a fetch with nothing left to download puts the placed files back beside the folder, `.c*.kept`), its progress throwing: the `.part` folder
   deleted, the whole files kept in `.c*.kept` as a failed fetch keeps them, nothing placed, the job done in
   `PhoneKinds.STOPPED` (a pause), and the row "Not downloaded · 55 MB" with Download again; the
   lookups queued meanwhile let go first before and after `fetch`, never between its requests; a metered network's
@@ -748,17 +748,22 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - The ports and their replays keep Python's words; the phone's are said at the last step: `AppConfig.words`
   (`PhoneWords.Speaker`, Assembly's) passes every route's JSON answer and every HTML page's data blocks through them,
   only the members that carry caracole's own words (`PhoneWords.carries`: `detail`, `reason`, `why`, `hint`,
-  `error`, `found`, `says`' and `line`'s `text`, `steps`' `name`), what they quote between “ and ” left as it is, the
-  rest byte for byte; of a page's own text, the versions page's and a refusal's sentence alone; never a title, a
-  name, a lyric, a command's printed lines or a library file. A failed request's alert too (`Speaker.line`). Two hooks
+  `error`, `found`, `lyrics_note`, `picked_why`, `picked_note`, `says`' and `line`'s `text`, `steps`' `name`), what they quote between “ and ” left as it is, the
+  rest byte for byte; of a page's own text, the versions page's and the refusals' sentences alone; never a title, a
+  name, a lyric or a library file. A line a command printed (the Journal's Output, the debugging files') is said in
+  them only where it is caracole's own sentence: a stage's detail after its label, a site's index not read, or how a
+  pick's or a review's line begins (`PhoneWords.printed`, `RequestsRoutes(printed = Speaker::printed)`); a search's
+  rows and songs' names stay as they are. A failed request's alert too (`Speaker.line`). Two hooks
   add what a text can't: `RequestsRoutes(outcomeWords = Speaker::outcome)`, the Journal's reason for a lookup whose
   match met an empty UG catalogue or that kept no sheet on a phone holding nothing of iReal Pro's forum's index, and
   `SearchRoutes(ownWords = PhoneWords::search)`, `unseen.said`, which rows.js's "Why isn't it found?" draws in place
   of the overrides.toml entry (the computer's answer has none), and iReal Pro's mark where search_routes.py gives
-  none. The debugging files' Journal keeps the ports' words.
+  none. The debugging files' Journal keeps the ports' outcomes.
 - `PhoneWordsTest` holds it: each swap is what its port says (run through the port where a test can), no port writes
   a swap's words twice (a retyped copy), no inline script or stylesheet holds them (the App would change a hashed
-  script), and the phone's words through the App, the Journal and the search.
+  script), and the phone's words through the App, the Journal and the search. tests/test_phone_swaps.py holds the
+  whole set of the words that promise a nightly run ("tonight", "nightly", "the next run") in the Kotlin source, its
+  data and the pages' scripts: each has a swap (tests/fixtures/phone/swaps.json) or its reason there.
 
 ### Site passes on the phone
 
@@ -1061,7 +1066,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `Videos`: `parseSearch`, `parseVideo` and `searchQuery` (PyJson.loads, Python's `str()`, truth and `float()`, an
     `AnswerError` in a ProviderError's words, an int duration too big for a float one too, on both sides; past
     PyJson's depth, its own words, a well-formed answer too, which Python reads: parse.jsonl's `phone` record);
-  - `Choose`: `choose` and `ranked` (`_ranked`'s key: tier, title, closeness, official, rank), in code points, names by
+  - `Choose`: `refused`, why each video doesn't fit (`JobContext.refused`, `Job.videos`, the Journal's), and `choose`
+    and `ranked` (`_ranked`'s key: tier, title, closeness, official, rank), in code points, names by
     core.keys.Normalize, patterns through PyRegex;
   - `Classify`: `of` (classify), `ofRun` (the exit status first), `OK_EXIT`, `OK`, `GATE` (the runner's, before both);
   - `HostGate.HostRule.YOUTUBE`: youtube.py's `PHONE_GATE` (youtube.json's `gate`: names, suffixes, port, the hosts
@@ -1135,7 +1141,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - the catalogues' line never carries the import's count of tabs (every row of GitHub's file, none of the request's):
     its share is the stage's `done` and `total` (`JobContext.progress`, `Stage.done`), data beside the words, left out
     while there is no total;
-  - PhoneKinds' kinds (render, redraw, inbox, backup, restore, catalogues) say §5.3's table's words, the ones their run filled in as
+  - PhoneKinds' kinds (render, redraw, inbox, backup, restore, take-in, catalogues, models) say §5.3's table's words, the ones their run filled in as
     their stage's detail (`context.stage(<its stage>, state, PhoneKinds.fill(…))`, done, running or failed; inbox's
     wait a done detail in `otherwise`'s words: `JobViewsTest.thePhonesOwnKindsSayTheirTablesWordsAsTheirRunFilledThemIn`),
     and the phone's index import "Merging the computer's index…", its merge's words after it (a long stage);
@@ -2029,10 +2035,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   says, the first that takes it: that dialog while it shows (its title and text, Open the song or Open the Journal,
   Close; `ShareActivity.onScreen`), closed before it the library page when it is in front (`PageMessages.offer`, Open
   to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
-  (`Notifications.shared`, false where notifications are refused), else kept for the library page's next showing
+  (`Notifications.shared`, false where notifications are refused or the channel is blocked, `Notifications.reaches`), else kept for the library page's next showing
   (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
-  Close before the answer on Android 13+ without the right to notify asks for it first (ShareRouteTest on the JVM,
-  ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
+  Close before the answer on Android 13+ without the right to notify asks for it first, an answer that comes meanwhile
+  held until the owner answers (or the screen goes) and routed then, so a grant makes it the notification; the dialog
+  counts as showing only while the screen is started (ShareRouteTest on the JVM, ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
   anew; `ShareActivity.answered`, ShareTest's); a share of several said once (`ShareAnswers.together`: "2 filed · 1
   waiting for its song", Journal, Open the Journal), each share its own notification id (`Notifications.nextShare`).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio
@@ -2348,7 +2355,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
   `before-sync`, `before-restore`: the one a restore's `backupFirst` makes in its write, of the library as it was, so
   it can be undone; with no room for it, restored all the same with no way back, `Restored.undoable` false and the
-  job's line saying so, the owner's choice of 2026-12-20; the backup restored never rotated out meanwhile), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
+  job's line saying so, the owner's choice of 2026-12-20; made only once the restore's checks pass, taking an older
+  one's place only once the tables came back and deleted again when the restore changed nothing, none for a restore
+  run again after `PartlyRestored`, so refused or retried restores never rotate out the way back), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
   made without twice the room (`freeSpace`), `stateDir/backups/<label>-<UTC time>.sqlite`:
   - the library's tables (`BackupTables.TABLES`: songs, versions, files, removed, kv and the phone's), the index tables
     empty, and the library's kept files by SHA-256 in `stateDir/backups/blobs/`, each read once and checked as it is
@@ -2358,14 +2367,18 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `Take.backupBeforeSync(db, stateDir, now, store)` is the `before-sync` one, its store required, so every take keeps
     the files too (an older app's before-sync copies hold the tables alone);
   - `exportTo`: one zip of the copy and `blobs/<sha256>`, `exportName` its name, refused for a backup that lacks a
-    blob; a backup being exported is never rotated out nor its blobs swept until it ends;
+    blob; a backup being exported or restored is never rotated out nor its blobs swept until its export or restore
+    ends (held from start to end), and no sweep deletes anything while a backup is being made (`making`), whatever
+    ends beside them (a take-in, another backup);
   - `takeIn`: such a zip (from this phone or another) taken in as a backup labelled `from-a-file` (`FROM_FILE`, never
     one `make` takes; named by the copy's own time, its newest `KEEP` kept), then restored as any backup is: read
     whole into a staging folder of its own (`backups/.take-<hex>.part/`, swept by the next take-in or backup unless
     live), its members one copy named as a backup is and `blobs/<64 hex>` alone (a member's name never a path),
     each blob checked by its SHA-256, the copy's quick check, its schema `restorable`, its kept files exactly the
-    blobs, `takeInMax` read at most (`SyncFiles.IMPORT_MAX`), none without twice its size free where the provider
-    says it; otherwise `NotABackupFile` in words, the folder as it was; placed under the rotate/sweep lock;
+    blobs, `takeInMax` read at most (`SyncFiles.IMPORT_MAX`) and `takeInMembers` members (200,000), none without
+    twice its size free where the provider says it, and none staged past leaving `TAKE_IN_ROOM` (128 MiB) free,
+    checked as each member starts and every 4 MiB; otherwise `NotABackupFile` in words, the folder as it was; placed
+    under the rotate/sweep lock; its zip stream closed as it ends, the caller's stream left open (`exportTo`'s too);
   - `restore(database, lib, file)`: in one write, this side's own records read (`OwnRecords.document`), the tables put
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
@@ -2409,12 +2422,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   failed once its tables came back (`BackupsActivity.afterRestore`; a restore run again from the Requests tab leaves
   them to the next start's render job). Meanwhile written-pages' gating serves none of the phone's pages whose bytes or
   unit the restored records no longer match, a songbook's as a song's, until the render job makes them again, its
-  songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest).
+  songbooks' through `SongbookPagesImpl.renderOwn` (BackupRunnerTest). A saved copy is taken in as a third job,
+  `takeIn(name, key, open)`, PhoneKinds' take-in kind (no command line: the document opened as it runs), its
+  outcome the backup's name (`BackupRunner.takenIn`), so it is serialized with makes, restores and syncs' backups and
+  outlives the screen.
 - **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
   a backup missing files; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
-  taken in off the main thread (`takeIn`), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
+  taken in as the take-in job, awaited in `Caracole.background` (the companion's `taking`, so the screen that comes
+  back after a rotation awaits it too, and asks its Restore; one left, not turned, forgets it), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
   its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:
   `allowBackup` stays false); How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept

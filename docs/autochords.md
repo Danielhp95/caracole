@@ -113,7 +113,7 @@ nix profile add 'github:Danielhp95/caracole#autochords-cuda'   # for an NVIDIA G
 ```
 
 On NixOS, set `services.caracole.autochords.enable = true`, and `.cuda = true` for the GPU
-([deploy.md](deploy.md#4-auto-chords)). On Ubuntu see [deploy.md](deploy.md#12-auto-chords);
+([nixos.md](nixos.md#auto-chords)). On Ubuntu see [deploy.md](deploy.md#12-auto-chords);
 lyrics are not transcribed there.
 
 You don't need a GPU. Chords take a few minutes per song on a CPU. Transcribing lyrics takes up

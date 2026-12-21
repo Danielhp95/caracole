@@ -74,4 +74,15 @@ class SettingsTest {
         Settings(prefs).cataloguesAnswered = "41@1795608000"
         assertEquals("41@1795608000", Settings(prefs).cataloguesAnswered)
     }
+
+    @Test
+    fun `Sync on Wi-Fi switched off forgets that it once found no computer`() {
+        val settings = Settings(MemoryPreferences())
+        settings.syncOnWifi = true
+        settings.unreached = Unreached(1L, "192.168.1.20:8737", "No answer")
+        settings.syncOnWifi = true
+        assertEquals(Unreached(1L, "192.168.1.20:8737", "No answer"), settings.unreached)
+        settings.syncOnWifi = false
+        assertEquals(null, settings.unreached)
+    }
 }

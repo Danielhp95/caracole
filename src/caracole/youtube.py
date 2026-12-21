@@ -46,6 +46,7 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+import math
 import os
 import random
 import re
@@ -53,7 +54,7 @@ import signal
 import subprocess
 import time
 import unicodedata
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -211,6 +212,13 @@ _OFFICIAL_VIDEO = re.compile(r"\bofficial (?:hd )?(?:music )?video\b|\(official\
 # A song that is itself live or acoustic (normalize.title_variant): a video whose title doesn't say so is another
 # version.
 _VARIANT = r"\b{variant}\b|unplugged"
+# A censored word of a title, as ``fold`` writes it: marks standing for letters between letters that are written
+# ("suic*de", "su!cide", "motherf**ker"). ``_Names.uncensored`` reads one as a word of the song's title.
+_CENSORED = re.compile(r"[^\W_]+(?:[*!#@$]+[^\W_]+)+")
+_CENSOR_MARK = re.compile(r"[*!#@$]")
+# A censored word read so is at least this long, with at most one mark to this many characters: "p!nk" is a name,
+# "m*a*s*h" and "f**k" could be too many words.
+CENSORED_LEAST, CENSORED_PER_MARK = 5, 3
 CJK_WIDTH = "W"  # unicodedata.east_asian_width of a letter of those scripts (_cjk)
 
 
@@ -230,6 +238,12 @@ _CJK_DECORATION = frozenset(compact(slug_key(w)) for w in (
 
 def _compact_forms(name: str) -> set[str]:
     return {compact(f) for f in name_forms(name) if f}
+
+
+def _fits(censored: str, word: str) -> bool:
+    """Whether a censored word is ``word``, each mark standing for one letter of it."""
+    return len(censored) == len(word) and all(
+        c == w or (_CENSOR_MARK.match(c) is not None and w.isalpha()) for c, w in zip(censored, word, strict=True))
 
 
 class _Squeezed:
@@ -271,6 +285,7 @@ class _Names:
 
     def __init__(self, song: _Song):
         artists = [a for a in (song.artists or [song.artist]) if a and a.strip()] or [song.artist]
+        self.artist = song.artist
         self.artists = set().union(*(_compact_forms(a) for a in artists))
         # name_forms' order, the whole name first: the first of them _stripped_to_title takes off decides, so never a set.
         self.artist_slugs = tuple(dict.fromkeys(f for a in artists for f in name_forms(a) if f))
@@ -281,6 +296,10 @@ class _Names:
         self.latin_artists = self.artists - self.cjk_words
         self.whole = fold(f"{song.title} {' '.join(artists)}")  # a version word here is the song's own
         self.variant = title_variant(song.title)
+        # The words a censored one is read as (uncensored), and those it never is: the artists'.
+        self.title_words = [w for w in dict.fromkeys(slug_key(title).split("-"))
+                            if len(w) >= CENSORED_LEAST and not _CJK_LETTER.search(w)]
+        self.artist_words = [w for slug in self.artist_slugs for w in slug.split("-") if w]
 
     def names(self, forms: set[str], text: str) -> bool:
         """Whether a part of ``text`` is one of these names, or, for one in Chinese, Japanese or
@@ -297,7 +316,40 @@ class _Names:
         "official video" or 官方 are taken off; ``ALONE`` when a title in Chinese, Japanese or
         Korean is a word of its own among others ("周杰伦 Jay Chou 晴天 Sunny Day"); else 0. A title
         in those scripts that is only the start of a longer word is another song's: 雨 isn't
-        雨下一整晚, nor 晴天 晴天娃娃."""
+        雨下一整晚, nor 晴天 晴天娃娃. A title whose words are censored is read with the song's own
+        (``uncensored``): "Suic*de" is Suicide."""
+        found = self._title_in(title)
+        if found:
+            return found
+        plain = self.uncensored(title)
+        return self._title_in(plain) if plain is not None else 0
+
+    def uncensored(self, title: str) -> str | None:
+        """The title, folded, each censored word in it (``_CENSORED``) that fits a word of the song's title written
+        as that word; None when none does. One fits when it is as long, every letter written is the word's, and each
+        mark stands for one letter; a short word, one of too many marks, or one that is or fits an artist's
+        ("Ke$ha") is left as it is."""
+        replaced = False
+
+        def plain(m: re.Match[str]) -> str:
+            nonlocal replaced
+            word = m.group(0)
+            marks = len(_CENSOR_MARK.findall(word))
+            if len(word) < CENSORED_LEAST or marks * CENSORED_PER_MARK > len(word):
+                return word
+            if compact(slug_key(word)) in self.artists or any(_fits(word, w) for w in self.artist_words):
+                return word
+            meant = next((w for w in self.title_words if _fits(word, w)), None)
+            if meant is None:
+                return word
+            replaced = True
+            return meant
+
+        text = _CENSORED.sub(plain, fold(title))
+        return text if replaced else None
+
+    def _title_in(self, title: str) -> int:
+        """``title_in`` of the title as it is written."""
         if any(self.titles & _compact_forms(part) for part in _parts(title)) or self._stripped_to_title(title):
             return EXACT
         return self._cjk_title_in(title)
@@ -423,6 +475,68 @@ def _closeness(video: Video, expected: float | None) -> int | None:
     return 0 if off <= SYNCED_S else 1 if off <= CLOSE_S else 2
 
 
+# Why a video of a search isn't the song's (``_refusal``), in the Journal's words.
+TRIED = "tried before, and it couldn't be downloaded"
+LIVE = "a live stream"
+SHORT = "a YouTube Short"
+OTHER_TITLE = "another title"
+OTHER_ARTIST = "another artist: neither its title nor its channel names {artist}"
+TOO_LONG = "too long: {length}, and the song is {expected}"
+TOO_SHORT = "too short: {length}, and the song is {expected}"
+LONG_UNKNOWN = "too long: {length}, and we don't know the song's length"
+SHORT_UNKNOWN = "too short: {length}, and we don't know the song's length"
+NO_REAL_LENGTH = "its length makes no sense"
+REFUSED_CHARS = 200  # of a refused video's title, and of its channel's name, kept
+
+
+def _refusal(names: _Names, video: Video, expected: float | None, skipped: Container[str]) -> str | None:
+    """Why the video isn't the song's, in words; None when it fits. The one reading of the rules ``choose`` keeps
+    (``_ranked``) and the Journal says (``refused``): what a title says before what a length does, so that another
+    song's video is never only "too long"."""
+    if video.id in skipped:
+        return TRIED
+    if video.live:
+        return LIVE
+    if video.short:
+        return SHORT
+    if not names.title_in(video.title):
+        return OTHER_TITLE
+    if not (names.channel_is_artist(video.channel) or names.artist_in(video.title)):
+        return OTHER_ARTIST.format(artist=names.artist)
+    if _closeness(video, expected) is None:
+        length = video.duration
+        if length is None or not math.isfinite(length):
+            return NO_REAL_LENGTH
+        if expected is None:
+            return (LONG_UNKNOWN if length > LONGEST_S else SHORT_UNKNOWN).format(length=_length(length))
+        return (TOO_LONG if length > expected else TOO_SHORT).format(length=_length(length),
+                                                                    expected=_length(expected))
+    return None
+
+
+def _length(seconds: float) -> str:
+    """A length as the pages say it: "3:33"."""
+    from caracole.wanted import format_duration
+
+    return format_duration(round(seconds * 1000))
+
+
+def refused(song: _Song, videos: Sequence[Video], expected: float | None, *,
+            skip: Iterable[str] = ()) -> list[dict[str, str]]:
+    """The videos a search answered that ``choose`` didn't take because they don't fit, in the search's order,
+    ``SEARCH_RESULTS`` at most: each its ``id``, ``title``, ``channel``, ``length`` ("3:33", "" for none told) and
+    ``why``, in ``_refusal``'s words. The texts are YouTube's: whoever shows them shows text, never markup."""
+    names, skipped = _Names(song), set(skip)
+    found = []
+    for video in videos:
+        why = _refusal(names, video, expected, skipped)
+        if why is not None:
+            told = video.duration is not None and math.isfinite(video.duration)
+            found.append({"id": video.id, "title": video.title[:REFUSED_CHARS], "channel": video.channel[:REFUSED_CHARS],
+                          "length": _length(video.duration) if told else "", "why": why})
+    return found[:SEARCH_RESULTS]
+
+
 def choose(song: _Song, videos: Sequence[Video], expected: float | None, *,
            skip: Iterable[str] = ()) -> Video | None:
     """The video of the song among a search's, or None when none fits.
@@ -453,14 +567,9 @@ def _ranked(song: _Song, videos: Sequence[Video], expected: float | None, *,
     skipped = set(skip)
     ranked = []
     for rank, video in enumerate(videos):
-        if video.id in skipped or video.live or video.short:
+        if _refusal(names, video, expected, skipped) is not None:
             continue
-        close = _closeness(video, expected)
-        title = names.title_in(video.title) if close is not None else 0
-        if not title:
-            continue
-        if not (names.channel_is_artist(video.channel) or names.artist_in(video.title)):
-            continue
+        close, title = _closeness(video, expected), names.title_in(video.title)
         tier = 1 if names.unwanted(video.title, video.channel) else 0
         if names.variant and not re.search(_VARIANT.format(variant=names.variant), fold(video.title)):
             tier = max(tier, 1)

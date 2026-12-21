@@ -134,6 +134,25 @@ class JobHistoryTest {
         assertEquals("render" to listOf("Pages made again for 3 songs"), third.job(render.id)!!.let { it.spec.kind to it.output })
     }
 
+    @Test fun aSyncOfThePhonesOwnReadBackKeepsItsOutcome() = runTest {
+        // Settings' last sync reads a sheet's sync from the history after a restart: what it did must come back.
+        val state = tmp.newFolder("state")
+        val said = Json.parseToJsonElement(
+            """{"taken":["song/a"],"given":[],"left":[["song/b","unsettled"]]}""").jsonObject
+        val first = JobQueue(backgroundScope, clock = clock, history = JobHistory.at(state))
+        val sync = first.submit(JobSpec("Sync", JobCommands.SYNCING + "http://computer:8737", "sync",
+                                        listOf("compare" to "Comparing")) {
+            it.outcome(said)
+            it.stage("compare", "done")
+        }).first
+        assertEquals(Job.DONE, first.await(sync.id).state)
+        val next = JobQueue(backgroundScope, clock = clock, history = JobHistory.at(state))
+        assertEquals(said, next.job(sync.id)!!.outcome)
+        // Written whole again as the next queue read it, it keeps it.
+        val third = JobQueue(backgroundScope, clock = clock, history = JobHistory.at(state))
+        assertEquals(said, third.job(sync.id)!!.outcome)
+    }
+
     @Test fun aKindOfThePhonesOwnIsToldByItsKeysPrefix() {
         val render = mapOf("render:" to "render")  // PhoneKinds' render kind, a stand-in
         assertEquals("render", JobCommands.kindOf("render:b1", emptyList(), listOf("render"), render))

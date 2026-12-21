@@ -28,6 +28,7 @@ import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.jobs.QueueFull
 import io.github.danielhp95.caracole.server.lookups.BackupRunner
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
@@ -36,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * The phone's backups, from Settings' Backups row, under the pages' head (its arrow back to Settings): one line, "Three
@@ -45,7 +47,8 @@ import java.io.IOException
  * document picker's ACTION_CREATE_DOCUMENT, a zip of the copy and the files it keeps: Backups.exportTo, which refuses
  * one that doesn't hold them all). Restore from a file (ACTION_OPEN_DOCUMENT) takes such a zip in, from this phone or
  * another, as a backup of its own box, From a file (Backups.takeIn: checked whole, or refused in words with nothing
- * changed), and asks its Restore at once; beside it, a line says how to move to a new phone (that, or Settings' Export
+ * changed), as a queued job of the phone's own (BackupRunner's take-in, so never beside a backup made or a restore,
+ * and on through a rotation, whose screen learns how it ended), and asks its Restore at once; beside it, a line says how to move to a new phone (that, or Settings' Export
  * and Import a file). A backup and a restore are the phone's queued jobs
  * (BackupRunner's), never run beside a lookup's write, each said on the Requests tab too; once a restore is done, the
  * copy of the computer's library is read again, the search's answers forgotten and the phone's pages made again by
@@ -60,6 +63,7 @@ class BackupsActivity : Activity() {
 
     /** Restore from a file, off while a file is being read. */
     private lateinit var restoreFile: Button
+
     private var scope: CoroutineScope = MainScope()
 
     /** The backup an export is under way for, while the picker is open (its file's name). */
@@ -95,6 +99,7 @@ class BackupsActivity : Activity() {
         restoreFile.setOnClickListener { openFile() }
         exporting = savedInstanceState?.getString(EXPORTING)
         refresh()
+        taking?.let(::awaitTakeIn)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -104,6 +109,8 @@ class BackupsActivity : Activity() {
 
     override fun onDestroy() {
         scope.cancel()
+        // Left, not turned: the take-in goes on, and the list shows what it made next time, no Restore asked then.
+        if (isFinishing) taking = null
         super.onDestroy()
     }
 
@@ -250,19 +257,53 @@ class BackupsActivity : Activity() {
         }
     }
 
-    /** The saved copy at [uri] taken in off the main thread, the list again, and its Restore asked at once. */
+    /** The saved copy at [uri] taken in as a queued job (BackupRunner's take-in: never beside a backup made, a restore
+     * or a sync's backup, and outliving this screen), awaited in the process's own scope ([taking], set at once, so a
+     * screen that comes back after a rotation finds it), then [awaitTakeIn]. */
     private fun takeIn(uri: Uri) {
+        val context = applicationContext
+        val taken = Caracole.background.async(Dispatchers.IO) {
+            guarded("a saved copy couldn't be taken in") {
+                val phone = Caracole.phone(context)
+                val spec = BackupRunner(phone.parts).takeIn(nameOf(context, uri), uri.toString()) { open(context, uri) }
+                val job = try {
+                    phone.queue.submit(spec).first
+                } catch (_: QueueFull) {
+                    return@guarded null
+                }
+                val over = phone.queue.await(job.id)
+                over to BackupRunner.takenIn(over)?.let { Backups.of(File(File(phone.parts.stateDir, Backups.FOLDER), it)) }
+            }
+        }
+        taking = taken
+        awaitTakeIn(taken)
+    }
+
+    /** The take-in [taken] awaited (queued by this screen, or by the one before a rotation): the list again, and the
+     * backup's Restore asked at once, or why it wasn't taken in. */
+    private fun awaitTakeIn(taken: Deferred<Result<Pair<Job, Backup?>?>>) {
         status.say(getString(R.string.backup_taking_in))
         restoreFile.isEnabled = false
         scope.launch {
-            val taken = withContext(Dispatchers.IO) {
-                guarded("a saved copy couldn't be taken in") { takeIn(this@BackupsActivity, phone(), uri) }
-            }
+            val over = taken.await()
+            if (taking === taken) taking = null
             restoreFile.isEnabled = true
-            taken.onFailure { status.say(getString(R.string.backup_take_failed, why(it))); return@launch }
-            status.say(getString(R.string.backup_taken_in))
             refresh()
-            askToRestore(taken.getOrThrow())
+            val got = over.getOrElse {
+                status.say(getString(R.string.backup_take_failed, why(it)))
+                return@launch
+            }
+            if (got == null) {
+                status.say(getString(R.string.backup_queue_full))
+                return@launch
+            }
+            val (job, backup) = got
+            if (backup == null) {
+                status.say(JobViews.line(job).text)
+                return@launch
+            }
+            status.say(getString(R.string.backup_taken_in))
+            askToRestore(backup)
         }
     }
 
@@ -354,6 +395,10 @@ class BackupsActivity : Activity() {
         /** A backup row's ⋯ is tagged this and the backup's file name. */
         const val MENU_TAG = "more:"
         private const val EXPORTING = "exporting"
+
+        /** The take-in under way, awaited in the process's scope: what a screen that comes back after a rotation
+         * awaits. */
+        @Volatile private var taking: Deferred<Result<Pair<Job, Backup?>?>>? = null
         private const val RESTORE_KIND = "restore"
 
         /** A backup's label as the list says it. */
@@ -380,18 +425,24 @@ class BackupsActivity : Activity() {
             }
         }
 
-        /** The saved copy at [uri] (the document the picker chose) taken in as a backup (Backups.takeIn), its size
-         * from its provider where it says one. */
-        fun takeIn(context: Context, phone: Phone, uri: Uri): Backup {
+        /** The saved copy at [uri] (the document the picker chose) opened, with its size from its provider where it
+         * says one: what the take-in job reads (Backups.takeIn), its caller closing it. */
+        fun open(context: Context, uri: Uri): Pair<InputStream, Long?> {
             val size = runCatching {
                 context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
                     if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
                 }
             }.getOrNull()
             val input = context.contentResolver.openInputStream(uri) ?: throw IOException("the file can't be opened")
-            val file = input.use { Backups.takeIn(it, phone.parts.stateDir, size) }
-            return Backups.of(file) ?: throw IOException("the file taken in isn't listed")
+            return input to size
         }
+
+        /** The name of the document at [uri], as its provider says it, else the last part of its address. */
+        fun nameOf(context: Context, uri: Uri): String = runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
+            }
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: uri.toString()
 
         /**
          * What follows a restore: the copy of the computer's library read again, the search's answers forgotten, and

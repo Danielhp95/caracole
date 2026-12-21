@@ -295,9 +295,11 @@ class GuitarRoutes(
         private const val NO_ALPHATAB = "No alphaTab on this server (CARACOLE_ALPHATAB_DIR isn't set), so no Guitar " +
             "Pro in the browser. Download the file from its song's ⋯ in the library."
         private const val NO_SUCH_SONG = "That song isn't in the library."
-        private const val GONE = "That Guitar Pro file is gone from the library. Tonight's run fetches it again, or " +
-            "files it from the inbox."
-        private const val TAB_GONE = "That tab is gone from the library. Tonight's run fetches it again."
+        /** What the nightly run does of a file gone, which the phone says otherwise (PhoneWords). */
+        const val FILE_AGAIN = "Tonight's run fetches it again, or files it from the inbox."
+        const val TAB_AGAIN = "Tonight's run fetches it again."
+        private const val GONE = "That Guitar Pro file is gone from the library. $FILE_AGAIN"
+        private const val TAB_GONE = "That tab is gone from the library. $TAB_AGAIN"
         private const val TOO_LARGE = "Too large to show here. Download it."
 
         private fun notKept() = Refused(404, "Not a tab file", NOT_KEPT)

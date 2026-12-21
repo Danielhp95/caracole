@@ -48,11 +48,13 @@ import java.time.ZoneId
  *
  * Times are the phone's: [clock], and [zone], whose days Today and Earlier are and whose clock the tab's times are on.
  * [outcomeWords], each outcome /requests.json says as the phone says it (PhoneWords.outcome: a lookup that met no
- * catalogue), the debugging files' Journal keeping the ports'; none, the ports' alone.
+ * catalogue), the debugging files' Journal keeping the ports'; none, the ports' alone. [printed], a line a command
+ * printed as the phone says it (PhoneWords.printed), in the debugging files too, as their stages are.
  */
 class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant.now() },
                      val zone: () -> ZoneId = { ZoneId.systemDefault() },
-                     val outcomeWords: ((Job, Outcome) -> Outcome)? = null) : RouteModule {
+                     val outcomeWords: ((Job, Outcome) -> Outcome)? = null,
+                     val printed: (Job, String) -> String = { _, line -> line }) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/requests.json", "the Journal's requests, for the page's script (open)", scriptOnly = true,
               get = GetAnswer { request -> requestsJson(PyUrl.query(request.target)["open"]) }),
@@ -108,7 +110,7 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
         }
         val steps = jobs.filter { it.state == Job.RUNNING || Outcomes.listsSteps(it) }
             .associate { job -> job.id to Outcomes.steps(job, facts[job.id]) }
-        return Feed.feed(jobs, lines, outcomes, steps, picksWaiting(jobs), names, opened, now, zone())
+        return Feed.feed(jobs, lines, outcomes, steps, picksWaiting(jobs), names, opened, now, zone(), printed)
     }
 
     /**

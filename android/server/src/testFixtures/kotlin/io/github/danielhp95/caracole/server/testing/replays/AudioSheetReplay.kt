@@ -22,6 +22,7 @@ import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.core.testing.Scenarios
 import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.core.youtube.Choose
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.jobs.CommandExit
 import io.github.danielhp95.caracole.server.jobs.JobContext
@@ -314,6 +315,13 @@ object AudioSheetReplay : AreaReplay {
         override fun readable(files: Map<String, String>, seconds: Double) {
             events.add(JsonArray(listOf(JsonPrimitive("readable"), JsonObject(files.mapValues { JsonPrimitive(it.value) }))))
             this.files = files
+        }
+
+        override fun refused(videos: List<Choose.Refused>) {
+            events.add(JsonArray(listOf(JsonPrimitive("videos"), JsonArray(videos.map { v ->
+                JsonObject(mapOf("id" to v.id, "title" to v.title, "channel" to v.channel, "length" to v.length,
+                                 "why" to v.why).mapValues { JsonPrimitive(it.value) })
+            }))))
         }
 
         override fun outcome(value: JsonObject) {}

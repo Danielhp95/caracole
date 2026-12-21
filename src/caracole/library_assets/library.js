@@ -516,10 +516,11 @@
     }
     return note;
   };
-  // A wanted song whose sheet you picked on LaCuerda: tonight's run gets it, a link to its page.
+  // A wanted song whose sheet you picked on LaCuerda, not fetched yet: a link to its page (said alike on a phone, which
+  // has no nightly run).
   const lacuerdaNote = (s) => {
     if (!s.lacuerda || typeof s.lacuerda !== "object" || !/^https:[/][/]/i.test(String(s.lacuerda.href || ""))) return null;
-    const note = el("p", "note lacuerda-pick", "Tonight's run fetches ");
+    const note = el("p", "note lacuerda-pick", "Your pick, not fetched yet: ");
     note.appendChild(link(s.lacuerda, null, true));
     note.appendChild(document.createTextNode("."));
     return note;
@@ -1411,7 +1412,7 @@
       const b = el("button", "btn small", "Clear the pick");
       b.type = "submit";
       b.setAttribute("aria-label", label);
-      b.title = "The record you picked is let go: the next run asks the sites under the name again.";
+      b.title = "The record you picked is let go, and the sites are asked under the name again.";
       one.appendChild(b);
       postHere(one, b);
       return one;

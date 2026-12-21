@@ -242,12 +242,13 @@ class MainActivity : Activity() {
             return
         }
         opening.show(OpeningSteps.Step.DRAW)
-        screen.launch { delay(LOADING_MOST_MS); loaded() }  // never left over a page that came some other way
+        val fading = screen.launch { delay(LOADING_MOST_MS); loaded() }  // never left over a page that came some other way
         val origin = phone.server.origin
         files = LocalFiles(phone.app::handle, URI(origin), Caracole.secret)
         links = Links(URI(origin)) { Caracole.isFile(this, it) }
         this.origin = origin
         if (!withCookie(origin)) {
+            fading.cancel()  // the failure stays said: no fade of the opening screen under Try again
             opening.failed(getString(R.string.no_cookie)) { screen.launch { start(saved) } }
             return
         }

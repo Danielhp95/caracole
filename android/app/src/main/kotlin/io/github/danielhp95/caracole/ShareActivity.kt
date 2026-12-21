@@ -58,6 +58,13 @@ class ShareActivity : Activity() {
     /** Whether the answer was said on the dialog: closed after it, nothing more to ask. */
     private var answeredHere = false
 
+    /** Whether the right to notify is being asked for (Close before the answer, [close]): an answer that comes
+     * meanwhile is [held] until the owner answers, so that a grant makes it a notification (main thread alone). */
+    private var asking = false
+
+    /** The share's answers that came while [asking], routed once the owner answered (or the screen went). */
+    private var held: List<ShareAnswer>? = null
+
     /** Whether an audio file's page opened in the library screen: this screen goes, its page says the rest. */
     @Volatile private var openedPage = false
 
@@ -164,6 +171,7 @@ class ShareActivity : Activity() {
         dialog?.dismiss()
         if (!answeredHere && Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            asking = true
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
             return  // finished once answered
         }
@@ -172,7 +180,18 @@ class ShareActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == NOTIFY) finish()
+        if (requestCode != NOTIFY) return
+        letGo()
+        finish()
+    }
+
+    /** The question answered (or the screen gone first): an answer [held] meanwhile routed now, as the right to
+     * notify stands. */
+    private fun letGo() {
+        asking = false
+        val answers = held ?: return
+        held = null
+        say(applicationContext, answers, this)
     }
 
     /** The screen gone with no question: an audio file's page opened, or Open pressed. */
@@ -183,8 +202,19 @@ class ShareActivity : Activity() {
         finish()
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (dialog?.isShowing == true) showing = true  // in sight again: the answer goes on its dialog
+    }
+
+    override fun onStop() {
+        showing = false  // Home, or another app over it: the answer goes elsewhere, never on a dialog nobody sees
+        super.onStop()
+    }
+
     override fun onDestroy() {
         showing = false  // Home, or another app over it (noHistory): the answer goes elsewhere
+        letGo()
         dialog?.setOnCancelListener(null)
         dialog?.dismiss()
         dialog = null
@@ -358,14 +388,20 @@ class ShareActivity : Activity() {
          * share's own notification, else kept for the library page (an audio file whose page opened has none: its
          * page says the rest). */
         private suspend fun answer(context: Context, answers: List<ShareAnswer>, screen: ShareActivity) {
+            withContext(Dispatchers.Main) {
+                // While the right to notify is asked for, held: a grant makes it the notification ([letGo]).
+                if (answers.isNotEmpty() && screen.asking) screen.held = answers else say(context, answers, screen)
+            }
+        }
+
+        /** [answers] said now (main thread), [answer]'s way. */
+        private fun say(context: Context, answers: List<ShareAnswer>, screen: ShareActivity) {
             if (answers.isNotEmpty()) {
                 val answer = ShareAnswers.together(answers)
-                route = withContext(Dispatchers.Main) {
-                    ShareRoute.of(answer, onScreen = screen::sayHere, onPage = PageMessages::offer,
-                                  notify = { Notifications.shared(context, Notifications.nextShare(), it) })
-                }
-            } else {
-                withContext(Dispatchers.Main) { if (screen.showing) screen.leave() }
+                route = ShareRoute.of(answer, onScreen = screen::sayHere, onPage = PageMessages::offer,
+                                      notify = { Notifications.shared(context, Notifications.nextShare(), it) })
+            } else if (screen.showing) {
+                screen.leave()
             }
             answered = answers  // once they are said
         }

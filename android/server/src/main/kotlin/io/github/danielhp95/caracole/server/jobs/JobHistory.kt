@@ -1,6 +1,9 @@
 package io.github.danielhp95.caracole.server.jobs
 
 import io.github.danielhp95.caracole.core.http.Ask
+import io.github.danielhp95.caracole.core.py.PyRe
+import io.github.danielhp95.caracole.core.youtube.Choose
+import io.github.danielhp95.caracole.core.youtube.YouTubeData
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import kotlinx.serialization.json.JsonArray
@@ -283,13 +286,32 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
             "together" to JsonArray(job.together.map(::JsonPrimitive)),
             "units" to JsonArray(job.units.map { JsonArray(listOf(JsonPrimitive(it.id), JsonPrimitive(it.outcome),
                                                                    JsonPrimitive(it.why))) }),
-        ) + asks(job) + phone(job, lines, lineChars))
+        ) + asks(job) + videos(job) + phone(job, lines, lineChars))
 
         /** What a request asked the sites, once it ran (history.py's `asks` and `asks_dropped`); nothing before. */
         private fun asks(job: Job): Map<String, JsonElement> {
             val asks = job.asks ?: return emptyMap()
             return linkedMapOf("asks" to JsonArray(asks.map(::askJson)), "asks_dropped" to JsonPrimitive(job.asksDropped))
         }
+
+        /** The videos a sheet's search answered, none of which fits (history.py's `videos`); nothing when none is known. */
+        private fun videos(job: Job): Map<String, JsonElement> {
+            val videos = job.videos ?: return emptyMap()
+            return mapOf("videos" to JsonArray(videos.map { v ->
+                JsonObject(linkedMapOf("id" to JsonPrimitive(v.id), "title" to JsonPrimitive(v.title),
+                                       "channel" to JsonPrimitive(v.channel), "length" to JsonPrimitive(v.length),
+                                       "why" to JsonPrimitive(v.why)))
+            }))
+        }
+
+        /** jobs.videos_of: a line's `videos`, [VIDEOS_KEPT] at most, each with a video's id, its other fields text (""
+         * for one that isn't); null for no list, never a line refused. */
+        private fun videosOf(value: JsonElement?): List<Choose.Refused>? = (value as? JsonArray)?.mapNotNull { v ->
+            fun text(name: String) = ((v as? JsonObject)?.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content
+            text("id")?.takeIf { PyRe.fullmatch(YouTubeData.read().videoId, it) != null }?.let { id ->
+                Choose.Refused(id, text("title") ?: "", text("channel") ?: "", text("length") ?: "", text("why") ?: "")
+            }
+        }?.take(VIDEOS_KEPT)
 
         /** An ask as history.py and the debugging files write it (http.py's `Ask.as_json`). */
         fun askJson(ask: Ask): JsonObject = JsonObject(linkedMapOf(
@@ -311,11 +333,14 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
         private fun phone(job: Job, lines: Int, lineChars: Int): Map<String, JsonElement> {
             if (job.spec.run == null && !job.readOwn) return emptyMap()
             val said = if (lines > 0) job.said.takeLast(lines) else emptyList()
-            return mapOf("phone" to JsonObject(linkedMapOf(
+            val record = linkedMapOf<String, JsonElement>(
                 "kind" to JsonPrimitive(job.spec.kind),
                 "done_line" to (job.spec.doneLine?.let(::JsonPrimitive) ?: JsonNull),
                 "said" to JsonArray(said.map { JsonPrimitive(cut(it, lineChars)) }),
-            )))
+            )
+            // A sync's outcome (what it took, gave and left), which Settings' last sync reads after a restart.
+            job.outcome?.let { record["outcome"] = it }
+            return mapOf("phone" to JsonObject(record))
         }
 
         private fun step(step: Step, lines: Int, lineChars: Int): JsonObject {
@@ -388,18 +413,21 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
                 job.units = units
                 job.asks = asks
                 job.asksDropped = asksDropped
+                job.videos = videosOf(record["videos"])
                 job.named = display
                 job.said = phone?.said ?: emptyList()
+                job.outcome = phone?.outcome
                 job.readOwn = phone != null
             }
         }
 
-        private class Phone(val kind: String, val doneLine: String?, val said: List<String>)
+        private class Phone(val kind: String, val doneLine: String?, val said: List<String>, val outcome: JsonObject?)
 
         private fun phoneOf(value: JsonElement?): Phone? {
             val record = value as? JsonObject ?: return null
             return Phone(str(record.required("kind")), maybe(record["done_line"])?.let(::str),
-                         list(record.opt("said", JsonArray(emptyList()))).map(::str))
+                         list(record.opt("said", JsonArray(emptyList()))).map(::str),
+                         record["outcome"] as? JsonObject)
         }
 
         private fun stepOf(value: JsonElement): Step {
@@ -432,6 +460,9 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
 
         private fun str(value: JsonElement): String =
             (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw Bad("not a string: $value")
+
+        /** jobs.VIDEOS_KEPT: videos refused a request keeps. */
+        private const val VIDEOS_KEPT = 8
 
         private val WHOLE = Regex("-?(0|[1-9][0-9]*)")
 

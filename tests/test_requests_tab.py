@@ -701,6 +701,54 @@ def test_cancel_try_again_and_output_work_in_the_tab_and_a_link_to_it_stays_on_t
         runner.go.set()
 
 
+REFUSED = [{"id": "dQw4w9WgXcQ", "title": "Ren - <img src=x onerror=window.ran=1>", "channel": "Ren",
+            "length": "8:33", "why": "another title"},
+           {"id": "lzN7Thn3FV4", "title": "Ren - Suicide", "channel": "Ren", "length": "5:00",
+            "why": "too long: 5:00, and the song is 3:33"}]
+
+
+class RefusesVideos(FakeCaracole):
+    """``caracole youtube --sheet`` whose search answers ``REFUSED`` alone; with a video given, it makes the sheet."""
+
+    def __call__(self, args, emit):
+        self.calls.append(list(args))
+        if any(a.startswith("--url=") for a in args):
+            return 0
+        emit(progress_line({"song": {"id": 1, "display": "Ren - Suicide"}}))
+        emit(progress_line({"event": "videos", "videos": REFUSED}))
+        emit(progress_line({"stage": "audio", "state": "failed", "detail": "no video fits; give it one"}))
+        emit("error: No sheet made: no video fits; give it one.")
+        return 1
+
+
+@in_chromium
+def test_a_refused_video_is_listed_as_text_and_use_this_one_queues_it_for_its_song(
+        serve, cfg, conn, tmp_path, monkeypatch):  # noqa: F811
+    from caracole import youtube_fetch
+    from caracole.web.jobs import YOUTUBE_SHEET, youtube_sheet_steps
+
+    monkeypatch.setattr(youtube_fetch, "route_problem", lambda cfg: None)
+    song = add_song(conn, "Ren", "Suicide")
+    assert song.id == 1
+    runner = RefusesVideos(cfg)
+    url = serve(runner, "(() => {})();\n", timers=QUICK, before=lambda app: app.submit(
+        "Sheet from YouTube: Ren - Suicide", YOUTUBE_SHEET + song.key,
+        [("Making the sheet", ("youtube", "--sheet", "--progress", "--song=Ren - Suicide"))],
+        display="Ren - Suicide"))
+    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url + "#tab=requests")
+        assert page.wait("document.querySelectorAll('#req-1 form[action=\"/youtube\"]').length === 2"), page.js(
+            "document.body.innerText")
+        said = page.js("document.getElementById('req-1').textContent")
+        assert all(v[name] in said for v in REFUSED for name in ("title", "channel", "length", "why"))
+        assert page.js("window.ran") is None
+        page.js("document.querySelectorAll('#req-1 form[action=\"/youtube\"] button')[1].click()")
+        assert page.wait("document.getElementById('req-2') !== null"), page.js("document.body.innerText")
+        assert page.js("location.pathname + location.hash") == "/#tab=requests"
+    given = "https://www.youtube.com/watch?v=lzN7Thn3FV4"
+    assert runner.calls[-1] == list(youtube_sheet_steps("Ren - Suicide", given)[0][1])
+
+
 # The page's own click of a file's link, kept instead of followed: its address and name, so the test reads the file
 # itself (the browser's download, or the phone's share sheet, takes it once).
 KEEP_LINKS = """(() => {

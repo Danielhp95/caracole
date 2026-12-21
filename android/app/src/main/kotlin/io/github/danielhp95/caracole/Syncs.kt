@@ -115,6 +115,7 @@ object Syncs {
                 }
                 return null
             }
+            if (e is OtherKeys) settings.unreached = null  // a caracole answers there now, though keyed otherwise
             // No address: typed in Settings' computer card. Nothing else here ran a job the Journal could tell of.
             return ended(settings, Outcome(System.currentTimeMillis(), false, words(e),
                                            next = if (e is SyncError.NoAddress) SETTINGS else null))
@@ -178,13 +179,25 @@ object Syncs {
      * The last sync, as Settings says it: the newer of the unattended one's [kept] outcome (Settings.lastOutcome, a
      * refusal before any job among them) and the newest sync job over of [jobs] (the queue's, its history kept: a
      * sync from the sheet, or the unattended one's own job), dated by its end; none for neither. A job cancelled
-     * before it ran is no sync.
+     * before it ran is no sync, nor one done whose outcome is lost (a line of a history from before it kept one).
      */
     fun last(kept: Outcome?, jobs: List<Job>): Outcome? {
         val job = jobs.filter { it.key.startsWith(SYNCING) && it.state in OVER && it.finishedAt != null }
+            .filter { it.state != Job.DONE || it.outcome != null }
             .maxByOrNull { it.finishedAt!! }
         val fromJob = job?.let { outcomeOf(it, it.finishedAt!!.toEpochMilli()) }
         return listOfNotNull(kept, fromJob).maxByOrNull { it.at }
+    }
+
+    /**
+     * [unreached] (Settings.unreached) while Settings says it: at the address [typed], and no sync with that computer
+     * over since ([jobs], the queue's; a sync with another computer's address hides nothing). Null else.
+     */
+    fun unreachedSaid(unreached: Unreached?, typed: String, jobs: List<Job>): Unreached? {
+        if (unreached == null || unreached.address != typed.trim()) return null
+        val key = runCatching { SYNCING + SyncEngine.peerAddress(unreached.address) }.getOrNull() ?: return unreached
+        val since = jobs.any { it.key == key && it.state in OVER && (it.finishedAt?.toEpochMilli() ?: 0) > unreached.at }
+        return unreached.takeIf { !since }
     }
 
     private fun ended(settings: Settings, outcome: Outcome): Outcome {

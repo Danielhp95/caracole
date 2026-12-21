@@ -152,9 +152,9 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
         val title = song.matchSongKey
         return when {
             song.matchDecision in setOf("accept", "pinned") && !artist.isNullOrEmpty() && !title.isNullOrEmpty() ->
-                "Now matched to $artist/$title: $FETCH_SONG\"${song.display}\"$FETCH_OR_NIGHTLY"
+                "$MATCHED$artist/$title: $FETCH_SONG\"${song.display}\"$FETCH_OR_NIGHTLY"
             song.matchDecision == "review" ->
-                "Still in review, with other candidates: $REVIEW_SONG\"${song.display}\" lists them."
+                "${IN_REVIEW}with other candidates: $REVIEW_SONG\"${song.display}\" lists them."
             song.matchDecision == "not_found" ->
                 "Not found now: caracole goes on looking for it, on its artist's UG page too."
             else -> "Now ${song.matchDecision.takeUnless { it.isNullOrEmpty() } ?: "not matched yet"}."
@@ -167,6 +167,10 @@ class ReviewRunner(val parts: PhoneParts, private val readOverrides: (Db) -> Ove
         const val REVIEW_SONG = "caracole review --song "
         const val FETCH_SONG = "caracole fetch --song "
         const val FETCH_OR_NIGHTLY = " fetches it now, or the nightly run does."
+
+        /** How its lines of where the song stands begin. */
+        const val MATCHED = "Now matched to "
+        const val IN_REVIEW = "Still in review, "
     }
 
     /**

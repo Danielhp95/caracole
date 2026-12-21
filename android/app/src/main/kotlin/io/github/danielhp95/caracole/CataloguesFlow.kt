@@ -62,7 +62,12 @@ class CataloguesFlow(
             val phone = phone() ?: return@launch
             val job = SiteCatalogues.newestOf(phone.queue.snapshot()) ?: return@launch
             say(lineOf(phone, job))
-            if (!SiteCatalogues.over(job.state)) follow(job.id) else question(phone, job)
+            if (!SiteCatalogues.over(job.state)) {
+                follow(job.id)
+            } else {
+                canStop(false)  // over while the screen was away: its Stop, if it was up, goes
+                question(phone, job)
+            }
         }
     }
 

@@ -34,6 +34,11 @@ object Notifications {
     private const val CHOOSE = 41
     private const val NOT_NOW = 42
 
+    /** Whether a notification is seen: notifications on for the app, and its channel, of [importance] (null: none
+     * made), not blocked by the owner. */
+    fun reaches(enabled: Boolean, importance: Int?): Boolean =
+        enabled && importance != NotificationManager.IMPORTANCE_NONE
+
     /** The [JOBS] channel, made once. */
     fun channel(context: Context) = made(context, JOBS, R.string.jobs_channel, NotificationManager.IMPORTANCE_LOW)
 
@@ -78,12 +83,13 @@ object Notifications {
      * [SHARES]; a share of several said once ([ShareAnswer.journal]), its button Open the Journal; where it was filed
      * for a song, its button Open the song opens the library page at the song's card
      * ([LibraryAt.EXTRA] "song:<id>") and takes it away ([Answered]). A tap elsewhere opens the library. Nothing when
-     * the owner took the right to notify back (false then: ShareRoute keeps it for the library page).
+     * the owner took the right to notify back or blocked the shares' channel (false then: ShareRoute keeps it for the
+     * library page).
      */
     fun shared(context: Context, id: Int, answer: ShareAnswer): Boolean {
         made(context, SHARES, R.string.shares_channel, NotificationManager.IMPORTANCE_DEFAULT)
         val manager = NotificationManagerCompat.from(context)
-        if (!manager.areNotificationsEnabled()) return false
+        if (!reaches(manager.areNotificationsEnabled(), manager.getNotificationChannel(SHARES)?.importance)) return false
         val library = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

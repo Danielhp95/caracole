@@ -214,6 +214,10 @@ class Progress:
     def song(self, song_id: int, display: str) -> None:
         """The song the lookup is about, once it is in the library."""
 
+    def refused(self, videos: list[dict[str, str]]) -> None:
+        """The videos a search of YouTube answered, none of which fits the song, each with why (youtube.py
+        ``refused``; none: it answered none): a sheet from YouTube's (youtube_sheet.py)."""
+
 
 def progress_line(event: Mapping[str, Any]) -> str:
     """A progress event as a line of `caracole get --progress`."""

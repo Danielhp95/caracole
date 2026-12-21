@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.catalogues.Catalogues
 import io.github.danielhp95.caracole.core.catalogues.Named
 import io.github.danielhp95.caracole.core.catalogues.Names
 import io.github.danielhp95.caracole.core.catalogues.date
+import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.index.ListedIndexes
 import io.github.danielhp95.caracole.core.index.Stamps
@@ -136,11 +137,17 @@ object SiteCatalogues {
     /**
      * The size Settings' Download says before a tap ("Download · 52 MB"), from what the phone knows already, never a
      * request of its own: the weekly look's [newer] file, else the file a metered stop left waiting ([asking], kv
-     * `catalogues:asking`) or the last run chose from the release's listing ([listed], kv `catalogues:listed`), but
-     * not the one [imported] already (a tap finds it up to date); none before any of those.
+     * `catalogues:asking`) or the last run chose from the release's listing ([listed], kv `catalogues:listed`), the
+     * newer of the two by its name, each only of the app's [schema] (an update since may have moved it: a tap
+     * downloads none of another), but not the one [imported] already (a tap finds it up to date); none before any of
+     * those.
      */
-    fun sizeBefore(imported: String?, newer: CataloguesCheck.Newer?, asking: Asking?, listed: Asking?): Long? =
-        newer?.bytes ?: listOfNotNull(asking, listed).firstOrNull { it.name != imported }?.bytes
+    fun sizeBefore(imported: String?, newer: CataloguesCheck.Newer?, asking: Asking?, listed: Asking?,
+                   schema: Int = Database.SCHEMA_VERSION): Long? =
+        newer?.bytes ?: listOfNotNull(asking, listed)
+            .mapNotNull { record -> Names.read(record.name)?.takeIf { it.schema == schema }?.let { record to it.at } }
+            .filter { (record, _) -> record.name != imported }
+            .maxByOrNull { (_, at) -> at }?.first?.bytes
 
     /** [sizeBefore] as the phone's database [db] holds its records. */
     fun sizeBefore(db: Db): Long? = sizeBefore(db.kvGet(Catalogues.IMPORTED), CataloguesCheck.newer(db),

@@ -97,6 +97,37 @@ def test_what_a_request_asked_the_sites_is_there_after_a_restart_and_a_line_of_b
     assert [a["status"] for a in after[1].asks] == [404] and after[waiting.id].asks is None
 
 
+VIDEO = {"id": "dQw4w9WgXcQ", "title": "Ren - Hi Ren", "channel": "Ren", "length": "8:33", "why": "another title"}
+
+
+def sheet_from_youtube(path, *lines):
+    from caracole.web.jobs import YOUTUBE_SHEET
+
+    queue = restart(path, Runner(lines={"youtube": list(lines)}, codes={"youtube": 1}))
+    queue.submit("Sheet from YouTube: Ren - Suicide", YOUTUBE_SHEET + "ren/suicide",
+                 [("Making the sheet", ("youtube", "--sheet", "--progress", "--song=Ren - Suicide"))])
+    queue.run_pending()
+    return queue
+
+
+def test_the_videos_refused_are_there_after_a_restart_and_a_line_of_before_says_none(path):
+    event = PROGRESS_PREFIX + json.dumps({"event": "videos", "videos": [VIDEO, {"id": "no id"}, "x"]})
+    [job] = sheet_from_youtube(path, event).snapshot()
+    assert job.videos == [VIDEO] and job.steps[0].output == []  # data, never a line of its output
+    [record] = [json.loads(line) for line in lines_of(path)][-1:]
+    assert record["videos"] == [VIDEO]
+    assert restart(path).snapshot()[0].videos == [VIDEO]
+    path.write_text(json.dumps({k: v for k, v in record.items() if k != "videos"} | {"tomorrow": 1}) + "\n")
+    assert restart(path).snapshot()[0].videos is None  # a line of before; a field of later is let be
+    path.write_text(json.dumps(record | {"videos": 5}) + "\n")
+    assert restart(path).snapshot()[0].videos is None
+
+
+def test_a_request_with_no_videos_to_tell_writes_none(path):
+    sheet_from_youtube(path)
+    assert all("videos" not in json.loads(line) for line in lines_of(path))
+
+
 def test_the_next_ids_follow_the_reloaded_ones(path):
     queue = restart(path)
     for n in range(3):

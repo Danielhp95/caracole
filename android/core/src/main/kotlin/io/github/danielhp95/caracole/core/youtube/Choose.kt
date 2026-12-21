@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.core.youtube
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.py.PyText
@@ -25,6 +26,8 @@ import kotlin.math.abs
  *   title_variant), patterns through PyRegex and PyRe, `str.strip` and `str.isdigit` as Python's;
  * - a song's artists' slugs in name_forms' order where youtube.py iterates a set (`artist_slugs`, which only
  *   `_stripped_to_title` reads in an order: the vectors are the same under every PYTHONHASHSEED);
+ * - a censored word of a title read as the song's ([Names.titleIn]), and why each video that doesn't fit is refused
+ *   ([refused]), by the one reading of the rules [ranked] keeps;
  * - the least key of (tier, -title, closeness, -official, rank), the search's order breaking every tie.
  */
 object Choose {
@@ -53,11 +56,9 @@ object Choose {
         val names = Names(song)
         val out = ArrayList<Ranked>()
         for ((rank, video) in videos.withIndex()) {
-            if (video.id in skip || video.live || video.short) continue
-            val close = closeness(video, expected)
-            val title = if (close != null) names.titleIn(video.title) else 0
-            if (title == 0 || close == null) continue
-            if (!(names.channelIsArtist(video.channel) || names.artistIn(video.title))) continue
+            if (refusal(names, video, expected, skip) != null) continue
+            val close = closeness(video, expected) ?: continue
+            val title = names.titleIn(video.title)
             var tier = if (names.unwanted(video.title, video.channel)) 1 else 0
             // Python's `if names.variant`: a truthy text (title_variant gives "acoustic", "live" or None, never "").
             if (!names.variant.isNullOrEmpty() && PyRe.search(rules.variant(names.variant), Normalize.fold(video.title)) == null) {
@@ -66,6 +67,52 @@ object Choose {
             out += Ranked(video, tier, title, close, official(names, video), rank)
         }
         return out
+    }
+
+    /** A video of a search that doesn't fit, as the Journal says it: its length "3:33" ("" for none told), and [why]. */
+    data class Refused(val id: String, val title: String, val channel: String, val length: String, val why: String)
+
+    /** youtube.refused: the videos of a search that don't fit, each with why ([refusal]), a search's results at most. */
+    fun refused(song: Song, videos: List<Video>, expected: Double?, skip: Set<String> = emptySet()): List<Refused> {
+        val names = Names(song)
+        return videos.mapNotNull { video ->
+            refusal(names, video, expected, skip)?.let { why ->
+                Refused(video.id, Py.slice(video.title, 0, rules.refusedChars), Py.slice(video.channel, 0, rules.refusedChars),
+                        video.duration?.takeIf { it.isFinite() }?.let(::length) ?: "", why)
+            }
+        }.take(YouTubeData.read().searchResults)
+    }
+
+    fun refused(song: SongRow, videos: List<Video>, expected: Double?, skip: Set<String> = emptySet()): List<Refused> =
+        refused(Song.of(song), videos, expected, skip)
+
+    /** _refusal: why the video isn't the song's, in the data's words; null when it fits. */
+    private fun refusal(names: Names, video: Video, expected: Double?, skip: Set<String>): String? {
+        if (video.id in skip) return rules.refusal("tried")
+        if (video.live) return rules.refusal("live")
+        if (video.short) return rules.refusal("short")
+        if (names.titleIn(video.title) == 0) return rules.refusal("other_title")
+        if (!(names.channelIsArtist(video.channel) || names.artistIn(video.title))) {
+            return YouTubeData.fillAll(rules.refusal("other_artist"), mapOf("artist" to names.artist))
+        }
+        if (closeness(video, expected) != null) return null
+        val told = video.duration
+        if (told == null || !told.isFinite()) return rules.refusal("no_real_length")
+        if (expected == null) {
+            return YouTubeData.fillAll(rules.refusal(if (told > rules.longest) "long_unknown" else "short_unknown"),
+                                       mapOf("length" to length(told)))
+        }
+        return YouTubeData.fillAll(rules.refusal(if (told > expected) "too_long" else "too_short"),
+                                   mapOf("length" to length(told), "expected" to length(expected)))
+    }
+
+    /** _length: wanted.py's format_duration of seconds. */
+    private fun length(seconds: Double): String {
+        val whole = Math.floorDiv(PyFormat.roundHalfEven(seconds * 1000) + 500L, 1000L)
+        val hours = Math.floorDiv(whole, 3600L)
+        val rest = Math.floorMod(whole, 3600L)
+        fun two(n: Long) = if (n < 10) "0$n" else "$n"
+        return if (hours != 0L) "$hours:${two(rest / 60)}:${two(rest % 60)}" else "${rest / 60}:${two(rest % 60)}"
     }
 
     /** _closeness: 0 to 3, closest first, or none when the length doesn't fit. */
@@ -109,6 +156,13 @@ object Choose {
         val scriptRun = pattern("script_run")
         val decoration = words("decoration")
         val cjkDecoration = words("cjk_decoration")
+        val censored = pattern("censored")
+        val censorMark = pattern("censor_mark")
+        val censoredLeast = json.getValue("censored_least").jsonPrimitive.int
+        val censoredPerMark = json.getValue("censored_per_mark").jsonPrimitive.int
+        val refusedChars = json.getValue("refused_chars").jsonPrimitive.int
+        private val refusals = json.getValue("refusals").jsonObject
+        fun refusal(name: String): String = refusals.getValue(name).jsonPrimitive.content
         val ownChannel: List<String> = json.getValue("own_channel").jsonArray.map { it.jsonPrimitive.content }
         val cjkWidth: String = json.getValue("cjk_width").jsonPrimitive.content
         val tolerance = number("tolerance_s")
@@ -169,6 +223,13 @@ object Choose {
         return true
     }
 
+    /** _fits: whether a censored word is [word], each mark standing for one letter of it. */
+    private fun fits(censored: IntArray, word: IntArray): Boolean = censored.size == word.size && censored.indices.all { i ->
+        censored[i] == word[i] || (mark(censored[i]) && PyUnicode.isAlpha(word[i]))
+    }
+
+    private fun mark(cp: Int): Boolean = PyRe.match(rules.censorMark, String(Character.toChars(cp))) != null
+
     /** _Squeezed: a title's words as slug_key reads them, each run of one script apart, run together, in code points. */
     private class Squeezed(text: String) {
         val text: IntArray
@@ -196,6 +257,7 @@ object Choose {
     }
 
     private class Names(song: Song) {
+        val artist: String = song.artist
         val artists: Set<String>
         val artistSlugs: List<String>
         val titles: Set<String>
@@ -217,6 +279,9 @@ object Choose {
             whole = Normalize.fold(listOf(song.title, *named.toTypedArray()).joinToString(SPACE))
         }
 
+        private val titleWords: List<String> = Normalize.slugKey(Normalize.cleanTitle(song.title)).split("-").distinct()
+            .filter { Py.len(it) >= rules.censoredLeast && PyRe.search(rules.cjkLetter, it) == null }
+        private val artistWords: List<String> = artistSlugs.flatMap { it.split("-") }.filter { it.isNotEmpty() }
         private val cjkWordCps: List<IntArray> = cjkWords.map { Py.codePoints(it) }
         private val latinArtistCps: List<IntArray> = latinArtists.map { Py.codePoints(it) }
 
@@ -227,8 +292,32 @@ object Choose {
             return forms.any { f -> cjk(f) && squeezed.any { f in it } }
         }
 
-        /** title_in: EXACT, ALONE or 0. */
+        /** title_in: EXACT, ALONE or 0, of the title as written, else with its censored words read. */
         fun titleIn(title: String): Int {
+            val found = titleAsWritten(title)
+            if (found != 0) return found
+            return uncensored(title)?.let(::titleAsWritten) ?: 0
+        }
+
+        /** uncensored: the title, folded, each censored word of it that fits a word of the song's title written as that
+         * word; null when none does. */
+        private fun uncensored(title: String): String? {
+            var replaced = false
+            val text = PyRe.sub(rules.censored, Normalize.fold(title)) { m ->
+                val word = m.value
+                val letters = Py.codePoints(word)
+                val marks = letters.count(::mark)
+                if (letters.size < rules.censoredLeast || marks * rules.censoredPerMark > letters.size ||
+                    Normalize.compact(Normalize.slugKey(word)) in artists ||
+                    artistWords.any { fits(letters, Py.codePoints(it)) }) return@sub word
+                val meant = titleWords.firstOrNull { fits(letters, Py.codePoints(it)) } ?: return@sub word
+                replaced = true
+                meant
+            }
+            return if (replaced) text else null
+        }
+
+        private fun titleAsWritten(title: String): Int {
             if (parts(title).any { part -> compactForms(part).any { it in titles } } || strippedToTitle(title)) return rules.exact
             return cjkTitleIn(title)
         }

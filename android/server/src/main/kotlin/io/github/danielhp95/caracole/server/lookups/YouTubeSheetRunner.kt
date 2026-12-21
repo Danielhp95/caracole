@@ -208,10 +208,9 @@ class YouTubeSheetRunner(
         override fun video(): JsonObject? = video?.let(Records::videoJson)
         override fun versionUrl(audio: File): String = video?.url ?: super.versionUrl(audio)
 
-        /** commands/youtube.py's `sent_words`: yt-dlp's runs by their name, every other provider's as LRCLIB
-         * requests, as the computer's done line says them. */
+        /** commands/youtube.py's `sent_words`: yt-dlp's runs by their name, every other provider's requests by its own. */
         override fun sent(provider: String, n: Int): String =
-            "$n " + (if (provider == PROVIDER) "yt-dlp run" else "LRCLIB request") + (if (n == 1) "" else "s")
+            if (provider == PROVIDER) "$n yt-dlp run" + (if (n == 1) "" else "s") else super.sent(provider, n)
 
         override fun heard(heard: Heard) {
             val stated = video?.duration?.let { "${PyFormat.fixed(it, 2)} s" } ?: "no length"
@@ -373,10 +372,12 @@ class YouTubeSheetRunner(
                 source = SEARCH
             } else {
                 val query = Videos.searchQuery(s.artist, s.title)
-                val picked = Choose.choose(s, runner.search(query), expected(s), record.skip.toSet())
+                val found = runner.search(query)
+                val picked = Choose.choose(s, found, expected(s), record.skip.toSet())
                 record = record.copy(query = query, error = null, errorAt = null)
                 if (picked == null) {
                     save(record.copy(missingAt = stamp))
+                    context.refused(Choose.refused(s, found, expected(s), record.skip.toSet()))
                     return Outcome.MISSED
                 }
                 chosen = picked

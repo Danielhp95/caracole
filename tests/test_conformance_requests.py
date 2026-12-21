@@ -320,6 +320,8 @@ def feed_records() -> list[dict[str, Any]]:
         now, found, songs = failures()
         records.append(feed_record("failures: what needs you, and what each request is about", zone, now, found, {}, [],
                                    songs=songs))
+        now, found = refused_videos()
+        records.append(feed_record("sheets from YouTube with no video that fits", zone, now, found, {}, []))
     records.extend(bare_records())
     return records
 
@@ -354,6 +356,25 @@ def failures() -> tuple[str, list[tuple[Job, SongFacts | None, int | None]], dic
         found.append((job(job_id, made, title=title, key=key, state=state, queued=ended, started=ended, finished=ended,
                           display=display, steps_said=broke if state == "failed" else [("done", [], 0)]), None, None))
     return now, found, {n: ("A - B", "C") for n in (82, 80, 79)}
+
+
+def refused_videos() -> tuple[str, list[tuple[Job, SongFacts | None, int | None]]]:
+    """Sheets from YouTube whose search answered no video that fits: several, one, none, and one of no song known."""
+    now = "2026-11-03T12:00:00+00:00"
+    videos = [{"id": "dQw4w9WgXcQ", "title": "Ren - <b>Hi Ren</b> 🎸", "channel": "Ren", "length": "8:33",
+               "why": "another title"},
+              {"id": "lzN7Thn3FV4", "title": "", "channel": "", "length": "", "why": "a live stream"}]
+    found = []
+    for job_id, (given, song_id) in {94: (videos, 12), 93: (videos[:1], 12), 92: ([], 12), 91: (videos, None)}.items():
+        ended = f"2026-11-03T10:{job_id - 70}:00+00:00"
+        made = job(job_id, [("Making the sheet", ("youtube", "--sheet", "--progress", f"--song=Ren - S{job_id}"))],
+                   title=f"Sheet from YouTube: Ren - S{job_id}", key=f"youtube:ren/s{job_id}", state="failed",
+                   queued=ended, started=ended, finished=ended, display=f"Ren - S{job_id}", song_id=song_id,
+                   stages={"audio": ("failed", "no video fits; give it one")},
+                   steps_said=[("failed", ["error: No sheet made: no video fits; give it one."], 0)])
+        made.videos = given
+        found.append((made, None, song_id))
+    return now, found
 
 
 def bare_records() -> list[dict[str, Any]]:

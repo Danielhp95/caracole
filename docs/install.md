@@ -5,7 +5,7 @@ with Chinese glyphs, and alphaTab for Guitar Pro files in the browser. Auto-chor
 two model files and yt-dlp. The flake's packages bring all of it, for x86_64-linux.
 
 - **On NixOS**, as a nightly service: [nixos.md](nixos.md), caracole as a flake input, with every
-  option of its module. [deploy.md](deploy.md#nixos) adds syncing and backups.
+  option of its module, syncing and backups.
 - **On Ubuntu 24.04 without Nix**, as a nightly service: [deploy.md](deploy.md#ubuntu-2404-without-nix).
 - **[With Nix](#with-nix)**, on any Linux, to run it by hand.
 - **[From source](#from-source)**, to change caracole and run its tests.
@@ -26,7 +26,7 @@ nix profile add 'github:Danielhp95/caracole#autochords-cuda'  # auto-chords on t
 These run caracole by hand, with no service. On NixOS, install it as a service instead, [as a
 flake input](nixos.md): there the module's
 `services.caracole.autochords.cuda = true` picks the CUDA package and lets caracole-web use the GPU
-([deploy.md](deploy.md#4-auto-chords)).
+([nixos.md](nixos.md#auto-chords)).
 
 Before Nix 2.30, `nix profile add` was `nix profile install`. caracole reads
 `~/.config/caracole/caracole.toml` ([usage.md](usage.md#configure)).
@@ -101,8 +101,7 @@ find a program or file it needs skips:
 
 ## On Android
 
-- **From F-Droid**: in the F-Droid app, Settings › Repositories › **+**, scan or paste
-  `https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`,
-  then install caracole from its list. F-Droid keeps it updated.
+- **From F-Droid**: [phone.md](phone.md#install-and-connect) has the steps, one action each, from getting
+  F-Droid to caracole installed. F-Droid keeps it updated.
 - **Built yourself**: [android/README.md](../android/README.md#build).
-- Then connect it to your computer: [phone.md](phone.md#install-and-connect).
+- Then connect it to your computer: [phone.md](phone.md#connect-it-to-your-computer).

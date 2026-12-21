@@ -65,7 +65,7 @@ import kotlinx.serialization.json.long
  * - parse.jsonl: Videos.parseSearch, parseVideo and searchQuery, each video's duration as Python's repr, an
  *   AnswerError in Python's words (where its record gives them); a record with `phone` (a well-formed text nested past
  *   PyJson's depth) the phone's AnswerError, not Python's answer;
- * - choose.jsonl: Choose.choose's video and Choose.ranked's videos with their keys;
+ * - choose.jsonl: Choose.choose's video, Choose.ranked's videos with their keys and Choose.refused's with why;
  * - runs.jsonl: YtDlp over [FakeYtDlpProcess] replaying each scenario's recorded runs, through a real HostGate in
  *   loopback mode, on a fresh database: each call's outcome (the phone's class where classify, beside, says
  *   pass_over or outdated; Python's otherwise, its message too), each run's argv (the phone's template of the
@@ -214,6 +214,12 @@ object YouTubeReplay : AreaReplay {
             misses.check(chosen == want && ranked == wantRanked) {
                 "choose(${r["song"]}, ${r["videos"].toString().take(300)}, $expected, $skip) = $chosen $ranked, " +
                     "Python's $want $wantRanked"
+            }
+            val refused = JsonArray(Choose.refused(song, videos, expected, skip).map { v ->
+                JsonArray(listOf(v.id, v.title, v.channel, v.length, v.why).map(::JsonPrimitive))
+            })
+            misses.check(refused == r["refused"]) {
+                "refused(${r["song"]}, ${r["videos"].toString().take(300)}, $expected, $skip) = $refused, Python's ${r["refused"]}"
             }
         }
         return n

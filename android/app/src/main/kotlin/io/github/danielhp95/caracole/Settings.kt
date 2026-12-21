@@ -16,7 +16,10 @@ class Settings(private val prefs: SharedPreferences) {
     /** Whether the app syncs on Wi-Fi by itself. */
     var syncOnWifi: Boolean
         get() = prefs.getBoolean(WIFI, false)
-        set(value) = prefs.edit { putBoolean(WIFI, value) }
+        set(value) {
+            prefs.edit { putBoolean(WIFI, value) }
+            if (!value) unreached = null  // what Wi-Fi found is no news once it no longer looks
+        }
 
     /** The pages' text size, in percent of their own ([TextZoom]): as the last pinch left it. */
     var textZoom: Int

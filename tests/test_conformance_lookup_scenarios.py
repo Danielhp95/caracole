@@ -285,6 +285,9 @@ class Heard:
     def song(self, song_id: int, display: str) -> None:
         self.events.append(["song", song_id, display])
 
+    def refused(self, videos) -> None:
+        self.events.append(["videos", videos])
+
 
 _ADDED_LINE = re.compile(r"added to wanted\.txt, line \d+")
 

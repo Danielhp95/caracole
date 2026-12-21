@@ -13,7 +13,9 @@ import io.github.danielhp95.caracole.core.lookup.StageContext
 import io.github.danielhp95.caracole.core.lookup.StageEnd
 import io.github.danielhp95.caracole.core.lookup.sites.GameTabsStage
 import io.github.danielhp95.caracole.core.lookup.sites.GtpTabsStage
+import io.github.danielhp95.caracole.core.lookup.sites.HarpTabsCommands
 import io.github.danielhp95.caracole.core.lookup.sites.HarpTabsStage
+import io.github.danielhp95.caracole.core.lookup.sites.LyricsPickCommands
 import io.github.danielhp95.caracole.core.lookup.sites.MatchStage
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.testing.FakeAsking
@@ -22,9 +24,11 @@ import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.jobs.CommandRunner
 import io.github.danielhp95.caracole.server.jobs.Commands
+import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobSpec
+import io.github.danielhp95.caracole.server.lookups.ReviewRunner
 import io.github.danielhp95.caracole.server.routes.RequestsRoutes
 import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.TestParts
@@ -47,6 +51,7 @@ import java.io.File
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -144,6 +149,65 @@ class PhoneWordsTest {
         assertEquals(PhoneWords.SWAPS.filter { it.after == null }.map { it.computer }.sorted(), listed.sorted())
     }
 
+    private val withComputer = PhoneWords.Facts(paired = true, held = PhoneWords.Facts.SITES.keys)
+
+    /** No swap's own words promise a nightly run, on a phone alone or paired (tests/test_phone_swaps.py holds that every
+     * such words of the ports' have a swap). */
+    @Test fun noWordsOfThePhonesPromiseANightlyRun() {
+        for (swap in PhoneWords.SWAPS.filter { NIGHTLY.containsMatchIn(it.computer + it.after.orEmpty()) }) {
+            for (facts in listOf(holdingAll, withComputer)) {
+                val said = assertNotNull(swap.words(facts), "${swap.name} leaves the computer's words")
+                assertFalse(NIGHTLY.containsMatchIn(said), "${swap.name}: $said")
+                if (!facts.paired) assertFalse("your computer" in said, "${swap.name}, on a phone alone: $said")
+            }
+        }
+    }
+
+    private fun printed(line: String, facts: PhoneWords.Facts, vararg details: String): String {
+        val job = Job(1, JobSpec("Fetch A - B", "a/b", "song", details.indices.map { "harptabs$it" to "Harmonica tab" },
+                                 display = "A - B"), now)
+        job.stages.forEachIndexed { i, stage -> stage.state = "failed"; stage.detail = details[i] }
+        return PhoneWords.printed(job, line) { facts }
+    }
+
+    /** The Journal's Output: a stage's line as the command printed it, beside the stage itself. */
+    @Test fun aStagesPrintedLineIsSaidAsTheStageIs() {
+        val detail = "harptabs.com failed (ReadTimeout: timeout); ${LookupWords.TRIED_AGAIN}"
+        val line = "harptabs.com: failed: $detail."
+        assertEquals("harptabs.com: failed: harptabs.com failed (ReadTimeout: timeout); Fetch again later.",
+                     printed(line, holdingAll, detail))
+        assertEquals("harptabs.com: failed: harptabs.com failed (ReadTimeout: timeout); your computer tries again after a sync.",
+                     printed(line, withComputer, detail))
+        // a stage said anew since (Try again's, the stage's own text gone): its line ends as caracole's does
+        assertEquals(printed(line, holdingAll, detail), printed(line, holdingAll, "kept"))
+        assertEquals("Nothing promised", printed("Nothing promised", holdingAll, detail))
+    }
+
+    @Test fun theOtherLinesACommandPrintsAreSaidInThePhonesWordsToo() {
+        val lines = listOf(
+            "${HarpTabsCommands.NOT_READ}harptabs' catalogue is empty; ${HarpTabsCommands.EMPTY_WAY}.",
+            "${ReviewRunner.MATCHED}a/b: ${ReviewRunner.FETCH_SONG}\"A - B\"${ReviewRunner.FETCH_OR_NIGHTLY}",
+            "${LyricsPickCommands.CLEARED} for A - B (lrclib 5); every lyrics site is asked again under its own name, " +
+                "${LyricsPickCommands.AGAIN_WHEN}.",
+            "${LyricsPickCommands.NOTHING_KEPT_LINE}: LRCLIB failed (x); ${LookupWords.TRIED_AGAIN}.",
+        )
+        for (line in lines) for (facts in listOf(holdingAll, withComputer)) {
+            val said = printed(line, facts)
+            assertTrue(said != line && !NIGHTLY.containsMatchIn(said), said)
+        }
+    }
+
+    /** A name a line holds is never reworded, whatever it says. */
+    @Test fun aPrintedLinesNamesAreLeftAsTheyAre() {
+        for (line in listOf("  1. fetched tonight - tonight's run does the rest · timed", "Added Tried again tonight",
+                            "Sheet: kept, Tried again tonight/sheet.txt.", "tried again tonight")) {
+            assertEquals(line, printed(line, holdingAll, "kept"))
+        }
+        assertEquals("${ReviewRunner.MATCHED}tried again tonight/fetched tonight: Fetch now on its card fetches it.",
+                     printed("${ReviewRunner.MATCHED}tried again tonight/fetched tonight: ${ReviewRunner.FETCH_SONG}\"A - B\"" +
+                                 ReviewRunner.FETCH_OR_NIGHTLY, holdingAll))
+    }
+
     @Test fun noScriptOrStylesheetThePagesInlineHoldsASwapsWords() {
         val assets = listOf(File("../../src/caracole/library_assets"), File("../../src/caracole/viewer"))
             .flatMap { root -> root.walkTopDown().filter { it.isFile && it.extension in setOf("js", "css") }.toList() }
@@ -167,11 +231,14 @@ class PhoneWordsTest {
             context.stage("match", "done", empty)
             context.stage("sheet", "skipped", LookupWords.NOT_IN_INDEX)
             context.stage("gtptabs", "skipped", GtpTabsStage.NOT_WANTED)
+            context.stage("harptabs", "failed", "harptabs.com failed (timeout); ${LookupWords.TRIED_AGAIN}")
+            context.say("harptabs.com: failed: harptabs.com failed (timeout); ${LookupWords.TRIED_AGAIN}.")
         }))
         val queue = JobQueue(scope, clock = { now }, commands = commands)
         TestApp(tmp.newFolder(), { database ->
             listOf(RequestsRoutes(TestParts.of(database, tmp.root, scope, queue), clock = { now },
-                                  outcomeWords = PhoneWords.Speaker(database) { now }::outcome))
+                                  outcomeWords = PhoneWords.Speaker(database) { now }::outcome,
+                                  printed = PhoneWords.Speaker(database) { now }::printed))
         }, words = { PhoneWords.Speaker(it) { now } }).use { test ->
             val song = test.database.writeBlocking { db ->
                 LibraryStore(test.libraryDir).add(db, "Elton John", "Crocodile Rock", now = "2026-12-01T00:00:00Z")
@@ -193,6 +260,8 @@ class PhoneWordsTest {
             assertFalse("caracole index build" in text, text)
             assertFalse("doesn't list the artist" in text, text)
             assertFalse("Not on the sites" in text, text)
+            assertFalse("tonight" in text, text)
+            assertTrue("harptabs.com: failed: harptabs.com failed (timeout); Fetch again later." in text, text)
             assertTrue("no Ultimate Guitar catalogue on the phone yet" in text, text)
         }
     }
@@ -268,5 +337,10 @@ class PhoneWordsTest {
             assertTrue("fetched tonight - tonight's run does the rest" in said.getValue("the Journal"),
                        "the lyrics search's request and its Output")
         }
+    }
+
+    private companion object {
+        /** What promises a run by itself at night, as tests/test_phone_swaps.py looks for it. */
+        val NIGHTLY = Regex("tonight|nightly|next run|every night", RegexOption.IGNORE_CASE)
     }
 }

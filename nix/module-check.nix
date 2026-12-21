@@ -117,7 +117,7 @@ let
     configured
     { services.caracole.publish.enable = true; }
   ];
-  # And, once it is written, the owner's user upload started by the system (docs/deploy.md).
+  # And, once it is written, the owner's user upload started by the system (docs/nixos.md).
   publishUpload = evalSystem [
     stubbed
     configured
