@@ -10,7 +10,9 @@ import java.time.temporal.ChronoUnit
 
 /**
  * The Backups screen's boxes: one for each kind, By hand, Daily and Before a sync, always and
- * in that order, each newest first; a fourth, "Backup", only for backups of another label (or none).
+ * in that order, each newest first; then Before a restore (the backup each restore makes first,
+ * [Backups.BEFORE_RESTORE]) and From a file (saved copies taken in, [Backups.FROM_FILE]), each only once there is one, and
+ * "Backup", only for backups of another label (or none).
  */
 object BackupCards {
     /** A card: its kind's label ([Backups.BY_HAND], ...; null for the others) and its backups, newest first. */
@@ -18,11 +20,16 @@ object BackupCards {
 
     private val KINDS = listOf(Backups.BY_HAND, Backups.DAILY, Backups.BEFORE_SYNC)
 
+    /** The kinds whose box is shown only once there is a backup of theirs: Before a restore, From a file. */
+    private val SOMETIMES = listOf(Backups.BEFORE_RESTORE, Backups.FROM_FILE)
+
     fun of(backups: List<Backup>): List<Card> {
         val newest = backups.sortedByDescending { it.at }
         val kinds = KINDS.map { kind -> Card(kind, newest.filter { it.label == kind }) }
-        val others = newest.filter { it.label !in KINDS }
-        return if (others.isEmpty()) kinds else kinds + Card(null, others)
+        val shown = newest.groupBy { it.label }
+        val others = newest.filter { it.label !in KINDS && it.label !in SOMETIMES }
+        return kinds + SOMETIMES.mapNotNull { kind -> shown[kind]?.let { Card(kind, it) } } +
+            listOfNotNull(Card(null, others).takeIf { others.isNotEmpty() })
     }
 
     /** When a backup was made: [TODAY] or [YESTERDAY] with its time ("04:10"), else its day and time ("18 Dec, 21:40"). */

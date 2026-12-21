@@ -11,11 +11,13 @@ import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.internal.LibraryFiles
 import io.github.danielhp95.caracole.core.library.internal.LyricsFiles
 import io.github.danielhp95.caracole.core.library.internal.writes.Place
+import io.github.danielhp95.caracole.core.sync.file.SyncFiles
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -28,6 +30,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** backup.Backup: a copy in the folder, its file, when it was made (by its name), its label and size (the copy's and
@@ -41,8 +44,9 @@ data class Backup(val file: File, val at: Instant, val label: String?, val size:
                   val schema: Int? = null)
 
 /** What a restore did to the library's files: how many it wrote (a kept file from its blob, the lyrics of a row) and
- * removed (a file kept since the backup, lyrics a row no longer has). */
-data class Restored(val written: Int, val removed: Int)
+ * removed (a file kept since the backup, lyrics a row no longer has); and the backup it made first of the library as
+ * it was ([first]: null when it was asked for none, or there was no room for one, [undoable] false then). */
+data class Restored(val written: Int, val removed: Int, val first: File? = null, val undoable: Boolean = true)
 
 /** A restore refused before it changed anything: the backup holds no bytes of the kept files at [paths] its rows
  * name, and the library's files there no longer hold them either, so the restore would leave rows naming bytes no
@@ -55,6 +59,9 @@ class NotRestorable(val paths: List<String>) : IllegalStateException(
 class PartlyRestored(cause: IOException) : IOException(
     "its tables came back but not all its files (${cause.message ?: cause.javaClass.simpleName}): restore it again",
     cause)
+
+/** A saved copy (Save a copy's zip) refused as it was taken in ([Backups.takeIn]), in words: nothing changed. */
+class NotABackupFile(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /**
  * The phone's backups: the library's tables, as a whole openable database (BackupTables: caracole's schema and the
@@ -71,14 +78,27 @@ class PartlyRestored(cause: IOException) : IOException(
  * the database is called inside Database.write (or, for [restore], takes it).
  *
  * A backup being exported ([exportTo]) is never rotated out, nor are the blobs it names swept, until its export ends.
+ *
+ * A saved copy (an export's zip, from this phone or another) is taken in as a backup of its own label, [FROM_FILE]
+ * ([takeIn]), checked whole first, and then restored as any backup is.
  */
 object Backups {
     const val BY_HAND = "by-hand"
     const val DAILY = "daily"
     const val BEFORE_SYNC = "before-sync"
 
-    /** The labels a backup may have. */
-    val LABELS: List<String> = listOf(BY_HAND, DAILY, BEFORE_SYNC)
+    /** The backup a restore makes first, of the library as it was, so that the restore can be undone ([restore]'s
+     * `backupFirst`). */
+    const val BEFORE_RESTORE = "before-restore"
+
+    /** The labels a backup made on the phone may have. */
+    val LABELS: List<String> = listOf(BY_HAND, DAILY, BEFORE_SYNC, BEFORE_RESTORE)
+
+    /** The label of a saved copy taken in ([takeIn]): a backup in the folder as the others are, never one [make]s. */
+    const val FROM_FILE = "from-a-file"
+
+    /** The labels a backup in the folder may have. */
+    private val NAMED: List<String> = LABELS + FROM_FILE
 
     /** How many backups of each label are kept. */
     const val KEEP = 3
@@ -98,11 +118,21 @@ object Backups {
     @Volatile
     internal var check: (File) -> Unit = BackupTables::quickCheck
 
+    /** The most a saved copy taken in may hold in all, its members' bytes read (the Sync import's bound; a test
+     * gives less). */
+    @Volatile
+    var takeInMax: Long = SyncFiles.IMPORT_MAX
+
     private val random = SecureRandom()
 
-    /** What [rotate] and [sweep] check under, and the backups being exported meanwhile (their absolute paths). */
+    /** What [rotate] and [sweep] check under, and the backups being exported or restored meanwhile (their absolute
+     * paths), which neither deletes. */
     private val lock = Any()
     private val exporting = HashSet<String>()
+
+    /** The staging folders of the saved copies being taken in meanwhile (their names: [TAKING]...[PART]). */
+    private val taking = HashSet<String>()
+    private const val TAKING = ".take-"
 
     /** A backup of [db]'s library tables and of [lib]'s kept files, labelled [label], made [now]: its file, or null,
      * and none made, without free space of twice what it needs. IllegalArgumentException for a label not in
@@ -118,6 +148,7 @@ object Backups {
         val folder = File(stateDir, FOLDER)
         folder.mkdirs()
         folder.listFiles()?.filter { it.isFile && isCutShort(it.name) }?.forEach { it.delete() }
+        synchronized(lock) { sweepTakes(folder) }
         val target = File(folder, "$label-${Stamps.stampOf(stamp).replace(":", "")}$SUFFIX")
         val part = File(folder, "${target.name}.${hex(6)}$PART")
         val blobs = File(folder, BLOBS)
@@ -209,6 +240,153 @@ object Backups {
     }
 
     /**
+     * A saved copy, the zip [exportTo] writes (from this phone or another), read from [input] and taken in as a backup
+     * labelled [FROM_FILE] and named by the copy's own time (`from-a-file-<UTC time>.sqlite`), the newest [KEEP] of
+     * them kept: its file, to restore as any backup is. [input] is left open for its caller to close.
+     *
+     * Read whole into a staging folder of its own before anything is placed: its members must be one copy named as a
+     * backup is and `blobs/<sha256>` alone (no other name, folder or path, nor one twice; a member's name is never used
+     * as a path), each blob its name's bytes by SHA-256, the copy one SQLite's quick check passes, of a schema this
+     * caracole restores, whose kept files are exactly those blobs; at most [takeInMax] read in all, and none taken
+     * without free space of twice its [size] where it is known. Otherwise a [NotABackupFile] in words, and the
+     * backups folder as it was. A write that fails (the disk full, say) is its IOException, nothing placed either.
+     */
+    fun takeIn(input: InputStream, stateDir: File, size: Long?): File {
+        val folder = File(stateDir, FOLDER)
+        folder.mkdirs()
+        if (size != null && size > takeInMax) throw NotABackupFile("it is more than a saved copy can be (${said(takeInMax)})")
+        if (size != null && freeSpace(folder) < 2 * size) throw NotABackupFile("there isn't room for it on the phone")
+        val stage = File(folder, "$TAKING${hex(6)}$PART")
+        synchronized(lock) {
+            sweepTakes(folder)
+            taking += stage.name
+        }
+        try {
+            if (!stage.mkdir()) throw IOException("$stage couldn't be made")
+            val (name, shas) = staged(ZipInputStream(input), stage)
+            val copy = File(stage, COPY)
+            checkCopy(copy, shas)
+            val stamp = name.substring(named(name)!!.first.length + 1, name.length - SUFFIX.length)
+            val target = File(folder, "$FROM_FILE-$stamp$SUFFIX")
+            val blobs = File(folder, BLOBS)
+            synchronized(lock) {
+                blobs.mkdirs()
+                for (sha in shas) {
+                    val to = File(blobs, sha)
+                    if (!to.isFile) Files.move(File(File(stage, BLOBS), sha).toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                }
+                Files.move(copy.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                rotate(folder, FROM_FILE, target)
+                sweep(folder)
+            }
+            return target
+        } finally {
+            stage.deleteRecursively()
+            synchronized(lock) { taking -= stage.name }
+        }
+    }
+
+    /** In a staging folder: the copy taken in, and its blobs under [BLOBS]. */
+    private const val COPY = "copy.sqlite"
+
+    private val SHA256 = Regex("[0-9a-f]{64}")
+
+    /** The members of [zip] written into [stage] ([COPY], `blobs/<sha256>`), each blob checked by its SHA-256 as it is
+     * written: the copy's name and the blobs' SHA-256s; a [NotABackupFile] for anything else (see [takeIn]). */
+    private fun staged(zip: ZipInputStream, stage: File): Pair<String, Set<String>> {
+        val blobs = File(stage, BLOBS).also { it.mkdir() }
+        var copy: String? = null
+        val shas = LinkedHashSet<String>()
+        var read = 0L
+        while (true) {
+            val entry = try {
+                zip.nextEntry
+            } catch (e: IOException) {
+                throw NotABackupFile("it isn't a whole zip (${e.message ?: e.javaClass.simpleName})", e)
+            } ?: break
+            val name = entry.name
+            val sha = name.removePrefix("$BLOBS/").takeIf { name.startsWith("$BLOBS/") && SHA256.matches(it) }
+            val to = when {
+                sha != null -> {
+                    if (!shas.add(sha)) throw NotABackupFile("it holds the file $sha twice")
+                    File(blobs, sha)
+                }
+                !entry.isDirectory && '/' !in name && '\\' !in name && named(name) != null -> {
+                    if (copy != null) throw NotABackupFile("it holds two copies of a library, $copy and $name")
+                    copy = name
+                    File(stage, COPY)
+                }
+                else -> throw NotABackupFile("it holds ${shown(name)}, which no saved copy of caracole's holds")
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            to.outputStream().use { out ->
+                val buffer = ByteArray(1 shl 16)
+                while (true) {
+                    val n = try {
+                        zip.read(buffer)
+                    } catch (e: IOException) {
+                        throw NotABackupFile("it isn't a whole zip (${e.message ?: e.javaClass.simpleName})", e)
+                    }
+                    if (n < 0) break
+                    read += n
+                    if (read > takeInMax) throw NotABackupFile("it holds more than a saved copy can (${said(takeInMax)})")
+                    digest.update(buffer, 0, n)
+                    out.write(buffer, 0, n)
+                }
+                out.fd.sync()
+            }
+            if (sha != null && JsonText.hex(digest.digest()) != sha) {
+                throw NotABackupFile("its file ${sha.take(12)}… isn't the bytes it is named by")
+            }
+        }
+        return (copy ?: throw NotABackupFile("it holds no copy of a library: it isn't a saved copy of caracole's")) to shas
+    }
+
+    /** The copy taken in checked (see [takeIn]): a [NotABackupFile] unless it is whole, of a schema restored here, and
+     * its kept files are exactly [shas]. */
+    private fun checkCopy(copy: File, shas: Set<String>) {
+        try {
+            check(copy)
+        } catch (e: Exception) {
+            throw NotABackupFile("its copy of the library is damaged (${e.message ?: e.javaClass.simpleName})", e)
+        }
+        val schema = BackupTables.schemaOf(copy) ?: throw NotABackupFile("its copy of the library isn't a database")
+        if (schema > Database.SCHEMA_VERSION) {
+            throw NotABackupFile("it is a newer caracole's (schema $schema): update caracole on this phone first")
+        }
+        if (!restorable(schema.toLong())) throw NotABackupFile("its copy is no library of caracole's (schema $schema)")
+        val named = try {
+            BackupTables.keptOf(copy).mapTo(HashSet()) { it.second }
+        } catch (e: Exception) {
+            throw NotABackupFile("its copy holds no library of caracole's (${e.message ?: e.javaClass.simpleName})", e)
+        }
+        val lacking = named - shas
+        if (lacking.isNotEmpty()) throw NotABackupFile("it doesn't hold ${count(lacking.size)}")
+        val extra = shas - named
+        if (extra.isNotEmpty()) throw NotABackupFile("it holds ${extra.size} files its copy of the library doesn't name")
+    }
+
+    /** A member's name for a line: at most 60 characters, its control characters as `?`. */
+    private fun shown(name: String): String {
+        val clean = name.map { if (it < ' ' || it == '\u007f') '?' else it }.joinToString("")
+        return if (clean.length > 60) clean.take(60) + "…" else clean
+    }
+
+    /** A bound for a line: "8 GiB", "512 MiB", else its bytes. */
+    private fun said(bytes: Long): String = when {
+        bytes >= (1L shl 30) && bytes % (1L shl 30) == 0L -> "${bytes shr 30} GiB"
+        bytes >= (1L shl 20) && bytes % (1L shl 20) == 0L -> "${bytes shr 20} MiB"
+        else -> "$bytes bytes"
+    }
+
+    /** The staging folders a take-in killed midway left, none being taken in now (under [lock]). */
+    private fun sweepTakes(folder: File) {
+        folder.listFiles()?.filter {
+            it.isDirectory && it.name.startsWith(TAKING) && it.name.endsWith(PART) && it.name !in taking
+        }?.forEach { it.deleteRecursively() }
+    }
+
+    /**
      * [file]'s library back into [database], in one write: this side's own records read ([keep]), the library's
      * tables put back as the backup has them (BackupTables.restore: a file that is no backup of this caracole's is
      * refused and nothing changes) and those records written over them ([putBack]), in one savepoint; then the
@@ -220,10 +398,26 @@ object Backups {
      * the backup holds no blob of, checked by its SHA-256, whose file no longer holds them either) or a path of the
      * rows, the backup's or the library's now, is no place in the library (an IOException: a link on it, say). A write
      * that fails after the tables came back is a [PartlyRestored]: restoring again finishes it.
+     *
+     * Given [backupFirst], a backup labelled [BEFORE_RESTORE] of the library as it is is made at that time first, in
+     * the same write, so the restore can be undone by restoring it; with no room for one (the owner's choice of
+     * 2026-12-20), the restore goes on with no way back, [Restored.undoable] false. A blob that can't be written is
+     * an IOException and nothing is restored. Meanwhile [file] is never rotated out, a backup made first restored
+     * itself among them.
      */
     fun restore(database: Database, lib: LibraryStore, file: File,
                 keep: (Db) -> JsonObject = OwnRecords::document,
-                putBack: (Db, JsonObject) -> Unit = OwnRecords::putBack): Restored = database.writeBlocking { db ->
+                putBack: (Db, JsonObject) -> Unit = OwnRecords::putBack,
+                backupFirst: Instant? = null): Restored = database.writeBlocking { db ->
+        val first = if (backupFirst == null) null else {
+            val key = file.toPath().toAbsolutePath().normalize().toString()
+            synchronized(lock) { exporting += key }
+            try {
+                makeAt(db, lib, file.parentFile.parentFile, Stamps.of(backupFirst), BEFORE_RESTORE)
+            } finally {
+                synchronized(lock) { exporting -= key }
+            }
+        }
         // The kept files of before, and those of a restore before this one that its files never caught up with (a
         // PartlyRestored's, [RESTORING] beside the backups): its tables came back, so they are no rows here any more.
         val owed = File(file.parentFile, RESTORING)
@@ -248,7 +442,7 @@ object Backups {
             throw PartlyRestored(e)
         }
         owed.delete()
-        done
+        done.copy(first = first, undoable = backupFirst == null || first != null)
     }
 
     /** Beside the backups: the kept files (path, SHA-256) before a restore whose files are not made its rows' yet,
@@ -430,10 +624,11 @@ object Backups {
 
     // --- the folder -------------------------------------------------------------------------------------------------
 
-    /** A backup's label and time by its name, `<label>-<yyyy-mm-ddTHHMMSSZ>.sqlite`; null for any other name. */
+    /** A backup's label (of [NAMED]) and time by its name, `<label>-<yyyy-mm-ddTHHMMSSZ>.sqlite`; null for any other
+     * name. */
     private fun named(name: String): Pair<String, Instant>? {
         if (!name.endsWith(SUFFIX)) return null
-        val label = LABELS.firstOrNull { name.startsWith("$it-") } ?: return null
+        val label = NAMED.firstOrNull { name.startsWith("$it-") } ?: return null
         val stamp = name.substring(label.length + 1, name.length - SUFFIX.length)
         if (stamp.length != 18 || stamp[10] != 'T' || stamp[17] != 'Z') return null
         val iso = "${stamp.substring(0, 13)}:${stamp.substring(13, 15)}:${stamp.substring(15, 17)}Z"
@@ -444,12 +639,13 @@ object Backups {
         }
     }
 
-    /** The copies of [label] beyond its newest [KEEP] deleted, never [made] nor one being exported (under [lock]). */
+    /** The copies of [label] beyond its newest [KEEP] deleted, oldest first, never [made] nor one being exported or
+     * restored (under [lock]). */
     private fun rotate(folder: File, label: String, made: File) {
         val copies = folder.listFiles()?.filter { it.isFile && named(it.name)?.first == label }
             ?.sortedBy { it.name } ?: return
-        copies.filter { it != made }.take(maxOf(0, copies.size - KEEP))
-            .filter { it.toPath().toAbsolutePath().normalize().toString() !in exporting }
+        copies.filter { it != made && it.toPath().toAbsolutePath().normalize().toString() !in exporting }
+            .take(maxOf(0, copies.size - KEEP))
             .forEach { it.delete() }
     }
 

@@ -139,6 +139,44 @@ class BackupRunnerTest {
         }
     }
 
+    @Test fun aRestoreFirstBacksUpTheLibraryAsItWasSoItCanBeUndone() {
+        val phone = phone()
+        assertEquals(Job.DONE, run(phone, phone.runner.backup(Backups.BY_HAND)).state)
+        val backup = Backups.list(phone.parts.stateDir).single()
+        val creep = phone.parts.database.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        phone.parts.database.writeBlocking { db -> db.execute("UPDATE songs SET title = 'Changed since' WHERE id = ?", creep.id) }
+        now = Instant.parse("2026-11-04T09:00:00Z")
+        assertEquals(Job.DONE, run(phone, phone.runner.restore(backup)).state)
+        val first = Backups.list(phone.parts.stateDir).single { it.label == Backups.BEFORE_RESTORE }
+        assertEquals(now, first.at)
+        phone.parts.database.read { db -> assertEquals("Creep", Songs.byId(db, creep.id)!!.title) }
+        // Undone: the backup made first restored, which backs up the restored library in its turn.
+        now = Instant.parse("2026-11-04T09:05:00Z")
+        val undone = run(phone, phone.runner.restore(first))
+        assertEquals(Job.DONE, undone.state, undone.asJson().toString())
+        phone.parts.database.read { db -> assertEquals("Changed since", Songs.byId(db, creep.id)!!.title) }
+        assertEquals(2, Backups.list(phone.parts.stateDir).count { it.label == Backups.BEFORE_RESTORE })
+    }
+
+    @Test fun aRestoreWithNoRoomToBackUpFirstGoesOnWithNoWayBack() {
+        val phone = phone()
+        assertEquals(Job.DONE, run(phone, phone.runner.backup(Backups.BY_HAND)).state)
+        val backup = Backups.list(phone.parts.stateDir).single()
+        val creep = phone.parts.database.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        phone.parts.database.writeBlocking { db -> db.execute("UPDATE songs SET title = 'Changed since' WHERE id = ?", creep.id) }
+        val room = Backups.freeSpace
+        try {
+            Backups.freeSpace = { 1024L }
+            val restored = run(phone, phone.runner.restore(backup))
+            assertEquals(Job.DONE, restored.state, restored.asJson().toString())
+            assertEquals(false, restored.outcome?.get("undoable")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toBoolean() })
+        } finally {
+            Backups.freeSpace = room
+        }
+        phone.parts.database.read { db -> assertEquals("Creep", Songs.byId(db, creep.id)!!.title) }
+        assertEquals(listOf(backup.file), Backups.list(phone.parts.stateDir).map { it.file }, "no backup made first")
+    }
+
     @Test fun aBackupSaysWhichFilesItCouldntKeepAndItsRestoreIsRefusedChangingNothing() {
         val phone = phone()
         val creep = phone.parts.database.read { db -> Songs.byKey(db, "radiohead/creep")!! }

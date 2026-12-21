@@ -2327,7 +2327,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     (`LibraryAt` "journal"); `outdated`, "YouTube audio out of date", Open Settings;
   - nothing posted without the right to notify (`areNotificationsEnabled`); AlertsTest on the device.
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
-  `before-sync`), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
+  `before-sync`, `before-restore`: the one a restore's `backupFirst` makes in its write, of the library as it was, so
+  it can be undone; with no room for it, restored all the same with no way back, `Restored.undoable` false and the
+  job's line saying so, the owner's choice of 2026-12-20; the backup restored never rotated out meanwhile), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
   made without twice the room (`freeSpace`), `stateDir/backups/<label>-<UTC time>.sqlite`:
   - the library's tables (`BackupTables.TABLES`: songs, versions, files, removed, kv and the phone's), the index tables
     empty, and the library's kept files by SHA-256 in `stateDir/backups/blobs/`, each read once and checked as it is
@@ -2338,6 +2340,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     the files too (an older app's before-sync copies hold the tables alone);
   - `exportTo`: one zip of the copy and `blobs/<sha256>`, `exportName` its name, refused for a backup that lacks a
     blob; a backup being exported is never rotated out nor its blobs swept until it ends;
+  - `takeIn`: such a zip (from this phone or another) taken in as a backup labelled `from-a-file` (`FROM_FILE`, never
+    one `make` takes; named by the copy's own time, its newest `KEEP` kept), then restored as any backup is: read
+    whole into a staging folder of its own (`backups/.take-<hex>.part/`, swept by the next take-in or backup unless
+    live), its members one copy named as a backup is and `blobs/<64 hex>` alone (a member's name never a path),
+    each blob checked by its SHA-256, the copy's quick check, its schema `restorable`, its kept files exactly the
+    blobs, `takeInMax` read at most (`SyncFiles.IMPORT_MAX`), none without twice its size free where the provider
+    says it; otherwise `NotABackupFile` in words, the folder as it was; placed under the rotate/sweep lock;
   - `restore(database, lib, file)`: in one write, this side's own records read (`OwnRecords.document`), the tables put
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
@@ -2374,7 +2383,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     in `SONGS` or named the library's there: a new one fails it until it is decided;
   - BackupsTest on the JVM.
 - **The jobs**: server/lookups' `BackupRunner`, `backup --label LABEL` and `backup --restore NAME` (a name in
-  `stateDir/backups/` alone), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
+  `stateDir/backups/` alone, a `before-restore` backup made first at the runner's clock), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
   and restore kinds, their words JobViews'), so on the queue's one worker, never beside a lookup's write; a restore
   owes every page again in its savepoint (`owePages`: each `render:<id>:phone` and `phone:render-build` forgotten),
   and the app then reloads the mirror, forgets the search's answers and queues the render job, after one done or one
@@ -2385,7 +2394,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
-  a backup missing files; How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
+  a backup missing files; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
+  taken in off the main thread (`takeIn`), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
+  its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:
+  `allowBackup` stays false); How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.

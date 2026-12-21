@@ -361,6 +361,164 @@ class BackupsTest {
         assertEquals("caracole-by-hand-2026-11-01T080000Z.zip", Backups.exportName(Backups.of(made)!!))
     }
 
+    // --- a saved copy taken in -------------------------------------------------------------------------------------
+
+    /** A phone of nothing yet: a new phone the owner moves to. */
+    private fun newPhone(): Phone {
+        val dir = tmp.newFolder()
+        return Phone(TestDb.fresh(dir).also { opened += it }, File(dir, "library"), File(dir, "state"))
+    }
+
+    /** [made] saved as Save a copy writes it. */
+    private fun saved(made: File): ByteArray = ByteArrayOutputStream().also { Backups.exportTo(made, it) }.toByteArray()
+
+    /** The entries of the zip [bytes], in order. */
+    private fun entries(bytes: ByteArray): LinkedHashMap<String, ByteArray> {
+        val entries = LinkedHashMap<String, ByteArray>()
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                entries[entry.name] = zip.readBytes()
+            }
+        }
+        return entries
+    }
+
+    /** A zip of [entries], in order. */
+    private fun zipOf(entries: Map<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { out ->
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            for ((name, data) in entries) {
+                zip.putNextEntry(java.util.zip.ZipEntry(name))
+                zip.write(data)
+                zip.closeEntry()
+            }
+        }
+    }.toByteArray()
+
+    /** Every name under [dir], relative, sorted. */
+    private fun tree(dir: File): List<String> =
+        dir.walkTopDown().filter { it != dir }.map { it.relativeTo(dir).path }.sorted().toList()
+
+    @Test fun aSavedCopyTakenInOnANewPhoneIsListedAndRestoresTheSameLibrary() {
+        val old = phone()
+        val made = make(old, at(1))
+        val library = old.read { db -> library(db) }
+        val fresh = newPhone()
+        val bytes = saved(made)
+
+        val taken = Backups.takeIn(bytes.inputStream(), fresh.state, bytes.size.toLong())
+
+        assertEquals(File(backups(fresh), "from-a-file-2026-11-01T080000Z.sqlite"), taken)
+        val listed = Backups.list(fresh.state).single()
+        assertEquals(Backups.FROM_FILE, listed.label)
+        assertEquals(at(1), listed.at)
+        assertEquals(0, listed.missing)
+        assertEquals(Database.SCHEMA_VERSION, listed.schema)
+        assertEquals(blobs(old), blobs(fresh))
+        assertEquals(listOf(Backups.BLOBS) + blobs(old).map { "${Backups.BLOBS}/$it" }.sorted() + taken.name,
+                     tree(backups(fresh)).sorted(), "nothing staged is left")
+
+        Backups.restore(fresh.database, fresh.store, taken)
+
+        assertEquals(library, fresh.read { db -> library(db) })
+        assertEquals(emptyList(), filesNotHoldingTheirRows(fresh))
+        // Taken in again: the same one, listed once.
+        Backups.takeIn(bytes.inputStream(), fresh.state, null)
+        assertEquals(listOf(taken), Backups.list(fresh.state).map { it.file })
+    }
+
+    @Test fun theNewestThreeTakenInAreKeptAndNoneIsABackupMadeOnThePhone() {
+        val old = phone()
+        val copies = (1..4).map { saved(make(old, at(it))) }
+        val fresh = newPhone()
+        for (bytes in copies) Backups.takeIn(bytes.inputStream(), fresh.state, null)
+        assertEquals((4 downTo 2).map { "from-a-file-2026-11-%02dT080000Z.sqlite".format(it) },
+                     Backups.list(fresh.state).map { it.file.name })
+        assertFailsWith<IllegalArgumentException> {
+            fresh.write { db -> Backups.make(db, fresh.store, fresh.state, at(5), Backups.FROM_FILE) }
+        }
+    }
+
+    @Test fun aFileThatIsNoWholeSavedCopyIsRefusedInWordsAndChangesNothing() {
+        val old = phone()
+        val made = make(old, at(1))
+        val good = entries(saved(made))
+        val copyName = made.name
+        val sha = good.keys.first { it.startsWith("blobs/") }
+        val fresh = newPhone()
+        // A backup already there, and its blobs: none of it is touched by a refusal.
+        val other = phone()
+        val mine = make(other, at(9))
+        File(fresh.state, Backups.FOLDER).mkdirs()
+        mine.copyTo(File(backups(fresh), mine.name))
+        File(backups(other), Backups.BLOBS).copyRecursively(File(backups(fresh), Backups.BLOBS))
+        val before = tree(backups(fresh))
+        val newer = made.copyTo(tmp.newFile("newer.sqlite"), overwrite = true).also {
+            BundledSQLiteDriver().open(it.path).use { c -> c.execSQL("PRAGMA user_version = ${Database.SCHEMA_VERSION + 1}") }
+        }
+        val broken = good.getValue(copyName).copyOf().also { it.fill(0x5a, 4096, minOf(it.size, 8192)) }
+
+        val cases: Map<String, ByteArray> = mapOf(
+            "a blob that isn't its bytes" to zipOf(good + (sha to "other bytes".toByteArray())),
+            "a blob missing" to zipOf(good - sha),
+            "a blob its copy doesn't name" to zipOf(good + ("blobs/" + Canonical.sha256Hex("extra".toByteArray()) to "extra".toByteArray())),
+            "a path out of the folder" to zipOf(good + ("../../evil" to "x".toByteArray())),
+            "a blob in a path" to zipOf(good + ("blobs/../$copyName" to "x".toByteArray())),
+            "another file" to zipOf(good + ("notes.txt" to "x".toByteArray())),
+            "two copies" to zipOf(good + ("daily-2026-11-02T080000Z.sqlite" to good.getValue(copyName))),
+            "no copy" to zipOf(good - copyName),
+            "a copy of a newer caracole" to zipOf(mapOf(copyName to newer.readBytes()) + (good - copyName)),
+            "a copy that is no database" to zipOf(mapOf(copyName to "not a database".toByteArray()) + (good - copyName)),
+            "a copy that fails its check" to zipOf(mapOf(copyName to broken) + (good - copyName)),
+            "no zip at all" to "just some text, no zip".toByteArray(),
+            "a zip cut short" to saved(made).let { it.copyOf(it.size / 2) },
+        )
+        for ((case, bytes) in cases) {
+            val refused = assertFailsWith<NotABackupFile>(case) { Backups.takeIn(bytes.inputStream(), fresh.state, null) }
+            assertTrue(refused.message!!.isNotBlank(), case)
+            assertEquals(before, tree(backups(fresh)), case)
+        }
+        // More than twice the room it needs is not free: refused before anything is read.
+        Backups.freeSpace = { 10L }
+        try {
+            val bytes = saved(made)
+            assertFailsWith<NotABackupFile> { Backups.takeIn(bytes.inputStream(), fresh.state, bytes.size.toLong()) }
+            assertEquals(before, tree(backups(fresh)))
+        } finally {
+            Backups.freeSpace = { it.usableSpace }
+        }
+        assertEquals(emptyList(), fresh.read { db -> db.query("SELECT path FROM files") { it.text(0)!! } })
+    }
+
+    @Test fun whatATakeInKilledMidwayLeftIsSweptByTheNextBackupOrTakeIn() {
+        val phone = phone()
+        make(phone, at(1))
+        val left = File(backups(phone), ".take-0123456789ab.part").also { File(it, Backups.BLOBS).mkdirs() }
+        File(left, "copy.sqlite").writeText("cut short")
+        make(phone, at(2))
+        assertFalse(left.exists())
+        left.mkdirs()
+        val bytes = saved(make(phone, at(3)))
+        Backups.takeIn(bytes.inputStream(), phone.state, null)
+        assertFalse(left.exists())
+    }
+
+    @Test fun aFileTakenInIsReadAtMostToItsBound() {
+        val old = phone()
+        val bytes = saved(make(old, at(1)))
+        val fresh = newPhone()
+        val bound = Backups.takeInMax
+        Backups.takeInMax = 1024
+        try {
+            val refused = assertFailsWith<NotABackupFile> { Backups.takeIn(bytes.inputStream(), fresh.state, null) }
+            assertTrue(refused.message!!.isNotBlank())
+            assertEquals(emptyList(), Backups.list(fresh.state))
+            assertEquals(emptyList(), backups(fresh).list()?.filter { it != Backups.BLOBS } ?: emptyList<String>())
+        } finally {
+            Backups.takeInMax = bound
+        }
+    }
+
     // --- restore ----------------------------------------------------------------------------------------------------
 
     @Test fun aRestorePutsTheTablesAndFilesBackAndKeepsThisSidesOwnRecords() {
@@ -458,6 +616,36 @@ class BackupsTest {
             assertTrue(OwnRecords.isOwn(key), key)
         }
         for (key in listOf("youtube:1", "youtube-wanted:1")) assertFalse(OwnRecords.isOwn(key), key)
+    }
+
+    @Test fun aRestoreAskedToBacksUpTheLibraryFirstAndTheOldestOfThoseIsRestoredToo() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        val before = phone.read { db -> library(db) }
+        phone.write { db -> db.execute("UPDATE versions SET label = 'since'") }
+        val since = phone.read { db -> library(db) }
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(2))
+        assertEquals(before, phone.read { db -> library(db) })
+        val first = Backups.list(phone.state).single { it.label == Backups.BEFORE_RESTORE }
+        assertEquals(at(2), first.at)
+        // Three of them already, the oldest the one restored: it is never rotated out by the one made first.
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(3))
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(4))
+        Backups.restore(phone.database, phone.store, first.file, backupFirst = at(5))
+        assertEquals(since, phone.read { db -> library(db) }, "undone")
+        assertEquals(3, Backups.list(phone.state).count { it.label == Backups.BEFORE_RESTORE })
+        // No room for the backup first: restored all the same, with no way back.
+        val listed = Backups.list(phone.state).map { it.file }
+        Backups.freeSpace = { 10L }
+        val restored = try {
+            Backups.restore(phone.database, phone.store, made, backupFirst = at(6))
+        } finally {
+            Backups.freeSpace = { it.usableSpace }
+        }
+        assertFalse(restored.undoable)
+        assertNull(restored.first)
+        assertEquals(before, phone.read { db -> library(db) })
+        assertEquals(listed, Backups.list(phone.state).map { it.file })
     }
 
     @Test fun aRestoreTwiceIsTheSameAndANonBackupIsRefusedChangingNothing() {
