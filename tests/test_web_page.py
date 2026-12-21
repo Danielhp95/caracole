@@ -337,7 +337,7 @@ def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, t
     assert "Radiohead - Creep" in cfg.wanted_file.read_text(encoding="utf-8")
     # The foot line counts the songs, the one requested among them, and what is wanted.
     assert re.search(r'<p class="lib-foot" id="lib-foot"><b>2</b> songs · <a class="status-link"[^>]*>1 wanted</a></p>',
-                     dom) and 'placeholder="Search songs and sites"' in dom
+                     dom) and 'placeholder="Search or add a song"' not in dom
     # One song: no list of requests.
     assert re.search(r'<aside[^>]*id="tray"[^>]*hidden', dom)
 

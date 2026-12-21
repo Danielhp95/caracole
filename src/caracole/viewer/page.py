@@ -206,7 +206,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 18  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 19  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -227,7 +227,8 @@ PAGES_VERSION = 18  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # card's look: the versions list's kinds as tiles that open, Default and Use on its rows; Instruments' two choices as
 # icons, its Harmony a row a progression with its chords; a songbook's contents as rows under its two files (2026-12-19); 17: one look with
 # the library: its greys, corners and shadow, and what is picked in the accent's words on a wash of it (2026-12-19); 18: a
-# link held copies it, the video's address at the sheet's head among them (2026-12-19)
+# link held copies it, the video's address at the sheet's head among them (2026-12-19); 19: the settings and the
+# harmonica page's More say that a double tap beside the song hides the controls (2026-12-20)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -1241,7 +1242,8 @@ def _words(text: str) -> list[str]:
 # characters too, then Pinyin, then Strum volume, its label and four speakers on one line: the instrument is the
 # rail's Sheet for), Screen (Keep the screen on, the minutes the screen stays on after
 # the last touch in a stepper at its right, "Off", "10 min" … "60 min": screen.js keeps them for every page, viewer.js
-# draws them); after a rule, Reset all, quiet. No Transpose here: the bar's − and + and the key list transpose, the
+# draws them; under it a hint, the double tap that hides the controls, said nowhere else); after a rule, Reset all,
+# quiet. No Transpose here: the bar's − and + and the key list transpose, the
 # key list's key as written and Reset all bring it back. A section none of whose rows shows hides (viewer.js). Harmony
 # is no place here: it is the overlay's third tab, which viewer.js draws (``harmonyPane``).
 # Each kind of control has one look: a stepper for a number, a segmented control for one of a few, pills or a menu
@@ -1361,7 +1363,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" data-hint id="set-screen-head">Screen</h3>
 <div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>
-<output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div></div>
+<output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div>
+<p class="hint" id="full-hint" data-hint>A double tap beside the song hides the controls.</p></div>
 <div class="panel-end ruled"><button type="button" class="quiet" id="reset-all">Reset all</button></div>
 </section>
 """ + _KEY_LIST + """<section class="sheet-ui card" id="card" hidden role="dialog" aria-labelledby="card-name">

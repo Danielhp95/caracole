@@ -3676,8 +3676,10 @@
     }
     if (foot.textContent !== line.textContent || !foot.childNodes.length) foot.replaceChildren(line);
     foot.hidden = !every.length;
+    // Served on a wide screen, the box says it takes a link too (a video's, a UG page's: youtubeVideo, ugLink); a
+    // phone, and the file, which reads no link, count the songs it searches.
     input.placeholder = server && !every.length ? "Search or add a song"
-      : server && !(narrow && narrow.matches) ? "Search songs and sites"
+      : server && !(narrow && narrow.matches) ? "Search, or paste a link"
         : "Search " + plural(every.length, "song");
     // Which caracole wrote the page, and when: "Updated by caracole 0.9.9 · 4 Dec, 10:43." (a page an older one
     // wrote names no version: "Updated by caracole 4 Dec, 10:43.").

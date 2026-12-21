@@ -803,7 +803,7 @@ const caracoleRows = (icons, does) => {
           go.disabled = true;
           send(gate, query, true);
         });
-        go.title = "LaCuerda's own search, 1 request. Adding to its catalogue";
+        go.title = "LaCuerda's own search, 1 request. Adding to its catalogue. Enter in the search box sends it too";
         line.appendChild(go);
       }
       return drawn(line, asks);
@@ -1161,7 +1161,8 @@ const caracoleRows = (icons, does) => {
     const go = askTile(name, "ask-lacuerda", (e) => ask(e.currentTarget), quiet);
     go.title = search
       ? "LaCuerda's own search for “" + search + "”, 1 request. Its songs join our copy of its catalogue. " +
-        "Once asked, we read its page for “" + name + "” instead: its list doesn't reach " + letter + " yet."
+        "Once asked, we read its page for “" + name + "” instead: its list doesn't reach " + letter + " yet. " +
+        "Enter in the search box sends it too."
       : "LaCuerda's list doesn't reach " + letter + " yet. We read its page for “" + name + "”, 1 request.";
     return go;
   };

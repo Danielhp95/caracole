@@ -522,8 +522,8 @@ _MORE_ICON = _CONTROLS[_CONTROLS.index("<svg", _CONTROLS.index('id="more"')):
 # page.py's _CONTROLS), or in its place the neck, the overlay's sheet opened or closed (below 1200 px, as the
 # viewer's); ♪, each hole's note on it in its place (pressed while it shows); the viewer's arrow down to a line
 # (page.py's _SCROLL_ICON), scrolling by itself, pressed while it is on; last, the sheet's ⋯, More, the page's one
-# setting, a small box over it headed Text with the text size and the theme on one line (the page has no settings
-# panel). Each after the harp has its word under its icon, as the viewer's: Instruments, Notes, Scroll, More. A tab
+# setting, a small box over it headed Text with the text size and the theme on one line, and under them the double
+# tap beside the tab that hides the controls, the page's one way to (it has no settings panel). Each after the harp has its word under its icon, as the viewer's: Instruments, Notes, Scroll, More. A tab
 # shown as written has the overlay's buttons, Scroll and More alone.
 _BAR = """<div class="bar" id="bar" data-controls hidden role="region" aria-label="Controls">
 <div class="bar-in">
@@ -547,7 +547,7 @@ _BAR = """<div class="bar" id="bar" data-controls hidden role="region" aria-labe
 <button type="button" id="theme-light" aria-pressed="false">Light</button>
 <button type="button" id="theme-dark" aria-pressed="false">Dark</button>
 </span>
-</span></span></span>
+</span><span class="hint" id="full-hint">A double tap beside the tab hides the controls.</span></span></span>
 </div>
 </div>
 """

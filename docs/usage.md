@@ -2190,7 +2190,7 @@ tour.
 
 From the folder, the page can't ask the sites. Press Enter and it shows the `caracole search`
 command to run, quoted for your shell, with **Copy**. It shows the command at once when nothing in
-your library matches. Served, typing searches the sites too. A key typed on its own filters your
+your library matches. Served, Enter searches the sites too. A key typed on its own filters your
 songs only, because the sites' indexes know no keys.
 
 While you search, the ← at the left of the box brings the list back as it was. Click in the empty
@@ -2387,7 +2387,7 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 ×, Escape or the browser's Back closes the panel on top.
 
 **Hide controls**, in the settings' head, or a double tap beside the song gives the song the whole
-screen. Tap the handle at the foot to get the controls back. A phone on its side does this by
+screen (the settings' Screen says so). Tap the handle at the foot to get the controls back. A phone on its side does this by
 itself.
 
 The pages take no keyboard shortcuts, so the browser's keys and a Bluetooth page turner scroll
@@ -2670,7 +2670,7 @@ harptabs.com's page names, then the first harp for the song's key, then a C harp
 | The version line | "Harmonica · Tab 1 of 2". Tap it for the same list as on the sheet. |
 | **Tab as text**, at the foot | Opens `harmonica-1.txt`. |
 
-Its More holds the text size and the theme alone. A double tap beside the tab hides the controls, as on a sheet, and the
+Its More holds the text size and the theme alone, and says that a double tap beside the tab hides the controls, as on a sheet; the
 screen stays on for the minutes you set there. The address keeps the harp, Notes, the text size
 and the scroll speed (`harmonica-1.html#harp=A&notes=1&fs=20`), and `theme=` and `awake=` as a
 sheet's does.
@@ -3092,8 +3092,11 @@ that. The phone's app shows the same card with three steps, downloading the site
 
 #### Searching
 
-The search box filters your songs as you type. From the third letter (the second for Chinese) it
-also searches the sites' offline indexes, a moment after you stop typing. No Enter is needed.
+The search box filters your songs as you type. To search the sites' offline indexes too, press
+Enter or **Search the sites for “…”** under your songs (from the third letter, the second for
+Chinese). A search none of your songs match, or a pasted link, goes to the sites by itself. Served on
+a wide screen, the empty box says "Search, or paste a link" (a phone's counts your songs): see [A pasted YouTube link](#a-pasted-youtube-link)
+and [A pasted Ultimate Guitar link](#a-pasted-ultimate-guitar-link).
 
 Results come under the same artist headers as the list. A header counts your songs by that
 artist and, for an artist the query names, what the indexes list ("Estopa · you have 2 · UG 60 ·
@@ -3205,7 +3208,8 @@ the output. A title ("creep") or a name LaCuerda lists under another spelling ge
 
 ##### Keys in the search box
 
-Enter never fetches a song. It moves to the first result (and may send LaCuerda's search, above).
+Enter never fetches a song. It moves to the first result (and may send LaCuerda's search, above:
+its button's tooltip says so).
 ↓ goes to the first result's button. Escape returns to your songs with the search kept. Press it
 again to clear the search, and once more in the empty box to leave it. The box's × clears it and
 keeps you searching. The ← at the box's left, or Back, leaves the search.
@@ -3798,7 +3802,7 @@ only to bring the bar played back into view.
 It starts on the first guitar track with a tab. **Tracks** opens a list of the file's tracks with
 ticks, each with its instrument ("6 strings"); on a wide screen each is a chip in the bar: tap one
 to show it instead, or Shift-, Ctrl- or ⌘-tap (press and hold on a touch screen) to add or remove
-it alongside others. Each track's speaker mutes it, even while playing. A track with no tab (piano, drums) shows as a score. A Power Tab file (`.ptb`)
+it alongside others (the chips' tooltip says so). Each track's speaker mutes it, even while playing. A track with no tab (piano, drums) shows as a score. A Power Tab file (`.ptb`)
 stays a download, since alphaTab can't read it.
 
 Nothing is written into the library. The file is read when you open the page, and only a file the
