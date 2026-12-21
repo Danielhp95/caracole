@@ -944,7 +944,7 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   restored here", and a file that isn't a caracole backup "no backup of caracole's"; neither offers Restore.
 
 A backup, its daily one and a restore are requests like a lookup, one at a time in the Journal ("Backed up
-(by-hand)", "Restored the library of 2026-11-10 09:14"), never run beside a lookup.
+(by-hand)", "Restored the library of 10 Nov, 09:14"), never run beside a lookup.
 
 ## Chords from audio: the models
 
