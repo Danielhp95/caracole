@@ -19,6 +19,8 @@ import kotlinx.coroutines.withContext
  * ("52 MB on a metered network?", SiteCatalogues.question), whoever queued the job, until it is answered
  * ([Settings.cataloguesAnswered]). [follow] picks up the newest catalogues job (the Journal's Try again, a tap before
  * the screen was left); [close] takes the question's window away unanswered, so the next screen asks it again.
+ * [canStop] is told whether the job followed may be stopped now (its download: Job.stoppable), and [stop] asks it to
+ * (JobQueue.stop): it ends "Stopped: nothing was installed", its file deleted, and the next tap downloads again.
  * [scope] is the screen's scope as it is now (Settings makes a new one at each start).
  */
 class CataloguesFlow(
@@ -27,6 +29,7 @@ class CataloguesFlow(
     private val settings: Settings,
     private val phone: suspend () -> Phone?,
     private val say: (String) -> Unit,
+    private val canStop: (Boolean) -> Unit = {},
     private val ended: (Job) -> Unit,
 ) {
     /** The catalogues' job followed now, if any. */
@@ -63,6 +66,15 @@ class CataloguesFlow(
         }
     }
 
+    /** A Stop of the newest catalogues job, while it downloads (JobQueue.stop); its line says the rest. */
+    fun stop() {
+        scope().launch {
+            val phone = phone() ?: return@launch
+            val job = SiteCatalogues.newestOf(phone.queue.snapshot()) ?: return@launch
+            if (phone.queue.stop(job.id)) canStop(false)
+        }
+    }
+
     /** The question's window taken away unanswered (Settings.cataloguesAnswered not written): a rotation, say. */
     fun close() {
         following?.cancel()
@@ -79,6 +91,7 @@ class CataloguesFlow(
             while (true) {
                 val job = phone.queue.job(id) ?: return@launch
                 say(lineOf(phone, job))
+                canStop(job.state == Job.RUNNING && job.stoppable && !job.stopAsked)
                 if (SiteCatalogues.over(job.state)) {
                     ended(job)
                     question(phone, job)
@@ -104,7 +117,8 @@ class CataloguesFlow(
                 .getOrNull() to Caracole.metered(app)
         }
         val key = SiteCatalogues.keyOf(job.id, job.queuedAt)
-        SiteCatalogues.question(job.state, JobViews.line(job).tone, asking, key, settings.cataloguesAnswered, metered)
+        SiteCatalogues.question(job.state, JobViews.line(job).tone, asking, key, settings.cataloguesAnswered, metered,
+                                line = job.stages.firstOrNull()?.detail)
             ?.let { askMetered(key, it) }
     }
 

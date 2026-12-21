@@ -51,21 +51,25 @@ object PhoneKinds {
                           otherwise = "{size} to download: waiting for your go-ahead in Settings (a metered network)",
                           formerly = listOf("{size} to download: waiting for Wi-Fi or your go-ahead",
                                             "{size} to download: waiting for your go-ahead to use mobile data"),
-                          doing = "Downloading the site catalogues")
+                          pauses = listOf(STOPPED), doing = "Downloading the site catalogues")
 
     /** The chord models downloaded (the design's §8.4): its stage's words while it runs are what it is doing
      * (`{doing}`: "Asking GitHub for the chord models", "Downloading the chord models · 21 of 55 MB", "Checking the
      * chord models"), {size} the bytes on the phone once done; its [Kind.otherwise] the catalogues' metered stop, in
-     * the catalogues' words, and its other wait ([Kind.pauses]) GitHub's hour spent, core.catalogues' [LIMITED]
-     * words, whose {time} is when it may be asked again. */
+     * the catalogues' words, and its other waits ([Kind.pauses]) GitHub's hour spent, core.catalogues' [LIMITED]
+     * words, whose {time} is when it may be asked again, and a Stop ([STOPPED]). */
     val MODELS = Kind("models", "models:", "Download the chord models", "The chord models", "models" to "Chord models",
                       "{doing}", "Chord models ready · {size}", "Not downloaded: {why}",
                       otherwise = "{size} to download: waiting for your go-ahead in Settings (a metered network)",
-                      pauses = listOf(LIMITED), doing = "Downloading the chord models")
+                      pauses = listOf(LIMITED, STOPPED), doing = "Downloading the chord models")
 
     /** core.catalogues' Limited, its words as a template ([Limited.WORDS]): GitHub's share of the hour spent, {time} the
      * minute after which it may be asked again. */
     const val LIMITED = Limited.WORDS
+
+    /** A download the owner stopped (JobQueue.stop): a way to end that waits for the next tap, no failure (no alert),
+     * whose words say nothing was left half-installed. The catalogues' and the chord models' alike. */
+    const val STOPPED = "Stopped: nothing was installed"
 
     val ALL: Map<String, Kind> = listOf(RENDER, REDRAW, INBOX, BACKUP, RESTORE, CATALOGUES, MODELS).associateBy { it.kind }
 

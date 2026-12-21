@@ -165,12 +165,12 @@ class MirrorPageDataTest {
         val card = songs.last()
         assertEquals(mine, card.getValue("id").jsonPrimitive.long)
         assertEquals(listOf("id", "artist", "artists", "title", "display", "status", "review", "added", "key", "lyricsFrom",
-                            "files", "source", "identity", "sortArtist", "sortTitle", "artistLetter", "titleLetter", "search",
+                            "files", "source", "identity", "sortArtist", "sortTitle", "search",
                             "sites"), card.keys.toList())
         assertEquals("Hoppípolla", card.getValue("title").jsonPrimitive.content)
         assertEquals("sigur-ros/hoppipolla", card.getValue("identity").jsonPrimitive.content)
         assertEquals(JsonNull, card.getValue("key"))
-        assertEquals("S" to "H", card.getValue("artistLetter").jsonPrimitive.content to card.getValue("titleLetter").jsonPrimitive.content)
+        assertEquals("s" to "h", card.getValue("sortArtist").jsonPrimitive.content.take(1) to card.getValue("sortTitle").jsonPrimitive.content.take(1))
         val files = card.getValue("files").jsonArray.map { it.jsonObject }
         assertEquals(listOf("sheet.txt", "guitar-2.gp5", "guitar-10.gp5", "tab.txt"),
                      files.map { it.getValue("name").jsonPrimitive.content }, "the line's order")

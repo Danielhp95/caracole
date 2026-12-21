@@ -51,7 +51,7 @@
   margin: 0; overflow-wrap: anywhere; text-align: right; }
 /* A tip's words open leftwards from the card's right edge, as the sites' marks' do. */
 .about .tap-tip > .info-tip-text { left: auto; right: 0; margin: 0; }
-.about dd > a { color: var(--auto); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.about dd > a { color: var(--auto); }
 .card-label em { margin-left: 8px; font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; }
 
 /* What you play from it: a tile each, a row each, one row at every width: its body opening what it holds (its name,
@@ -351,6 +351,14 @@ details.lyrics-missing[open] .lyrics-manual { background: var(--raised); }
   .play .marks > .source { min-width: var(--mark-size); height: var(--mark-size); padding: 0 calc(2 * var(--sp)); font-size: 8px;
     line-height: 14px; }
   .play .marks > img.source { width: var(--mark-size); padding: calc(1 * var(--sp)); }
+}
+@media (min-width: 1200px) and (not (pointer: coarse)) {
+  /* From 1200 px, except on a touch screen, the sites' marks a third larger, their letters 8 px (6 px below: unread at 1280, the
+     analysis of 2026-12-19), the tile a fifth wider, as tall as before, and the glyph moved up and left of them, so
+     that both read and a line keeps its height. */
+  .play { --mark-size: calc(12.6 * var(--sp)); width: calc(32.4 * var(--sp)); }
+  .play:has(> .marks) svg.glyph { translate: calc(-3.5 * var(--sp)) calc(-2.5 * var(--sp)); }
+  .play .marks > .source { padding: 0 calc(1.5 * var(--sp)); font-size: 8px; line-height: calc(12.6 * var(--sp)); }
 }
 /* One way to each thing (the owner's ask of 2026-12-01): an opened card's tiles open what its line's buttons do, so
    while it is open, under its line or in the laptop's pane, the line keeps their room but not them. */

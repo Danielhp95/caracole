@@ -68,7 +68,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
   (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
   its intent names (`Answered`; Android does so for a tap of its body alone); its words, Settings'
-  last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
+  last sync (`Syncs.last`: the newer of the unattended outcome and the queue's newest `sync:` job over, a sheet's
+  sync among them, `Syncs.outcomeOf` its words; "Last sync today, 10:20 · Up to date") and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
   job's view `appSays`, `SyncRoutes.alone`), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
@@ -472,8 +473,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     requests LRCLIB's and its own, the audio gone after). Settings' YouTube audio row (server's `YouTubeRow`, the
     design's §7, `BuildConfig.YTDLP_VERSION` pins.json's): no row without an engine (an x86_64 phone of the release),
     whatever `youtubeProblem` says; else "Off (the computer's settings)", "Needs the chord models", "Cooling down
-    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · yt-dlp 2026.11.23 · N runs in the last
-    24 hours" (core.youtube's `DayBudget.runs`, the phone's day's one count: a rolling 24 hours of `events` of `youtube`
+    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · N of 50 YouTube visits in the
+    last 24 hours", no "yt-dlp" or version in a reader's row (core.youtube's `DayBudget.runs`, the phone's day's one count: a rolling 24 hours of `events` of `youtube`
     that ran, ok, error or blocked, never budget; no limit said); a read that fails said in the row and logged;
     YouTubeRowTest on the JVM.
     `process()` is a `ProcessYtDlp`, core's `YtDlpProcess` over `YtDlpClient`, a client of its own a run, closed with
@@ -508,7 +509,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `catalogues:imported`, saying each step (`MergeProgress.words` through `Paced`), the lookups queued meanwhile let
   go first once GitHub's list is read and once the file is in (`yieldToQueued`), never inside the merge's write; a metered network's stop waits for the go-ahead alone
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
-  the phone starts (`CataloguesRunner.sweep`). The app's Settings row and the library's Getting started card
+  the phone starts (`CataloguesRunner.sweep`). It keeps the file it chose from the listing in kv `catalogues:listed`
+  (`{"name", "bytes"}`), so Settings says "Download · 52 MB" before the next tap with no request of its own
+  (`SiteCatalogues.sizeBefore`: the weekly look's note, then `catalogues:asking`, then that, never the file imported
+  already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
+  (`JobContext.stoppable`, off before the merge's one write): its progress throws, Download deletes the file, the
+  folder is emptied, and the job ends done in `PhoneKinds.STOPPED`'s words ("Stopped: nothing was installed", a
+  pause: no alert, no metered question after it). The app's Settings row and the library's Getting started card
   ask natively, `CataloguesFlow` (`SiteCatalogues`; the card's row is `/app/catalogues`, its step marked done on the
   page as the download ends done); no first-start offer. The card's data is `server.start`, `StartCard`, written on
   every page from a site's catalogue on the phone and a sync with a computer (kv `sync:peer:`).
@@ -544,7 +551,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   a request while one waits or runs answered by that one; the queue's one worker and nothing else calling `fetch`
   are its "one fetch at a time"), modelled on `CataloguesRunner`: its one stage says "Asking GitHub for the chord
   models…", "Downloading the chord models · 21 of 55 MB" (its done and total the stage's progress too) and "Checking
-  the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; the
+  the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; a Stop
+  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone, its progress throwing: the `.part` folder
+  deleted, the whole files kept in `.c*.kept` as a failed fetch keeps them, nothing placed, the job done in
+  `PhoneKinds.STOPPED` (a pause), and the row "Not downloaded · 55 MB" with Download again; the
   lookups queued meanwhile let go first before and after `fetch`, never between its requests; a metered network's
   stop the catalogues' own (`otherwise`, a wait), a `Limited` a wait too in its own words (the kind's `pauses`), kept
   in kv `models:not-before`; any other refusal "Not downloaded: WHY". `PhoneDeps.models` (a `ModelsSource`, this
@@ -1258,7 +1268,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`PeerState.keyVersion`, `Units.otherKeys`: an `OtherKeys`, a PeerError, in `Units.OTHER_KEYS`' words), so
   `compare` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
   (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words at the page's foot, never the
-  silence of no caracole answering (any other PeerError or SyncError there); `Give.document` and `SyncFiles.export`
+  silence of no caracole answering (any other PeerError or SyncError there, which Settings alone says: kept as
+  `Settings.unreached`, the address, when and why, until a sync reaches it, shown under the computer's card with what
+  to check, never a notification or a page message); `Give.document` and `SyncFiles.export`
   say the phone's (`key_version`, Normalize.KEY_VERSION), and `SyncFiles.read` refuses a file of other rules
   (`FileError.OTHER_KEYS`, SyncFileRoutes: 409). A computer or a file that names none is read as before.
 - **The engine's comparison** (`SyncEngine.compare`) carries, beside its differences, its `kind` (`"computer"` or
@@ -2016,10 +2028,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   EXTRA_STREAM (else the share's ClipData), one at a time, read whole while the share's grant holds, at most
   `InboxShare.MAX_BYTES` (64 MiB), with its display name and type, and staged and queued before the next is read, each
   its own line; only a `content:` address (`ShareActivity.refused`: a `file:` one could name caracole's own files, which
-  its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, each file's answer
-  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") said on the library page
-  when it is in front (`PageMessages.offer`, Open to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
-  (`Notifications.shared`), Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
+  its process may open; its own FileProvider shares the cache's `handoff/` alone). Its screen is a dialog over the app
+  that shared (`Theme.Caracole.Share`, translucent, no recreation on a rotation, none taking the share again after its
+  process went): "Filing {name}" (or "Filing 2 files") and Close while it reads and waits; each file's answer
+  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") goes where `ShareRoute`
+  says, the first that takes it: that dialog while it shows (its title and text, Open the song or Open the Journal,
+  Close; `ShareActivity.onScreen`), closed before it the library page when it is in front (`PageMessages.offer`, Open
+  to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
+  (`Notifications.shared`, false where notifications are refused), else kept for the library page's next showing
+  (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
+  Close before the answer on Android 13+ without the right to notify asks for it first (ShareRouteTest on the JVM,
+  ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
   anew; `ShareActivity.answered`, ShareTest's); a share of several said once (`ShareAnswers.together`: "2 filed · 1
   waiting for its song", Journal, Open the Journal), each share its own notification id (`Notifications.nextShare`).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio
@@ -2333,7 +2352,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     (`LibraryAt` "journal"); `outdated`, "YouTube audio out of date", Open Settings;
   - nothing posted without the right to notify (`areNotificationsEnabled`); AlertsTest on the device.
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
-  `before-sync`), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
+  `before-sync`, `before-restore`: the one a restore's `backupFirst` makes in its write, of the library as it was, so
+  it can be undone; with no room for it, restored all the same with no way back, `Restored.undoable` false and the
+  job's line saying so, the owner's choice of 2026-12-20; the backup restored never rotated out meanwhile), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
   made without twice the room (`freeSpace`), `stateDir/backups/<label>-<UTC time>.sqlite`:
   - the library's tables (`BackupTables.TABLES`: songs, versions, files, removed, kv and the phone's), the index tables
     empty, and the library's kept files by SHA-256 in `stateDir/backups/blobs/`, each read once and checked as it is
@@ -2344,6 +2365,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     the files too (an older app's before-sync copies hold the tables alone);
   - `exportTo`: one zip of the copy and `blobs/<sha256>`, `exportName` its name, refused for a backup that lacks a
     blob; a backup being exported is never rotated out nor its blobs swept until it ends;
+  - `takeIn`: such a zip (from this phone or another) taken in as a backup labelled `from-a-file` (`FROM_FILE`, never
+    one `make` takes; named by the copy's own time, its newest `KEEP` kept), then restored as any backup is: read
+    whole into a staging folder of its own (`backups/.take-<hex>.part/`, swept by the next take-in or backup unless
+    live), its members one copy named as a backup is and `blobs/<64 hex>` alone (a member's name never a path),
+    each blob checked by its SHA-256, the copy's quick check, its schema `restorable`, its kept files exactly the
+    blobs, `takeInMax` read at most (`SyncFiles.IMPORT_MAX`), none without twice its size free where the provider
+    says it; otherwise `NotABackupFile` in words, the folder as it was; placed under the rotate/sweep lock;
   - `restore(database, lib, file)`: in one write, this side's own records read (`OwnRecords.document`), the tables put
     back exactly, and those records written over them (`OwnRecords.putBack`), one savepoint; then each kept file whose
     bytes its file doesn't hold written from its blob, each kept file of before that the backup doesn't name deleted
@@ -2380,7 +2408,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     in `SONGS` or named the library's there: a new one fails it until it is decided;
   - BackupsTest on the JVM.
 - **The jobs**: server/lookups' `BackupRunner`, `backup --label LABEL` and `backup --restore NAME` (a name in
-  `stateDir/backups/` alone), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
+  `stateDir/backups/` alone, a `before-restore` backup made first at the runner's clock), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
   and restore kinds, their words JobViews'), so on the queue's one worker, never beside a lookup's write; a restore
   owes every page again in its savepoint (`owePages`: each `render:<id>:phone` and `phone:render-build` forgotten),
   and the app then reloads the mirror, forgets the search's answers and queues the render job, after one done or one
@@ -2391,7 +2419,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
-  a backup missing files; How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
+  a backup missing files; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
+  taken in off the main thread (`takeIn`), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
+  its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:
+  `allowBackup` stays false); How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.

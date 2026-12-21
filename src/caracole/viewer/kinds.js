@@ -9,11 +9,12 @@
   // window.caracoleKinds:
   //   GLYPHS           the library card's drawings of what a song holds (library_assets/rows.js GLYPHS, copied: the
   //                    sheet pages don't inline rows.js; test_viewer_versions.py fails once the two differ), each the
-  //                    paths of a stroke in the text's colour on a 24-unit grid: sheet, ukulele, guitar, harmonica,
-  //                    score; and rows.js's check and chevron, the song's sheet's tick and a tile's.
+  //                    paths of a stroke in the text's colour on a 24-unit grid: sheet, guitarpro, tab, gametab,
+  //                    guitar, ukulele, harmonica, score; and rows.js's check and chevron, the song's sheet's tick and
+  //                    a tile's.
   //   GLYPH_OF         each kind's glyph, as library_assets/card.js's things draw it (copied, held by the same test):
-  //                    the chord sheet's "sheet", UG's Ukulele Chords' "ukulele", a text tab's and a game music tab's
-  //                    the guitar's.
+  //                    the chord sheet's "sheet", UG's Ukulele Chords' "ukulele", a Guitar Pro file's "guitarpro", a
+  //                    text tab's "tab", a game music tab's "gametab": a glyph a kind, never one for two.
   //   attach(o)        draws the line and the list of a page whose data (o.data) has ``versions`` (UG's chords
   //                    versions of the song, render.py _versions_data: sheet_versions.as_data with each entry's
   //                    ``this``, the one's provider ``sheet`` and ``pinned``) or ``kinds`` (what else it keeps to play
@@ -54,7 +55,17 @@
     // a page, its corner folded, with a note on it
     sheet: frozen(["M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z", "M14 2.5v5h5",
       "M8.7 17a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0", "M12.3 17v-6.2l2.7.9"]),
-    // a guitar across the grid: its body, sound hole, neck and head
+    // a Guitar Pro file: a page, its corner folded, with ▶ on it, as the file plays
+    guitarpro: frozen(["M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z",
+      "M14 2.5v5h5", "M9.8 9.5v7l5.5-3.5z"]),
+    // a text tab: its strings as the text writes them, dashes after a bar, a fret's 0 on one
+    tab: frozen(["M4 4v16", "M7 5h1.6M11 5h1.6M15 5h1.6M19 5h1.6", "M7 9.67h1.6M18.4 9.67h1.6",
+      "M13.2 7.8a1.2 1.9 0 1 0 0 3.8a1.2 1.9 0 1 0 0-3.8", "M7 14.33h1.6M11 14.33h1.6M15 14.33h1.6M19 14.33h1.6",
+      "M7 19h1.6M11 19h1.6M15 19h1.6M19 19h1.6"]),
+    // a game tab: a game's controller, its cross and two buttons
+    gametab: frozen(["M7.5 7h9a4.5 4.5 0 0 1 4.4 3.6l1 5.1a2.6 2.6 0 0 1-4.5 2.2L15.5 16h-7l-1.9 1.9a2.6 2.6 0 0 1-4.5-2.2l1-5.1" +
+      "A4.5 4.5 0 0 1 7.5 7z", "M8 10v4M6 12h4", "M15.5 11v.01M17.5 13v.01"]),
+    // the guitar, the instrument: its body, sound hole, neck and head
     guitar: frozen(["M10.4 9.6c-1.6-.7-3.6-.3-4.9 1-.7.7-.9 1.6-1.4 2.1-.5.5-1.5.8-1.9 1.7-.6 1.4.2 3.1 1.5 4.4 1.3 1.3 3 " +
       "2.1 4.4 1.5.9-.4 1.2-1.4 1.7-1.9.5-.5 1.4-.7 2.1-1.4 1.3-1.3 1.7-3.3 1-4.9",
     "M7.2 16.8a1.4 1.4 0 1 0 0-2.8a1.4 1.4 0 1 0 0 2.8", "M11 13l8-8", "M17.5 3.5l3 3"]),
@@ -73,8 +84,8 @@
     chevron: frozen(["M6 9l6 6 6-6"]),
   });
   // card.js's, kind for kind.
-  const GLYPH_OF = Object.freeze({ sheet: "sheet", ukulele: "ukulele", guitar: "guitar", tab: "guitar",
-    harmonica: "harmonica", gametab: "guitar", score: "score" });
+  const GLYPH_OF = Object.freeze({ sheet: "sheet", ukulele: "ukulele", guitar: "guitarpro", tab: "tab",
+    harmonica: "harmonica", gametab: "gametab", score: "score" });
   // A glyph as inline SVG, as rows.js's glyph draws one with no label: unheard, the words beside it name it.
   const glyph = (name) => {
     const svg = document.createElementNS(SVG, "svg");

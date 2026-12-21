@@ -1,11 +1,14 @@
 # services.caracole: a nightly `caracole run` as a hardened oneshot on a timer
-# (with auto-chords on, the auto-chords package's, which also takes a few songs'
-# audio from YouTube), an optional auto-chords unit after it with no network, an
-# optional caracole-web (`caracole serve`: the library page and song requests),
-# an ntfy message when one fails, `caracole-admin` for the interactive
-# commands, and /etc/caracole/service, which tells a caracole started by hand
-# with no --config that the service is here. Everything
-# caracole keeps sits in one folder, dataDir, unless an option moves a part.
+# (with auto-chords on, the auto-chords package's, which also takes the audio
+# of up to 25 songs a night from YouTube), an optional auto-chords unit after
+# it with no network, an optional caracole-web (`caracole serve`: the library
+# page and song requests), an ntfy message when one fails, `caracole-admin`
+# for the interactive commands, and /etc/caracole/service, which tells a
+# caracole started by hand with no --config that the service is here.
+# Everything caracole keeps sits in one folder, dataDir, unless an option
+# moves a part. Its options are told in docs/nixos.md: an option added,
+# removed or renamed, or whose default or description changes, changes that
+# document's table and examples in the same commit.
 {
   config,
   lib,
@@ -305,9 +308,11 @@ in
       default = "${cfg.dataDir}/library";
       defaultText = lib.literalExpression ''"''${config.services.caracole.dataDir}/library"'';
       description = ''
-        The library caracole writes: sheets, lyrics, guitar parts, `_todo.md`,
-        `wanted.txt` and `overrides.toml`. It is created setgid, group `caracole`,
-        mode 2775, so a Syncthing user in that group can share it.
+        The library caracole writes: sheets, lyrics, guitar parts, PDFs,
+        `index.html` (the library page), `_todo.md`, `wanted.txt`,
+        `overrides.toml`, `songbooks.toml` and `_inbox/`, where you drop files
+        for it to file. It is created setgid, group `caracole`, mode 2775, so a
+        Syncthing user in that group can share it.
       '';
     };
 
@@ -326,7 +331,10 @@ in
       default = "${cfg.dataDir}/state";
       defaultText = lib.literalExpression ''"''${config.services.caracole.dataDir}/state"'';
       description = ''
-        The database and caracole's lock: back it up, but don't share it. It is created as `caracole:caracole`, mode 0700.
+        The database, its last three copies (`backups/`, made at the end of
+        each nightly run), the audio files you give caracole (`audio/`) and
+        caracole's lock: back it up, but don't share it. It is created as
+        `caracole:caracole`, mode 0700.
       '';
     };
 
@@ -426,8 +434,12 @@ in
         default = "${cfg.dataDir}/publish";
         defaultText = lib.literalExpression ''"''${config.services.caracole.dataDir}/publish"'';
         description = ''
-          Where the gzip is written. Mode 2750, owner and group caracole, so a
-          user in group caracole may read it to upload it.
+          Where the gzip is written, an absolute path. Mode 2750, owner and
+          group caracole, so a user in group caracole may read it to upload
+          it. The module checks it less than the folders above: keep it out
+          of /home, /root, /run/user, /tmp and /var/tmp, which the units'
+          sandbox hides, and write it as a string ("/data/publish"), since a
+          Nix path (/data/publish) would be copied to the store.
         '';
       };
 
@@ -459,7 +471,7 @@ in
       enable = lib.mkEnableOption ''
         the caracole-autochords unit, run after each successful caracole run. The
         nightly run then runs the auto-chords package too, so that it takes the
-        audio of a few songs nobody has charted from YouTube each night, for this
+        audio of up to 25 songs nobody has charted from YouTube each night, for this
         unit to make chords of, unless settings.providers.youtube.enabled is false'';
 
       package = lib.mkOption {
@@ -467,9 +479,11 @@ in
         default = cfg.package.override { withAutochords = true; };
         defaultText = lib.literalExpression "config.services.caracole.package.override { withAutochords = true; }";
         description = ''
-          caracole with the autochords extra (torch, beat-this, librosa) and
-          yt-dlp. Its wrapper defaults CARACOLE_BTC_WEIGHTS and
-          CARACOLE_BEAT_CHECKPOINT to the model files fetched by
+          caracole with the autochords extra (torch, beat-this, librosa,
+          openai-whisper), and yt-dlp, demucs (demucs-rs) and ffmpeg on its
+          PATH. Its wrapper defaults CARACOLE_BTC_WEIGHTS,
+          CARACOLE_BEAT_CHECKPOINT, CARACOLE_WHISPER_MODEL and
+          CARACOLE_DEMUCS_MODEL to the model files fetched by
           nix/autochords.nix, so the offline unit needs nothing else. With
           auto-chords on, the nightly run, caracole-web and caracole-admin run
           it too.
@@ -480,7 +494,8 @@ in
         the GPU for the transcription of lyrics from the audio (Whisper on CUDA,
         demucs-rs on Vulkan), which caracole-web's job children and caracole-admin
         run: the flake's module then defaults `package` to its autochords-cuda
-        build (torch-bin, about 6.7 GiB against 1.1 GiB) and these two units see
+        build (on torch-bin: about 10 GB against the CPU build's 6.7 GB, with
+        unfree CUDA libraries) and these two units see
         the NVIDIA devices (PrivateDevices off, DeviceAllow for the GPU's groups).
         The nightly units keep their sandbox, and BTC and beat_this stay on the CPU.
         It needs the NVIDIA driver (hardware.graphics, hardware.nvidia) on the host,

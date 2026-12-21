@@ -56,6 +56,18 @@ class SettingsTest {
     }
 
     @Test
+    fun `the last time Sync on Wi-Fi found no computer is kept, and none at first`() {
+        val prefs = MemoryPreferences()
+        val settings = Settings(prefs)
+        assertEquals(null, settings.unreached)
+        settings.unreached = Unreached(5L, "http://192.168.1.20:8737", "No answer from 192.168.1.20:8737 (refused).")
+        assertEquals(Unreached(5L, "http://192.168.1.20:8737", "No answer from 192.168.1.20:8737 (refused)."),
+                     Settings(prefs).unreached)
+        settings.unreached = null
+        assertEquals(null, Settings(prefs).unreached)
+    }
+
+    @Test
     fun `the catalogues' question answered is kept, so no screen asks it again`() {
         val prefs = MemoryPreferences()
         assertEquals(null, Settings(prefs).cataloguesAnswered)

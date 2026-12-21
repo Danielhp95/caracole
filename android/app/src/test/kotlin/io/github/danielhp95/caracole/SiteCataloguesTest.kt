@@ -101,4 +101,28 @@ class SiteCataloguesTest {
         // A job's key is its id and the second it was queued, as the Journal's history keeps them across a restart.
         assertEquals(job, SiteCatalogues.keyOf(41, Instant.parse("2026-11-24T12:00:00Z")))
     }
+
+    /** The size said before a tap, with no request: the weekly look's newer file, else the file a metered stop or the
+     * last run chose (not the one imported already, which a tap finds up to date); none before any of those. */
+    @Test
+    fun theSizeBeforeATapIsWhatThePhoneKnowsAlready() {
+        val imported = "indexes-s17-20261117T0312Z.sqlite.gz"
+        val chosen = Asking("indexes-s17-20261124T0312Z.sqlite.gz", 52_000_000)
+        assertNull(SiteCatalogues.sizeBefore(null, null, null, null))
+        assertEquals(52_000_000L, SiteCatalogues.sizeBefore(imported, null, null, chosen))
+        assertEquals(52_000_000L, SiteCatalogues.sizeBefore(imported, null, chosen, null))
+        assertNull(SiteCatalogues.sizeBefore(chosen.name, null, null, chosen))
+        val newer = io.github.danielhp95.caracole.server.lookups.CataloguesCheck.Newer(
+            "indexes-s17-20261201T0312Z.sqlite.gz", 53_000_000, Instant.parse("2026-12-01T03:12:00Z"))
+        assertEquals(53_000_000L, SiteCatalogues.sizeBefore(chosen.name, newer, null, chosen))
+    }
+
+    /** A stopped download is no metered stop: no question after it, whatever the record of an earlier one says. */
+    @Test
+    fun aStoppedDownloadAsksNoQuestion() {
+        val asking = Asking("indexes-s17-20261124T0312Z.sqlite.gz", 52_000_000)
+        assertEquals(asking, SiteCatalogues.question("done", "waiting", asking, "1@1", null, true))
+        assertNull(SiteCatalogues.question("done", "waiting", asking, "1@1", null, true,
+                                           line = io.github.danielhp95.caracole.server.jobs.PhoneKinds.STOPPED))
+    }
 }

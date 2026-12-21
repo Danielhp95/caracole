@@ -116,51 +116,6 @@ def test_find_in_page_finds_a_song_off_the_screen(big, tmp_path):
         b.close()
 
 
-# The page's scroll once it has stood still for 20 frames: a smooth scroll over, and anything after it.
-SETTLED = """new Promise((done) => { let last = -1, still = 0;
-  const step = () => { if (scrollY === last) still += 1; else { still = 0; last = scrollY; }
-    if (still > 20) done(scrollY); else requestAnimationFrame(step); };
-  requestAnimationFrame(step); })"""
-# The page's scroll each frame from now on (window.__trace), and how many frames there were at the first scrollend
-# (window.__ended); window.__tracing = false stops it.
-TRACE = """(() => { window.__trace = []; window.__ended = -1; window.__tracing = true;
-  const tick = () => { window.__trace.push(Math.round(scrollY)); if (window.__tracing) requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-  addEventListener("scrollend", () => { if (window.__ended < 0) window.__ended = window.__trace.length; }, { once: true });
-})()"""
-JUMP_TO = "[...document.querySelectorAll('#jump button')].find((x) => x.textContent === {}).click()"
-
-
-@SIZES
-@pytest.mark.parametrize("by", ["artist", "title"])
-def test_the_a_to_z_strip_lands_where_it_aims_however_far(big, tmp_path, size, by):
-    # A smooth scroll's end is set as it starts, while the runs it passes are as tall as their estimates: laid out on
-    # the way, they would make a long jump land off its group or line (under the bar, or short of it). It lands where an
-    # instant jump does, the rest of the way a smooth scroll too, never a snap.
-    b = _open(tmp_path, big, size)
-    try:
-        if by != "artist":
-            _sort(b, by)
-        letters = b.js("[...document.querySelectorAll('#jump button')].map((x) => x.textContent)")
-        assert len(letters) > 10, letters
-        for letter in (letters[len(letters) * 2 // 3], letters[2], letters[-4]):  # far down, back up, down again
-            b.js(TRACE)
-            b.js(JUMP_TO.format(json.dumps(letter)))
-            landed = b.js(SETTLED)
-            b.js("window.__tracing = false")
-            trace, ended = b.js("window.__trace"), b.js("window.__ended")
-            assert ended > 0, (letter, trace)
-            at_end, rest = trace[ended - 1], trace[ended:]
-            if abs(landed - at_end) > 2:  # set right after the scroll's end: through frames between, not at once
-                between = [y for y in rest if min(at_end, landed) + 1 < y < max(at_end, landed) - 1]
-                assert between, (letter, at_end, landed, rest[:12])
-            assert b.js("document.activeElement.matches('#list section.artist, #list .line')"), letter
-            b.js("document.activeElement.scrollIntoView({ block: 'start' })")  # where an instant jump puts it
-            assert abs(b.js(SETTLED) - landed) <= 1, (letter, landed, b.js("scrollY"))
-    finally:
-        b.close()
-
-
 # --- a focused line's ring ------------------------------------------------------------------------------------------
 
 

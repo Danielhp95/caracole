@@ -1,5 +1,6 @@
 {
  "SCRIPTS": [
+  "../viewer/hold.js",
   "rows.js",
   "card.js",
   "message.js",

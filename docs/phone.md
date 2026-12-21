@@ -83,7 +83,7 @@ A sync downloads a site's index only when the computer has read that site since 
 copy, whether that copy came from an earlier sync, a file or the downloaded catalogues; the pages
 your lookups sent it don't count. It then downloads only what the phone doesn't hold: the
 sitemaps read again and the pages read since, a few MB after a night rather than the whole
-index. The **Site indexes** line lists those, and the pages your
+index. The **Site catalogues** line lists those, and the pages your
 lookups read that go to the computer. When the computer runs a caracole of another database
 version than the app, no index goes either way, and the line says which to update. Once done,
 the sync says how many tabs each index brought that the phone didn't have ("+231 new tabs"),
@@ -135,7 +135,7 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   computer's settings, which the phone takes at a sync; a phone that never synced has every site on.
   Nothing of the computer's numbers or cooldowns shows there.
 - **Export PDF** opens Android's print dialog, to print or save as PDF.
-- The Journal's **Export for debugging** (at its head) and **Export this request** (in a request's
+- The Journal's **Export for debugging** (its last row) and a request's **Export** (beside its
   Output) hand a JSON file to Android's share sheet, to send to whoever is helping: the requests,
   what each asked which site, and this phone's records of the song, the same file the computer
   saves ([usage](usage.md#journal)). The form token and the computer's address are left out.

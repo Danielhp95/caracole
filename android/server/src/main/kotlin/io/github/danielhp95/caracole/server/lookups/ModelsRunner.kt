@@ -183,11 +183,16 @@ class ModelsRunner(
             busy.withLock {
                 try {
                     download(pins, source, meteredOk, context)
+                } catch (e: Stopped) {
+                    // ModelsSource.fetch deleted its part folder: nothing placed, the whole files kept for a next try.
+                    context.stage(STAGE, "done", PhoneKinds.STOPPED)
                 } catch (e: Limited) {
                     quietly { parts.database.write { db -> db.kvSet(NOT_BEFORE, Stamps.of(e.until)) } }
                     context.stage(STAGE, "done", e.message.orEmpty())
                 } catch (e: CatalogueError) {
                     fail(context, e.message.orEmpty())
+                } finally {
+                    context.stoppable(false)
                 }
             }
         }
@@ -211,10 +216,13 @@ class ModelsRunner(
         }
         context.yieldToQueued()  // the lookups queued as the job began go first: the download takes a minute
         paced.say(ASKING)
+        context.stoppable(true)  // a Stop ends the fetch at its next chunk: its part folder deleted, nothing placed
         source.fetch(Http(userAgent = agent), folder) { got, total ->
+            if (context.stopAsked) throw Stopped()
             context.progress(STAGE, got, total)
             if (got >= total) paced.say(CHECKING) else paced.say(downloading(got, total), DOWNLOADING)
         }
+        context.stoppable(false)  // placed: a Stop now would leave the models here, so none is offered
         paced.flush()
         context.progress(STAGE, null, null)
         context.yieldToQueued()  // and those queued as it came
@@ -238,6 +246,10 @@ class ModelsRunner(
         }
         context.stage(STAGE, "done", PhoneKinds.fill(PhoneKinds.MODELS.done, "size" to Sizes.size(pins.downloaded)))
     }
+
+    /** A Stop asked of the download (JobContext.stopAsked), thrown from its progress: ModelsSource.fetch deletes its
+     * part folder. */
+    private class Stopped : Exception("stopped")
 
     /** [block] run, a failure of it passed over, but a cancellation's (CataloguesRunner's). */
     private inline fun quietly(block: () -> Unit) {

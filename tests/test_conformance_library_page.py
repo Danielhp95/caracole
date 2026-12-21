@@ -33,7 +33,7 @@
   songbooks.toml), as ``build_library_page`` writes them, in its key order (not sorted: the catalogue's order is each
   name's first key): the phone's page before its first sync, and its colours' tables after it (the phone's cards'
   colours are its own records', chips of the app's harmony.json).
-- ``vectors/web/cards.jsonl``: library_page.py's ``_sort_key``, ``_letter``, ``_initials`` and ``_haystack``, which
+- ``vectors/web/cards.jsonl``: library_page.py's ``_sort_key``, ``_initials`` and ``_haystack``, which
   the phone's minimal cards of its own songs port, over names in many scripts (``NAMES``, and the keys corpus's
   ``names()`` and ``EDGES``); and of a kept file, ``_label``, ``_in_line_order`` (with no export), ``_primary``,
   ``icons.source_of`` with no origin and ``urllib.parse.quote(part, safe="")``, over the names a song's folder holds.
@@ -68,7 +68,6 @@ from caracole.library_page import (
     _in_line_order,
     _initials,
     _label,
-    _letter,
     _primary,
     _sort_key,
     assemble_page,
@@ -134,7 +133,7 @@ def card(n: int, artist: str, title: str, **more: Any) -> dict[str, Any]:
         "instruments": [], "versions": None, "autoSheet": None, "source": "ug", "links": [],
         "buy": [], "youtube": None, "youtubeSheet": False, "lacuerda": None, "lacuerdaVersions": [],
         "lacuerdaSheet": None, "identity": f"{sort_artist}/{sort_title}", "sortArtist": sort_artist,
-        "sortTitle": sort_title, "artistLetter": _letter(sort_artist), "titleLetter": _letter(sort_title),
+        "sortTitle": sort_title,
         "search": _haystack([artist, title]), "progressions": [], "fetchable": True, **more,
     }
 
@@ -308,8 +307,8 @@ def minimal_card(song: Any, files: dict[str, str], ignored: bool) -> dict[str, A
         "review": bool(song.review) and not ignored, "added": song.added_at, "key": None,
         "lyricsFrom": lyrics_from(song), "files": entries,
         "source": next((f["source"] for f in entries if f["primary"]), None), "identity": song.key,
-        "sortArtist": sort_artist, "sortTitle": sort_title, "artistLetter": _letter(sort_artist),
-        "titleLetter": _letter(sort_title), "search": _haystack([song.artist, *song.artists, title, song.display]),
+        "sortArtist": sort_artist, "sortTitle": sort_title,
+        "search": _haystack([song.artist, *song.artists, title, song.display]),
         **({"initials": initials} if initials else {}), "sites": [],
     }
 
@@ -456,7 +455,6 @@ def card_records() -> list[dict[str, Any]]:
     for name in all_names():
         key = _sort_key(name)
         records.append({"fn": fn + "_sort_key", "args": [name], "kw": {}, "out": key})
-        records.append({"fn": fn + "_letter", "args": [key], "kw": {}, "out": _letter(key)})
         records.append({"fn": fn + "_initials", "args": [name], "kw": {}, "out": _initials(name)})
         records.append({"fn": fn + "_haystack", "args": [[name]], "kw": {}, "out": _haystack([name])})
     for texts in (["宋冬野", "宋冬野", "斑马斑马", "宋冬野 - 斑马斑马", "minor"], ["Sigur Rós", "Jónsi", "Hoppípolla"],

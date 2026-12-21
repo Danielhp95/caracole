@@ -640,7 +640,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .bar .tool > .ic { display: grid; place-items: center; }  /* Aa, ♪: a glyph */
 .bw { font-size: .66rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
 .bar .tool:is([aria-pressed="true"], [aria-expanded="true"]) .bw { color: var(--accent); }
-/* Scroll: an arrow down to a line (page.py's _SCROLL_ICON, a stroke: no fill) in a disc of the accent, ringed in it
+/* Scroll: two chevrons down (page.py's _SCROLL_ICON, a stroke: no fill) in a disc of the accent, ringed in it
    while it is on, counting down, scrolling or paused (viewer.js: aria-pressed). */
 .bar .play .disc { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
   background: var(--accent); color: var(--on-accent); }
@@ -1716,3 +1716,15 @@ svg.pan { display: block; height: auto; --shell: #d9d4cb; --shell-edge: #958e82;
 .hp-sw { flex: none; width: 10px; height: 10px; border-radius: 2px; }
 .hp-sw.draw { background: var(--away); }
 .hp-sw.blow { background: var(--accent); }
+
+/* What a finger held copies (hold.js): no callout, no words of it selected; and the words that say it was, at the foot,
+   over the pill, as the library page's message (message.css) looks. */
+@media (pointer: coarse) {
+  a[href^="http"], a[download], [data-copy] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+.copy-field { position: fixed; top: 0; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+#held-say { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 60; margin: 0;
+  max-width: calc(100vw - 32px); padding: 12px 16px; border-radius: var(--radius-l); background: var(--text);
+  color: var(--bg); font-size: 1rem; line-height: 1.4; transform: translateX(-50%); pointer-events: none; }
+#held-say[hidden] { display: none; }
+@media print { #held-say { display: none; } }

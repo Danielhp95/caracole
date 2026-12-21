@@ -107,6 +107,16 @@
                 android:textColor="@color/muted"
                 android:textSize="12sp"
                 android:visibility="invisible" />
+
+            <!-- What stopped the app from opening, said above: Try again runs the start once more (OpeningScreen.failed). -->
+            <Button
+                android:id="@+id/opening_again"
+                style="@style/RowButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/try_again"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- The size a pinch is at ("135%"), near the top of the page while it lasts (SizeLabel); said once at its

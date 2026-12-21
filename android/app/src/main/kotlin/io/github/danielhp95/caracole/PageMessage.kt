@@ -26,4 +26,20 @@ object PageMessages {
 
     /** [message] said on the library page (on the main thread); false when no screen in front shows it. */
     fun offer(message: PageMessage): Boolean = taker?.invoke(message) ?: false
+
+    /** A message no screen took and nothing else could say (a share's answer with notifications refused), said the
+     * next time the library page is in front ([sayKept]); the newest alone (the Journal says the others). */
+    @Volatile var kept: PageMessage? = null
+
+    /** [message] kept for the library page's next showing. */
+    fun keep(message: PageMessage) {
+        kept = message
+    }
+
+    /** The [kept] message said, once, when the library page in front takes it (on the main thread: MainActivity, as
+     * it comes back and as its page is whole). */
+    fun sayKept() {
+        val message = kept ?: return
+        if (offer(message)) kept = null
+    }
 }

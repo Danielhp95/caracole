@@ -56,13 +56,18 @@ class LibraryAssets private constructor(
             val templates = names("TEMPLATES").associateWith { text(FOLDER + it) }
             return LibraryAssets(
                 scripts, styles, templates,
-                scripts = scripts.joinToString("") { text(FOLDER + it) },
+                scripts = scripts.joinToString("") { text(inFolder(it)) },
                 styles = styles.joinToString("") { text(FOLDER + it) },
             )
         }
 
         /** library_assets/' file [name] ("base.css"), as [load] reads it. */
-        fun file(name: String): String = text(FOLDER + name)
+        fun file(name: String): String = text(inFolder(name))
+
+        /** A name's place on the classpath, which takes no "..": "../viewer/hold.js" is caracole/viewer/'s (:viewer's
+         * copy), which the library page and the viewer's pages share. */
+        private fun inFolder(name: String): String =
+            if (name.startsWith("../")) "caracole/" + name.removePrefix("../") else FOLDER + name
 
         private fun text(name: String): String {
             val stream = LibraryAssets::class.java.classLoader?.getResourceAsStream(name)

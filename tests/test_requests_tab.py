@@ -759,9 +759,9 @@ KEEP_LINKS = """(() => {
 
 @in_chromium
 def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tmp_path):  # noqa: F811
-    """"Export for debugging" at the Journal tab's end, "Export this request" in a request's Output, each with the
-    line that says what a file holds: each makes its file (web/journal_export_routes.py) and follows the link to it,
-    which the browser saves and the phone hands to its share sheet. Every control a thumb's size."""
+    """"Export for debugging" at the Journal tab's end, "Export this request" in an open request, its Output shut or
+    open, what a file holds said with each: each makes its file (web/journal_export_routes.py) and follows the link to
+    it, which the browser saves and the phone hands to its share sheet. Every control a thumb's size."""
     from caracole.web.debug_export import HOLDS, JOURNAL_ACTION, REQUEST_ACTION
 
     url = serve(FakeCaracole(cfg), "(() => {})();\n", before=adds(("Radiohead", "Creep"), ("Oasis", "Wonderwall")),
@@ -780,16 +780,25 @@ def test_the_journal_and_each_request_export_a_file_for_debugging(serve, cfg, tm
         whole = page.js(f"fetch({json.dumps(href)}).then((r) => r.json())")
         assert [r["request"]["id"] for r in whole["requests"]] == [2, 1] and whole["side"] == "computer"
         page.click("#req-1 [data-focus=row]")
-        page.click("#req-1 [data-focus=output]")
-        assert page.wait("document.querySelector('#req-1 .req-output pre') !== null")  # what it printed, drawn
-        assert page.js("document.querySelector('#req-1 .req-export .btn').textContent") == REQUEST_ACTION
-        assert page.js("document.querySelector('#req-1 .req-export .hint').textContent") == HOLDS
-        page.click("#req-1 .req-export .btn")
+        assert page.js("document.querySelector('#req-1 [data-focus=export]').getAttribute('aria-label')") == REQUEST_ACTION
+        assert page.js("document.querySelector('#req-1 [data-focus=export]').title") == HOLDS
+        page.click("#req-1 [data-focus=export]")  # its Output still shut
+        assert page.js("document.querySelector('#req-1 [data-focus=output]').getAttribute('aria-expanded')") == "false"
         assert page.wait("window.kept.length === 2"), page.js("document.querySelector('#req-1').innerText")
         href, name = page.js("window.kept[1]")
         assert name.startswith("caracole-request-1-")
         one = page.js(f"fetch({json.dumps(href)}).then((r) => r.json())")
         assert one["request"]["id"] == 1 and one["request"]["asked"][0]["command"] == "add"
+        page.click("#req-1 [data-focus=output]")
+        assert page.wait("document.querySelector('#req-1 .req-output pre') !== null")  # what it printed, drawn
+        page.click("#req-1 [data-focus=export]")  # and open: the same file, made again
+        assert page.wait("window.kept.length === 3"), page.js("document.querySelector('#req-1').innerText")
+        assert page.js("window.kept[2][1]") == name
+        # A refusal is said in the request, and the button can be pressed again.
+        page.js("window.fetch = () => Promise.reject(new Error('away'))")
+        page.click("#req-1 [data-focus=export]")
+        assert page.wait("document.querySelector('#req-1').innerText.includes('No answer from caracole serve')")
+        assert page.js("document.querySelector('#req-1 [data-focus=export]').disabled") is False
 
 
 def test_requests_js_draws_its_steps_with_librarys_one_list():

@@ -221,8 +221,6 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
             put("identity", JsonPrimitive(song.key))
             put("sortArtist", JsonPrimitive(sortArtist))
             put("sortTitle", JsonPrimitive(sortTitle))
-            put("artistLetter", JsonPrimitive(CardText.letter(sortArtist)))
-            put("titleLetter", JsonPrimitive(CardText.letter(sortTitle)))
             put("search", JsonPrimitive(CardText.haystack(listOf(song.artist) + song.artists + listOf(title, song.display))))
             if (initials.isNotEmpty()) put("initials", JsonPrimitive(initials))
             put("sites", JsonArray(emptyList()))
@@ -399,7 +397,7 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
             "links" to ::isObjects, "buy" to ::isObjects, "youtube" to ::isObjectOrNull,
             "youtubeSheet" to ::isBool, "lacuerda" to ::isObjectOrNull, "lacuerdaVersions" to ::isObjects,
             "lacuerdaSheet" to ::isObjectOrNull, "identity" to ::isText, "sortArtist" to ::isText,
-            "sortTitle" to ::isText, "artistLetter" to ::isText, "titleLetter" to ::isText, "search" to ::isText,
+            "sortTitle" to ::isText, "search" to ::isText,
             "initials" to ::isText, "progressions" to ::isObjects, "colours" to ::isTexts, "hanzi" to { it is JsonObject },
             "candidates" to ::isObjects, "notFound" to ::isBool, "sites" to ::isObjects,
         )

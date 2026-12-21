@@ -242,9 +242,9 @@ class CataloguesRunnerTest {
         publish(newer to export(schema + 1))
         val job = run(phone)
         assertEquals(Job.FAILED, job.state)
-        assertEquals("Not imported: The published catalogues are for a newer caracole (schema ${schema + 1}): update the app.",
+        assertEquals("Not imported: The published catalogues are for a newer caracole: update the app.",
                      detail(job))
-        assertEquals("Not imported: The published catalogues are for a newer caracole (schema ${schema + 1}): update the app.",
+        assertEquals("Not imported: The published catalogues are for a newer caracole: update the app.",
                      JobViews.line(job).text, "what to do is kept in the line's one sentence")
         assertEquals(listOf(release), asked())
         // No file at all: none published yet.
@@ -348,6 +348,44 @@ class CataloguesRunnerTest {
         publish(newest to gz)
         assertEquals(Job.DONE, run(phone).state)
         assertEquals(emptyList(), phone.cache.listFiles().orEmpty().toList())
+    }
+
+    /** A Stop asked while it downloads (JobContext.stopAsked, once it said it may stop): the download ends at its next
+     * chunk, nothing merged, the folder empty, the job done in the kind's pause (no failure); the next tap runs it whole. */
+    @Test fun aStopWhileItDownloadsLeavesNothingAndTheNextTapImports() {
+        val phone = phone()
+        publish(newest to export())
+        val said = CopyOnWriteArrayList<String>()
+        var mayStop = false
+        val context = object : JobContext {
+            override fun stage(name: String, state: String, detail: String) { said += "$state $detail" }
+            override fun say(line: String) {}
+            override fun outcome(value: JsonObject) {}
+            override val isCancelled: Boolean = false
+            override fun stoppable(on: Boolean) { mayStop = on }
+            override val stopAsked: Boolean get() = mayStop  // asked as soon as it may be
+        }
+        runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), context) }
+        assertEquals("done ${PhoneKinds.STOPPED}", said.last())
+        assertTrue(PhoneKinds.CATALOGUES.waits(PhoneKinds.STOPPED), "a wait: no failure, no alert")
+        assertEquals(false, mayStop, "no Stop offered once it ended")
+        assertEquals(emptyList(), phone.cache.listFiles().orEmpty().toList())
+        assertNull(phone.kv(Catalogues.IMPORTED))
+        assertEquals(0L, phone.tabs())
+        val again = run(phone)
+        assertEquals(Job.DONE, again.state, again.asJson().toString())
+        assertEquals(newest, phone.kv(Catalogues.IMPORTED))
+    }
+
+    /** The file a run chose is kept with its listed size (kv `catalogues:listed`), so Settings says it before the next
+     * tap with no request of its own; a metered stop keeps it too. */
+    @Test fun theChosenFilesSizeIsKeptForTheNextTap() {
+        val phone = phone()
+        metered = true
+        publish(newest to export(), listed = mapOf(newest to 52_000_000L))
+        run(phone)
+        assertEquals(PyJson.loads("""{"name": "$newest", "bytes": 52000000}"""),
+                     PyJson.loads(phone.kv(CataloguesRunner.LISTED)!!) as JsonObject)
     }
 
     @Test fun aMeteredNetworkStopsBeforeTheDownloadAndSaysTheSize() {

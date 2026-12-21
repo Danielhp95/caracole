@@ -17,6 +17,20 @@
     <string name="library">Library</string>
     <!-- A row's button (the site catalogues', the chord models'), each with its full name for a screen reader. -->
     <string name="download">Download</string>
+    <string name="download_size">Download · %1$s</string>
+    <string name="stop">Stop</string>
+    <string name="try_again">Try again</string>
+    <string name="close">Close</string>
+    <string name="share_filing">Filing %1$s</string>
+    <plurals name="share_filing_files">
+        <item quantity="one">Filing %1$d file</item>
+        <item quantity="other">Filing %1$d files</item>
+    </plurals>
+    <string name="share_filing_text">The answer comes here. Close this, and a notification says it.</string>
+    <string name="when_today">today, %1$s</string>
+    <string name="when_yesterday">yesterday, %1$s</string>
+    <string name="sync_last">Last sync %1$s · %2$s</string>
+    <string name="sync_unreached">Sync on Wi-Fi found no computer here %1$s: %2$s. Check that the computer is on and on this Wi-Fi, and that caracole serve runs on it.</string>
     <!-- A row that unfolds, for a screen reader. -->
     <string name="row_open">Open</string>
     <string name="row_closed">Closed</string>
@@ -89,7 +103,7 @@
     <string name="pages_older">Sheets in an older design</string>
     <string name="pages_redraw">Redraw sheets</string>
     <string name="pages_redrawing">Redrawing your sheets: the notification shows how far. It\'s all done on this phone, no data used.</string>
-    <string name="backups_about">Each backup holds the phone\'s songs, versions, songbooks and kept files; the site catalogues are downloaded again, not backed up. A restore puts the library back as it was and keeps the phone\'s cooldowns, pace and settings; the next sync gives the restored library to the computer.</string>
+    <string name="backups_about">Each backup holds the phone\'s songs, versions, songbooks and kept files; the site catalogues are downloaded again, not backed up. A restore puts the library back as it was and keeps the phone\'s cooldowns, pace and settings; the next sync gives the restored library to the computer. A saved copy restores from its file (Restore from a file), on this phone or a new one.</string>
     <string name="backup_now">Back up now</string>
     <string name="backups_kept">Three of each kind are kept.</string>
     <string name="backups_how">How backups work ›</string>
@@ -107,6 +121,13 @@
     <string name="backup_daily">Daily</string>
     <string name="backup_before_sync">Before a sync</string>
     <string name="backup_other">Backup</string>
+    <string name="backup_from_file">From a file</string>
+    <string name="backup_before_restore">Before a restore</string>
+    <string name="backups_new_phone">To move to a new phone, save a copy of a backup here and restore it there from the file (the library), or Export here and Import a file there, in Settings (the library and the site catalogues).</string>
+    <string name="backup_restore_file">Restore from a file</string>
+    <string name="backup_taking_in">Reading the file</string>
+    <string name="backup_taken_in">The file is listed under From a file</string>
+    <string name="backup_take_failed">Not taken in: %1$s</string>
     <string name="backup_restore">Restore</string>
     <string name="backup_working">Backing up the library</string>
     <string name="backup_restoring">Restoring the library</string>
@@ -119,7 +140,7 @@
     <string name="backup_no_picker">No app on this phone picks where a file goes.</string>
     <string name="backup_queue_full">The phone\'s queue is full: try again in a moment.</string>
     <string name="backup_restore_title">Restore the library of %1$s?</string>
-    <string name="backup_restore_message">The songs, their versions, songbooks and kept files go back to what this backup holds, and what changed since is gone from the phone. The cooldowns, pace and settings stay as they are now.</string>
+    <string name="backup_restore_message">The songs, their versions, songbooks and kept files go back to what this backup holds. What changed since is gone from the phone, and the next sync undoes it on the computer too, unless the computer changed it since as well (then you choose). A backup of the library as it is now is made first, so you can undo this; if the phone has no room for one, the library is restored all the same, with no way back. The cooldowns, pace and settings stay as they are now.</string>
     <string name="backup_restore_yes">Restore</string>
     <string name="alerts_channel">Alerts</string>
     <string name="alert_outdated">YouTube audio out of date</string>
@@ -141,6 +162,7 @@
     <string name="chords_waiting">Waiting for your go-ahead (a metered network)</string>
     <string name="chords_download">Download the chord models (%1$s)</string>
     <string name="chords_remove">Remove the chord models</string>
+    <string name="chords_stop">Stop downloading the chord models</string>
     <string name="chords_hint">Sheets from audio files, on the phone</string>
     <string name="chords_ask_title">Download the chord models?</string>
     <string name="chords_ask_message">%1$s, once: beat_this\'s (MIT) from caracole\'s GitHub release and BTC\'s from its authors\' repository on GitHub. Chords are then worked out on the phone; nothing about your audio leaves it.</string>
@@ -189,6 +211,8 @@
         <item quantity="other">%d years old</item>
     </plurals>
     <string name="catalogues_download">Download the site catalogues</string>
+    <string name="catalogues_download_size">Download the site catalogues (%1$s)</string>
+    <string name="catalogues_stop">Stop downloading the site catalogues</string>
     <string name="catalogues_hint">Search six sites with no computer</string>
     <string name="catalogues_newer">Newer ones are out (%1$s)</string>
     <string name="catalogues_check">Look for newer ones weekly</string>

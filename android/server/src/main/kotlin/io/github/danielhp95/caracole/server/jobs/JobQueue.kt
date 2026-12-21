@@ -97,6 +97,16 @@ interface JobContext {
      * A call from a job it runs, from a job that is no longer running, or with no lookup queued does nothing.
      */
     fun yieldToQueued() {}
+
+    /**
+     * Whether a Stop may end it now ([JobQueue.stop]): a download of the phone's own says true while it downloads and
+     * false before what it can't leave halfway (the catalogues' merge, a write of one transaction); off as it starts.
+     */
+    fun stoppable(on: Boolean) {}
+
+    /** Whether the owner asked it to stop ([JobQueue.stop], while it was [stoppable]): it ends as soon as it can, and
+     * leaves nothing half-installed. */
+    val stopAsked: Boolean get() = false
 }
 
 /** A stage of a job: its state (waiting, running, done, skipped, failed, interrupted), what it says now, and what it
@@ -209,6 +219,15 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
     /** What its run said, before any command ran (its commands' output is theirs, [Step.output]). */
     internal var said: List<String> = emptyList()
 
+    /** Whether a Stop may end it now (JobContext.stoppable, while it runs); never kept in the history or its JSON:
+     * the phone's own screens read it. */
+    @Volatile var stoppable: Boolean = false
+        internal set
+
+    /** Whether a Stop was asked of it ([JobQueue.stop]). */
+    @Volatile var stopAsked: Boolean = false
+        internal set
+
     /** Read back from the history as a job of the phone's own (a run of its own, which the history can't keep). */
     internal var readOwn: Boolean = false
 
@@ -265,6 +284,8 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
         it.asksDropped = asksDropped
         it.videos = videos
         it.waitingFor = waitingFor
+        it.stoppable = stoppable
+        it.stopAsked = stopAsked
         it.named = named
     }
 
@@ -553,6 +574,19 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
         return cancelled
     }
 
+    /**
+     * A Stop asked of job [id] (Settings' Stop of a download): true when it runs and its runner says it may stop now
+     * (JobContext.stoppable), which then ends it as soon as it can, nothing half-installed (its stage's words say so);
+     * false for any other (one that waits: [cancel]; one over; one whose runner can't stop now). A job is never
+     * stopped halfway by the queue itself: the runner stops, at its own point.
+     */
+    fun stop(id: Int): Boolean = synchronized(lock) {
+        val job = jobs.firstOrNull { it.id == id } ?: return false
+        if (job.state != Job.RUNNING || !job.stoppable) return false
+        job.stopAsked = true
+        true
+    }
+
     /** The job once it is over, as a copy; [NoSuchElementException] for one the queue doesn't remember. */
     suspend fun await(id: Int): Job {
         val job = synchronized(lock) { jobs.firstOrNull { it.id == id } }
@@ -812,6 +846,7 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
 
     private fun endLocked(job: Job, state: String, failure: String? = null): Job = synchronized(lock) {
         job.state = state
+        job.stoppable = false
         job.finishedAt = clock()
         if (failure != null) {  // a run's: its stage that ran, else the first that waited, says why
             val stage = job.stages.firstOrNull { it.state == Job.RUNNING } ?: job.stages.firstOrNull { it.state == Job.WAITING }
@@ -926,6 +961,12 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
         }
 
         override val isCancelled: Boolean get() = worker?.isCancelled == true
+
+        override fun stoppable(on: Boolean) {
+            job.stoppable = on && job.state == Job.RUNNING
+        }
+
+        override val stopAsked: Boolean get() = job.stopAsked
         override val adds: NamedSong? get() = job.spec.song
         override val automatic: Boolean get() = job.spec.automatic
 

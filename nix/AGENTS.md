@@ -25,6 +25,11 @@ The package, the module and their checks.
 - **autochords-onnx.nix**: `packages.chord-models`, export.py's four files from autochords.nix's pins, the same bytes
   every build (`nix build --rebuild`).
 - **module.nix**: `services.caracole`: units, timer, `caracole-admin`.
+  - Every option is told in docs/nixos.md ("Every option", and its two examples): a change to the module's options
+    (one added, removed or renamed, a default, a type or a description changed) updates that table and those
+    examples in the same commit, and README.md's NixOS route where it shows the line. No test checks it: compare
+    the table's names with `options.services.caracole` by `nix eval`, and evaluate the examples against
+    `nixosModules.default` (no failed assertion, no warning).
   - No `credentials` option, as caracole reads no secret, so no unit and not `caracole-admin` loads one.
   - With auto-chords on, the nightly unit runs the auto-chords package, for its youtube step, and caracole-web and
     `caracole-admin` run it too, so their pages agree.

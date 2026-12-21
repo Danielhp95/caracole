@@ -2,7 +2,7 @@
 
 The page is one self-contained file. It opens from the synced library folder with
 no server: it loads nothing (a Content-Security-Policy with the hashes of its eight
-scripts, screen.js in its head, then strum.js, overlay.js, instruments.js, winds.js, layers.js, kinds.js and viewer.js
+scripts, screen.js in its head, then strum.js, overlay.js, instruments.js, winds.js, layers.js, kinds.js, hold.js and viewer.js
 after its body, and its stylesheet makes the browser enforce that)
 and links only to the PDF beside it and to the library's index.html two folders up: its ‹ (named Library), and the
 artist's name under the title, to the library page on their songs (``artist_line``); and out, in the same tab, to
@@ -206,7 +206,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 17  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 20  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -226,7 +226,11 @@ PAGES_VERSION = 17  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # no tool, the focus keeping it awake, and a phone's long lines laid out again in a moment (2026-12-18); 16: the song
 # card's look: the versions list's kinds as tiles that open, Default and Use on its rows; Instruments' two choices as
 # icons, its Harmony a row a progression with its chords; a songbook's contents as rows under its two files (2026-12-19); 17: one look with
-# the library: its greys, corners and shadow, and what is picked in the accent's words on a wash of it (2026-12-19)
+# the library: its greys, corners and shadow, and what is picked in the accent's words on a wash of it (2026-12-19); 18: a
+# link held copies it, the video's address at the sheet's head among them (2026-12-19); 19: the settings and the
+# harmonica page's More say that a double tap beside the song hides the controls (2026-12-20); 20: a glyph a meaning:
+# Scroll two chevrons down, no longer Export PDF's arrow onto a line; the versions list's Guitar Pro file, text tab and
+# game tab each a glyph of its own, no longer one guitar (2026-12-20)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -258,6 +262,7 @@ BUILD_FILES = (
     HERE / "overlay.js",  # the rail on a wide screen, Guitar and Harmonica, on a sheet and a harmonica tab's page
     HERE / "layers.js",  # a page's layers in the browser's history, Back closing the one on top, on every viewer page
     HERE / "kinds.js",  # the version line, its icons and its list, on a sheet's and a harmonica tab's page
+    HERE / "hold.js",  # a link held copies it, on every viewer page (and the library page)
     HERE / "screen.js",  # the screen's choices, in the head of every viewer page
     HERE / "sung.py",  # the song's timed lyrics matched to the sheet's lines, the data's sung
     HERE / "keyread.py",  # the one key reader: tonic, mode, blues, lifts, a section's own key, the margin
@@ -359,6 +364,13 @@ def _kinds() -> str:
     which attaches it, in a sheet.html and a kept version's page, and before harptab.js in a harmonica tab's page
     (harptab_page.py); never in a songbook (book.py), whose songs have no versions."""
     return (HERE / "kinds.js").read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
+def _hold() -> str:
+    """hold.js: a link held copies it (another site's address, a file's name), inlined on every viewer page before its
+    own script, viewer.js or harptab.js, and on the library page (``library_page.SCRIPTS``)."""
+    return (HERE / "hold.js").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=1)
@@ -474,7 +486,7 @@ def build_viewer(
               credit=video is not None, model=model)
         + json_block("song", data) + (json_block("song-names", names) if names else ""),
         styles=(style,),
-        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), script),
+        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), _hold(), script),
         names=names,
         head_scripts=(_screen(),),
     )
@@ -1200,7 +1212,7 @@ def _words(text: str) -> list[str]:
 # keys a tap away; disabled on a sheet with no key); right after it, the rail of necks shown or hidden (from
 # 1200 px, where there is a rail: pressed while it shows, as the rail's own Hide says; a sidebar, drawn as a path),
 # or in its place a neck, the overlay's sheet opened or closed (below 1200 px, where there is no rail: a dialog that
-# is not modal, Guitar and Harmonica, overlay.js; frets and a dot, drawn as a path); an arrow down to a line in a
+# is not modal, Guitar and Harmonica, overlay.js; frets and a dot, drawn as a path); two chevrons down in a
 # disc (``_SCROLL_ICON``), scrolling by itself, pressed while it is on (counting down, scrolling or paused:
 # viewer.js); ⋯, the settings, the text size and the theme first (their Text line), where All chord shapes is the
 # strip's one switch. Each of those after the key has its word under its icon (``bw``: Instruments, Scroll, More),
@@ -1232,7 +1244,8 @@ def _words(text: str) -> list[str]:
 # characters too, then Pinyin, then Strum volume, its label and four speakers on one line: the instrument is the
 # rail's Sheet for), Screen (Keep the screen on, the minutes the screen stays on after
 # the last touch in a stepper at its right, "Off", "10 min" … "60 min": screen.js keeps them for every page, viewer.js
-# draws them); after a rule, Reset all, quiet. No Transpose here: the bar's − and + and the key list transpose, the
+# draws them; under it a hint, the double tap that hides the controls, said nowhere else); after a rule, Reset all,
+# quiet. No Transpose here: the bar's − and + and the key list transpose, the
 # key list's key as written and Reset all bring it back. A section none of whose rows shows hides (viewer.js). Harmony
 # is no place here: it is the overlay's third tab, which viewer.js draws (``harmonyPane``).
 # Each kind of control has one look: a stepper for a number, a segmented control for one of a few, pills or a menu
@@ -1250,8 +1263,9 @@ def _words(text: str) -> list[str]:
 # view, its two dots beside it marking the one shown, and ▶ Hear it after them, on the same row.
 _UNDO = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/>'
          '<path d="M3 3v5h5"/></svg>')  # ↺, a Reset's: an arc and its arrowhead
-# Scrolling by itself, the bar's (and the harmonica page's, harptab_page._BAR): an arrow down to a line, stroked.
-_SCROLL_ICON = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3.5 13.5h9" '
+# Scrolling by itself, the bar's (and the harmonica page's, harptab_page._BAR): two chevrons down, stroked. Never an
+# arrow down onto a line, which is a copy brought here (Export PDF, the library's Fetch and downloads).
+_SCROLL_ICON = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3l4.5 4.5L12.5 3M3.5 8.5l4.5 4.5 4.5-4.5" '
                 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
                 '</svg>')
 # Hide controls: full screen, the controls hidden for reading (viewer.js), an icon in the settings' head: four corners
@@ -1266,7 +1280,8 @@ _GUITAR_AFTER = ('<button type="button" class="switch" id="strip-toggle" aria-pr
 _HANDLE = '<button type="button" class="handle" id="handle" hidden aria-label="Show controls"></button>\n'
 # Export PDF of this version, an icon in the settings' head after Hide controls, the version in words in its title
 # (viewer.js): served, a link to the PDF itself, caracole serve's download; from a file, a button that unfolds the
-# command that makes it, with Copy, under the head (``_EXPORT_FILE``). An arrow down into a tray.
+# command that makes it, with Copy, under the head (``_EXPORT_FILE``). An arrow down onto a line, the library's
+# download: a copy brought here.
 _EXPORT_ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>')
 _EXPORT_ROW = ('<a class="head-icon" id="export" aria-label="Export PDF" title="Export PDF">' + _EXPORT_ICON + '</a>'
                '<button type="button" class="head-icon" id="export-fold" hidden aria-expanded="false" '
@@ -1352,7 +1367,8 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <div class="set" id="set-screen" role="group" aria-labelledby="set-screen-head"><h3 class="set-head" data-hint id="set-screen-head">Screen</h3>
 <div class="awake" id="awake-row"><span id="awake-lab">Keep the screen on</span>
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>
-<output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div></div>
+<output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div>
+<p class="hint" id="full-hint" data-hint>A double tap beside the song hides the controls.</p></div>
 <div class="panel-end ruled"><button type="button" class="quiet" id="reset-all">Reset all</button></div>
 </section>
 """ + _KEY_LIST + """<section class="sheet-ui card" id="card" hidden role="dialog" aria-labelledby="card-name">

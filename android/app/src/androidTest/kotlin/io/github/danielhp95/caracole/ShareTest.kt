@@ -59,7 +59,20 @@ class ShareTest {
     }
 
     @After fun forget() {
+        closeScreen()
         manager.cancelAll()
+    }
+
+    /** The share's screen closed as its Close does, if it shows. */
+    private fun closeScreen() {
+        val screen = ShareActivity.current ?: return
+        instrumentation.runOnMainSync { screen.close() }
+        waitFor("the share's screen gone", 10) { if (ShareActivity.current == null) true else null }
+    }
+
+    /** A job that holds the queue's one worker until [gate] completes, so a share's filing waits behind it. */
+    private fun holdTheQueue(gate: kotlinx.coroutines.CompletableDeferred<Unit>) {
+        phone.queue.submit(JobSpec("Hold the queue", "share-test/hold", "add", emptyList()) { gate.await() })
     }
 
     /** The notifications of the shares posted now. */
@@ -79,7 +92,15 @@ class ShareTest {
 
     /** A share of [uris] to ShareActivity, and its answers, a file each. */
     private fun share(type: String, vararg uris: Uri): List<ShareAnswer> {
+        send(type, *uris)
+        return waitFor("the share's answers") { ShareActivity.answered }
+    }
+
+    /** A share of [uris] sent to ShareActivity, its answers not awaited. */
+    private fun send(type: String, vararg uris: Uri) {
         ShareActivity.answered = null
+        ShareActivity.onScreen = null
+        ShareActivity.route = null
         val intent = if (uris.size == 1) {
             Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
         } else {
@@ -87,7 +108,6 @@ class ShareTest {
         }
         context.startActivity(intent.setClass(context, ShareActivity::class.java).setType(type)
                                   .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        return waitFor("the share's answers") { ShareActivity.answered }
     }
 
     private fun <T : Any> waitFor(what: String, seconds: Int = 60, value: () -> T?): T {
@@ -111,11 +131,10 @@ class ShareTest {
         val said = share("application/octet-stream", uri("Share Test - A Song Filed.gp5", gp5))
         assertEquals(listOf(ShareAnswer("Filed in Share Test - A Song Filed", "Share Test - A Song Filed.gp5", song.id)),
                      said)
-        // The library screen not in front: a notification, its button Open the song.
-        waitFor("the share's notification", 10) { shared().singleOrNull() }
-        val posted = shared().single().notification
-        assertEquals("Filed in Share Test - A Song Filed", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals(listOf("Open the song"), posted.actions.orEmpty().map { it.title.toString() })
+        // Its screen still up: said there, Open the song beside Close, and no notification.
+        assertEquals(ShareRoute.SCREEN, ShareActivity.route)
+        assertEquals(said.single(), ShareActivity.onScreen)
+        assertEquals(emptyList<Any>(), shared())
         assertEquals(listOf("guitar-1.gp5"), kept(song))
         assertTrue(File(phone.parts.store.folderOf(song), "guitar-1.gp5").readBytes().contentEquals(gp5))
         assertFalse("Share Test - A Song Filed.gp5" in waiting())
@@ -131,14 +150,11 @@ class ShareTest {
                             ShareAnswer("Waiting for its song", "Share Test - Not Yet.mscz", null)), said)
         assertEquals(listOf("score-1.pdf"), kept(song))
         assertEquals(listOf("Share Test - Not Yet.mscz"), waiting())
-        // Said once, the share's own notification: how many came to each end, Open the Journal.
-        waitFor("the share's notification", 10) { shared().singleOrNull() }
-        val posted = shared().single().notification
-        assertEquals("1 filed · 1 waiting for its song", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals(listOf("Open the Journal"), posted.actions.orEmpty().map { it.title.toString() })
-        // A second share's answer is a notification of its own: the first's stays.
-        share("application/octet-stream", uri("Share Test - Two At Once.gp5", gp5))
-        waitFor("the second share's notification", 10) { shared().takeIf { it.size == 2 } }
+        // Said once, on its screen: how many came to each end, Open the Journal.
+        assertEquals(ShareRoute.SCREEN, ShareActivity.route)
+        assertEquals("1 filed · 1 waiting for its song", ShareActivity.onScreen!!.title)
+        assertTrue(ShareActivity.onScreen!!.journal)
+        closeScreen()
         // The song it is of added (an add, as the request form queues one): the file that waited is filed.
         val later = phone.queue.submit(JobSpec("Add Share Test - Not Yet", "share-test/not-yet", "add", emptyList(),
                                                run = {
@@ -191,8 +207,29 @@ class ShareTest {
         assertEquals(listOf(ShareAnswers.NOTHING), waitFor("the share's answers") { ShareActivity.answered })
     }
 
-    /** With the library page in front, a file's answer is the page's message at its foot (message.js's `#say`: its
-     * words, and Open to the song's card), and no notification is posted. */
+    /** The share's screen closed before the answer, the library screen not in front: a notification, its button Open
+     * the song (the right to notify granted; refused, ShareRoute keeps it for the library page: ShareRouteTest). */
+    @Test fun aShareClosedBeforeItsAnswerIsANotification() {
+        val song = add("Share Test", "Closed Early")
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        holdTheQueue(gate)
+        send("application/octet-stream", uri("Share Test - Closed Early.gp5", gp5))
+        waitFor("the share's screen", 10) { ShareActivity.current }
+        waitFor("the share queued", 10) { phone.queue.snapshot().firstOrNull { it.key == "inbox:Share Test - Closed Early.gp5" } }
+        closeScreen()
+        gate.complete(Unit)
+        val said = waitFor("the share's answers") { ShareActivity.answered }
+        assertEquals(listOf(ShareAnswer("Filed in Share Test - Closed Early", "Share Test - Closed Early.gp5", song.id)), said)
+        assertEquals(ShareRoute.NOTIFICATION, ShareActivity.route)
+        waitFor("the share's notification", 10) { shared().singleOrNull() }
+        val posted = shared().single().notification
+        assertEquals("Filed in Share Test - Closed Early", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(listOf("Open the song"), posted.actions.orEmpty().map { it.title.toString() })
+    }
+
+    /** With the library page in front, a file whose share's screen was closed before its answer is said by the page's
+     * message at its foot (message.js's `#say`: its words, and Open to the song's card), and no notification is
+     * posted. */
     @Test fun aShareWhileTheLibraryIsInFrontIsSaidOnThePage() {
         val song = add("Share Test", "Said On The Page")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -201,9 +238,19 @@ class ShareTest {
             }
             // the message stays a minute, so that it is read before it leaves by itself
             Pages.evaluate(scenario, "window.caracoleMessage.leaveAfter(60000); true")
-            val said = share("application/octet-stream", uri("Share Test - Said On The Page.gp5", gp5))
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            holdTheQueue(gate)
+            send("application/octet-stream", uri("Share Test - Said On The Page.gp5", gp5))
+            waitFor("the share's screen", 10) { ShareActivity.current }
+            waitFor("the share queued", 10) {
+                phone.queue.snapshot().firstOrNull { it.key == "inbox:Share Test - Said On The Page.gp5" }
+            }
+            closeScreen()
+            gate.complete(Unit)
+            val said = waitFor("the share's answers") { ShareActivity.answered }
             assertEquals(listOf(ShareAnswer("Filed in Share Test - Said On The Page", "Share Test - Said On The Page.gp5",
                                             song.id)), said)
+            assertEquals(ShareRoute.PAGE, ShareActivity.route)
             Pages.waitUntil("the page's message") {
                 Pages.evaluate(scenario, "(() => { const box = document.getElementById('say-box'); " +
                     "const go = document.getElementById('say-go'); if (!box || box.hidden) return null; " +

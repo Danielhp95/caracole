@@ -67,12 +67,14 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
    pages say caracole, with a Phone badge beside it; the sync brings the computer's settings, among them the
    library's name when its caracole.toml gives one (`name`), which the pages then show after caracole's.
 3. **The indexes**, so that its search finds the sites' songs with the computer off, come with a sync (its Site
-   indexes), or from a file: Settings › **Import a file**, one made on the computer with `caracole index export
+   catalogues), or from a file: Settings › **Import a file**, one made on the computer with `caracole index export
    indexes.sqlite` and copied to the phone (`adb push indexes.sqlite /sdcard/Download/`, say) ([Search with the
    computer off](#search-with-the-computer-off)). With no computer, Download the site catalogues; once they are on
    the phone, the app looks for newer ones once a week by itself (one request, GitHub's release listing, on Wi-Fi),
    says what it found in Settings and once on the library page, and downloads nothing until you tap; Settings' **Look
-   for newer ones weekly** turns the look off.
+   for newer ones weekly** turns the look off. Settings' Download says the file's size once the phone knows it (the
+   weekly look, or the release listing an earlier tap read: no request of its own), and **Stop** ends a download that
+   runs, nothing imported.
 
 The debug APK is signed with your machine's debug key (`~/.android/debug.keystore`), F-Droid's with the release
 key, and they are two apps: `io.github.danielhp95.caracole.debug` and `io.github.danielhp95.caracole`.
@@ -106,7 +108,7 @@ sync with the same computer, as two phones would.
 
 **An older checkout over a newer one**: a build's database moves forward with its schema, never back. Installing an
 older checkout's debug build over the data a newer one left opens to "Couldn't start · …" (the database is too new
-for it) until the debug app's data is cleared, its library with it:
+for it; its Try again starts once more, for a failure that passes, a full disk say) until the debug app's data is cleared, its library with it:
 `adb shell pm clear --user 0 io.github.danielhp95.caracole.debug`. If that library holds anything the computer
 doesn't, sync it from the newer build before installing the older one.
 
@@ -269,8 +271,10 @@ and the usual release, under an hour once yt-dlp has one:
 
 **Sync on Wi-Fi** syncs every 6 hours on an unmetered network, leaving what changed on both sides for you
 to choose ([below](#sync-from-the-phone)). First it checks that caracole answers at the address. When nothing
-answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing and says
-nothing. The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
+answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing, sends no
+notification, and Settings' Computer card says so under the address (when, why, and what to check: the computer on,
+on this Wi-Fi, caracole serve running) until a sync reaches it. The card also says the last sync, by hand or by
+itself: "Last sync today, 10:20 · Up to date". The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
 Settings.
 
 The sync is two-way: what you add, remove or change on the phone goes to the computer too, and the computer's pages
@@ -345,13 +349,13 @@ holds the song as the computer did, else the pages the phone makes itself.
 **Only the app can use that server.** At each launch the app makes a random secret and sets it as a cookie
 (`caracole-launch`) in its WebView. The server refuses any request without it ("Not this app's scribe."), so
 another app on the phone can't reach it. A cookie ignores the port, so the WebView loads that exact address and
-nothing else: a link to another one, another port of 127.0.0.1 included (a Termux caracole serve on 8737), opens
+nothing else: a link to another one, another port of 127.0.0.1 included (a caracole serve on 8737), opens
 in the browser, and nothing a page asks for elsewhere leaves the phone. A file another app opens (a PDF, a Guitar
 Pro file) is read from the server inside the app, never downloaded by Android.
 
 **Bring the computer's indexes** to search the sites. The computer builds them (the nightly run, `caracole index
 build`); the phone never asks the sites for them. A sync brings each site whose index is newer on the computer (its
-Site indexes, [below](#sync-from-the-phone)), and Settings' **Import a file** takes a file made on the computer with
+Site catalogues, [below](#sync-from-the-phone)), and Settings' **Import a file** takes a file made on the computer with
 `caracole index export indexes.sqlite` and copied to the phone, synced as a file of the indexes alone. The phone
 merges them as `caracole index merge` does: each site's newer reads win, and nothing it holds goes back. A merge
 waits for a sync that runs, and a sync waits for it; a file made by another caracole's schema is refused in the
@@ -379,7 +383,7 @@ phone and the computer at the address in Settings compared, and each takes what 
 sync` syncs two computers. It is the sheet caracole serve's Share tab opens, written once in library_assets; the
 phone's library page has no Share tab.
 
-1. **What to sync**: Library (your songs, their sheets and pages, both ways), Songbooks and Site indexes (for
+1. **What to sync**: Library (your songs, their sheets and pages, both ways), Songbooks and Site catalogues (for
    searching offline), all three ticked, each with what is waiting ("3 changed on the computer"). A song a songbook
    lists comes along with the songbooks, even with Library unticked. **Cancel** on the left, **Sync** on the right.
 2. **A card for each conflict**, a song (or a songbook, a removal…) changed on both sides since the two last agreed:
@@ -397,7 +401,7 @@ phone's library page has no Share tab.
       renders its pages;
    4. the computer's pages copied (skipped with Library unticked);
    5. what the two agree on recorded, so the next comparison lists only what changes after;
-   6. the computer's newer indexes merged (skipped with Site indexes unticked, or when none is newer).
+   6. the computer's newer indexes merged (skipped with Site catalogues unticked, or when none is newer).
 4. **The summary**: "Synced with: <name>" and when, then a section for each kind of change, each closed at first:
    the songs taken, the songs given (and why), the conflicts (which side was kept), the songbooks, the indexes (each
    site's tabs before → after). **Done** closes it.
@@ -407,7 +411,7 @@ started again.
 
 **Sync** and **Export and Import a file**, in Settings, open the sheet at the sync, the export or the import.
 
-- **Export**: "Export this library", its name, songs and date; Library and Songbooks ticked, Site indexes not, each
+- **Export**: "Export this library", its name, songs and date; Library and Songbooks ticked, Site catalogues not, each
   with its size. The file, `<library name>-dd-mm-yy.caracole`, goes to Android's share sheet: send it, or save it
   to Files. The app reads it from its own server in its own process (the launch's cookie and all, never Android's
   DownloadManager) and shares a copy from its cache.
@@ -445,53 +449,6 @@ computer did when it made its pages is shown in the pages the phone makes of it 
 phone](#pages-built-on-the-phone)); until they are made, the computer's answers "Changed on the phone since the
 computer wrote this page.", with a link to the phone's own sheet when it has one. A sync gives the change to the
 computer, which renders the song again as it takes it, and a later sync copies its new pages.
-
-## caracole itself on the phone (experimental)
-
-The app above copies a computer's library. To search, add songs and fetch them with the computer off, the phone
-runs caracole itself, in [Termux](https://termux.dev): the same caracole, its ChordPro and its fonts, with every
-feature but auto-chords and YouTube (no torch on a phone) and the nightly run (the computer keeps that). Nobody has
-run it on a phone yet: the steps below were worked out from the packages, and `android/termux/setup.sh` stops at the
-first one that fails and says what to send.
-
-1. **Install Termux and Termux:Boot**, both from F-Droid or both from their GitHub releases, never one of them from
-   Google Play: the Play builds can't run each other's scripts. Open Termux once. In Android's settings, give it
-   unrestricted battery use.
-2. **Let it build.** pip compiles rapidfuzz, selectolax and opencc on the phone, and Android 12 and later kills a
-   process tree of more than 32. On Android 14 and later: Developer options → **Disable child process
-   restrictions**. On 12 and 13, from a computer with USB debugging:
-   `adb shell device_config put activity_manager max_phantom_processes 2147483647`.
-3. **Get the script and caracole.** Either from GitHub:
-
-       pkg install -y curl
-       curl -fsSLO https://raw.githubusercontent.com/Danielhp95/caracole/main/android/termux/setup.sh
-
-   or copy `setup.sh` and a tarball of the repository (`git archive --prefix=caracole/ -o caracole.tar.gz HEAD`)
-   to the phone's Downloads, then `termux-setup-storage` and `cp ~/storage/downloads/setup.sh
-   ~/storage/downloads/caracole.tar.gz ~`.
-4. **Run it**, with the phone charging, on Wi-Fi, with 2 GB free. It takes a while (the builds are the long part):
-
-       termux-wake-lock
-       sh setup.sh ~/caracole.tar.gz      # or no argument: caracole from GitHub's main
-
-   Its steps: `tools` (Termux's packages), `python` (caracole and its dependencies, the versions of
-   [deploy.md](../docs/deploy.md)'s constraints), `chordpro` (ChordPro 6.050.7 from CPAN), `fonts` (the PDFs'
-   fonts and alphaTab), `wrapper` (`~/.caracole/bin/caracole`), `check` (a PDF, and `caracole serve` answering),
-   `service`. Everything goes in `~/.caracole`, the log in `~/caracole-setup.log`. One that fails stops it: send
-   the log, and once it is fixed, `sh setup.sh --step NAME ~/caracole.tar.gz` goes on from there.
-5. **Start it.** Close Termux, open it again, then `sv-enable caracole`: `caracole serve` runs on
-   `http://127.0.0.1:8737`, and again after every boot (Termux:Boot). Open that address in the phone's browser.
-   `sv down caracole` stops it, `sv up caracole` starts it again.
-6. **Bring the site indexes from the computer**, never `caracole index build` on the phone (days of requests): on
-   the computer `caracole index export indexes.sqlite`, copy the file over, then on the phone `caracole index
-   merge indexes.sqlite`.
-7. **Share logs with the computer**: `caracole peer sync http://COMPUTER:8737` on the phone (docs/usage.md, "Two
-   caracoles"). For the computer to take the phone's changes too, the phone's server must listen where the computer
-   reaches it: `echo 0.0.0.0 > ~/.caracole/address && sv restart caracole` (or the phone's tailnet address in
-   place of 0.0.0.0) for the sync, and `rm ~/.caracole/address && sv restart caracole` after.
-
-The library is at `~/Tabs`, in Termux's own storage: not in shared storage, which keeps no file modes. caracole
-serve has no sign-in, so any app on the phone can use it on 127.0.0.1.
 
 ## Try it on an emulator
 
@@ -911,11 +868,13 @@ caracole files each one as the computer files what you drop into `_inbox/`:
 
 Each file's answer comes once it is filed (or a minute on): "Filed in Oasis - Wonderwall" (and its file's name),
 "Waiting for its song", "Not filed" and why (a file of another kind, say: caracole keeps Guitar Pro files and scores
-alone), or "Filing …" while it still runs (the Journal says when it's done). With the library page in front it is a
-message at the page's foot, with Open to the song's card; otherwise, the usual case after a share from another app, a
-notification on its own channel, Shared files, with Open the song. Several files shared at once are said once: how
-many came to each end ("2 filed · 1 waiting for its song"), with the Journal, where each is said; each share its own
-notification, so a second never replaces the first's. A file shared with no extension takes the one its bytes or its type tell.
+alone), or "Filing …" while it still runs (the Journal says when it's done). A share shows a small caracole window
+over the app you shared from, "Filing Oasis - Wonderwall.gp5", and the answer comes there, with Open the song and
+Close. Closed before the answer, it is a message at the library page's foot when that page is in front, else a
+notification on its own channel, Shared files, with Open the song (Android 13 and later ask for the right to notify as
+you close it); with notifications refused, the library page says it the next time it opens. Several files shared at
+once are said once: how many came to each end ("2 filed · 1 waiting for its song"), with the Journal, where each is
+said; each share its own notification, so a second never replaces the first's. A file shared with no extension takes the one its bytes or its type tell.
 
 caracole is offered for files: never to open a PDF (Android's Open with), and never for a text (a music app's song,
 above, is another share). A share of several kinds of file at once (a PDF with a photo, say) offers caracole too, as
@@ -951,10 +910,24 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   made; none is made without twice the room it needs (the Journal then says "Not backed up: there isn't room for
   it on the phone").
 - **Save a copy**, under a backup's ⋯, saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
-  and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder. It is a copy
-  kept outside the phone: the phone can't restore from an exported file yet, only from the backups it lists.
-- **Restore**, on a backup's row (asked first), puts the library back as that backup has it: the songs, versions, songbooks and files
-  changed or added since are gone from the phone. What the phone has learnt of the sites since stays as it is now: each
+  and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder: a copy kept
+  outside the phone.
+- **Restore from a file** opens Android's file picker for such a copy, from this phone or another, and takes it in
+  as a backup in a box of its own, **From a file** (the newest three kept), then asks at once whether to restore it
+  (or restore it later from its row). The file is read whole before anything changes: one that isn't a saved copy of
+  caracole's, holds anything else, a file whose bytes aren't those it is named by, a damaged copy, one of a newer
+  caracole, or more than 8 GiB, is refused in words and nothing changes ("Not taken in: its file 3f2a…
+  isn't the bytes it is named by").
+- **A new phone**: Android's own backup doesn't carry caracole's library (the app turns it off), so Backups says
+  the two ways to move it. Save a copy here and Restore from a file there brings the library (songs, versions,
+  songbooks, picks, kept files); Export here and Import a file there, in Settings, brings the library and, ticked,
+  the site catalogues too. Either way the new phone keeps its own cooldowns and pace, and a computer it syncs with
+  next gets the library as the phone's.
+- **Restore**, on a backup's row (asked first), first backs up the library as it is, in a box of its own, **Before a
+  restore** (the newest three kept), so a restore can be undone by restoring that one. With no room for it, the
+  restore goes on all the same, with no way back, and its line says so ("Restored the library of 10 Nov, 09:14: no
+  backup could be made first (no room), so it can't be undone"). Then it puts the library back as that backup has it: the songs, versions, songbooks and files
+  changed or added since are gone from the phone, and from the computer too at the next sync (below). What the phone has learnt of the sites since stays as it is now: each
   site's cooldown, the pace, which searches it asked and which songs it checked, the computer's settings, and what it
   agreed with the computer at the last sync. So the next sync gives the restored library to the computer as the
   phone's own change: whatever the restore changed of what the two agreed on at the last sync is given to the
@@ -1203,7 +1176,8 @@ the emulator (2026-11-27): queued to Ready in 4.9-8.2 s, WCSR 1.0 (majmin and te
 "Downloading · 21 of 55 MB", "Ready · 55 MB on the phone", "Not downloaded: why" (a phone that can't make chords, a
 download that failed), or "Waiting for your go-ahead (a metered network)". Download asks first (the size still to
 fetch: a file a failed download kept is none of it), then, on a metered network, again; then it queues the `models`
-job and follows its line. Remove asks, then deletes `files/state/models/` (refused while a sheet is being made from
+job and follows its line; while it downloads, **Stop** ends it with nothing installed (the files it had whole are kept
+for the next Download). Remove asks, then deletes `files/state/models/` (refused while a sheet is being made from
 them). The debug build's Chords bench is the row after it. `SettingsChordsTest` downloads the real files from
 a GitHub of its own on loopback (CaracoleTestRunner's `Caracole.modelsForTests`, port 8746), sees the library page's
 "+", then removes them:
@@ -1493,7 +1467,7 @@ its title and thumbnail first: one yt-dlp run of its metadata, one request for t
 mobile data, on YouTube's terms as the computer keeps them (AGENTS.md, "The one exception is YouTube"): within
 YouTube's budget of 50 runs, one run at a time, a pause between two, a block honoured with no retry, audio alone.
 
-Settings' **YouTube audio** row says where it stands: "On · yt-dlp 2026.11.23 · 2 runs in the last 24 hours", "Off
+Settings' **YouTube audio** row says where it stands: "On · 2 of 50 YouTube visits in the last 24 hours" (each a yt-dlp run), "Off
 (the computer's settings)", "Needs the chord models", "Cooling down until …" or "Out of date: …" (`YouTubeRow`); a
 build without yt-dlp has no row. When it says out of date, see [A release when YouTube
 changes](#a-release-when-youtube-changes).

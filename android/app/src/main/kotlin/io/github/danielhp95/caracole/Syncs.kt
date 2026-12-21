@@ -106,12 +106,20 @@ object Syncs {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // No caracole answering is silent; one whose songs are keyed by other rules answered: its refusal said.
-            if (probe && (e is SyncError || (e is PeerError && e !is OtherKeys))) return null
+            // No caracole answering says nothing on the page nor in a notification (a café's Wi-Fi is no news): kept
+            // for Settings alone ([Settings.unreached]), with what to check. One whose songs are keyed by other rules
+            // answered: its refusal said.
+            if (probe && (e is SyncError || (e is PeerError && e !is OtherKeys))) {
+                if (e !is SyncError.NoAddress && settings.server.isNotBlank()) {
+                    settings.unreached = Unreached(System.currentTimeMillis(), settings.server, words(e))
+                }
+                return null
+            }
             // No address: typed in Settings' computer card. Nothing else here ran a job the Journal could tell of.
             return ended(settings, Outcome(System.currentTimeMillis(), false, words(e),
                                            next = if (e is SyncError.NoAddress) SETTINGS else null))
         }
+        settings.unreached = null  // a caracole answers there now
         val before = status.value
         status.value = SyncState.Running(null)
         val outcome = try {
@@ -145,14 +153,8 @@ object Syncs {
                 } else {
                     cleared()
                 }
-                val failed = done.stages.firstOrNull { it.state == Job.FAILED }
-                if (failed == null) Outcome(System.currentTimeMillis(), true,
-                                            said(done.outcome, Outcomes.indexesSkipped(done.stages)), next(done.outcome))
-                else Outcome(System.currentTimeMillis(), false, failedStage(failed.label, failed.detail, done.outcome),
-                             JOURNAL)
-            } else {
-                Outcome(System.currentTimeMillis(), false, failure(done), JOURNAL)
             }
+            outcomeOf(done, System.currentTimeMillis())
         } catch (e: CancellationException) {
             status.value = SyncState.Idle
             throw e
@@ -161,6 +163,28 @@ object Syncs {
             Outcome(System.currentTimeMillis(), false, words(e))
         }
         return ended(settings, outcome)
+    }
+
+    /** What sync job [done] came to, [at] a time: its outcome in the message's words, or its failed stage's, or why
+     * it failed (the unattended sync's, and each sheet's sync that Settings' last sync reads: [last]). */
+    internal fun outcomeOf(done: Job, at: Long): Outcome {
+        if (done.state != Job.DONE) return Outcome(at, false, failure(done), JOURNAL)
+        val failed = done.stages.firstOrNull { it.state == Job.FAILED }
+        return if (failed == null) Outcome(at, true, said(done.outcome, Outcomes.indexesSkipped(done.stages)), next(done.outcome))
+        else Outcome(at, false, failedStage(failed.label, failed.detail, done.outcome), JOURNAL)
+    }
+
+    /**
+     * The last sync, as Settings says it: the newer of the unattended one's [kept] outcome (Settings.lastOutcome, a
+     * refusal before any job among them) and the newest sync job over of [jobs] (the queue's, its history kept: a
+     * sync from the sheet, or the unattended one's own job), dated by its end; none for neither. A job cancelled
+     * before it ran is no sync.
+     */
+    fun last(kept: Outcome?, jobs: List<Job>): Outcome? {
+        val job = jobs.filter { it.key.startsWith(SYNCING) && it.state in OVER && it.finishedAt != null }
+            .maxByOrNull { it.finishedAt!! }
+        val fromJob = job?.let { outcomeOf(it, it.finishedAt!!.toEpochMilli()) }
+        return listOfNotNull(kept, fromJob).maxByOrNull { it.at }
     }
 
     private fun ended(settings: Settings, outcome: Outcome): Outcome {
@@ -292,6 +316,9 @@ object Syncs {
     private const val FOLLOW_MS = 500L
 
     private const val SONG = "song/"
+    /** A sync job's key, its address after it (SyncRoutes.SYNCING). */
+    private const val SYNCING = "sync:"
+    private val OVER = setOf(Job.DONE, Job.FAILED, Job.INTERRUPTED)
     private const val UP_TO_DATE = "Up to date"
     private const val CHOOSE = "choose"
     private const val JOURNAL = "journal"

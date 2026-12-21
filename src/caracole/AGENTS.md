@@ -681,7 +681,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 `harmonica-N.html` comes of `_render_harmonica`, whatever came of the sheet's PDF:
 
 - viewer/harptab_page.py `build_harmonica_viewer`, page.py's `_page` with viewer.css and harptab.css, screen.js in
-  its head, and strum.js, overlay.js, layers.js, kinds.js and harptab.js after its body.
+  its head, and strum.js, overlay.js, layers.js, kinds.js, hold.js and harptab.js after its body.
 - **Its version line and list**, the sheet's viewer's (page.py `_VERSIONS` after the artist line, `_VERSION_LIST`
   after the pill; kinds.js): render.py passes `versions=_on_page(listed, None)` (no `this`) and the song's `kinds`,
   its data's last members after `overlay`. The line names its kind and which of its kind's pages it is ("Harmonica ·

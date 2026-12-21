@@ -149,6 +149,34 @@ class ModelsRunnerTest {
         assertEquals("Download the chord models", job.spec.title)
     }
 
+    /** A Stop asked while it downloads: its part folder gone, nothing placed (the models not ready), the job done in
+     * the kind's pause (no failure, no alert), Download offered again; the next run installs them. */
+    @Test fun aStopWhileItDownloadsLeavesNothingInstalledAndTheNextRunInstalls() {
+        served()
+        val phone = phone()
+        var mayStop = false
+        val said = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val context = object : io.github.danielhp95.caracole.server.jobs.JobContext {
+            override fun stage(name: String, state: String, detail: String) { said += "$state $detail" }
+            override fun say(line: String) {}
+            override fun outcome(value: kotlinx.serialization.json.JsonObject) {}
+            override val isCancelled: Boolean = false
+            override fun stoppable(on: Boolean) { mayStop = on }
+            override val stopAsked: Boolean get() = mayStop
+        }
+        runBlocking { phone.runner.run(listOf(ModelsRunner.COMMAND), context) }
+        assertEquals("done ${PhoneKinds.STOPPED}", said.last())
+        assertTrue(PhoneKinds.MODELS.waits(PhoneKinds.STOPPED))
+        assertFalse(mayStop)
+        assertNotNull(phone.runner.ready(), "nothing installed")
+        assertNull(phone.kv(ModelsRunner.INSTALLED))
+        val parent = phone.folder.parentFile
+        assertEquals(emptyList(), parent.listFiles().orEmpty().filter { it.name.endsWith(".part") }.map { it.name })
+        val job = run(phone)
+        assertEquals(Job.DONE, job.state, job.steps.joinToString { it.output.joinToString() })
+        assertNull(phone.runner.ready())
+    }
+
     @Test fun aSecondRunAsksNothingAndAnInstallTheRecordLostIsRecordedAgain() {
         served()
         val phone = phone()

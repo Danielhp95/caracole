@@ -201,15 +201,16 @@ def test_an_empty_library_still_makes_a_page(conn, cfg):
     assert html.lstrip().lower().startswith("<!doctype html>")
 
 
-def test_each_song_has_its_jump_letters_by_artist_and_by_title(conn, cfg):
+def test_each_song_sorts_by_artist_and_by_title_as_it_is_read(conn, cfg):
     soda = add_song(conn, "Soda Stereo", "De Música Ligera")
     han = add_song(conn, "宋冬野", "斑马，斑马")
     beatles = add_song(conn, "The Beatles", "Yesterday")
     pac = add_song(conn, "2Pac", "Changes")
     songs = songs_of(page(conn, cfg))
-    # The A-Z strip's letters come from the sort keys: "The Beatles" is under B, 宋冬野 under S.
-    assert [songs[s.display]["artistLetter"] for s in (soda, han, beatles, pac)] == ["S", "S", "B", "#"]
-    assert [songs[s.display]["titleLetter"] for s in (soda, han, beatles, pac)] == ["D", "B", "Y", "C"]
+    # "The Beatles" sorts under B, 宋冬野 under S (by pinyin).
+    assert [songs[s.display]["sortArtist"][:1] for s in (soda, han, beatles, pac)] == ["s", "s", "b", "2"]
+    assert [songs[s.display]["sortTitle"][:1] for s in (soda, han, beatles, pac)] == ["d", "b", "y", "c"]
+    assert not {"artistLetter", "titleLetter"} & set(songs[soda.display])  # the letter strip's, gone with it
     assert not {"monogram", "hue"} & set(songs[soda.display])  # the cards' badges went with them
 
 

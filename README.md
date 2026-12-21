@@ -2,11 +2,14 @@
 
 # caracole
 
-caracole collects chords, lyrics and tabs for the songs you want to play.
+caracole collects chords, lyrics and tabs (guitar parts written as fret numbers) for the songs you
+want to play.
 
-You keep a list of songs in a text file. Every night caracole looks them up on a few tab and
-lyrics sites and saves what it finds in a folder on your computer. You read the songs in a
-browser, in the Android app, or on paper. There is no account and no cloud.
+You keep a list of songs. Every night caracole looks them up on a few tab and lyrics sites and
+saves what it finds in a folder on your computer. You read the songs in a browser, in the Android
+app, or on paper. There is no account and no cloud.
+
+**[Install it](#install)** on an Android phone, on a Linux computer, or on both.
 
 ![The library page after searching "traditional": four songs you have and three you can get](docs/screenshots/library.png)
 
@@ -38,24 +41,83 @@ The computer does the nightly work. The phone keeps a copy and syncs with it.
 
 ## Install
 
-**Computer**, with Nix on Linux:
+Pick the row that fits you. No route needs an account or costs anything.
 
-```sh
-nix profile add github:Danielhp95/caracole
-caracole add "Oasis - Wonderwall"        # adds a line to ~/Tabs/wanted.txt
-caracole index build                     # once, about 4 minutes
-caracole run                             # tonight's run, now
-caracole serve                           # http://127.0.0.1:8737/
-```
+| You have | Install | You get |
+|---|---|---|
+| An Android phone | [The app](#on-an-android-phone) | Search, sheets and song lookups on the phone. It needs no computer. |
+| A computer running NixOS | [caracole as a flake input](#on-nixos-as-a-flake-input) | The nightly run and the library page, started by the system. |
+| A computer running Ubuntu | [The Ubuntu guide](#on-ubuntu-without-nix) | The same, set up by hand, without Nix. |
 
-`caracole serve` has no sign-in. Use it only on a network you trust.
+Three words the steps use:
 
-**Phone**: in F-Droid, go to Settings › Repositories › **+** and add
-`https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`.
-Install caracole from there, then [connect it to your computer](docs/phone.md#install-and-connect).
+- **The nightly run**: once a night, caracole looks up the songs on your list.
+- **The library page**: caracole's page in your browser, where you search, ask for songs and read them.
+- **A service**: a program the system starts by itself, so the run happens without you.
 
-For a nightly service, Ubuntu without Nix, a source checkout, or your own build of the app, see
+The computer routes need Linux on an ordinary Intel or AMD machine (x86-64). No guide covers
+Windows or macOS. To try caracole without a service, or to work on its code, see
 [docs/install.md](docs/install.md).
+
+### On an Android phone
+
+1. Install [F-Droid](https://f-droid.org), a free app store for Android.
+2. In F-Droid, open Settings › Repositories › **+** and paste this address:
+   `https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`
+3. Install **caracole** from F-Droid's list. F-Droid keeps it updated.
+4. Open caracole. The first step of its **Getting started** card downloads the site catalogues,
+   the lists of what each site has (about 80 MB), so that search works with no computer.
+
+**Check that it works:** type a song's name in the search box and tap **Fetch** on a result. A few
+seconds later the song is in your library, with its sheet.
+
+With caracole on a computer too, [connect the two](docs/phone.md#install-and-connect) and the
+phone keeps a copy of the computer's library.
+
+### On NixOS, as a flake input
+
+NixOS is a Linux system described by configuration files. A flake input is a line in them that
+names a source to install from.
+
+1. In your system's `flake.nix`, add caracole to the inputs, and `caracole.nixosModules.default` to
+   your system's modules:
+
+   ```nix
+   inputs.caracole.url = "github:Danielhp95/caracole";
+   ```
+
+2. In `configuration.nix`, turn it on:
+
+   ```nix
+   services.caracole = {
+     enable = true; # the nightly run, at 03:30
+     web.enable = true; # the library page
+   };
+   ```
+
+3. Rebuild the system, then build caracole's list of what Ultimate Guitar has, once, about 4
+   minutes: `sudo caracole-admin index build`.
+
+**Check that it works:** open `http://127.0.0.1:8737/` in a browser on that computer. The library
+page's **Getting started** card puts you in the search box: type a song and press **Fetch**. A few
+seconds later the song is in your library, with its sheet.
+
+[docs/nixos.md](docs/nixos.md) has the whole `flake.nix`, every option you can set (the folders,
+the hour, the page's address, auto-chords) and a fuller example.
+
+### On Ubuntu, without Nix
+
+[The Ubuntu guide](docs/deploy.md#ubuntu-2404-without-nix) is blocks of commands to paste into a
+terminal, in order. It needs Ubuntu 24.04 and a user who can use `sudo`.
+
+1. Run its sections 1 to 8: the programs caracole needs, caracole itself, and its services.
+2. Build caracole's list of what Ultimate Guitar has, once, about 4 minutes:
+   `sudo caracole-admin index build`.
+
+**Check that it works:** open `http://127.0.0.1:8737/` in a browser on that computer, and fetch a
+first song as on NixOS, above.
+
+Its sections 9 to 13 are optional: syncing, backups, the page on your home network, auto-chords.
 
 ## Gallery
 
@@ -75,7 +137,7 @@ The pictures show a demo library of public-domain songs.
 
 ## More
 
-- [Manual](docs/usage.md) · [Install](docs/install.md) · [Run it as a nightly service](docs/deploy.md)
+- [Manual](docs/usage.md) · [Install](docs/install.md) · [On NixOS](docs/nixos.md) · [Run it as a nightly service](docs/deploy.md)
 - [The sites caracole reads, and its rules there](docs/sources.md)
 - [Building the Android app](android/README.md) · [Working on the code](AGENTS.md)
 

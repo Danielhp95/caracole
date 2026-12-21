@@ -284,13 +284,10 @@
   };
   const lineOf = (ev) => ev.currentTarget.closest(".set-line");  // a line drawn again keeps its element
   // A song's Guitar Pro mark, after its title (the data's ``guitar``): a set list is a playlist too. A Guitar Pro or
-  // Power Tab file caracole keeps is a guitar drawn solid: served, it opens caracole serve's Guitar Pro page (with
-  // alphaTab there); else, and on the file on disk, it downloads the file under the song's name, as the library's line
-  // does. The guitar is body.html's #guitar-glyph, an SVG the HTML parser made (a body, its sound hole and bridge, a
-  // neck and a headstock), cloned: no namespace to name, nothing parsed here.
-  const glyph = byId("guitar-glyph");
-  const guitarGlyph = () => (glyph && glyph.content && glyph.content.firstElementChild
-    ? glyph.content.firstElementChild.cloneNode(true) : el("span", null, "GP"));
+  // Power Tab file caracole keeps is the library's Guitar Pro glyph (rows.js ``guitarpro``, a page with ▶): served, it
+  // opens caracole serve's Guitar Pro page (with alphaTab there); else, and on the file on disk, it downloads the file
+  // under the song's name, as the library's line does.
+  const guitarGlyph = () => (kit ? kit.glyph("guitarpro") : el("span", null, "GP"));
   const relativeHref = (href) => (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("/") ? "#" : href);
   const guitarMark = (e) => {
     const g = e.guitar && typeof e.guitar === "object" ? e.guitar : null;
@@ -1039,7 +1036,7 @@
     const gp = guitarMark(e);
     if (gp) {
       gp.className = "card-row";
-      gp.replaceChildren(icon("guitar"), el("span", "row-name", "Guitar Pro"));
+      gp.replaceChildren(icon("guitarpro"), el("span", "row-name", "Guitar Pro"));
       opens.push(gp);
     }
     if (opens.length) box(...opens).classList.add("beside");

@@ -12,6 +12,7 @@ The data here is helpers/version_pages.py's, in the shape render.py writes.
 from __future__ import annotations
 
 import http.server
+import re
 import threading
 import time
 from contextlib import contextmanager
@@ -120,6 +121,28 @@ def test_the_text_size_goes_along_to_the_next_version(tmp_path):
 
 
 # --- the icons are the library's ------------------------------------------------------------------------------
+
+ASSETS = Path(__file__).resolve().parents[1] / "src" / "caracole"
+
+
+def _glyphs(path: Path, opening: str) -> dict[str, list[str]]:
+    """A script's GLYPHS, each name's paths, read from its text (a path split by ``" +`` joined again)."""
+    text = path.read_text(encoding="utf-8")
+    body = text[text.index(opening):]
+    body = body[:body.index("\n  }")]
+    joined = re.sub(r'"\s*\+\s*"', "", body)
+    return {name: re.findall(r'"([^"]*)"', paths)
+            for name, paths in re.findall(r"^\s+(\w+): (?:frozen\()?\[(.*?)\]", joined, flags=re.M | re.S)}
+
+
+def test_the_sheets_glyphs_are_the_librarys_and_each_kind_has_its_own():
+    library = _glyphs(ASSETS / "library_assets" / "rows.js", "const GLYPHS = {")
+    sheet = _glyphs(ASSETS / "viewer" / "kinds.js", "const GLYPHS = Object.freeze({")
+    assert sheet and all(library[name] == paths for name, paths in sheet.items())
+    kinds = (ASSETS / "viewer" / "kinds.js").read_text(encoding="utf-8")
+    glyph_of = dict(re.findall(r'(\w+): "(\w+)"', kinds[kinds.index("const GLYPH_OF"):].split(");", 1)[0]))
+    assert set(glyph_of.values()) <= set(sheet)
+    assert len(set(glyph_of.values())) == len(glyph_of)  # one picture, one meaning: no two kinds share a glyph
 
 
 # --- the list of every version -------------------------------------------------------------------
