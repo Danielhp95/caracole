@@ -655,3 +655,33 @@ def test_a_drag_across_the_score_loops_those_bars_and_a_click_keeps_the_loop(ser
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1920])
+def test_from_here_loops_from_the_bar_the_cursor_is_in(served, tmp_path, width):
+    _, url = served
+    page = opened(tmp_path, url, width=width, height=844 if width == 390 else 1000)
+    try:
+        assert page.wait(READY, 30)
+        bars = page.js(BAR_TICKS)
+        # A click on bar 2 of the score puts the cursor there.
+        page.js("document.querySelector('#score').scrollIntoView()")
+        x, y = page.js(BAR_AT.replace("N", "1"))
+        mouse(page, "mousePressed", x, y)
+        mouse(page, "mouseReleased", x, y)
+        assert page.wait(f"window.caracoleGuitar.tickPosition >= {bars[1][0]}", 5)
+        page.click("#gp-loop > summary")
+        page.click("#loop-here")
+        assert page.js("window.caracoleGuitar.isLooping") is True
+        start, end = page.js(LOOP)[1]
+        assert start == bars[1][0] and end > bars[1][0]
+        assert page.js("document.getElementById('loop-from').value") == "2"
+        assert int(page.js("document.getElementById('loop-to').value")) >= 2
+        assert pressed(page, "#loop-mode button") == ["false", "false", "true"]
+        # To stays the box that changes its end.
+        set_number(page, "#loop-to", 2)
+        start, end = page.js(LOOP)[1]
+        assert start == bars[1][0] and end <= bars[1][1]
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()

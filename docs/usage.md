@@ -3794,7 +3794,8 @@ start). The size changes the tab alone, keeping the bar you were reading in view
 and the tab. Both are kept in the page's address (`#size=125`, `#theme=dark`), so a reload and Back
 keep them, and so are Count-in and Metronome while on (`#countin=1`, `#metronome=1`).
 **Loop** plays the whole song again and again (**Song**), or a few bars (**Bars**, from one bar to
-another: the bars are marked on the score); **Off** stops looping. With a mouse, drag across the
+another: the bars are marked on the score); **From here** loops the bar the cursor is in and the
+three after it (tap or click a bar first; **to** changes where it ends); **Off** stops looping. With a mouse, drag across the
 score to loop those bars (whole bars, from the one you start in to the one you end in); a click on
 the score still moves the cursor and keeps the loop. A loop lasts until you leave the page. A served sheet's link to it carries the sheet's theme and how long it keeps the screen
 on, and its Sheet icon carries both back; from the library it opens at Auto and 100 %. On a screen

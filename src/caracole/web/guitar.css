@@ -222,6 +222,8 @@
   color: var(--text); font: inherit; font-weight: 650; font-variant-numeric: tabular-nums; }
 .gp-loop-bars input:focus-visible { outline: 3px solid var(--focus); outline-offset: -1px; }
 .gp-loop-bars input:disabled { color: var(--muted); }
+.gp-loop-here { margin: 0 6px; }
+.gp-loop-here:disabled { cursor: default; opacity: .55; }
 .gp-loop-hint { display: none; margin: 0; padding: 0 6px 4px; color: var(--muted); font-size: .82rem; }
 @media (hover: hover) and (pointer: fine) {
   .gp-loop-hint { display: block; }

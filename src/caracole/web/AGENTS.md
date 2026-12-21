@@ -80,7 +80,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-loop` (Loop, made by guitar.js once the score is read,
     a popover as View: `#loop-mode`'s `#loop-off`, `#loop-song` (`isLooping`) and `#loop-bars` (`playbackRange` from
     `#loop-from`'s bar to `#loop-to`'s, their first time in `tickCache.masterBars`, ending 50 ticks short as alphaTab's
-    own selection, and `isLooping`), drawn with `highlightPlaybackRange` (one beat to itself takes it away for good);
+    own selection, and `isLooping`; `#loop-here`, From here, Bars of the cursor's bar, `barAt(tickPosition)`, and
+    the three after it, at most to the end), drawn with `highlightPlaybackRange` (one beat to itself takes it away for good);
     a mouse's drag across the score, alphaTab's own selection (`enableUserInteraction`; mouse events alone, so no drag
     on a touch screen), becomes the loop in whole bars on `beatMouseUp`, and a plain click, which alphaTab takes as
     clearing its range, keeps a bars loop, the seek kept inside it; enabled at `playerReady`; `.on` on its details

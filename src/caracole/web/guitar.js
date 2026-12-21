@@ -1066,7 +1066,9 @@
   // Loop, a tool of the bar before View (#gp-loop, a popover as View's): Off, Song (the whole song again and again:
   // alphaTab's isLooping) or Bars (#loop-from to #loop-to: alphaTab's playbackRange, from the first time the first bar
   // is played to the end of the last's first time after it, and isLooping), the bars drawn as alphaTab's selection on
-  // the score. With a mouse, a drag across the score is alphaTab's own selection: it becomes the loop, whole bars from
+  // the score. From here (#loop-here) makes Bars of the bar the cursor is in and the three after it: on a phone, a tap
+  // on the score and From here pick bars whose tiny numbers are hard to read. With a mouse, a drag across the score is
+  // alphaTab's own selection: it becomes the loop, whole bars from
   // the one it starts in to the one it ends in. A plain click on the score seeks, which alphaTab takes as clearing its
   // range: while bars loop the loop stays (put back, the cursor where the click put it when that is inside it). Its
   // tool is tinted while a loop is on, its title saying which. The choices wait for the player (the bars' ticks are
@@ -1125,6 +1127,14 @@
   };
   const fromInput = number("loop-from", "From bar", 1);
   const toInput = number("loop-to", "to", Math.min(barCount, 4));
+  // From here: the bar the cursor is in (a tap or a click on the score puts it there, as playing does) and the
+  // HERE_BARS - 1 after it, at most to the end, as Bars; To stays the box to change.
+  const here = loopBox.appendChild(document.createElement("button"));
+  here.type = "button";
+  here.id = "loop-here";
+  here.className = "gp-switch gp-loop-here";
+  here.textContent = "From here";
+  here.disabled = true;
   const hint = loopBox.appendChild(document.createElement("p"));
   hint.className = "gp-loop-hint";
   hint.textContent = "Or drag across bars on the score";
@@ -1196,6 +1206,11 @@
   fromInput.addEventListener("change", () => loopBars(fromInput.value, Math.max(Number(toInput.value) || 1,
     clampBar(fromInput.value, 1))));
   toInput.addEventListener("change", () => loopBars(fromInput.value, toInput.value));
+  const HERE_BARS = 4;
+  here.addEventListener("click", () => {
+    const from = barAt(api.tickPosition);
+    loopBars(from, from + HERE_BARS - 1);
+  });
   api.beatMouseUp.on(() => {
     if (!ready) return;
     const range = api.playbackRange;
@@ -1211,6 +1226,7 @@
   api.playerReady.on(() => {
     for (const [, button] of modeButtons) button.disabled = false;
     fromInput.disabled = false;
+    here.disabled = false;
     toInput.disabled = false;
   });
   sayLoop();
