@@ -49,6 +49,13 @@ import java.util.logging.Logger
  * again unchanged 304 (App.keptByBrowser). With a [keeping], the page says its token, `server.page` ([token]:
  * KeptPage.token of the fingerprint it was served under and the queue's [changes], read before the [controls]), which
  * `/jobs.json?page=1` says as it is now (JobsRoutes): a page shown from a cache with no request can tell it is behind.
+ * The token is of what the page shows (KeptPage.Kept.basis): a build that found the data kept before it keeps its token.
+ *
+ * Across the app's starts, KeptPage writes the data to its file (the Phone's) under [keeping]'s stamp, and a start's
+ * first page is answered from it when the stamp holds, building nothing. Such a page, and any served while the phone's
+ * start goes on, says `server.check` (true; absent otherwise, and never on caracole serve's page): once drawn, the page
+ * asks `/jobs.json?page=1` as a page shown again does, whose [token] waits for the start, builds the data once to vouch
+ * for it, and moves when it found other data, so the page loads again, once (library.js's reloadOnce).
  */
 class PageRoutes(val database: Database, val page: LibraryPage, val data: PageData, val controls: () -> ServerControls,
                  val libraryName: () -> String = { "" },
@@ -70,42 +77,78 @@ class PageRoutes(val database: Database, val page: LibraryPage, val data: PageDa
         val changes = changes()
         val controls = controls()
         // The fingerprint before the build: a write during it is read by it, and builds the next page again.
-        val seen = keeping?.fingerprint?.invoke()
-        val token = seen?.let { KeptPage.token(it, changes) }
+        val keep = keeping
+        val seen = keep?.fingerprint?.invoke()
         var builds = false
         val payload = try {
-            val made = kept.kept(seen ?: listOf(Any())) {  // no keeping: a fingerprint no other equals, built each time
+            // no keeping: a fingerprint no other equals, built each time
+            val made = kept.kept(seen ?: listOf(Any()), seen?.let { keep?.stamp?.invoke(it) }) {
                 builds = true
-                val now = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
-                database.read { db ->
-                    val built = withSongbooks(db, data.data(db, now))
-                    page.withFetchable(built, keeping?.held?.invoke(db) ?: controls.held)
-                }
+                build(controls.held)
             }
-            KeptPage.payload(made, page.serverMember(if (token != null) controls.copy(page = token) else controls))
+            // The page's token, of what it shows; and its check, while no build of this process vouched for its data
+            // (read from the file a start before kept) or the phone's start goes on (its render job, say, not queued).
+            val served = if (keep != null && seen != null) {
+                controls.copy(page = KeptPage.token(made.basis, changes), check = !made.vouched || keep.starting())
+            } else controls
+            KeptPage.payload(made, page.serverMember(served))
         } catch (e: OverridesError) {
             throw Refused(503, "Can't read overrides.toml", "Can't read overrides.toml: ${e.message}. $FIX_IT")
         }
         val html = page.served(payload, controls, libraryName())
-        if (builds) {
-            try {
-                afterBuild()
-            } catch (e: Exception) {
-                // what follows a build is no part of the page: whatever it meets, the page built is answered
-                log.log(Level.WARNING, "caracole: what follows the library page's build failed (${e.message}); " +
-                            "the page built is answered", e)
-            }
-        }
+        if (builds) built()
         return Response(200, Body.Bytes(html.toByteArray()), mutableListOf(
             "Content-Type" to HTML, "Content-Security-Policy" to App.FRAMES, "Cache-Control" to App.LIBRARY_CACHE))
     }
 
-    /** The page's token as it is now (`/jobs.json?page=1`'s): the queue's [changes], then [keeping]'s fingerprint, as
-     * [library] takes them; null with no [keeping] (a test's page, which says none). */
+    /** The page's data but its `server`, built now: [held] the songs a review must come first for, where no
+     * [keeping] reads them. */
+    private fun build(held: Set<Long>): JsonObject {
+        val now = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
+        return database.read { db ->
+            val built = withSongbooks(db, data.data(db, now))
+            page.withFetchable(built, keeping?.held?.invoke(db) ?: held)
+        }
+    }
+
+    /** What follows a build: [afterBuild], whose errors never fail what was built. */
+    private fun built() {
+        try {
+            afterBuild()
+        } catch (e: Exception) {
+            // what follows a build is no part of the page: whatever it meets, the page built is answered
+            log.log(Level.WARNING, "caracole: what follows the library page's build failed (${e.message}); " +
+                        "the page built is answered", e)
+        }
+    }
+
+    /**
+     * The page's token as it is now (`/jobs.json?page=1`'s): the queue's [changes], then [keeping]'s fingerprint, as
+     * [library] takes them; null with no [keeping] (a test's page, which says none). It is the kept data's
+     * ([KeptPage.Kept.basis]) while that was kept under the fingerprint of now, else the fingerprint's own (a page
+     * from before a change: it loads again). Asked by a page's check (`server.check`), it first waits for the phone's
+     * start to be over ([Keeping.awaitStart]) and has the data kept vouched for (KeptPage.vouch: data read from the
+     * file of a start before, built once to see whether it is the library's); a build that fails keeps nothing, and
+     * the token then says the page is behind, so it loads again and is told why.
+     */
     fun token(): String? {
         val keep = keeping ?: return null
+        if (keep.starting()) keep.awaitStart()
         val changes = changes()
-        return KeptPage.token(keep.fingerprint(), changes)
+        val seen = keep.fingerprint()
+        var builds = false
+        val current = try {
+            kept.vouch(seen, keep.stamp?.invoke(seen)) {
+                builds = true
+                build(emptySet())
+            }
+        } catch (e: Exception) {
+            log.log(Level.WARNING, "caracole: the library page's kept data couldn't be vouched for (${e.message})", e)
+            null
+        }
+        if (builds) built()
+        val basis = current?.takeIf { it.fingerprint == seen }?.basis ?: seen
+        return KeptPage.token(basis, changes)
     }
 
     /** Drop the page's data kept: the next request builds it (Phone.forgetPages). */
@@ -127,9 +170,14 @@ class PageRoutes(val database: Database, val page: LibraryPage, val data: PageDa
      * What the page's data is kept under and with, given together so a kept page never has the one without the other
      * (its `fetchable` would be the first request's): [fingerprint], what the data is read from as it is now (no
      * database read of its own: the Phone's `pageFingerprint`), and [held], the songs a review must come first for,
-     * read in the build's read.
+     * read in the build's read; [stamp], what survives a process of a [fingerprint] (the Phone's `pageStamp`), under
+     * which the kept data is written to disk and read by the next start's first page (KeptPage.file); [starting],
+     * whether the phone's start goes on (its start-time jobs not yet queued: Phone.startLater), which the page's check
+     * waits for ([awaitStart]).
      */
-    class Keeping(val fingerprint: () -> List<Any?>, val held: (Db) -> Set<Long>)
+    class Keeping(val fingerprint: () -> List<Any?>, val held: (Db) -> Set<Long>,
+                  val stamp: ((List<Any?>) -> String)? = null, val starting: () -> Boolean = { false },
+                  val awaitStart: () -> Unit = {})
 
     companion object {
         const val HTML = "text/html; charset=utf-8"

@@ -7493,6 +7493,15 @@
       if (e.persisted) shownAgain(true);
       else if (TOKEN && navigation() === "back_forward") shownAgain(false);
     });
+    // A page its server can't yet vouch for (``server.check``, the phone's alone: its data read from what a start
+    // before kept, or served while the phone's start goes on): once it is whole (its load, then the rest of the list
+    // drawn), its token asked as a page shown again asks it, and the page loaded again, once, if it moved. Its server
+    // answers once it has built the data afresh to see.
+    if (server && server.check === true && TOKEN && navigation() !== "back_forward") {
+      const vouch = () => requestAnimationFrame(() => setTimeout(() => shownAgain(false), 0));
+      if (document.readyState === "complete") vouch();
+      else addEventListener("load", vouch, { once: true });
+    }
     if (tray) {  // folded, on every width: the lines say how each goes, and it would cover them
       trayToggle.addEventListener("click", () => {
         const open = trayToggle.getAttribute("aria-expanded") !== "true";

@@ -29,7 +29,9 @@ import kotlinx.serialization.json.longOrNull
  * the page's foot, PagesRoutes answers), none where null. [behind]: the phone's version and the computer's differ
  * (core.sync.Behind): `server.behind`, its sentence (`said`, the Sync sheet's top) and the Sync button's dot's name
  * (`named`), none where null. [page]: the page's token (KeptPage.token: `server.page`, written right after
- * `lyricsSearch`), which PageRoutes sets for the page it serves; none where null. */
+ * `lyricsSearch`), which PageRoutes sets for the page it serves; none where null. [check]: `server.check`, true right
+ * after the token, absent when false: the page asks its token once drawn (PageRoutes: its data read from the file of a
+ * start before, or the phone's start going on); the phone's alone, never caracole serve's. */
 data class ServerControls(
     val csrf: String, val busy: Set<Long> = emptySet(), val active: Int = 0, val held: Set<Long> = emptySet(),
     val removing: Set<Long> = emptySet(), val jobs: List<JsonObject> = emptyList(),
@@ -37,6 +39,7 @@ data class ServerControls(
     val guitar: Boolean = false, val inApp: Boolean = false, val youtube: String? = LibraryPage.YOUTUBE_PROBLEM,
     val youtubeOff: Boolean = true, val audio: String? = LibraryPage.AUDIO_PROBLEM, val start: JsonObject? = null,
     val redraw: PagesDesign.Question? = null, val behind: Behind? = null, val page: String? = null,
+    val check: Boolean = false,
 )
 
 /**
@@ -131,6 +134,8 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
             put("audio", audioMember(controls.audio))
             put("lyricsSearch", JsonPrimitive(true))  // lyrics looked up under another name (LyricsRoutes)
             controls.page?.let { put("page", JsonPrimitive(it)) }  // the page's token (KeptPage.token, PageRoutes)
+            // the page asks its token once drawn: its data from the file of a start before, or the start goes on
+            if (controls.check) put("check", JsonPrimitive(true))
             controls.timers?.let { timers -> put("timers", JsonObject(timers.mapValues { JsonPrimitive(it.value) })) }
             controls.start?.let { put("start", it) }  // the Getting started card's steps (StartCard), the phone's
             controls.redraw?.let {  // Redraw your N sheets? (library_page.py's member, PagesRoutes)
