@@ -149,6 +149,13 @@ class SyncsTest {
             }, server)
             assertEquals(shown, Caracole.status.value, "the screen's line as it was: $server")
             assertEquals(earlier, settings.lastOutcome, "the last outcome as it was: $server")
+            // Settings alone says it, never a notification: the address tried, when, and why.
+            val unreached = settings.unreached
+            if (server.isEmpty()) assertNull(unreached, "no address: Settings asks for one already")
+            else {
+                assertEquals(server, unreached!!.address)
+                assertTrue(unreached.at > 0 && unreached.words.isNotBlank(), "$unreached")
+            }
         }
         assertEquals(emptyList(), notified, "nothing said")
         assertEquals(0, cleared, "no notification taken back either")
@@ -393,5 +400,36 @@ class SyncsTest {
     @Test
     fun `Sync with no address typed says so in the sheet's words, as Test once did`() {
         assertEquals("No computer's address yet. Type it in Settings.", Syncs.noAddress())
+    }
+
+    @Test
+    fun `a sync that reaches the computer forgets that Wi-Fi once found none`() = runBlocking {
+        val settings = settings("192.168.1.20:8737").also {
+            it.unreached = Unreached(1L, "192.168.1.20:8737", "No answer from 192.168.1.20:8737 (refused).")
+        }
+        Syncs.run(settings, probe = true, http = Http(), ask = {},
+                  phone = { phone(outcome("""{"taken": [], "given": [], "left": [], "agreed": 9}""")) }) { _, _, _ -> }
+        assertNull(settings.unreached)
+    }
+
+    @Test
+    fun `the last sync Settings says is the newest of the unattended one and the sheet's jobs`() = runBlocking {
+        val queue = JobQueue(scope)
+        val sheet = queue.submit(JobSpec(title = "Sync with studio", key = "sync:http://192.168.1.20:8737", kind = "sync",
+                                         stages = SyncEngine.STAGES, display = "Sync with studio", run = { job ->
+            for ((stage, _) in SyncEngine.STAGES) job.stage(stage, "done")
+            job.outcome(outcome("""{"taken": ["song/a/b"], "given": [], "left": [], "agreed": 9}"""))
+        })).first
+        val over = queue.await(sheet.id)
+        val at = over.finishedAt!!.toEpochMilli()
+        val other = queue.submit(JobSpec(title = "Add", key = "add:x", kind = "add", stages = emptyList(), run = {})).first
+        queue.await(other.id)
+        val jobs = queue.snapshot()
+        assertEquals(Outcome(at, true, "Up to date · 1 taken"), Syncs.last(null, jobs))
+        val older = Outcome(at - 1, false, "No answer")
+        assertEquals(Outcome(at, true, "Up to date · 1 taken"), Syncs.last(older, jobs))
+        val newer = Outcome(at + 1, false, "No answer")
+        assertEquals(newer, Syncs.last(newer, jobs))
+        assertNull(Syncs.last(null, emptyList()))
     }
 }

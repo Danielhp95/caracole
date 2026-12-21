@@ -68,7 +68,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
   (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
   its intent names (`Answered`; Android does so for a tap of its body alone); its words, Settings'
-  last outcome and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
+  last sync (`Syncs.last`: the newer of the unattended outcome and the queue's newest `sync:` job over, a sheet's
+  sync among them, `Syncs.outcomeOf` its words; "Last sync today, 10:20 · Up to date") and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
   job's view `appSays`, `SyncRoutes.alone`), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
@@ -1261,7 +1262,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`PeerState.keyVersion`, `Units.otherKeys`: an `OtherKeys`, a PeerError, in `Units.OTHER_KEYS`' words), so
   `compare` and `apply`'s compare stage stop before any change (SyncRoutes: 409); Sync on Wi-Fi's probe
   (`Syncs.run`, the unattended sync's first read) ends as a failed outcome in those words at the page's foot, never the
-  silence of no caracole answering (any other PeerError or SyncError there); `Give.document` and `SyncFiles.export`
+  silence of no caracole answering (any other PeerError or SyncError there, which Settings alone says: kept as
+  `Settings.unreached`, the address, when and why, until a sync reaches it, shown under the computer's card with what
+  to check, never a notification or a page message); `Give.document` and `SyncFiles.export`
   say the phone's (`key_version`, Normalize.KEY_VERSION), and `SyncFiles.read` refuses a file of other rules
   (`FileError.OTHER_KEYS`, SyncFileRoutes: 409). A computer or a file that names none is read as before.
 - **The engine's comparison** (`SyncEngine.compare`) carries, beside its differences, its `kind` (`"computer"` or

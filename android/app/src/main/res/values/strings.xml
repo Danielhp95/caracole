@@ -20,6 +20,10 @@
     <string name="download_size">Download · %1$s</string>
     <string name="stop">Stop</string>
     <string name="try_again">Try again</string>
+    <string name="when_today">today, %1$s</string>
+    <string name="when_yesterday">yesterday, %1$s</string>
+    <string name="sync_last">Last sync %1$s · %2$s</string>
+    <string name="sync_unreached">Sync on Wi-Fi found no computer here %1$s: %2$s. Check that the computer is on and on this Wi-Fi, and that caracole serve runs on it.</string>
     <!-- A row that unfolds, for a screen reader. -->
     <string name="row_open">Open</string>
     <string name="row_closed">Closed</string>

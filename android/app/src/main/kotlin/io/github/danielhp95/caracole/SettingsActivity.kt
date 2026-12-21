@@ -147,6 +147,7 @@ class SettingsActivity : Activity() {
                 settings.server = s?.toString().orEmpty().trim()
                 syncSaid.visibility = View.GONE  // what Sync said of the address before, gone with it
                 showComputer()  // what a sync learned of the computer at that address alone
+                showLastSync()
             }
         })
 
@@ -229,7 +230,38 @@ class SettingsActivity : Activity() {
         showYouTube()
         showPages()
         showComputer()
+        showLastSync()
         showLastBackup()
+    }
+
+    /**
+     * The last sync, when and what it came to ("Last sync today, 10:20 · Up to date": Syncs.last, the unattended one's
+     * outcome or the sheet's newest sync job, the queue's history); and, while the last Sync on Wi-Fi found no caracole
+     * at the address typed (Settings.unreached), that, its words and what to check. Neither before any.
+     */
+    private fun showLastSync() {
+        val typed = address.text.toString().trim()
+        val unreached = settings.unreached?.takeIf { it.address == typed }
+        val kept = settings.lastOutcome
+        scope.launch {
+            val phone = phone()
+            val jobs = withContext(Dispatchers.IO) { phone?.queue?.snapshot().orEmpty() }
+            val last = Syncs.last(kept, jobs)
+            findViewById<TextView>(R.id.sync_last).say(last?.let { getString(R.string.sync_last, whenSaid(it.at), it.text) })
+            findViewById<TextView>(R.id.sync_unreached).say(
+                unreached?.takeIf { last == null || it.at > last.at }
+                    ?.let { getString(R.string.sync_unreached, whenSaid(it.at), it.words.trimEnd('.')) })
+        }
+    }
+
+    /** "today, 10:20", "yesterday, 10:20", "18 Dec, 21:40" (BackupCards.made's days). */
+    private fun whenSaid(at: Long): String {
+        val (day, said) = BackupCards.made(Instant.ofEpochMilli(at))
+        return when (day) {
+            BackupCards.Day.TODAY -> getString(R.string.when_today, said)
+            BackupCards.Day.YESTERDAY -> getString(R.string.when_yesterday, said)
+            BackupCards.Day.OTHER -> said
+        }
     }
 
     /** What the last sync learned of the computer at the address typed (KnownComputer.at): "Desk · caracole 0.9.9";

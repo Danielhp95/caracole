@@ -271,8 +271,10 @@ and the usual release, under an hour once yt-dlp has one:
 
 **Sync on Wi-Fi** syncs every 6 hours on an unmetered network, leaving what changed on both sides for you
 to choose ([below](#sync-from-the-phone)). First it checks that caracole answers at the address. When nothing
-answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing and says
-nothing. The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
+answers there, or something else does (another network's device, a Wi-Fi login page), it does nothing, sends no
+notification, and Settings' Computer card says so under the address (when, why, and what to check: the computer on,
+on this Wi-Fi, caracole serve running) until a sync reaches it. The card also says the last sync, by hand or by
+itself: "Last sync today, 10:20 · Up to date". The library screen has no title bar: the library page's tab row ends in Sync and ⋮, which opens
 Settings.
 
 The sync is two-way: what you add, remove or change on the phone goes to the computer too, and the computer's pages

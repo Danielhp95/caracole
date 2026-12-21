@@ -80,6 +80,22 @@
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
 
+                    <!-- The last sync, when and what it came to (Syncs.last); and, while the last Wi-Fi try found no
+                         computer at this address (Settings.unreached), that, and what to check. -->
+                    <TextView
+                        android:id="@+id/sync_last"
+                        style="@style/Hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/sync_unreached"
+                        style="@style/RowSaid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
                     <!-- With no address, why Sync opens nothing. -->
                     <TextView
                         android:id="@+id/sync_said"

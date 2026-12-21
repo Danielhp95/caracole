@@ -42,6 +42,19 @@ class Settings(private val prefs: SharedPreferences) {
             }
         }
 
+    /** The last time Sync on Wi-Fi found no caracole at the address ([Syncs.run]'s probe), until a sync reaches it:
+     * Settings says it, never a notification. */
+    var unreached: Unreached?
+        get() = if (prefs.contains(UNREACHED_AT)) Unreached(prefs.getLong(UNREACHED_AT, 0),
+                                                            prefs.getString(UNREACHED_ADDRESS, "") ?: "",
+                                                            prefs.getString(UNREACHED_WORDS, "") ?: "")
+                else null
+        set(value) = prefs.edit {
+            if (value == null) remove(UNREACHED_AT).remove(UNREACHED_ADDRESS).remove(UNREACHED_WORDS)
+            else putLong(UNREACHED_AT, value.at).putString(UNREACHED_ADDRESS, value.address)
+                .putString(UNREACHED_WORDS, value.words)
+        }
+
     private companion object {
         const val SERVER = "server"
         const val WIFI = "sync_on_wifi"
@@ -51,5 +64,12 @@ class Settings(private val prefs: SharedPreferences) {
         const val LAST_TEXT = "last_sync_text"
         const val LAST_NEXT = "last_sync_next"
         const val CATALOGUES_ANSWERED = "catalogues_answered"
+        const val UNREACHED_AT = "unreached_at"
+        const val UNREACHED_ADDRESS = "unreached_address"
+        const val UNREACHED_WORDS = "unreached_words"
     }
 }
+
+/** Sync on Wi-Fi found no caracole at [address] (as typed), [at] a time (ms), [words] why (the sheet's words: "No
+ * answer from …", a page that isn't caracole's). */
+data class Unreached(val at: Long, val address: String, val words: String)
