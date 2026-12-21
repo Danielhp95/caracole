@@ -227,6 +227,60 @@ class ShareTest {
         assertEquals(listOf("Open the song"), posted.actions.orEmpty().map { it.title.toString() })
     }
 
+    /** Closed before the answer on Android 13 or later without the right to notify, the screen asks for it; an answer
+     * that comes while it asks waits for the owner, and their grant makes it the notification (never kept for the
+     * library page as if notifications were refused). */
+    @Test fun anAnswerThatCameWhileTheRightToNotifyWasAskedIsANotificationOnceGranted() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val song = add("Share Test", "Asked First")
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        holdTheQueue(gate)
+        try {
+            revokeTheRightToNotify()
+            send("application/octet-stream", uri("Share Test - Asked First.gp5", gp5))
+            val screen = waitFor("the share's screen", 10) { ShareActivity.current }
+            val key = "inbox:Share Test - Asked First.gp5"
+            val job = waitFor("the share queued", 10) { phone.queue.snapshot().firstOrNull { it.key == key } }
+            instrumentation.runOnMainSync { screen.close() }  // asks for the right to notify
+            waitFor("the question", 20) { allow() }
+            gate.complete(Unit)
+            waitFor("the share filed", 20) { phone.queue.job(job.id)?.takeIf { it.state == "done" } }
+            Thread.sleep(1_000)  // the answer, come while the question shows
+            assertEquals("no answer said before the owner answers", null, ShareActivity.answered)
+            assertTrue(allow()!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
+            val said = waitFor("the share's answers") { ShareActivity.answered }
+            assertEquals(listOf(ShareAnswer("Filed in Share Test - Asked First", "Share Test - Asked First.gp5", song.id)), said)
+            assertEquals(ShareRoute.NOTIFICATION, ShareActivity.route)
+            waitFor("the share's notification", 10) { shared().singleOrNull() }
+            waitFor("the share's screen gone", 10) { if (ShareActivity.current == null) true else null }
+        } finally {
+            gate.complete(Unit)
+            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    /** The right to notify taken back without killing this process (which a plain revoke does), as CTS does it. */
+    private fun revokeTheRightToNotify() {
+        val manager = context.getSystemService("permission")!!  // Context.PERMISSION_SERVICE: PermissionManager, a system API
+        instrumentation.uiAutomation.adoptShellPermissionIdentity()
+        try {
+            manager.javaClass
+                .getMethod("revokePostNotificationPermissionWithoutKillForTest", String::class.java, Int::class.javaPrimitiveType)
+                .invoke(manager, context.packageName, android.os.Process.myUid() / 100_000)
+        } finally {
+            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        }
+        assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS))
+    }
+
+    /** The permission question's Allow, as the screen shows it now; null while it doesn't. */
+    private fun allow(): android.view.accessibility.AccessibilityNodeInfo? {
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return null
+        return listOf("com.android.permissioncontroller", "com.google.android.permissioncontroller").firstNotNullOfOrNull {
+            root.findAccessibilityNodeInfosByViewId("$it:id/permission_allow_button").firstOrNull()
+        }
+    }
+
     /** With the library page in front, a file whose share's screen was closed before its answer is said by the page's
      * message at its foot (message.js's `#say`: its words, and Open to the song's card), and no notification is
      * posted. */

@@ -2031,8 +2031,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
   (`Notifications.shared`, false where notifications are refused or the channel is blocked, `Notifications.reaches`), else kept for the library page's next showing
   (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
-  Close before the answer on Android 13+ without the right to notify asks for it first (ShareRouteTest on the JVM,
-  ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
+  Close before the answer on Android 13+ without the right to notify asks for it first, an answer that comes meanwhile
+  held until the owner answers (or the screen goes) and routed then, so a grant makes it the notification; the dialog
+  counts as showing only while the screen is started (ShareRouteTest on the JVM, ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
   anew; `ShareActivity.answered`, ShareTest's); a share of several said once (`ShareAnswers.together`: "2 filed · 1
   waiting for its song", Journal, Open the Journal), each share its own notification id (`Notifications.nextShare`).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio
