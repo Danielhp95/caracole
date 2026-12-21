@@ -177,6 +177,66 @@ class ModelsRunnerTest {
         assertNull(phone.runner.ready())
     }
 
+    /** A context whose Stop is the queue's rule: accepted only while the job says it may stop ([stopWhen] says when the
+     * owner presses it). */
+    private class Pressing(val stopWhen: (String) -> Boolean) : io.github.danielhp95.caracole.server.jobs.JobContext {
+        var mayStop = false
+        var asked = false
+        var accepted = false
+        val said = CopyOnWriteArrayList<String>()
+        private fun press() = synchronized(this) {
+            if (mayStop) { asked = true; accepted = true }
+        }
+        override fun stage(name: String, state: String, detail: String) {
+            said += "$state $detail"
+            if (stopWhen(detail)) press()
+        }
+        override fun say(line: String) {}
+        override fun outcome(value: kotlinx.serialization.json.JsonObject) {}
+        override val isCancelled: Boolean = false
+        override fun stoppable(on: Boolean) {
+            synchronized(this) { mayStop = on }
+            if (on && stopWhen("")) press()
+        }
+        override val stopAsked: Boolean get() = asked
+    }
+
+    /** A Stop pressed as it says it checks the files: refused (no Stop is offered once the last bytes are in), or
+     * obeyed with nothing installed; never accepted and the models installed all the same. */
+    @Test fun aStopPressedWhileItChecksIsRefusedOrObeyedNeverAcceptedAndIgnored() {
+        served()
+        val phone = phone()
+        val context = Pressing { it.contains("Checking") }
+        runBlocking { phone.runner.run(listOf(ModelsRunner.COMMAND), context) }
+        if (context.accepted) {
+            assertEquals("done ${PhoneKinds.STOPPED}", context.said.last())
+            assertNotNull(phone.runner.ready(), "nothing installed")
+        } else {
+            assertNull(phone.runner.ready())
+        }
+        assertFalse(context.accepted && phone.runner.ready() == null, "a Stop accepted, the models installed")
+    }
+
+    /** A Stop accepted while a fetch has nothing left to download (each file kept whole beside the folder) is obeyed:
+     * nothing installed, the files kept beside it, and the next run installs them asking GitHub nothing. */
+    @Test fun aStopWithNothingLeftToDownloadLeavesNothingInstalledAndTheFilesKept() {
+        served()
+        val phone = phone()
+        run(phone)
+        File(phone.folder, ModelFiles.MANIFEST).delete()  // the files whole, the folder not judged installed
+        assertNotNull(phone.runner.ready())
+        github.asked.clear()
+        val context = Pressing { true }  // pressed as soon as it may stop
+        runBlocking { phone.runner.run(listOf(ModelsRunner.COMMAND), context) }
+        assertTrue(context.accepted)
+        assertEquals("done ${PhoneKinds.STOPPED}", context.said.last())
+        assertNotNull(phone.runner.ready(), "nothing installed")
+        val job = run(phone)
+        assertEquals(Job.DONE, job.state, job.steps.joinToString { it.output.joinToString() })
+        assertNull(phone.runner.ready())
+        assertEquals(emptyList(), github.asked)
+    }
+
     @Test fun aSecondRunAsksNothingAndAnInstallTheRecordLostIsRecordedAgain() {
         served()
         val phone = phone()

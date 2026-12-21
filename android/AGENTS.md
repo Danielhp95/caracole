@@ -552,7 +552,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   are its "one fetch at a time"), modelled on `CataloguesRunner`: its one stage says "Asking GitHub for the chord
   models…", "Downloading the chord models · 21 of 55 MB" (its done and total the stage's progress too) and "Checking
   the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; a Stop
-  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone, its progress throwing: the `.part` folder
+  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone until its last bytes are in (`JobContext.stoppable` turned off under the queue's lock, then `stopAsked` read again: a Stop is obeyed or refused, never accepted and ignored; one accepted by a fetch with nothing left to download puts the placed files back beside the folder, `.c*.kept`), its progress throwing: the `.part` folder
   deleted, the whole files kept in `.c*.kept` as a failed fetch keeps them, nothing placed, the job done in
   `PhoneKinds.STOPPED` (a pause), and the row "Not downloaded · 55 MB" with Download again; the
   lookups queued meanwhile let go first before and after `fetch`, never between its requests; a metered network's
