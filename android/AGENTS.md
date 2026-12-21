@@ -501,6 +501,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     run with, as get.py's words for one (`NO_PDFS`) are recorded.
 - Building a `Phone` queues nothing: `Phone.start`, which the app calls once it has wired the queue's `onBusy`, queues
   the render job when the phone owes pages, and a take that owes some queues it after the sync, never inside it.
+- The opening screen's upgrade check (`OpeningSteps.updating`) reads the database's own header first and walks the WAL
+  only when the header is below the schema: a user_version only goes up.
 - `core.catalogues` (core/catalogues/) is the one place that knows GitHub's API: `Names` reads a catalogue file's name
   (catalogues.py's, held by vectors/catalogues/), `CatalogueSource` lists the release, `choose` picks the newest `uploaded`
   file of this app's schema, `download` streams it through `GZIPInputStream` into `stateDir/cache/catalogues/`, checks

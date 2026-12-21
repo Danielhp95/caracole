@@ -21,8 +21,26 @@ object OpeningSteps {
      * Whether opening [database] will first upgrade it: the user_version SQLite will read ([userVersion]) is above 0
      * and under [schema], as core.db.Database migrates. Read with no SQLite and nothing written; a missing, new or
      * unreadable file, or one whose version can't be told, opens as ever.
+     *
+     * The file's own header first, alone: at [schema] or above, no upgrade is due, and the WAL is never walked (a
+     * start's usual case; walking a WAL of 4 MB took 300 ms of the emulator's cold start, one of 16 MB would take a
+     * second). A user_version only goes up, caracole's migrations raising it, so a WAL can't hold an older one than
+     * its file's. Below [schema] the WAL is read ([userVersion]): an update's migration may be in it alone.
      */
-    fun updating(database: File, schema: Int): Boolean = userVersion(database)?.let { it in 1 until schema } ?: false
+    fun updating(database: File, schema: Int): Boolean {
+        val own = header(database)?.let { int(it, 60, bigEndian = true) } ?: return false
+        if (own >= schema) return false
+        return userVersion(database)?.let { it in 1 until schema } ?: false
+    }
+
+    /** The first 64 bytes of [database], when it is a database file of SQLite's; else null. */
+    private fun header(database: File): ByteArray? = try {
+        if (!database.isFile || database.length() < 100) null
+        else ByteArray(64).also { head -> RandomAccessFile(database, "r").use { it.readFully(head) } }
+            .takeIf { String(it, 0, 16, Charsets.US_ASCII) == "SQLite format 3\u0000" }
+    } catch (e: IOException) {
+        null
+    }
 
     /**
      * The user_version a connection to [database] would read, with no SQLite: the newest page 1 its WAL holds
@@ -32,12 +50,8 @@ object OpeningSteps {
      * database, or a WAL past [MOST_WAL].
      */
     fun userVersion(database: File): Int? = try {
-        if (!database.isFile || database.length() < 100) null
-        else {
-            val head = ByteArray(64)
-            RandomAccessFile(database, "r").use { it.readFully(head) }
-            if (String(head, 0, 16, Charsets.US_ASCII) != "SQLite format 3\u0000") null
-            else when (val wal = walVersion(File(database.path + "-wal"))) {
+        header(database)?.let { head ->
+            when (val wal = walVersion(File(database.path + "-wal"))) {
                 Wal.None -> int(head, 60, bigEndian = true)
                 Wal.Unknown -> null
                 is Wal.Known -> wal.version
