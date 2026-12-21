@@ -123,7 +123,7 @@
     <string name="backup_other">Backup</string>
     <string name="backup_from_file">From a file</string>
     <string name="backup_before_restore">Before a restore</string>
-    <string name="backups_new_phone">To move to a new phone, save a copy of a backup here and restore it there from the file (the library), or Export here and Import a file there, in Settings (the library and the site indexes).</string>
+    <string name="backups_new_phone">To move to a new phone, save a copy of a backup here and restore it there from the file (the library), or Export here and Import a file there, in Settings (the library and the site catalogues).</string>
     <string name="backup_restore_file">Restore from a file</string>
     <string name="backup_taking_in">Reading the file</string>
     <string name="backup_taken_in">The file is listed under From a file</string>
