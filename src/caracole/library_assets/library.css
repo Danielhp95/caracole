@@ -639,10 +639,9 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 /* The list's letter slider (library.js letterTab, the owner's pick E of 2026-12-20): no room of its own, an overlay at
    the list's right edge, from the bar's foot (--lt-top) to the window's, 8 px right of the list (--lt-right). The strip
    (22 px, unseen) alone takes a finger; its thumb (--lt-y down it) is at rest a faint short line in the accent, and
-   while the page moves, or a finger or the focus holds it, a small dark tab that says the letter at the top of the
-   screen: in the dark a picked button's tones (--sel, the accent's text), in the light the page's ink washed with the
-   accent and the paper's text, dark over either page; held, a bubble of the same tones left of the finger
-   (--lt-finger) says the letter large, alone. The two cross-fade: nothing moves but with the page.
+   while the page moves, or a finger or the focus holds it, a small tab that says the letter at the top of the screen,
+   or under the finger: in the dark a picked button's tones (--sel, the accent's text), in the light solid rust (the
+   owner's pick); no bubble beside it (the owner's word). The two cross-fade: nothing moves but with the page.
    Under the tray and the panels. */
 .letter-tab { --lt-fill: var(--accent); --lt-ink: var(--on-accent);  /* the owner's pick of 2026-12-20: solid rust */
   --lt-edge: transparent; position: fixed; z-index: 2; top: var(--lt-top, 0); bottom: env(safe-area-inset-bottom); right: var(--lt-right, 0);
@@ -663,11 +662,6 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   .letter-tab:hover .lt-tab { opacity: 1; }
   .letter-tab:hover .lt-line { opacity: 0; }
 }
-.lt-bubble { position: absolute; top: var(--lt-finger, 0); right: calc(100% + 20px); display: none;
-  place-items: center; width: calc(64 * var(--sp)); height: calc(64 * var(--sp)); transform: translateY(-50%);
-  border: 1px solid var(--lt-edge); border-radius: var(--radius-l); background: var(--lt-fill); color: var(--lt-ink);
-  box-shadow: var(--pop-shadow); font-size: 1.875rem; font-weight: 700; line-height: 1; pointer-events: none; }
-.letter-tab.dragging .lt-bubble { display: grid; }
 @media (prefers-color-scheme: dark) {
   .letter-tab { --lt-fill: var(--sel); --lt-ink: var(--accent); --lt-edge: color-mix(in srgb, var(--accent) 55%, transparent); }
 }

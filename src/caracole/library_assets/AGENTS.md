@@ -274,8 +274,8 @@ It is rows.js's, shared by both pages:
   window's (`--lt-top`, `--lt-right`, placed from the bar's and `.lib-main`'s boxes, never the list's), at rest a faint
   line as far down as the page is scrolled, while the page scrolls a tab with the letter at the top of the screen
   (`aria-valuetext`), back to the line 1.2 s after; dragged (pointer events, captured; `touch-action: none`), the
-  finger's height picks one of the list's letters and the list jumps to its first artist or song, a bubble saying
-  the letter alone; Up/Down, Page Up/Page Down, Home/End step it. The letters are those of the songs shown in the
+  finger's height picks one of the list's letters and the list jumps to its first artist or song, the tab saying
+  the letter (no bubble); Up/Down, Page Up/Page Down, Home/End step it. The letters are those of the songs shown in the
   list's order, each once: the sort key's (`sortArtist`, `sortTitle`) first character upper-cased where it is a to z,
   else "#" (the page data holds no letter). Shown under the artist and title sorts alone, with no likeness, of two
   letters or more and a page more than three windows tall; never while the sites' results show. It reads no layout

@@ -4082,7 +4082,7 @@
   // small tab there that says the letter of the group at the top of the screen, a line again 1.2 s after. Dragged (the
   // tab, or the strip at the edge it rides in), the finger's height along the screen under the bar picks one of the
   // list's letters (those of the songs it shows, in its order, each once) and the list jumps to that letter's first
-  // artist (by artist) or song (by title), a bubble left of the finger saying the letter alone (the owner's word: no names, no count). A
+  // artist (by artist) or song (by title), the tab under the finger saying the letter (no bubble beside it: the owner's word). A
   // slider to the keyboard: Up and Down, Page Up and Page Down the letter before or after, Home and End the first and
   // the last. A letter is the sort key's first character upper-cased where it is a to z, else "#" (render's
   // ``sortLetter``). Shown for a list sorted by artist or by title, with no likeness, of two letters or more, more than
@@ -4106,8 +4106,6 @@
     thumb.setAttribute("aria-hidden", "true");
     thumb.appendChild(el("span", "lt-line"));
     const tabLetter = thumb.appendChild(el("span", "lt-tab"));
-    const bubble = strip.appendChild(el("span", "lt-bubble"));
-    bubble.setAttribute("aria-hidden", "true");
     list.after(strip);
     const main = list.parentNode;
     const searchbar = document.querySelector(".searchbar");
@@ -4212,11 +4210,9 @@
       const along = clamp(y - top, 0, height);
       const half = thumb.offsetHeight / 2;
       thumbAt(clamp(along - half, 0, Math.max(0, height - 2 * half)));
-      strip.style.setProperty("--lt-finger", Math.round(along) + "px");
       const at = clamp(Math.floor((along / Math.max(1, height)) * marks.length), 0, marks.length - 1);
       if (at === current && jumped && jumped.at === at) return;
       show(at);
-      bubble.textContent = marks[at].letter;
       jump(at);
     };
     strip.addEventListener("pointerdown", (e) => {
