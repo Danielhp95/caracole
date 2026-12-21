@@ -26,10 +26,13 @@
       return last;  // a "%" that begins no escape
     }
   };
-  // What holding ``target`` copies, {node, text, said}, or null.
+  // What holding ``target`` copies, {node, text, said}, or null. A control inside what copies (a row's Play or Remove)
+  // is the control's alone: held, it copies nothing, and its click is never swallowed.
   const heldAt = (target) => {
     const node = target instanceof Element ? target.closest("a[href], [data-copy]") : null;
     if (!node) return null;
+    const control = target.closest("button, input, select, textarea, summary");
+    if (control && node.contains(control)) return null;
     const named = node.closest("[data-copy]");
     const away = node.localName === "a" && /^https?:$/.test(node.protocol) && node.host !== location.host;
     if (away) return { node, text: node.href, said: "Link copied" };
