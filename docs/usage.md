@@ -5,8 +5,8 @@ sheet with the chords over the lyrics, the lyrics on their own, and guitar parts
 A nightly `caracole run` does the work within a small request budget. `Library/_todo.md` lists
 what it can't decide without you.
 
-This page covers using caracole on any machine. [deploy.md](deploy.md) sets it up as a nightly
-service, on NixOS or on Ubuntu without Nix, with Syncthing and backups. `caracole --help` and
+This page covers using caracole on any machine. [nixos.md](nixos.md) and [deploy.md](deploy.md)
+set it up as a nightly service, on NixOS and on Ubuntu without Nix, with Syncthing and backups. `caracole --help` and
 `caracole COMMAND --help` list every command and option.
 
 - [Configure](#configure)
@@ -3897,8 +3897,9 @@ tailnet, never the internet.
 These checks keep other sites' pages, open in a browser on your network, from using the server.
 They keep out no person or program on the network itself.
 
-It runs until Ctrl-C. On a server, `caracole-web.service` runs it
-([deploy.md](deploy.md#5-the-library-page-on-your-network)).
+It runs until Ctrl-C. On a server, `caracole-web.service` runs it (on NixOS,
+[nixos.md](nixos.md#the-library-page-on-your-network); on Ubuntu,
+[deploy.md](deploy.md#11-the-library-page-on-your-network)).
 ## Songbooks
 
 A songbook is a name and some songs of your library, in order: a set list, the songs for a trip, a
@@ -4514,7 +4515,7 @@ counts as complete either way.
 **6. No human sheet anywhere? Buy it, drop it into Music/, and run `caracole autochords`.** The
 buy list links the stores. The command needs the flake's `packages.autochords`
 (`nix shell .#autochords`; on a server the `caracole-autochords` unit runs it after each nightly
-run, see [deploy.md](deploy.md#4-auto-chords)). It links the new file to the song by its tags and
+run, see [nixos.md](nixos.md#auto-chords) or [deploy.md](deploy.md#12-auto-chords)). It links the new file to the song by its tags and
 duration, and writes `sheet (auto).txt`, which starts with "auto-generated, unverified". If the
 scan reports the file as unmatched, make its artist and title tags match the song's line in
 wanted.txt.
@@ -4632,13 +4633,13 @@ and each site's rows) and deletes the older `indexes-*.sqlite.gz` in `DIR`. It t
 `index build` it is refused beside a service unless you name its config or pass `--home`.
 On a NixOS or Ubuntu service, `sudo caracole-admin` writes the publish folder,
 `/var/lib/caracole/publish`, beside the library, state and cache folders, once publishing is set up
-there (deploy.md); it can write no other.
+there (nixos.md, deploy.md); it can write no other.
 
 It says what it does as it goes (the export, each site's rows, the check, then `Compressing · 31 of 75
 MB`): one live line in a terminal, plain lines in a journal. To watch the service's run, `sudo
 systemctl start --no-block caracole-publish && journalctl -fu caracole-publish`; for the live line,
 run it in a terminal with `sudo caracole-admin index publish /var/lib/caracole/publish`. A publish
-by hand starts no upload, as the service's run does with `publish.uploadUser` (deploy.md): then run
+by hand starts no upload, as the service's run does with `publish.uploadUser` (nixos.md): then run
 `systemctl --user start caracole-upload`.
 
 It exits 1, leaving nothing behind, when the name exists, when UG's index isn't built whole, or
@@ -5066,8 +5067,8 @@ wrong, and the app keeps the copy it has. The list's `format` is still 1.
 
 ## Running it on a server
 
-[deploy.md](deploy.md) sets caracole up as a nightly service, on NixOS with the flake's module or
-on Ubuntu 24.04 without Nix. It covers the timer, the hardened units, Syncthing, restic backups,
+[nixos.md](nixos.md) sets caracole up as a nightly service on NixOS, with the flake's module, and
+[deploy.md](deploy.md) on Ubuntu 24.04 without Nix. They cover the timer, the hardened units, Syncthing, restic backups,
 the offline auto-chords unit, and caracole-web, which serves the library page to your LAN or
 tailnet with no sign-in. On the server, run any command as the service does with
 `sudo caracole-admin COMMAND`, for example `sudo caracole-admin index build`.

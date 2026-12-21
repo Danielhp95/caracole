@@ -137,7 +137,7 @@ The pictures show a demo library of public-domain songs.
 
 ## More
 
-- [Manual](docs/usage.md) · [Install](docs/install.md) · [On NixOS](docs/nixos.md) · [Run it as a nightly service](docs/deploy.md)
+- [Manual](docs/usage.md) · [Install](docs/install.md) · [On NixOS](docs/nixos.md) · [On Ubuntu, without Nix](docs/deploy.md)
 - [The sites caracole reads, and its rules there](docs/sources.md)
 - [Building the Android app](android/README.md) · [Working on the code](AGENTS.md)
 

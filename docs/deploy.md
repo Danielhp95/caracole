@@ -1,17 +1,14 @@
 # Deploying caracole
 
-caracole runs on a server as a nightly service, with its library page on your network. There are
-two ways to set it up:
+caracole runs on a server as a nightly service, with its library page on your network. This page
+sets it up on [Ubuntu 24.04 without Nix](#ubuntu-2404-without-nix): apt, a few downloads checked
+against their SHA-256, and systemd units. On NixOS, [nixos.md](nixos.md) does the same with
+caracole's module.
 
-- **[NixOS](#nixos)**: the flake's module, `nixosModules.default`, installed as [nixos.md](nixos.md)
-  says.
-- **[Ubuntu 24.04 without Nix](#ubuntu-2404-without-nix)**: apt, a few downloads checked against
-  their SHA-256, and systemd units that do what the module does.
-
-[The first run](#the-first-run), [Checking auto-chords](#checking-auto-chords), [Logs](#logs),
-[Moving an index into the service](#moving-an-index-into-the-service), [Restoring the
-database](#restoring-the-database) and [When something is wrong](#when-something-is-wrong) apply
-to both. Either way the machine gets:
+After the setup come [The first run](#the-first-run), [Checking auto-chords](#checking-auto-chords),
+[Logs](#logs), [Moving an index into the service](#moving-an-index-into-the-service), [Restoring
+the database](#restoring-the-database) and [When something is wrong](#when-something-is-wrong),
+which are the same on NixOS. The machine gets:
 
 | What | Does |
 |---|---|
@@ -33,241 +30,14 @@ It also gets a data folder, `/var/lib/caracole` unless you choose another. Don't
 | `cache` | every raw HTTP response, kept forever: losing it costs only requests |
 
 caracole keeps no credentials. ntfy is only a topic URL, readable by anyone who knows it and by
-every user of the host (on NixOS, it's in the Nix store), so make it long and random. The library
+every user of the host, so make it long and random. The library
 page has no sign-in: anyone who reaches it can read the library and request songs. Keep it on your
 LAN or tailnet, never the internet.
 
-## NixOS
-
-### 1. The flake and the module
-
-Add caracole as a flake input, import its module and enable it: [nixos.md](nixos.md) has the
-steps, and [every option of the module](nixos.md#every-option). The sections below add to that
-configuration, kept here in a file of its own (with `inputs` in `specialArgs`):
-
-```nix
-# hosts/nuc/caracole.nix: caracole, and (sections 2 and 3) Syncthing and restic.
-{ config, inputs, lib, pkgs, ... }:
-let
-  caracole = config.services.caracole;
-in
-{
-  imports = [ inputs.caracole.nixosModules.default ];
-
-  services.caracole = {
-    enable = true;
-    # caracole.toml (docs/usage.md, "Configure"), less the folders, which are options.
-    settings.ntfy.url = "https://ntfy.sh/caracole-change-me"; # a long random topic
-    web = {
-      enable = true;
-      address = "100.64.0.7"; # the tailnet address (tailscale ip -4), or the LAN's: section 5
-      allowedHosts = [ "nuc.example-tailnet.ts.net" ];
-    };
-  };
-}
-```
-
-A new commit on caracole's `main` reaches the host after `nix flake update caracole` and a switch.
-caracole builds with its own nixpkgs. With `caracole.inputs.nixpkgs.follows = "nixpkgs";` beside the
-input, it builds and runs its tests with yours: if your tomlkit or ChordPro is newer than caracole
-supports yet (tomlkit 0.15.1, ChordPro 6.060), the build fails.
-
-### 2. Syncthing for the library and the music
-
-The library is `caracole:caracole`, mode 2775 with setgid, and caracole writes with umask 0007.
-Syncthing joins group `caracole` with the same umask, so it can write there too. Add to
-`hosts/nuc/caracole.nix`:
-
-```nix
-  services.syncthing = {
-    enable = true;
-    # For devices on the LAN; over a tailnet whose interface is trusted, it needs none.
-    openDefaultPorts = true;
-    # The GUI stays on localhost: ssh -L 8384:localhost:8384 nuc
-    settings = {
-      devices.laptop.id = "…"; # syncthing --device-id, on the laptop
-      devices.phone.id = "…";
-      # ignorePerms: a new file gets 0666 minus Syncthing's umask, not the
-      # sender's 0644, which would take the group's write bit from caracole.
-      folders.tabs = { path = caracole.libraryDir; devices = [ "laptop" "phone" ]; ignorePerms = true; };
-      folders.music = { path = caracole.musicDir; devices = [ "laptop" ]; ignorePerms = true; };
-    };
-  };
-  users.users.syncthing.extraGroups = [ "caracole" ];
-  systemd.services.syncthing.serviceConfig.UMask = "0007";
-  # Syncthing fills the music folder; caracole reads it through the group.
-  systemd.tmpfiles.settings.caracole-music.${caracole.musicDir}.d = {
-    user = "syncthing";
-    group = "caracole";
-    mode = "2770";
-  };
-```
-
-After the first switch, run `sudo systemctl restart syncthing` so it picks up its new group.
-
-### 3. Backups with restic
-
-This backs up the state, the library and the music. The live database goes in as a consistent
-copy, made with SQLite's online backup:
-
-```nix
-  services.restic.backups.caracole = {
-    initialize = true;
-    repository = "/mnt/backup/restic/caracole"; # or sftp:host:/path, s3:…
-    passwordFile = "/etc/restic/caracole-password";
-    paths = [ caracole.stateDir caracole.libraryDir caracole.musicDir ];
-    # The live database goes in as the copy below; backups/ holds caracole's own nightly copies.
-    exclude = [ "${caracole.stateDir}/caracole.sqlite*" "${caracole.stateDir}/backups" ];
-    backupPrepareCommand = ''
-      if [ -f ${caracole.stateDir}/caracole.sqlite ]; then
-        ${lib.getExe' pkgs.sqlite "sqlite3"} ${caracole.stateDir}/caracole.sqlite \
-          ".backup ${caracole.stateDir}/caracole-backup.sqlite"
-      fi
-    '';
-    timerConfig = { OnCalendar = "*-*-* 05:30"; Persistent = true; RandomizedDelaySec = "30m"; };
-    pruneOpts = [ "--keep-daily 7" "--keep-weekly 5" "--keep-monthly 12" ];
-  };
-```
-
-The password is restic's own. Make it once, and keep a copy elsewhere:
-
-```sh
-sudo install -d -m 0700 /etc/restic
-sudo sh -c 'umask 077; openssl rand -base64 32 > /etc/restic/caracole-password'
-```
-
-To restore, stop caracole, restore, and put the copy back as the database:
-
-```sh
-sudo systemctl stop caracole.timer caracole-web.service caracole.service   # and caracole-autochords.service
-sudo restic-caracole restore latest --target /
-cd /var/lib/caracole/state
-sudo rm -f caracole.sqlite-wal caracole.sqlite-shm
-sudo install -o caracole -g caracole -m 0600 caracole-backup.sqlite caracole.sqlite
-sudo systemctl start caracole.timer caracole-web.service
-```
-
-### 4. Auto-chords
-
-For a song nobody has charted, a local model writes `sheet (auto).txt` from its audio. The audio
-can be a track you bought and dropped into the music folder, audio the nightly run takes from
-YouTube, or a video you paste on the library page. See [autochords.md](autochords.md).
-
-```nix
-  services.caracole.autochords.enable = true;
-```
-
-This builds the `autochords` package, about 6 GB more: torch, librosa, beat_this, yt-dlp with
-ffmpeg and deno, and ffmpeg for the sound of a video you give caracole. It uses the two model files `nix/autochords.nix` fetches, checked by their hashes.
-JKU's server is sometimes down: see [When something is wrong](#when-something-is-wrong). Then:
-
-- `caracole-autochords.service` runs after each successful run, with no network, on the CPU, a few
-  minutes a song. Before the chords it hears the words of up to three songs no lyrics site has
-  (`[autochords] transcribe_per_run`), about 7 times a song's length each on the CPU.
-- The nightly run takes the audio of up to 25 songs a night with no human sheet from YouTube.
-  This goes against YouTube's robots.txt and terms, on the terms
-  [usage.md](usage.md#audio-from-youtube) gives.
-- caracole-web can make a sheet from a YouTube video, pasted in the request form or suggested for a
-  search. The models run inside it, so caracole-web and `caracole-admin` run without
-  `MemoryDenyWriteExecute`. The nightly run keeps it.
-
-With an NVIDIA GPU (the host's driver set up with `hardware.graphics` and `hardware.nvidia`), lyrics
-transcription can run on it:
-
-```nix
-  services.caracole.autochords.cuda = true;
-```
-
-This uses the flake's `autochords-cuda` build (about 10 GB, unfree CUDA libraries). Whisper runs
-on CUDA and demucs-rs on Vulkan. Only caracole-web and `caracole-admin` get the GPU devices; the
-nightly units don't, and the chord models stay on the CPU. So with this build the nightly
-auto-chords unit hears no words (its separator needs the GPU it doesn't see), and the to-do page
-says so. The words come from the library page's jobs instead: a sheet from a video, or Transcribe
-the lyrics on a song's card. It needs `autochords.enable`, or it does
-nothing and the build warns. If you import nix/module.nix without the flake, set
-`autochords.package` to a CUDA build yourself.
-
-For purchases only, with no yt-dlp and no YouTube on the library page:
-
-```nix
-  services.caracole.settings.providers.youtube.enabled = false;
-```
-
-Suggested videos show a thumbnail from `i.ytimg.com`, a provider of its own:
-`settings.providers.ytimg.enabled = false` drops only the thumbnails. Then [check that it
-works](#checking-auto-chords).
-
-### 5. The library page on your network
-
-`web.address` decides who can reach it:
-
-- `127.0.0.1`, the default: this machine only. From the laptop,
-  `ssh -L 8737:127.0.0.1:8737 nuc`, then `http://127.0.0.1:8737/`.
-- The tailnet address: your tailnet. A tailnet whose interface is in
-  `networking.firewall.trustedInterfaces` needs no firewall opening.
-- The LAN address, with `web.openFirewall = true`: everyone on the LAN.
-
-It answers to its IP addresses and the names it knows. Put a full tailnet name in `allowedHosts`, or
-the browser gets a 421. If the tailnet address doesn't exist yet at boot, it retries every 10
-seconds. [usage.md](usage.md#caracole-serve) says what the page does.
-
-### 6. Publishing the site indexes
-
-`services.caracole.publish.enable = true` adds `caracole-publish.service` and its timer
-(`publish.calendar`, `Sun 05:00` by default). It runs `caracole index publish` with no network and
-writes a gzip of every site index into `publish.folder` (`/var/lib/caracole/publish`, mode 2750, group
-`caracole`, so a user in that group can read it).
-
-Uploading to GitHub is your own user's job, with your own `gh` login: the module holds no token.
-`publish.uploadUser = "<login>";` makes a publish that succeeds start your user service,
-`caracole-upload.service`, in your user manager. Define it in your own configuration, with a weekly
-timer to catch up (the example assumes your user is in group `caracole` and `gh auth login` is done):
-
-```nix
-  services.caracole.publish.uploadUser = "<login>";
-
-  systemd.user.services.caracole-upload = {
-    description = "Upload the site indexes to GitHub";
-    unitConfig.ConditionPathExists = "/var/lib/caracole/publish/published.json";
-    path = [ pkgs.gh ];
-    script = ''
-      export GH_TOKEN=$(gh auth token --user <account>)
-      exec ${caracole.packages.${pkgs.stdenv.hostPlatform.system}.publish-indexes}/bin/publish-indexes /var/lib/caracole/publish
-    '';
-  };
-  systemd.user.timers.caracole-upload = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = { OnCalendar = "Mon 06:00"; Persistent = true; };
-  };
-```
-
-`<login>` is your user on this machine, `<account>` the GitHub account that owns the repository
-(`gh`'s active account may be another). Once a publish succeeds, `caracole-publish-upload-notify.service`
-asks whether your user manager runs, and starts the upload in it only if it does: it never starts one,
-since an upload in a manager with no session would find `gh`'s keyring locked. When it doesn't run,
-the notifier says so in one line, succeeds, and the timer catches up at your next login (`Persistent`);
-any other failure (no such user, no `caracole-upload.service`) fails the notifier, never the publish.
-An upload of a file already there says "already published" and changes nothing; one GitHub lists
-with no digest can't be checked, so it is deleted and uploaded again. `gh` may keep its
-token in a login keyring, locked without a session, which is why the example doesn't enable linger.
-
-Only the service's run starts the upload. After a publish by hand (`sudo caracole-admin index publish
-/var/lib/caracole/publish`), upload it yourself with `systemctl --user start caracole-upload`.
-
-The upload says each step as it begins, and every 30 seconds while `gh` sends the file, how far it has
-read it (`publish-indexes: uploading · 31 of 80 MB · 3 min so far, about 5 min left`; where it can't
-tell, the time so far and the file's size). An 80 MB file can take several minutes. Watch it with
-`journalctl --user -fu caracole-upload`.
-
-There is no user path unit watching `published.json`: systemd watches every folder from `/` down to
-the file, and your user can't read `/var/lib/caracole` (mode 0710), so such a unit never fires.
-
-`caracole` is the flake input. `publish-indexes DIR` checks what GitHub holds and prunes old files.
-
 ## Ubuntu 24.04 without Nix
 
-The same service, without Nix, on an x86-64 machine. What the Nix package brings goes under
-`/opt/caracole`, and the units match the module's. Run the blocks in order, in one shell, as a user
+On an x86-64 machine. What caracole's Nix package brings goes under `/opt/caracole`, and the units
+match the NixOS module's. Run the blocks in order, in one shell, as a user
 with sudo: later blocks use `$PY` and `$REV`. Each download is checked against its SHA-256: stop if
 you see `FAILED`.
 
@@ -627,8 +397,9 @@ sudo caracole-admin --version   # caracole 1.1.0
 
 ### 9. Syncthing
 
-As on NixOS (section 2): Syncthing as its own user, in group `caracole`, with umask 0007, and
-owning the music folder.
+The library is `caracole:caracole`, mode 2775 with setgid, and caracole writes with umask 0007. So
+Syncthing runs as its own user, in group `caracole`, with the same umask, and owns the music folder,
+which caracole reads through the group:
 
 ```sh
 sudo apt install syncthing
@@ -650,8 +421,9 @@ ufw on, run `sudo ufw allow syncthing`.
 
 ### 10. Backups with restic
 
-The NixOS backup (section 3), as a unit and a timer. Replace `/mnt/backup/restic/caracole` with
-your repository:
+A unit and a timer back up the state, the library and the music. The live database goes in as a
+consistent copy, made with SQLite's online backup. Replace `/mnt/backup/restic/caracole` with your
+repository (or `sftp:host:/path`, `s3:…`):
 
 ```sh
 sudo apt install restic
@@ -686,8 +458,17 @@ EOF
 sudo systemctl daemon-reload && sudo systemctl enable --now caracole-backup.timer
 ```
 
-To restore, do as on NixOS, with `sudo restic -r /mnt/backup/restic/caracole -p
-/etc/restic/caracole-password` in place of `sudo restic-caracole`.
+The password is restic's own: keep a copy elsewhere. To restore, stop caracole, restore, and put
+the copy back as the database:
+
+```sh
+sudo systemctl stop caracole.timer caracole-web.service caracole.service   # and caracole-autochords.service
+sudo restic -r /mnt/backup/restic/caracole -p /etc/restic/caracole-password restore latest --target /
+cd /var/lib/caracole/state
+sudo rm -f caracole.sqlite-wal caracole.sqlite-shm
+sudo install -o caracole -g caracole -m 0600 caracole-backup.sqlite caracole.sqlite
+sudo systemctl start caracole.timer caracole-web.service
+```
 
 ### 11. The library page on your network
 
@@ -706,7 +487,13 @@ tailnet name.
 
 ### 12. Auto-chords
 
-Optional, as on NixOS (section 4). torch comes from PyTorch's CPU-only index (PyPI's brings GBs of
+Optional. For a song nobody has charted, a local model writes `sheet (auto).txt` from its audio: a
+track you bought and dropped into the music folder, audio the nightly run takes from YouTube (up to
+25 songs a night with no human sheet, against YouTube's robots.txt and terms, on the terms
+[usage.md](usage.md#audio-from-youtube) gives), or a video you paste on the library page
+([autochords.md](autochords.md)). It runs on the CPU, a few minutes a song.
+
+torch comes from PyTorch's CPU-only index (PyPI's brings GBs of
 CUDA), then caracole's `autochords` extra, both at section 2's versions. ffmpeg also takes the sound out
 of a video you give caracole:
 
@@ -878,7 +665,7 @@ lookup waits only for the run's next pause ([usage.md](usage.md#one-step-at-a-ti
 
 ## Checking auto-chords
 
-On either system, once it is on (NixOS section 4, Ubuntu section 12):
+Once it is on (section 12; on NixOS, [`autochords.enable`](nixos.md#auto-chords)):
 
 ```sh
 systemctl show -p OnSuccess caracole.service                    # OnSuccess=caracole-autochords.service
@@ -977,8 +764,8 @@ sudo systemctl start caracole.timer caracole-web.service
 
 The following nightly runs redo what the nights since the copy did, from the HTTP cache where they
 can. A copy made by a newer caracole stops every command with status 2. An older one is migrated
-as an upgrade would. Delete `before-restore/` once all is well. Restore restic's copy (NixOS
-section 3, Ubuntu section 10) the same way.
+as an upgrade would. Delete `before-restore/` once all is well. Restore restic's copy (section 10; on NixOS,
+[nixos.md](nixos.md#backups-with-restic)) the same way.
 
 ## When something is wrong
 
@@ -993,7 +780,6 @@ section 3, Ubuntu section 10) the same way.
 | The library page doesn't load | `journalctl -u caracole-web -e`: "can't listen on" says why. For a 421, add the name the browser used to `web.allowedHosts` (`--allow-host`). For "caracole serve has restarted since this page was opened", reload. |
 | Syncthing says "permission denied" | Check that `ls -ld /var/lib/caracole/library` shows `drwxrwsr-x caracole caracole` and `id syncthing` lists `caracole`. Restart Syncthing after a group change, and tick Ignore Permissions. |
 | Auto-chords can't read a purchase | The to-do page says why. Replace the file (as FLAC, say). For audio from YouTube, put another video under `[youtube]` in overrides.toml. |
-| The NixOS build can't fetch beat_this's checkpoint | Add a copy of `final0.ckpt` to the store, where Nix finds it by its hash: `cp final0.ckpt beat_this-final0.ckpt && nix-store --add-fixed sha256 beat_this-final0.ckpt`. |
 
 To tell which server a page comes from, look at the library name after "caracole" in its header
 (`name` in caracole.toml, else the library folder's name). A **Scratch library** badge means another
