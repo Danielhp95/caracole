@@ -783,3 +783,44 @@ def test_bars_loops_what_its_numbers_say_on_a_score_with_repeats_and_jumps(cfg, 
     finally:
         server.shutdown()
         server.server_close()
+
+
+# alphaTab's sound held back until the test lets it go (window.caracoleSound()), so the page waits for its player.
+HOLD_SOUND = """Object.defineProperty(window, "alphaTab", { configurable: true, set(lib) { this.caracoleLib = lib; },
+  get() { const lib = this.caracoleLib; const proto = lib && lib.AlphaTabApi && lib.AlphaTabApi.prototype;
+    if (proto && !proto.caracoleHeld) { proto.caracoleHeld = true; const real = proto.loadSoundFont;
+      proto.loadSoundFont = function (...args) { window.caracoleSound = () => real.apply(this, args); return true; }; }
+    return lib; } });"""
+
+
+def test_a_drag_before_the_player_is_ready_is_what_loop_says_once_it_is(served, tmp_path):
+    _, url = served
+    try:
+        page = Browser(tmp_path / "chrome", width=1920, height=1000)
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    page.send("Page.addScriptToEvaluateOnNewDocument", source=WATCH + HOLD_SOUND)
+    page.open(url)
+    try:
+        assert page.wait(RENDERED + " && !!window.caracoleSound", 30)
+        assert page.js("document.documentElement.dataset.player") == "loading"
+        page.js("document.querySelector('#score').scrollIntoView()")
+        x0, y0 = page.js(BAR_AT.replace("N", "0"))
+        x1, y1 = page.js(BAR_AT.replace("N", "1"))
+        mouse(page, "mousePressed", x0, y0)
+        mouse(page, "mouseMoved", (x0 + x1) / 2, y1)
+        mouse(page, "mouseMoved", x1, y1)
+        mouse(page, "mouseReleased", x1, y1)
+        assert page.wait("!!window.caracoleGuitar.playbackRange", 5)  # alphaTab took it as its range
+        page.js("window.caracoleSound()")
+        assert page.wait(READY, 30)
+        bars = page.js(BAR_TICKS)
+        modes = pressed(page, "#loop-mode button")
+        if modes == ["false", "false", "true"]:
+            assert page.js(LOOP)[0] is True and page.js(LOOP)[1][0] == bars[0][0]
+            assert page.js(BARS_SAID) == ["1", "2"]
+        else:
+            assert modes == ["true", "false", "false"] and page.js(LOOP) == [False, None]
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()

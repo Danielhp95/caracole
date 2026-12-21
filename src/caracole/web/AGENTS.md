@@ -79,11 +79,16 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `#metronome`, `aria-pressed` switches setting alphaTab's `countInVolume` and `metronomeVolume`), `#tracks-open`
     (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-loop` (Loop, made by guitar.js once the score is read,
     a popover as View: `#loop-mode`'s `#loop-off`, `#loop-song` (`isLooping`) and `#loop-bars` (`playbackRange` from
-    `#loop-from`'s bar to `#loop-to`'s, their first time in `tickCache.masterBars`, ending 50 ticks short as alphaTab's
-    own selection, and `isLooping`; `#loop-here`, From here, Bars of the cursor's bar, `barAt(tickPosition)`, and
-    the three after it, at most to the end), drawn with `highlightPlaybackRange` (one beat to itself takes it away for good);
+    `#loop-from`'s bar to `#loop-to`'s in `tickCache.masterBars` (`rangeOf`: From's first play, or the play the cursor
+    or a drag is in, to To's first play after it, ending 50 ticks short as alphaTab's own selection; a From never
+    played the nearest bar that is, a To never played after it the last bar between that is, the numbers saying so,
+    nothing played Off), and `isLooping`; `#loop-here`, From here, Bars of the cursor's bar, `barAt(tickPosition)`,
+    and the three after it, at most to the end), drawn with `highlightPlaybackRange` (one beat to itself takes it away
+    for good; `markBars` marks it again after each drawing, of beats that drawing holds, as alphaTab throws for a beat
+    not drawn, another track's once the tracks shown change);
     a mouse's drag across the score, alphaTab's own selection (`enableUserInteraction`; mouse events alone, so no drag
-    on a touch screen), becomes the loop in whole bars on `beatMouseUp`, and a plain click, which alphaTab takes as
+    on a touch screen), becomes the loop in whole bars on `beatMouseUp` (one made before the player was ready, at
+    `playerReady`), and a plain click, which alphaTab takes as
     clearing its range, keeps a bars loop, the seek kept inside it; enabled at `playerReady`; `.on` on its details
     while a loop is on), `#gp-view` (`#view`, Tab only or Score and tab) and `#gp-more`, which holds `section#gp-settings`
     (Settings, `#gp-settings-x` its ×): Text, the tab's size (`#smaller`, `output#size-now`, `#bigger`: 75 to 200 % of

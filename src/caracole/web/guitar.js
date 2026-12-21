@@ -1267,11 +1267,14 @@
     const from = barAt(at);
     loopBars(from, from + HERE_BARS - 1, at);
   });
+  // A drag's range taken as the loop: its bars, whole, from the play it began in.
+  const takeDrag = (range) => loopBars(barAt(range.startTick), barAt(Math.max(range.startTick, range.endTick - 1)),
+    range.startTick);
   api.beatMouseUp.on(() => {
     if (!ready) return;
     const range = api.playbackRange;
-    if (range) {  // a drag: its bars, whole
-      loopBars(barAt(range.startTick), barAt(Math.max(range.startTick, range.endTick - 1)), range.startTick);
+    if (range) {  // a drag
+      takeDrag(range);
     } else if (loopMode === "bars") {  // a click, a seek: the loop stays
       const at = api.tickPosition;
       loop("bars");
@@ -1284,6 +1287,9 @@
     fromInput.disabled = false;
     here.disabled = false;
     toInput.disabled = false;
+    // A drag across the score before the player was ready left alphaTab its range, which the loop takes as it takes
+    // a drag after, so nothing plays that Loop doesn't say.
+    if (api.playbackRange) takeDrag(api.playbackRange);
   });
   sayLoop();
   for (const view of views) {
