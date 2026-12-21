@@ -425,7 +425,7 @@ object Normalize {
     private fun kanaLetter(cp: Int): Boolean = cp in 0x3041..0x3096 || cp in 0x30A1..0x30FA
 
     /** _APOSTROPHES.sub("", s). */
-    private fun withoutApostrophes(s: String): String {
+    internal fun withoutApostrophes(s: String): String {
         val apostrophes = KeyTables.apostrophes
         if (!anyCodePoint(s) { it in apostrophes }) return s
         val out = StringBuilder(s.length)
