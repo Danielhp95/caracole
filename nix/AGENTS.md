@@ -52,7 +52,7 @@ The package, the module and their checks.
   - `publish` (off): `caracole-publish.service` and its weekly timer run `caracole index publish` offline into
     `publish.folder` (2750), with no network and no token, which `caracole-admin` may then write too. The upload is
     the owner's own systemd user service in their own configuration (`caracole-upload.service`), running
-    `publish-indexes DIR` with their `gh` login (docs/deploy.md); the module has no token file and no upload unit.
+    `publish-indexes DIR` with their `gh` login (docs/nixos.md); the module has no token file and no upload unit.
     `publish.uploadUser` (null by default; set without `publish.enable`, a `warnings` entry) starts it:
     `caracole-publish.service`'s `OnSuccess=` is `caracole-publish-upload-notify.service`, a oneshot as root, every
     program by its store path: `systemctl is-active user@<uid>.service` first, and when the user's manager isn't

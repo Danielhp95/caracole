@@ -203,7 +203,7 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
 
 5. After a schema bump (`SCHEMA_VERSION`), publish the site catalogues once before releasing the APK, so that the new
    app finds a file of its own schema: update the laptop's service, run `sudo caracole-admin index publish
-   /var/lib/caracole/publish`, then `publish-indexes /var/lib/caracole/publish` (docs/deploy.md, "Publishing the site
+   /var/lib/caracole/publish`, then `publish-indexes /var/lib/caracole/publish` (docs/nixos.md, "Publishing the site
    indexes"). Until then the app says the published catalogues are for an older version.
 6. Commit `docs/fdroid/` whole and push `main`: `git add docs/fdroid` (its `.gitignore` keeps the keys and `tmp/`
    out). That includes what `fdroid update` writes besides the APK and the index: `repo/diff/` and the app's icon

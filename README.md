@@ -62,18 +62,29 @@ Windows or macOS. To try caracole without a service, or to work on its code, see
 
 ### On an Android phone
 
-1. Install [F-Droid](https://f-droid.org), a free app store for Android.
-2. In F-Droid, open Settings › Repositories › **+** and paste this address:
-   `https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`
-3. Install **caracole** from F-Droid's list. F-Droid keeps it updated.
-4. Open caracole. The first step of its **Getting started** card downloads the site catalogues,
+caracole isn't in Google Play. It comes through F-Droid, a free app store for Android, which reads
+caracole's own list of apps (its *repository*). The phone needs Android 8 or newer. Do every step
+on the phone:
+
+1. **Get F-Droid.** Open [f-droid.org](https://f-droid.org) and tap its download button. A file
+   downloads.
+2. **Install F-Droid.** Open that file. Android asks whether your browser may install apps
+   ("Install unknown apps"): allow it, then install.
+3. **Add caracole's repository.** Tap **[Add caracole to F-Droid](https://fdroid.link/#https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397)**.
+   F-Droid opens and offers to add the repository: accept.
+4. **Install caracole.** In F-Droid, search for "caracole" and install it. Android asks once more,
+   now whether F-Droid may install apps: allow it. From then on F-Droid keeps caracole updated.
+5. **Open caracole.** The first step of its **Getting started** card downloads the site catalogues,
    the lists of what each site has (about 80 MB), so that search works with no computer.
 
 **Check that it works:** type a song's name in the search box and tap **Fetch** on a result. A few
 seconds later the song is in your library, with its sheet.
 
-With caracole on a computer too, [connect the two](docs/phone.md#install-and-connect) and the
-phone keeps a copy of the computer's library.
+If caracole doesn't show up in F-Droid, pull F-Droid's first screen down to refresh and search
+again; [the app's page](docs/phone.md#if-caracole-doesnt-show-up) has more to try, and a [QR
+code](docs/phone.md#other-ways-to-add-the-repository) to scan when you read this on a computer. With
+caracole on a computer too, [connect the two](docs/phone.md#connect-it-to-your-computer) and the phone
+keeps a copy of the computer's library.
 
 ### On NixOS, as a flake input
 
@@ -138,7 +149,7 @@ The pictures show a demo library of public-domain songs.
 
 ## More
 
-- [Manual](docs/usage.md) · [Install](docs/install.md) · [On NixOS](docs/nixos.md) · [Run it as a nightly service](docs/deploy.md)
+- [Manual](docs/usage.md) · [Install](docs/install.md) · [On NixOS](docs/nixos.md) · [On Ubuntu, without Nix](docs/deploy.md)
 - [The sites caracole reads, and its rules there](docs/sources.md)
 - [Building the Android app](android/README.md) · [Working on the code](AGENTS.md)
 

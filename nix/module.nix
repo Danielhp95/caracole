@@ -427,7 +427,7 @@ in
       enable = lib.mkEnableOption ''
         the weekly caracole-publish unit: `caracole index publish` writes a gzip
         of every site index into `publish.folder`, offline, for the owner to
-        upload to GitHub with their own login (docs/deploy.md)'';
+        upload to GitHub with their own login (docs/nixos.md)'';
 
       folder = lib.mkOption {
         type = lib.types.path;
@@ -455,7 +455,7 @@ in
         example = "alice";
         description = ''
           The user whose own systemd user service, `caracole-upload.service`,
-          uploads the file (docs/deploy.md). Once a publish succeeds,
+          uploads the file (docs/nixos.md). Once a publish succeeds,
           caracole-publish-upload-notify.service starts it in that user's
           manager, if it is running (it never starts one: an upload in a
           manager with no session would find gh's keyring locked). When it
