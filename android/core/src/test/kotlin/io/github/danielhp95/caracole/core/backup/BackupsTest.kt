@@ -977,6 +977,33 @@ class BackupsTest {
         assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
     }
 
+    @Test fun aFileTakenInStopsBeforeItLeavesThePhoneTooLittleRoomOrHoldsTooManyFiles() {
+        val old = phone()
+        val bytes = saved(make(old, at(1)))
+        val fresh = newPhone()
+        // Its size unknown (a provider that says none): the room left is checked as it is read.
+        Backups.freeSpace = { Backups.TAKE_IN_ROOM - 1 }
+        try {
+            val refused = assertFailsWith<NotABackupFile> { Backups.takeIn(bytes.inputStream(), fresh.state, null) }
+            assertTrue(refused.message!!.isNotBlank())
+        } finally {
+            Backups.freeSpace = { it.usableSpace }
+        }
+        assertEquals(emptyList(), Backups.list(fresh.state))
+        val members = Backups.takeInMembers
+        Backups.takeInMembers = 2
+        try {
+            val refused = assertFailsWith<NotABackupFile> { Backups.takeIn(bytes.inputStream(), fresh.state, null) }
+            assertTrue(refused.message!!.isNotBlank())
+        } finally {
+            Backups.takeInMembers = members
+        }
+        assertEquals(emptyList(), Backups.list(fresh.state))
+        assertEquals(emptyList(), backups(fresh).list()?.filter { it != Backups.BLOBS } ?: emptyList<String>())
+        Backups.takeIn(bytes.inputStream(), fresh.state, null)
+        assertEquals(1, Backups.list(fresh.state).size)
+    }
+
     private companion object {
         /** The library's tables (Take's backup's). */
         val TABLES = listOf("songs", "versions", "files", "removed", "kv", "phone_overrides", "phone_songbooks")

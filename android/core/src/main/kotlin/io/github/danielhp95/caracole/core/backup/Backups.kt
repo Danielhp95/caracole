@@ -16,6 +16,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
+import java.io.FilterInputStream
+import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -123,6 +125,16 @@ object Backups {
      * gives less). */
     @Volatile
     var takeInMax: Long = SyncFiles.IMPORT_MAX
+
+    /** The most members a saved copy taken in may hold, its copy and its kept files (a test gives fewer). */
+    @Volatile
+    var takeInMembers: Int = 200_000
+
+    /** The free space a take-in leaves the phone at least: checked as each member starts and every [ROOM_EVERY] bytes
+     * staged, so a file whose size its provider doesn't say (or whose members inflate far past it) stops in words
+     * before it fills the disk. */
+    const val TAKE_IN_ROOM: Long = 128L shl 20
+    private const val ROOM_EVERY: Long = 4L shl 20
 
     private val random = SecureRandom()
 
@@ -233,17 +245,18 @@ object Backups {
         val kept = BackupTables.keptOf(file)
         val lacking = kept.filter { !File(blobs, it.second).isFile }.map { it.first }
         if (lacking.isNotEmpty()) throw IOException("the backup doesn't hold ${count(lacking.size)}: ${some(lacking)}")
-        val zip = ZipOutputStream(out)
-        zip.putNextEntry(ZipEntry(file.name))
-        file.inputStream().use { it.copyTo(zip) }
-        zip.closeEntry()
-        for (sha in kept.mapTo(sortedSetOf()) { it.second }) {
-            zip.putNextEntry(ZipEntry("$BLOBS/$sha"))
-            File(blobs, sha).inputStream().use { it.copyTo(zip) }
+        // Its Deflater's memory freed as it ends, [out] left open for its caller.
+        ZipOutputStream(unclosed(out)).use { zip ->
+            zip.putNextEntry(ZipEntry(file.name))
+            file.inputStream().use { it.copyTo(zip) }
             zip.closeEntry()
+            for (sha in kept.mapTo(sortedSetOf()) { it.second }) {
+                zip.putNextEntry(ZipEntry("$BLOBS/$sha"))
+                File(blobs, sha).inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+            zip.finish()
         }
-        zip.finish()
-        zip.flush()
     }
 
     /**
@@ -254,8 +267,9 @@ object Backups {
      * Read whole into a staging folder of its own before anything is placed: its members must be one copy named as a
      * backup is and `blobs/<sha256>` alone (no other name, folder or path, nor one twice; a member's name is never used
      * as a path), each blob its name's bytes by SHA-256, the copy one SQLite's quick check passes, of a schema this
-     * caracole restores, whose kept files are exactly those blobs; at most [takeInMax] read in all, and none taken
-     * without free space of twice its [size] where it is known. Otherwise a [NotABackupFile] in words, and the
+     * caracole restores, whose kept files are exactly those blobs; at most [takeInMax] read in all and
+     * [takeInMembers] members, none taken without free space of twice its [size] where it is known, and none staged
+     * past leaving [TAKE_IN_ROOM] free. Otherwise a [NotABackupFile] in words, and the
      * backups folder as it was. A write that fails (the disk full, say) is its IOException, nothing placed either.
      */
     fun takeIn(input: InputStream, stateDir: File, size: Long?): File {
@@ -270,7 +284,8 @@ object Backups {
         }
         try {
             if (!stage.mkdir()) throw IOException("$stage couldn't be made")
-            val (name, shas) = staged(ZipInputStream(input), stage)
+            // Its Inflater's memory freed as it ends, [input] left open for its caller.
+            val (name, shas) = ZipInputStream(unclosed(input)).use { staged(it, stage) }
             val copy = File(stage, COPY)
             checkCopy(copy, shas)
             val stamp = name.substring(named(name)!!.first.length + 1, name.length - SUFFIX.length)
@@ -293,6 +308,18 @@ object Backups {
         }
     }
 
+    /** [input], whose close does nothing: a zip stream over it is closed, freeing its native memory, and [input] is
+     * left for its caller. */
+    private fun unclosed(input: InputStream): InputStream = object : FilterInputStream(input) {
+        override fun close() {}
+    }
+
+    /** [out], whose close only flushes it: as [unclosed], for a zip written to it. */
+    private fun unclosed(out: OutputStream): OutputStream = object : FilterOutputStream(out) {
+        override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+        override fun close() = out.flush()
+    }
+
     /** In a staging folder: the copy taken in, and its blobs under [BLOBS]. */
     private const val COPY = "copy.sqlite"
 
@@ -305,12 +332,22 @@ object Backups {
         var copy: String? = null
         val shas = LinkedHashSet<String>()
         var read = 0L
+        var members = 0
+        var roomAt = 0L
+        fun room() {
+            if (freeSpace(stage) < TAKE_IN_ROOM) throw NotABackupFile("there isn't room for it on the phone")
+            roomAt = read
+        }
         while (true) {
             val entry = try {
                 zip.nextEntry
             } catch (e: IOException) {
                 throw NotABackupFile("it isn't a whole zip (${e.message ?: e.javaClass.simpleName})", e)
             } ?: break
+            if (++members > takeInMembers) {
+                throw NotABackupFile("it holds more files than a saved copy can ($takeInMembers)")
+            }
+            room()
             val name = entry.name
             val sha = name.removePrefix("$BLOBS/").takeIf { name.startsWith("$BLOBS/") && SHA256.matches(it) }
             val to = when {
@@ -337,6 +374,7 @@ object Backups {
                     if (n < 0) break
                     read += n
                     if (read > takeInMax) throw NotABackupFile("it holds more than a saved copy can (${said(takeInMax)})")
+                    if (read - roomAt >= ROOM_EVERY) room()
                     digest.update(buffer, 0, n)
                     out.write(buffer, 0, n)
                 }
