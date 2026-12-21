@@ -7,9 +7,8 @@ import android.view.animation.AccelerateDecelerateInterpolator
 
 /**
  * The thin bar at the top of the page area while a page is on its way (activity_main's `page_load`, [PageLoad] says
- * when): a segment in the accent, [SEGMENT] of the bar's width, sliding across it as the opening screen's shine does
- * ([OpeningScreen]), faded in over [PageLoad.FADE_MS]; with animations off (Remove animations), the segment still at
- * the bar's start and shown at once. Hidden, it is invisible (laid out still, so its width is known as it shows). On
+ * when): a segment in the accent, [SEGMENT] of the bar's width, sliding across it, faded in over [PageLoad.FADE_MS];
+ * with animations off (Remove animations), the segment still at the bar's start and shown at once. Hidden, it is invisible (laid out still, so its width is known as it shows). On
  * the UI thread alone.
  */
 class LoadBar(private val view: View) {
@@ -54,7 +53,7 @@ class LoadBar(private val view: View) {
     companion object {
         /** The segment's share of the bar's width. */
         private const val SEGMENT = 0.3f
-        /** One slide across the bar: the opening screen's shine's pace. */
+        /** One slide across the bar. */
         private const val SLIDE_MS = 1_000L
     }
 }

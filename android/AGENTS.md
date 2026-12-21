@@ -59,7 +59,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
   the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
   the page under the status bar, whose area takes the page's own background, read after each load and each tap
-  (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`); the tab row's
+  (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`: caracole's name over a staff whose clef is its logo, a note a step, `OpeningStaff`); the tab row's
   Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (boxes of rows under the pages' head,
   `screen_head.xml`: Computer, Offline, Reading, Your library, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
   opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`, and Export and Import a file at theirs, the page's file input reaching
@@ -86,8 +86,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `io.github.danielhp95.caracole.debug.test`; the classes stay in `io.github.danielhp95.caracole` (the namespace).
     `android/scripts/phone-install.sh` builds a checkout's and installs it on a real phone (tests/test_phone_install.py).
   - A page on its way: a 3 dp bar in `@color/accent` at the top of the page area (activity_main's `page_load`, over the
-    WebView, under the opening screen, `importantForAccessibility="no"`; `LoadBar`: a sliding segment as OpeningScreen's
-    shine, still with animations off). `PageLoad` says when: started at `shouldOverrideUrlLoading` where `follow` loads
+    WebView, under the opening screen, `importantForAccessibility="no"`; `LoadBar`: a sliding segment, still with
+    animations off). `PageLoad` says when: started at `shouldOverrideUrlLoading` where `follow` loads
     the page and isn't a fragment navigation (`PageLoad.fragmentNavigation`: to an address with a fragment, the shown
     page's; `/` from `/#q=…` loads again, as the HTML standard has it), at Back where `copyBackForwardList()`'s entry
     behind is another document (`PageLoad.sameDocument`: never over a layer, a search or a tab, one document), at

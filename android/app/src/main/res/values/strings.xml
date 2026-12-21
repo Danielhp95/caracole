@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">caracole</string>
     <string name="loading">caracole, opening</string>
+    <!-- The name over the opening screen's staff: caracole's, in the debug build too. -->
+    <string name="opening_name" translatable="false">caracole</string>
     <string name="opening_open">Opening your library</string>
     <string name="opening_update">Updating your library</string>
     <string name="opening_start">Starting caracole</string>

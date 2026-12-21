@@ -387,7 +387,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        // In the opening too (Back, a recreation): its shine stops with the screen, and the start, which goes on in
+        // In the opening too (Back, a recreation): its pulse stops with the screen, and the start, which goes on in
         // the process, shows nothing on it.
         opening.stop()
         pageLoad.end()
@@ -398,7 +398,7 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Whether the opening screen's shine runs (a device test's). */
+    /** Whether the opening screen's animation, its current note's pulse, runs (a device test's). */
     internal val openingShines: Boolean get() = opening.shining
 
     /** The page-load bar, for a device test: whether it shows, and when (SystemClock.uptimeMillis) its last load
