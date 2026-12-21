@@ -25,12 +25,13 @@ app, or on paper. There is no account and no cloud.
 
 ## Computer and phone
 
-The computer does the nightly work. The phone keeps a copy and syncs with it.
+The computer does the nightly work. The phone keeps a copy and syncs with it, or works alone with the site
+catalogues it downloads.
 
 | | Computer | Phone |
 |---|:-:|:-:|
 | Nightly run over your song list | Yes | No |
-| Build the sites' catalogues | Yes | No, gets them by sync |
+| Build the sites' catalogues | Yes | No, downloads them or gets them by sync |
 | Search, offline | Yes | Yes |
 | Fetch one song now | Yes | Yes |
 | Read sheets, songbooks, Guitar Pro | Yes | Yes |
