@@ -49,7 +49,8 @@ import java.util.logging.Logger
  * again unchanged 304 (App.keptByBrowser). With a [keeping], the page says its token, `server.page` ([token]:
  * KeptPage.token of the fingerprint it was served under and the queue's [changes], read before the [controls]), which
  * `/jobs.json?page=1` says as it is now (JobsRoutes): a page shown from a cache with no request can tell it is behind.
- * The token is of what the page shows (KeptPage.Kept.basis): a build that found the data kept before it keeps its token.
+ * The token is of what the page shows (KeptPage.Kept.basis): a build that found the library the data kept before it
+ * showed keeps its token (KeptPage.sameLibrary: its time and its Sites tab aside).
  *
  * Across the app's starts, KeptPage writes the data to its file (the Phone's) under [keeping]'s stamp, and a start's
  * first page is answered from it when the stamp holds, building nothing. Such a page, and any served while the phone's
@@ -125,11 +126,12 @@ class PageRoutes(val database: Database, val page: LibraryPage, val data: PageDa
     /**
      * The page's token as it is now (`/jobs.json?page=1`'s): the queue's [changes], then [keeping]'s fingerprint, as
      * [library] takes them; null with no [keeping] (a test's page, which says none). It is the kept data's
-     * ([KeptPage.Kept.basis]) while that was kept under the fingerprint of now, else the fingerprint's own (a page
-     * from before a change: it loads again). Asked by a page's check (`server.check`), it first waits for the phone's
-     * start to be over ([Keeping.awaitStart]) and has the data kept vouched for (KeptPage.vouch: data read from the
-     * file of a start before, built once to see whether it is the library's); a build that fails keeps nothing, and
-     * the token then says the page is behind, so it loads again and is told why.
+     * ([KeptPage.Kept.basis]), vouched for under the fingerprint of now (KeptPage.vouch: data read from the file of a
+     * start before, or kept under a fingerprint a write moved since, built once to see whether the library it shows is
+     * still the library's: a write of nothing it shows, the app's own kv record as the first page is drawn, say, keeps
+     * the token); the fingerprint's own when nothing is kept. Asked by a page's check (`server.check`), it first waits
+     * for the phone's start to be over ([Keeping.awaitStart]). A build that fails keeps nothing, and the token then
+     * says the page is behind, so it loads again and is told why.
      */
     fun token(): String? {
         val keep = keeping ?: return null

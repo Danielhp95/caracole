@@ -13,6 +13,7 @@ sessionStorage, as its navigation's type and whether it was restored."""
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import threading
 import time
@@ -62,21 +63,34 @@ LINE = f"""(() => {{ const line = [...document.querySelectorAll('#list article')
 
 class Served:
     """caracole serve on a free port, for the test to change under the page: its app, what it was asked (each
-    target, in order), with ``moving`` a token in ``/jobs.json?page=1`` that is another at every answer, and with
-    ``failing`` that ask answered 500."""
+    target, in order), with ``moving`` a token in ``/jobs.json?page=1`` that is another at every answer, with
+    ``failing`` that ask answered 500 (``failing`` times, or always for True), ``holding`` that ask's answer held until
+    the event is set, and ``checking`` the first that many library pages saying ``server.check`` as the phone's does
+    while it can't yet vouch for its data."""
 
     def __init__(self, cfg, queue: JobQueue, *, timers: dict | None = None, moving: bool = False,
-                 failing: bool = False):
+                 failing: bool | int = False, holding: threading.Event | None = None, checking: int = 0):
         self.app = WebApp(cfg, queue, allowed=allowed_hosts("127.0.0.1"), csrf="tok", timers=timers)
         self.asked: list[str] = []
         answer = self.app.handle
 
+        fails = [failing]
+        checks = [checking]
+
         def handle(request):
             self.asked.append(request.target)
-            if failing and request.target.startswith("/jobs.json") and "page=1" in request.target:
+            if page_asks(request.target) and holding is not None:
+                holding.wait(30)
+            if fails[0] and page_asks(request.target):
+                if fails[0] is not True:
+                    fails[0] -= 1
                 return Response(500, b'{"error": "boom"}', [("Content-Type", "application/json")],
                                 data={"error": "boom"})
             response = answer(request)
+            if checks[0] and library_loads(request.target) and response.status == 200:
+                checks[0] -= 1
+                response.body, n = re.subn(rb'("page":\s*"[0-9a-f]+")', rb'\1, "check": true', response.body, count=1)
+                assert n == 1
             if moving and request.target.startswith("/jobs.json") and "page=1" in request.target:
                 said = json.loads(response.body)
                 said["page"] = secrets.token_hex(8)
@@ -368,6 +382,40 @@ def test_a_failed_ask_neither_reloads_nor_says_anything(conn, serving, tmp_path)
         said = "['answered 500', 'No answer', 'boom'].some((w) => document.body.innerText.includes(w))"
         assert page.js(said) is False  # the words as shown, not the inline scripts' text
         assert page.js("sessionStorage.getItem('failed')") is None  # nor said for a moment, on either document
+
+
+# --- a page its server can't yet vouch for (the phone's server.check) ---------------------------------------------
+
+
+def test_a_checks_ask_that_fails_is_asked_again_until_it_answers(serving, tmp_path):
+    """The check's first ask answered 500, with no request of the page's to follow: it is asked again, with the
+    token, and the page loads again once its answer says the token moved."""
+    served = serving(moving=True, failing=1, checking=1, timers={"poll": 200})
+    with browser(tmp_path, NO_CACHE) as page:
+        opened_library(page, served.url)
+        assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}", 10.0), (page.js(SHOWN), served.asked)
+        assert served.count(0, page_asks) == 2
+        settled(page, served)
+        assert page.js(SHOWN) == ["navigate:false", "reload:false"]
+
+
+def test_a_message_said_while_the_check_is_asked_is_said_again_after_its_reload(serving, tmp_path):
+    """The app's message at the foot, said as the page was drawn while its check was on its way (a newer catalogues'
+    note): the token moved, the page loads again, and the message shows on the page loaded."""
+    go = threading.Event()
+    served = serving(moving=True, holding=go, checking=1)
+    try:
+        with browser(tmp_path, NO_CACHE) as page:
+            opened_library(page, served.url)
+            assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
+            page.js("window.caracoleMessage.say('A note', 'Go', '/app/somewhere')")
+            go.set()
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}", 10.0), page.js(SHOWN)
+            assert page.wait("document.getElementById('say-text').textContent === 'A note'")
+            assert page.js("document.getElementById('say-go').getAttribute('href')") == "/app/somewhere"
+            assert page.js("sessionStorage.getItem('caracole:say')") is None
+    finally:
+        go.set()
 
 
 # --- unsent text ----------------------------------------------------------------------------------------------------
