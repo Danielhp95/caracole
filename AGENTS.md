@@ -300,6 +300,9 @@ python3 -m tests.helpers.gates --all                # a release (--list --all: e
   them from the Nix files: a command's words or the CLI changed fail there before `nix flake check`.
 - A Nix file may set only `CARACOLE_*` variables the source reads (test_nix_package.py). A unit setting changes
   together with its expectation in nix/module-check.nix.
+- A change to the NixOS module's options (nix/module.nix: one added, removed or renamed, a default or a description
+  changed) updates docs/nixos.md's options table and examples in the same commit, and README.md's NixOS route where
+  it shows the line; no test checks it (nix/AGENTS.md says how to check by hand).
 - docs/deploy.md's Ubuntu part pins by hand what Nix pins:
   - its constraints.txt is the package's versions in flake.lock's nixpkgs;
   - its CPython and deno are nixpkgs' too;
@@ -410,7 +413,7 @@ python3 -m tests.helpers.gates --all                # a release (--list --all: e
 - Conventional commits, scoped by area: `fix(fetch): …`, `feat(lacuerda): …`, `test(commands): …`, `docs: …`,
   `build(nix): …`.
 - No Claude or AI attribution anywhere: no Co-Authored-By trailer or "Generated with" line, in commits, code or docs.
-- Keep docs/usage.md, docs/deploy.md and docs/install.md in step with behaviour (commands, options, defaults, files,
+- Keep docs/usage.md, docs/deploy.md, docs/install.md and docs/nixos.md in step with behaviour (commands, options, defaults, files,
   messages) in the same commit; no test checks them.
 - **A release's "What's new"**, the owner's rule of 2026-12-04, changed by them on 2026-12-10: at every release of
   the app (android/README.md, "Release"), write the "What's new": what a person using the app gets in this version,

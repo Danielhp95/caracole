@@ -3,8 +3,8 @@
 caracole runs on a server as a nightly service, with its library page on your network. There are
 two ways to set it up:
 
-- **[NixOS](#nixos)**: the flake's module, `nixosModules.default`, [installed as a flake
-  input](../README.md#on-nixos-as-a-flake-input).
+- **[NixOS](#nixos)**: the flake's module, `nixosModules.default`, installed as [nixos.md](nixos.md)
+  says.
 - **[Ubuntu 24.04 without Nix](#ubuntu-2404-without-nix)**: apt, a few downloads checked against
   their SHA-256, and systemd units that do what the module does.
 
@@ -41,10 +41,9 @@ LAN or tailnet, never the internet.
 
 ### 1. The flake and the module
 
-Add caracole as a flake input, import its module and enable it: [the
-README](../README.md#on-nixos-as-a-flake-input) has the steps, and [every option of the
-module](../README.md#every-option). The sections below add to that configuration, kept here in a
-file of its own (with `inputs` in `specialArgs`):
+Add caracole as a flake input, import its module and enable it: [nixos.md](nixos.md) has the
+steps, and [every option of the module](nixos.md#every-option). The sections below add to that
+configuration, kept here in a file of its own (with `inputs` in `specialArgs`):
 
 ```nix
 # hosts/nuc/caracole.nix: caracole, and (sections 2 and 3) Syncthing and restic.
