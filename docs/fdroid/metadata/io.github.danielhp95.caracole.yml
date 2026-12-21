@@ -53,9 +53,9 @@ Description: |-
 # whatsNew only for the last build listed here. The APKs are built and signed outside F-Droid (android/README.md,
 # "Release"): replace this entry at each release.
 Builds:
-  - versionName: 1.5.0
-    versionCode: 22
-    commit: 726fe2fd31dd8ed3085b1d26ea7995704a54c70e
+  - versionName: 1.6.0
+    versionCode: 23
+    commit: 69b076de44d8d1ef48f7757e04e9b512e391e81e
 
 AutoUpdateMode: None
 UpdateCheckMode: None
