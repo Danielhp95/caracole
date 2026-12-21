@@ -7,8 +7,10 @@
     <color name="on_bar">#FFFFFF</color>
     <color name="text">#1D1C1A</color>
     <color name="muted">#645F57</color>
-    <!-- The opening screen's step segments, not yet done (OpeningScreen). -->
-    <color name="opening_track">#F0E4DC</color>
+    <!-- The opening screen's staff (OpeningStaff): its lines, and its clef's black and copper (opening_clef.xml). -->
+    <color name="opening_staff">#B9B3A8</color>
+    <color name="clef_ink">#020202</color>
+    <color name="clef_copper">#A85D2F</color>
     <!-- The size label's edge (drawable/size_label.xml): apart from an accent-coloured page under it. -->
     <color name="label_edge">#FFFFFF</color>
     <!-- The pages' own colours (base.css): the screens' background, Settings' and Backups' boxes and buttons. -->

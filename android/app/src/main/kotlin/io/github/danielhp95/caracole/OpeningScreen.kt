@@ -2,33 +2,32 @@ package io.github.danielhp95.caracole
 
 import android.animation.ValueAnimator
 import android.view.View
-import android.view.ViewGroup
-import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.TextView
-import androidx.core.content.ContextCompat
+import kotlin.math.PI
+import kotlin.math.cos
 
 /**
- * The opening screen (activity_main's `loading`): caracole's logo, a segment a step (OpeningSteps), the steps done
- * filled in the accent and the current one with a moving shine, and under them what is happening; a step slower than
- * [SLOW_MS] adds that it is still working. Gone, faded, once the first page is drawn ([done]), and what waited for it
- * then shown ([whenGone]); or kept, with what stopped the app from opening in its words' place ([failed]). Stopped with its screen ([stop]): its shine never runs on for a screen gone, nor starts
+ * The opening screen (activity_main's `loading`): caracole's name over a staff whose clef is its logo, a note a step
+ * (OpeningStaff, OpeningSteps), the steps done filled in the accent and the current one pulsing, and under them what is
+ * happening; a step slower than [SLOW_MS] adds that it is still working; with animations off (Remove animations), the
+ * current note still, at full strength. Gone, faded, once the first page is drawn ([done]), and what waited for it
+ * then shown ([whenGone]); or kept, with what stopped the app from opening in its words' place ([failed]). Stopped with its screen ([stop]): its pulse never runs on for a screen gone, nor starts
  * again for a step the start still tells. On the UI thread alone.
  */
 class OpeningScreen(private val root: View) {
-    private val segments: List<ViewGroup> = root.findViewById<ViewGroup>(R.id.opening_steps).let { row ->
-        (0 until row.childCount).map { row.getChildAt(it) as ViewGroup }
-    }
+    private val staff: OpeningStaff = root.findViewById(R.id.opening_staff)
     private val said: TextView = root.findViewById(R.id.opening_said)
     private val more: TextView = root.findViewById(R.id.opening_more)
     private val again: View = root.findViewById(R.id.opening_again)
-    private var shine: ValueAnimator? = null
+    private var pulse: ValueAnimator? = null
     private val slow = Runnable { more.visibility = View.VISIBLE }
     private var stopped = false
     private var stuck = false
     private val afterGone = ArrayList<() -> Unit>()
 
-    /** Whether its shine runs (a device test's). */
-    val shining: Boolean get() = shine?.isRunning == true
+    /** Whether its animation, the current note's pulse, runs (a device test's). */
+    val shining: Boolean get() = pulse?.isRunning == true
 
     /** The step [step] is at, and what it says; [updating]: the library is upgraded first (OpeningSteps.updating). */
     fun show(step: OpeningSteps.Step, updating: Boolean = false) {
@@ -38,20 +37,19 @@ class OpeningScreen(private val root: View) {
             OpeningSteps.Step.START -> R.string.opening_start
             OpeningSteps.Step.DRAW -> R.string.opening_draw
         })
-        val accent = ContextCompat.getColor(root.context, R.color.accent)
-        segments.forEachIndexed { i, segment ->
-            segment.background.mutate().setTint(if (i < step.number - 1) accent else ContextCompat.getColor(
-                root.context, R.color.opening_track))
-            segment.getChildAt(0).visibility = if (i == step.number - 1) View.VISIBLE else View.INVISIBLE
-        }
-        shine?.cancel()
-        val current = segments[step.number - 1]
-        val light = current.getChildAt(0)
-        shine = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = SHINE_MS
+        staff.step = step.number
+        pulse?.cancel()
+        pulse = null
+        staff.pulse = 1f
+        if (ValueAnimator.areAnimatorsEnabled()) pulse = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = PULSE_MS
             repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener { light.translationX = -light.width + (current.width + light.width) * (it.animatedValue as Float) }
+            interpolator = LinearInterpolator()
+            // Full at the cycle's start and end, faintest at its middle, eased both ways.
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                staff.pulse = FAINTEST + (1f - FAINTEST) * (0.5f + 0.5f * cos(2 * PI * t).toFloat())
+            }
             start()
         }
         more.visibility = View.INVISIBLE
@@ -60,8 +58,8 @@ class OpeningScreen(private val root: View) {
     }
 
     /**
-     * What stops the app from opening ("Couldn't start · {why}"; the spec's 9.7): the shine stopped, the segments
-     * hidden, [text] in place of the step's words on as many lines as it takes, the slow step's words hidden; the
+     * What stops the app from opening ("Couldn't start · {why}"; the spec's 9.7): the pulse stopped, the notes
+     * hidden (the name, the staff and its clef stay), [text] in place of the step's words on as many lines as it takes, the slow step's words hidden; the
      * screen stays, never [done]: no page came. With [tryAgain], a Try again under the words: pressed, the screen as
      * it opened (its words the first step's) and [tryAgain] run, the start once more (a disk that had no room, a
      * migration that failed once).
@@ -69,13 +67,13 @@ class OpeningScreen(private val root: View) {
     fun failed(text: String, tryAgain: (() -> Unit)? = null) {
         if (stopped) return
         stuck = true
-        shine?.cancel()
-        shine = null
+        pulse?.cancel()
+        pulse = null
         root.removeCallbacks(slow)
         root.animate().cancel()
         root.alpha = 1f
         root.visibility = View.VISIBLE
-        root.findViewById<View>(R.id.opening_steps).visibility = View.INVISIBLE
+        staff.notes = false
         said.maxLines = Int.MAX_VALUE
         said.text = text
         more.visibility = View.INVISIBLE
@@ -85,7 +83,7 @@ class OpeningScreen(private val root: View) {
             again.visibility = View.GONE
             again.setOnClickListener(null)
             stuck = false
-            root.findViewById<View>(R.id.opening_steps).visibility = View.VISIBLE
+            staff.notes = true
             said.setText(R.string.opening_open)
             tryAgain?.invoke()
         }
@@ -96,7 +94,7 @@ class OpeningScreen(private val root: View) {
         if (stopped || stuck || root.visibility != View.VISIBLE || root.alpha < 1f) return
         root.removeCallbacks(slow)
         root.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
-            shine?.cancel()
+            pulse?.cancel()
             root.visibility = View.GONE
             val then = afterGone.toList()
             afterGone.clear()
@@ -111,12 +109,12 @@ class OpeningScreen(private val root: View) {
         if (root.visibility == View.GONE) then() else afterGone += then
     }
 
-    /** Its screen gone (MainActivity.onDestroy, in the opening too: Back, a recreation): the shine, the slow step's
+    /** Its screen gone (MainActivity.onDestroy, in the opening too: Back, a recreation): the pulse, the slow step's
      * words and the fade stopped, and nothing it is told after shown. */
     fun stop() {
         stopped = true
-        shine?.cancel()
-        shine = null
+        pulse?.cancel()
+        pulse = null
         root.removeCallbacks(slow)
         root.animate().cancel()
         afterGone.clear()
@@ -125,7 +123,9 @@ class OpeningScreen(private val root: View) {
     companion object {
         /** A step longer than this says it is still working. */
         const val SLOW_MS = 5_000L
-        private const val SHINE_MS = 1_000L
+        /** The current note's pulse: one cycle, and the opacity at its faintest. */
+        private const val PULSE_MS = 1_200L
+        private const val FAINTEST = 0.35f
         private const val FADE_MS = 200L
     }
 }

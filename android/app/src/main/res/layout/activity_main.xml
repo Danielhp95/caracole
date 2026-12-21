@@ -41,51 +41,47 @@
                 android:background="@color/accent" />
         </FrameLayout>
 
-        <!-- caracole's logo while the app opens, over the page until the WebView draws its first one
-             (MainActivity.loaded): no blank screen between Android's own splash and the library. Not clickable, so
-             nothing waits on it. -->
+        <!-- The opening screen while the app opens, over the page until the WebView draws its first one
+             (MainActivity.loaded): no blank screen between Android's own splash and the library. caracole's name over
+             a staff whose clef is its logo, a note a step (OpeningStaff, OpeningScreen); the group a little above the
+             middle (its bottom padding). Not clickable, so nothing waits on it. -->
         <LinearLayout
             android:id="@+id/loading"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@color/background"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="60dp">
 
-            <ImageView
-                android:layout_width="200dp"
-                android:layout_height="200dp"
-                android:contentDescription="@string/loading"
-                android:src="@drawable/logo_loading" />
-
-            <!-- A segment a step (OpeningSteps): done ones filled, the current one with a moving shine (OpeningScreen). -->
-            <LinearLayout
-                android:id="@+id/opening_steps"
-                android:layout_width="132dp"
-                android:layout_height="4dp"
-                android:layout_marginTop="4dp"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
                 android:importantForAccessibility="no"
-                android:orientation="horizontal">
+                android:letterSpacing="0.18"
+                android:text="@string/opening_name"
+                android:textAllCaps="true"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
 
-                <FrameLayout style="@style/OpeningSegment" android:layout_marginEnd="4dp">
-                    <View style="@style/OpeningShine" />
-                </FrameLayout>
-
-                <FrameLayout style="@style/OpeningSegment" android:layout_marginEnd="4dp">
-                    <View style="@style/OpeningShine" />
-                </FrameLayout>
-
-                <FrameLayout style="@style/OpeningSegment">
-                    <View style="@style/OpeningShine" />
-                </FrameLayout>
-            </LinearLayout>
+            <!-- Its top line 18 dp under the name and its bottom line 22 dp over the words: the clef reaches 28 dp
+                 above the lines and 28 dp below, inside the view, hence the margins under 0. -->
+            <io.github.danielhp95.caracole.OpeningStaff
+                android:id="@+id/opening_staff"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="-10dp"
+                android:layout_marginEnd="16dp"
+                android:contentDescription="@string/loading" />
 
             <!-- What is happening, said once a step. -->
             <TextView
                 android:id="@+id/opening_said"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="-6dp"
                 android:accessibilityLiveRegion="polite"
                 android:gravity="center"
                 android:text="@string/opening_open"
