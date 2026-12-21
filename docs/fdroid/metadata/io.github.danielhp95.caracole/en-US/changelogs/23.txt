@@ -1,0 +1,8 @@
+- Starts faster, with a new opening screen
+- A letter slider on the list's edge replaces the A-Z strip
+- Hold a link to copy it
+- Journal: export one request; see the videos passed over and why, and use one instead
+- Censored video titles (Su!cide) now match their song
+- Guitar Pro page: loop, count-in and metronome
+- Backups: restore from a file
+- Many fixes

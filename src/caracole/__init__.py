@@ -1,3 +1,3 @@
 """caracole: a nightly builder of sing-along chord sheets, lyrics and guitar parts."""
 
-__version__ = "1.5.0"
+__version__ = "1.6.0"
