@@ -4082,7 +4082,7 @@
   // small tab there that says the letter of the group at the top of the screen, a line again 1.2 s after. Dragged (the
   // tab, or the strip at the edge it rides in), the finger's height along the screen under the bar picks one of the
   // list's letters (those of the songs it shows, in its order, each once) and the list jumps to that letter's first
-  // artist (by artist) or song (by title), a bubble left of the finger saying the letter and what is under it. A
+  // artist (by artist) or song (by title), a bubble left of the finger saying the letter alone (the owner's word: no names, no count). A
   // slider to the keyboard: Up and Down, Page Up and Page Down the letter before or after, Home and End the first and
   // the last. A letter is the sort key's first character upper-cased where it is a to z, else "#" (render's
   // ``sortLetter``). Shown for a list sorted by artist or by title, with no likeness, of two letters or more, more than
@@ -4108,13 +4108,10 @@
     const tabLetter = thumb.appendChild(el("span", "lt-tab"));
     const bubble = strip.appendChild(el("span", "lt-bubble"));
     bubble.setAttribute("aria-hidden", "true");
-    const bigLetter = bubble.appendChild(el("span", "lt-big"));
-    const under = bubble.appendChild(el("span", "lt-said"));
-    const howMany = bubble.appendChild(el("span", "lt-n"));
     list.after(strip);
     const main = list.parentNode;
     const searchbar = document.querySelector(".searchbar");
-    let marks = [];  // one a letter, in the list's order: { letter, node, i, byArtist, names, artists, title, n }
+    let marks = [];  // one a letter, in the list's order: { letter, node, i, byArtist }
     let byLetter = new Map();  // a letter -> its index in marks
     let current = 0;  // the letter shown
     let jumped = null;  // the last jump: { at, y }, the page where it left it
@@ -4209,12 +4206,6 @@
         });
       });
     };
-    const said = (mark) => {
-      bigLetter.textContent = mark.letter;
-      under.textContent = mark.byArtist ? mark.names.join(", ") + (mark.artists > mark.names.length ? " …" : "")
-        : mark.title;
-      howMany.textContent = mark.n + (mark.n === 1 ? " song" : " songs");
-    };
     const dragTo = (y) => {
       place();
       const height = strip.clientHeight;
@@ -4225,7 +4216,7 @@
       const at = clamp(Math.floor((along / Math.max(1, height)) * marks.length), 0, marks.length - 1);
       if (at === current && jumped && jumped.at === at) return;
       show(at);
-      said(marks[at]);
+      bubble.textContent = marks[at].letter;
       jump(at);
     };
     strip.addEventListener("pointerdown", (e) => {
@@ -4300,18 +4291,9 @@
     for (const [first, node, items] of groups) {
       const s = byArtist ? songs[items[0]] : songs[first];
       const letter = sortLetter(byArtist ? first : s.sortTitle);
-      let mark = made[at.get(letter)];
-      if (!mark) {
-        at.set(letter, made.length);
-        mark = { letter, node, i: byArtist ? items[0] : first, byArtist, names: [], artists: 0, n: 0,
-          title: byArtist ? "" : String(shownName(s, s.title)) };
-        made.push(mark);
-      }
-      mark.n += byArtist ? items.length : 1;
-      if (byArtist) {
-        mark.artists += 1;
-        if (mark.names.length < 2) mark.names.push(String(shownName(s, s.artist)));
-      }
+      if (at.has(letter)) continue;
+      at.set(letter, made.length);
+      made.push({ letter, node, i: byArtist ? items[0] : first, byArtist });
     }
     return made;
   };

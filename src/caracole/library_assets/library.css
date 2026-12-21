@@ -642,9 +642,9 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
    while the page moves, or a finger or the focus holds it, a small dark tab that says the letter at the top of the
    screen: in the dark a picked button's tones (--sel, the accent's text), in the light the page's ink washed with the
    accent and the paper's text, dark over either page; held, a bubble of the same tones left of the finger
-   (--lt-finger) says the letter large and what is under it. The two cross-fade: nothing moves but with the page.
+   (--lt-finger) says the letter large, alone. The two cross-fade: nothing moves but with the page.
    Under the tray and the panels. */
-.letter-tab { --lt-fill: color-mix(in srgb, var(--accent) 16%, var(--text)); --lt-ink: var(--bg);
+.letter-tab { --lt-fill: var(--accent); --lt-ink: var(--on-accent);  /* the owner's pick of 2026-12-20: solid rust */
   --lt-edge: transparent; position: fixed; z-index: 2; top: var(--lt-top, 0); bottom: env(safe-area-inset-bottom); right: var(--lt-right, 0);
   width: 22px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .letter-tab.dragging { cursor: grabbing; }
@@ -664,15 +664,10 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   .letter-tab:hover .lt-line { opacity: 0; }
 }
 .lt-bubble { position: absolute; top: var(--lt-finger, 0); right: calc(100% + 20px); display: none;
-  grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 12px;
-  width: max-content; max-width: min(240px, 70vw); padding: 8px 14px 8px 12px; transform: translateY(-50%);
+  place-items: center; width: calc(64 * var(--sp)); height: calc(64 * var(--sp)); transform: translateY(-50%);
   border: 1px solid var(--lt-edge); border-radius: var(--radius-l); background: var(--lt-fill); color: var(--lt-ink);
-  box-shadow: var(--pop-shadow); pointer-events: none; }
+  box-shadow: var(--pop-shadow); font-size: 1.875rem; font-weight: 700; line-height: 1; pointer-events: none; }
 .letter-tab.dragging .lt-bubble { display: grid; }
-.lt-big { grid-row: 1 / 3; font-size: 1.875rem; font-weight: 700; line-height: 1; }
-.lt-said { min-width: 0; overflow: hidden; font-size: .9rem; font-weight: 600;
-  text-overflow: ellipsis; white-space: nowrap; }
-.lt-n { opacity: .75; font-size: .8rem; }
 @media (prefers-color-scheme: dark) {
   .letter-tab { --lt-fill: var(--sel); --lt-ink: var(--accent); --lt-edge: color-mix(in srgb, var(--accent) 55%, transparent); }
 }
