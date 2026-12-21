@@ -300,10 +300,10 @@ object Choose {
         }
 
         /** uncensored: the title, folded, each censored word of it that fits a word of the song's title written as that
-         * word; null when none does. */
+         * word; null when none does. Its apostrophes dropped, as the song's words have none: "sh*uldn't" is one word. */
         private fun uncensored(title: String): String? {
             var replaced = false
-            val text = PyRe.sub(rules.censored, Normalize.fold(title)) { m ->
+            val text = PyRe.sub(rules.censored, Normalize.withoutApostrophes(Normalize.fold(title))) { m ->
                 val word = m.value
                 val letters = Py.codePoints(word)
                 val marks = letters.count(::mark)

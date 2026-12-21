@@ -62,7 +62,7 @@ from typing import Any, Protocol
 from caracole.config import ProviderPolicy
 from caracole.http import BudgetExhausted, Event, ProviderBlocked, ProviderError
 from caracole.logs import request_line
-from caracole.normalize import clean_title, compact, fold, name_forms, simplified, slug_key, title_variant
+from caracole.normalize import _APOSTROPHES, clean_title, compact, fold, name_forms, simplified, slug_key, title_variant
 from caracole.youtube_urls import VIDEO_ID, watch_url
 
 log = logging.getLogger(__name__)
@@ -328,7 +328,7 @@ class _Names:
         """The title, folded, each censored word in it (``_CENSORED``) that fits a word of the song's title written
         as that word; None when none does. One fits when it is as long, every letter written is the word's, and each
         mark stands for one letter; a short word, one of too many marks, or one that is or fits an artist's
-        ("Ke$ha") is left as it is."""
+        ("Ke$ha") is left as it is. Its apostrophes are dropped, as the song's words have none."""
         replaced = False
 
         def plain(m: re.Match[str]) -> str:
@@ -345,7 +345,8 @@ class _Names:
             replaced = True
             return meant
 
-        text = _CENSORED.sub(plain, fold(title))
+        # Its apostrophes dropped, as slug_key drops them from the song's words: "sh*uldn't" is one word, "shouldnt".
+        text = _CENSORED.sub(plain, _APOSTROPHES.sub("", fold(title)))
         return text if replaced else None
 
     def _title_in(self, title: str) -> int:

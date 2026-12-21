@@ -806,3 +806,23 @@ def test_requests_js_draws_its_steps_with_librarys_one_list():
     text = (Path(__file__).parent.parent / "src/caracole/library_assets/requests.js").read_text()
     assert "stepChips" not in text
     assert re.search(r"\b(function|const|let)\s+stepList\b", text) is None
+
+
+@in_chromium
+def test_a_requests_export_refusal_stays_said_when_its_row_is_drawn_again(serve, cfg, tmp_path):  # noqa: F811
+    """The row is drawn again as what it says changes (its Output opened, its stages as it runs): the line saying why
+    its Export failed stays with it until the next Export."""
+    url = serve(FakeCaracole(cfg), "(() => {})();\n", before=adds(("Radiohead", "Creep"),), timers=QUICK)
+    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url + "#tab=requests")
+        assert page.wait(SAYS.format(n=1) + " === 'Added'"), page.js("document.body.innerText")
+        page.click("#req-1 [data-focus=row]")
+        page.js("window.realFetch = window.fetch; window.fetch = (u, o) => String(u).includes('journal/export') "
+                "? Promise.reject(new Error('away')) : window.realFetch(u, o)")
+        page.click("#req-1 [data-focus=export]")
+        assert page.wait("document.querySelector('#req-1').innerText.includes('No answer from caracole serve')")
+        row = "document.getElementById('req-1')"
+        page.js(f"window.before = {row}")
+        page.click("#req-1 [data-focus=output]")  # its Output asked for: the row drawn again with it
+        assert page.wait(f"document.querySelector('#req-1 .req-output pre') !== null && {row} !== window.before")
+        assert page.js("document.querySelector('#req-1').innerText.includes('No answer from caracole serve')")

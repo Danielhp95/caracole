@@ -280,8 +280,10 @@ It is rows.js's, shared by both pages:
   else "#" (the page data holds no letter). Shown under the artist and title sorts alone, with no likeness, of two
   letters or more and a page more than three windows tall; never while the sites' results show. It reads no layout
   inside `#list` as the page scrolls (test_library_long.py's counts): the letter at the top is the element there
-  (`elementFromPoint`), and a jump is `scrollIntoView` of the letter's first element, again on the next two frames,
-  once the runs around it are laid out (test_library_letter_tab.py).
+  (`elementFromPoint`; a scroll's frame that finds none there, its runs not laid out yet, reads again on the next two),
+  and a jump is `scrollIntoView` of the letter's first element, again on the next two frames, once the runs around it
+  are laid out (test_library_letter_tab.py). It is measured as the library is shown (`caracole:tab`), never while
+  another tab hides `#library-view`.
 - **The card's place**: from 1200 px a song's card is in the laptop's pane, `#card-pane` (body.html's `.lib-cols`, the
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).

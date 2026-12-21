@@ -110,3 +110,23 @@ def test_what_each_link_held_copies_and_a_tap_still_follows(tmp_path):
         b.js("window.clicks = []")
         tap_at(b, *spot(b, "#site"))
         assert b.wait("window.clicks.includes('site')", 3)  # a tap is a click as ever
+
+
+def test_a_button_in_a_row_that_copies_a_name_is_a_button_held_or_tapped(tmp_path):
+    page = tmp_path / "row.html"
+    page.write_text("""<!doctype html><meta name=viewport content="width=device-width"><body style="line-height:60px">
+<div data-copy="Greensleeves.mp3"><a id=auto href="#auto">auto</a> <button id=play>Play</button></div>
+<script>document.addEventListener("click", (e) => { (window.clicks = window.clicks || []).push(e.target.id);
+  e.preventDefault(); });</script><script>"""
+                    + (HERE / "hold.js").read_text(encoding="utf-8") + "</script>", encoding="utf-8")
+    with Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as b:
+        b.send("Page.addScriptToEvaluateOnNewDocument", source=COPIES.replace("REFUSE", "0"))
+        b.open(page.as_uri())
+        hold(b, "#play")
+        time.sleep(0.5)
+        assert b.js("copies") == []
+        b.js("window.clicks = []")
+        tap_at(b, *spot(b, "#play"))
+        assert b.wait("window.clicks.includes('play')", 3)
+        hold(b, "#auto")  # the row's link still copies the name
+        assert b.wait("copies.length === 1", 3) and b.js("copies[0]") == "Greensleeves.mp3"

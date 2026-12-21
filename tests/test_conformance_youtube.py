@@ -941,6 +941,9 @@ CENSORED_CASES: list[tuple] = [
      None, []),
     (_S("Johnny Mandel", "Machash", []), [_v("mash", "M*A*S*H", "Johnny Mandel")], None, []),
     (_S("Band", "Suicide Is Painless", []), [_v("both", "Band - Su!cide is P@inless", "Band")], None, []),
+    (_S("Band", "You Shouldn't Kiss Me Like This", []), [_v("apos", "Band - You Sh*uldn't Kiss Me Like This", "Band"),
+                                                          _v("curly", "Band - You Sh*uldn’t Kiss Me Like This", "Band")],
+     None, []),
 ]
 
 

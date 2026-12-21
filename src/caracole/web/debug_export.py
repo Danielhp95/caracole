@@ -215,14 +215,18 @@ def entries(feed: Mapping[str, Any]) -> dict[int, dict[str, Any]]:
 
 
 def song_row(conn: sqlite3.Connection, job: Job) -> sqlite3.Row | None:
-    """The song a request names, the library's: by the id it said (``Job.song_id``), else by its key."""
+    """The song a request names, the library's: by the id it said (``Job.song_id``), else by the song's identity key
+    in its key (``jobs.song_key_of``: a sheet's from YouTube or an audio file, a transcription's, a lyrics pick's or
+    clear's have theirs after a prefix), as one that ended before it said its song's id."""
+    from caracole.web.jobs import song_key_of
+
     conn.row_factory = sqlite3.Row
     try:
         if job.song_id is not None:
             row = conn.execute("SELECT * FROM songs WHERE id = ?", (job.song_id,)).fetchone()
             if row is not None:
                 return row
-        return conn.execute("SELECT * FROM songs WHERE key = ?", (job.song_key,)).fetchone()
+        return conn.execute("SELECT * FROM songs WHERE key = ?", (song_key_of(job.song_key),)).fetchone()
     finally:
         conn.row_factory = None
 

@@ -56,9 +56,10 @@ def entries_of(lines: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
     return export.entries(drawn)
 
 
-def built(conn, fn: str, *, side: str, job: int | None, secrets: list[str]) -> dict[str, Any]:
-    """A record: the world's database, the inputs the route gives, and the file it makes."""
-    lines = world.jobs(world.build(conn))
+def built(conn, fn: str, *, side: str, job: int | None, secrets: list[str], sheet: bool = False) -> dict[str, Any]:
+    """A record: the world's database, the inputs the route gives, and the file it makes; ``sheet``: the Journal holds
+    a sheet from YouTube too, newest, whose key names its song after a prefix and which said no song id."""
+    lines = ([world.sheet_job()] if sheet else []) + world.jobs(world.build(conn))
     conn.commit()
     drawn = entries_of(lines)
     jobs = [_job(line) for line in lines]
@@ -74,7 +75,7 @@ def built(conn, fn: str, *, side: str, job: int | None, secrets: list[str]) -> d
         doc = export.request_file(top, sites, books, one, export.kind_of(one), drawn.get(one.id),
                                   export.song(conn, row, world.OVERRIDES),
                                   export.known(conn, row, world.ARTIST_URLS))
-    return {"fn": fn, "case": f"{fn} on the {side}", "fixture": dump_fixture(conn), "made": "2026-12-05T17:40:00Z",
+    return {"fn": fn, "case": f"{fn} on the {side}" + (", a sheet's" if sheet else ""), "fixture": dump_fixture(conn), "made": "2026-12-05T17:40:00Z",
             "side": side, "caracole": VERSION, "app": APP if side == "phone" else None, "on": on,
             "jobs": [json.dumps(line, ensure_ascii=False, separators=(",", ":")) for line in lines],
             "entries": {str(k): json.dumps(v, ensure_ascii=False) for k, v in drawn.items()}, "job": job,
@@ -83,7 +84,7 @@ def built(conn, fn: str, *, side: str, job: int | None, secrets: list[str]) -> d
 
 
 CASES = (("journal_file", "computer", None, [world.TOKEN]), ("request_file", "computer", 2, [world.TOKEN]),
-         ("request_file", "phone", 2, [world.TOKEN, world.COMPUTER]))
+         ("request_file", "phone", 2, [world.TOKEN, world.COMPUTER]), ("request_file", "computer", 3, [world.TOKEN]))
 
 
 @pytest.fixture
@@ -94,7 +95,7 @@ def records(tmp_path):
     for n, (fn, side, job, secrets) in enumerate(CASES):
         conn = db.connect(tmp_path / f"world-{n}.sqlite")
         try:
-            made.append(built(conn, fn, side=side, job=job, secrets=secrets))
+            made.append(built(conn, fn, side=side, job=job, secrets=secrets, sheet=job == 3))
         finally:
             conn.close()
     return made
@@ -112,3 +113,9 @@ def test_each_file_holds_no_secret_and_the_phones_says_its_side_and_app(records)
     phone = json.loads(records[2]["out"])
     assert (phone["side"], phone["app"]) == ("phone", APP)
     assert json.loads(records[1]["out"])["known"]["tables"]["ug_directory"]["rows"][0]["artist_id"] == 530789
+
+
+def test_a_sheets_request_names_its_song_by_the_key_after_its_prefix(records):
+    sheet = json.loads(records[3]["out"])
+    assert sheet["request"]["id"] == 3 and sheet["song"] is not None
+    assert sheet["song"]["row"]["key"] == "dadi-freyr/im-not-bitter"

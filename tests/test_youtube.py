@@ -922,6 +922,8 @@ def _fits_song(artist: str, title: str, video_title: str, channel: str = "") -> 
     ("Ren", "Suicide", "Ren Su**ide Lyrics"),
     ("Some Band", "Motherfucker", "Some Band - Motherf**ker"),
     ("Some Band", "Suicide Is Painless", "Some Band - Su!cide is Painless"),
+    ("Some Band", "You Shouldn't Kiss Me Like This", "Some Band - You Sh*uldn't Kiss Me Like This"),  # an apostrophe
+    ("Some Band", "You Shouldn't Kiss Me Like This", "Some Band - You Sh*uldn’t Kiss Me Like This"),
 ])
 def test_a_censored_word_of_a_title_is_read_as_the_songs(artist, title, video):
     assert _fits_song(artist, title, video)

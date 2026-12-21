@@ -83,7 +83,8 @@ object DebugRecords {
     class SongRecord(val row: JsonObject, val id: Long, val key: String, val artist: String, val title: String,
                      val matchArtistKey: String?, val matchSongKey: String?)
 
-    /** debug_export.song_row: the song a request names, by the id it said ([songId]), else by its [key]. */
+    /** debug_export.song_row: the song a request names, by the id it said ([songId]), else by its song's identity key
+     * [key] (the server's DebugExport.songRow gives it as JobCommands.songKeyOf reads it from the job's key). */
     fun songRow(db: Db, songId: Long?, key: String): SongRecord? {
         val row = songId?.let { rows(db, "songs", "id = ?", listOf(it), "id").first.firstOrNull() }
             ?: rows(db, "songs", "key = ?", listOf(key), "id").first.firstOrNull() ?: return null
