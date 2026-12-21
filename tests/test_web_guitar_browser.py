@@ -685,3 +685,38 @@ def test_from_here_loops_from_the_bar_the_cursor_is_in(served, tmp_path, width):
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
+
+
+MARKED = "document.querySelectorAll('#score .at-selection div').length > 0"
+STATUS = "[document.getElementById('gp-status').textContent, document.getElementById('gp-status').classList" \
+         ".contains('failed')]"
+
+
+def test_a_loop_of_bars_stays_marked_and_kept_when_another_track_is_shown(served, tmp_path):
+    """The selection alphaTab keeps is of the first track shown: another track drawn alone takes it, never an error."""
+    _, url = served
+    page = opened(tmp_path, url, width=1920, height=1000)
+    try:
+        assert page.wait(READY, 30)
+        bars = page.js(BAR_TICKS)
+        page.click("#gp-loop > summary")
+        set_number(page, "#loop-from", 2)
+        set_number(page, "#loop-to", 3)
+        assert page.wait(MARKED, 5)
+        loop = page.js(LOOP)
+        drawn = int(page.js("document.documentElement.dataset.rendered"))
+        page.click(SHOW.format(n=3))  # the bass alone
+        assert page.wait(f"Number(document.documentElement.dataset.rendered) > {drawn}", 30)
+        assert page.wait(MARKED, 5), page.js(STATUS)
+        assert page.js(STATUS) == ["", False]
+        assert page.js(LOOP) == loop and loop[1][0] == bars[1][0]
+        assert pressed(page, "#loop-mode button") == ["false", "false", "true"]
+        # Another drawing after it (A+) draws, marked, with no error.
+        drawn = int(page.js("document.documentElement.dataset.rendered"))
+        page.js("document.getElementById('bigger').click()")
+        assert page.wait(f"Number(document.documentElement.dataset.rendered) > {drawn}", 30)
+        assert page.wait(MARKED, 5), page.js(STATUS)
+        assert page.js(STATUS) == ["", False]
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()

@@ -94,6 +94,8 @@
   let countIn = address().get("countin") === "1";
   let metronome = address().get("metronome") === "1";
   let drawAgain = null;
+  // Loop's selection on the score marked again for the tracks shown (markBars, once there is one: below).
+  let markLoop = () => {};
   const keep = () => {
     const params = address();
     params.delete("size");
@@ -730,6 +732,7 @@
     look(api.settings);
     api.updateSettings();
     ask();
+    markLoop();  // the selection let go of the old first track's beats, which the drawing won't hold
     api.renderTracks(shown.map((index) => score.tracks[index]));
   };
   const mute = (index, muted) => {
@@ -1167,17 +1170,37 @@
   // The selection on the score: the first beat of bar `from` to the last of bar `to`, in the first track shown;
   // alphaTab keeps it and draws it again after each drawing. A selection of one beat to itself draws none, which is how
   // it is taken away for good (alphaTab's own clear would come back at its next drawing).
+  // alphaTab finds each end's place in its last drawing at every drawing, and throws for a beat it didn't draw (another
+  // track's, once the tracks shown change): the selection is made only of beats that drawing holds, and of one beat
+  // (no place looked up) until then; each drawing over marks it again (postRenderFinished), with places of its own.
   const beatsOf = (index) => {
     const staff = score.tracks[shown[0]].staves[0];
     const voice = staff && staff.bars[index] ? staff.bars[index].voices[0] : null;
     return voice && voice.beats.length ? voice.beats : null;
   };
+  const anyBeat = () => {
+    for (const bar of score.tracks[shown[0]].staves[0].bars) {
+      if (bar.voices[0] && bar.voices[0].beats.length) return bar.voices[0].beats[0];
+    }
+    return null;
+  };
+  const drawnBeat = (beat) => {
+    const lookup = api.renderer.boundsLookup;
+    return !!(lookup && lookup.isFinished && lookup.findBeat(beat));
+  };
   const markBars = () => {
     const first = beatsOf(loopFrom - 1);
     const last = beatsOf(loopTo - 1);
-    if (loopMode === "bars" && first && last) api.highlightPlaybackRange(first[0], last[last.length - 1]);
-    else if (first) api.highlightPlaybackRange(first[0], first[0]);
+    const end = last && last[last.length - 1];
+    if (loopMode === "bars" && first && end && drawnBeat(first[0]) && drawnBeat(end)) {
+      api.highlightPlaybackRange(first[0], end);
+    } else {
+      const one = first ? first[0] : anyBeat();
+      if (one) api.highlightPlaybackRange(one, one);
+    }
   };
+  markLoop = markBars;
+  api.postRenderFinished.on(markBars);
   const sayLoop = () => {
     for (const [name, button] of modeButtons) button.setAttribute("aria-pressed", String(name === loopMode));
     fromInput.value = String(loopFrom);
