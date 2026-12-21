@@ -2029,7 +2029,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   says, the first that takes it: that dialog while it shows (its title and text, Open the song or Open the Journal,
   Close; `ShareActivity.onScreen`), closed before it the library page when it is in front (`PageMessages.offer`, Open
   to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
-  (`Notifications.shared`, false where notifications are refused), else kept for the library page's next showing
+  (`Notifications.shared`, false where notifications are refused or the channel is blocked, `Notifications.reaches`), else kept for the library page's next showing
   (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
   Close before the answer on Android 13+ without the right to notify asks for it first (ShareRouteTest on the JVM,
   ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
