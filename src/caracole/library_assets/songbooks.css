@@ -109,10 +109,10 @@ a.set-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .set-open { position: absolute; inset: 0; padding: 0; border: 0; border-radius: var(--radius-l); background: none;
   cursor: pointer; }
 .set-open:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-/* A song's Guitar Pro mark, after its title: a file caracole keeps, solid in the accent. */
+/* A song's Guitar Pro mark, after its title: a file caracole keeps, its glyph in the accent. */
 .set-gp { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 28px; height: 28px;
   border-radius: var(--radius-s); color: var(--accent); }
-.set-gp svg { width: 18px; height: 18px; fill: currentColor; }
+.set-gp svg { width: 18px; height: 18px; }
 .set-gp:hover { background: var(--raised); }
 .set-plays { flex: none; max-width: 42%; }
 .set-plays:empty { display: none; }

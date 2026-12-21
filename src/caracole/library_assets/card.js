@@ -536,7 +536,7 @@ const caracoleCard = (icons, rows) => {
       const first = guitar[0];
       const shown = browser(first);
       const ext = "." + GUITAR.exec(first.name)[1].toLowerCase();
-      const t = { kind: "guitar", glyph: "guitar", name: "Guitar Pro", plural: "Guitar Pro files", unit: "file",
+      const t = { kind: "guitar", glyph: "guitarpro", name: "Guitar Pro", plural: "Guitar Pro files", unit: "file",
         open: shown || { href: first.href, download: typeof first.download === "string" ? first.download : "" },
         said: (shown ? "Open the Guitar Pro tab of " : "Download the Guitar Pro file of ") + title,
         from: guitar.length > 1 ? many(guitar.length, "file") : "",
@@ -548,7 +548,7 @@ const caracoleCard = (icons, rows) => {
     }
     if (tab) {
       claim(tab);
-      made.push({ kind: "tab", glyph: "guitar", name: "Tab", open: player(tab) || { href: tab.href },
+      made.push({ kind: "tab", glyph: "tab", name: "Tab", open: player(tab) || { href: tab.href },
         said: "Open the tab of " + title, from: "",
         chips: tab.source ? [{ source: tab.source, count: 1, fixed: true }] : [],
         downloads: [downloadLink(tab, "Text", "Download the guitar tab of " + title)], count: 1, unit: "tab" });
@@ -575,7 +575,7 @@ const caracoleCard = (icons, rows) => {
     if (games.length) {
       games.forEach(claim);
       const first = games[0];
-      const t = { kind: "gametab", glyph: "guitar", name: "Game tab", plural: "game tabs", unit: "tab",
+      const t = { kind: "gametab", glyph: "gametab", name: "Game tab", plural: "game tabs", unit: "tab",
         open: player(first) || { href: first.href }, said: "Open the game tab of " + title,
         from: games.length > 1 ? many(games.length, "tab") : "",
         downloads: [downloadLink(first, "Text", "Download " + plainLabel(first) + " of " + title)],

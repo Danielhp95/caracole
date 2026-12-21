@@ -792,8 +792,11 @@ It is rows.js's, shared by both pages:
   ask of 2026-11-22: "always right aligned. That is, left of the key"; rows.css's margin, library.css's columns,
   under its title where they would wrap beside it, library.js `placePlays`: Bands and folding, above), a button for
   each thing to play from, none first (card.js
-  `plays`, from `things`, what the card's tiles are made of too: each a link that opens it at once, its instrument's
-  `glyph`, inline SVG made with `createElementNS`, the one address the page names, an icon tile at every pointer (27 px with a mouse, 43.2 px on a touch screen, a tenth under 30 and 48 by the owner's ask of
+  `plays`, from `things`, what the card's tiles are made of too: each a link that opens it at once, its kind's
+  `glyph` (one picture, one meaning, the owner's ask of 2026-12-20: a page with a note a chord sheet, a page with ▶ a
+  Guitar Pro file, a tab's strings as text writes them a text tab, a game's controller a game tab; the guitar is the
+  instrument alone, and the arrow down onto a line a copy brought here alone: Fetch, a download, Export PDF; kinds.js
+  copies them, test_viewer_versions.py holds the copies and one glyph a kind), inline SVG made with `createElementNS`, the one address the page names, an icon tile at every pointer (27 px with a mouse, 43.2 px on a touch screen, a tenth under 30 and 48 by the owner's ask of
   2026-11-23, there 38.4 px tall since 2026-12-06 so that two lines' tiles never touch, its target 1.2 px past its sides
   and 3 px past its top and foot there by an `::after`, `--hit` and `--hit-y`; no
   words), the marks of the sites its versions came from at its foot, how many at its corner; the lyrics none), Fetch's download glyph where it has one (rows.js `fetchIcon`, a site's

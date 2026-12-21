@@ -207,8 +207,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     from the kept `guitar` and `guitarDownload` data) is: one way, never two and never none (the owner's ask of
     2026-12-01).
   - Its icons are the library card's: `GLYPHS`, rows.js's drawings copied (with its `check`, the tick), and
-    `GLYPH_OF`, card.js's glyph of each kind: a library lane that redraws a glyph, or draws a kind with another,
-    changes kinds.js too.
+    `GLYPH_OF`, card.js's glyph of each kind, no two kinds one glyph: a library lane that redraws a glyph, or draws
+    a kind with another, changes kinds.js too (test_viewer_versions.py
+    `test_the_sheets_glyphs_are_the_librarys_and_each_kind_has_its_own`).
 - **The parts it was opened at** (the spec's 3A, docs/superpowers/specs/2026-12-10-jump-to-parts-design.md): the
   data's `parts` (page.py `part_names_of`, right after `shapes`; PageData.kt alike) names each section by its place;
   viewer.js holds one found set, `found` (`{ words, parts, at }`, never in `state` nor the browser's storage), read once

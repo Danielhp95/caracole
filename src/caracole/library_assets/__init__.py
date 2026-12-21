@@ -126,9 +126,7 @@ file, and none of it loads anything from the network.
 - head.html, body.html, request.html and requested.html: index.html's skeleton, whose
   ``__BLANKS__`` library_page.py fills in (``assemble_page``): the policy, the style and, served, the Requests tab and
   its panel, the Sync tab, its panel and the sheet where the server syncs,
-  the request form and the songs just requested. body.html also holds the guitar a set list marks a
-  song with a Guitar Pro file by (``#guitar-glyph``, an inline SVG in a template songbooks.js clones:
-  the HTML parser gives it its namespace).
+  the request form and the songs just requested.
 
 index.html inlines the stylesheets and the scripts in the order of ``library_page.STYLESHEETS`` and
 ``library_page.SCRIPTS``, and fills in the templates of ``library_page.TEMPLATES``.

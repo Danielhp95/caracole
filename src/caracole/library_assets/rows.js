@@ -42,7 +42,18 @@ const caracoleRows = (icons, does) => {
     // a page, its corner folded, with a note on it
     sheet: ["M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z", "M14 2.5v5h5",
       "M8.7 17a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0", "M12.3 17v-6.2l2.7.9"],
-    // a guitar across the grid: its body, sound hole, neck and head
+    // a Guitar Pro file: a page, its corner folded, with ▶ on it, as the file plays
+    guitarpro: ["M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z", "M14 2.5v5h5",
+      "M9.8 9.5v7l5.5-3.5z"],
+    // a text tab: its strings as the text writes them, dashes after a bar, a fret's 0 on one
+    tab: ["M4 4v16", "M7 5h1.6M11 5h1.6M15 5h1.6M19 5h1.6", "M7 9.67h1.6M18.4 9.67h1.6",
+      "M13.2 7.8a1.2 1.9 0 1 0 0 3.8a1.2 1.9 0 1 0 0-3.8", "M7 14.33h1.6M11 14.33h1.6M15 14.33h1.6M19 14.33h1.6",
+      "M7 19h1.6M11 19h1.6M15 19h1.6M19 19h1.6"],
+    // a game tab: a game's controller, its cross and two buttons
+    gametab: ["M7.5 7h9a4.5 4.5 0 0 1 4.4 3.6l1 5.1a2.6 2.6 0 0 1-4.5 2.2L15.5 16h-7l-1.9 1.9a2.6 2.6 0 0 1-4.5-2.2l1-5.1" +
+      "A4.5 4.5 0 0 1 7.5 7z", "M8 10v4M6 12h4", "M15.5 11v.01M17.5 13v.01"],
+    // the guitar, the instrument (a Guitar Pro file, a tab and a game tab each have a glyph of their own): its body,
+    // sound hole, neck and head
     guitar: ["M10.4 9.6c-1.6-.7-3.6-.3-4.9 1-.7.7-.9 1.6-1.4 2.1-.5.5-1.5.8-1.9 1.7-.6 1.4.2 3.1 1.5 4.4 1.3 1.3 3 2.1 " +
       "4.4 1.5.9-.4 1.2-1.4 1.7-1.9.5-.5 1.4-.7 2.1-1.4 1.3-1.3 1.7-3.3 1-4.9",
     "M7.2 16.8a1.4 1.4 0 1 0 0-2.8a1.4 1.4 0 1 0 0 2.8", "M11 13l8-8", "M17.5 3.5l3 3"],
@@ -57,6 +68,7 @@ const caracoleRows = (icons, does) => {
     // two notes beamed together, as a score writes them
     score: ["M9 18V6l11-2.5v12", "M9 9.5l11-2.5", "M4 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
       "M15 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"],
+    // an arrow down onto a line: a copy brought here (Fetch, a file downloaded, a PDF exported), and nothing else
     download: ["M12 3.5v11", "M7.5 10l4.5 4.5 4.5-4.5", "M4.5 20h15"],
     open: ["M5 12h14", "M13 6l6 6-6 6"],
     away: ["M8 16l8.5-8.5", "M9.5 7.5h7v7"],  // out to a site, in a new tab
@@ -560,10 +572,10 @@ const caracoleRows = (icons, does) => {
         fetch: chart ? fetches(chart) : null }] : [])], ofType("chords") + lcCount + irCount);
     const gtpCount = gtp ? Number(gtp.uploads) || 1 : 0;
     if (gtp) {
-      kinds.push({ kind: "guitar", glyph: "guitar", name: "Guitar Pro", unit: "file", count: gtpCount, rows: [],
+      kinds.push({ kind: "guitar", glyph: "guitarpro", name: "Guitar Pro", unit: "file", count: gtpCount, rows: [],
         page: { href: gtp.url, source: "gtptabs", site: "gtptabs" } });
     }
-    kindOf("tab", "Tab", "version", ugVersions("tabs"), ofType("tabs"), { glyph: "guitar" });
+    kindOf("tab", "Tab", "version", ugVersions("tabs"), ofType("tabs"));
     kindOf("ukulele", "Ukulele", "version", ugVersions("ukulele"), ofType("ukulele"));
     const harps = ht ? listOf(ht.tabs).filter((t) => t && typeof t === "object" && https(t.url)) : [];
     kindOf("harmonica", "Harmonica", "tab", harps.map((t) => ({ source: "harptabs", name: String(t.title || ""),
@@ -575,7 +587,7 @@ const caracoleRows = (icons, does) => {
       note: [...listOf(t.instruments), ...listOf(t.composers).map((c) => "by " + c),
         Number(t.views) ? many(t.views, "view") : ""].filter(Boolean).join(" · "),
       url: t.url, site: "gametabs", said: display + " with Tab " + (n + 1),
-      fetch: fetches({ gametabs: String(t.url) }) })), games.length, { glyph: "guitar" });
+      fetch: fetches({ gametabs: String(t.url) }) })), games.length);
     const opens = mine ? opener(mine.links) : null;
     if (opens) {
       kinds.push({ kind: "yours", glyph: "book", name: "In your library", from: opens.label, rows: [], count: 0,
