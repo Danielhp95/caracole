@@ -511,8 +511,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
   the phone starts (`CataloguesRunner.sweep`). It keeps the file it chose from the listing in kv `catalogues:listed`
   (`{"name", "bytes"}`), so Settings says "Download · 52 MB" before the next tap with no request of its own
-  (`SiteCatalogues.sizeBefore`: the weekly look's note, then `catalogues:asking`, then that, never the file imported
-  already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
+  (`SiteCatalogues.sizeBefore`: the weekly look's note, then the newer of `catalogues:asking` and that, each of the app's
+  schema alone, never the file imported already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
   (`JobContext.stoppable`, off before the merge's one write): its progress throws, Download deletes the file, the
   folder is emptied, and the job ends done in `PhoneKinds.STOPPED`'s words ("Stopped: nothing was installed", a
   pause: no alert, no metered question after it). The app's Settings row and the library's Getting started card

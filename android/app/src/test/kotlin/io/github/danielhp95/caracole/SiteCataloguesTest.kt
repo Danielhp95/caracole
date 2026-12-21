@@ -108,13 +108,26 @@ class SiteCataloguesTest {
     fun theSizeBeforeATapIsWhatThePhoneKnowsAlready() {
         val imported = "indexes-s17-20261117T0312Z.sqlite.gz"
         val chosen = Asking("indexes-s17-20261124T0312Z.sqlite.gz", 52_000_000)
-        assertNull(SiteCatalogues.sizeBefore(null, null, null, null))
-        assertEquals(52_000_000L, SiteCatalogues.sizeBefore(imported, null, null, chosen))
-        assertEquals(52_000_000L, SiteCatalogues.sizeBefore(imported, null, chosen, null))
-        assertNull(SiteCatalogues.sizeBefore(chosen.name, null, null, chosen))
+        assertNull(SiteCatalogues.sizeBefore(null, null, null, null, schema = 17))
+        assertEquals(52_000_000L, SiteCatalogues.sizeBefore(imported, null, null, chosen, schema = 17))
+        assertEquals(52_000_000L, SiteCatalogues.sizeBefore(imported, null, chosen, null, schema = 17))
+        assertNull(SiteCatalogues.sizeBefore(chosen.name, null, null, chosen, schema = 17))
         val newer = io.github.danielhp95.caracole.server.lookups.CataloguesCheck.Newer(
             "indexes-s17-20261201T0312Z.sqlite.gz", 53_000_000, Instant.parse("2026-12-01T03:12:00Z"))
-        assertEquals(53_000_000L, SiteCatalogues.sizeBefore(chosen.name, newer, null, chosen))
+        assertEquals(53_000_000L, SiteCatalogues.sizeBefore(chosen.name, newer, null, chosen, schema = 17))
+    }
+
+    /** The size said before a tap is of a file the tap would download: one of the app's schema (an update since may
+     * have moved it), and of the two records the newer file, never a metered stop's older one. */
+    @Test
+    fun theSizeBeforeATapIsOfTheFileTheTapWouldDownload() {
+        val older = Asking("indexes-s17-20261124T0312Z.sqlite.gz", 52_000_000)
+        val listed = Asking("indexes-s17-20261201T0312Z.sqlite.gz", 53_000_000)
+        assertEquals(53_000_000L, SiteCatalogues.sizeBefore(null, null, older, listed, schema = 17))
+        assertEquals(53_000_000L, SiteCatalogues.sizeBefore(null, null, listed, older, schema = 17))
+        assertNull("another schema's files", SiteCatalogues.sizeBefore(null, null, older, listed, schema = 18))
+        val other = Asking("indexes-s18-20261201T0312Z.sqlite.gz", 54_000_000)
+        assertEquals(52_000_000L, SiteCatalogues.sizeBefore(null, null, older, other, schema = 17))
     }
 
     /** A stopped download is no metered stop: no question after it, whatever the record of an earlier one says. */
