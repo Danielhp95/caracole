@@ -4077,6 +4077,245 @@
     });
   };
 
+  // The list's letter slider (the owner's pick E of 2026-12-20), which takes no room of its own: at rest a faint short
+  // line at the list's right edge, as far down the screen as the reader is down the page; while the page scrolls, a
+  // small tab there that says the letter of the group at the top of the screen, a line again 1.2 s after. Dragged (the
+  // tab, or the strip at the edge it rides in), the finger's height along the screen under the bar picks one of the
+  // list's letters (those of the songs it shows, in its order, each once) and the list jumps to that letter's first
+  // artist (by artist) or song (by title), a bubble left of the finger saying the letter and what is under it. A
+  // slider to the keyboard: Up and Down, Page Up and Page Down the letter before or after, Home and End the first and
+  // the last. A letter is the sort key's first character upper-cased where it is a to z, else "#" (render's
+  // ``sortLetter``). Shown for a list sorted by artist or by title, with no likeness, of two letters or more, more than
+  // two screens long. As the page scrolls it reads no layout inside the list: the letter at the top is that of the
+  // element there (elementFromPoint); a jump scrolls the letter's first element into view (its scroll-margin-top
+  // leaves it under the bar), and again on the next two frames, once the runs around it are laid out in place of their
+  // estimates.
+  const sortLetter = (key) => {
+    const c = String(key || "").charAt(0);
+    return c >= "a" && c <= "z" ? c.toUpperCase() : "#";
+  };
+  const letterTab = (() => {
+    const strip = el("div", "letter-tab");
+    strip.setAttribute("role", "slider");
+    strip.tabIndex = 0;
+    strip.setAttribute("aria-label", "Jump to a letter");
+    strip.setAttribute("aria-orientation", "vertical");
+    strip.setAttribute("aria-valuemin", "0");
+    strip.hidden = true;
+    const thumb = strip.appendChild(el("span", "lt-thumb"));
+    thumb.setAttribute("aria-hidden", "true");
+    thumb.appendChild(el("span", "lt-line"));
+    const tabLetter = thumb.appendChild(el("span", "lt-tab"));
+    const bubble = strip.appendChild(el("span", "lt-bubble"));
+    bubble.setAttribute("aria-hidden", "true");
+    const bigLetter = bubble.appendChild(el("span", "lt-big"));
+    const under = bubble.appendChild(el("span", "lt-said"));
+    const howMany = bubble.appendChild(el("span", "lt-n"));
+    list.after(strip);
+    const main = list.parentNode;
+    const searchbar = document.querySelector(".searchbar");
+    let marks = [];  // one a letter, in the list's order: { letter, node, i, byArtist, names, artists, title, n }
+    let byLetter = new Map();  // a letter -> its index in marks
+    let current = 0;  // the letter shown
+    let jumped = null;  // the last jump: { at, y }, the page where it left it
+    let dragging = false;
+    let top = 0;  // the strip's top: the bar's foot, or the window's top
+    let rest = 0;
+    let frame = 0;
+    const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+    // Where the strip goes: from the bar's foot to the window's, its right edge 8 px right of the list's.
+    const place = () => {
+      top = Math.max(0, searchbar ? searchbar.getBoundingClientRect().bottom : 0);
+      const width = document.documentElement.clientWidth;
+      strip.style.setProperty("--lt-top", top + "px");
+      strip.style.setProperty("--lt-right", Math.max(0, width - Math.min(width, main.getBoundingClientRect().right + 8))
+        + "px");
+    };
+    const thumbAt = (y) => strip.style.setProperty("--lt-y", Math.round(y) + "px");
+    const show = (at) => {
+      const mark = marks[at];
+      if (!mark) return;
+      current = at;
+      strip.setAttribute("aria-valuenow", String(at));
+      strip.setAttribute("aria-valuetext", mark.letter);
+      tabLetter.textContent = mark.letter;
+    };
+    // The tab shown, and back to the line 1.2 s after the last move (not while a finger holds it).
+    const wake = () => {
+      strip.classList.add("moving");
+      clearTimeout(rest);
+      rest = setTimeout(() => {
+        if (dragging) return;
+        if (!strip.hidden) seen();  // the line where the reader is down the page, from where a finger left the tab
+        strip.classList.remove("moving");
+      }, 1200);
+    };
+    // The letter of the group (by artist) or the line (by title) at the top of the screen, under the bar; null where
+    // nothing of the list is there.
+    const letterAt = () => {
+      const box = main.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      for (const dy of [2, 10, 22, 40]) {
+        const hit = document.elementFromPoint(x, top + dy);
+        if (!hit || !list.contains(hit)) continue;
+        const section = hit.closest("section.artist");
+        if (section && marks[0] && marks[0].byArtist) return byLetter.get(sortLetter(section.dataset.artist));
+        const line = hit.closest("article.line, .line-later");
+        const s = line ? (standIns.has(line) ? songs[standIns.get(line)] : shownSongs.get(line)) : null;
+        if (s) return byLetter.get(sortLetter(s.sortTitle));
+      }
+      return null;
+    };
+    const seen = () => {
+      place();
+      if (!dragging) {
+        const scroller = document.scrollingElement || document.documentElement;
+        const most = scroller.scrollHeight - innerHeight;
+        thumbAt((most > 0 ? clamp(scrollY / most, 0, 1) : 0) * Math.max(0, strip.clientHeight - thumb.offsetHeight));
+        const at = jumped && Math.abs(scrollY - jumped.y) < 2 ? jumped.at : letterAt();
+        if (at != null) show(at);
+        else if (scrollY < 1) show(0);
+      }
+    };
+    const scrolled = () => {
+      if (strip.hidden) return;
+      wake();
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        seen();
+      });
+    };
+    // A mark's element now: its group, or its line (drawn since in its stand-in's place).
+    const nodeOf = (mark) => {
+      if (mark.node.isConnected) return mark.node;
+      const line = lines.get(mark.i);
+      if (!line || !line.isConnected) return null;
+      return mark.byArtist ? line.closest("section.artist") : line;
+    };
+    const jump = (at) => {
+      const mark = marks[at];
+      const node = mark && nodeOf(mark);
+      if (!node) return;
+      const to = () => {
+        node.scrollIntoView({ block: "start", behavior: "instant" });
+        jumped = { at, y: scrollY };
+      };
+      to();
+      requestAnimationFrame(() => {
+        if (!jumped || jumped.at !== at || !node.isConnected) return;
+        to();
+        requestAnimationFrame(() => {
+          if (jumped && jumped.at === at && node.isConnected) to();
+        });
+      });
+    };
+    const said = (mark) => {
+      bigLetter.textContent = mark.letter;
+      under.textContent = mark.byArtist ? mark.names.join(", ") + (mark.artists > mark.names.length ? " …" : "")
+        : mark.title;
+      howMany.textContent = mark.n + (mark.n === 1 ? " song" : " songs");
+    };
+    const dragTo = (y) => {
+      place();
+      const height = strip.clientHeight;
+      const along = clamp(y - top, 0, height);
+      const half = thumb.offsetHeight / 2;
+      thumbAt(clamp(along - half, 0, Math.max(0, height - 2 * half)));
+      strip.style.setProperty("--lt-finger", Math.round(along) + "px");
+      const at = clamp(Math.floor((along / Math.max(1, height)) * marks.length), 0, marks.length - 1);
+      if (at === current && jumped && jumped.at === at) return;
+      show(at);
+      said(marks[at]);
+      jump(at);
+    };
+    strip.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || e.button > 0 || !marks.length) return;
+      e.preventDefault();
+      try {
+        strip.setPointerCapture(e.pointerId);
+      } catch (err) { /* the pointer gone already */ }
+      dragging = true;
+      jumped = null;
+      strip.classList.add("dragging");
+      wake();
+      dragTo(e.clientY);
+    });
+    strip.addEventListener("pointermove", (e) => {
+      if (dragging) dragTo(e.clientY);
+    });
+    const drop = () => {
+      if (!dragging) return;
+      dragging = false;
+      strip.classList.remove("dragging");
+      wake();
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) strip.addEventListener(type, drop);
+    strip.addEventListener("keydown", (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || !marks.length) return;
+      const from = jumped && Math.abs(scrollY - jumped.y) < 2 ? jumped.at : current;
+      const to = { ArrowDown: from + 1, PageDown: from + 1, ArrowRight: from + 1, ArrowUp: from - 1, PageUp: from - 1,
+        ArrowLeft: from - 1, Home: 0, End: marks.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const at = clamp(to, 0, marks.length - 1);
+      show(at);
+      jump(at);
+      wake();
+    });
+    strip.addEventListener("focus", () => {
+      place();
+      wake();
+    });
+    addEventListener("scroll", scrolled, { passive: true });
+    // Shown where the list is long enough to need it: checked a frame after a draw, once it is laid out.
+    let checking = 0;
+    const check = () => {
+      checking = 0;
+      const scroller = document.scrollingElement || document.documentElement;
+      strip.hidden = marks.length < 2 || scroller.scrollHeight <= 3 * innerHeight;
+      if (!strip.hidden) seen();
+    };
+    const checkSoon = () => {
+      if (!checking) checking = requestAnimationFrame(check);
+    };
+    addEventListener("resize", checkSoon, { passive: true });
+    return {
+      // The list's letters as render drew them (none: no slider), each with its first element and what is under it.
+      set: (made) => {
+        marks = made || [];
+        byLetter = new Map(marks.map((mark, k) => [mark.letter, k]));
+        strip.setAttribute("aria-valuemax", String(Math.max(0, marks.length - 1)));
+        jumped = null;
+        if (current >= marks.length) current = 0;
+        if (!marks.length) strip.hidden = true;
+        else checkSoon();
+      },
+    };
+  })();
+  // The letters of the list render drew (``groups``: by artist, [their sort key, their group, their songs] in order;
+  // by title, [song, its line or stand-in] in order), each once (a "#" after the z with the one before the a).
+  const lettersOf = (groups, byArtist) => {
+    const made = [];
+    const at = new Map();
+    for (const [first, node, items] of groups) {
+      const s = byArtist ? songs[items[0]] : songs[first];
+      const letter = sortLetter(byArtist ? first : s.sortTitle);
+      let mark = made[at.get(letter)];
+      if (!mark) {
+        at.set(letter, made.length);
+        mark = { letter, node, i: byArtist ? items[0] : first, byArtist, names: [], artists: 0, n: 0,
+          title: byArtist ? "" : String(shownName(s, s.title)) };
+        made.push(mark);
+      }
+      mark.n += byArtist ? items.length : 1;
+      if (byArtist) {
+        mark.artists += 1;
+        if (mark.names.length < 2) mark.names.push(String(shownName(s, s.artist)));
+      }
+    }
+    return made;
+  };
+
   const render = () => {
     const query = parseQuery(state.q);
     const fits = typedMatch(query);
@@ -4112,6 +4351,7 @@
     let answerInList = false;  // the file's line that searches the sites, in the list's empty state
     if (searchingAll) {
       count.hidden = true;  // the sites' results say their own counts (tell)
+      letterTab.set(null);
       drawResults(query, false);
       keepSelected();
       placePlays();
@@ -4122,6 +4362,7 @@
     // when they came, the lines alone, each with its artist.
     list.textContent = "";
     let moreShown = false;  // an artist's More by… drawn: the one search button
+    let lettered = null;  // what the letter slider takes the list to (lettersOf)
     if (state.sort === "artist" && !state.like) {
       const artists = [];  // ORDERS.artist has each artist's songs together
       for (const i of shown) {
@@ -4136,6 +4377,7 @@
         yours.set(key, (yours.get(key) || 0) + 1);
       }
       const groups = el("div", "groups");
+      const drawn = [];  // [their key, their group, their songs], for the letter slider
       let folds = [];  // folded artists in a row, put in runs once the row ends
       const foldsEnd = () => {
         groups.append(...runsOf(folds, "folds"));
@@ -4153,6 +4395,7 @@
         if (more) moreShown = true;
         const group = artistGroup({ key, name, tail: more ? moreOnSites(String(head.artist), name) : null },
           items.map(lineAt), { mine: yours.get(key) || 0 });
+        drawn.push([key, group, items]);
         if (group.classList.contains("folded")) {
           folds.push(group);
           continue;
@@ -4169,12 +4412,15 @@
       }
       foldsEnd();
       if (artists.length) list.appendChild(groups);
+      lettered = lettersOf(drawn, true);
     } else if (shown.length) {
       const flat = el("section", "flat");
       flat.appendChild(el("h2", "visually-hidden", state.like ? "Songs like " + likeTitle() + ", likest first"
         : state.sort === "title" ? "Songs by title" : "Newest first"));
       const box = el("div", "lines");
-      box.append(...runsOf(shown.map(lineAt), "folds"));
+      const nodes = shown.map(lineAt);
+      box.append(...runsOf(nodes, "folds"));
+      if (state.sort === "title" && !state.like) lettered = lettersOf(shown.map((i, k) => [i, nodes[k]]), false);
       flat.appendChild(box);
       list.appendChild(flat);
     }
@@ -4247,6 +4493,7 @@
     // unless an artist's More by… is that way already.
     if (shown.length && state.q && searchesAsYouType(state.q) && !moreShown) list.appendChild(sitesLine());
     startCard();
+    letterTab.set(lettered);
     shownNow = shown;
     tell();
     drawResults(query, answerInList);

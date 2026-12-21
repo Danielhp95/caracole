@@ -269,6 +269,19 @@ It is rows.js's, shared by both pages:
       is cut), never one a row beside the title;
     - either kind's line under a progression's or a colour's filter (`lens-line`) has its parts (`.line-parts`) on a
       row of their own between its title's row and its buttons', `parts` in each template (test_library_page.py).
+- **The letter slider** (library.js `letterTab`, `lettersOf`, `sortLetter`; library.css `.letter-tab`; the owner's pick
+  E of 2026-12-20, which takes no room): a `role="slider"` overlay at the list's right edge, from the bar's foot to the
+  window's (`--lt-top`, `--lt-right`, placed from the bar's and `.lib-main`'s boxes, never the list's), at rest a faint
+  line as far down as the page is scrolled, while the page scrolls a tab with the letter at the top of the screen
+  (`aria-valuetext`), back to the line 1.2 s after; dragged (pointer events, captured; `touch-action: none`), the
+  finger's height picks one of the list's letters and the list jumps to its first artist or song, a bubble saying
+  what is under it; Up/Down, Page Up/Page Down, Home/End step it. The letters are those of the songs shown in the
+  list's order, each once: the sort key's (`sortArtist`, `sortTitle`) first character upper-cased where it is a to z,
+  else "#" (the page data holds no letter). Shown under the artist and title sorts alone, with no likeness, of two
+  letters or more and a page more than three windows tall; never while the sites' results show. It reads no layout
+  inside `#list` as the page scrolls (test_library_long.py's counts): the letter at the top is the element there
+  (`elementFromPoint`), and a jump is `scrollIntoView` of the letter's first element, again on the next two frames,
+  once the runs around it are laid out (test_library_letter_tab.py).
 - **The card's place**: from 1200 px a song's card is in the laptop's pane, `#card-pane` (body.html's `.lib-cols`, the
   list's `.lib-main` beside it), one at a time, never under its line; under 1200 px under its line, in one column of
   800 px from 720 px (`#library-view`, the masthead keeping the page's width) (library.js, below; library.css).
