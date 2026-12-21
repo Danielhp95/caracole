@@ -90,14 +90,27 @@
   // With the Journal's, what a file holds (a request's says it as its title); under each, what went wrong. The Journal's is a row of its own, its last; a request's
   // a button beside its Output.
   const HOLDS = "Your songs' names, the sites' addresses asked and this device's records of them. No password or token.";
-  const exporting = (go, doc) => {  // makes ``go`` the button of one: gives the line that says what went wrong
+  // What went wrong with each one's last Export, by request id ("journal": the Journal's), kept apart from its row,
+  // which is drawn again as what it says changes, and the line now drawn for each.
+  const exportSaid = new Map();
+  const exportLine = new Map();
+  const sayExport = (key, words) => {
+    if (words) exportSaid.set(key, words);
+    else exportSaid.delete(key);
+    const line = exportLine.get(key);
+    if (line) line.textContent = words;
+  };
+  // Makes ``go`` the button of one (``key``: its request's id, or "journal"): gives the line that says what went wrong.
+  const exporting = (go, doc, key) => {
     go.type = "button";
     go.dataset.focus = "export";
     const said = el("p", "req-error req-export-said");
     said.setAttribute("role", "status");
+    said.textContent = exportSaid.get(key) || "";
+    exportLine.set(key, said);
     go.addEventListener("click", () => {
       go.disabled = true;
-      said.textContent = "";
+      sayExport(key, "");
       fetch("journal/export", {
         method: "POST", body: JSON.stringify(doc),
         headers: { "Content-Type": "application/json", Accept: "application/json",
@@ -107,7 +120,7 @@
           go.disabled = false;
           const made = answer.body && typeof answer.body === "object" ? answer.body : null;
           if (!answer.ok || !made || typeof made.export !== "string") {
-            said.textContent = (made && made.error) || "caracole serve answered " + answer.status + ". Reload the page.";
+            sayExport(key, (made && made.error) || "caracole serve answered " + answer.status + ". Reload the page.");
             return;
           }
           const link = el("a", null, String(made.name || "caracole.json"));
@@ -116,7 +129,7 @@
           link.click();
         }, () => {
           go.disabled = false;
-          said.textContent = "No answer from caracole serve. Is it running?";
+          sayExport(key, "No answer from caracole serve. Is it running?");
         });
     });
     return said;
@@ -129,7 +142,7 @@
     const chevron = el("span", "req-chevron aside");
     chevron.appendChild(glyph("chevron"));
     go.append(mark("upload"), words, chevron);
-    box.append(go, exporting(go, {}));
+    box.append(go, exporting(go, {}, "journal"));
     return box;
   };
 
@@ -482,7 +495,7 @@
     save.setAttribute("aria-label", "Export this request");
     save.title = HOLDS;
     buttons.append(output.go, save, ...(state === "queued" ? [] : actions));
-    next.append(buttons, exporting(save, { job: id }));
+    next.append(buttons, exporting(save, { job: id }, id));
     if (chips.length) more.appendChild(stepsOf(chips, !active));
     more.appendChild(next);
     if (r.videos && typeof r.videos === "object") more.appendChild(videosOf(r.videos));
@@ -581,6 +594,12 @@
     for (const id of Array.from(items.keys())) if (!seen.has(id)) items.delete(id);
     for (const id of Array.from(opened)) if (!seen.has(id)) opened.delete(id);
     for (const id of Array.from(folds.keys())) if (!seen.has(id)) folds.delete(id);
+    for (const id of Array.from(exportLine.keys())) {
+      if (id !== "journal" && !seen.has(id)) {
+        exportLine.delete(id);
+        exportSaid.delete(id);
+      }
+    }
     if (focusId !== null && !panel.contains(document.activeElement) && items.has(focusId)) {
       const node = items.get(focusId).node;
       const same = focusWhat ? Array.from(node.querySelectorAll("[data-focus]"))
