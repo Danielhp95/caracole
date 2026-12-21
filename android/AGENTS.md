@@ -1457,11 +1457,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     last build, by a process Android then ended, moves no part of the stamp. Its page says `server.check` (true, after
     `page`; so does a page served while the app's start goes on, `Phone.startLater` until `Phone.start` is over), and
     library.js asks `/jobs.json?page=1` once it is whole; `PageRoutes.token` then waits for the start
-    (`START_WAIT_SECONDS`, 10 at most) and vouches (`KeptPage.vouch`: one build under the fingerprint of now). The token
-    is of the kept data's `basis`: the fingerprint it was built under; data read from the file, that fingerprint marked
-    `FROM_FILE`; a vouch that found the same members keeps the basis read, so the page served stays current and isn't
-    loaded again (a no-op write meanwhile included), and one that found other data takes its own, so the page loads
-    again, once, and the page then served is vouched for (no `check`). A vouch that fails keeps nothing: the token
+    (`START_WAIT_SECONDS`, 10 at most) and vouches (`KeptPage.vouch`: one build under the fingerprint of now, for data
+    read from the file or built under a fingerprint a write has moved since). The token is of the kept data's `basis`:
+    the fingerprint it was built under; data read from the file, that fingerprint marked `FROM_FILE`; a build or a
+    vouch that found the same library (`KeptPage.sameLibrary`: every member but `UNSHOWN`'s, `generated` and the Sites
+    tab's `sites`, which move with the clock and a lookup's requests) keeps the basis before it, so the page served
+    stays current and isn't loaded again (a write of nothing the library shows meanwhile included: the app's own kv
+    record of the catalogues' note, a lookup's request an hour ago, a phone with no computer's `generated`); that page
+    shows its Sites tab and its time as served until it is next loaded, the data built being what is served next and
+    written to the file. One that found another library takes its own, so the page loads again, once, and the page then
+    served is vouched for (no `check`); a message the app said at its foot meanwhile is said again after that reload
+    (library.js `reloadOnce`, message.js `carry`). A vouch that fails keeps nothing: the token
     moves, and the page loaded again is told why (a 503). `pages:design` is noted by `Phone.startLater` (before the
     server starts) or `Phone.start`, written only when it isn't yet, so what the start does after the first page moves
     no fingerprint (StartupTest: a first start's page isn't loaded again).

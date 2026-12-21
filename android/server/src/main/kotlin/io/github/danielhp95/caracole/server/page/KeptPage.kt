@@ -36,9 +36,12 @@ import kotlin.concurrent.withLock
  *
  * Each Kept says its [Kept.basis], what the page's token is made of (PageRoutes, [token]): the fingerprint it was
  * built under; data read from [file], that fingerprint marked as the file's ([FROM_FILE]), so a vouch that finds other
- * data under the same fingerprint moves the token; and a vouch that found the very data read keeps the basis read
- * (another fingerprint perhaps, a write of nothing the page shows meanwhile), so the page served from it stays current
- * and isn't loaded again for nothing.
+ * data under the same fingerprint moves the token; and a build, or a vouch, that found the library the data before it
+ * showed ([sameLibrary]: its songs, their cards, its songbooks; never its time or its Sites tab) keeps that data's
+ * basis (another fingerprint perhaps, a write of nothing the library shows meanwhile: a kv record, a lookup's
+ * request), so the page served from it stays current and isn't loaded again for nothing. The data built is what is
+ * served next, and written to [file]: a page kept so shows its Sites tab and its time as they were when it was served,
+ * until it is next loaded.
  */
 class KeptPage(val clock: () -> Long = System::currentTimeMillis, val file: File? = null,
                val later: (Runnable) -> Unit = Runnable::run) {
@@ -74,25 +77,26 @@ class KeptPage(val clock: () -> Long = System::currentTimeMillis, val file: File
                 return Kept(fingerprint, now, members, basis = fingerprint + FROM_FILE, vouched = false).also { kept = it }
             }
         }
-        made(fingerprint, stamp, null, now, build)
+        made(fingerprint, stamp, before, now, build)
     }
 
     /**
-     * The data kept, vouched for: data read from [file] built once under [fingerprint] (a build's [Kept.basis] kept
-     * when it found the same members; else the build's own, so the page's token moves) and written again; what a
-     * build of this process made, as it is. Null when nothing is kept. A build that fails keeps nothing.
+     * The data kept, vouched for under [fingerprint]: what a build of this process made under it, as it is; else (data
+     * read from [file], or built under a fingerprint since moved: a write after the page was served) built once under
+     * it, its [Kept.basis] kept when it found the same library ([sameLibrary]), else the build's own, so the page's
+     * token moves, and written again. Null when nothing is kept. A build that fails keeps nothing.
      */
     fun vouch(fingerprint: List<Any?>, stamp: String? = null, build: () -> JsonObject): Kept? = lock.withLock {
         val before = kept ?: return null
-        if (before.vouched) return before
+        if (before.vouched && before.fingerprint == fingerprint) return before
         made(fingerprint, stamp, before, clock(), build)
     }
 
     /** The data kept now, if any. */
     fun current(): Kept? = kept
 
-    /** [build]'s data kept under [fingerprint], and written to [file] under [stamp]; its basis [vouching]'s when it
-     * found the same members, else [fingerprint]. */
+    /** [build]'s data kept under [fingerprint], and written to [file] under [stamp]; its basis [vouching]'s (the data
+     * kept before it) when it found the same library ([sameLibrary]), else [fingerprint]. */
     private fun made(fingerprint: List<Any?>, stamp: String?, vouching: Kept?, now: Long, build: () -> JsonObject): Kept {
         kept = null
         built++
@@ -100,7 +104,7 @@ class KeptPage(val clock: () -> Long = System::currentTimeMillis, val file: File
         val members = LibraryPage.serverOrder(data.keys).map { name ->
             name to if (name == LibraryPage.SERVER) "" else Inline.jsonText(data.getValue(name))
         }
-        val basis = if (vouching != null && vouching.members == members) vouching.basis else fingerprint
+        val basis = if (vouching != null && sameLibrary(vouching.members, members)) vouching.basis else fingerprint
         return Kept(fingerprint, now, members, basis).also {
             kept = it
             if (file != null && stamp != null) save(file, stamp, it)
@@ -139,6 +143,16 @@ class KeptPage(val clock: () -> Long = System::currentTimeMillis, val file: File
         const val FROM_FILE = "read from the file"
 
         private val log: Logger = Logger.getLogger("caracole.page")
+
+        /** The page's members whose differences alone never move its token ([sameLibrary]): its time (`generated`,
+         * the build's own on a phone with no computer's page) and its Sites tab (`sites`: the requests of today and of
+         * the last hour, cooldowns and days said as of the build's time), which move with the clock and with a
+         * lookup's requests while the library stays as it was. */
+        val UNSHOWN: Set<String> = setOf("generated", "sites")
+
+        /** Whether two data's [members] show the same library: equal but for [UNSHOWN]'s. */
+        fun sameLibrary(a: List<Pair<String, String>>, b: List<Pair<String, String>>): Boolean =
+            a.filter { it.first !in UNSHOWN } == b.filter { it.first !in UNSHOWN }
 
         /** The library page's token (its `server.page`, and `/jobs.json?page=1`'s `page`; library_kept.page_token): the
          * first 16 hex digits of the SHA-256 of the text of [fingerprint] (a Kept's [Kept.basis]) and [changes] (the
