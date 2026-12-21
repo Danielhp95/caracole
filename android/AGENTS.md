@@ -502,6 +502,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - Building a `Phone` queues nothing: `Phone.start`, which the app calls once it has wired the queue's `onBusy`, queues
   the render job when the phone owes pages, and a take that owes some queues it after the sync, never inside it; then
   it starts the database's warm-up (`Database.warmUp`, in the background; no longer as the `Phone` is built).
+- The app's start (`Caracole.phone`): MainActivity begins it at `onCreate`'s first line on a thread of its own
+  (`EarlyStart`: `OpeningSteps.updating`, then the phone; the opening screen told each step as it comes), and sets
+  the launch's cookie beside it for `Caracole.COOKIE_ORIGIN` (`http://127.0.0.1/`: a cookie is the host's, whatever
+  port the server takes). Started so (`later`), the phone calls `Phone.startLater` before its server starts, and what
+  can wait runs once the first page has finished loading (`Caracole.afterDraw`, from `onPageFinished`), or 10 s after
+  the start whatever came (`AFTER_DRAW_MOST_MS`), once a phone (`Caracole.afterStart`): `Phone.start`, YouTube's daily
+  and the catalogues' weekly WorkManager schedules, the models' checkpoint sweep, each failure logged. Any other first
+  caller (a worker, a share, Settings, a device test) runs it at once, as before.
 - The opening screen's upgrade check (`OpeningSteps.updating`) reads the database's own header first and walks the WAL
   only when the header is below the schema: a user_version only goes up.
 - `core.catalogues` (core/catalogues/) is the one place that knows GitHub's API: `Names` reads a catalogue file's name
@@ -1456,7 +1464,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     again, once, and the page then served is vouched for (no `check`). A vouch that fails keeps nothing: the token
     moves, and the page loaded again is told why (a 503). `pages:design` is noted by `Phone.startLater` (before the
     server starts) or `Phone.start`, written only when it isn't yet, so what the start does after the first page moves
-    no fingerprint.
+    no fingerprint (StartupTest: a first start's page isn't loaded again).
   - The page's headers are caracole serve's (web/AGENTS.md, library_routes.py): PageRoutes sends `Cache-Control:
     private, no-cache` (`App.LIBRARY_CACHE`; every other answer keeps `COMMON_HEADERS`' `no-store`), which the app's
     back/forward cache restores the page under (never under `no-store`), and App gives such an answer its `ETag` of
@@ -2216,7 +2224,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `MlChordModels` over the folder the models' job installs, `forgetHeard`, the device's reasons with this APK's ABIs,
   `BuildConfig.ML_ABIS`; src/noMl's, a build without `:ml`: null, and `audioProblem()` says auto-chords isn't on the
   phone); `PhoneDeps.models` is its default (`ModelFiles.carried()`: `:ml`'s pins). `PhoneChords.sweep` after
-  `Phone.start`, a failure logged (`guarded`). A device test sets `PhoneChords.anyPhoneHearsForTests` (the emulator's
+  `Phone.start` (`Caracole.afterStart`), a failure logged (`guarded`). A device test sets `PhoneChords.anyPhoneHearsForTests` (the emulator's
   2 GB) and `Caracole.examinerForTests`.
   ChordsEndToEndTest (`device-test.sh --models --sites chords
   ChordsEndToEndTest`; `--models` pushes the models with none of `:ml`'s classes) installs the pushed models through
