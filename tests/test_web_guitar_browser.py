@@ -720,3 +720,66 @@ def test_a_loop_of_bars_stays_marked_and_kept_when_another_track_is_shown(served
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
+
+
+# Bars 2 and 3 repeated, then D.C. al Fine: alphaTab plays bars 1 2 3 2 3 4 5 1 2 3 4, and bar 6 never.
+REPEATS = """\\title "Repeats"
+\\tempo 120
+.
+\\track "Lead guitar"
+\\staff {score tabs}
+\\tuning e4 b3 g3 d3 a2 e2
+\\instrument 27
+:4 0.1 2.1 3.1 0.1 | \\ro 3.2 1.2 0.2 1.2 | \\rc 2 0.3 2.3 3.3 0.3 | \\jump fine 1.1 1.1 1.1 1.1 |
+\\jump dacapoalfine 2.1 2.1 2.1 2.1 | 3.1 3.1 3.1 3.1 |
+"""
+PLAYS = "window.caracoleGuitar.tickCache.masterBars.map((b) => [b.masterBar.index + 1, b.start, b.end])"
+BARS_SAID = "[document.getElementById('loop-from').value, document.getElementById('loop-to').value]"
+
+
+def test_bars_loops_what_its_numbers_say_on_a_score_with_repeats_and_jumps(cfg, conn, tmp_path):
+    server, url = served_from_tex(cfg, conn, tmp_path, REPEATS)
+    try:
+        page = opened(tmp_path, url, width=1280, height=800)
+        try:
+            assert page.wait(READY, 30)
+            plays = page.js(PLAYS)
+            assert [bar for bar, _, _ in plays] == [1, 2, 3, 2, 3, 4, 5, 1, 2, 3, 4]
+            start = {}
+            end = {}
+            for bar, s, e in plays:
+                start.setdefault(bar, s)
+                end.setdefault(bar, e)
+            page.click("#gp-loop > summary")
+            # A To never played after its From: To is the last bar the loop reaches, and it loops to there.
+            set_number(page, "#loop-from", 4)
+            set_number(page, "#loop-to", 6)
+            assert page.js(BARS_SAID) == ["4", "5"]
+            assert page.js(LOOP) == [True, [start[4], end[5] - 50]]
+            # A From never played at all: never the whole song looped while Bars is pressed.
+            set_number(page, "#loop-from", 6)
+            looping, kept = page.js(LOOP)
+            said = page.js(BARS_SAID)
+            if pressed(page, "#loop-mode button") == ["false", "false", "true"]:
+                assert looping is True and kept is not None
+                first = int(said[0])
+                assert kept[0] == start[first] and first != 6
+            else:
+                assert pressed(page, "#loop-mode button") == ["true", "false", "false"]
+                assert looping is False and kept is None
+            # From here in the repeat's second pass loops from that pass, and To changed keeps it.
+            second = plays[3]
+            assert second[0] == 2
+            page.js(f"window.caracoleGuitar.tickPosition = {second[1] + 100}")
+            page.click("#loop-here")
+            looping, kept = page.js(LOOP)
+            assert looping is True and kept[0] == second[1]
+            assert page.js(BARS_SAID)[0] == "2"
+            set_number(page, "#loop-to", 3)
+            assert page.js(LOOP) == [True, [second[1], plays[4][2] - 50]]
+            assert page.js("window.caracoleViolations") == []
+        finally:
+            page.close()
+    finally:
+        server.shutdown()
+        server.server_close()
