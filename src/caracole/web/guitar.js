@@ -94,6 +94,8 @@
   let countIn = address().get("countin") === "1";
   let metronome = address().get("metronome") === "1";
   let drawAgain = null;
+  // Loop's selection on the score marked again for the tracks shown (markBars, once there is one: below).
+  let markLoop = () => {};
   const keep = () => {
     const params = address();
     params.delete("size");
@@ -730,6 +732,7 @@
     look(api.settings);
     api.updateSettings();
     ask();
+    markLoop();  // the selection let go of the old first track's beats, which the drawing won't hold
     api.renderTracks(shown.map((index) => score.tracks[index]));
   };
   const mute = (index, muted) => {
@@ -1146,38 +1149,81 @@
   let loopMode = "off";
   let loopFrom = 1;
   let loopTo = Math.min(barCount, 4);
+  let loopAt = null;  // the start of the play of bar loopFrom looped (rangeOf's `at`), null for its first
   const lookups = () => (api.tickCache && api.tickCache.masterBars) || [];
   const barAt = (at) => {
     const all = lookups();
     const found = all.find((b) => b.start <= at && at < b.end) || all[all.length - 1];
     return found ? found.masterBar.index + 1 : 1;
   };
-  // The bars' ticks: the first time bar `from` is played, to the end of the first time `to` is played after it, as
-  // alphaTab's own selection ends (50 ticks short, so the next beat isn't begun).
-  const rangeOf = (from, to) => {
+  // The bars' ticks, as alphaTab plays them (its tick lookup holds a bar once each time it is played, repeats and jumps
+  // followed): the play of bar `from` that tick `at` is in (From here's, the cursor's; a drag's) or else its first,
+  // to the end of the first play of bar `to` after it, as alphaTab's own selection ends (50 ticks short, so the next
+  // beat isn't begun). What can't be made as asked is made true to what plays, and the numbers say it: a From never
+  // played is the nearest bar that is (the later one of two as near), and a To never played after it the last bar
+  // between them that is. Nothing played at all, none (null): Loop goes back to Off.
+  const rangeOf = (from, to, at) => {
     const all = lookups();
-    const first = all.find((b) => b.masterBar.index === from - 1);
-    if (!first) return null;
-    const last = all.find((b) => b.masterBar.index === to - 1 && b.start >= first.start) || first;
+    if (!all.length) return null;
+    const playOf = (bar) => all.find((b) => b.masterBar.index === bar - 1 && b.start <= at && at < b.end)
+      || all.find((b) => b.masterBar.index === bar - 1);
+    let first = playOf(from);
+    if (!first) {
+      const near = all.reduce((best, b) => {
+        const gap = Math.abs(b.masterBar.index + 1 - from);
+        const was = Math.abs(best.masterBar.index + 1 - from);
+        return gap < was || (gap === was && b.masterBar.index > best.masterBar.index) ? b : best;
+      });
+      from = near.masterBar.index + 1;
+      to = Math.max(to, from);
+      first = playOf(from);
+    }
+    const after = all.filter((b) => b.start >= first.start);
+    let last = after.find((b) => b.masterBar.index === to - 1);
+    if (!last) {
+      last = first;
+      for (const b of after) {
+        const bar = b.masterBar.index + 1;
+        if (bar <= to && bar > last.masterBar.index + 1) last = b;
+      }
+      to = last.masterBar.index + 1;
+    }
     const range = lib.synth && lib.synth.PlaybackRange ? new lib.synth.PlaybackRange() : {};
     range.startTick = first.start;
     range.endTick = last.end - 50;
-    return range;
+    return { range, from, to, at: first.start };
   };
-  // The selection on the score: the first beat of bar `from` to the last of bar `to`, in the first track shown;
-  // alphaTab keeps it and draws it again after each drawing. A selection of one beat to itself draws none, which is how
-  // it is taken away for good (alphaTab's own clear would come back at its next drawing).
+  // alphaTab finds each end's place in its last drawing at every drawing, and throws for a beat it didn't draw (another
+  // track's, once the tracks shown change): the selection is made only of beats that drawing holds, and of one beat
+  // (no place looked up) until then; each drawing over marks it again (postRenderFinished), with places of its own.
   const beatsOf = (index) => {
     const staff = score.tracks[shown[0]].staves[0];
     const voice = staff && staff.bars[index] ? staff.bars[index].voices[0] : null;
     return voice && voice.beats.length ? voice.beats : null;
   };
+  const anyBeat = () => {
+    for (const bar of score.tracks[shown[0]].staves[0].bars) {
+      if (bar.voices[0] && bar.voices[0].beats.length) return bar.voices[0].beats[0];
+    }
+    return null;
+  };
+  const drawnBeat = (beat) => {
+    const lookup = api.renderer.boundsLookup;
+    return !!(lookup && lookup.isFinished && lookup.findBeat(beat));
+  };
   const markBars = () => {
     const first = beatsOf(loopFrom - 1);
     const last = beatsOf(loopTo - 1);
-    if (loopMode === "bars" && first && last) api.highlightPlaybackRange(first[0], last[last.length - 1]);
-    else if (first) api.highlightPlaybackRange(first[0], first[0]);
+    const end = last && last[last.length - 1];
+    if (loopMode === "bars" && first && end && drawnBeat(first[0]) && drawnBeat(end)) {
+      api.highlightPlaybackRange(first[0], end);
+    } else {
+      const one = first ? first[0] : anyBeat();
+      if (one) api.highlightPlaybackRange(one, one);
+    }
   };
+  markLoop = markBars;
+  api.postRenderFinished.on(markBars);
   const sayLoop = () => {
     for (const [name, button] of modeButtons) button.setAttribute("aria-pressed", String(name === loopMode));
     fromInput.value = String(loopFrom);
@@ -1187,36 +1233,48 @@
       : loopFrom === loopTo ? "Loop: bar " + loopFrom : "Loop: bars " + loopFrom + " to " + loopTo;
   };
   const loop = (mode) => {
-    loopMode = mode;
-    if (mode === "bars") {
-      api.playbackRange = rangeOf(loopFrom, loopTo);
+    const made = mode === "bars" ? rangeOf(loopFrom, loopTo, loopAt) : null;
+    loopMode = mode === "bars" && !made ? "off" : mode;
+    if (made) {
+      loopFrom = made.from;
+      loopTo = made.to;
+      loopAt = made.at;
+      api.playbackRange = made.range;
     } else if (api.playbackRange) {
       api.playbackRange = null;
     }
-    api.isLooping = mode !== "off";
+    api.isLooping = loopMode !== "off";
     markBars();
     sayLoop();
   };
   const clampBar = (value, low) => Math.min(barCount, Math.max(low, Math.round(Number(value)) || low));
-  const loopBars = (from, to) => {
+  const loopBars = (from, to, at = null) => {
     loopFrom = clampBar(from, 1);
     loopTo = clampBar(to, loopFrom);
+    loopAt = at;
     loop("bars");
   };
   for (const [name, button] of modeButtons) button.addEventListener("click", () => loop(name));
   fromInput.addEventListener("change", () => loopBars(fromInput.value, Math.max(Number(toInput.value) || 1,
     clampBar(fromInput.value, 1))));
-  toInput.addEventListener("change", () => loopBars(fromInput.value, toInput.value));
+  toInput.addEventListener("change", () => {  // To alone changed: the same play of From
+    const from = clampBar(fromInput.value, 1);
+    loopBars(from, toInput.value, from === loopFrom ? loopAt : null);
+  });
   const HERE_BARS = 4;
   here.addEventListener("click", () => {
-    const from = barAt(api.tickPosition);
-    loopBars(from, from + HERE_BARS - 1);
+    const at = api.tickPosition;
+    const from = barAt(at);
+    loopBars(from, from + HERE_BARS - 1, at);
   });
+  // A drag's range taken as the loop: its bars, whole, from the play it began in.
+  const takeDrag = (range) => loopBars(barAt(range.startTick), barAt(Math.max(range.startTick, range.endTick - 1)),
+    range.startTick);
   api.beatMouseUp.on(() => {
     if (!ready) return;
     const range = api.playbackRange;
-    if (range) {  // a drag: its bars, whole
-      loopBars(barAt(range.startTick), barAt(Math.max(range.startTick, range.endTick - 1)));
+    if (range) {  // a drag
+      takeDrag(range);
     } else if (loopMode === "bars") {  // a click, a seek: the loop stays
       const at = api.tickPosition;
       loop("bars");
@@ -1229,6 +1287,9 @@
     fromInput.disabled = false;
     here.disabled = false;
     toInput.disabled = false;
+    // A drag across the score before the player was ready left alphaTab its range, which the loop takes as it takes
+    // a drag after, so nothing plays that Loop doesn't say.
+    if (api.playbackRange) takeDrag(api.playbackRange);
   });
   sayLoop();
   for (const view of views) {
