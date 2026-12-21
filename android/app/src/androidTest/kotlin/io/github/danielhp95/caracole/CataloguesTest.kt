@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.View
 import android.widget.TextView
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,6 +95,7 @@ class CataloguesTest {
     private val second = "indexes-s${Database.SCHEMA_VERSION}-20261201T0312Z.sqlite.gz"
     private val third = "indexes-s${Database.SCHEMA_VERSION}-20261208T0312Z.sqlite.gz"
     private val fourth = "indexes-s${Database.SCHEMA_VERSION}-20261215T0312Z.sqlite.gz"
+    private val fifth = "indexes-s${Database.SCHEMA_VERSION}-20261218T0312Z.sqlite.gz"
 
     @Test fun a_theGettingStartedRowDownloadsThemAndSettingsSaysTheirDate() {
         github.publish(first)
@@ -211,6 +213,22 @@ class CataloguesTest {
             }
             Thread.sleep(1_000)  // the question, were it asked, comes with the line
             assertEquals(null, onMain { settings.asked })
+        }
+    }
+
+    @Test fun e_aDownloadThatEndedWhileSettingsWasAwayLeavesNoStop() {
+        github.publish(fifth)
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            val settings = find(scenario)
+            // Its Stop up as a download went on, then Settings left for another screen (its scope ended).
+            onMain { settings.findViewById<View>(R.id.catalogues_stop).visibility = View.VISIBLE }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            val phone = Caracole.phone(context)
+            val job = phone.queue.submit(phone.catalogues.spec(meteredOk = false)).first
+            waitUntil("the download over", 60_000) { phone.queue.job(job.id)?.state == "done" }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            waitUntil("its line") { text(settings, R.id.catalogues_status) == "Catalogues of ${dayOf(fifth)}" }
+            waitUntil("no Stop") { onMain { settings.findViewById<View>(R.id.catalogues_stop).visibility } == View.GONE }
         }
     }
 

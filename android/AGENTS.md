@@ -69,7 +69,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
   its intent names (`Answered`; Android does so for a tap of its body alone); its words, Settings'
   last sync (`Syncs.last`: the newer of the unattended outcome and the queue's newest `sync:` job over, a sheet's
-  sync among them, `Syncs.outcomeOf` its words; "Last sync today, 10:20 · Up to date") and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
+  sync among them, its outcome kept across a restart in JobHistory's `phone` member (`outcome`; a done one whose outcome an older history lost says nothing), `Syncs.outcomeOf` its words; "Last sync today, 10:20 · Up to date") and the page's message (`SyncMessage`, said by `PageMessages` on the library page alone, the page saying none of it: its
   job's view `appSays`, `SyncRoutes.alone`), `Syncs.said`: "Up to date" only with nothing left and no index skipped, else what it
   took and gave, each conflict left "changed on both sides", every other unit left "not synced", and the index
   stage's words where the computer's database is of another schema (`Outcomes.indexesSkipped`), and what to do its
@@ -511,8 +511,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
   the phone starts (`CataloguesRunner.sweep`). It keeps the file it chose from the listing in kv `catalogues:listed`
   (`{"name", "bytes"}`), so Settings says "Download · 52 MB" before the next tap with no request of its own
-  (`SiteCatalogues.sizeBefore`: the weekly look's note, then `catalogues:asking`, then that, never the file imported
-  already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
+  (`SiteCatalogues.sizeBefore`: the weekly look's note, then the newer of `catalogues:asking` and that, each of the app's
+  schema alone, never the file imported already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
   (`JobContext.stoppable`, off before the merge's one write): its progress throws, Download deletes the file, the
   folder is emptied, and the job ends done in `PhoneKinds.STOPPED`'s words ("Stopped: nothing was installed", a
   pause: no alert, no metered question after it). The app's Settings row and the library's Getting started card
@@ -552,7 +552,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   are its "one fetch at a time"), modelled on `CataloguesRunner`: its one stage says "Asking GitHub for the chord
   models…", "Downloading the chord models · 21 of 55 MB" (its done and total the stage's progress too) and "Checking
   the chord models…" through `Paced`, then "Chord models ready · 55 MB"; a folder installed whole asks nothing; a Stop
-  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone, its progress throwing: the `.part` folder
+  (Settings' Stop, `JobQueue.stop`) is allowed during `fetch` alone until its last bytes are in (`JobContext.stoppable` turned off under the queue's lock, then `stopAsked` read again: a Stop is obeyed or refused, never accepted and ignored; one accepted by a fetch with nothing left to download puts the placed files back beside the folder, `.c*.kept`), its progress throwing: the `.part` folder
   deleted, the whole files kept in `.c*.kept` as a failed fetch keeps them, nothing placed, the job done in
   `PhoneKinds.STOPPED` (a pause), and the row "Not downloaded · 55 MB" with Download again; the
   lookups queued meanwhile let go first before and after `fetch`, never between its requests; a metered network's
@@ -2029,10 +2029,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   says, the first that takes it: that dialog while it shows (its title and text, Open the song or Open the Journal,
   Close; `ShareActivity.onScreen`), closed before it the library page when it is in front (`PageMessages.offer`, Open
   to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
-  (`Notifications.shared`, false where notifications are refused), else kept for the library page's next showing
+  (`Notifications.shared`, false where notifications are refused or the channel is blocked, `Notifications.reaches`), else kept for the library page's next showing
   (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
-  Close before the answer on Android 13+ without the right to notify asks for it first (ShareRouteTest on the JVM,
-  ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
+  Close before the answer on Android 13+ without the right to notify asks for it first, an answer that comes meanwhile
+  held until the owner answers (or the screen goes) and routed then, so a grant makes it the notification; the dialog
+  counts as showing only while the screen is started (ShareRouteTest on the JVM, ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
   anew; `ShareActivity.answered`, ShareTest's); a share of several said once (`ShareAnswers.together`: "2 filed · 1
   waiting for its song", Journal, Open the Journal), each share its own notification id (`Notifications.nextShare`).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio

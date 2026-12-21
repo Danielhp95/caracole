@@ -311,11 +311,14 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
         private fun phone(job: Job, lines: Int, lineChars: Int): Map<String, JsonElement> {
             if (job.spec.run == null && !job.readOwn) return emptyMap()
             val said = if (lines > 0) job.said.takeLast(lines) else emptyList()
-            return mapOf("phone" to JsonObject(linkedMapOf(
+            val record = linkedMapOf<String, JsonElement>(
                 "kind" to JsonPrimitive(job.spec.kind),
                 "done_line" to (job.spec.doneLine?.let(::JsonPrimitive) ?: JsonNull),
                 "said" to JsonArray(said.map { JsonPrimitive(cut(it, lineChars)) }),
-            )))
+            )
+            // A sync's outcome (what it took, gave and left), which Settings' last sync reads after a restart.
+            job.outcome?.let { record["outcome"] = it }
+            return mapOf("phone" to JsonObject(record))
         }
 
         private fun step(step: Step, lines: Int, lineChars: Int): JsonObject {
@@ -390,16 +393,18 @@ class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = 
                 job.asksDropped = asksDropped
                 job.named = display
                 job.said = phone?.said ?: emptyList()
+                job.outcome = phone?.outcome
                 job.readOwn = phone != null
             }
         }
 
-        private class Phone(val kind: String, val doneLine: String?, val said: List<String>)
+        private class Phone(val kind: String, val doneLine: String?, val said: List<String>, val outcome: JsonObject?)
 
         private fun phoneOf(value: JsonElement?): Phone? {
             val record = value as? JsonObject ?: return null
             return Phone(str(record.required("kind")), maybe(record["done_line"])?.let(::str),
-                         list(record.opt("said", JsonArray(emptyList()))).map(::str))
+                         list(record.opt("said", JsonArray(emptyList()))).map(::str),
+                         record["outcome"] as? JsonObject)
         }
 
         private fun stepOf(value: JsonElement): Step {

@@ -184,8 +184,8 @@ class CataloguesRunner(
         }
         paced.flush()  // "Downloading · 52 of 52 MB", its last count, before the lookups go
         context.yieldToQueued()  // and those queued as it came, before the merge's write holds the worker for a minute
-        if (context.stopAsked) throw Stopped()  // asked as the last bytes came, or while the lookups ran
         context.stoppable(false)  // the merge is one write: whole or nothing, never stopped in its middle
+        if (context.stopAsked) throw Stopped()  // asked as the last bytes came, or while the lookups ran
         val unknown = try {
             parts.database.write { db ->
                 val merged = IndexTransfer.merge(db, fetched.file, Stamps.of(clock()), notAfter = notAfter(),

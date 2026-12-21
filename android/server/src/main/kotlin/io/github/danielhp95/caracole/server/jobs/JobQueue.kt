@@ -96,6 +96,8 @@ interface JobContext {
     /**
      * Whether a Stop may end it now ([JobQueue.stop]): a download of the phone's own says true while it downloads and
      * false before what it can't leave halfway (the catalogues' merge, a write of one transaction); off as it starts.
+     * A Stop is accepted only while it is on, so a job that turns it off and then reads [stopAsked] either obeys the
+     * Stop accepted before or none was: never one accepted and then ignored.
      */
     fun stoppable(on: Boolean) {}
 
@@ -951,7 +953,9 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
 
         override val isCancelled: Boolean get() = worker?.isCancelled == true
 
-        override fun stoppable(on: Boolean) {
+        /** Under the queue's lock, as [JobQueue.stop] reads it: once off, [stopAsked] read after it says whether a
+         * Stop was accepted before, and none is after. */
+        override fun stoppable(on: Boolean) = synchronized(lock) {
             job.stoppable = on && job.state == Job.RUNNING
         }
 

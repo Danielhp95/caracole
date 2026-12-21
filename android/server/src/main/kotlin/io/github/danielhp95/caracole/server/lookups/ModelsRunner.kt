@@ -34,6 +34,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.time.Instant
 import java.util.concurrent.locks.ReentrantReadWriteLock
@@ -218,11 +219,20 @@ class ModelsRunner(
         paced.say(ASKING)
         context.stoppable(true)  // a Stop ends the fetch at its next chunk: its part folder deleted, nothing placed
         source.fetch(Http(userAgent = agent), folder) { got, total ->
+            // The last bytes in, the fetch checks and places the folder: no Stop is offered from here, and one asked
+            // before it is obeyed now, while nothing is placed.
+            if (got >= total) context.stoppable(false)
             if (context.stopAsked) throw Stopped()
             context.progress(STAGE, got, total)
             if (got >= total) paced.say(CHECKING) else paced.say(downloading(got, total), DOWNLOADING)
         }
         context.stoppable(false)  // placed: a Stop now would leave the models here, so none is offered
+        // A fetch with nothing left to download (every file kept whole beside it) tells no progress: a Stop it
+        // accepted is obeyed by putting the files back beside the folder, whole, for the next Download.
+        if (context.stopAsked) {
+            unplace(folder)
+            throw Stopped()
+        }
         paced.flush()
         context.progress(STAGE, null, null)
         context.yieldToQueued()  // and those queued as it came
@@ -245,6 +255,14 @@ class ModelsRunner(
             }
         }
         context.stage(STAGE, "done", PhoneKinds.fill(PhoneKinds.MODELS.done, "size" to Sizes.size(pins.downloaded)))
+    }
+
+    /** [folder], just placed by a fetch whose Stop was accepted, moved back beside it as the files a failed fetch keeps
+     * ([ModelFiles.KEPT]): nothing installed, and the next fetch hashes them again and asks GitHub nothing. */
+    private fun unplace(folder: File) {
+        val kept = File(folder.absoluteFile.parentFile, "." + folder.name + ModelFiles.KEPT)
+        kept.deleteRecursively()
+        Files.move(folder.toPath(), kept.toPath(), StandardCopyOption.ATOMIC_MOVE)
     }
 
     /** A Stop asked of the download (JobContext.stopAsked), thrown from its progress: ModelsSource.fetch deletes its
