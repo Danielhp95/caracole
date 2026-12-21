@@ -536,3 +536,122 @@ def test_the_address_keeps_the_choices_across_a_reload_and_ignores_what_it_doesn
         assert page.js("window.caracoleViolations") == []
     finally:
         page.close()
+
+
+# --- Practice: Count-in and Metronome beside the tempo, Loop in the bar ------------------------------------------
+
+READY = RENDERED + " && document.documentElement.dataset.player === 'ready'"
+VOLUMES = "[window.caracoleGuitar.countInVolume, window.caracoleGuitar.metronomeVolume]"
+
+
+def test_count_in_and_metronome_set_alphatabs_volumes_and_the_address_keeps_them(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url + "#awake=15", width=390, height=844)
+    try:
+        assert page.wait(READY, 30)
+        assert page.js(VOLUMES) == [0, 0]
+        assert pressed(page, "#count-in, #metronome") == ["false", "false"]
+        page.click("#tempo-open")
+        page.click("#count-in")
+        assert page.js(VOLUMES)[0] > 0 and page.js(VOLUMES)[1] == 0
+        page.click("#metronome")
+        assert all(v > 0 for v in page.js(VOLUMES))
+        assert pressed(page, "#count-in, #metronome") == ["true", "true"]
+        assert parse_qs(page.js("location.hash.slice(1)")) == {"awake": ["15"], "countin": ["1"], "metronome": ["1"]}
+        reload(page)
+        assert page.wait(READY, 30)
+        assert all(v > 0 for v in page.js(VOLUMES))
+        assert pressed(page, "#count-in, #metronome") == ["true", "true"]
+        page.click("#tempo-open")
+        page.click("#count-in")
+        assert page.js(VOLUMES)[0] == 0 and page.js(VOLUMES)[1] > 0
+        assert parse_qs(page.js("location.hash.slice(1)")) == {"awake": ["15"], "metronome": ["1"]}
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
+LOOP = "[window.caracoleGuitar.isLooping, window.caracoleGuitar.playbackRange && " \
+       "[window.caracoleGuitar.playbackRange.startTick, window.caracoleGuitar.playbackRange.endTick]]"
+# Each bar's ticks as alphaTab plays them: [start, end] of its first time.
+BAR_TICKS = "window.caracoleGuitar.tickCache.masterBars.map((b) => [b.start, b.end])"
+
+
+def set_number(page, selector, value):
+    page.js(f"(() => {{ const i = document.querySelector({selector!r}); i.value = {str(value)!r};"
+            " i.dispatchEvent(new Event('input', { bubbles: true }));"
+            " i.dispatchEvent(new Event('change', { bubbles: true })); })()")
+
+
+@pytest.mark.parametrize("width", [390, 1920])
+def test_loop_loops_the_song_or_the_bars_chosen_and_off_clears_it(served, tmp_path, width):
+    _, url = served
+    page = opened(tmp_path, url, width=width, height=844 if width == 390 else 1000)
+    try:
+        assert page.wait(READY, 30)
+        assert page.js(LOOP) == [False, None]
+        page.click("#gp-loop > summary")
+        page.click("#loop-song")
+        assert page.js(LOOP) == [True, None]
+        assert pressed(page, "#loop-mode button") == ["false", "true", "false"]
+        bars = page.js(BAR_TICKS)
+        assert len(bars) == 3
+        set_number(page, "#loop-from", 2)
+        set_number(page, "#loop-to", 3)
+        assert page.js(LOOP)[0] is True
+        start, end = page.js(LOOP)[1]
+        assert start == bars[1][0] and bars[2][0] < end <= bars[2][1]
+        assert pressed(page, "#loop-mode button") == ["false", "false", "true"]
+        # A To before its From is the one bar.
+        set_number(page, "#loop-to", 1)
+        start, end = page.js(LOOP)[1]
+        assert start == bars[1][0] and bars[1][0] < end <= bars[1][1]
+        page.click("#loop-off")
+        assert page.js(LOOP) == [False, None]
+        assert pressed(page, "#loop-mode button") == ["true", "false", "false"]
+        # Bars picked again come back as they were left.
+        page.click("#loop-bars")
+        assert page.js(LOOP)[0] is True and page.js(LOOP)[1][0] == bars[1][0]
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()
+
+
+def mouse(page, kind, x, y):
+    page.send("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left",
+              buttons=0 if kind == "mouseReleased" else 1, clickCount=1)
+
+
+# The middle of bar ``n`` (from 0) on the screen, of the first line of the score.
+BAR_AT = """(() => { const api = window.caracoleGuitar; const s = document.querySelector('#score .at-surface')
+  .getBoundingClientRect(); const b = api.renderer.boundsLookup.findMasterBarByIndex(N).visualBounds;
+  return [s.left + b.x + b.w / 2, s.top + b.y + b.h / 2]; })()"""
+
+
+def test_a_drag_across_the_score_loops_those_bars_and_a_click_keeps_the_loop(served, tmp_path):
+    _, url = served
+    page = opened(tmp_path, url, width=1920, height=1000)
+    try:
+        assert page.wait(READY, 30)
+        bars = page.js(BAR_TICKS)
+        page.js("document.querySelector('#score').scrollIntoView()")
+        x0, y0 = page.js(BAR_AT.replace("N", "0"))
+        x1, y1 = page.js(BAR_AT.replace("N", "1"))
+        mouse(page, "mousePressed", x0, y0)
+        mouse(page, "mouseMoved", (x0 + x1) / 2, y1)
+        mouse(page, "mouseMoved", x1, y1)
+        mouse(page, "mouseReleased", x1, y1)
+        assert page.wait("window.caracoleGuitar.isLooping === true", 5)
+        start, end = page.js(LOOP)[1]
+        assert start == bars[0][0] and bars[1][0] < end <= bars[1][1]  # whole bars, snapped
+        assert pressed(page, "#loop-mode button") == ["false", "false", "true"]
+        assert page.js("[document.getElementById('loop-from').value, document.getElementById('loop-to').value]") \
+            == ["1", "2"]
+        # A plain click on the score (a seek, which alphaTab takes as clearing its range) keeps the loop.
+        mouse(page, "mousePressed", x1, y1)
+        mouse(page, "mouseReleased", x1, y1)
+        assert page.wait("!!window.caracoleGuitar.playbackRange", 5)
+        assert page.js(LOOP)[1][0] == bars[0][0]
+        assert page.js("window.caracoleViolations") == []
+    finally:
+        page.close()

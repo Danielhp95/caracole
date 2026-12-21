@@ -29,6 +29,9 @@
 // Settings by its × or More again (× and Escape give the focus to its tool; a press outside leaves it where the press
 // put it). The size and the theme are kept in the address's hash (keep: `size`, `theme`; the head's THEME_HEAD set
 // html[data-theme] before the body), the score drawn again at once, keeping the bar in view (keepPlace).
+// Tempo's panel holds Count-in and Metronome too, and the bar a sixth tool, Loop (#gp-loop, before View: Off, Song,
+// Bars from #loop-from to #loop-to, or a mouse's drag across the score), both made here once the score is read
+// (Practice, below); the clicks are kept in the hash with the size and the theme (countin, metronome).
 // From 1200 px (the viewer's wide break) the bar is one row and holds the slider and the track chips itself, the
 // chips scrolling sideways in their own box. Play scrolls nothing: playing, the page moves only to bring the bar
 // played back above the foot (follow).
@@ -46,8 +49,8 @@
   // other.
   const more = $("gp-more");
   const viewMenu = $("gp-view");
-  const menus = [more, viewMenu];
-  for (const menu of menus) {
+  const menus = [more, viewMenu];  // Loop's joins them once the score is read (loopTool, below)
+  const popover = (menu) => {
     const menuAway = (e) => { if (!menu.contains(e.target)) menu.open = false; };
     menu.addEventListener("toggle", () => {
       if (menu.open) {
@@ -64,7 +67,8 @@
       menu.open = false;
       menu.querySelector("summary").focus();
     });
-  }
+  };
+  for (const menu of menus) popover(menu);
   $("gp-file").addEventListener("click", () => { more.open = false; });
   $("gp-settings-x").addEventListener("click", () => {
     more.open = false;
@@ -86,6 +90,9 @@
   };
   let size = SIZES.find((n) => String(n) === address().get("size")) || 100;
   let theme = root.dataset.theme || "auto";
+  // Count-in and Metronome (beside the tempo, below), each kept as `countin=1` and `metronome=1` while on.
+  let countIn = address().get("countin") === "1";
+  let metronome = address().get("metronome") === "1";
   let drawAgain = null;
   const keep = () => {
     const params = address();
@@ -93,6 +100,10 @@
     if (size !== 100) params.append("size", String(size));
     params.delete("theme");
     if (theme !== "auto") params.append("theme", theme);
+    params.delete("countin");
+    if (countIn) params.append("countin", "1");
+    params.delete("metronome");
+    if (metronome) params.append("metronome", "1");
     const hash = params.toString();
     try {
       history.replaceState(history.state, "", hash ? "#" + hash : location.pathname + location.search);
@@ -1020,6 +1031,189 @@
   });
   sayTempo();
   api.playbackSpeed = percentOf() / 100;  // a slider the browser restored on a reload (Firefox does) is the speed
+
+  // Practice. Count-in (a bar of clicks before playing starts) and Metronome (a click on each beat while it plays):
+  // two switches in Tempo's panel (#count-in, #metronome, aria-pressed), beside the slider from 1200 px; on, alphaTab's
+  // countInVolume or metronomeVolume is CLICK, off 0. Each is kept in the address (keep: countin=1, metronome=1).
+  const CLICK = 1;
+  const clicks = document.createElement("span");
+  clicks.className = "gp-clicks";
+  clicks.setAttribute("role", "group");
+  clicks.setAttribute("aria-label", "Clicks");
+  const switchOf = (id, words, get, set) => {
+    const button = clicks.appendChild(document.createElement("button"));
+    button.type = "button";
+    button.id = id;
+    button.className = "gp-switch";
+    button.textContent = words;
+    const show = () => button.setAttribute("aria-pressed", String(get()));
+    button.addEventListener("click", () => {
+      set(!get());
+      show();
+      keep();
+    });
+    show();
+  };
+  const volumes = () => {
+    api.countInVolume = countIn ? CLICK : 0;
+    api.metronomeVolume = metronome ? CLICK : 0;
+  };
+  switchOf("count-in", "Count-in", () => countIn, (on) => { countIn = on; volumes(); });
+  switchOf("metronome", "Metronome", () => metronome, (on) => { metronome = on; volumes(); });
+  $("tempo-panel").appendChild(clicks);
+  volumes();
+
+  // Loop, a tool of the bar before View (#gp-loop, a popover as View's): Off, Song (the whole song again and again:
+  // alphaTab's isLooping) or Bars (#loop-from to #loop-to: alphaTab's playbackRange, from the first time the first bar
+  // is played to the end of the last's first time after it, and isLooping), the bars drawn as alphaTab's selection on
+  // the score. With a mouse, a drag across the score is alphaTab's own selection: it becomes the loop, whole bars from
+  // the one it starts in to the one it ends in. A plain click on the score seeks, which alphaTab takes as clearing its
+  // range: while bars loop the loop stays (put back, the cursor where the click put it when that is inside it). Its
+  // tool is tinted while a loop is on, its title saying which. The choices wait for the player (the bars' ticks are
+  // its tick lookup's); nothing of it is kept in the address.
+  const loopMenu = document.createElement("details");
+  loopMenu.className = "gp-pop gp-loop";
+  loopMenu.id = "gp-loop";
+  const loopSummary = loopMenu.appendChild(document.createElement("summary"));
+  loopSummary.className = "gp-tool";
+  const loopGlyph = loopSummary.appendChild(document.createElementNS(SVG, "svg"));
+  loopGlyph.setAttribute("viewBox", "0 0 16 16");
+  loopGlyph.setAttribute("aria-hidden", "true");
+  loopGlyph.appendChild(document.createElementNS(SVG, "path")).setAttribute("d",
+    "M11.5 2.2 14 4.5l-2.5 2.3V5.3H5a2 2 0 0 0-2 2v.9H1.5v-.9A3.5 3.5 0 0 1 5 3.8h6.5zM4.5 13.8 2 11.5l2.5-2.3v1.5H11" +
+    "a2 2 0 0 0 2-2v-.9h1.5v.9a3.5 3.5 0 0 1-3.5 3.5H4.5z");
+  const loopWord = loopSummary.appendChild(document.createElement("span"));
+  loopWord.className = "gp-w";
+  loopWord.textContent = "Loop";
+  const loopBox = loopMenu.appendChild(document.createElement("div"));
+  loopBox.className = "gp-menu gp-loop-menu";
+  const loopHead = loopBox.appendChild(document.createElement("div"));
+  loopHead.className = "gp-menu-head";
+  loopHead.id = "loop-head";
+  loopHead.textContent = "Loop";
+  const modes = loopBox.appendChild(document.createElement("span"));
+  modes.className = "gp-seg";
+  modes.id = "loop-mode";
+  modes.setAttribute("role", "group");
+  modes.setAttribute("aria-labelledby", "loop-head");
+  const modeButtons = [["off", "Off"], ["song", "Song"], ["bars", "Bars"]].map(([name, words]) => {
+    const button = modes.appendChild(document.createElement("button"));
+    button.type = "button";
+    button.id = "loop-" + name;
+    button.textContent = words;
+    button.disabled = true;
+    return [name, button];
+  });
+  const barsLine = loopBox.appendChild(document.createElement("div"));
+  barsLine.className = "gp-loop-bars";
+  barsLine.setAttribute("role", "group");
+  barsLine.setAttribute("aria-label", "Bars");
+  const barCount = score.masterBars.length;
+  const number = (id, words, value) => {
+    const label = barsLine.appendChild(document.createElement("label"));
+    label.appendChild(document.createElement("span")).textContent = words;
+    const input = label.appendChild(document.createElement("input"));
+    input.type = "number";
+    input.id = id;
+    input.min = "1";
+    input.max = String(barCount);
+    input.step = "1";
+    input.inputMode = "numeric";
+    input.value = String(value);
+    input.disabled = true;
+    return input;
+  };
+  const fromInput = number("loop-from", "From bar", 1);
+  const toInput = number("loop-to", "to", Math.min(barCount, 4));
+  const hint = loopBox.appendChild(document.createElement("p"));
+  hint.className = "gp-loop-hint";
+  hint.textContent = "Or drag across bars on the score";
+  viewMenu.before(loopMenu);
+  menus.push(loopMenu);
+  popover(loopMenu);
+
+  let loopMode = "off";
+  let loopFrom = 1;
+  let loopTo = Math.min(barCount, 4);
+  const lookups = () => (api.tickCache && api.tickCache.masterBars) || [];
+  const barAt = (at) => {
+    const all = lookups();
+    const found = all.find((b) => b.start <= at && at < b.end) || all[all.length - 1];
+    return found ? found.masterBar.index + 1 : 1;
+  };
+  // The bars' ticks: the first time bar `from` is played, to the end of the first time `to` is played after it, as
+  // alphaTab's own selection ends (50 ticks short, so the next beat isn't begun).
+  const rangeOf = (from, to) => {
+    const all = lookups();
+    const first = all.find((b) => b.masterBar.index === from - 1);
+    if (!first) return null;
+    const last = all.find((b) => b.masterBar.index === to - 1 && b.start >= first.start) || first;
+    const range = lib.synth && lib.synth.PlaybackRange ? new lib.synth.PlaybackRange() : {};
+    range.startTick = first.start;
+    range.endTick = last.end - 50;
+    return range;
+  };
+  // The selection on the score: the first beat of bar `from` to the last of bar `to`, in the first track shown;
+  // alphaTab keeps it and draws it again after each drawing. A selection of one beat to itself draws none, which is how
+  // it is taken away for good (alphaTab's own clear would come back at its next drawing).
+  const beatsOf = (index) => {
+    const staff = score.tracks[shown[0]].staves[0];
+    const voice = staff && staff.bars[index] ? staff.bars[index].voices[0] : null;
+    return voice && voice.beats.length ? voice.beats : null;
+  };
+  const markBars = () => {
+    const first = beatsOf(loopFrom - 1);
+    const last = beatsOf(loopTo - 1);
+    if (loopMode === "bars" && first && last) api.highlightPlaybackRange(first[0], last[last.length - 1]);
+    else if (first) api.highlightPlaybackRange(first[0], first[0]);
+  };
+  const sayLoop = () => {
+    for (const [name, button] of modeButtons) button.setAttribute("aria-pressed", String(name === loopMode));
+    fromInput.value = String(loopFrom);
+    toInput.value = String(loopTo);
+    loopMenu.classList.toggle("on", loopMode !== "off");
+    loopSummary.title = loopMode === "off" ? "Loop: off" : loopMode === "song" ? "Loop: the whole song"
+      : loopFrom === loopTo ? "Loop: bar " + loopFrom : "Loop: bars " + loopFrom + " to " + loopTo;
+  };
+  const loop = (mode) => {
+    loopMode = mode;
+    if (mode === "bars") {
+      api.playbackRange = rangeOf(loopFrom, loopTo);
+    } else if (api.playbackRange) {
+      api.playbackRange = null;
+    }
+    api.isLooping = mode !== "off";
+    markBars();
+    sayLoop();
+  };
+  const clampBar = (value, low) => Math.min(barCount, Math.max(low, Math.round(Number(value)) || low));
+  const loopBars = (from, to) => {
+    loopFrom = clampBar(from, 1);
+    loopTo = clampBar(to, loopFrom);
+    loop("bars");
+  };
+  for (const [name, button] of modeButtons) button.addEventListener("click", () => loop(name));
+  fromInput.addEventListener("change", () => loopBars(fromInput.value, Math.max(Number(toInput.value) || 1,
+    clampBar(fromInput.value, 1))));
+  toInput.addEventListener("change", () => loopBars(fromInput.value, toInput.value));
+  api.beatMouseUp.on(() => {
+    if (!ready) return;
+    const range = api.playbackRange;
+    if (range) {  // a drag: its bars, whole
+      loopBars(barAt(range.startTick), barAt(Math.max(range.startTick, range.endTick - 1)));
+    } else if (loopMode === "bars") {  // a click, a seek: the loop stays
+      const at = api.tickPosition;
+      loop("bars");
+      const kept = api.playbackRange;
+      if (kept && at >= kept.startTick && at < kept.endTick) api.tickPosition = at;
+    }
+  });
+  api.playerReady.on(() => {
+    for (const [, button] of modeButtons) button.disabled = false;
+    fromInput.disabled = false;
+    toInput.disabled = false;
+  });
+  sayLoop();
   for (const view of views) {
     view.addEventListener("change", () => {
       viewMenu.open = false;

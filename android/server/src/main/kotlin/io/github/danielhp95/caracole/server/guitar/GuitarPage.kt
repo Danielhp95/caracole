@@ -23,8 +23,9 @@ class AlphaTab(val name: String, val body: ByteArray, val integrity: String, val
  * At its top a header as the sheet viewer's: a ‹ back to the song in the library (`/#song=<id>`), the title, the
  * artist and the file it shows on one line (no library's name: the tab's title and icon say it), and the sheet viewer
  * as an icon when the song has one; then the score, and one bar at the foot in the sheet viewer's form: Play (Pause
- * while it plays), Tempo, Tracks (a sheet of them; from 1200 px the bar is one row holding the slider and the chips),
- * View (Tab only or Score and tab) and More, which opens Settings (the tab's size and the theme, kept in the page's
+ * while it plays), Tempo (Count-in and Metronome beside it), Tracks (a sheet of them; from 1200 px the bar is one row
+ * holding the slider and the chips), Loop, which guitar.js adds as it does the clicks, View (Tab only or Score and
+ * tab) and More, which opens Settings (the tab's size and the theme, kept in the page's
  * address; the file itself, as a download, and Back to the start). The page holds the file's bytes (base64, in a
  * `<script type="application/octet-stream">` block, which nothing runs), its stylesheet (base.css, then guitar.css)
  * and its scripts ([THEME_HEAD] in its head, then textab.js and guitar.js), all copied from caracole's own files at

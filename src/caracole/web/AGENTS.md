@@ -70,18 +70,27 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     never the file, and no library's name, which the `<title>` and the icon keep; `.gp-sheet` at its right, in
     `nav.gp-acts`, written only for a song with a sheet), and one bar at the foot in the sheet viewer's form
     (`#gp-foot`, the clean design of 2026-12-03, docs/superpowers/specs/2026-12-03-clean-design-before-1.0.md section
-    3), five tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc, its word
+    3), six tools, an icon over a word each: `#play` (the viewer's `i-play`/`i-pause` in the accent's disc, its word
     and title Play or Pause), `#tempo-open` (its value, "100%", over Tempo: the slider `#tempo` in `#tempo-panel`, named
     by its word `#tempo-w`, and `output#tempo-now`, "96 bpm · 100%" (`#tempo-bpm`, `#tempo-pct`, the slider's
     `aria-valuetext` "96 bpm, 100%"): guitar.js `sayTempo`, the tempo in force at the cursor's tick in alphaTab's
     `tickCache` (else `score.tempo`), moved by `playerPositionChanged`; the % alone for a text tab whose textab.js
-    `tempo` is null, neither it nor its song's sheet stating one), `#tracks-open` (Tracks: `dialog#tracks-sheet`, hidden
-    for one track), `#gp-view` (`#view`, Tab only or Score and tab) and `#gp-more`, which holds `section#gp-settings`
+    `tempo` is null, neither it nor its song's sheet stating one; under it, made by guitar.js, `#count-in` and
+    `#metronome`, `aria-pressed` switches setting alphaTab's `countInVolume` and `metronomeVolume`), `#tracks-open`
+    (Tracks: `dialog#tracks-sheet`, hidden for one track), `#gp-loop` (Loop, made by guitar.js once the score is read,
+    a popover as View: `#loop-mode`'s `#loop-off`, `#loop-song` (`isLooping`) and `#loop-bars` (`playbackRange` from
+    `#loop-from`'s bar to `#loop-to`'s, their first time in `tickCache.masterBars`, ending 50 ticks short as alphaTab's
+    own selection, and `isLooping`), drawn with `highlightPlaybackRange` (one beat to itself takes it away for good);
+    a mouse's drag across the score, alphaTab's own selection (`enableUserInteraction`; mouse events alone, so no drag
+    on a touch screen), becomes the loop in whole bars on `beatMouseUp`, and a plain click, which alphaTab takes as
+    clearing its range, keeps a bars loop, the seek kept inside it; enabled at `playerReady`; `.on` on its details
+    while a loop is on), `#gp-view` (`#view`, Tab only or Score and tab) and `#gp-more`, which holds `section#gp-settings`
     (Settings, `#gp-settings-x` its ×): Text, the tab's size (`#smaller`, `output#size-now`, `#bigger`: 75 to 200 % of
     the scale the page draws at, `aria-disabled` at its ends) and the theme (`#theme`: `#theme-auto`, `-light`, `-dark`,
     `aria-pressed`, `html[data-theme]`, guitar.css holding base.css's palettes under it), then File, the file
     (`#gp-file`) and `#stop` (Back to the start: alphaTab's Pause stops where it is). The choices live in the hash, the
-    sandbox having no storage: `size` (none at 100) and `theme` (none for Auto), written in place by guitar.js `keep`
+    sandbox having no storage: `size` (none at 100), `theme` (none for Auto), `countin` and `metronome` (`1` while
+    on), written in place by guitar.js `keep`
     (`history.replaceState`, every other member kept), read at the start, a value it doesn't know Auto or 100 %; the
     theme set before the body by `guitar_page.THEME_HEAD`, an inline head script allowed by its hash (the phone's
     `GuitarPage.THEME_HEAD` the same text); `a.gp-sheet` carries `theme` and `awake` back to the sheet (what screen.js
