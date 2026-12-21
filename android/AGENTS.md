@@ -2327,7 +2327,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     (`LibraryAt` "journal"); `outdated`, "YouTube audio out of date", Open Settings;
   - nothing posted without the right to notify (`areNotificationsEnabled`); AlertsTest on the device.
 - **Backups** (core.backup, `Backups`): the take's backup made public, with labels (`by-hand`, `daily`,
-  `before-sync`), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
+  `before-sync`, `before-restore`: the one a restore's `backupFirst` makes in its write, of the library as it was, so
+  it can be undone; none made, nothing restored; the backup restored never rotated out meanwhile), the newest `KEEP` (3) of each label, SQLite's quick check before a copy takes an old one's place, none
   made without twice the room (`freeSpace`), `stateDir/backups/<label>-<UTC time>.sqlite`:
   - the library's tables (`BackupTables.TABLES`: songs, versions, files, removed, kv and the phone's), the index tables
     empty, and the library's kept files by SHA-256 in `stateDir/backups/blobs/`, each read once and checked as it is
@@ -2381,7 +2382,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     in `SONGS` or named the library's there: a new one fails it until it is decided;
   - BackupsTest on the JVM.
 - **The jobs**: server/lookups' `BackupRunner`, `backup --label LABEL` and `backup --restore NAME` (a name in
-  `stateDir/backups/` alone), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
+  `stateDir/backups/` alone, a `before-restore` backup made first at the runner's clock), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
   and restore kinds, their words JobViews'), so on the queue's one worker, never beside a lookup's write; a restore
   owes every page again in its savepoint (`owePages`: each `render:<id>:phone` and `phone:render-build` forgotten),
   and the app then reloads the mirror, forgets the search's answers and queues the render job, after one done or one
@@ -2393,7 +2394,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
   a backup missing files; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
-  taken in off the main thread (`takeIn`), listed in a From a file box (`BackupCards`, only once there is one) and
+  taken in off the main thread (`takeIn`), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
   its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:
   `allowBackup` stays false); How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept

@@ -362,6 +362,7 @@ class BackupsActivity : Activity() {
             Backups.DAILY -> R.string.backup_daily
             Backups.BEFORE_SYNC -> R.string.backup_before_sync
             Backups.FROM_FILE -> R.string.backup_from_file
+            Backups.BEFORE_RESTORE -> R.string.backup_before_restore
             else -> R.string.backup_other
         })
 

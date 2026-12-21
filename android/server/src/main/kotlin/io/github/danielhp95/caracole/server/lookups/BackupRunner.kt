@@ -27,7 +27,9 @@ import java.time.ZoneId
  *   `backup` saying "Backed up (LABEL)", or why not ("Not backed up: …", no room among the whys), and a line for the
  *   kept files it couldn't keep (each no longer the bytes its row names: a restore of it is refused while the library's
  *   files aren't those bytes either);
- * - `backup --restore NAME`: the backup of that name in `stateDir/backups/` restored ([Backups.restore]: the tables
+ * - `backup --restore NAME`: a backup of the library as it is made first, labelled `before-restore`, so the restore
+ *   can be undone (none made, no room say, and nothing is restored), then the backup of that name in
+ *   `stateDir/backups/` restored ([Backups.restore]: the tables
  *   and the kept files put back, this side's own records kept as they are, [OwnRecords]), and in the same savepoint
  *   the phone's pages owed again (every song's `render:<id>:phone` and `phone:render-build` forgotten, so the render
  *   job makes each again: the files on disk are no longer those the restored records name); its stage `restore`
@@ -93,10 +95,11 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
             ?.let { Backups.of(File(File(parts.stateDir, Backups.FOLDER), it)) }
             ?: fail(context, kind, "there is no backup $name")
         val restored = try {
-            Backups.restore(parts.database, parts.store, backup.file, keep = OwnRecords::document) { db, own ->
-                OwnRecords.putBack(db, own)
-                owePages(db)
-            }
+            Backups.restore(parts.database, parts.store, backup.file, keep = OwnRecords::document,
+                            putBack = { db, own ->
+                                OwnRecords.putBack(db, own)
+                                owePages(db)
+                            }, backupFirst = clock())
         } catch (e: Exception) {
             fail(context, kind, said(e))
         }

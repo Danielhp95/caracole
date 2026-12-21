@@ -108,6 +108,7 @@
     <string name="backup_before_sync">Before a sync</string>
     <string name="backup_other">Backup</string>
     <string name="backup_from_file">From a file</string>
+    <string name="backup_before_restore">Before a restore</string>
     <string name="backups_new_phone">To move to a new phone, save a copy of a backup here and restore it there from the file (the library), or Export here and Import a file there, in Settings (the library and the site indexes).</string>
     <string name="backup_restore_file">Restore from a file</string>
     <string name="backup_taking_in">Reading the file</string>
@@ -125,7 +126,7 @@
     <string name="backup_no_picker">No app on this phone picks where a file goes.</string>
     <string name="backup_queue_full">The phone\'s queue is full: try again in a moment.</string>
     <string name="backup_restore_title">Restore the library of %1$s?</string>
-    <string name="backup_restore_message">The songs, their versions, songbooks and kept files go back to what this backup holds, and what changed since is gone from the phone. The cooldowns, pace and settings stay as they are now.</string>
+    <string name="backup_restore_message">The songs, their versions, songbooks and kept files go back to what this backup holds. What changed since is gone from the phone, and the next sync undoes it on the computer too, unless the computer changed it since as well (then you choose). A backup of the library as it is now is made first, so you can undo this. The cooldowns, pace and settings stay as they are now.</string>
     <string name="backup_restore_yes">Restore</string>
     <string name="alerts_channel">Alerts</string>
     <string name="alert_outdated">YouTube audio out of date</string>

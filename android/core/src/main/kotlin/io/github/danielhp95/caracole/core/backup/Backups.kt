@@ -86,8 +86,12 @@ object Backups {
     const val DAILY = "daily"
     const val BEFORE_SYNC = "before-sync"
 
+    /** The backup a restore makes first, of the library as it was, so that the restore can be undone ([restore]'s
+     * `backupFirst`). */
+    const val BEFORE_RESTORE = "before-restore"
+
     /** The labels a backup made on the phone may have. */
-    val LABELS: List<String> = listOf(BY_HAND, DAILY, BEFORE_SYNC)
+    val LABELS: List<String> = listOf(BY_HAND, DAILY, BEFORE_SYNC, BEFORE_RESTORE)
 
     /** The label of a saved copy taken in ([takeIn]): a backup in the folder as the others are, never one [make]s. */
     const val FROM_FILE = "from-a-file"
@@ -120,7 +124,8 @@ object Backups {
 
     private val random = SecureRandom()
 
-    /** What [rotate] and [sweep] check under, and the backups being exported meanwhile (their absolute paths). */
+    /** What [rotate] and [sweep] check under, and the backups being exported or restored meanwhile (their absolute
+     * paths), which neither deletes. */
     private val lock = Any()
     private val exporting = HashSet<String>()
 
@@ -392,10 +397,26 @@ object Backups {
      * the backup holds no blob of, checked by its SHA-256, whose file no longer holds them either) or a path of the
      * rows, the backup's or the library's now, is no place in the library (an IOException: a link on it, say). A write
      * that fails after the tables came back is a [PartlyRestored]: restoring again finishes it.
+     *
+     * Given [backupFirst], a backup labelled [BEFORE_RESTORE] of the library as it is is made at that time first, in
+     * the same write, so the restore can be undone by restoring it: none made (no room, a blob that can't be
+     * written), an IOException and nothing restored. Meanwhile [file] is never rotated out, a backup made first
+     * restored itself among them.
      */
     fun restore(database: Database, lib: LibraryStore, file: File,
                 keep: (Db) -> JsonObject = OwnRecords::document,
-                putBack: (Db, JsonObject) -> Unit = OwnRecords::putBack): Restored = database.writeBlocking { db ->
+                putBack: (Db, JsonObject) -> Unit = OwnRecords::putBack,
+                backupFirst: Instant? = null): Restored = database.writeBlocking { db ->
+        if (backupFirst != null) {
+            val key = file.toPath().toAbsolutePath().normalize().toString()
+            synchronized(lock) { exporting += key }
+            try {
+                makeAt(db, lib, file.parentFile.parentFile, Stamps.of(backupFirst), BEFORE_RESTORE)
+                    ?: throw IOException("there isn't room on the phone for a backup of the library first")
+            } finally {
+                synchronized(lock) { exporting -= key }
+            }
+        }
         // The kept files of before, and those of a restore before this one that its files never caught up with (a
         // PartlyRestored's, [RESTORING] beside the backups): its tables came back, so they are no rows here any more.
         val owed = File(file.parentFile, RESTORING)
@@ -617,12 +638,13 @@ object Backups {
         }
     }
 
-    /** The copies of [label] beyond its newest [KEEP] deleted, never [made] nor one being exported (under [lock]). */
+    /** The copies of [label] beyond its newest [KEEP] deleted, oldest first, never [made] nor one being exported or
+     * restored (under [lock]). */
     private fun rotate(folder: File, label: String, made: File) {
         val copies = folder.listFiles()?.filter { it.isFile && named(it.name)?.first == label }
             ?.sortedBy { it.name } ?: return
-        copies.filter { it != made }.take(maxOf(0, copies.size - KEEP))
-            .filter { it.toPath().toAbsolutePath().normalize().toString() !in exporting }
+        copies.filter { it != made && it.toPath().toAbsolutePath().normalize().toString() !in exporting }
+            .take(maxOf(0, copies.size - KEEP))
             .forEach { it.delete() }
     }
 

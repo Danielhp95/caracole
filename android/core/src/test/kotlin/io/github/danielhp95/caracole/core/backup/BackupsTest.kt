@@ -618,6 +618,24 @@ class BackupsTest {
         for (key in listOf("youtube:1", "youtube-wanted:1")) assertFalse(OwnRecords.isOwn(key), key)
     }
 
+    @Test fun aRestoreAskedToBacksUpTheLibraryFirstAndTheOldestOfThoseIsRestoredToo() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        val before = phone.read { db -> library(db) }
+        phone.write { db -> db.execute("UPDATE versions SET label = 'since'") }
+        val since = phone.read { db -> library(db) }
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(2))
+        assertEquals(before, phone.read { db -> library(db) })
+        val first = Backups.list(phone.state).single { it.label == Backups.BEFORE_RESTORE }
+        assertEquals(at(2), first.at)
+        // Three of them already, the oldest the one restored: it is never rotated out by the one made first.
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(3))
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(4))
+        Backups.restore(phone.database, phone.store, first.file, backupFirst = at(5))
+        assertEquals(since, phone.read { db -> library(db) }, "undone")
+        assertEquals(3, Backups.list(phone.state).count { it.label == Backups.BEFORE_RESTORE })
+    }
+
     @Test fun aRestoreTwiceIsTheSameAndANonBackupIsRefusedChangingNothing() {
         val phone = phone()
         val backup = make(phone, at(1))

@@ -45,13 +45,16 @@ class BackupCardsTest {
     }
 
     @Test
-    fun `a saved copy taken in has a box of its own, only once there is one`() {
+    fun `a saved copy taken in and a backup before a restore have a box of their own, only once there is one`() {
         val made = backup(Backups.BY_HAND, "2026-12-02T03:00:00Z")
         assertEquals(listOf(Backups.BY_HAND, Backups.DAILY, Backups.BEFORE_SYNC), BackupCards.of(listOf(made)).map { it.label })
         val taken = backup(Backups.FROM_FILE, "2026-11-01T08:00:00Z")
+        val first = backup(Backups.BEFORE_RESTORE, "2026-11-03T08:00:00Z")
         val other = backup(null, "2026-11-02T08:00:00Z")
-        val cards = BackupCards.of(listOf(made, taken, other))
-        assertEquals(listOf(Backups.BY_HAND, Backups.DAILY, Backups.BEFORE_SYNC, Backups.FROM_FILE, null), cards.map { it.label })
+        val cards = BackupCards.of(listOf(made, taken, other, first))
+        assertEquals(listOf(Backups.BY_HAND, Backups.DAILY, Backups.BEFORE_SYNC, Backups.BEFORE_RESTORE, Backups.FROM_FILE, null),
+                     cards.map { it.label })
+        assertEquals(listOf(first), cards.single { it.label == Backups.BEFORE_RESTORE }.backups)
         assertEquals(listOf(taken), cards.single { it.label == Backups.FROM_FILE }.backups)
         assertEquals(listOf(other), cards.last().backups)
     }
