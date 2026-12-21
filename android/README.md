@@ -67,7 +67,7 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
    pages say caracole, with a Phone badge beside it; the sync brings the computer's settings, among them the
    library's name when its caracole.toml gives one (`name`), which the pages then show after caracole's.
 3. **The indexes**, so that its search finds the sites' songs with the computer off, come with a sync (its Site
-   indexes), or from a file: Settings › **Import a file**, one made on the computer with `caracole index export
+   catalogues), or from a file: Settings › **Import a file**, one made on the computer with `caracole index export
    indexes.sqlite` and copied to the phone (`adb push indexes.sqlite /sdcard/Download/`, say) ([Search with the
    computer off](#search-with-the-computer-off)). With no computer, Download the site catalogues; once they are on
    the phone, the app looks for newer ones once a week by itself (one request, GitHub's release listing, on Wi-Fi),
@@ -349,13 +349,13 @@ holds the song as the computer did, else the pages the phone makes itself.
 **Only the app can use that server.** At each launch the app makes a random secret and sets it as a cookie
 (`caracole-launch`) in its WebView. The server refuses any request without it ("Not this app's scribe."), so
 another app on the phone can't reach it. A cookie ignores the port, so the WebView loads that exact address and
-nothing else: a link to another one, another port of 127.0.0.1 included (a Termux caracole serve on 8737), opens
+nothing else: a link to another one, another port of 127.0.0.1 included (a caracole serve on 8737), opens
 in the browser, and nothing a page asks for elsewhere leaves the phone. A file another app opens (a PDF, a Guitar
 Pro file) is read from the server inside the app, never downloaded by Android.
 
 **Bring the computer's indexes** to search the sites. The computer builds them (the nightly run, `caracole index
 build`); the phone never asks the sites for them. A sync brings each site whose index is newer on the computer (its
-Site indexes, [below](#sync-from-the-phone)), and Settings' **Import a file** takes a file made on the computer with
+Site catalogues, [below](#sync-from-the-phone)), and Settings' **Import a file** takes a file made on the computer with
 `caracole index export indexes.sqlite` and copied to the phone, synced as a file of the indexes alone. The phone
 merges them as `caracole index merge` does: each site's newer reads win, and nothing it holds goes back. A merge
 waits for a sync that runs, and a sync waits for it; a file made by another caracole's schema is refused in the
@@ -383,7 +383,7 @@ phone and the computer at the address in Settings compared, and each takes what 
 sync` syncs two computers. It is the sheet caracole serve's Share tab opens, written once in library_assets; the
 phone's library page has no Share tab.
 
-1. **What to sync**: Library (your songs, their sheets and pages, both ways), Songbooks and Site indexes (for
+1. **What to sync**: Library (your songs, their sheets and pages, both ways), Songbooks and Site catalogues (for
    searching offline), all three ticked, each with what is waiting ("3 changed on the computer"). A song a songbook
    lists comes along with the songbooks, even with Library unticked. **Cancel** on the left, **Sync** on the right.
 2. **A card for each conflict**, a song (or a songbook, a removal…) changed on both sides since the two last agreed:
@@ -401,7 +401,7 @@ phone's library page has no Share tab.
       renders its pages;
    4. the computer's pages copied (skipped with Library unticked);
    5. what the two agree on recorded, so the next comparison lists only what changes after;
-   6. the computer's newer indexes merged (skipped with Site indexes unticked, or when none is newer).
+   6. the computer's newer indexes merged (skipped with Site catalogues unticked, or when none is newer).
 4. **The summary**: "Synced with: <name>" and when, then a section for each kind of change, each closed at first:
    the songs taken, the songs given (and why), the conflicts (which side was kept), the songbooks, the indexes (each
    site's tabs before → after). **Done** closes it.
@@ -411,7 +411,7 @@ started again.
 
 **Sync** and **Export and Import a file**, in Settings, open the sheet at the sync, the export or the import.
 
-- **Export**: "Export this library", its name, songs and date; Library and Songbooks ticked, Site indexes not, each
+- **Export**: "Export this library", its name, songs and date; Library and Songbooks ticked, Site catalogues not, each
   with its size. The file, `<library name>-dd-mm-yy.caracole`, goes to Android's share sheet: send it, or save it
   to Files. The app reads it from its own server in its own process (the launch's cookie and all, never Android's
   DownloadManager) and shares a copy from its cache.
@@ -449,53 +449,6 @@ computer did when it made its pages is shown in the pages the phone makes of it 
 phone](#pages-built-on-the-phone)); until they are made, the computer's answers "Changed on the phone since the
 computer wrote this page.", with a link to the phone's own sheet when it has one. A sync gives the change to the
 computer, which renders the song again as it takes it, and a later sync copies its new pages.
-
-## caracole itself on the phone (experimental)
-
-The app above copies a computer's library. To search, add songs and fetch them with the computer off, the phone
-runs caracole itself, in [Termux](https://termux.dev): the same caracole, its ChordPro and its fonts, with every
-feature but auto-chords and YouTube (no torch on a phone) and the nightly run (the computer keeps that). Nobody has
-run it on a phone yet: the steps below were worked out from the packages, and `android/termux/setup.sh` stops at the
-first one that fails and says what to send.
-
-1. **Install Termux and Termux:Boot**, both from F-Droid or both from their GitHub releases, never one of them from
-   Google Play: the Play builds can't run each other's scripts. Open Termux once. In Android's settings, give it
-   unrestricted battery use.
-2. **Let it build.** pip compiles rapidfuzz, selectolax and opencc on the phone, and Android 12 and later kills a
-   process tree of more than 32. On Android 14 and later: Developer options → **Disable child process
-   restrictions**. On 12 and 13, from a computer with USB debugging:
-   `adb shell device_config put activity_manager max_phantom_processes 2147483647`.
-3. **Get the script and caracole.** Either from GitHub:
-
-       pkg install -y curl
-       curl -fsSLO https://raw.githubusercontent.com/Danielhp95/caracole/main/android/termux/setup.sh
-
-   or copy `setup.sh` and a tarball of the repository (`git archive --prefix=caracole/ -o caracole.tar.gz HEAD`)
-   to the phone's Downloads, then `termux-setup-storage` and `cp ~/storage/downloads/setup.sh
-   ~/storage/downloads/caracole.tar.gz ~`.
-4. **Run it**, with the phone charging, on Wi-Fi, with 2 GB free. It takes a while (the builds are the long part):
-
-       termux-wake-lock
-       sh setup.sh ~/caracole.tar.gz      # or no argument: caracole from GitHub's main
-
-   Its steps: `tools` (Termux's packages), `python` (caracole and its dependencies, the versions of
-   [deploy.md](../docs/deploy.md)'s constraints), `chordpro` (ChordPro 6.050.7 from CPAN), `fonts` (the PDFs'
-   fonts and alphaTab), `wrapper` (`~/.caracole/bin/caracole`), `check` (a PDF, and `caracole serve` answering),
-   `service`. Everything goes in `~/.caracole`, the log in `~/caracole-setup.log`. One that fails stops it: send
-   the log, and once it is fixed, `sh setup.sh --step NAME ~/caracole.tar.gz` goes on from there.
-5. **Start it.** Close Termux, open it again, then `sv-enable caracole`: `caracole serve` runs on
-   `http://127.0.0.1:8737`, and again after every boot (Termux:Boot). Open that address in the phone's browser.
-   `sv down caracole` stops it, `sv up caracole` starts it again.
-6. **Bring the site indexes from the computer**, never `caracole index build` on the phone (days of requests): on
-   the computer `caracole index export indexes.sqlite`, copy the file over, then on the phone `caracole index
-   merge indexes.sqlite`.
-7. **Share logs with the computer**: `caracole peer sync http://COMPUTER:8737` on the phone (docs/usage.md, "Two
-   caracoles"). For the computer to take the phone's changes too, the phone's server must listen where the computer
-   reaches it: `echo 0.0.0.0 > ~/.caracole/address && sv restart caracole` (or the phone's tailnet address in
-   place of 0.0.0.0) for the sync, and `rm ~/.caracole/address && sv restart caracole` after.
-
-The library is at `~/Tabs`, in Termux's own storage: not in shared storage, which keeps no file modes. caracole
-serve has no sign-in, so any app on the phone can use it on 127.0.0.1.
 
 ## Try it on an emulator
 

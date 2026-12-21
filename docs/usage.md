@@ -3092,8 +3092,9 @@ that. The phone's app shows the same card with three steps, downloading the site
 
 #### Searching
 
-The search box filters your songs as you type. From the third letter (the second for Chinese) it
-also searches the sites' offline indexes, a moment after you stop typing. No Enter is needed.
+The search box filters your songs as you type. From the third letter (the second for Chinese),
+Enter (or the button under your songs) also searches the sites' offline indexes; a search none of
+your songs match goes to them by itself, a moment after you stop typing (docs/search.md).
 
 Results come under the same artist headers as the list. A header counts your songs by that
 artist and, for an artist the query names, what the indexes list ("Estopa · you have 2 · UG 60 ·

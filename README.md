@@ -22,12 +22,13 @@ browser, in the Android app, or on paper. There is no account and no cloud.
 
 ## Computer and phone
 
-The computer does the nightly work. The phone keeps a copy and syncs with it.
+The computer does the nightly work. The phone keeps a copy and syncs with it, or works alone with the site
+catalogues it downloads.
 
 | | Computer | Phone |
 |---|:-:|:-:|
 | Nightly run over your song list | Yes | No |
-| Build the sites' catalogues | Yes | No, gets them by sync |
+| Build the sites' catalogues | Yes | No, downloads them or gets them by sync |
 | Search, offline | Yes | Yes |
 | Fetch one song now | Yes | Yes |
 | Read sheets, songbooks, Guitar Pro | Yes | Yes |
@@ -52,7 +53,8 @@ caracole serve                           # http://127.0.0.1:8737/
 
 **Phone**: in F-Droid, go to Settings › Repositories › **+** and add
 `https://danielhp95.github.io/caracole/fdroid/repo?fingerprint=B34AD39AD80D6CE828F0885C68FD81816230BB3CB482C9E7BCC6DAD844500397`.
-Install caracole from there, then [connect it to your computer](docs/phone.md#install-and-connect).
+Install caracole from there, then [connect it to your computer](docs/phone.md#install-and-connect), or, with no
+computer, [download the site catalogues](docs/phone.md#without-a-computer).
 
 For a nightly service, Ubuntu without Nix, a source checkout, or your own build of the app, see
 [docs/install.md](docs/install.md).
