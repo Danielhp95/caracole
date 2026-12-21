@@ -490,9 +490,8 @@ The port needs these in the Python caracole:
 
 ## Alternatives considered
 
-- **Termux, running the Python caracole as is.** It has every feature but auto-chords and YouTube, and
-  `android/termux/setup.sh` installs it. But it needs Termux and builds packages on the phone, which is what this
-  plan avoids.
+- **Termux, running the Python caracole as is.** It has every feature but auto-chords and YouTube. But it needs Termux and builds packages on
+  the phone, which is what this plan avoids.
 - **Android's Linux Terminal** (a Debian VM on some Android 15+ phones). It could run caracole unchanged, but few
   devices have it.
 - **Python embedded in the app** (Chaquopy). caracole's jobs start `python -m caracole` as child processes, which an
