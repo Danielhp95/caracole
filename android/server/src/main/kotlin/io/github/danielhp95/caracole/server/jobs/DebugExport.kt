@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.server.jobs
 
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.debug.DebugRecords
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
@@ -126,6 +127,12 @@ object DebugExport {
         put("song", song)
         put("known", known)
     })
+
+    /** debug_export.song_row: the song [job] names, by the id it said, else by the song's identity key in its key
+     * (JobCommands.songKeyOf: a sheet's from YouTube or an audio file, a transcription's, a lyrics pick's or clear's
+     * have theirs after a prefix), as one that ended before it said its song's id. */
+    fun songRow(db: Db, job: Job): DebugRecords.SongRecord? =
+        DebugRecords.songRow(db, job.songId, JobCommands.songKeyOf(job.key))
 
     /** debug_export.dumps: [doc] with each of [secrets] put out of every string, as JSON (UTF-8). */
     fun dumps(doc: JsonObject, secrets: List<String>): ByteArray {

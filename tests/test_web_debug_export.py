@@ -174,3 +174,11 @@ def test_a_table_past_its_rows_says_it_was_cut(served, conn):
 def test_the_words_beside_the_actions_say_what_a_file_holds():
     assert HOLDS == ("Your songs' names, the sites' addresses asked and this device's records of them. "
                      "No password or token.")
+
+
+def test_a_request_whose_key_has_a_prefix_names_its_song_though_it_ended_before_saying_its_id(conn, song_id):
+    from caracole.web.debug_export import song_row
+    from caracole.web.history import _job
+
+    row = song_row(conn, _job(world.sheet_job()))
+    assert row is not None and row["id"] == song_id

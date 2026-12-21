@@ -140,3 +140,20 @@ def jobs(song_id: int) -> list[dict[str, Any]]:
         "units": [],
     }
     return [lookup, add]
+
+
+def sheet_job() -> dict[str, Any]:
+    """A sheet from YouTube of the world's song, as history.py's line holds it: its job's key the song's identity key
+    after ``youtube:``, and ended before its song stage, so it said no song id."""
+    return {
+        "v": 1, "id": 3, "title": f"Make a sheet of {ARTIST} - {TITLE}",
+        "song_key": "youtube:dadi-freyr/im-not-bitter", "display": f"{ARTIST} - {TITLE}", "state": "failed",
+        "fetching": False, "note": "", "queued_at": "2026-12-05T17:35:00+00:00",
+        "started_at": "2026-12-05T17:35:01+00:00", "finished_at": "2026-12-05T17:35:02+00:00",
+        "steps": [{"label": "Making a sheet", "args": ["youtube", "--song", f"{ARTIST} - {TITLE}", "--sheet"],
+                   "state": "failed", "code": 1,
+                   "output": ["yt-dlp isn't there.", f"Asked with form token {TOKEN}: never in the file."],
+                   "dropped": 0}],
+        "stages": [], "song_id": None, "song_display": None, "files": {}, "seconds_to_sheet": None, "together": [3],
+        "units": [],
+    }

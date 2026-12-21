@@ -83,7 +83,7 @@ class JournalExportRoutes(
             if (job == null) {
                 DebugExport.journalFile(top, sites, books, jobs.map { Triple(it, DebugExport.kindOf(it), drawn[it.id]) })
             } else {
-                val row = DebugRecords.songRow(db, job.songId, job.key)
+                val row = DebugExport.songRow(db, job)
                 val entries = row?.let { OverridesStore.songEntries(db, it.key) } ?: JsonObject(emptyMap())
                 val urls = Overrides.read(db).artistUrl
                 DebugExport.requestFile(top, sites, books, job, DebugExport.kindOf(job), drawn[job.id],

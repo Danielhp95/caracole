@@ -57,7 +57,7 @@ class DebugExportTest {
                     DebugExport.journalFile(top, sites, books, jobs.map { Triple(it, DebugExport.kindOf(it), entries[it.id]) })
                 } else {
                     val job = jobs.single { it.id == jobId }
-                    val row = DebugRecords.songRow(db, job.songId, job.key)
+                    val row = DebugExport.songRow(db, job)
                     DebugExport.requestFile(top, sites, books, job, DebugExport.kindOf(job), entries[job.id],
                                             DebugRecords.song(db, row, overrides), DebugRecords.known(db, row, urls))
                 }
@@ -71,7 +71,7 @@ class DebugExportTest {
 
     @Test fun everyFileIsPythonsToTheByte() {
         val records = Corpus.lines(VECTOR).filter { it["header"] != JsonPrimitive(true) }
-        assertEquals(3, records.size)
+        assertEquals(4, records.size)
         for (record in records) {
             assertEquals(record.getValue("out").jsonPrimitive.content, built(record), record.getValue("case").toString())
         }
