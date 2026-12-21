@@ -42,12 +42,13 @@ class JournalExportRoutesTest {
 
     private val address = "http://192.168.1.20:8737"
 
-    private fun app(queue: JobQueue) = TestApp(tmp.newFolder(), modules = { database ->
+    private fun app(queue: JobQueue, says: String = address, secrets: List<String> = listOf(TestApp.CSRF, TestApp.SECRET, address)) =
+        TestApp(tmp.newFolder(), modules = { database ->
         listOf(JournalExportRoutes(queue, database, { PhoneConfig.DEFAULTS }, { jobs, _ ->
             // the Journal as it draws it, here each request's line saying the computer's address and the token
             JsonObject(mapOf("groups" to Json.parseToJsonElement(
-                """[{"name":"Today","requests":[${jobs.joinToString(",") { """{"id":${it.id},"says":"$address ${TestApp.CSRF}"}""" }}]}]""")))
-        }, "1.0.1", "1.0.1-debug", secrets = { listOf(TestApp.CSRF, TestApp.SECRET, address) },
+                """[{"name":"Today","requests":[${jobs.joinToString(",") { """{"id":${it.id},"says":"$says ${TestApp.CSRF}"}""" }}]}]""")))
+        }, "1.0.1", "1.0.1-debug", secrets = { secrets },
             now = { Instant.parse("2026-12-05T17:40:00Z") }))
     })
 
@@ -109,5 +110,31 @@ class JournalExportRoutesTest {
             assertEquals("add", one.getValue("request").jsonObject.getValue("kind").jsonPrimitive.content)
             assertEquals("true", one.getValue("asks").jsonObject.getValue("said").jsonPrimitive.content)
         }
+    }
+
+    @Test fun theComputersAddressIsLeftOutAsTypedAndAsCaracoleAsksIt() {
+        val queue = JobQueue(scope)
+        runBlocking { queue.await(queue.submit(JobSpec("Add a/b", "a/b", "add", emptyList(), run = {})).first.id) }
+        // as typed in Settings, and as the messages say it: peer_address's reading (http:// added, no trailing /),
+        // the mirror's (the scheme lower-cased), the host and port alone
+        val cases = listOf(
+            "http://lenovo:8737/" to listOf("http://lenovo:8737", "lenovo:8737"),
+            "192.168.1.20:8737/" to listOf("http://192.168.1.20:8737", "192.168.1.20:8737"),
+            "HTTP://lenovo:8737" to listOf("http://lenovo:8737", "HTTP://lenovo:8737"),
+            " lenovo:8737 " to listOf("http://lenovo:8737"),
+        )
+        for ((typed, said) in cases) for (form in said) {
+            app(queue, says = "asked $form, no answer",
+                secrets = listOf(TestApp.CSRF, TestApp.SECRET) + JournalExportRoutes.addressForms(typed)).use { app ->
+                val made = app.json("/journal/export", JsonObject(emptyMap())).json.jsonObject
+                val text = app.get("/api/journal/export?export=${made.getValue("export").jsonPrimitive.content}").bytes
+                    .toString(Charsets.UTF_8)
+                val host = form.substringAfter("://")
+                assertFalse(host in text, "$typed: $form in $text")
+                assertTrue("asked " in text, text)
+            }
+        }
+        assertEquals(emptyList(), JournalExportRoutes.addressForms(null))
+        assertEquals(emptyList(), JournalExportRoutes.addressForms("  "))
     }
 }

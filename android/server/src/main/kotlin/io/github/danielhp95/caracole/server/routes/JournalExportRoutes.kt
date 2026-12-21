@@ -5,7 +5,10 @@ import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.debug.DebugRecords
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.OverridesStore
+import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.py.PyUrl
+import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.core.web.DownloadNames
 import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.http.DocumentAnswer
@@ -16,6 +19,7 @@ import io.github.danielhp95.caracole.server.http.Route
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.jobs.DebugExport
 import io.github.danielhp95.caracole.server.jobs.JobQueue
+import io.github.danielhp95.caracole.mirror.ServerAddress
 import io.github.danielhp95.caracole.server.routes.library.Answers
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -35,9 +39,9 @@ import java.time.Instant
  *                               the app hands it to Android's share sheet as the sync's export (Exports)
  *
  * Making one is a read (one read of the database, no request to any site, nothing written); the file holds no secret:
- * [secrets] (the form token, the launch's secret, the computer's address as the phone keeps it) are put out of every
- * string of it. One file waits at a time. [journal] is the Journal as it draws it (RequestsRoutes.journal); [caracole]
- * caracole's version and [app] the app's whole versionName; [now] the clock.
+ * [secrets] (the form token, the launch's secret, the computer's address as the phone keeps it, in each of its
+ * [addressForms]) are put out of every string of it. One file waits at a time. [journal] is the Journal as it draws
+ * it (RequestsRoutes.journal); [caracole] caracole's version and [app] the app's whole versionName; [now] the clock.
  */
 class JournalExportRoutes(
     val queue: JobQueue, val database: Database, val config: () -> PhoneConfig,
@@ -127,5 +131,25 @@ class JournalExportRoutes(
         const val NOT_A_JOB = "Which request? {\"job\": <its number>}, or {} for the whole Journal."
         private const val KEEP_NANOS = 3_600_000_000_000L
         private val ID = Regex("[0-9a-f]{16}")
+
+        /**
+         * The computer's address [typed] as Settings keeps it, in every form a message may say it in, the longest
+         * first: as typed, as caracole asks it (SyncEngine.peerAddress: `http://` added, no trailing `/`), as the
+         * mirror does (ServerAddress: its scheme lower-cased, any path dropped), and its host and port alone (a
+         * host with no port is left as a part of the others, never cut out of every word); none for none.
+         */
+        fun addressForms(typed: String?): List<String> {
+            val text = Py.strip(typed.orEmpty())
+            if (text.isEmpty()) return emptyList()
+            val forms = linkedSetOf(text, text.trimEnd('/'))
+            runCatching { SyncEngine.peerAddress(text) }.getOrNull()?.let(forms::add)
+            runCatching { ServerAddress.parse(text).toString() }.getOrNull()?.let { asked ->
+                forms.add(asked)
+                val hostPort = asked.substringAfter("://")
+                if (':' in hostPort) forms.add(hostPort)
+            }
+            for (form in forms.toList()) forms.add(PyUnicode.lower(form))
+            return forms.filter { it.isNotEmpty() }.sortedByDescending { it.length }
+        }
     }
 }

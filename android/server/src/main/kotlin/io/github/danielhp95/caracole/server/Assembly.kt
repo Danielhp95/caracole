@@ -399,7 +399,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         requests,
         // The Journal's debugging files: nothing secret in them, the computer's address as the phone keeps it put out
         JournalExportRoutes(queue, deps.database, ::config, requests::journal, SyncEngine.CARACOLE, deps.version,
-                            secrets = { listOf(deps.csrf, deps.secret, deps.settings.address.orEmpty()) }),
+                            secrets = { listOf(deps.csrf, deps.secret) + JournalExportRoutes.addressForms(deps.settings.address) }),
         sync,
         files,
         LibraryRoutes(store, queue, cards, deps.database, youtube = youtubeRoutes::sheetFromYoutube),
