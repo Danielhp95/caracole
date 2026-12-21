@@ -7185,7 +7185,9 @@
     return false;
   };
   // Whether the page is loaded again (once: a reload already under way is that one), never over unsent text, nor
-  // over the "Not removed" of a removal its last going undid (``undidLeaving``): it catches up at a later showing.
+  // over the "Not removed" of a removal its last going undid (``undidLeaving``): it catches up at a later showing. A
+  // message showing at the foot as it goes (the app's, said as the page was drawn) is said again on the page loaded
+  // (message.js ``carry``).
   let undidLeaving = false;
   const reloadOnce = () => {
     if (reloading) return true;
@@ -7193,7 +7195,9 @@
     reloading = true;
     const at = left;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (left === at) location.reload();  // left again before it went: the next showing asks for itself
+      if (left !== at) return;  // left again before it went: the next showing asks for itself
+      if (window.caracoleMessage && window.caracoleMessage.carry) window.caracoleMessage.carry();
+      location.reload();
     }));
     return true;
   };
@@ -7282,12 +7286,16 @@
   // differs (its own requests moved it too) and it loads again. A page holding unsent text isn't loaded again: its 403
   // is said as any page's, and a moved token waits for a later showing. An answer that comes once the page was left
   // again is let go. An ask that fails (no answer, a 5xx) is a poll's miss: no reload, nothing said until the third.
+  // A page's check (``owed``, below) is asked again in each poll until an answer says the token, the polls going on
+  // for it alone with no request to follow.
+  let owed = false;
   const poll = (again) => {
     timer = 0;
     const at = left;
     if (again) catching = true;
+    const asks = Boolean(again) || owed;
     const ask = pending();
-    const query = (ask.length ? ["jobs=" + ask.join(",")] : []).concat(again && TOKEN ? ["page=1"] : []);
+    const query = (ask.length ? ["jobs=" + ask.join(",")] : []).concat(asks && TOKEN ? ["page=1"] : []);
     fetch("jobs.json?" + query.join("&"), {
       cache: "no-store",
       headers: { Accept: "application/json", "X-Caracole-Form-Token": String(server.csrf || "") },
@@ -7295,7 +7303,7 @@
       .then((answer) => {
         if (again && left !== at) return;  // left again meanwhile: the next showing asks for itself
         if (again) catching = false;
-        if (answer.status === 403 && again && reloadOnce()) return;
+        if (answer.status === 403 && asks && reloadOnce()) return;
         if (answer.status === 403) {
           stop(failure(answer).line.text);
           return;
@@ -7306,7 +7314,8 @@
           throw e;
         }
         const now = answer.body.page;
-        if (again && TOKEN && typeof now === "string" && now !== TOKEN && !(again.restored && ownLeft) &&
+        if (asks && typeof now === "string") owed = false;
+        if (asks && TOKEN && typeof now === "string" && now !== TOKEN && !(again && again.restored && ownLeft) &&
             reloadOnce()) {
           return;
         }
@@ -7332,7 +7341,9 @@
             paint(Object.assign({}, views.get(id), { line: { tone: "waiting", text }, count: null }));
           }
         }
-        schedule(Math.min(POLL * 2 ** misses, 30000));
+        const later = Math.min(POLL * 2 ** misses, 30000);
+        schedule(later);
+        if (owed && !timer && !stopped) timer = setTimeout(poll, later);
       });
   };
   track = (view) => {
@@ -7511,8 +7522,9 @@
     // A page its server can't yet vouch for (``server.check``, the phone's alone: its data read from what a start
     // before kept, or served while the phone's start goes on): once it is whole (its load, then the rest of the list
     // drawn), its token asked as a page shown again asks it, and the page loaded again, once, if it moved. Its server
-    // answers once it has built the data afresh to see.
+    // answers once it has built the data afresh to see. An ask that fails is asked again (``owed``) until one answers.
     if (server && server.check === true && TOKEN && navigation() !== "back_forward") {
+      owed = true;
       const vouch = () => requestAnimationFrame(() => setTimeout(() => shownAgain(false), 0));
       if (document.readyState === "complete") vouch();
       else addEventListener("load", vouch, { once: true });

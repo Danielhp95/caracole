@@ -753,8 +753,11 @@ It is rows.js's, shared by both pages:
   serve's: its data read from the file a start before kept, or served while the phone's start goes on; android/AGENTS.md,
   "kept between requests"): a load (not a `back_forward` one, which asks anyway) with a token asks it as a page shown
   again does, once the page is whole (its `load`, a frame, then a task: after the rest of the list is drawn), and loads
-  again once if it moved, under the same rules (`reloadOnce`). The page loaded again is vouched for and says no
-  `check`.
+  again once if it moved, under the same rules (`reloadOnce`). An ask of it that fails is asked again, with the
+  token, in each poll until one answers (`owed`), polls going on for it alone. The page loaded again is vouched for and
+  says no `check`. A message showing at the foot as the page reloads by itself (the app's catalogues' note, said as the
+  page was drawn) is said again on the page loaded (message.js `carry`, the tab's sessionStorage)
+  (test_library_restore.py).
 - **The reader's place drawn on a restore's first frame** (the demo's glitches 1 and 2,
   .superpowers/sdd/transitions/reports/demo-glitches.md; library.js `KEPT_SCREENS`, `KEPT_MS`, `PUT_BACK_MS`,
   library.css `#list .cv.kept`; test_library_restore.py). A WebView (133, measured by the app lane on the emulator)
