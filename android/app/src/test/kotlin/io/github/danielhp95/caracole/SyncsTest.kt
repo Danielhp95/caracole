@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.core.sync.Take
 import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.mirror.Http
+import io.github.danielhp95.caracole.server.jobs.JobHistory
 import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,7 @@ import org.junit.After
 import org.junit.Test
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -431,5 +433,37 @@ class SyncsTest {
         val newer = Outcome(at + 1, false, "No answer")
         assertEquals(newer, Syncs.last(newer, jobs))
         assertNull(Syncs.last(null, emptyList()))
+    }
+
+    private fun sheetSync(address: String, outcome: String) = JobSpec(
+        title = "Sync with studio", key = "sync:$address", kind = "sync", stages = SyncEngine.STAGES,
+        display = "Sync with studio", run = { job ->
+            for ((stage, _) in SyncEngine.STAGES) job.stage(stage, "done")
+            job.outcome(outcome(outcome))
+        })
+
+    @Test
+    fun `the last sync Settings says after the app started again is what the sheet's sync did`() = runBlocking {
+        val state = Files.createTempDirectory("history").toFile()
+        try {
+            val first = JobQueue(scope, history = JobHistory.at(state))
+            val sheet = first.submit(sheetSync("http://192.168.1.20:8737",
+                """{"taken": ["song/a/b"], "given": [], "left": [["song/c/d", "${SyncEngine.UNSETTLED}"]], "agreed": 9}""")).first
+            first.await(sheet.id)
+            val before = Syncs.last(null, first.snapshot())!!
+            assertTrue(before.next != null, "conflicts left: Choose")
+            // The process ends; the next one reads the queue's history.
+            val next = JobQueue(scope, history = JobHistory.at(state))
+            assertEquals(before, Syncs.last(null, next.snapshot()))
+            // A sync over whose outcome is lost (a line of an older history) says nothing of what it did.
+            val lost = JobQueue(scope)
+            lost.await(lost.submit(JobSpec(title = "Sync with studio", key = "sync:http://192.168.1.20:8737",
+                                           kind = "sync", stages = SyncEngine.STAGES, run = { job ->
+                for ((stage, _) in SyncEngine.STAGES) job.stage(stage, "done")
+            })).first.id)
+            assertNull(Syncs.last(null, lost.snapshot()))
+        } finally {
+            state.deleteRecursively()
+        }
     }
 }

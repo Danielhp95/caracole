@@ -178,10 +178,11 @@ object Syncs {
      * The last sync, as Settings says it: the newer of the unattended one's [kept] outcome (Settings.lastOutcome, a
      * refusal before any job among them) and the newest sync job over of [jobs] (the queue's, its history kept: a
      * sync from the sheet, or the unattended one's own job), dated by its end; none for neither. A job cancelled
-     * before it ran is no sync.
+     * before it ran is no sync, nor one done whose outcome is lost (a line of a history from before it kept one).
      */
     fun last(kept: Outcome?, jobs: List<Job>): Outcome? {
         val job = jobs.filter { it.key.startsWith(SYNCING) && it.state in OVER && it.finishedAt != null }
+            .filter { it.state != Job.DONE || it.outcome != null }
             .maxByOrNull { it.finishedAt!! }
         val fromJob = job?.let { outcomeOf(it, it.finishedAt!!.toEpochMilli()) }
         return listOfNotNull(kept, fromJob).maxByOrNull { it.at }
