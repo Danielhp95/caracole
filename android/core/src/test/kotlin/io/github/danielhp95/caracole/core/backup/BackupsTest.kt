@@ -854,6 +854,58 @@ class BackupsTest {
         for (prefix in OwnRecords.SONGS) assertTrue(prefix in SongKv.PER_SONG, "$prefix is no per-song record")
     }
 
+    // --- what runs beside a backup or a restore ---------------------------------------------------------------------
+
+    /** Creep's sheet on [phone] made [text], kept as a new file of its version. */
+    private fun sheetMade(phone: Phone, text: String) {
+        val creep = phone.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        val sheet = phone.read { db -> Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" } }
+        phone.write { db -> Kept.keepFile(db, phone.store, creep, sheet.versionId, "sheet.txt", text.toByteArray(), 0, "2026-11-05T08:00:00Z") }
+    }
+
+    private fun sheetSha(phone: Phone): String = phone.read { db ->
+        val creep = Songs.byKey(db, "radiohead/creep")!!
+        Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" }.sha256
+    }
+
+    /** Three saved copies of another phone whose sheet is none of [phone]'s: taken in, they rotate out the oldest
+     * copy taken in before them, and name none of its sheet's bytes. */
+    private fun othersCopies(): List<ByteArray> {
+        val other = phone()
+        sheetMade(other, "[G]another phone's")
+        return (2..4).map { saved(make(other, at(it))) }
+    }
+
+    /** [phone] whose backups are one saved copy of its library taken in, the one backup that holds its sheet's bytes:
+     * that copy. */
+    private fun withOneCopyTakenIn(phone: Phone): File {
+        val bytes = saved(make(phone, at(1)))
+        backups(phone).deleteRecursively()
+        return Backups.takeIn(bytes.inputStream(), phone.state, null)
+    }
+
+    @Test fun aBackupBeingRestoredIsNeverRotatedOutByATakeInThatEndsMeanwhile() {
+        val phone = phone()
+        val restored = withOneCopyTakenIn(phone)
+        val library = phone.read { db -> library(db) }
+        sheetMade(phone, "[G]since")
+        val copies = othersCopies()
+        var taken = false
+        Backups.restore(phone.database, phone.store, restored, putBack = { db, own ->
+            OwnRecords.putBack(db, own)
+            if (!taken) {
+                taken = true
+                for (bytes in copies) Backups.takeIn(bytes.inputStream(), phone.state, null)
+            }
+        })
+        assertTrue(taken)
+        assertEquals(library, phone.read { db -> library(db) })
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
+        // Once the restore is over, the next take-in rotates it out.
+        Backups.takeIn(copies.first().inputStream(), phone.state, null)
+        assertFalse(restored.exists())
+    }
+
     private companion object {
         /** The library's tables (Take's backup's). */
         val TABLES = listOf("songs", "versions", "files", "removed", "kv", "phone_overrides", "phone_songbooks")
