@@ -10,6 +10,15 @@
         <item name="android:textColorPrimary">@color/text</item>
     </style>
 
+    <!-- A share's screen (ShareActivity): the app's dialog over the app that shared, nothing else of a screen. -->
+    <style name="Theme.Caracole.Share">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <!-- The opening screen's step segments (activity_main's opening_steps). -->
     <style name="OpeningSegment">
         <item name="android:layout_width">0dp</item>

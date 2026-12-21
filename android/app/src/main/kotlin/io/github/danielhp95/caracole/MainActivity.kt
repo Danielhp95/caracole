@@ -303,7 +303,8 @@ class MainActivity : Activity() {
         pinch.set(settings.textZoom) // as Settings may have left it
         PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
-        if (pageReady) sayNewerCatalogues()
+        // A share's answer nothing else could say (notifications refused) first; a newer catalogues' note next time.
+        if (pageReady) if (PageMessages.kept != null) PageMessages.sayKept() else sayNewerCatalogues()
     }
 
     override fun onPause() {
@@ -811,6 +812,7 @@ class MainActivity : Activity() {
             val pending = pendingMessage
             pendingMessage = null
             if (pending != null && LibraryAt.isLibrary(url, origin)) view.evaluateJavascript(pending.script(), null)
+            else if (PageMessages.kept != null) PageMessages.sayKept()
             else sayNewerCatalogues()
         }
 

@@ -78,12 +78,12 @@ object Notifications {
      * [SHARES]; a share of several said once ([ShareAnswer.journal]), its button Open the Journal; where it was filed
      * for a song, its button Open the song opens the library page at the song's card
      * ([LibraryAt.EXTRA] "song:<id>") and takes it away ([Answered]). A tap elsewhere opens the library. Nothing when
-     * the owner took the right to notify back.
+     * the owner took the right to notify back (false then: ShareRoute keeps it for the library page).
      */
-    fun shared(context: Context, id: Int, answer: ShareAnswer) {
+    fun shared(context: Context, id: Int, answer: ShareAnswer): Boolean {
         made(context, SHARES, R.string.shares_channel, NotificationManager.IMPORTANCE_DEFAULT)
         val manager = NotificationManagerCompat.from(context)
-        if (!manager.areNotificationsEnabled()) return
+        if (!manager.areNotificationsEnabled()) return false
         val library = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -108,10 +108,11 @@ object Notifications {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             builder.addAction(0, context.getString(R.string.open_song), open)
         }
-        try {
+        return try {
             manager.notify(id, builder.build())
+            true
         } catch (_: SecurityException) {
-            // The right to notify taken back meanwhile: nothing is said.
+            false  // the right to notify taken back meanwhile
         }
     }
 

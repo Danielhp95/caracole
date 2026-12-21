@@ -2022,10 +2022,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   EXTRA_STREAM (else the share's ClipData), one at a time, read whole while the share's grant holds, at most
   `InboxShare.MAX_BYTES` (64 MiB), with its display name and type, and staged and queued before the next is read, each
   its own line; only a `content:` address (`ShareActivity.refused`: a `file:` one could name caracole's own files, which
-  its process may open; its own FileProvider shares the cache's `handoff/` alone). Then finished, each file's answer
-  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") said on the library page
-  when it is in front (`PageMessages.offer`, Open to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
-  (`Notifications.shared`), Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
+  its process may open; its own FileProvider shares the cache's `handoff/` alone). Its screen is a dialog over the app
+  that shared (`Theme.Caracole.Share`, translucent, no recreation on a rotation, none taking the share again after its
+  process went): "Filing {name}" (or "Filing 2 files") and Close while it reads and waits; each file's answer
+  (`ShareAnswers`: "Filed in {song}", "Waiting for its song", "Not filed", "Filing {name}") goes where `ShareRoute`
+  says, the first that takes it: that dialog while it shows (its title and text, Open the song or Open the Journal,
+  Close; `ShareActivity.onScreen`), closed before it the library page when it is in front (`PageMessages.offer`, Open
+  to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
+  (`Notifications.shared`, false where notifications are refused), else kept for the library page's next showing
+  (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
+  Close before the answer on Android 13+ without the right to notify asks for it first (ShareRouteTest on the JVM,
+  ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
   anew; `ShareActivity.answered`, ShareTest's); a share of several said once (`ShareAnswers.together`: "2 filed · 1
   waiting for its song", Journal, Open the Journal), each share its own notification id (`Notifications.nextShare`).
 - An audio file (`AudioShare.isAudio`: an audio type but MIDI's, the manifest's 13 of §8.2 among them, or an audio

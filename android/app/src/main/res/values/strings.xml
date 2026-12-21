@@ -20,6 +20,13 @@
     <string name="download_size">Download · %1$s</string>
     <string name="stop">Stop</string>
     <string name="try_again">Try again</string>
+    <string name="close">Close</string>
+    <string name="share_filing">Filing %1$s</string>
+    <plurals name="share_filing_files">
+        <item quantity="one">Filing %1$d file</item>
+        <item quantity="other">Filing %1$d files</item>
+    </plurals>
+    <string name="share_filing_text">The answer comes here. Close this, and a notification says it.</string>
     <string name="when_today">today, %1$s</string>
     <string name="when_yesterday">yesterday, %1$s</string>
     <string name="sync_last">Last sync %1$s · %2$s</string>
