@@ -1834,6 +1834,10 @@ A cover or a live, karaoke, instrumental, lesson, slowed, sped-up or remixed ver
 any other, unless the song itself is live or acoustic. After that an exact title wins, then the
 closest length, then the artist's own or official uploads.
 
+- A censored spelling fits: "Ren - Suic*de" or "Su!cide" is the song "Suicide". One of `*`, `!`, `#`, `@` or `$`
+  inside a word stands for one letter, in a word of five letters or more, at most one mark in three letters, the
+  rest of the word matching. A letter left out ("Suicde") doesn't fit, and an artist's name is never read so. The
+  artist and the length are asked as of any video.
 - If nothing fits, the song is a miss, asked about again after 30 days.
 - For a wrong pick, or a song the search found nothing for, paste the right video under
   `[youtube]` in overrides.toml, or run `caracole youtube --song "Artist - Title" --url URL`.
@@ -3600,6 +3604,12 @@ first, with the outcome, the reason, a lookup's steps, the time and a next step:
 - **Your version** · **Open**, from Export PDF's Make mine.
 - **Interrupted**: caracole serve stopped while the request ran or waited. **Try again** queues it
   again. Its Output keeps what it printed, the step it was in marked Cut short.
+
+A sheet from YouTube whose search found no video that fits lists, opened, the videos YouTube answered, 8 at
+most, each with its channel, its length, a link and why it was refused ("another title", "too long: 8:33, and the
+song is 3:33"). **Use this one** makes the song's sheet from that video, as a link pasted in Make a sheet does.
+It says "YouTube answered with no videos." when there were none. Listing them asks YouTube nothing more.
+Requests from before this was kept list none.
 
 Every request keeps its **Output**: when it was asked, the commands it ran and what each
 printed (at `-v`), and a lookup's stages. A Details link on the library page opens it

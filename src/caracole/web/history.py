@@ -40,7 +40,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from caracole.web.jobs import INTERRUPTED, KEEP, Job, Stage, Step
+from caracole.web.jobs import INTERRUPTED, KEEP, Job, Stage, Step, videos_of
 
 log = logging.getLogger(__name__)
 
@@ -228,7 +228,8 @@ def _record(job: Job, lines: int, line_chars: int) -> dict[str, Any]:
         "song_id": job.song_id, "song_display": job.song_display, "files": dict(job.files),
         "seconds_to_sheet": job.seconds_to_sheet, "together": list(job.together),
         "units": [list(unit) for unit in job.units],
-    } | ({} if job.asks is None else {"asks": [dict(ask) for ask in job.asks], "asks_dropped": job.asks_dropped})
+    } | ({} if job.asks is None else {"asks": [dict(ask) for ask in job.asks], "asks_dropped": job.asks_dropped}) | (
+        {} if job.videos is None else {"videos": [dict(video) for video in job.videos]})
 
 
 def _step(step: Step, lines: int, line_chars: int) -> dict[str, Any]:
@@ -257,7 +258,7 @@ def _job(record: Mapping[str, Any]) -> Job:
         together=tuple(_int(n) for n in _list(record.get("together", []))),
         units=[_unit_of(unit) for unit in _list(record.get("units", []))],
         asks=None if record.get("asks") is None else [_ask_of(ask) for ask in _list(record["asks"])],
-        asks_dropped=_int(record.get("asks_dropped", 0)),
+        asks_dropped=_int(record.get("asks_dropped", 0)), videos=videos_of(record.get("videos")),
     )
 
 

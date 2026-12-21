@@ -110,6 +110,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from caracole.get import read_progress_line
+from caracole.youtube_urls import VIDEO_ID
 
 if TYPE_CHECKING:
     from caracole.web.history import History
@@ -121,6 +122,8 @@ LANE_WAITING = 10  # and those waiting there for a slot, its room apart from the
 KEEP = 100  # finished jobs remembered, as the history keeps them (history.py)
 MAX_LINES = 400  # output kept per step: the last lines
 ASKS_KEPT = 200  # requests a job keeps of what its commands asked the sites (``Job.asks``): the first, the rest counted
+VIDEOS_KEPT = 8  # videos refused a job keeps (``Job.videos``): a search's results (youtube.py SEARCH_RESULTS)
+VIDEO_FIELDS = ("id", "title", "channel", "length", "why")  # one's, youtube.py ``refused``'s
 ASK_FIELDS = ("site", "method", "url", "status", "error", "cached", "ms")  # an ask's, http.py ``Ask.as_json``'s
 # A job the server stopped before it was over (``JobQueue.stop``, or a restart: history.py), and its step and stage
 # that ran then: over, never run to its end; Try again queues its steps again.
@@ -203,6 +206,9 @@ class Job:
     # (debug_export.py), kept in the history
     asks: list[dict[str, Any]] | None = None
     asks_dropped: int = 0
+    # The videos YouTube answered a sheet's search with when none fits its song, each with why (``VIDEO_FIELDS``:
+    # youtube.py ``refused``), for the Journal; [] when it answered none, None when nothing of it is known
+    videos: list[dict[str, str]] | None = None
 
     @property
     def active(self) -> bool:
@@ -272,7 +278,8 @@ class Job:
         self.asks.append({name: ask.get(name) for name in ASK_FIELDS})
 
     def heard(self, event: Mapping[str, Any]) -> None:
-        """Take in one event of ``caracole get --progress`` (get.py), or of a sync's (``{"event": "unit", "id",
+        """Take in one event of ``caracole get --progress`` (get.py), of a sheet from YouTube's (``{"event":
+        "videos", "videos"}``: the videos refused), or of a sync's (``{"event": "unit", "id",
         "outcome", "why"}`` and, at its end, ``{"event": "report", "report"}``, commands/peer.py)."""
         if event.get("event") == "unit":
             if isinstance(event.get("id"), str) and event.get("outcome") in ("taken", "given", "left"):
@@ -281,6 +288,9 @@ class Job:
         if event.get("event") == "report":
             report = event.get("report")
             self.report = dict(report) if isinstance(report, Mapping) else None
+            return
+        if event.get("event") == "videos":
+            self.videos = videos_of(event.get("videos"))
             return
         if isinstance(event.get("stage"), str):
             stage = next((s for s in self.stages if s.name == event["stage"]), None)
@@ -302,6 +312,16 @@ class Job:
             self.files = {str(k): str(v) for k, v in files.items()}
             if self.seconds_to_sheet is None and isinstance(event.get("seconds"), (int, float)):
                 self.seconds_to_sheet = float(event["seconds"])
+
+
+def videos_of(value: Any) -> list[dict[str, str]] | None:
+    """The videos refused (``Job.videos``) as an event or the history gives them, ``VIDEOS_KEPT`` at most: each one
+    with a video's id, its other fields text ("" for one that isn't); None for no list."""
+    if not isinstance(value, list):
+        return None
+    found = [v for v in value if isinstance(v, Mapping) and isinstance(v.get("id"), str) and VIDEO_ID.fullmatch(v["id"])]
+    return [{name: v[name] if isinstance(v.get(name), str) else "" for name in VIDEO_FIELDS}
+            for v in found[:VIDEOS_KEPT]]
 
 
 def add_steps(artist: str, title: str, *, album: str | None = None,

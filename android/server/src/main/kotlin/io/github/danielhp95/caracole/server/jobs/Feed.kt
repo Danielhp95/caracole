@@ -3,6 +3,8 @@ package io.github.danielhp95.caracole.server.jobs
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.web.Dates
+import io.github.danielhp95.caracole.core.youtube.Choose
+import io.github.danielhp95.caracole.core.youtube.YouTubeData
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -55,6 +57,12 @@ object Feed {
     val PRIMARY: Set<String> = setOf("Open", "Pick", "Fetch from there", "Open songbook", "Search the catalogue")
     const val SEARCH = "Search the catalogue"
 
+    /** feed.py's words of the videos a search answered, none of which fits its song. */
+    const val NO_VIDEOS = "YouTube answered with no videos."
+    const val ONE_VIDEO = "YouTube answered with one video, and it doesn't fit."
+    const val SOME_VIDEOS = "YouTube answered with {n} videos, and none fits."
+    const val USE_VIDEO = "Use this one"
+
     /** What `caracole fetch --song` says of a song that needs review first (commands/fetch.py). */
     private const val NEEDS_REVIEW = "needs review first"
     const val PICK_STAGE = "Not fetched: its UG sheet waits for the match. Pick it, with Fetch ticked, and we fetch it " +
@@ -98,12 +106,13 @@ object Feed {
      * job's alone), any other's never drawn; [picks] the songs of finished requests that wait for a pick now, by song
      * key; [songs], the artist and title of each one's song in the library, by job id, for one whose command doesn't
      * name them apart; [opened], the requests whose output comes with what each command printed; [now], the answer's time; [zone],
-     * the phone's, whose days Today and Earlier are and whose clock the times are shown on.
+     * the phone's, whose days Today and Earlier are and whose clock the times are shown on; [printed], a line a command
+     * printed as the phone says it (PhoneWords.printed), else as it is.
      */
     fun feed(jobs: List<Job>, lines: Map<Int, Line>, outcomes: Map<Int, Outcome> = emptyMap(),
              steps: Map<Int, List<Chip>> = emptyMap(), picks: Map<String, Pick> = emptyMap(),
              songs: Map<Int, Pair<String, String>> = emptyMap(), opened: Set<Int> = emptySet(), now: Instant = Instant.now(),
-             zone: ZoneId = ZoneId.systemDefault()): JsonObject {
+             zone: ZoneId = ZoneId.systemDefault(), printed: (Job, String) -> String = { _, line -> line }): JsonObject {
         val pending = waitingPicks(jobs, picks)
         val active = jobs.filter { it.active }.sortedWith(compareBy({ it.state != Job.RUNNING }, { it.id }))
         val queued = active.filter { it.state == Job.QUEUED }
@@ -111,7 +120,7 @@ object Feed {
         for (job in active) {
             val shown = if (job.state == Job.RUNNING) running(job, lines[job.id], steps[job.id] ?: Outcomes.steps(job), now)
                         else queued(job, queued.indexOf(job) + 1)
-            groups.getValue("Now") += plus(plus(shown, about(job, songs[job.id])), "output" to output(job, opened = job.id in opened, now, zone))
+            groups.getValue("Now") += plus(plus(shown, about(job, songs[job.id])), "output" to output(job, opened = job.id in opened, now, zone, printed))
         }
         val today = now.atZone(zone).toLocalDate()
         val over = jobs.filter { !it.active }.sortedWith(
@@ -131,7 +140,7 @@ object Feed {
             val needs = (said?.tone ?: job.state) == Job.FAILED && "actions" in shown && (done[job.key] ?: 0) < job.id
             val group = if (needs) "Needs you" else if (ended.toLocalDate() == today) "Today" else "Earlier"
             groups.getValue(group) += plus(plus(shown, about(job, songs[job.id])),
-                                           "output" to output(job, opened = job.id in opened, now, zone, picking = picking))
+                                           "output" to output(job, opened = job.id in opened, now, zone, printed, picking = picking))
         }
         return JsonObject(linkedMapOf(
             "active" to JsonPrimitive(jobs.count { it.active }),
@@ -175,6 +184,7 @@ object Feed {
             action(said.also, primary = false)?.let(actions::add)
         }
         if (chips != null) shown["steps"] = JsonArray(chips.map(Chip::asJson))
+        job.videos?.let { shown["videos"] = videos(job, it) }
         if (pick != null && pick.search) {  // a song the index didn't match: what caracole search finds, if not there
             val href = "/review?song=${pick.songId}"
             if (actions.none { (it["href"] as? JsonPrimitive)?.contentOrNull == href }) {
@@ -188,6 +198,31 @@ object Feed {
             "text" to JsonPrimitive(Dates.said(ended.toInstant(), now, zone)),
         ))
         return JsonObject(shown)
+    }
+
+    /** The videos YouTube answered a sheet's search with, none of which fits (feed._videos): what is said of them, and
+     * each with its address, made of its id, why it was refused and its Use this one. */
+    private fun videos(job: Job, videos: List<Choose.Refused>): JsonObject {
+        val said = when (videos.size) {
+            0 -> NO_VIDEOS
+            1 -> ONE_VIDEO
+            else -> SOME_VIDEOS.replace("{n}", videos.size.toString())
+        }
+        val song = job.songId?.takeIf { job.key.startsWith(JobCommands.YOUTUBE_SHEET) }
+        return JsonObject(linkedMapOf("said" to JsonPrimitive(said), "found" to JsonArray(videos.map { video ->
+            val href = YouTubeData.read().watchUrl(video.id)
+            val title = video.title.ifEmpty { href }
+            val entry = linkedMapOf<String, JsonElement>(
+                "title" to JsonPrimitive(title), "channel" to JsonPrimitive(video.channel),
+                "length" to JsonPrimitive(video.length), "why" to JsonPrimitive(video.why), "href" to JsonPrimitive(href))
+            if (song != null) entry["action"] = JsonObject(linkedMapOf(
+                "label" to JsonPrimitive(USE_VIDEO), "post" to JsonPrimitive("/youtube"),
+                "fields" to JsonObject(linkedMapOf(
+                    "song" to JsonPrimitive(song.toString()), "youtube" to JsonPrimitive(href),
+                    "identity" to JsonPrimitive(job.key.removePrefix(JobCommands.YOUTUBE_SHEET)))),
+                "aria" to JsonPrimitive("$USE_VIDEO: $title"), "primary" to JsonPrimitive(false)))
+            JsonObject(entry)
+        })))
     }
 
     private fun head(job: Job, tone: String, text: String): LinkedHashMap<String, JsonElement> = linkedMapOf(
@@ -238,7 +273,8 @@ object Feed {
 
     /** What the request ran: its title and when it was asked for, a lookup's stages, and each command with how it
      * went; [opened], what each printed. [picking]: it stopped only because the song needs a pick first. */
-    private fun output(job: Job, opened: Boolean, now: Instant, zone: ZoneId, picking: Boolean = false): JsonObject {
+    private fun output(job: Job, opened: Boolean, now: Instant, zone: ZoneId, printed: (Job, String) -> String,
+                       picking: Boolean = false): JsonObject {
         val meta = StringBuilder("${job.title} · asked ${Dates.said(job.queuedAt, now, zone)}")
         if (job.note.isNotEmpty()) meta.append(" · ${job.note}")
         job.secondsToSheet?.let { meta.append(" · sheet readable after ${PyFormat.fixed(it, 1)} s") }
@@ -248,7 +284,7 @@ object Feed {
             "stages" to JsonArray(job.stages.map {
                 stage(it, picking = picking && it.name == "sheet" && it.state == Job.SKIPPED)
             }),
-            "steps" to JsonArray(job.steps.map { step(it, opened, picking = picking && it.state == Job.FAILED) } +
+            "steps" to JsonArray(job.steps.map { step(it, opened, picking = picking && it.state == Job.FAILED) { printed(job, it) } } +
                                  listOfNotNull(said(job, opened))),
         ))
     }
@@ -272,13 +308,13 @@ object Feed {
         return JsonObject(shown)
     }
 
-    private fun step(step: Step, opened: Boolean, picking: Boolean): JsonObject {
+    private fun step(step: Step, opened: Boolean, picking: Boolean, printed: (String) -> String): JsonObject {
         val shown = linkedMapOf<String, JsonElement>("label" to JsonPrimitive(step.label),
                                                      "badge" to badge(step.state, picking))
         if (picking) shown["note"] = JsonPrimitive(PICK_STEP)
         if (opened) {
             val earlier = if (step.dropped != 0) listOf("… ${step.dropped} earlier lines") else emptyList()
-            shown["lines"] = JsonArray((earlier + step.output).map(::JsonPrimitive))
+            shown["lines"] = JsonArray((earlier + step.output.map(printed)).map(::JsonPrimitive))
         }
         return JsonObject(shown)
     }

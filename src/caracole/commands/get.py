@@ -245,6 +245,9 @@ class _Lines:
     def song(self, song_id: int, display: str) -> None:
         self._json({"song": {"id": song_id, "display": display}})
 
+    def refused(self, videos: list[dict[str, str]]) -> None:
+        self._json({"event": "videos", "videos": videos})
+
     def readable(self, files: Mapping[str, str], seconds: float) -> None:
         self._json({"files": dict(files), "seconds": round(seconds, 3)})
         first = not self.files

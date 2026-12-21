@@ -74,6 +74,9 @@ class Heard(Progress):
     def song(self, song_id, display):
         self.events.append(("song", song_id, display))
 
+    def refused(self, videos):
+        self.events.append(("refused", videos))
+
     def ends(self) -> dict[str, tuple[str, str]]:
         return {e[1]: (e[2], e[3]) for e in self.events if e[0] == "stage" and e[2] != "running"}
 
@@ -979,3 +982,29 @@ def test_the_ready_line_says_the_lyrics_are_transcribed():
         "chords only: you said it isn't sung")
     assert holds({"lyrics": "none"}) == "chords only, no lyrics"
     assert holds({}) == "chords"
+
+
+def test_a_search_none_of_whose_videos_fits_tells_each_and_why_with_no_run_more(setup, conn, fake, sites):
+    song = add_song(conn, "Nick Cani", "Vikingos veganos", duration_ms=200_000)
+    from caracole.youtube import search_query
+
+    query = search_query(song)
+    fake.search(query, entry("SomethingEl", "Nick Cani - Otra", "HyperFanes", 200),
+                entry(VIKINGOS, "Nick Cani - Vikingos veganos", "HyperFanes", 400))
+    result, heard = make(setup, None)
+    assert result.failed == "no video fits; give it one"
+    assert [e[1] for e in heard.events if e[0] == "refused"] == [[
+        {"id": "SomethingEl", "title": "Nick Cani - Otra", "channel": "HyperFanes", "length": "3:20",
+         "why": "another title"},
+        {"id": VIKINGOS, "title": "Nick Cani - Vikingos veganos", "channel": "HyperFanes", "length": "6:40",
+         "why": "too long: 6:40, and the song is 3:20"}]]
+    assert len(fake.argvs()) == 1
+
+
+def test_a_search_youtube_answers_with_no_video_tells_none(setup, conn, fake, sites):
+    song = add_song(conn, "Nick Cani", "Vikingos veganos", duration_ms=200_000)
+    from caracole.youtube import search_query
+
+    fake.search(search_query(song))
+    _, heard = make(setup, None)
+    assert [e[1] for e in heard.events if e[0] == "refused"] == [[]]

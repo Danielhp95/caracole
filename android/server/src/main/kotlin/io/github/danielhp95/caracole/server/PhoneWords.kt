@@ -20,10 +20,13 @@ import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.Outcome
 import io.github.danielhp95.caracole.server.jobs.Outcomes
 import io.github.danielhp95.caracole.server.jobs.Status
+import io.github.danielhp95.caracole.server.lookups.AudioRunner
 import io.github.danielhp95.caracole.server.lookups.ReviewRunner
 import io.github.danielhp95.caracole.server.lookups.YouTubeAuto
+import io.github.danielhp95.caracole.server.lookups.YouTubeSheetRunner
 import io.github.danielhp95.caracole.server.page.LibraryPage
 import io.github.danielhp95.caracole.server.pages.VersionsPage
+import io.github.danielhp95.caracole.server.routes.GuitarRoutes
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
 import io.github.danielhp95.caracole.server.routes.search.Looked
 import kotlinx.serialization.json.JsonArray
@@ -190,6 +193,19 @@ object PhoneWords {
         Swap("review-fetch-now", ReviewRunner.FETCH_SONG, PAIRED, after = ReviewRunner.FETCH_OR_NIGHTLY,
              words = byPairing("Fetch now on its card fetches it, or your computer after a sync.",
                                "Fetch now on its card fetches it.")),
+        Swap("youtube-gave-up", YouTubeSheetRunner.GAVE_UP_SEARCHED, "always: the phone's own pass, or a tap, is its next",
+             words = always("the next try picks another")),
+        Swap("lyrics-unread", AudioRunner.Words.text("picked_unread").substringAfter("({record}): "), PAIRED,
+             words = byPairing("your computer reads it after a sync, or Fetch does", "Fetch reads it")),
+        Swap("guitar-file-gone", GuitarRoutes.FILE_AGAIN, PAIRED,
+             words = byPairing("A sync with your computer or Fetch on its card may bring it again.",
+                               "Fetch on its card may bring it again.")),
+        Swap("guitar-tab-gone", GuitarRoutes.TAB_AGAIN, PAIRED,
+             words = byPairing("A sync with your computer or Fetch on its card may bring it again.",
+                               "Fetch on its card may bring it again.")),
+        Swap("queue-full", LookupForms.RUN_LOOKS, PAIRED,
+             words = byPairing("Your computer looks for it after a sync, or ask again once the queue empties.",
+                               "Ask again once the queue empties.")),
         // a review: the card's Pick
         Swap("review-command", ReviewRunner.REVIEW_SONG, ALWAYS, after = "", words = always("its card's Pick")),
         Swap("ug-review", UgSheetStage.REVIEW_WAY, ALWAYS, words = always("pick it on its card (Pick)")),
@@ -214,10 +230,13 @@ object PhoneWords {
     /**
      * The members of an answer that carry caracole's own words, the only ones said in the phone's: a stage's or a
      * mark's or a status's detail, an outcome's reason, why a site was left out, a hint, a refusal's error, a step's
-     * found; a request's line (`says` and `line`'s `text`) and a step's chip (`steps`' `name`). Never a title, an
-     * artist, a name, a query, a lyric, a command's printed lines or a site's own text, whatever words they hold.
+     * found, the lyrics search's notes on the song's lyrics; a request's line (`says` and `line`'s `text`) and a
+     * step's chip (`steps`' `name`). Never a title, an artist, a name, a query, a lyric, a command's printed lines
+     * (the Journal's, which [printed] says where they are caracole's own sentences) or a site's own text, whatever
+     * words they hold.
      */
-    private val OWN: Set<String> = setOf("detail", "reason", "why", "hint", "error", "found")
+    private val OWN: Set<String> = setOf("detail", "reason", "why", "hint", "error", "found", "lyrics_note",
+                                         "picked_why", "picked_note")
     private val OWN_IN: Map<String, Set<String>> = mapOf("text" to setOf("says", "line"), "name" to setOf("steps"))
 
     /** Whether the member [key] of an object that is its parent's [parent] carries caracole's own words. */
@@ -239,6 +258,40 @@ object PhoneWords {
             from = close + 1
         }
         return out.append(sayed(text.substring(from), facts)).toString()
+    }
+
+    /** How a line a command prints begins where what follows is caracole's own words, never a name a site or the owner
+     * wrote: a lookup's line of a stage, a pick's or a clear's, a review's. */
+    private val PRINTED: List<String> = LookupWords.SHORT.values.map { "$it: " } + listOf(
+        "${LyricsPickCommands.NOTHING_KEPT_LINE}: ", LyricsPickCommands.CLEARED, ReviewRunner.MATCHED, ReviewRunner.IN_REVIEW)
+
+    /**
+     * [line], one a command of [job] printed, in the phone's words for [facts] where it is caracole's own:
+     * - a stage's detail after a colon ("harptabs.com: failed: …; tried again tonight."), the detail said as the stage
+     *   itself is;
+     * - a site's index not read ([HarpTabsCommands.NOT_READ]), whole;
+     * - one that begins as [PRINTED] does, the swap's words it ends with.
+     * Any other line (a search's rows, a song's name) is left as it is, whatever words it holds.
+     */
+    fun printed(job: Job, line: String, facts: () -> Facts): String {
+        if (!touches(line)) return line
+        if (line.startsWith(HarpTabsCommands.NOT_READ)) return say(line, facts())
+        val bare = line.removeSuffix(".")
+        val detail = job.stages.map { it.detail.removeSuffix(".") }
+            .filter { it.isNotEmpty() && bare.endsWith(": $it") }.maxByOrNull { it.length }
+        if (detail != null) {
+            return bare.removeSuffix(detail) + say(detail, facts()) + line.substring(bare.length)
+        }
+        if (PRINTED.none { line.startsWith(it) }) return line
+        for (swap in SWAPS) {
+            val at = line.lastIndexOf(swap.computer)
+            if (at < 0) continue
+            val rest = line.substring(at + swap.computer.length)
+            val ends = if (swap.after == null) rest == "." || rest.isEmpty()
+                       else rest.startsWith("\"") && rest.indexOf("\"${swap.after}", 1) > 0
+            if (ends) return line.substring(0, at) + sayed(line.substring(at), facts())
+        }
+        return line
     }
 
     private fun sayed(text: String, facts: Facts): String {
@@ -311,8 +364,9 @@ object PhoneWords {
     }
 
     /** The page text the phone says in its own words, html-escaped, where no data carries it: the versions page's
-     * message and a refusal's page. */
-    private val PAGE_TEXT = setOf("versions-pin-later", "fetch-review-first")
+     * message and the refusals' pages. */
+    private val PAGE_TEXT = setOf("versions-pin-later", "fetch-review-first", "guitar-file-gone",
+                                  "guitar-tab-gone", "queue-full")
 
     /**
      * An HTML page as it is written: each JSON data block (`<script type="application/json"…>`) as [json] says its
@@ -404,6 +458,9 @@ object PhoneWords {
 
         /** [PhoneWords.outcome] with this phone's facts now. */
         fun outcome(job: Job, outcome: Outcome): Outcome = PhoneWords.outcome(job, outcome, facts())
+
+        /** [PhoneWords.printed] with this phone's facts now, read once a line holds a swap's words. */
+        fun printed(job: Job, line: String): String = PhoneWords.printed(job, line, ::facts)
 
         /** A line said outside a page (an alert's), in the phone's words. */
         fun line(text: String): String = if (touches(text)) say(text, facts()) else text

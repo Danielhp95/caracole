@@ -192,6 +192,11 @@ VIDEO_CMD_WORDS = ("NOT_A_VIDEO", "ASKING", "SEARCHED_VIDEO", "WONT_GIVE", "NOT_
 SEARCH_CMD_WORDS = ("QUOTED", "NO_WORD", "NO_SHEETS_HERE", "NOTHING_TO_SEARCH", "SEARCHED", "NONE_LATELY", "NONE_NOW")
 
 
+# Why a video is refused (youtube.py ``_refusal``), its ``{placeholders}`` filled as they are there
+REFUSALS = ("TRIED", "LIVE", "SHORT", "OTHER_TITLE", "OTHER_ARTIST", "TOO_LONG", "TOO_SHORT", "LONG_UNKNOWN",
+            "SHORT_UNKNOWN", "NO_REAL_LENGTH")
+
+
 def youtube_json() -> str:
     from caracole.commands import youtube as youtube_cmd
 
@@ -256,7 +261,11 @@ def youtube_json() -> str:
                 ("karaoke_channel", youtube._KARAOKE_CHANNEL), ("topic", youtube._TOPIC),
                 ("channel_suffix", youtube._CHANNEL_SUFFIX), ("official_audio", youtube._OFFICIAL_AUDIO),
                 ("official_video", youtube._OFFICIAL_VIDEO), ("cjk_letter", youtube._CJK_LETTER),
-                ("script_run", youtube._SCRIPT_RUN))},
+                ("script_run", youtube._SCRIPT_RUN), ("censored", youtube._CENSORED),
+                ("censor_mark", youtube._CENSOR_MARK))},
+            "censored_least": youtube.CENSORED_LEAST, "censored_per_mark": youtube.CENSORED_PER_MARK,
+            "refusals": {name.lower(): getattr(youtube, name) for name in REFUSALS},
+            "refused_chars": youtube.REFUSED_CHARS,
             "variant": youtube._VARIANT,
             "decoration": sorted(youtube._DECORATION),
             "cjk_decoration": sorted(youtube._CJK_DECORATION),
@@ -910,6 +919,31 @@ CHOOSE_CASES = [
 ]
 
 
+REN = _S("Ren", "Suicide", [])
+# Censored spellings, the marks that censor nothing, and a video for every reason one is refused: apart from
+# CHOOSE_CASES, which the seeded choices draw from.
+CENSORED_CASES: list[tuple] = [
+    (REN, [_v("star", "Ren - Suic*de", "Ren"), _v("bang", "Ren - Su!cide (Official Music Video)", "Ren", 214.0),
+           _v("wide", "Suic＊de", "Ren"), _v("two", "Ren Su**ide Lyrics", "x"), _v("lost", "Ren - Suicde", "Ren"),
+           _v("other", "Ren - Suic*ed", "Ren"), _v("bare", "Ren - *******", "Ren"), _v("end", "Ren - Suicid*", "Ren")],
+     213.0, []),
+    (REN, [_v("long", "Ren - Suic*de", "Ren", 300.0), _v("artist", "Suic*de", "Somebody Else", 213.0),
+           _v("clip", "Suicide", "Ren", 60.0), _v("tried", "Suicide", "Ren", 213.0),
+           _v("live", "Ren - Suicide", "Ren", None, live=True),
+           _v("short", "Ren - Suicide", "Ren", 30.0, short=True)], 213.0, ["tried".ljust(11, "x")]),
+    (REN, [_v("hour", "Ren - Suicide", "Ren", 3723.4), _v("clip", "Ren - Suicide", "Ren", 9.5),
+           _v("cut", "a" * 250, "b" * 201, 100.0)], None, []),
+    (_S("P!nk", "Punk", []), [_v("try", "P!nk - Try", "P!nk"), _v("name", "P!nk", "P!nk")], None, []),
+    (_S("Ke$ha", "Kecha", []), [_v("tik", "Ke$ha - Tik Tok", "Ke$ha")], None, []),
+    (_S("Kesha", "Kecha", []), [_v("tik", "Ke$ha - Tik Tok", "Kesha")], None, []),
+    (_S("The Beatles", "Help!", []), [_v("help", "The Beatles - Help!", "The Beatles")], None, []),
+    (_S("Johnny Mandel", "M*A*S*H", []), [_v("mash", "M*A*S*H", "Johnny Mandel"), _v("mush", "M*U*S*H", "Johnny Mandel")],
+     None, []),
+    (_S("Johnny Mandel", "Machash", []), [_v("mash", "M*A*S*H", "Johnny Mandel")], None, []),
+    (_S("Band", "Suicide Is Painless", []), [_v("both", "Band - Su!cide is P@inless", "Band")], None, []),
+]
+
+
 def _seeded_choices() -> list[tuple]:
     """Songs and videos of the cases above drawn together, the same in every process: most of them a case's song with
     some of its own videos and a few others, so that most draws choose one; some a song with any videos."""
@@ -945,15 +979,19 @@ def _duration(d: float | None):
 
 def test_the_choose_corpus():
     records = []
-    for song, videos, expected, skip in CHOOSE_CASES + _seeded_choices():
+    for song, videos, expected, skip in CHOOSE_CASES + _seeded_choices() + CENSORED_CASES:
         chosen = youtube.choose(song, videos, expected, skip=skip)
         ranked = youtube._ranked(song, videos, expected, skip=skip)
         records.append({"song": [song.artist, song.title, song.artists],
                         "videos": [[v.id, v.title, v.channel, _duration(v.duration), v.live, v.short] for v in videos],
                         "expected": expected, "skip": skip, "chosen": chosen.id if chosen else None,
-                        "ranked": [[v.id, *key] for key, v in ranked]})
+                        "ranked": [[v.id, *key] for key, v in ranked],
+                        "refused": [[r[name] for name in ("id", "title", "channel", "length", "why")]
+                                    for r in youtube.refused(song, videos, expected, skip=skip)]})
     assert len({r["chosen"] for r in records}) > 30 and sum(r["chosen"] is None for r in records) > 10
     assert sum(r["chosen"] is None for r in records) < len(records) / 3
+    whys = {r[4].split(":")[0] for record in records for r in record["refused"]}
+    assert whys == {getattr(youtube, name).split(":")[0] for name in REFUSALS}
     check(VECTORS / "youtube" / "choose.jsonl", jsonl(records, corpus="youtube/choose", made_by=MADE_BY))
 
 

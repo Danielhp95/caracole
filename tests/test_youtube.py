@@ -24,6 +24,7 @@ from caracole.youtube import (
     YtDlp,
     choose,
     parse_search,
+    refused,
     search_query,
 )
 from caracole.youtube_urls import video_id_from_url, watch_url
@@ -905,3 +906,83 @@ def test_a_downloads_duration_no_float_holds_is_an_answer_error_never_a_bug(fake
     monkeypatch.setattr(ytdlp, "_run", lambda *args: line + "\n")
     with pytest.raises(ProviderError, match="yt-dlp's answer isn't JSON: int too large to convert to float"):
         ytdlp.download(ID, into)
+
+
+# --- censored titles, and why a video is refused ------------------------------------------------------------
+
+
+def _fits_song(artist: str, title: str, video_title: str, channel: str = "") -> bool:
+    return choose(S(artist, title), [Video(ID, video_title, channel or artist, 213.0)], 213.0) is not None
+
+
+@pytest.mark.parametrize(("artist", "title", "video"), [
+    ("Ren", "Suicide", "Ren - Suic*de"),
+    ("Ren", "Suicide", "Ren - Su!cide (Official Music Video)"),
+    ("Ren", "Suicide", "Suic＊de"),  # a full-width mark
+    ("Ren", "Suicide", "Ren Su**ide Lyrics"),
+    ("Some Band", "Motherfucker", "Some Band - Motherf**ker"),
+    ("Some Band", "Suicide Is Painless", "Some Band - Su!cide is Painless"),
+])
+def test_a_censored_word_of_a_title_is_read_as_the_songs(artist, title, video):
+    assert _fits_song(artist, title, video)
+
+
+@pytest.mark.parametrize(("artist", "title", "video"), [
+    ("Ren", "Suicide", "Ren - Suicde"),  # a letter dropped
+    ("Ren", "Suicide", "Ren - Suic*ed"),  # another word
+    ("Ren", "Suicide", "Ren - S*****e"),  # too little of it written
+    ("Ren", "Suicide", "Ren - *******"),
+    ("Ren", "Suicide", "Ren - !!!"),
+    ("Ren", "Suicide", "Ren - Suicid*"),  # no letter after the mark
+    ("P!nk", "Punk", "P!nk - Try"),  # a name, not a censored word
+    ("Pink", "Punk", "P!nk - Try"),
+    ("Ke$ha", "Kecha", "Ke$ha - Tik Tok"),
+    ("The Beatles", "Helpe", "The Beatles - Help!"),
+    ("Johnny Mandel", "Machash", "Johnny Mandel - M*A*S*H"),
+    ("Johnny Mandel", "Mash", "Johnny Mandel - M*U*S*H"),
+    ("!!!", "Heart of Hearts", "!!! - ***"),
+])
+def test_a_mark_that_censors_nothing_of_the_songs_title_fits_nothing(artist, title, video):
+    assert not _fits_song(artist, title, video)
+
+
+def test_titles_with_marks_of_their_own_fit_as_before():
+    assert _fits_song("The Beatles", "Help!", "The Beatles - Help!")
+    assert _fits_song("Johnny Mandel", "M*A*S*H", "Johnny Mandel - M*A*S*H")
+    assert _fits_song("P!nk", "Try", "P!nk - Try (Official Video)")
+
+
+def test_a_censored_title_still_needs_the_artist_and_the_length():
+    song = S("Ren", "Suicide")
+    assert choose(song, [Video(ID, "Suic*de", "Somebody Else", 213.0)], 213.0) is None
+    assert choose(song, [Video(ID, "Ren - Suic*de", "Ren", 300.0)], 213.0) is None
+
+
+def test_each_video_refused_says_the_rule_that_refused_it():
+    song = S("Ren", "Suicide")
+    videos = [Video("tried000000", "Ren - Suicide", "Ren", 213.0), Video("live0000000", "Ren - Suicide", "Ren", live=True),
+              Video("short000000", "Ren - Suicide", "Ren", 30.0, short=True), Video("title000000", "Ren - Hi Ren", "Ren", 513.0),
+              Video("artist00000", "Suicide", "Somebody Else", 213.0), Video("long0000000", "Ren - Suicide", "Ren", 300.0),
+              Video("clip0000000", "Ren - Suicide", "Ren", 60.0)]
+    why = {r["id"]: r["why"] for r in refused(song, videos, 213.0, skip=["tried000000"])}
+    assert why == {"tried000000": "tried before, and it couldn't be downloaded", "live0000000": "a live stream",
+                   "short000000": "a YouTube Short", "title000000": "another title",
+                   "artist00000": "another artist: neither its title nor its channel names Ren",
+                   "long0000000": "too long: 5:00, and the song is 3:33",
+                   "clip0000000": "too short: 1:00, and the song is 3:33"}
+    unknown = refused(song, [Video("long0000000", "Ren - Suicide", "Ren", 3723.0),
+                             Video("clip0000000", "Ren - Suicide", "Ren", 10.0)], None)
+    assert [(r["length"], r["why"]) for r in unknown] == [
+        ("1:02:03", "too long: 1:02:03, and we don't know the song's length"),
+        ("0:10", "too short: 0:10, and we don't know the song's length")]
+
+
+def test_a_video_is_refused_or_ranked_never_both_nor_neither():
+    from test_conformance_youtube import CHOOSE_CASES
+
+    from caracole.youtube import _ranked
+
+    for song, videos, expected, skip in CHOOSE_CASES:
+        fit = [v.id for _, v in _ranked(song, videos, expected, skip=skip)]
+        no = [r["id"] for r in refused(song, videos, expected, skip=skip)]
+        assert sorted(fit + no) == sorted(v.id for v in videos) or len(videos) > 8
