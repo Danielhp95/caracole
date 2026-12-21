@@ -3,7 +3,8 @@
 caracole runs on a server as a nightly service, with its library page on your network. There are
 two ways to set it up:
 
-- **[NixOS](#nixos)**: the flake's module, `nixosModules.default`.
+- **[NixOS](#nixos)**: the flake's module, `nixosModules.default`, installed as [nixos.md](nixos.md)
+  says.
 - **[Ubuntu 24.04 without Nix](#ubuntu-2404-without-nix)**: apt, a few downloads checked against
   their SHA-256, and systemd units that do what the module does.
 
@@ -40,19 +41,9 @@ LAN or tailnet, never the internet.
 
 ### 1. The flake and the module
 
-In your system flake's `flake.nix`:
-
-```nix
-    # The chord sheet library; its nixosModules.default runs it nightly.
-    caracole.url = "github:Danielhp95/caracole";
-    caracole.inputs.nixpkgs.follows = "nixpkgs";
-```
-
-A new commit on caracole's `main` reaches the host after `nix flake update caracole` and a switch.
-With `follows`, caracole builds and runs its tests with your nixpkgs. If your tomlkit or ChordPro is
-newer than caracole supports yet (tomlkit 0.15.1, ChordPro 6.060), the build fails. Without the
-line, caracole builds with its own nixpkgs. Then, in the host's configuration (with `inputs` in
-`specialArgs`):
+Add caracole as a flake input, import its module and enable it: [nixos.md](nixos.md) has the
+steps, and [every option of the module](nixos.md#every-option). The sections below add to that
+configuration, kept here in a file of its own (with `inputs` in `specialArgs`):
 
 ```nix
 # hosts/nuc/caracole.nix: caracole, and (sections 2 and 3) Syncthing and restic.
@@ -76,22 +67,10 @@ in
 }
 ```
 
-Every option of `nix/module.nix`:
-
-| Option | Default | What |
-|---|---|---|
-| `dataDir` | `"/var/lib/caracole"` | the data folder, created `caracole:caracole` 0710 when missing |
-| `libraryDir`, `musicDir`, `stateDir`, `cacheDir` | in `dataDir` | one folder each, elsewhere; none inside another |
-| `schedule` | `"*-*-* 03:30"` | when the run starts (systemd.time(7)), up to 45 minutes late |
-| `settings` | `{ }` | caracole.toml; unknown keys are fatal, and the folder keys come from the options |
-| `web.enable` | `false` | caracole-web |
-| `web.address`, `web.port` | `"127.0.0.1"`, `8737` | where it listens (a port of 1024 or above) |
-| `web.allowedHosts` | `[ ]` | names it answers to beyond localhost, the host's name and its `.local` name |
-| `web.openFirewall` | `false` | opens `web.port` on every interface, for a LAN address |
-| `autochords.enable` | `false` | auto-chords (section 4) |
-| `autochords.cuda` | `false` | the GPU for transcriptions from the audio, in caracole-web and `caracole-admin` alone, with `autochords.enable` (section 4) |
-| `autochords.btcWeights`, `autochords.beatCheckpoint`, `autochords.whisperModel`, `autochords.separatorModel` | `null` | model files other than the package's |
-| `package`, `autochords.package` | the flake's builds | |
+A new commit on caracole's `main` reaches the host after `nix flake update caracole` and a switch.
+caracole builds with its own nixpkgs. With `caracole.inputs.nixpkgs.follows = "nixpkgs";` beside the
+input, it builds and runs its tests with yours: if your tomlkit or ChordPro is newer than caracole
+supports yet (tomlkit 0.15.1, ChordPro 6.060), the build fails.
 
 ### 2. Syncthing for the library and the music
 
