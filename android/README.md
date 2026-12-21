@@ -921,7 +921,7 @@ file once however many backups hold it. The indexes aren't backed up: they come 
 - **A new phone**: Android's own backup doesn't carry caracole's library (the app turns it off), so Backups says
   the two ways to move it. Save a copy here and Restore from a file there brings the library (songs, versions,
   songbooks, picks, kept files); Export here and Import a file there, in Settings, brings the library and, ticked,
-  the site indexes too. Either way the new phone keeps its own cooldowns and pace, and a computer it syncs with
+  the site catalogues too. Either way the new phone keeps its own cooldowns and pace, and a computer it syncs with
   next gets the library as the phone's.
 - **Restore**, on a backup's row (asked first), first backs up the library as it is, in a box of its own, **Before a
   restore** (the newest three kept), so a restore can be undone by restoring that one. With no room for it, the
