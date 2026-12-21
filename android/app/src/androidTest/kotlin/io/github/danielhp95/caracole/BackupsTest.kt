@@ -35,6 +35,7 @@ import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.lookups.BackupRunner
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -48,6 +49,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 
 /**
@@ -231,6 +234,43 @@ class BackupsTest {
             assertNotNull(Songs.list(db).firstOrNull { it.title == "Matador" })
         }
         waitUntil("the pages made again by the render job", 120_000) { !phone.render.stale() }
+    }
+
+    @Test fun aSavedCopyTakenInIsAskedToRestoreByTheScreenThatComesBackAfterARotation() {
+        seed("Matador", "e|-2-4-5-|".toByteArray())
+        val phone = Caracole.phone(context)
+        val made = runBlocking {
+            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.BY_HAND)).first.id) }
+        }
+        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+        val backup = Backups.list(phone.parts.stateDir).first()
+        val saved = File(context.cacheDir, "turned.zip").apply { outputStream().use { Backups.exportTo(backup.file, it) } }
+        val taken = Backups.FROM_FILE + backup.file.name.removePrefix(Backups.BY_HAND)
+        // A job ahead of it holds the queue's worker, so the file is still being read as the screen turns.
+        val release = CountDownLatch(1)
+        phone.queue.submit(JobSpec(title = "ahead", key = "ahead:turned", kind = "test", stages = emptyList(),
+                                   run = { release.await(60, TimeUnit.SECONDS) }))
+        Intents.init()
+        try {
+            intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
+                .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(saved))))
+            ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
+                waitUntil("the backups listed", 30_000) { backup.file.name in listed(scenario) }
+                onActivity(scenario) { it.findViewById<Button>(R.id.restore_file).performClick() }
+                intended(hasAction(Intent.ACTION_OPEN_DOCUMENT))
+                scenario.recreate()
+                release.countDown()
+                waitUntil("the file taken in and its restore asked by the screen that came back", 60_000) {
+                    onActivity(scenario) { it.asked?.isShowing == true }
+                }
+                waitUntil("the file listed", 30_000) { taken in listed(scenario) }
+                onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_NEGATIVE).performClick() }
+            }
+        } finally {
+            release.countDown()
+            Intents.release()
+            saved.delete()
+        }
     }
 
     @Test fun theDailyBackupIsScheduledAndRunQueuesABackupLabelledDaily() {

@@ -79,6 +79,7 @@ object Feed {
         "remove" to "remove", PhoneKinds.RENDER.kind to "pages", PhoneKinds.REDRAW.kind to "pages",
         PhoneKinds.CATALOGUES.kind to "download", PhoneKinds.MODELS.kind to "download",
         PhoneKinds.INBOX.kind to "file", PhoneKinds.BACKUP.kind to "file", PhoneKinds.RESTORE.kind to "file",
+        PhoneKinds.TAKE_IN.kind to "file",
     )
 
     /** The commands whose words are a song's artist and title. */

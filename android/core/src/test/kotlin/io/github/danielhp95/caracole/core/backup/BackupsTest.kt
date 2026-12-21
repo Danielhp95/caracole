@@ -854,6 +854,156 @@ class BackupsTest {
         for (prefix in OwnRecords.SONGS) assertTrue(prefix in SongKv.PER_SONG, "$prefix is no per-song record")
     }
 
+    // --- what runs beside a backup or a restore ---------------------------------------------------------------------
+
+    /** Creep's sheet on [phone] made [text], kept as a new file of its version. */
+    private fun sheetMade(phone: Phone, text: String) {
+        val creep = phone.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        val sheet = phone.read { db -> Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" } }
+        phone.write { db -> Kept.keepFile(db, phone.store, creep, sheet.versionId, "sheet.txt", text.toByteArray(), 0, "2026-11-05T08:00:00Z") }
+    }
+
+    private fun sheetSha(phone: Phone): String = phone.read { db ->
+        val creep = Songs.byKey(db, "radiohead/creep")!!
+        Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" }.sha256
+    }
+
+    /** Three saved copies of another phone whose sheet is none of [phone]'s: taken in, they rotate out the oldest
+     * copy taken in before them, and name none of its sheet's bytes. */
+    private fun othersCopies(): List<ByteArray> {
+        val other = phone()
+        sheetMade(other, "[G]another phone's")
+        return (2..4).map { saved(make(other, at(it))) }
+    }
+
+    /** [phone] whose backups are one saved copy of its library taken in, the one backup that holds its sheet's bytes:
+     * that copy. */
+    private fun withOneCopyTakenIn(phone: Phone): File {
+        val bytes = saved(make(phone, at(1)))
+        backups(phone).deleteRecursively()
+        return Backups.takeIn(bytes.inputStream(), phone.state, null)
+    }
+
+    @Test fun aBackupBeingRestoredIsNeverRotatedOutByATakeInThatEndsMeanwhile() {
+        val phone = phone()
+        val restored = withOneCopyTakenIn(phone)
+        val library = phone.read { db -> library(db) }
+        sheetMade(phone, "[G]since")
+        val copies = othersCopies()
+        var taken = false
+        Backups.restore(phone.database, phone.store, restored, putBack = { db, own ->
+            OwnRecords.putBack(db, own)
+            if (!taken) {
+                taken = true
+                for (bytes in copies) Backups.takeIn(bytes.inputStream(), phone.state, null)
+            }
+        })
+        assertTrue(taken)
+        assertEquals(library, phone.read { db -> library(db) })
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
+        // Once the restore is over, the next take-in rotates it out.
+        Backups.takeIn(copies.first().inputStream(), phone.state, null)
+        assertFalse(restored.exists())
+    }
+
+    @Test fun aTakeInThatEndsWhileABackupIsMadeSweepsNoneOfItsFiles() {
+        val phone = phone()
+        withOneCopyTakenIn(phone)
+        val sha = sheetSha(phone)
+        val copies = othersCopies()
+        val check = Backups.check
+        var taken = false
+        Backups.check = { copy ->
+            if (!taken) {
+                taken = true
+                for (bytes in copies) Backups.takeIn(bytes.inputStream(), phone.state, null)
+            }
+            check(copy)
+        }
+        val made = try {
+            make(phone, at(5))
+        } finally {
+            Backups.check = check
+        }
+        assertTrue(taken)
+        assertEquals(0, Backups.of(made)!!.missing)
+        assertTrue(sha in blobs(phone))
+    }
+
+    @Test fun aRestoreRefusedOrFailedLeavesTheEarlierWayBackInPlace() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        Backups.restore(phone.database, phone.store, made, backupFirst = at(2))
+        val wayBack = Backups.list(phone.state).single { it.label == Backups.BEFORE_RESTORE }.file
+        // A backup whose sheet no file or blob holds any more: refused whole.
+        sheetMade(phone, "[G]lost")
+        val lost = make(phone, at(3), Backups.DAILY)
+        val lostSha = sheetSha(phone)
+        sheetMade(phone, "[G]now")
+        File(File(backups(phone), Backups.BLOBS), lostSha).delete()
+        // A newer caracole's, refused; an older one's whose migration fails.
+        val newer = made.copyTo(File(backups(phone), "daily-2026-11-04T080000Z.sqlite")).also {
+            BundledSQLiteDriver().open(it.path).use { c -> c.execSQL("PRAGMA user_version = ${Database.SCHEMA_VERSION + 1}") }
+        }
+        val older = olderBackup(phone, made, 13, day = 1, rows = false) { it.execSQL("DROP TRIGGER ug_keys_words") }
+        val now = phone.read { db -> library(db) }
+        for ((i, refused) in listOf(lost, newer, older, lost, newer, older).withIndex()) {
+            assertFailsWith<Exception>(refused.name) {
+                Backups.restore(phone.database, phone.store, refused, backupFirst = at(10 + i))
+            }
+            assertEquals(now, phone.read { db -> library(db) }, refused.name)
+        }
+        assertEquals(listOf(wayBack), Backups.list(phone.state).filter { it.label == Backups.BEFORE_RESTORE }.map { it.file })
+    }
+
+    @Test fun aRestoreRunAgainAfterItsFilesFailedMakesNoSecondBackupFirst() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        val creep = phone.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        val sheet = phone.read { db -> Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" } }
+        sheetMade(phone, "[G]since")
+        val folder = File(phone.library, sheet.path).parentFile
+        assumeTrue("a folder this process can't write to (not root)", folder.setWritable(false) && !folder.canWrite())
+        try {
+            assertFailsWith<PartlyRestored> { Backups.restore(phone.database, phone.store, made, backupFirst = at(2)) }
+        } finally {
+            folder.setWritable(true)
+        }
+        val wayBack = Backups.list(phone.state).filter { it.label == Backups.BEFORE_RESTORE }.map { it.file }
+        assertEquals(1, wayBack.size, "the library before the restore, its way back")
+        val again = Backups.restore(phone.database, phone.store, made, backupFirst = at(3))
+        assertTrue(again.undoable, "the first one's backup undoes it")
+        assertEquals(wayBack, Backups.list(phone.state).filter { it.label == Backups.BEFORE_RESTORE }.map { it.file })
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
+    }
+
+    @Test fun aFileTakenInStopsBeforeItLeavesThePhoneTooLittleRoomOrHoldsTooManyFiles() {
+        val old = phone()
+        val bytes = saved(make(old, at(1)))
+        val fresh = newPhone()
+        // Its size unknown (a provider that says none): the room left is checked as it is read.
+        Backups.freeSpace = { Backups.TAKE_IN_ROOM - 1 }
+        try {
+            val refused = assertFailsWith<NotABackupFile> { Backups.takeIn(bytes.inputStream(), fresh.state, null) }
+            assertTrue(refused.message!!.isNotBlank())
+        } finally {
+            Backups.freeSpace = { it.usableSpace }
+        }
+        assertEquals(emptyList(), Backups.list(fresh.state))
+        val members = Backups.takeInMembers
+        Backups.takeInMembers = 2
+        try {
+            val refused = assertFailsWith<NotABackupFile> { Backups.takeIn(bytes.inputStream(), fresh.state, null) }
+            assertTrue(refused.message!!.isNotBlank())
+        } finally {
+            Backups.takeInMembers = members
+        }
+        assertEquals(emptyList(), Backups.list(fresh.state))
+        assertEquals(emptyList(), backups(fresh).list()?.filter { it != Backups.BLOBS } ?: emptyList<String>())
+        Backups.takeIn(bytes.inputStream(), fresh.state, null)
+        assertEquals(1, Backups.list(fresh.state).size)
+    }
+
     private companion object {
         /** The library's tables (Take's backup's). */
         val TABLES = listOf("songs", "versions", "files", "removed", "kv", "phone_overrides", "phone_songbooks")

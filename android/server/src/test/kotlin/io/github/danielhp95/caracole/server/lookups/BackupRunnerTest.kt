@@ -114,6 +114,54 @@ class BackupRunnerTest {
         assertEquals(emptyList(), Backups.list(phone.parts.stateDir))
     }
 
+    @Test fun aSavedCopyIsTakenInAsAQueuedJobWhoseOutcomeNamesTheBackup() {
+        val old = phone()
+        assertEquals(Job.DONE, run(old, old.runner.backup(Backups.BY_HAND)).state)
+        val saved = java.io.ByteArrayOutputStream().also {
+            Backups.exportTo(Backups.list(old.parts.stateDir).single().file, it)
+        }.toByteArray()
+        val fresh = phone(fixture = null)
+        val spec = fresh.runner.takeIn("caracole-by-hand.zip") { saved.inputStream() to saved.size.toLong() }
+        assertEquals(PhoneKinds.TAKE_IN.kind, spec.kind)
+        assertEquals(emptyList(), spec.commands, "a job of the phone's own, its run the runner's")
+        val job = run(fresh, spec)
+        assertEquals(Job.DONE, job.state, job.asJson().toString())
+        val taken = Backups.list(fresh.parts.stateDir).single()
+        assertEquals(Backups.FROM_FILE, taken.label)
+        assertEquals(taken.file.name, BackupRunner.takenIn(job))
+        // A file that is no saved copy fails, nothing listed, and names no backup.
+        val other = phone(fixture = null)
+        val refused = run(other, other.runner.takeIn("notes.zip") { "no zip".byteInputStream() to null })
+        assertEquals(Job.FAILED, refused.state)
+        assertEquals("failed", JobViews.line(refused).tone)
+        assertNull(BackupRunner.takenIn(refused))
+        assertEquals(emptyList(), Backups.list(other.parts.stateDir))
+    }
+
+    @Test fun aTakeInQueuedWhileARestoreRunsWaitsForIt() {
+        val phone = phone()
+        assertEquals(Job.DONE, run(phone, phone.runner.backup(Backups.BY_HAND)).state)
+        val backup = Backups.list(phone.parts.stateDir).single()
+        val saved = java.io.ByteArrayOutputStream().also { Backups.exportTo(backup.file, it) }.toByteArray()
+        val opened = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        // A job ahead of both holds the worker: the take-in's file is opened only once the restore before it ended.
+        val ahead = phone.queue.submit(JobSpec(title = "ahead", key = "ahead", kind = "test", stages = emptyList(),
+                                               run = { release.await(30, TimeUnit.SECONDS) })).first
+        val restore = phone.queue.submit(phone.runner.restore(backup)).first
+        var restoreOver: String? = null
+        val take = phone.queue.submit(phone.runner.takeIn("copy.zip") {
+            restoreOver = phone.queue.job(restore.id)?.state
+            opened.countDown()
+            saved.inputStream() to null
+        }).first
+        release.countDown()
+        runBlocking { withTimeout(60_000) { phone.queue.await(take.id) } }
+        assertTrue(opened.await(0, TimeUnit.SECONDS))
+        assertEquals(Job.DONE, restoreOver)
+        assertEquals(Job.DONE, phone.queue.job(ahead.id)!!.state)
+    }
+
     @Test fun aRestoreIsAQueuedJobThatKeepsThisSidesCooldownsAndOwesThePagesAgain() {
         val phone = phone()
         assertEquals(Job.DONE, run(phone, phone.runner.backup(Backups.BY_HAND)).state)

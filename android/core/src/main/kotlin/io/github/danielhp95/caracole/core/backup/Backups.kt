@@ -16,6 +16,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
+import java.io.FilterInputStream
+import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -77,7 +79,8 @@ class NotABackupFile(message: String, cause: Throwable? = null) : IOException(me
  * One that can't put back every kept file's bytes is refused whole ([NotRestorable]). Every method that reads or writes
  * the database is called inside Database.write (or, for [restore], takes it).
  *
- * A backup being exported ([exportTo]) is never rotated out, nor are the blobs it names swept, until its export ends.
+ * A backup being exported ([exportTo]) or restored ([restore]) is never rotated out, nor are the blobs it names swept,
+ * until its export or restore ends, whatever ends beside it (a take-in, another backup made).
  *
  * A saved copy (an export's zip, from this phone or another) is taken in as a backup of its own label, [FROM_FILE]
  * ([takeIn]), checked whole first, and then restored as any backup is.
@@ -123,12 +126,26 @@ object Backups {
     @Volatile
     var takeInMax: Long = SyncFiles.IMPORT_MAX
 
+    /** The most members a saved copy taken in may hold, its copy and its kept files (a test gives fewer). */
+    @Volatile
+    var takeInMembers: Int = 200_000
+
+    /** The free space a take-in leaves the phone at least: checked as each member starts and every [ROOM_EVERY] bytes
+     * staged, so a file whose size its provider doesn't say (or whose members inflate far past it) stops in words
+     * before it fills the disk. */
+    const val TAKE_IN_ROOM: Long = 128L shl 20
+    private const val ROOM_EVERY: Long = 4L shl 20
+
     private val random = SecureRandom()
 
     /** What [rotate] and [sweep] check under, and the backups being exported or restored meanwhile (their absolute
-     * paths), which neither deletes. */
+     * paths, each with how many hold it), which neither deletes. */
     private val lock = Any()
-    private val exporting = HashSet<String>()
+    private val held = HashMap<String, Int>()
+
+    /** How many backups are being made meanwhile: while any is, [sweep] deletes nothing, as the blobs a copy keeps (and
+     * those it found kept already, which it keeps no copy of) are named by no backup until it takes its place. */
+    private var making = 0
 
     /** The staging folders of the saved copies being taken in meanwhile (their names: [TAKING]...[PART]). */
     private val taking = HashSet<String>()
@@ -142,18 +159,24 @@ object Backups {
 
     /** [make] at [stamp] (a stored time): Take.backupBeforeSync's too. A blob that can't be written (no room, a write
      * that failed) is an IOException, and no backup is made: a file that can't be read, or no longer holds its row's
-     * bytes, is one the backup doesn't hold ([Backup.missing]). */
-    internal fun makeAt(db: Db, lib: LibraryStore, stateDir: File, stamp: String, label: String): File? {
+     * bytes, is one the backup doesn't hold ([Backup.missing]). [rotateNow] false leaves the older ones of its label
+     * for its caller to rotate (a restore's, once it changed the library). */
+    internal fun makeAt(db: Db, lib: LibraryStore, stateDir: File, stamp: String, label: String,
+                        rotateNow: Boolean = true): File? {
         require(label in LABELS) { "no backup is labelled $label: a backup is ${LABELS.joinToString(", ")}" }
         val folder = File(stateDir, FOLDER)
         folder.mkdirs()
         folder.listFiles()?.filter { it.isFile && isCutShort(it.name) }?.forEach { it.delete() }
-        synchronized(lock) { sweepTakes(folder) }
+        synchronized(lock) {
+            sweepTakes(folder)
+            making++
+        }
+        var counted = true
         val target = File(folder, "$label-${Stamps.stampOf(stamp).replace(":", "")}$SUFFIX")
         val part = File(folder, "${target.name}.${hex(6)}$PART")
         val blobs = File(folder, BLOBS)
-        val kept = keptRows(db)
         try {
+            val kept = keptRows(db)
             BackupTables.fresh(part)
             val fresh = kept.groupBy { it.second }.filterKeys { !File(blobs, it).isFile }
             val bytes = fresh.values.sumOf { rows -> rows.firstNotNullOfOrNull { size(lib, it.first) } ?: 0L }
@@ -165,13 +188,18 @@ object Backups {
         } catch (e: Throwable) {
             // The blobs this copy kept are named by no backup now.
             part.delete()
-            runCatching { synchronized(lock) { sweep(folder) } }
+            synchronized(lock) {
+                making--
+                counted = false
+                runCatching { sweep(folder) }
+            }
             throw e
         } finally {
             part.delete()
+            if (counted) synchronized(lock) { making-- }
         }
         synchronized(lock) {
-            rotate(folder, label, target)
+            if (rotateNow) rotate(folder, label, target)
             sweep(folder)
         }
         return target
@@ -212,18 +240,13 @@ object Backups {
      * every one ([Backup.missing]). Meanwhile the backup is never rotated out nor its blobs swept (a backup made
      * beside it, the daily one or a sync's). [out] is left open for its caller to close.
      */
-    fun exportTo(file: File, out: OutputStream) {
-        val key = file.toPath().toAbsolutePath().normalize().toString()
-        synchronized(lock) {
-            require(of(file) != null) { "no backup at $file" }
-            exporting += key
-        }
-        try {
-            val blobs = File(file.parentFile, BLOBS)
-            val kept = BackupTables.keptOf(file)
-            val lacking = kept.filter { !File(blobs, it.second).isFile }.map { it.first }
-            if (lacking.isNotEmpty()) throw IOException("the backup doesn't hold ${count(lacking.size)}: ${some(lacking)}")
-            val zip = ZipOutputStream(out)
+    fun exportTo(file: File, out: OutputStream): Unit = holding(file, { require(of(file) != null) { "no backup at $file" } }) {
+        val blobs = File(file.parentFile, BLOBS)
+        val kept = BackupTables.keptOf(file)
+        val lacking = kept.filter { !File(blobs, it.second).isFile }.map { it.first }
+        if (lacking.isNotEmpty()) throw IOException("the backup doesn't hold ${count(lacking.size)}: ${some(lacking)}")
+        // Its Deflater's memory freed as it ends, [out] left open for its caller.
+        ZipOutputStream(unclosed(out)).use { zip ->
             zip.putNextEntry(ZipEntry(file.name))
             file.inputStream().use { it.copyTo(zip) }
             zip.closeEntry()
@@ -233,9 +256,6 @@ object Backups {
                 zip.closeEntry()
             }
             zip.finish()
-            zip.flush()
-        } finally {
-            synchronized(lock) { exporting -= key }
         }
     }
 
@@ -247,8 +267,9 @@ object Backups {
      * Read whole into a staging folder of its own before anything is placed: its members must be one copy named as a
      * backup is and `blobs/<sha256>` alone (no other name, folder or path, nor one twice; a member's name is never used
      * as a path), each blob its name's bytes by SHA-256, the copy one SQLite's quick check passes, of a schema this
-     * caracole restores, whose kept files are exactly those blobs; at most [takeInMax] read in all, and none taken
-     * without free space of twice its [size] where it is known. Otherwise a [NotABackupFile] in words, and the
+     * caracole restores, whose kept files are exactly those blobs; at most [takeInMax] read in all and
+     * [takeInMembers] members, none taken without free space of twice its [size] where it is known, and none staged
+     * past leaving [TAKE_IN_ROOM] free. Otherwise a [NotABackupFile] in words, and the
      * backups folder as it was. A write that fails (the disk full, say) is its IOException, nothing placed either.
      */
     fun takeIn(input: InputStream, stateDir: File, size: Long?): File {
@@ -263,7 +284,8 @@ object Backups {
         }
         try {
             if (!stage.mkdir()) throw IOException("$stage couldn't be made")
-            val (name, shas) = staged(ZipInputStream(input), stage)
+            // Its Inflater's memory freed as it ends, [input] left open for its caller.
+            val (name, shas) = ZipInputStream(unclosed(input)).use { staged(it, stage) }
             val copy = File(stage, COPY)
             checkCopy(copy, shas)
             val stamp = name.substring(named(name)!!.first.length + 1, name.length - SUFFIX.length)
@@ -286,6 +308,18 @@ object Backups {
         }
     }
 
+    /** [input], whose close does nothing: a zip stream over it is closed, freeing its native memory, and [input] is
+     * left for its caller. */
+    private fun unclosed(input: InputStream): InputStream = object : FilterInputStream(input) {
+        override fun close() {}
+    }
+
+    /** [out], whose close only flushes it: as [unclosed], for a zip written to it. */
+    private fun unclosed(out: OutputStream): OutputStream = object : FilterOutputStream(out) {
+        override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+        override fun close() = out.flush()
+    }
+
     /** In a staging folder: the copy taken in, and its blobs under [BLOBS]. */
     private const val COPY = "copy.sqlite"
 
@@ -298,12 +332,22 @@ object Backups {
         var copy: String? = null
         val shas = LinkedHashSet<String>()
         var read = 0L
+        var members = 0
+        var roomAt = 0L
+        fun room() {
+            if (freeSpace(stage) < TAKE_IN_ROOM) throw NotABackupFile("there isn't room for it on the phone")
+            roomAt = read
+        }
         while (true) {
             val entry = try {
                 zip.nextEntry
             } catch (e: IOException) {
                 throw NotABackupFile("it isn't a whole zip (${e.message ?: e.javaClass.simpleName})", e)
             } ?: break
+            if (++members > takeInMembers) {
+                throw NotABackupFile("it holds more files than a saved copy can ($takeInMembers)")
+            }
+            room()
             val name = entry.name
             val sha = name.removePrefix("$BLOBS/").takeIf { name.startsWith("$BLOBS/") && SHA256.matches(it) }
             val to = when {
@@ -330,6 +374,7 @@ object Backups {
                     if (n < 0) break
                     read += n
                     if (read > takeInMax) throw NotABackupFile("it holds more than a saved copy can (${said(takeInMax)})")
+                    if (read - roomAt >= ROOM_EVERY) room()
                     digest.update(buffer, 0, n)
                     out.write(buffer, 0, n)
                 }
@@ -401,29 +446,53 @@ object Backups {
      *
      * Given [backupFirst], a backup labelled [BEFORE_RESTORE] of the library as it is is made at that time first, in
      * the same write, so the restore can be undone by restoring it; with no room for one (the owner's choice of
-     * 2026-12-20), the restore goes on with no way back, [Restored.undoable] false. A blob that can't be written is
-     * an IOException and nothing is restored. Meanwhile [file] is never rotated out, a backup made first restored
-     * itself among them.
+     * 2026-12-20), the restore goes on with no way back, [Restored.undoable] false. It is made only once the
+     * restore's checks pass (one refused makes none), takes an older one's place only once the tables came back, and
+     * is deleted again when the restore fails before changing anything, so refused or failed restores never rotate
+     * out the way back; a restore run again after a [PartlyRestored] makes none (its first run's undoes it). A blob that can't be written is
+     * an IOException and nothing is restored. From its start to its end [file] is never rotated out nor its blobs
+     * swept, by the backup made first (a [BEFORE_RESTORE] backup restored itself among them) or by a take-in or backup
+     * that ends meanwhile.
      */
     fun restore(database: Database, lib: LibraryStore, file: File,
                 keep: (Db) -> JsonObject = OwnRecords::document,
                 putBack: (Db, JsonObject) -> Unit = OwnRecords::putBack,
                 backupFirst: Instant? = null): Restored = database.writeBlocking { db ->
-        val first = if (backupFirst == null) null else {
-            val key = file.toPath().toAbsolutePath().normalize().toString()
-            synchronized(lock) { exporting += key }
-            try {
-                makeAt(db, lib, file.parentFile.parentFile, Stamps.of(backupFirst), BEFORE_RESTORE)
-            } finally {
-                synchronized(lock) { exporting -= key }
-            }
+        holding(file) { restoreHeld(db, lib, file, keep, putBack, backupFirst) }
+    }
+
+    /** [block] run with [file] among the backups [rotate] never deletes, nor [sweep] the blobs of (a take-in or a
+     * backup made beside it, the daily one or a sync's, may rotate and sweep meanwhile). */
+    private fun <T> holding(file: File, first: () -> Unit = {}, block: () -> T): T {
+        val key = keyOf(file)
+        synchronized(lock) {
+            first()
+            held.merge(key, 1, Int::plus)
         }
+        try {
+            return block()
+        } finally {
+            synchronized(lock) { held.compute(key) { _, n -> if (n == null || n <= 1) null else n - 1 } }
+        }
+    }
+
+    private fun keyOf(file: File): String = file.toPath().toAbsolutePath().normalize().toString()
+
+    private fun restoreHeld(db: Db, lib: LibraryStore, file: File, keep: (Db) -> JsonObject,
+                            putBack: (Db, JsonObject) -> Unit, backupFirst: Instant?): Restored {
         // The kept files of before, and those of a restore before this one that its files never caught up with (a
         // PartlyRestored's, [RESTORING] beside the backups): its tables came back, so they are no rows here any more.
         val owed = File(file.parentFile, RESTORING)
+        val again = owed.isFile
         val pending = pending(owed)
         val before = (keptRows(db) + pending).distinct().sortedBy { it.first }
         val blobs = File(file.parentFile, BLOBS)
+        val folder = file.parentFile
+        // None made again on a restore run again: the library is half restored, and the first run's is its way back.
+        val first = if (backupFirst == null || again) null else {
+            refuseBeforeChanging(lib, file, blobs, before)
+            makeAt(db, lib, folder.parentFile, Stamps.of(backupFirst), BEFORE_RESTORE, rotateNow = false)
+        }
         writeOwed(owed, before)
         try {
             BackupTables.restore(db, file) { copy ->
@@ -434,7 +503,16 @@ object Backups {
             }
         } catch (e: Throwable) {
             if (pending.isEmpty()) owed.delete() else writeOwed(owed, pending)  // nothing changed: as it was
+            // Nor is the backup made first anything to undo: gone, so no way back is rotated out for it.
+            if (first != null) synchronized(lock) {
+                first.delete()
+                sweep(folder)
+            }
             throw e
+        }
+        if (first != null) synchronized(lock) {
+            rotate(folder, BEFORE_RESTORE, first)
+            sweep(folder)
         }
         val done = try {
             putFiles(db, lib, blobs, before)
@@ -442,7 +520,23 @@ object Backups {
             throw PartlyRestored(e)
         }
         owed.delete()
-        done.copy(first = first, undoable = backupFirst == null || first != null)
+        return done.copy(first = first, undoable = backupFirst == null || first != null || again)
+    }
+
+    /** What the restore of [file] refuses before it changes anything, checked before a backup is made first, so a
+     * refused one makes none: no backup there, one of a schema not restored here, or one that couldn't put back every
+     * kept file's bytes ([refuseUnlessWhole]). A copy whose kept files can't be read is left for the restore to say
+     * why. */
+    private fun refuseBeforeChanging(lib: LibraryStore, file: File, blobs: File, before: List<Pair<String, String>>) {
+        require(file.isFile) { "no backup at $file" }
+        val schema = BackupTables.schemaOf(file)?.toLong() ?: 0L
+        require(restorable(schema)) { "$file is no backup of this caracole's (schema $schema, not ${Database.SCHEMA_VERSION})" }
+        val rows = try {
+            BackupTables.keptOf(file)
+        } catch (_: Exception) {
+            return
+        }
+        refuseUnlessWhole(lib, blobs, rows, before)
     }
 
     /** Beside the backups: the kept files (path, SHA-256) before a restore whose files are not made its rows' yet,
@@ -644,13 +738,15 @@ object Backups {
     private fun rotate(folder: File, label: String, made: File) {
         val copies = folder.listFiles()?.filter { it.isFile && named(it.name)?.first == label }
             ?.sortedBy { it.name } ?: return
-        copies.filter { it != made && it.toPath().toAbsolutePath().normalize().toString() !in exporting }
+        copies.filter { it != made && keyOf(it) !in held }
             .take(maxOf(0, copies.size - KEEP))
             .forEach { it.delete() }
     }
 
-    /** Each kept file's bytes no backup names any more deleted, with what a copy left half made (under [lock]). */
+    /** Each kept file's bytes no backup names any more deleted, with what a copy left half made (under [lock]); nothing
+     * while a backup is being made ([making]): the next sweep deletes them. */
     private fun sweep(folder: File) {
+        if (making > 0) return
         val blobs = File(folder, BLOBS)
         val held = blobs.listFiles() ?: return
         val named = folder.listFiles()?.filter { it.isFile && named(it.name) != null }
