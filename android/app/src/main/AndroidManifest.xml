@@ -69,11 +69,14 @@
             android:label="@string/settings"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- Settings' Export and Import a file: the sync sheet alone, over Settings, which shows through. -->
+        <!-- Settings' Sync, Export and Import a file: the sync sheet alone, over Settings, which shows through. One at a
+             time (singleTop: a second tap brings no second screen); turned, resized or switched between light and dark,
+             the page stays as it is, never loaded again mid-flow (uiMode). -->
         <activity
             android:name=".SyncSheetActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
+            android:launchMode="singleTop"
             android:label="@string/settings"
             android:theme="@style/Theme.Caracole.Sheet" />
 

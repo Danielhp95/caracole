@@ -253,6 +253,34 @@ class BackupsTest {
         assertEquals("the library stays", songs, phone.parts.database.read { db -> Songs.list(db).map { it.id } })
     }
 
+    /** A backup's Delete answered as the screen turns: the screen that comes back says what was deleted and lists the
+     * backups as they are, the delete awaited in the process's own scope as a take-in is. */
+    @Test fun aBackupDeletedAsTheScreenTurnsIsSaidAndGoneFromTheScreenThatComesBack() {
+        seed("Matador", "e|-1-2-3-|".toByteArray())
+        val phone = Caracole.phone(context)
+        val made = runBlocking {
+            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.BY_HAND)).first.id) }
+        }
+        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+        ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
+            val name = Backups.list(phone.parts.stateDir).first().file.name
+            waitUntil("the backups listed", 30_000) { name in listed(scenario) }
+            onActivity(scenario) { it.window.decorView.findViewWithTag<ImageButton>(BackupsActivity.MENU_TAG + name).performClick() }
+            waitUntil("the backup's menu shown", 10_000) {
+                onView(withText(R.string.backup_delete)).inRoot(isPlatformPopup()).perform(click())
+                true
+            }
+            waitUntil("the delete asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
+            onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+            scenario.recreate()
+            waitUntil("the delete said by the screen that came back", 30_000) {
+                status(scenario).startsWith("Deleted 1 backup · ")
+            }
+            waitUntil("its row gone", 10_000) { name !in listed(scenario) }
+            assertTrue(Backups.list(phone.parts.stateDir).none { it.file.name == name })
+        }
+    }
+
     @Test fun aSavedCopyIsTakenInThroughTheDocumentPickerAndRestored() {
         val bytes = "e|-2-4-5-|".toByteArray()
         seed("Matador", bytes)

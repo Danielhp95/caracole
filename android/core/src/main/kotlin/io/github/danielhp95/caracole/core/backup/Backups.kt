@@ -728,7 +728,8 @@ object Backups {
      * because an export or a restore holds them now, and the bytes it freed (the copies and the blobs swept).
      * Only what caracole made as a backup goes: a name of the folder alone (no folder, nor `..`), a backup's name
      * ([named]), a regular file, never a link (nor what it points to); any other name deletes nothing. A sweep while a
-     * backup is being made deletes no blob ([making]): the next backup's sweep does.
+     * backup is being made deletes no blob ([making]): the next backup's sweep does. While a library is partly restored
+     * ([RESTORING]: a [PartlyRestored], which a restore run again finishes), nothing is deleted: each asked is held.
      */
     fun delete(stateDir: File, names: Collection<String>): Deleted {
         val folder = File(stateDir, FOLDER)
@@ -740,6 +741,9 @@ object Backups {
         val left = mutableListOf<File>()
         var bytes = 0L
         synchronized(lock) {
+            // A library partly restored ([RESTORING]) needs its backup and the kept files it names to finish: every
+            // backup left, as held, and nothing swept, until a restore run again finishes it.
+            if (File(folder, RESTORING).isFile) return Deleted(emptyList(), asked, 0)
             for (file in asked) {
                 if (keyOf(file) in held) {
                     left += file

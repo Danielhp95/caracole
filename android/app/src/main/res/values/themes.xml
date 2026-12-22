@@ -19,8 +19,8 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
-    <!-- Settings' Export and Import a file (SyncSheetActivity): the sync sheet over Settings, which shows through under
-         the sheet's own backdrop. -->
+    <!-- Settings' Sync, Export and Import a file (SyncSheetActivity): the sync sheet over Settings, which shows
+         through under the sheet's own backdrop. -->
     <style name="Theme.Caracole.Sheet">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

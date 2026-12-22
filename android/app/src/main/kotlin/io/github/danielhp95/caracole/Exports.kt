@@ -3,12 +3,19 @@ package io.github.danielhp95.caracole
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.web.DownloadNames
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.lang.ref.WeakReference
 import java.io.File
 import java.io.IOException
 import java.net.URI
@@ -23,7 +30,8 @@ import java.security.SecureRandom
  * the server in this process ([LocalFiles], as a file another app opens is), copied whole into the cache's
  * [FOLDER] under the name the server's attachment gives it ([nameOf]), then handed to Android's share sheet
  * ([share]: ACTION_SEND of [TYPE] through a chooser, the copy exposed by the FileProvider), to send it or save it to
- * Files.
+ * Files. The copy runs in the app's own scope, so a screen closed meanwhile (the sheet's Done pressed at once) loses no
+ * export, which the server sends once.
  *
  * The Journal's debugging files (`GET /api/journal/export?export=<id>`, [JOURNAL_PATH]) are exports too, shared as
  * [JSON] ([typeOf]).
@@ -62,15 +70,17 @@ object Exports {
     /** Whether an export of [length] bytes says it is being got ready before its copy. */
     fun readies(length: Long): Boolean = length >= READIES_FROM
 
-    /** What [copy] tells as it begins, on [activity]'s screen: "Getting the file ready to share · 274 MB" in a toast,
-     * for an export that [readies]; nothing for a smaller one. Called on any thread. */
-    fun readying(activity: Activity): (Long) -> Unit = { length ->
+    /** What [copy] tells as it begins: "Getting the file ready to share · 274 MB" in a toast, for an export that
+     * [readies]; nothing for a smaller one. Called on any thread. */
+    fun readying(context: Context): (Long) -> Unit = { length ->
         if (readies(length)) {
-            activity.runOnUiThread {
-                Handoff.toast(activity, activity.getString(R.string.export_readying, Syncs.size(activity, length)))
+            Handler(Looper.getMainLooper()).post {
+                toast(context, context.getString(R.string.export_readying, Syncs.size(context, length)))
             }
         }
     }
+
+    private fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
     private const val KEEP_MS = 24 * 60 * 60 * 1000L
     private const val PART = ".part"
@@ -154,38 +164,52 @@ object Exports {
      * The export at [url] to Android's share sheet: [copy] in the cache's [FOLDER], off the main thread, a large one
      * said first ("Getting the file ready to share · 274 MB"), then ACTION_SEND of [TYPE] with the copy's FileProvider
      * URI (read permission granted, through the chooser too); a refusal or a copy that failed said in a toast.
+     * It runs in the app's own scope ([Caracole.background]), never [activity]'s: a screen closed as the copy runs
+     * (the sheet's Done pressed at once, Back, a sheet's screen finished) loses no export, whose address the server
+     * answers once; the share sheet then opens from the app, a task of its own, where [activity] is gone.
      */
-    suspend fun share(activity: Activity, files: LocalFiles, url: String, disposition: String?) {
-        val got = try {
-            withContext(Dispatchers.IO) {
-                copy(files, url, File(activity.cacheDir, FOLDER), disposition, starting = readying(activity))
+    fun share(activity: Activity, files: LocalFiles, url: String, disposition: String?): Job {
+        val app = activity.applicationContext
+        val screen = WeakReference(activity)
+        return Caracole.background.launch {
+            val got = try {
+                withContext(Dispatchers.IO) {
+                    copy(files, url, File(app.cacheDir, FOLDER), disposition, starting = readying(app))
+                }
+            } catch (e: IOException) {
+                withContext(Dispatchers.Main) {
+                    toast(app, app.getString(R.string.export_failed, e.message ?: e.javaClass.simpleName))
+                }
+                return@launch
             }
-        } catch (e: IOException) {
-            Handoff.toast(activity, activity.getString(R.string.export_failed, e.message ?: e.javaClass.simpleName))
-            return
-        }
-        when (got) {
-            is Copied.File -> send(activity, got.file, typeOf(url))
-            is Copied.Refused -> Handoff.toast(activity, when {
-                got.status == 404 -> activity.getString(R.string.export_gone)
-                got.message != null -> got.message
-                else -> activity.getString(R.string.export_refused, got.status)
-            })
+            withContext(Dispatchers.Main) {
+                val on: Context = screen.get()?.takeUnless { it.isFinishing || it.isDestroyed } ?: app
+                when (got) {
+                    is Copied.File -> send(on, got.file, typeOf(url))
+                    is Copied.Refused -> toast(on, when {
+                        got.status == 404 -> on.getString(R.string.export_gone)
+                        got.message != null -> got.message
+                        else -> on.getString(R.string.export_refused, got.status)
+                    })
+                }
+            }
         }
     }
 
-    private fun send(activity: Activity, file: File, type: String) {
-        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
+    private fun send(context: Context, file: File, type: String) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND)
             .setType(type)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_TITLE, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri(file.name, uri)
+        val chooser = Intent.createChooser(send, file.name)
+        if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)  // the screen gone: from the app
         try {
-            activity.startActivity(Intent.createChooser(send, file.name))
+            context.startActivity(chooser)
         } catch (e: ActivityNotFoundException) {
-            Handoff.toast(activity, activity.getString(R.string.no_app, file.name, type))
+            toast(context, context.getString(R.string.no_app, file.name, type))
         }
     }
 

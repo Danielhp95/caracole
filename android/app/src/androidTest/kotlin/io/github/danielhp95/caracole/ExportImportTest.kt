@@ -75,7 +75,15 @@ class ExportImportTest {
 
     @After
     fun tearDown() {
-        if (server != null) Intents.release()
+        if (server == null) return
+        Intents.release()
+        // A test that failed half way leaves nothing for the next: Android's question dismissed, the screens closed.
+        if (allow() != null) instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        instrumentation.runOnMainSync {
+            val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+            Stage.values().filter { it != Stage.DESTROYED }.flatMap { monitor.getActivitiesInStage(it) }
+                .filter { it is SyncSheetActivity || it is SettingsActivity }.forEach { it.finish() }
+        }
     }
 
     @Test
@@ -142,6 +150,46 @@ class ExportImportTest {
             assertEquals("Done", made.getString("go"))
             sheet.click("sync-go")
             backAtSettings()
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** The sheet's screen closed the moment its export is handed over, before the copy for the share sheet is made
+     * (Done pressed at once, Back, the screen gone): the file still comes to the share sheet, the export being sent
+     * once. */
+    @Test
+    fun exportFromSettingsStillReachesTheShareSheetWhenItsScreenClosesAsItIsHandedOver() {
+        val agreed = runBlocking { Syncs.run(context, probe = false) }!!
+        assertTrue(agreed.text, agreed.ok)
+        intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
+        SyncSheetActivity.exportHandedForTests = { it.finish() }
+        try {
+            ActivityScenario.launch<MainActivity>(library()).use { main ->
+                SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
+                settingsRow(main, R.id.export)
+                val over = sheetOverSettings()
+                val sheet = SyncSheet { script -> evaluate(over, script) }
+                waitUntil("the export's sizes") {
+                    val s = sheet.state()
+                    s.getBoolean("open") && s.getString("flow") == "export" && !s.getBoolean("goDisabled")
+                }
+                sheet.click("sync-go")
+                backAtSettings()
+                var chooser: Intent? = null
+                waitUntil("the share sheet, the screen closed", 2 * 60_000) {
+                    chooser = Intents.getIntents().lastOrNull { it.action == Intent.ACTION_CHOOSER }
+                    chooser != null
+                }
+                val send = (@Suppress("DEPRECATION") chooser!!.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))!!
+                @Suppress("DEPRECATION") val uri = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+                record("shared after the screen closed", JSONObject().put("uri", uri.toString()).put("type", send.type))
+                val first = context.contentResolver.openInputStream(uri)!!.use { input ->
+                    ZipInputStream(input).use { zip -> zip.nextEntry!!.name }
+                }
+                assertEquals("caracole.json", first)
+            }
+        } finally {
+            SyncSheetActivity.exportHandedForTests = null
         }
         Log.i(TAG, "RESULT $found")
     }
@@ -218,6 +266,7 @@ class ExportImportTest {
         ActivityScenario.launch<MainActivity>(library()).use { main ->
             SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
             Pages.tapElement(main, "#app-more")
+            atSettings()
             onView(withId(R.id.open_sync)).perform(scrollTo(), click())
             val over = sheetOverSettings()
             val sheet = SyncSheet { script -> evaluate(over, script) }
@@ -230,6 +279,91 @@ class ExportImportTest {
             backAtSettings()
         }
         Log.i(TAG, "RESULT $found")
+    }
+
+    /** Settings' Sync tapped twice at once: one sheet's screen over Settings, never two stacked. */
+    @Test
+    fun syncFromSettingsTappedTwiceOpensOneSheet() {
+        ActivityScenario.launch<MainActivity>(library()).use { main ->
+            SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
+            Pages.tapElement(main, "#app-more")
+            atSettings()
+            onView(withId(R.id.open_sync)).perform(scrollTo())
+            instrumentation.runOnMainSync {
+                val settings = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<SettingsActivity>().single()
+                val row = settings.findViewById<android.view.View>(R.id.open_sync)
+                row.performClick()
+                row.performClick()
+            }
+            val over = sheetOverSettings()
+            Thread.sleep(2_000)  // a second screen, were one started, is up by now
+            var sheets = 0
+            instrumentation.runOnMainSync {
+                val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+                sheets = Stage.values().filter { it != Stage.DESTROYED }
+                    .flatMap { monitor.getActivitiesInStage(it) }.count { it is SyncSheetActivity }
+            }
+            assertEquals("one sheet's screen", 1, sheets)
+            SyncSheet { script -> evaluate(over, script) }.click("sync-cancel")
+            backAtSettings()
+        }
+    }
+
+    /** Settings' Export with the right to notify not given yet: Android's question comes first, over Settings, and the
+     * sheet's screen opens once it is answered, never with the question left under it. */
+    @Test
+    fun exportFromSettingsAsksToNotifyFirstAndOpensTheSheetOnceAnswered() {
+        assumeTrue("the right to notify is asked from Android 13", android.os.Build.VERSION.SDK_INT >= 33)
+        revokeTheRightToNotify()
+        try {
+            ActivityScenario.launch<MainActivity>(library()).use { main ->
+                SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
+                settingsRow(main, R.id.export)
+                waitUntil("Android's question in front", 20_000) { allow() != null }
+                var sheets = 0
+                instrumentation.runOnMainSync {
+                    val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+                    sheets = Stage.values().filter { it != Stage.DESTROYED }
+                        .flatMap { monitor.getActivitiesInStage(it) }.count { it is SyncSheetActivity }
+                }
+                assertEquals("no sheet's screen while Android asks", 0, sheets)
+                assertTrue(allow()!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
+                val over = sheetOverSettings()
+                val sheet = SyncSheet { script -> evaluate(over, script) }
+                waitUntil("the sheet at its export") {
+                    val s = sheet.state()
+                    s.getBoolean("open") && s.getString("flow") == "export"
+                }
+                sheet.click("sync-cancel")
+                backAtSettings()
+            }
+        } finally {
+            SyncDevice.mayNotify()
+        }
+    }
+
+    /** The right to notify taken back without killing this process (which a plain revoke does), as ShareTest does. */
+    private fun revokeTheRightToNotify() {
+        val manager = context.getSystemService("permission")!!  // Context.PERMISSION_SERVICE: PermissionManager, a system API
+        instrumentation.uiAutomation.adoptShellPermissionIdentity()
+        try {
+            manager.javaClass
+                .getMethod("revokePostNotificationPermissionWithoutKillForTest", String::class.java, Int::class.javaPrimitiveType)
+                .invoke(manager, context.packageName, android.os.Process.myUid() / 100_000)
+        } finally {
+            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        }
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+                     context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS))
+    }
+
+    /** The permission question's Allow, as the screen shows it now; null while it doesn't. */
+    private fun allow(): android.view.accessibility.AccessibilityNodeInfo? {
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return null
+        return listOf("com.android.permissioncontroller", "com.google.android.permissioncontroller").firstNotNullOfOrNull {
+            root.findAccessibilityNodeInfosByViewId("$it:id/permission_allow_button").firstOrNull()
+        }
     }
 
     /** The Journal's Export for debugging (JournalExportRoutes): its file to the share sheet as JSON, the phone's,
@@ -272,7 +406,19 @@ class ExportImportTest {
     /** Settings, from the tab row's ⋮, and its row [id] pressed (Export, Import a file): the sheet's screen over it. */
     private fun settingsRow(main: ActivityScenario<MainActivity>, id: Int) {
         Pages.tapElement(main, "#app-more")
+        atSettings()
         onView(withId(id)).perform(scrollTo(), click())
+    }
+
+    /** Settings in front, resumed (its rows what Espresso looks at next). */
+    private fun atSettings() {
+        waitUntil("Settings in front") {
+            var resumed: List<Activity> = emptyList()
+            instrumentation.runOnMainSync {
+                resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).toList()
+            }
+            resumed.any { it is SettingsActivity }
+        }
     }
 
     /** The sheet's screen Settings opened over itself, its page loaded and shown, Settings under it still there. */

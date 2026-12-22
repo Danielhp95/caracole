@@ -520,8 +520,9 @@ It is rows.js's, shared by both pages:
 - **Alone** (the phone's page alone, no Sync panel): `alone=1` beside `sheet` (the app's Settings, whose Sync, Export
   and Import a file open the sheet in a screen of their own over Settings, SyncSheetActivity) draws the sheet with nothing
   of the page (`html.sheet-alone`, sync.css: the body hidden and transparent, the sheet visible), and the sheet's close
-  goes to `app/settings`, which the app answers by closing that screen. Kept in sessionStorage for the tab, so a reload
-  there stays alone: a sync on its way followed, else back to Settings at once (test_sync_sheet.py).
+  goes to `app/settings`, which the app answers by closing that screen. Kept in sessionStorage for the tab with the flow
+  open, so a reload there (a new form token, the page shown again) stays alone: a sync on its way followed, else that
+  flow opened again from its start, a file chosen again (test_sync_sheet.py).
 - **What to sync**: it compares as it opens (`POST /sync/compare`, or `/sync/import/compare` for a file), then the three
   parts, Library, Songbooks and Site catalogues, ticked, each with what waits in it, and above them ↓ to take, ↑ to give,
   ⚠ changed on both, counted in the parts ticked as `peer_sync.in_scope` counts them for `POST /sync/apply` (sync.js

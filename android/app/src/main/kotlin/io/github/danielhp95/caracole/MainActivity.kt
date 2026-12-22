@@ -515,7 +515,7 @@ class MainActivity : Activity() {
     private fun shareExport(url: String, disposition: String?) {
         val files = files ?: return
         Log.i(TAG, "an export heard by the download listener: to the share sheet")
-        screen.launch { Exports.share(this@MainActivity, files, url, disposition) }
+        Exports.share(this, files, url, disposition)
     }
 
     /** The opening screen (OpeningScreen), shown from the app's start until its first page is drawn; what stops the

@@ -290,6 +290,35 @@ class BackupsTest {
         assertTrue(!File(backups(phone), "restoring.json").exists(), "nothing is left owed")
     }
 
+    /** A library partly restored (its tables back, not all its files: [Backups.RESTORING] beside the backups) needs its
+     * backup and the kept files it names to finish: a delete asked meanwhile leaves every backup, as held, and sweeps
+     * nothing; the restore run again finishes it. */
+    @Test fun aDeleteWhileALibraryIsPartlyRestoredLeavesTheBackupsAndTheirKeptFiles() {
+        val phone = phone()
+        val made = make(phone, at(1))
+        val creep = phone.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        val sheet = phone.read { db -> Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" } }
+        phone.write { db -> Kept.keepFile(db, phone.store, creep, sheet.versionId, "sheet.txt", "[G]since".toByteArray(), 0, "2026-11-05T08:00:00Z") }
+        val folder = File(phone.library, sheet.path).parentFile
+        assumeTrue("a folder this process can't write to (not root)", folder.setWritable(false) && !folder.canWrite())
+        try {
+            assertFailsWith<PartlyRestored> { Backups.restore(phone.database, phone.store, made) }
+        } finally {
+            folder.setWritable(true)
+        }
+        assertTrue(File(backups(phone), Backups.RESTORING).isFile)
+        val blobs = File(backups(phone), Backups.BLOBS).list()!!.sorted()
+        val everyBackup = Backups.list(phone.state).map { it.file.name }
+        val said = Backups.delete(phone.state, everyBackup)
+        assertEquals(emptyList(), said.deleted)
+        assertEquals(everyBackup.sorted(), said.held.map { it.name }.sorted())
+        assertEquals(0L, said.bytes)
+        assertTrue(made.isFile, "the backup being restored stays")
+        assertEquals(blobs, File(backups(phone), Backups.BLOBS).list()!!.sorted(), "no kept file swept")
+        assertTrue(Backups.restore(phone.database, phone.store, made).written >= 1, "the restore finished at last")
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
+    }
+
     @Test fun aBlobThatCantBeWrittenMakesNoBackup() {
         val phone = phone()
         backups(phone).mkdirs()

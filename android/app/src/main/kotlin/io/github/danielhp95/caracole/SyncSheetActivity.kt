@@ -43,7 +43,10 @@ import kotlin.coroutines.resume
  * comparison, a card a conflict, the sync followed and what it did. The sheet's close (Cancel, Done, Escape, or Back
  * here, which cancels the sheet as Escape does) goes to `/app/settings`, which this screen answers by closing, back to
  * Settings; any other `/app/` link closes it too, and no other page loads here. A sync on its way goes on (the queue's
- * job, its foreground service), whatever this screen does.
+ * job, its foreground service), whatever this screen does; so does an export's copy for the share sheet ([Exports.share],
+ * in the app's scope). One screen at a time (singleTop: an intent for it while it is up changes nothing), never
+ * recreated by a turn or a switch between light and dark (the manifest's configChanges), so the flow is never lost to
+ * them; a page loaded again here (a new form token) opens its flow again (sync.js).
  */
 class SyncSheetActivity : Activity() {
     private lateinit var web: WebView
@@ -93,7 +96,9 @@ class SyncSheetActivity : Activity() {
         // The export's link (`download`): to the share sheet.
         web.setDownloadListener { url, _, disposition, _, _ ->
             val files = files ?: return@setDownloadListener
-            if (Exports.isExport(url, origin)) screen.launch { Exports.share(this@SyncSheetActivity, files, url, disposition) }
+            if (!Exports.isExport(url, origin)) return@setDownloadListener
+            Exports.share(this, files, url, disposition)  // in the app's scope: Done pressed at once loses nothing
+            exportHandedForTests?.invoke(this)
         }
         setContentView(web)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -226,6 +231,10 @@ class SyncSheetActivity : Activity() {
     companion object {
         /** The intent's extra: the sheet's flow, "sync", "export" or "import" (LibraryAt.alone). */
         const val FLOW = "flow"
+
+        /** The device tests' hook, called as an export is handed over to the share sheet (ExportImportTest closes the
+         * screen there); null in the app. */
+        @Volatile internal var exportHandedForTests: ((Activity) -> Unit)? = null
         private const val TAG = "caracole"
 
         /** The sheet cancelled as Escape cancels it: true when one was open. */

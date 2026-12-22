@@ -112,6 +112,7 @@ class BackupsActivity : Activity() {
         exporting = savedInstanceState?.getString(EXPORTING)
         refresh()
         taking?.let(::awaitTakeIn)
+        deleting?.let(::awaitDelete)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -122,7 +123,10 @@ class BackupsActivity : Activity() {
     override fun onDestroy() {
         scope.cancel()
         // Left, not turned: the take-in goes on, and the list shows what it made next time, no Restore asked then.
-        if (isFinishing) taking = null
+        if (isFinishing) {
+            taking = null
+            deleting = null
+        }
         super.onDestroy()
     }
 
@@ -258,17 +262,26 @@ class BackupsActivity : Activity() {
             .show()
     }
 
-    /** [backups] deleted (Backups.delete, off the main thread), then what it deleted and freed said (and the [kept]
-     * Before a restore ones, for Delete all), and the list again. */
+    /** [backups] deleted (Backups.delete, off the main thread), awaited in the process's own scope ([deleting], set at
+     * once, so a screen that comes back after a rotation finds it), then [awaitDelete]. */
     private fun delete(backups: List<Backup>, kept: Int = 0) {
+        val context = applicationContext
+        val names = backups.map { it.file.name }
+        val asked = Caracole.background.async(Dispatchers.IO) {
+            guarded("the backups couldn't be deleted") { Backups.delete(Caracole.phone(context).parts.stateDir, names) } to kept
+        }
+        deleting = asked
+        awaitDelete(asked)
+    }
+
+    /** The delete [asked] awaited (by this screen, or by the one before a rotation): what it deleted and freed said (and
+     * the kept Before a restore ones, for Delete all), and the list again. Kept until the screen is left, so a screen
+     * turned after it was said says it again. */
+    private fun awaitDelete(asked: Deferred<Pair<Result<Deleted>, Int>>) {
         status.say(getString(R.string.backup_deleting))
         deleteAll.isEnabled = false
         scope.launch {
-            val done = withContext(Dispatchers.IO) {
-                guarded("the backups couldn't be deleted") {
-                    Backups.delete(phone().parts.stateDir, backups.map { it.file.name })
-                }
-            }
+            val (done, kept) = asked.await()
             deleteAll.isEnabled = true
             done.onSuccess { status.say(deletedSaid(it, kept)) }.onFailure { failed(R.string.backups_delete_failed, it) }
             refresh()
@@ -473,6 +486,9 @@ class BackupsActivity : Activity() {
         /** The take-in under way, awaited in the process's scope: what a screen that comes back after a rotation
          * awaits. */
         @Volatile private var taking: Deferred<Result<Pair<Job, Backup?>?>>? = null
+        /** The delete under way or last done, with the Before a restore ones Delete all kept, awaited in the process's
+         * scope: what a screen that comes back after a rotation awaits and says. */
+        @Volatile private var deleting: Deferred<Pair<Result<Deleted>, Int>>? = null
         private const val RESTORE_KIND = "restore"
 
         /** A backup's label as the list says it. */

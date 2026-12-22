@@ -40,7 +40,8 @@
 //   which opens the sheet in a screen of its own over itself: Sync, Export and Import a file) shows the sheet with nothing of
 //   the page around it (``html.sheet-alone``: sync.css), and its close, Cancel, Done or Escape, goes to
 //   ``app/settings``, which the app answers by closing that screen, back to Settings. Kept for the page's tab
-//   (sessionStorage), so the page loaded again in that screen stays alone: a sync on its way followed, else back.
+//   (sessionStorage) with the flow open, so the page loaded again in that screen (a new form token, the page shown
+//   again) stays alone: a sync on its way followed, else that flow opened again from its start.
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
@@ -433,8 +434,15 @@
     dropFile(id);
   };
   // Back to the app's Settings, which opened the sheet alone over itself: the app closes the sheet's screen. The tab's
-  // note of alone (below) goes with it.
+  // note of alone (below), the flow open, goes with it.
   const ALONE = "caracole-sheet-alone";
+  const note = (to) => {
+    try {
+      sessionStorage.setItem(ALONE, to);
+    } catch (err) {
+      // No storage: a reload goes back to Settings.
+    }
+  };
   const backToSettings = () => {
     try {
       sessionStorage.removeItem(ALONE);
@@ -459,6 +467,7 @@
   // ``to``: the flow (sync, export, import); ``how``: ``address`` (sync), ``file`` (import).
   const open = (to, how) => {
     const opts = how || {};
+    if (alone) note(to);  // kept for a reload under the sheet
     if (following !== null || ended || posting) {  // a sync on its way, or over while the sheet was shut: that one
       show();
       if (ended) drawDone();
@@ -1250,19 +1259,22 @@
   } catch (err) {
     first = location.hash;
   }
-  // Alone: asked by the address, or by the page before it in this tab (a reload under the sheet); the phone's page alone.
+  // Alone: asked by the address, or by the page before it in this tab (a reload under the sheet: a new form token,
+  // the page shown again), which noted the flow it had open; the phone's page alone.
+  let noted = null;
   if (!panel) {
     try {
-      alone = words(first).get("alone") === "1" || sessionStorage.getItem(ALONE) === "1";
-      if (alone) sessionStorage.setItem(ALONE, "1");
+      noted = sessionStorage.getItem(ALONE);
     } catch (err) {
-      alone = words(first).get("alone") === "1";  // no storage: the address alone
+      noted = null;  // no storage: the address alone
     }
+    alone = words(first).get("alone") === "1" || noted !== null;
     if (alone) document.documentElement.classList.add("sheet-alone");
   }
   if (addressed(first)) return;
   if (alone) {
     if (going) open("sync");
+    else if (FLOWS.indexOf(noted) >= 0) open(noted);  // the same flow again, from its start: a file chosen again
     else backToSettings();
   } else if (going && panel && tabs && tabs.current() === "sync") open("sync");
 })();

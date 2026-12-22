@@ -1031,26 +1031,27 @@ def test_the_sheet_opened_alone_from_settings_goes_back_to_settings_as_it_closes
     """The phone's Settings opens the sheet alone over itself (``#sheet=sync&alone=1``, Export's and Import a file's
     the same, the app's SyncSheetActivity):
     closing the sheet, Cancel or Done, goes to ``/app/settings``, which the app answers by closing the sheet's screen;
-    the page loaded again in that screen stays alone (its sheet's sync on its way followed, else back to Settings).
+    the page loaded again in that screen (a new form token, the page shown again) stays alone, its sheet open again at
+    its flow (a sync on its way followed instead), never back to Settings with the flow lost.
     The computer's page has no Settings: the word changes nothing there."""
     fake = FakeSync(state=PHONE_STATE)
     base = served(fake, sync="sheet", in_app=True)
     with opened(tmp_path, base + f"#sheet={flow}&alone=1", width=390, height=844, mobile=True) as page:
         at_view(page, "what")
         assert "alone" not in page.js("location.hash")  # taken out of the address with ``sheet``
-        # The page loaded again under the sheet, its address no longer asking for it: still alone, and with no sync
-        # on its way, back to Settings at once.
-        page.js("location.reload()")
-        assert page.wait("location.pathname === '/app/settings'"), page.js("location.href")
-        # Opened again, closed: back to Settings, and the tab no longer alone after it.
-        page.open(base + f"#sheet={flow}&alone=1")
+        # The page loaded again under the sheet, its address no longer asking for it: still alone, the same flow open.
+        page.js("window.__before = 1; location.reload()")
+        assert page.wait("window.__before === undefined && document.readyState === 'complete'")
         at_view(page, "what")
+        assert page.js(f"{SHEET}.dataset.flow") == flow and page.js("location.pathname") == "/"
+        # Closed: back to Settings, and the tab no longer alone after it: a sheet opened there closes onto the page.
         page.click("#sync-cancel")
         assert page.wait("location.pathname === '/app/settings'"), page.js("location.href")
-        page.open(base)
-        assert page.wait("document.readyState === 'complete'")
-        assert page.js("location.pathname") == "/" and not page.js("document.documentElement.classList.contains("
-                                                                   "'sheet-alone')")
+        page.open(base + f"#sheet={flow}")
+        at_view(page, "what")
+        page.click("#sync-cancel")
+        assert page.wait(f"!{SHEET}.open")
+        assert page.js("location.pathname") == "/"
 
 
 @in_chromium

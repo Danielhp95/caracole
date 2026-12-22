@@ -78,6 +78,11 @@ import java.time.Instant
  */
 class SettingsActivity : Activity() {
     private lateinit var settings: Settings
+    /** The flow whose sheet waits for Android's question to notify ([alone]), kept across a rotation. */
+    private var waiting: String? = null
+    /** A sheet's screen asked for ([sheet]) and not yet closed; [covered] once it is up over Settings. */
+    private var opening = false
+    private var covered = false
     private lateinit var address: EditText
     private lateinit var syncSaid: TextView
     private lateinit var storage: TextView
@@ -113,6 +118,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        waiting = savedInstanceState?.getString(WAITING)
         if (savedInstanceState == null) Answered.cancel(this, intent)  // opened by a notification's button
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night()
@@ -222,6 +228,10 @@ class SettingsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (covered) {  // back from the sheet's screen: Sync, Export and Import a file open one again
+            covered = false
+            opening = false
+        }
         if (startFailed) starting = null  // a start that failed is tried again as the screen comes back, once
         showTextSize()
         showStorage()
@@ -390,11 +400,47 @@ class SettingsActivity : Activity() {
 
     /** Sync, Export and Import a file: the sync sheet alone at [flow] (sync, export, import) in a screen of its own
      * over Settings, which stays open under it and is back once the sheet closes ([SyncSheetActivity]); the address
-     * typed kept first. */
+     * typed kept first. With the right to notify not given yet (Android 13 and later), Android's question first, over
+     * Settings, and the sheet once it is answered, either way ([onRequestPermissionsResult]): never the question left
+     * under the sheet. One sheet at a time: a second tap before it is up opens none ([opening], and the screen's
+     * single top). */
     private fun alone(flow: String) {
+        if (opening || waiting != null) return
         settings.server = address.text.toString().trim()
-        askToNotify()
-        startActivity(Intent(this, SyncSheetActivity::class.java).putExtra(SyncSheetActivity.FLOW, flow))
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            waiting = flow
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY_THEN_SHEET)
+            return
+        }
+        sheet(flow)
+    }
+
+    private fun sheet(flow: String) {
+        opening = true
+        startActivity(Intent(this, SyncSheetActivity::class.java)
+            .putExtra(SyncSheetActivity.FLOW, flow)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
+    /** Android's question to notify answered, for a sheet waiting on it ([alone]): the sheet now, whatever the answer
+     * (a sync's notification shown or not). */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTIFY_THEN_SHEET) return
+        val flow = waiting ?: return
+        waiting = null
+        sheet(flow)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        waiting?.let { outState.putString(WAITING, it) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (opening) covered = true  // the sheet's screen is up over Settings
     }
 
     /** Sync: the sheet at its sync flow for the address typed, which says whether a caracole answers there; with
@@ -761,6 +807,9 @@ class SettingsActivity : Activity() {
         const val COMPUTER = "computer"
 
         private const val NOTIFY = 2
+        /** Android's question to notify, asked before a sheet opens ([alone]). */
+        private const val NOTIFY_THEN_SHEET = 3
+        private const val WAITING = "waiting"
         private const val FOLLOW_MS = 400L
         private const val EXPORT = "export"
         private const val IMPORT = "import"

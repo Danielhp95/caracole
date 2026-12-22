@@ -67,8 +67,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   translucent screen, its WebView transparent and shown once the page loaded, `LibraryAt.alone`'s
   `#sheet=export&alone=1`, sync.js's alone: nothing of the page drawn but the sheet; its close goes to
   `/app/settings`, which closes that screen, as any `/app/` link does there; Back cancels the sheet as Escape does;
-  no other page loads there), the page's file input reaching Android's picker, `FileChooser`, its export the share
-  sheet, `Exports`, in either screen); Sync on Wi-Fi, that sync unattended
+  no other page loads there; one at a time, singleTop and a guard in Settings; Android's question to notify, when
+  not answered yet, asked first and the sheet opened once it is; a page loaded again there opens its flow again),
+  the page's file input reaching Android's picker, `FileChooser`, its export the share sheet, `Exports`, in either
+  screen, its copy in `Caracole.background`, so a screen closed meanwhile loses no export); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left, titled "2 songs changed
   on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
   (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
@@ -2412,7 +2414,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `delete(stateDir, names)`: the owner's Delete and Delete all, under the rotate/sweep lock: only a backup's name
     of the folder (no path, no `..`), a regular file never a link, each deleted unless an export or restore holds it
     (`Deleted.held`), then the blobs no backup names any more swept (none while a backup is being made); `Deleted`
-    says what went and the bytes freed;
+    says what went and the bytes freed; while a library is partly restored (`RESTORING`), nothing: every backup held,
+    nothing swept, as a restore run again needs them;
   - `exportTo`: one zip of the copy and `blobs/<sha256>`, `exportName` its name, refused for a backup that lacks a
     blob; a backup being exported or restored is never rotated out nor its blobs swept until its export or restore
     ends (held from start to end), and no sweep deletes anything while a backup is being made (`making`), whatever
@@ -2477,7 +2480,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
   a backup missing files, and Delete (asked first: `Backups.delete` off the main thread, not a job: it holds the
-  backups' own lock, and leaves a backup an export or restore holds), a `before-restore` one too; Delete all backups
+  backups' own lock, and leaves a backup an export or restore holds; awaited in `Caracole.background`, the companion's
+  `deleting`, so the screen that comes back after a rotation says it and lists the backups as they are), a
+  `before-restore` one too; Delete all backups
   under the boxes while there are any it deletes (`BackupCards.deleteAll`: every backup but `before-restore`'s, the way
   back from a restore, kept, the owner's choice of 2026-12-22; asked first, with what they hold in all), the status
   line saying what went, was freed and was kept; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
