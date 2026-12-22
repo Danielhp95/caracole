@@ -67,7 +67,7 @@ import java.time.Instant
  *   date), and the automatic pass's switch; neither in a build without yt-dlp. In the debug build, a row for each bench
  *   after its subject's. Under the box, the storage the copy takes.
  * - Reading: the text size, as a pinch or its − and + left it, with Reset once it isn't the pages' own.
- * - Your library: Export and Import a file (the library page's sync sheet at that flow, [LibraryAt.EXTRA]), the phone's
+ * - Your library: Export and Import a file (the sync sheet alone at that flow, over Settings: [SyncSheetActivity]), the phone's
  *   backups ([BackupsActivity]; when the last one was made), and Redraw sheets (the sheets' design under it: "Sheets in
  *   this version's design" or "… an older design", PagesDesign; a tap does what the library page's Redraw does, whatever
  *   the state, Phone.redrawPages).
@@ -168,8 +168,8 @@ class SettingsActivity : Activity() {
             isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        findViewById<BoxRow>(R.id.export).goes { sheet(EXPORT) }
-        findViewById<BoxRow>(R.id.import_file).goes { sheet(IMPORT) }
+        findViewById<BoxRow>(R.id.export).goes { alone(EXPORT) }
+        findViewById<BoxRow>(R.id.import_file).goes { alone(IMPORT) }
 
         findViewById<View>(R.id.text_smaller).setOnClickListener { sizeText(TextZoom.pressed(settings.textZoom, larger = false)) }
         findViewById<View>(R.id.text_larger).setOnClickListener { sizeText(TextZoom.pressed(settings.textZoom, larger = true)) }
@@ -388,7 +388,14 @@ class SettingsActivity : Activity() {
     /** "Couldn't start · database or disk is full", in the catalogues' row: the library screen's words. */
     private fun cantStart(e: Throwable) = say(getString(R.string.no_server, why(e)))
 
-    /** The library page's sync sheet at [flow] (export, import), the address typed kept first: MainActivity, which is
+    /** Export and Import a file: the sync sheet alone at [flow] (export, import) in a screen of its own over Settings,
+     * which stays open under it and is back once the sheet closes ([SyncSheetActivity]). */
+    private fun alone(flow: String) {
+        settings.server = address.text.toString().trim()
+        startActivity(Intent(this, SyncSheetActivity::class.java).putExtra(SyncSheetActivity.FLOW, flow))
+    }
+
+    /** The library page's sync sheet at [flow] (Sync's), the address typed kept first: MainActivity, which is
      * single-task, comes to the front with it, and Settings closes. */
     private fun sheet(flow: String) {
         settings.server = address.text.toString().trim()

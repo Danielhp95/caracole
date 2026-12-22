@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The phone's backups (BackupsActivity): the pages' head, one line of what is kept with How backups work › beside Back
-     up now, how to move to a new phone beside Restore from a file, what the last action did, and a box for each kind, its backups newest first (made in code, BackupCards). -->
+     up now, how to move to a new phone beside Restore from a file, what the last action did, a box for each kind, its backups newest first (made in code, BackupCards), and Delete all
+     backups under them while there are any. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -104,6 +105,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/backups_delete_all"
+                style="@style/RowButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="12dp"
+                android:text="@string/backups_delete_all"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

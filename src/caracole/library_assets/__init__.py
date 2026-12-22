@@ -110,7 +110,8 @@ file, and none of it loads anything from the network.
   (``#tab=sync``), the last, after Requests: Sync with a computer (its address, Sync, the last
   sync), and by file Export and Import a file; on the phone's, no tab (its app's sync button opens the sheet). Both have the
   sheet (sync-sheet.html, a ``<dialog>``), which ``#sheet=sync``, ``#sheet=export`` and ``#sheet=import`` open at that
-  flow (and ``#tab=sync`` on a page with no Sync tab): what to sync (Library, Songbooks, Site catalogues, what waits in
+  flow (and ``#tab=sync`` on a page with no Sync tab; with ``alone=1`` on the phone's, the sheet alone over the app's
+  Settings, its close back to ``app/settings``): what to sync (Library, Songbooks, Site catalogues, what waits in
   each), a card for each conflict (each side's version, as sync-words.js tells two unit documents apart), the sync
   followed to its end, and what it did, a section a kind of change. Export makes the library's file and downloads it;
   Import a file sends one in parts, then syncs with it as with another caracole. sync-words.js

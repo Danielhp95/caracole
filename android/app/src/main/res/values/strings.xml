@@ -144,6 +144,27 @@
     <string name="backup_restore_title">Restore the library of %1$s?</string>
     <string name="backup_restore_message">The songs, their versions, songbooks and kept files go back to what this backup holds. What changed since is gone from the phone, and the next sync undoes it on the computer too, unless the computer changed it since as well (then you choose). A backup of the library as it is now is made first, so you can undo this; if the phone has no room for one, the library is restored all the same, with no way back. The cooldowns, pace and settings stay as they are now.</string>
     <string name="backup_restore_yes">Restore</string>
+    <!-- Deleting backups (BackupsActivity): a row's ⋯ Delete, and Delete all under the boxes, each asked first. -->
+    <string name="backup_delete">Delete</string>
+    <string name="backup_delete_title">Delete the backup of %1$s?</string>
+    <string name="backup_delete_message">It goes from the phone, with the copies of kept files no other backup holds. It can\'t be undone. Your library stays as it is.</string>
+    <string name="backups_delete_all">Delete all backups</string>
+    <plurals name="backups_delete_all_title">
+        <item quantity="one">Delete the one backup?</item>
+        <item quantity="other">Delete all %1$d backups?</item>
+    </plurals>
+    <string name="backups_delete_all_message">Every backup goes from the phone, %1$s in all, with the copies of kept files they hold. None can be restored after this. Your library stays as it is.</string>
+    <string name="backup_delete_yes">Delete</string>
+    <string name="backup_deleting">Deleting</string>
+    <plurals name="backups_deleted">
+        <item quantity="one">Deleted 1 backup · %2$s freed</item>
+        <item quantity="other">Deleted %1$d backups · %2$s freed</item>
+    </plurals>
+    <plurals name="backups_deleted_held">
+        <item quantity="one">%1$s · 1 being saved or restored was left</item>
+        <item quantity="other">%1$s · %2$d being saved or restored were left</item>
+    </plurals>
+    <string name="backups_delete_failed">Couldn\'t delete · %1$s</string>
     <string name="alerts_channel">Alerts</string>
     <string name="alert_outdated">YouTube audio out of date</string>
     <string name="alert_blocked">%1$s blocked caracole</string>

@@ -65,6 +65,11 @@ label.btn { cursor: pointer; }
 .sync-sheet[open] { display: flex; flex-direction: column; gap: 12px; }
 .sync-sheet::backdrop { background: rgb(0 0 0 / 45%); }
 .sync-sheet .grab { display: none; }
+/* Alone (sync.js): the sheet over the app's Settings, whose screen shows through: nothing of the page drawn but the
+   sheet, and no background of its own under the backdrop. */
+html.sheet-alone, html.sheet-alone body { background: transparent; }
+html.sheet-alone body { visibility: hidden; }
+html.sheet-alone .sync-sheet { visibility: visible; }
 @media (max-width: 719px) {
   .sync-sheet { position: fixed; inset: auto 0 0; width: 100%; max-height: calc(100% - 24px); margin: 0;
     padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--radius-l) var(--radius-l) 0 0;

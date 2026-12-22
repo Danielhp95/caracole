@@ -20,6 +20,15 @@ class LibraryAtTest {
     }
 
     @Test
+    fun `Settings' Export and Import a file open the sheet alone, nothing else does`() {
+        assertEquals("${library}#sheet=export&alone=1", LibraryAt.alone("$library#tab=songbooks", "export"))
+        assertEquals("${library}#sheet=import&alone=1", LibraryAt.alone(library, "import"))
+        for (at in listOf("sync", "sites", "journal", "song:12", "", "export&tab=sites")) {
+            assertEquals(null, LibraryAt.alone(library, at), "at $at")
+        }
+    }
+
+    @Test
     fun `anything else gives the library page alone`() {
         for (at in listOf("compare", "", "sync&tab=sites", "song:12a", "song:", "song:-1", "requests", null)) {
             assertEquals(library, LibraryAt.address(library, at), "at $at")

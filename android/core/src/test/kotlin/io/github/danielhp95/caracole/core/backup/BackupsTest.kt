@@ -361,6 +361,80 @@ class BackupsTest {
         assertEquals("caracole-by-hand-2026-11-01T080000Z.zip", Backups.exportName(Backups.of(made)!!))
     }
 
+    // --- delete ----------------------------------------------------------------------------------------------------
+
+    @Test fun aBackupDeletedGoesWithTheKeptFilesNoOtherBackupNames() {
+        val phone = phone()
+        val first = make(phone, at(1))
+        val creep = phone.read { db -> Songs.byKey(db, "radiohead/creep")!! }
+        val old = phone.read { db -> Kept.keptFiles(db, creep.id).first { it.name == "sheet.txt" } }
+        phone.write { db -> Kept.keepFile(db, phone.store, creep, old.versionId, "sheet.txt", "[G]new".toByteArray(), 0, "2026-11-02T10:00:00Z") }
+        val second = make(phone, at(2), Backups.DAILY)
+        val oldBlob = File(File(backups(phone), Backups.BLOBS), old.sha256)
+        val freed = first.length() + oldBlob.length()
+        val shared = blobs(phone) - old.sha256
+
+        val deleted = Backups.delete(phone.state, listOf(first.name))
+
+        assertEquals(listOf(first), deleted.deleted)
+        assertEquals(emptyList(), deleted.held)
+        assertEquals(freed, deleted.bytes)
+        assertFalse(first.exists())
+        assertEquals(listOf(second), Backups.list(phone.state).map { it.file })
+        assertEquals(shared, blobs(phone), "the blobs the backup left still names stay")
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone), "the library's own files are never touched")
+    }
+
+    @Test fun everyBackupDeletedLeavesNoCopyNorKeptFileAndTheLibraryAsItWas() {
+        val phone = phone()
+        make(phone, at(1), Backups.BY_HAND)
+        make(phone, at(2), Backups.DAILY)
+        assertNotNull(phone.write { db -> Take.backupBeforeSync(db, phone.state, "2026-11-03T09:00:00Z", phone.store) })
+        val folderBytes = backups(phone).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        val libraryBefore = tree(phone.library)
+
+        val deleted = Backups.delete(phone.state, Backups.list(phone.state).map { it.file.name })
+
+        assertEquals(3, deleted.deleted.size)
+        assertEquals(folderBytes, deleted.bytes)
+        assertEquals(emptyList(), Backups.list(phone.state))
+        assertEquals(emptySet(), blobs(phone))
+        assertEquals(libraryBefore, tree(phone.library))
+        assertEquals(emptyList(), filesNotHoldingTheirRows(phone))
+    }
+
+    @Test fun aBackupBeingExportedIsLeftAndANameThatIsNoBackupOfTheFolderDeletesNothing() {
+        val phone = phone()
+        val exported = make(phone, at(1))
+        val other = make(phone, at(2))
+        val folder = backups(phone)
+        // Not caracole's backups: a file of another name, a name that climbs out, a link named as a backup is.
+        val notes = File(folder, "notes.txt").apply { writeText("mine") }
+        val outside = File(phone.state, "by-hand-2026-11-05T080000Z.sqlite").apply { writeText("not in the folder") }
+        val target = File(phone.library, "Radiohead/Creep/sheet.txt")
+        assertTrue(target.isFile)
+        val link = File(folder, "by-hand-2026-11-09T080000Z.sqlite")
+        val linked = runCatching { java.nio.file.Files.createSymbolicLink(link.toPath(), target.toPath()) }.isSuccess
+        var during: Deleted? = null
+        val out = object : ByteArrayOutputStream() {
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                if (during == null) during = Backups.delete(phone.state, listOf(exported.name))
+                super.write(b, off, len)
+            }
+        }
+        Backups.exportTo(exported, out)
+        assertEquals(Deleted(emptyList(), listOf(exported), 0), during)
+        assertTrue(exported.isFile, "left while it was exported")
+
+        val none = Backups.delete(phone.state, listOf("notes.txt", "../${outside.name}", "${folder.name}/${other.name}",
+                                                      link.name, Backups.BLOBS, ""))
+        assertEquals(Deleted(emptyList(), emptyList(), 0), none)
+        assertTrue(notes.isFile && outside.isFile && other.isFile && target.isFile)
+        if (linked) assertTrue(java.nio.file.Files.isSymbolicLink(link.toPath()), "a link is no backup caracole made")
+        // Once the export is over, it is deleted as any.
+        assertEquals(listOf(exported), Backups.delete(phone.state, listOf(exported.name)).deleted)
+    }
+
     // --- a saved copy taken in -------------------------------------------------------------------------------------
 
     /** A phone of nothing yet: a new phone the owner moves to. */

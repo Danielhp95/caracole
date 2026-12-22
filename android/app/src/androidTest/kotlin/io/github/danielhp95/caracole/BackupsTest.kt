@@ -196,6 +196,43 @@ class BackupsTest {
         waitUntil("the pages made again by the render job", 120_000) { !phone.render.stale() }
     }
 
+    @Test fun aBackupDeletedFromItsMenuAndThenAllOfThemAreGoneAskedFirstAndTheLibraryStays() {
+        seed("Matador", "e|-1-2-3-|".toByteArray())  // the song every test here seeds: no other kept file left behind
+        val phone = Caracole.phone(context)
+        repeat(2) {
+            val made = runBlocking {
+                withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.DAILY)).first.id) }
+            }
+            assertEquals(made.asJson().toString(), Job.DONE, made.state)
+            Thread.sleep(1_100)  // a backup is named by its second
+        }
+        val songs = phone.parts.database.read { db -> Songs.list(db).map { it.id } }
+        ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
+            val first = Backups.list(phone.parts.stateDir).first().file.name
+            waitUntil("the backups listed", 30_000) { first in listed(scenario) }
+            onActivity(scenario) { it.window.decorView.findViewWithTag<ImageButton>(BackupsActivity.MENU_TAG + first).performClick() }
+            waitUntil("the backup's menu shown", 10_000) {
+                onView(withText(R.string.backup_delete)).inRoot(isPlatformPopup()).perform(click())
+                true
+            }
+            waitUntil("the delete asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
+            assertTrue("nothing deleted before the answer", File(File(phone.parts.stateDir, Backups.FOLDER), first).isFile)
+            onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+            waitUntil("the backup deleted and said", 30_000) { status(scenario).startsWith("Deleted 1 backup · ") }
+            waitUntil("its row gone", 10_000) { first !in listed(scenario) }
+            assertTrue(Backups.list(phone.parts.stateDir).none { it.file.name == first })
+
+            onActivity(scenario) { it.findViewById<Button>(R.id.backups_delete_all).performClick() }
+            waitUntil("delete all asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
+            onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+            waitUntil("every backup deleted", 30_000) { status(scenario).startsWith("Deleted ") && listed(scenario).isEmpty() }
+            assertEquals(emptyList<Any>(), Backups.list(phone.parts.stateDir))
+            assertEquals(emptyList<String>(), File(File(phone.parts.stateDir, Backups.FOLDER), Backups.BLOBS).list()?.toList().orEmpty())
+            assertEquals(false, onActivity(scenario) { it.findViewById<Button>(R.id.backups_delete_all).isShown })
+        }
+        assertEquals("the library stays", songs, phone.parts.database.read { db -> Songs.list(db).map { it.id } })
+    }
+
     @Test fun aSavedCopyIsTakenInThroughTheDocumentPickerAndRestored() {
         val bytes = "e|-2-4-5-|".toByteArray()
         seed("Matador", bytes)

@@ -36,6 +36,11 @@
 // - **Import a file**: the file input (#sync-file: the browser's chooser, the phone's picker), the file sent in parts
 //   of 8 MiB, one at a time (POST /sync/import/open, /sync/import/part), then the sheet as a sync, with the file in the
 //   other side's place.
+// - **Alone**, the phone's page alone (no Sync panel): ``alone=1`` beside ``sheet`` in the address (the app's Settings,
+//   which opens the sheet in a screen of its own over itself: Export and Import a file) shows the sheet with nothing of
+//   the page around it (``html.sheet-alone``: sync.css), and its close, Cancel, Done or Escape, goes to
+//   ``app/settings``, which the app answers by closing that screen, back to Settings. Kept for the page's tab
+//   (sessionStorage), so the page loaded again in that screen stays alone: a sync on its way followed, else back.
 (() => {
   "use strict";
   const byId = (id) => document.getElementById(id);
@@ -151,6 +156,7 @@
   let ended = null;  // the sync over: its last view and what it was sent with, for the summary
   let sizes = null;  // GET /api/sync/sizes's answer
   let exported = false;  // the export's file made and downloaded: Export is Done
+  let alone = false;  // the sheet alone over the app's Settings, which its close goes back to (the address, below)
 
   const device = () => (me && me.device === "phone") || (!me && !panel) ? "phone" : "computer";
   const peerOf = () => objOf(compared && compared.peer) || {};
@@ -426,6 +432,17 @@
     source.import = null;
     dropFile(id);
   };
+  // Back to the app's Settings, which opened the sheet alone over itself: the app closes the sheet's screen. The tab's
+  // note of alone (below) goes with it.
+  const ALONE = "caracole-sheet-alone";
+  const backToSettings = () => {
+    try {
+      sessionStorage.removeItem(ALONE);
+    } catch (err) {
+      // No storage: nothing was kept.
+    }
+    location.replace("app/settings");
+  };
   const close = () => {
     turn += 1;
     partsBox.disabled = false;
@@ -437,6 +454,7 @@
     }
     letGo();
     if (following === null && !posting) reset();
+    if (alone) backToSettings();
   };
   // ``to``: the flow (sync, export, import); ``how``: ``address`` (sync), ``file`` (import).
   const open = (to, how) => {
@@ -1201,6 +1219,7 @@
     if (!asked && !panel && params.get("tab") === "sync") asked = "sync";
     if (FLOWS.indexOf(asked) < 0) return false;
     params.delete("sheet");
+    params.delete("alone");
     if (!panel && params.get("tab") === "sync") params.delete("tab");
     try {
       history.replaceState(history.state, "", "#" + params.toString());
@@ -1231,5 +1250,19 @@
   } catch (err) {
     first = location.hash;
   }
-  if (!addressed(first) && going && panel && tabs && tabs.current() === "sync") open("sync");
+  // Alone: asked by the address, or by the page before it in this tab (a reload under the sheet); the phone's page alone.
+  if (!panel) {
+    try {
+      alone = words(first).get("alone") === "1" || sessionStorage.getItem(ALONE) === "1";
+      if (alone) sessionStorage.setItem(ALONE, "1");
+    } catch (err) {
+      alone = words(first).get("alone") === "1";  // no storage: the address alone
+    }
+    if (alone) document.documentElement.classList.add("sheet-alone");
+  }
+  if (addressed(first)) return;
+  if (alone) {
+    if (going) open("sync");
+    else backToSettings();
+  } else if (going && panel && tabs && tabs.current() === "sync") open("sync");
 })();

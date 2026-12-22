@@ -69,6 +69,14 @@
             android:label="@string/settings"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Settings' Export and Import a file: the sync sheet alone, over Settings, which shows through. -->
+        <activity
+            android:name=".SyncSheetActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:label="@string/settings"
+            android:theme="@style/Theme.Caracole.Sheet" />
+
         <!-- The phone's backups, from Settings' Backups row (lane alerts-backups). -->
         <activity
             android:name=".BackupsActivity"

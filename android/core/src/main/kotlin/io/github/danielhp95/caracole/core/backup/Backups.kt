@@ -65,6 +65,10 @@ class PartlyRestored(cause: IOException) : IOException(
 /** A saved copy (Save a copy's zip) refused as it was taken in ([Backups.takeIn]), in words: nothing changed. */
 class NotABackupFile(message: String, cause: Throwable? = null) : IOException(message, cause)
 
+/** What [Backups.delete] did: the backups it [deleted], those it left because an export or a restore [held] them, and
+ * the [bytes] it freed (the copies and the kept files no backup names any more). */
+data class Deleted(val deleted: List<File>, val held: List<File>, val bytes: Long)
+
 /**
  * The phone's backups: the library's tables, as a whole openable database (BackupTables: caracole's schema and the
  * phone's, the index tables empty), and the library's kept files by their SHA-256 in `stateDir/backups/blobs/`, each
@@ -717,6 +721,43 @@ object Backups {
     }
 
     // --- the folder -------------------------------------------------------------------------------------------------
+
+    /**
+     * The backups named [names] in `stateDir/backups/` deleted, at the owner's ask (the Backups screen's Delete and
+     * Delete all), then the kept files no backup left names any more ([sweep]): what it deleted, the backups it left
+     * because an export or a restore holds them now, and the bytes it freed (the copies and the blobs swept).
+     * Only what caracole made as a backup goes: a name of the folder alone (no folder, nor `..`), a backup's name
+     * ([named]), a regular file, never a link (nor what it points to); any other name deletes nothing. A sweep while a
+     * backup is being made deletes no blob ([making]): the next backup's sweep does.
+     */
+    fun delete(stateDir: File, names: Collection<String>): Deleted {
+        val folder = File(stateDir, FOLDER)
+        val asked = names.filter { it.isNotEmpty() && '/' !in it && '\\' !in it && !it.startsWith(".") && named(it) != null }
+            .distinct().map { File(folder, it) }
+            .filter { Files.isRegularFile(it.toPath(), LinkOption.NOFOLLOW_LINKS) }
+        if (asked.isEmpty()) return Deleted(emptyList(), emptyList(), 0)
+        val deleted = mutableListOf<File>()
+        val left = mutableListOf<File>()
+        var bytes = 0L
+        synchronized(lock) {
+            for (file in asked) {
+                if (keyOf(file) in held) {
+                    left += file
+                    continue
+                }
+                val size = file.length()
+                if (Files.deleteIfExists(file.toPath())) {
+                    deleted += file
+                    bytes += size
+                }
+            }
+            val blobs = File(folder, BLOBS)
+            val before = blobs.listFiles()?.filter { it.isFile }?.associate { it.name to it.length() } ?: emptyMap()
+            sweep(folder)
+            bytes += before.filterKeys { !File(blobs, it).exists() }.values.sum()
+        }
+        return Deleted(deleted, left, bytes)
+    }
 
     /** A backup's label (of [NAMED]) and time by its name, `<label>-<yyyy-mm-ddTHHMMSSZ>.sqlite`; null for any other
      * name. */

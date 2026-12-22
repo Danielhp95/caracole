@@ -1025,6 +1025,43 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
         assert len(fake.posted("/sync/import/open")) == 5 and fake.posted("/sync/apply") == []
 
 
+@in_chromium
+@pytest.mark.parametrize("flow", ["export", "import"])
+def test_the_sheet_opened_alone_from_settings_goes_back_to_settings_as_it_closes(served, tmp_path, flow):
+    """The phone's Settings opens the sheet alone over itself (``#sheet=export&alone=1``, the app's SyncSheetActivity):
+    closing the sheet, Cancel or Done, goes to ``/app/settings``, which the app answers by closing the sheet's screen;
+    the page loaded again in that screen stays alone (its sheet's sync on its way followed, else back to Settings).
+    The computer's page has no Settings: the word changes nothing there."""
+    fake = FakeSync(state=PHONE_STATE)
+    base = served(fake, sync="sheet", in_app=True)
+    with opened(tmp_path, base + f"#sheet={flow}&alone=1", width=390, height=844, mobile=True) as page:
+        at_view(page, "what")
+        assert "alone" not in page.js("location.hash")  # taken out of the address with ``sheet``
+        # The page loaded again under the sheet, its address no longer asking for it: still alone, and with no sync
+        # on its way, back to Settings at once.
+        page.js("location.reload()")
+        assert page.wait("location.pathname === '/app/settings'"), page.js("location.href")
+        # Opened again, closed: back to Settings, and the tab no longer alone after it.
+        page.open(base + f"#sheet={flow}&alone=1")
+        at_view(page, "what")
+        page.click("#sync-cancel")
+        assert page.wait("location.pathname === '/app/settings'"), page.js("location.href")
+        page.open(base)
+        assert page.wait("document.readyState === 'complete'")
+        assert page.js("location.pathname") == "/" and not page.js("document.documentElement.classList.contains("
+                                                                   "'sheet-alone')")
+
+
+@in_chromium
+def test_alone_changes_nothing_on_the_computers_page(served, tmp_path):
+    fake = FakeSync()
+    with opened(tmp_path, served(fake) + "#sheet=export&alone=1") as page:
+        at_view(page, "what")
+        page.click("#sync-cancel")
+        assert page.wait(f"!{SHEET}.open")
+        assert page.js("location.pathname") == "/"
+
+
 INDEX_FAILED = "Couldn't download the computer's indexes: the connection was reset"
 MIRROR_FAILED = "No answer from http://192.168.1.20:8737: timed out"
 

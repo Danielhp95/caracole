@@ -62,8 +62,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`: caracole's name over a staff whose clef is its logo, a note a step, `OpeningStaff`); the tab row's
   Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (boxes of rows under the pages' head,
   `screen_head.xml`: Computer, Offline, Reading, Your library, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
-  opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`, and Export and Import a file at theirs, the page's file input reaching
-  Android's picker, `FileChooser`, its export the share sheet, `Exports`); Sync on Wi-Fi, that sync unattended
+  opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`; Export and Import a file open the sheet
+  alone at theirs over Settings, which stays open under it (`SyncSheetActivity`, the owner's ask of 2026-12-22: a
+  translucent screen, its WebView transparent and shown once the page loaded, `LibraryAt.alone`'s
+  `#sheet=export&alone=1`, sync.js's alone: nothing of the page drawn but the sheet; its close goes to
+  `/app/settings`, which closes that screen, as any `/app/` link does there; Back cancels the sheet as Escape does;
+  no other page loads there), the page's file input reaching Android's picker, `FileChooser`, its export the share
+  sheet, `Exports`, in either screen); Sync on Wi-Fi, that sync unattended
   (`Syncs.run`: `Phone.sync.alone`, a notification on channel `syncs` for the conflicts it left, titled "2 songs changed
   on both sides", the songs' names its text (`Syncs.conflictNames`), Choose (`#sheet=sync`) and Not now
   (`NotNowReceiver`); every notification's button takes its notification away, the screen it opens cancelling the id
@@ -2404,6 +2409,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     says so), and a blob that can't be written makes no backup;
   - `Take.backupBeforeSync(db, stateDir, now, store)` is the `before-sync` one, its store required, so every take keeps
     the files too (an older app's before-sync copies hold the tables alone);
+  - `delete(stateDir, names)`: the owner's Delete and Delete all, under the rotate/sweep lock: only a backup's name
+    of the folder (no path, no `..`), a regular file never a link, each deleted unless an export or restore holds it
+    (`Deleted.held`), then the blobs no backup names any more swept (none while a backup is being made); `Deleted`
+    says what went and the bytes freed;
   - `exportTo`: one zip of the copy and `blobs/<sha256>`, `exportName` its name, refused for a backup that lacks a
     blob; a backup being exported or restored is never rotated out nor its blobs swept until its export or restore
     ends (held from start to end), and no sweep deletes anything while a backup is being made (`making`), whatever
@@ -2467,7 +2476,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
-  a backup missing files; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
+  a backup missing files, and Delete (asked first: `Backups.delete` off the main thread, not a job: it holds the
+  backups' own lock, and leaves a backup an export or restore holds); Delete all backups under the boxes while there
+  are any (asked first, with what they hold in all), the status line saying what went and was freed; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
   taken in as the take-in job, awaited in `Caracole.background` (the companion's `taking`, so the screen that comes
   back after a rotation awaits it too, and asks its Restore; one left, not turned, forgets it), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
   its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:

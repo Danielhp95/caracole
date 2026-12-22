@@ -16,6 +16,13 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import android.webkit.WebView
+import org.json.JSONArray
+import org.json.JSONTokener
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import io.github.danielhp95.caracole.Pages.waitUntil
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -38,13 +45,15 @@ import java.util.zip.ZipInputStream
  *
  *     android/scripts/device-test.sh --computer "$(mktemp -d)" io.github.danielhp95.caracole.ExportImportTest
  *
- * Export: the phone agreed with the computer first (Sync on Wi-Fi's sync), Settings' Export opens the library page's
- * sheet at its export, whose Export makes the file and downloads it, which the app reads in its own process and hands
+ * Export: the phone agreed with the computer first (Sync on Wi-Fi's sync), Settings' Export opens the sync sheet alone
+ * at its export over Settings (SyncSheetActivity: Settings stays open under it), whose Export makes the file and
+ * downloads it, which the app reads in its own process and hands
  * to the share sheet (ACTION_CHOOSER of an ACTION_SEND of application/zip): the URI shared is the file, a zip whose
- * first member is caracole.json. Import a file: Settings' Import a file opens the sheet at its import, its Choose a
+ * first member is caracole.json; Done closes the sheet's screen, Settings shown again. Import a file: Settings'
+ * Import a file opens the sheet alone at its import, its Choose a
  * file (tapped, as a file input opens its chooser only on a user's gesture) opens the picker (ACTION_OPEN_DOCUMENT,
  * answered with the corpus's `full.caracole` copied to the app's cache), and the sheet sends the file, compares, and
- * syncs with it, "Synced with: Desk". The export runs first, so the computer is given nothing of the file's. Without
+ * syncs with it, "Synced with: Desk", and Done is back at Settings. The export runs first, so the computer is given nothing of the file's. Without
  * `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -76,9 +85,10 @@ class ExportImportTest {
         intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
 
         ActivityScenario.launch<MainActivity>(library()).use { main ->
-            val sheet = SyncSheet { script -> Pages.evaluate(main, script) }
-            sheet.libraryLoaded()
+            SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
             settingsRow(main, R.id.export)
+            val over = sheetOverSettings()
+            val sheet = SyncSheet { script -> evaluate(over, script) }
 
             // The sheet at its export: the parts with their sizes, Site catalogues unticked.
             waitUntil("the export's sizes") {
@@ -130,6 +140,7 @@ class ExportImportTest {
             assertTrue(made.toString(), name in made.getString("status"))
             assertEquals("Done", made.getString("go"))
             sheet.click("sync-go")
+            backAtSettings()
         }
         Log.i(TAG, "RESULT $found")
     }
@@ -147,10 +158,11 @@ class ExportImportTest {
             Activity.RESULT_OK, Intent().setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))
 
         ActivityScenario.launch<MainActivity>(library()).use { main ->
-            val js = { script: String -> Pages.evaluate(main, script) }
-            val sheet = SyncSheet(js)
-            sheet.libraryLoaded()
+            SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
             settingsRow(main, R.id.import_file)
+            val over = sheetOverSettings()
+            val js = { script: String -> evaluate(over, script) }
+            val sheet = SyncSheet(js)
 
             waitUntil("the sheet at its import") {
                 val s = sheet.state()
@@ -160,9 +172,7 @@ class ExportImportTest {
             record("import", sheet.state())
 
             // Choose a file, tapped: Android's picker, answered with the copy.
-            var activity: MainActivity? = null
-            main.onActivity { activity = it }
-            SyncDevice.tap(activity!!, js, "sync-go")
+            SyncDevice.tap(over, js, "sync-go")
             waitUntil("the picker asked for") { Intents.getIntents().any { it.action == Intent.ACTION_OPEN_DOCUMENT } }
             val picker = Intents.getIntents().last { it.action == Intent.ACTION_OPEN_DOCUMENT }
             record("picker", JSONObject().put("type", picker.type).put("categories", picker.categories?.toString()))
@@ -195,6 +205,7 @@ class ExportImportTest {
             val taken = done.getJSONArray("sections").objects().first { it.getString("kind") == "taken" }
             assertTrue(taken.toString(), taken.getJSONArray("rows").toString().contains("Radiohead"))
             sheet.click("sync-go")
+            backAtSettings()
         }
         Log.i(TAG, "RESULT $found")
     }
@@ -236,11 +247,49 @@ class ExportImportTest {
      * started with this one, never the launcher's. */
     private fun library(): Intent = Intent(context, MainActivity::class.java)
 
-    /** Settings, from the tab row's ⋮, and its row [id] pressed (Export, Import a file): the library screen comes back
-     * with the sheet. */
+    /** Settings, from the tab row's ⋮, and its row [id] pressed (Export, Import a file): the sheet's screen over it. */
     private fun settingsRow(main: ActivityScenario<MainActivity>, id: Int) {
         Pages.tapElement(main, "#app-more")
         onView(withId(id)).perform(scrollTo(), click())
+    }
+
+    /** The sheet's screen Settings opened over itself, its page loaded and shown, Settings under it still there. */
+    private fun sheetOverSettings(): SyncSheetActivity {
+        var over: SyncSheetActivity? = null
+        waitUntil("the sheet's screen over Settings") {
+            instrumentation.runOnMainSync {
+                val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+                val settings = Stage.values().filter { it != Stage.DESTROYED }
+                    .flatMap { monitor.getActivitiesInStage(it) }.any { it is SettingsActivity }
+                over = monitor.getActivitiesInStage(Stage.RESUMED).filterIsInstance<SyncSheetActivity>()
+                    .firstOrNull()?.takeIf { settings && it.findViewById<WebView>(R.id.web).isShown }
+            }
+            over != null
+        }
+        return over!!
+    }
+
+    /** The sheet closed: its screen gone and Settings resumed, never the library page. */
+    private fun backAtSettings() {
+        waitUntil("Settings shown again") {
+            var resumed: List<Activity> = emptyList()
+            instrumentation.runOnMainSync {
+                resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).toList()
+            }
+            resumed.any { it is SettingsActivity } && resumed.none { it is SyncSheetActivity || it is MainActivity }
+        }
+    }
+
+    /** [script]'s value in the sheet's page: a string, a number, a boolean, or null. */
+    private fun evaluate(activity: Activity, script: String): Any? {
+        var raw: String? = null
+        val latch = CountDownLatch(1)
+        instrumentation.runOnMainSync {
+            activity.findViewById<WebView>(R.id.web).evaluateJavascript(script) { raw = it; latch.countDown() }
+        }
+        check(latch.await(10, TimeUnit.SECONDS)) { "no answer from the page to: $script" }
+        val value = (JSONTokener("[${raw ?: "null"}]").nextValue() as JSONArray).get(0)
+        return if (value == JSONObject.NULL) null else value
     }
 
     private fun record(what: String, value: Any) {
