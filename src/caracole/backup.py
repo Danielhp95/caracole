@@ -13,6 +13,9 @@ never costs a good one. When the disk
 lacks room for it (``needed``: the database's pages in use, and ``HEADROOM``), no copy is made and nothing is
 deleted: ``Skipped`` says why, and the log warns. The folder is 0700: the database is caracole's alone, never
 the synced library's. Its callers hold caracole's lock (``_common.exclusive``), so one copy is made at a time.
+``delete`` deletes copies by name at the owner's ask (``caracole backup --delete``, ``--delete-all``): a copy's name
+alone, a regular file of the folder, opened with no link followed, the folder itself included; any other name
+deletes nothing at all (``NotACopy``).
 Restoring one is docs/deploy.md's. The standard library alone.
 """
 
@@ -23,6 +26,7 @@ import os
 import re
 import secrets
 import sqlite3
+import stat
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -40,6 +44,22 @@ _NAME = re.compile(r"caracole-(\d{4})-(\d{2})-(\d{2})T(\d{2})(\d{2})(\d{2})Z(?:-
 
 class BackupError(Exception):
     """A copy that couldn't be made whole: SQLite's error, or its check's words."""
+
+
+class NotACopy(ValueError):
+    """Names ``delete`` was given that are no copy in the folder: nothing was deleted."""
+
+    def __init__(self, names: list[str], where: Path):
+        self.names = names
+        super().__init__(f"no copy of the database named {', '.join(names)} in {where}")
+
+
+@dataclass(frozen=True)
+class Deleted:
+    """Copies deleted: their paths, oldest first, and their bytes."""
+
+    paths: tuple[Path, ...]
+    size: int
 
 
 @dataclass(frozen=True)
@@ -141,6 +161,42 @@ def make(conn: sqlite3.Connection, state_dir: Path, now: datetime, *, label: str
     log.info("Backed up the database to %s (%s) in %.1f s; %d kept%s.", target, size_text(copy.size), made.seconds,
              made.kept, f", {len(deleted)} older deleted" if deleted else "")
     return made
+
+
+def delete(state_dir: Path, names: list[str]) -> Deleted:
+    """The copies named ``names`` deleted from the folder; ``NotACopy``, and nothing deleted, when any name is no
+    copy there: a name that isn't a copy's (``_NAME``: no folder, no ``..``), or isn't a regular file of the folder
+    (a link, named as a copy or not, is never followed nor deleted, nor is a folder that is a link). The caller holds
+    caracole's lock."""
+    where = folder(state_dir)
+    try:
+        fd = os.open(where, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        if names:
+            raise NotACopy(list(names), where) from None
+        return Deleted((), 0)
+    try:
+        found: dict[str, int] = {}
+        missing = []
+        for name in dict.fromkeys(names):
+            try:
+                info = os.stat(name, dir_fd=fd, follow_symlinks=False) if _NAME.fullmatch(name) else None
+            except OSError:
+                info = None
+            if info is None or not stat.S_ISREG(info.st_mode):
+                missing.append(name)
+            else:
+                found[name] = info.st_size
+        if missing:
+            raise NotACopy(missing, where)
+        gone = []
+        for name in sorted(found, key=lambda n: (_NAME.fullmatch(n).groups()[:6], n)):
+            os.unlink(name, dir_fd=fd)
+            gone.append(where / name)
+        log.info("Deleted %d %s of the database from %s.", len(gone), "copy" if len(gone) == 1 else "copies", where)
+        return Deleted(tuple(gone), sum(found.values()))
+    finally:
+        os.close(fd)
 
 
 def _check(path: Path) -> str | None:

@@ -33,7 +33,7 @@ import java.net.URI
 import kotlin.coroutines.resume
 
 /**
- * Settings' Export and Import a file: the library page's sync sheet alone ([LibraryAt.alone]: `#sheet=export&alone=1`,
+ * Settings' Sync, Export and Import a file: the library page's sync sheet alone ([LibraryAt.alone]: `#sheet=export&alone=1`,
  * sync.js's alone), in a screen of its own over Settings, which stays open under it (the owner's ask of 2026-12-22:
  * leaving Settings for the library page was disorienting). The screen is translucent and its WebView's background
  * transparent, so Settings shows through the sheet's dimmed backdrop; the page draws nothing but the sheet, and the
@@ -224,7 +224,7 @@ class SyncSheetActivity : Activity() {
         WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
     companion object {
-        /** The intent's extra: the sheet's flow, "export" or "import" (LibraryAt.alone). */
+        /** The intent's extra: the sheet's flow, "sync", "export" or "import" (LibraryAt.alone). */
         const val FLOW = "flow"
         private const val TAG = "caracole"
 

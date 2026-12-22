@@ -322,3 +322,103 @@ def test_caracole_backup_lists_none_before_the_first(tmp_path, monkeypatch):
     listed = invoke(tmp_path, "--list")
     assert listed.exit_code == 0
     assert listed.output == f"No copy of the database in {tmp_path / 'data' / 'state' / 'backups'} yet.\n"
+
+
+# --- deleting copies -----------------------------------------------------------------------------------------------
+
+
+def test_copies_are_deleted_by_name_alone_and_nothing_else_in_the_folder(tmp_path):
+    state = tmp_path / "state"
+    folder = state / "backups"
+    night = old_copy(folder, "caracole-2026-10-28T034500Z.sqlite")
+    merge = old_copy(folder, "caracole-2026-10-27T120000Z-before-merge.sqlite")
+    kept = old_copy(folder, "caracole-2026-10-26T034500Z.sqlite")
+    readme = old_copy(folder, "readme")
+
+    deleted = backup.delete(state, [night.name, merge.name])
+
+    assert deleted.paths == (merge, night)  # oldest first
+    assert deleted.size == len(b"an older copy") * 2
+    assert sorted(p.name for p in folder.iterdir()) == [kept.name, readme.name]
+
+
+def test_a_name_that_is_no_copy_of_the_folder_deletes_nothing_at_all(tmp_path):
+    state = tmp_path / "state"
+    folder = state / "backups"
+    night = old_copy(folder, "caracole-2026-10-28T034500Z.sqlite")
+    outside = old_copy(state, "caracole-2026-10-25T034500Z.sqlite")
+    old_copy(folder, "readme")
+    mine = tmp_path / "Music" / "song.sqlite"
+    mine.parent.mkdir()
+    mine.write_bytes(b"the owner's own")
+    (folder / "caracole-2026-10-24T034500Z.sqlite").symlink_to(mine)
+
+    for names in ([night.name, "readme"], [night.name, f"../{outside.name}"], [night.name, "caracole-2026-10-24T034500Z.sqlite"],
+                  [night.name, "caracole-2026-10-23T034500Z.sqlite"], [night.name, f"backups/{night.name}"]):
+        with pytest.raises(backup.NotACopy) as refused:
+            backup.delete(state, names)
+        assert names[1] in str(refused.value)
+    assert night.exists() and outside.exists() and mine.read_bytes() == b"the owner's own"
+    assert (folder / "caracole-2026-10-24T034500Z.sqlite").is_symlink()
+
+
+def test_a_backups_folder_that_is_a_link_is_never_followed(tmp_path):
+    state = tmp_path / "state"
+    elsewhere = tmp_path / "elsewhere"
+    night = old_copy(elsewhere, "caracole-2026-10-28T034500Z.sqlite")
+    state.mkdir()
+    (state / "backups").symlink_to(elsewhere)
+
+    with pytest.raises(backup.NotACopy):
+        backup.delete(state, [night.name])
+    assert night.exists()
+
+
+def test_caracole_backup_delete_deletes_the_copies_named_and_says_so(tmp_path, monkeypatch):
+    monkeypatch.delenv("CARACOLE_CONFIG", raising=False)
+    folder = tmp_path / "data" / "state" / "backups"
+    night = old_copy(folder, "caracole-2026-10-28T034500Z.sqlite")
+    merge = old_copy(folder, "caracole-2026-10-27T120000Z-before-merge.sqlite")
+
+    done = invoke(tmp_path, "--delete", night.name)
+
+    assert done.exit_code == 0, done.output
+    assert done.output == f"Deleted {night.name} (13 bytes) from {folder}; 1 copy left.\n"
+    assert [b.path for b in backup.backups(tmp_path / "data" / "state")] == [merge]
+
+
+def test_caracole_backup_delete_of_a_name_that_is_no_copy_exits_1_and_deletes_nothing(tmp_path, monkeypatch):
+    monkeypatch.delenv("CARACOLE_CONFIG", raising=False)
+    folder = tmp_path / "data" / "state" / "backups"
+    night = old_copy(folder, "caracole-2026-10-28T034500Z.sqlite")
+
+    done = invoke(tmp_path, "--delete", night.name, "--delete", "caracole.sqlite")
+
+    assert done.exit_code == 1
+    assert "caracole.sqlite" in done.output and "Nothing deleted" in done.output
+    assert night.exists()
+
+
+def test_caracole_backup_delete_all_deletes_every_copy(tmp_path, monkeypatch):
+    monkeypatch.delenv("CARACOLE_CONFIG", raising=False)
+    folder = tmp_path / "data" / "state" / "backups"
+    old_copy(folder, "caracole-2026-10-28T034500Z.sqlite")
+    old_copy(folder, "caracole-2026-10-27T120000Z-before-merge.sqlite")
+    old_copy(folder, "caracole-2026-10-26T120000Z-before-sync.sqlite")
+    readme = old_copy(folder, "readme")
+
+    done = invoke(tmp_path, "--delete-all")
+
+    assert done.exit_code == 0, done.output
+    assert done.output == f"Deleted 3 copies of the database (39 bytes) from {folder}; none left.\n"
+    assert list(folder.iterdir()) == [readme]
+    again = invoke(tmp_path, "--delete-all")
+    assert again.exit_code == 0 and again.output == f"No copy of the database in {folder} to delete.\n"
+
+
+@pytest.mark.parametrize("args", [("--list", "--delete-all"), ("--delete", "x", "--delete-all"),
+                                  ("--list", "--delete", "x")])
+def test_caracole_backup_takes_one_of_list_delete_and_delete_all(tmp_path, monkeypatch, args):
+    monkeypatch.delenv("CARACOLE_CONFIG", raising=False)
+    done = invoke(tmp_path, *args)
+    assert done.exit_code == 2, done.output

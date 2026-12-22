@@ -746,7 +746,8 @@ version; otherwise the merge says so and changes nothing.
 
 Each successful nightly run ends with a full copy of the database in
 `/var/lib/caracole/state/backups/`, keeping the last three ([usage.md](usage.md#caracole-backup)).
-`sudo caracole-admin backup` makes one now.
+`sudo caracole-admin backup` makes one now, and `sudo caracole-admin backup --delete NAME` (or
+`--delete-all`) deletes copies you no longer want.
 
 To put one back, stop caracole, move the database aside with its `-wal` and `-shm` files (a
 leftover `-wal` would be read into the restored database), and copy the backup into its place:

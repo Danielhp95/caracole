@@ -53,7 +53,8 @@ import java.util.zip.ZipInputStream
  * Import a file opens the sheet alone at its import, its Choose a
  * file (tapped, as a file input opens its chooser only on a user's gesture) opens the picker (ACTION_OPEN_DOCUMENT,
  * answered with the corpus's `full.caracole` copied to the app's cache), and the sheet sends the file, compares, and
- * syncs with it, "Synced with: Desk", and Done is back at Settings. The export runs first, so the computer is given nothing of the file's. Without
+ * syncs with it, "Synced with: Desk", and Done is back at Settings; Settings' Sync opens the sheet alone over it too, its
+ * Cancel back there. The export runs first, so the computer is given nothing of the file's. Without
  * `server` it is skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -205,6 +206,27 @@ class ExportImportTest {
             val taken = done.getJSONArray("sections").objects().first { it.getString("kind") == "taken" }
             assertTrue(taken.toString(), taken.getJSONArray("rows").toString().contains("Radiohead"))
             sheet.click("sync-go")
+            backAtSettings()
+        }
+        Log.i(TAG, "RESULT $found")
+    }
+
+    /** Settings' Sync: the sheet alone at its sync over Settings, comparing with the computer; Cancel is back at
+     * Settings, nothing taken or given. */
+    @Test
+    fun syncFromSettingsOpensTheSheetOverSettingsAndCancelIsBackThere() {
+        ActivityScenario.launch<MainActivity>(library()).use { main ->
+            SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
+            Pages.tapElement(main, "#app-more")
+            onView(withId(R.id.open_sync)).perform(scrollTo(), click())
+            val over = sheetOverSettings()
+            val sheet = SyncSheet { script -> evaluate(over, script) }
+            waitUntil("the sheet at its sync, compared") {
+                val s = sheet.state()
+                s.getBoolean("open") && s.getString("flow") == "sync" && !s.getBoolean("goDisabled")
+            }
+            record("sync", sheet.state())
+            sheet.click("sync-cancel")
             backAtSettings()
         }
         Log.i(TAG, "RESULT $found")

@@ -741,6 +741,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     room (`needed`, `Skipped`).
   - The one step that waits for a run no step of which failed, and a copy failing its check fails the run.
   - `caracole backup` (commands/backup.py) makes one by hand, and `index merge` one before it changes anything.
+  - `caracole backup --delete NAME` and `--delete-all` delete copies at the owner's ask (`backup.delete`, under the
+    lock): a copy's name alone (`_NAME`), a regular file of the folder opened with `O_NOFOLLOW` (the folder too), no
+    link followed or deleted; any other name deletes nothing (`NotACopy`, exit 1).
 
 ## Each step's report, and the log
 

@@ -64,9 +64,9 @@ import kotlin.coroutines.resume
  * build's 8739, [Caracole.PORT]; the library page, and the mirror's pages, caracole's own, unchanged, at their paths on
  * caracole serve: [Links]), with no title bar: the page starts under the status bar, whose area takes the page's own
  * colour ([PageTop]); Sync and Settings are the library page's, at the end of its tab row, and an unattended sync's
- * outcome is a message at its foot ([SyncMessage]). An intent's [LibraryAt.EXTRA] (Settings' Sync, the notification of
- * a sync that left conflicts) opens the library page there ([LibraryAt]); Settings' Export and Import a file open the
- * sheet alone over Settings instead ([SyncSheetActivity]).
+ * outcome is a message at its foot ([SyncMessage]). An intent's [LibraryAt.EXTRA] (the notification of a sync that left
+ * conflicts) opens the library page there ([LibraryAt]); Settings' Sync, Export and Import a file open the sheet alone
+ * over Settings instead ([SyncSheetActivity]).
  * The app has no JavaScript bridge: the page reaches it by its `/app/…` links, answered on a tap ([AppLinks]), and it
  * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),

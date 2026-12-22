@@ -1026,9 +1026,10 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
 
 
 @in_chromium
-@pytest.mark.parametrize("flow", ["export", "import"])
+@pytest.mark.parametrize("flow", ["sync", "export", "import"])
 def test_the_sheet_opened_alone_from_settings_goes_back_to_settings_as_it_closes(served, tmp_path, flow):
-    """The phone's Settings opens the sheet alone over itself (``#sheet=export&alone=1``, the app's SyncSheetActivity):
+    """The phone's Settings opens the sheet alone over itself (``#sheet=sync&alone=1``, Export's and Import a file's
+    the same, the app's SyncSheetActivity):
     closing the sheet, Cancel or Done, goes to ``/app/settings``, which the app answers by closing the sheet's screen;
     the page loaded again in that screen stays alone (its sheet's sync on its way followed, else back to Settings).
     The computer's page has no Settings: the word changes nothing there."""

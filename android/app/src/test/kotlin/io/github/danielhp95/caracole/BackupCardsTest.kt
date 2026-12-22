@@ -17,6 +17,16 @@ class BackupCardsTest {
         Backup(File("$label-$at.sqlite"), Instant.parse(at), label, 1_000, missing, schema)
 
     @Test
+    fun `Delete all deletes every backup but those a restore made first, the way back`() {
+        val kept = backup(Backups.BEFORE_RESTORE, "2026-12-03T10:00:00Z")
+        val others = listOf(backup(Backups.BY_HAND, "2026-12-02T09:00:00Z"), backup(Backups.DAILY, "2026-12-02T03:00:00Z"),
+                            backup(Backups.BEFORE_SYNC, "2026-12-01T21:00:00Z"), backup(Backups.FROM_FILE, "2026-11-30T08:00:00Z"),
+                            backup(null, "2026-11-29T08:00:00Z"))
+        assertEquals(others, BackupCards.deleteAll(listOf(kept) + others))
+        assertEquals(emptyList<Backup>(), BackupCards.deleteAll(listOf(kept)))
+    }
+
+    @Test
     fun `a copy is saved only of a backup with every file`() {
         assertTrue(BackupCards.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z")))
         assertFalse(BackupCards.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z", missing = 2)))

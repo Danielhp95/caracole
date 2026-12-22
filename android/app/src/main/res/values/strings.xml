@@ -151,9 +151,10 @@
     <string name="backups_delete_all">Delete all backups</string>
     <plurals name="backups_delete_all_title">
         <item quantity="one">Delete the one backup?</item>
-        <item quantity="other">Delete all %1$d backups?</item>
+        <item quantity="other">Delete %1$d backups?</item>
     </plurals>
-    <string name="backups_delete_all_message">Every backup goes from the phone, %1$s in all, with the copies of kept files they hold. None can be restored after this. Your library stays as it is.</string>
+    <string name="backups_delete_all_message">These backups go from the phone, %1$s in all, with the copies of kept files only they hold. None of them can be restored after this. Your library stays as it is.</string>
+    <string name="backups_delete_all_keeps">The backups made before a restore stay, so a restore can still be undone.</string>
     <string name="backup_delete_yes">Delete</string>
     <string name="backup_deleting">Deleting</string>
     <plurals name="backups_deleted">
@@ -163,6 +164,10 @@
     <plurals name="backups_deleted_held">
         <item quantity="one">%1$s · 1 being saved or restored was left</item>
         <item quantity="other">%1$s · %2$d being saved or restored were left</item>
+    </plurals>
+    <plurals name="backups_deleted_kept">
+        <item quantity="one">%1$s · 1 made before a restore kept</item>
+        <item quantity="other">%1$s · %2$d made before a restore kept</item>
     </plurals>
     <string name="backups_delete_failed">Couldn\'t delete · %1$s</string>
     <string name="alerts_channel">Alerts</string>

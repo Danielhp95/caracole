@@ -47,8 +47,8 @@ import java.time.Instant
  * - Computer: caracole serve's address, typed in its row, under it what the last sync learned of the computer there
  *   (KnownComputer: "Desk · caracole 0.9.9", "Desk · an older caracole"), "Computer's address" for none or another
  *   address; while its version and the app's differ (Behind), an accent dot before it and one short line under it, which
- *   the sync's message's Details opens Settings at. Sync: the library page's sync sheet at its sync flow, for the address
- *   typed, which says whether a caracole answers there; a blank one is said in place, and nothing opens (no Test beside
+ *   the sync's message's Details opens Settings at. Sync: the sync sheet alone at its sync flow over Settings
+ *   ([SyncSheetActivity]), for the address typed, which says whether a caracole answers there; a blank one is said in place, and nothing opens (no Test beside
  *   it, one way to each thing). Sync on Wi-Fi by itself (that sync, unattended: [Syncs]).
  * - Offline: the site catalogues, what they are for until there are some, then the date of the ones imported last ("Of 24
  *   Nov · 3 weeks old"), or of the computer's indexes a sync merged ("From the computer · 3 Nov · …"), else of the
@@ -388,18 +388,13 @@ class SettingsActivity : Activity() {
     /** "Couldn't start · database or disk is full", in the catalogues' row: the library screen's words. */
     private fun cantStart(e: Throwable) = say(getString(R.string.no_server, why(e)))
 
-    /** Export and Import a file: the sync sheet alone at [flow] (export, import) in a screen of its own over Settings,
-     * which stays open under it and is back once the sheet closes ([SyncSheetActivity]). */
+    /** Sync, Export and Import a file: the sync sheet alone at [flow] (sync, export, import) in a screen of its own
+     * over Settings, which stays open under it and is back once the sheet closes ([SyncSheetActivity]); the address
+     * typed kept first. */
     private fun alone(flow: String) {
         settings.server = address.text.toString().trim()
+        askToNotify()
         startActivity(Intent(this, SyncSheetActivity::class.java).putExtra(SyncSheetActivity.FLOW, flow))
-    }
-
-    /** The library page's sync sheet at [flow] (Sync's), the address typed kept first: MainActivity, which is
-     * single-task, comes to the front with it, and Settings closes. */
-    private fun sheet(flow: String) {
-        settings.server = address.text.toString().trim()
-        startActivity(Intent(this, MainActivity::class.java).putExtra(LibraryAt.EXTRA, flow))
     }
 
     /** Sync: the sheet at its sync flow for the address typed, which says whether a caracole answers there; with
@@ -407,7 +402,7 @@ class SettingsActivity : Activity() {
     private fun openSync() {
         if (address.text.toString().isNotBlank()) {
             syncSaid.visibility = View.GONE
-            sheet(MainActivity.SYNC)
+            alone(MainActivity.SYNC)
             return
         }
         syncSaid.visibility = View.VISIBLE

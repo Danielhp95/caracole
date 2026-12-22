@@ -47,8 +47,9 @@ import java.io.InputStream
  * how many of its kept files it doesn't hold: a copy of the tables alone, say), its Restore (asked first; refused, nothing changed, when it can't put every kept file's bytes back) and, under its ⋯, Save a copy (the
  * document picker's ACTION_CREATE_DOCUMENT, a zip of the copy and the files it keeps: Backups.exportTo, which refuses
  * one that doesn't hold them all) and Delete (asked first: Backups.delete, the backup and the kept files no other backup
- * holds; one being saved or restored is left). Delete all backups, under the boxes while there are any, deletes every
- * one the same way, asked first with what they hold in all; either says what it deleted and freed. Restore from a file (ACTION_OPEN_DOCUMENT) takes such a zip in, from this phone or
+ * holds; one being saved or restored is left). Delete all backups, under the boxes while there are any but Before a
+ * restore's, deletes every one but those (the way back from a restore, kept: BackupCards.deleteAll) the same way, asked
+ * first with what they hold in all; either says what it deleted and freed, and what it kept. Restore from a file (ACTION_OPEN_DOCUMENT) takes such a zip in, from this phone or
  * another, as a backup of its own box, From a file (Backups.takeIn: checked whole, or refused in words with nothing
  * changed), as a queued job of the phone's own (BackupRunner's take-in, so never beside a backup made or a restore,
  * and on through a rotation, whose screen learns how it ended), and asks its Restore at once; beside it, a line says how to move to a new phone (that, or Settings' Export
@@ -67,10 +68,10 @@ class BackupsActivity : Activity() {
     /** Restore from a file, off while a file is being read. */
     private lateinit var restoreFile: Button
 
-    /** Delete all backups, shown while there are any. */
+    /** Delete all backups, shown while there are any it would delete (BackupCards.deleteAll). */
     private lateinit var deleteAll: Button
 
-    /** The backups listed last (Delete all deletes those). */
+    /** The backups listed last (Delete all deletes those BackupCards.deleteAll names). */
     private var listed: List<Backup> = emptyList()
 
     private var scope: CoroutineScope = MainScope()
@@ -143,7 +144,7 @@ class BackupsActivity : Activity() {
         listed = backups
         cards.removeAllViews()
         BackupCards.of(backups).forEach(::add)
-        deleteAll.visibility = if (backups.isEmpty()) View.GONE else View.VISIBLE
+        deleteAll.visibility = if (BackupCards.deleteAll(backups).isEmpty()) View.GONE else View.VISIBLE
     }
 
     /** A kind's heading (Daily's with when it is made), then its box: a row a backup, or "None yet". */
@@ -242,22 +243,24 @@ class BackupsActivity : Activity() {
             .show()
     }
 
-    /** Delete all backups, asked first with what they hold in all. */
+    /** Delete all backups, asked first with what they hold in all: every one but Before a restore's, kept. */
     private fun askToDeleteAll() {
-        val all = listed
+        val all = BackupCards.deleteAll(listed)
         if (all.isEmpty()) return
         val bytes = Syncs.size(this, all.sumOf { it.size })
         asked = AlertDialog.Builder(this)
             .setTitle(resources.getQuantityString(R.plurals.backups_delete_all_title, all.size, all.size))
-            .setMessage(getString(R.string.backups_delete_all_message, bytes))
-            .setPositiveButton(R.string.backup_delete_yes) { _, _ -> delete(all) }
+            .setMessage(getString(R.string.backups_delete_all_message, bytes) +
+                        if (listed.size > all.size) " " + getString(R.string.backups_delete_all_keeps) else "")
+            .setPositiveButton(R.string.backup_delete_yes) { _, _ -> delete(all, kept = listed.size - all.size) }
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { asked = null }
             .show()
     }
 
-    /** [backups] deleted (Backups.delete, off the main thread), then what it deleted and freed said, and the list again. */
-    private fun delete(backups: List<Backup>) {
+    /** [backups] deleted (Backups.delete, off the main thread), then what it deleted and freed said (and the [kept]
+     * Before a restore ones, for Delete all), and the list again. */
+    private fun delete(backups: List<Backup>, kept: Int = 0) {
         status.say(getString(R.string.backup_deleting))
         deleteAll.isEnabled = false
         scope.launch {
@@ -267,17 +270,20 @@ class BackupsActivity : Activity() {
                 }
             }
             deleteAll.isEnabled = true
-            done.onSuccess { status.say(deletedSaid(it)) }.onFailure { failed(R.string.backups_delete_failed, it) }
+            done.onSuccess { status.say(deletedSaid(it, kept)) }.onFailure { failed(R.string.backups_delete_failed, it) }
             refresh()
         }
     }
 
-    /** "Deleted 3 backups · 1.2 GB freed", and the ones an export or a restore held, left. */
-    private fun deletedSaid(deleted: Deleted): String {
+    /** "Deleted 3 backups · 1.2 GB freed", the ones an export or a restore held, left, and, for Delete all, the
+     * Before a restore ones [kept]. */
+    private fun deletedSaid(deleted: Deleted, kept: Int): String {
         val n = deleted.deleted.size
-        val said = resources.getQuantityString(R.plurals.backups_deleted, n, n, Syncs.size(this, deleted.bytes))
+        var said = resources.getQuantityString(R.plurals.backups_deleted, n, n, Syncs.size(this, deleted.bytes))
         val held = deleted.held.size
-        return if (held == 0) said else resources.getQuantityString(R.plurals.backups_deleted_held, held, said, held)
+        if (held > 0) said = resources.getQuantityString(R.plurals.backups_deleted_held, held, said, held)
+        if (kept > 0) said = resources.getQuantityString(R.plurals.backups_deleted_kept, kept, said, kept)
+        return said
     }
 
     /** A backup made by hand, as a queued job; the list again once it is over. */

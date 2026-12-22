@@ -1162,7 +1162,8 @@ picks one).
 - Every command that asks UG, LRCLIB, LaCuerda, gtptabs.com or YouTube for pages or writes the library
   takes it.
 - `search`, `match --dry-run`, `index stats`, `remove --list`, `songbook list`, `songbook show`, `versions` (the list
-  alone), `backup --list`, `index export` and `peer export` (one read transaction each) only read and never wait.
+  alone), `backup --list`, `index export` and `peer export` (one read transaction each) only read and never wait;
+  `backup --delete` and `--delete-all` take it, as `backup` does.
 - `add` writes its wanted.txt line first, and a `--lacuerda` pick (overrides.toml is in the library) only once it holds
   the lock, failing when the lock file can't be opened
   (`test_commands_sources.py::test_add_with_lacuerda_writes_no_pick_without_caracoles_lock`).

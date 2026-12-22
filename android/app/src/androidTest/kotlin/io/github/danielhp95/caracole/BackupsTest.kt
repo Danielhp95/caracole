@@ -196,12 +196,14 @@ class BackupsTest {
         waitUntil("the pages made again by the render job", 120_000) { !phone.render.stale() }
     }
 
-    @Test fun aBackupDeletedFromItsMenuAndThenAllOfThemAreGoneAskedFirstAndTheLibraryStays() {
+    /** A row's ⋯'s Delete, then Delete all, each asked first: Delete all keeps the backups made before a restore,
+     * which a row's own Delete deletes; the library stays. */
+    @Test fun aBackupDeletedFromItsMenuAndThenAllButTheWayBackFromARestoreAskedFirstAndTheLibraryStays() {
         seed("Matador", "e|-1-2-3-|".toByteArray())  // the song every test here seeds: no other kept file left behind
         val phone = Caracole.phone(context)
-        repeat(2) {
+        for (label in listOf(Backups.BEFORE_RESTORE, Backups.DAILY, Backups.DAILY)) {
             val made = runBlocking {
-                withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.DAILY)).first.id) }
+                withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(label)).first.id) }
             }
             assertEquals(made.asJson().toString(), Job.DONE, made.state)
             Thread.sleep(1_100)  // a backup is named by its second
@@ -225,10 +227,28 @@ class BackupsTest {
             onActivity(scenario) { it.findViewById<Button>(R.id.backups_delete_all).performClick() }
             waitUntil("delete all asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
             onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
-            waitUntil("every backup deleted", 30_000) { status(scenario).startsWith("Deleted ") && listed(scenario).isEmpty() }
+            waitUntil("every backup deleted but those before a restore", 30_000) {
+                status(scenario).startsWith("Deleted ") && "made before a restore kept" in status(scenario) &&
+                    Backups.list(phone.parts.stateDir).all { it.label == Backups.BEFORE_RESTORE }
+            }
+            val left = Backups.list(phone.parts.stateDir).map { it.file.name }
+            assertTrue("the way back from a restore kept", left.isNotEmpty())
+            waitUntil("the list as it is", 10_000) { listed(scenario).toSet() == left.toSet() }
+            assertEquals(false, onActivity(scenario) { it.findViewById<Button>(R.id.backups_delete_all).isShown })
+
+            // A row's own Delete deletes one made before a restore.
+            for (name in left) {
+                onActivity(scenario) { it.window.decorView.findViewWithTag<ImageButton>(BackupsActivity.MENU_TAG + name).performClick() }
+                waitUntil("its menu shown", 10_000) {
+                    onView(withText(R.string.backup_delete)).inRoot(isPlatformPopup()).perform(click())
+                    true
+                }
+                waitUntil("its delete asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
+                onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+                waitUntil("its row gone", 30_000) { name !in listed(scenario) }
+            }
             assertEquals(emptyList<Any>(), Backups.list(phone.parts.stateDir))
             assertEquals(emptyList<String>(), File(File(phone.parts.stateDir, Backups.FOLDER), Backups.BLOBS).list()?.toList().orEmpty())
-            assertEquals(false, onActivity(scenario) { it.findViewById<Button>(R.id.backups_delete_all).isShown })
         }
         assertEquals("the library stays", songs, phone.parts.database.read { db -> Songs.list(db).map { it.id } })
     }

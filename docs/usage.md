@@ -4559,6 +4559,14 @@ the summary says `No backup tonight: no room for a copy …`.
 
     caracole backup            # a copy now, under caracole's lock: it waits for a run
     caracole backup --list     # the copies there are, the newest last
+    caracole backup --delete caracole-2026-10-28T034500Z.sqlite   # delete that copy (again for more)
+    caracole backup --delete-all                                  # delete every copy
+
+`--delete` takes a copy's name as `--list` says it, and deletes only that file in `backups/`: a name
+that is no copy there (another file, a path, a link) deletes nothing at all and exits 1. `--delete-all`
+deletes every copy, the nightly ones and those before a merge or a sync. Both wait for caracole's
+lock as `caracole backup` does, and say what went: `Deleted 3 copies of the database (1.2 GB) from
+/var/lib/caracole/state/backups; none left.` A deleted copy can't be put back.
 
 `caracole backup` exits 1 when there is no room for a copy, or the copy fails its check. To put a
 copy back, stop caracole, move the database's `-wal` and `-shm` files away with it, and copy the

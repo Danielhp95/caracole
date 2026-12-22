@@ -37,7 +37,7 @@
 //   of 8 MiB, one at a time (POST /sync/import/open, /sync/import/part), then the sheet as a sync, with the file in the
 //   other side's place.
 // - **Alone**, the phone's page alone (no Sync panel): ``alone=1`` beside ``sheet`` in the address (the app's Settings,
-//   which opens the sheet in a screen of its own over itself: Export and Import a file) shows the sheet with nothing of
+//   which opens the sheet in a screen of its own over itself: Sync, Export and Import a file) shows the sheet with nothing of
 //   the page around it (``html.sheet-alone``: sync.css), and its close, Cancel, Done or Escape, goes to
 //   ``app/settings``, which the app answers by closing that screen, back to Settings. Kept for the page's tab
 //   (sessionStorage), so the page loaded again in that screen stays alone: a sync on its way followed, else back.

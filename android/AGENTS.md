@@ -60,10 +60,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
   the page under the status bar, whose area takes the page's own background, read after each load and each tap
   (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`: caracole's name over a staff whose clef is its logo, a note a step, `OpeningStaff`); the tab row's
-  Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`; Settings (boxes of rows under the pages' head,
-  `screen_head.xml`: Computer, Offline, Reading, Your library, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`)' Sync, alone (no Test: one way each, the owner's ask of 2026-12-01),
-  opens it at `#sheet=sync`, a blank address said in place, `sync_no_address`; Export and Import a file open the sheet
-  alone at theirs over Settings, which stays open under it (`SyncSheetActivity`, the owner's ask of 2026-12-22: a
+  Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`); Settings (boxes of rows under the pages' head,
+  `screen_head.xml`: Computer, Offline, Reading, Your library, `/app/settings?card=computer` at the computer's, `SettingsActivity.CARD`): its Sync, alone (no Test: one way each, the owner's ask of 2026-12-01;
+  a blank address said in place, `sync_no_address`), Export and Import a file open the sheet alone at theirs over
+  Settings, which stays open under it (`SyncSheetActivity`, the owner's ask of 2026-12-22, Sync's too that day: a
   translucent screen, its WebView transparent and shown once the page loaded, `LibraryAt.alone`'s
   `#sheet=export&alone=1`, sync.js's alone: nothing of the page drawn but the sheet; its close goes to
   `/app/settings`, which closes that screen, as any `/app/` link does there; Back cancels the sheet as Escape does;
@@ -2477,8 +2477,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
   a backup missing files, and Delete (asked first: `Backups.delete` off the main thread, not a job: it holds the
-  backups' own lock, and leaves a backup an export or restore holds); Delete all backups under the boxes while there
-  are any (asked first, with what they hold in all), the status line saying what went and was freed; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
+  backups' own lock, and leaves a backup an export or restore holds), a `before-restore` one too; Delete all backups
+  under the boxes while there are any it deletes (`BackupCards.deleteAll`: every backup but `before-restore`'s, the way
+  back from a restore, kept, the owner's choice of 2026-12-22; asked first, with what they hold in all), the status
+  line saying what went, was freed and was kept; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
   taken in as the take-in job, awaited in `Caracole.background` (the companion's `taking`, so the screen that comes
   back after a rotation awaits it too, and asks its Restore; one left, not turned, forgets it), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
   its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:

@@ -244,6 +244,16 @@ def backed_up(tmp_path, sites, conn) -> bool:
     return any((tmp_path / "state" / "backups").glob("caracole-*.sqlite"))
 
 
+def a_copy_to_delete(tmp_path, sites, conn) -> None:
+    folder = tmp_path / "state" / "backups"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "caracole-2026-10-28T034500Z.sqlite").write_bytes(b"a copy")
+
+
+def no_copy_left(tmp_path, sites, conn) -> bool:
+    return not backed_up(tmp_path, sites, conn)
+
+
 def merged(tmp_path, sites, conn) -> bool:
     return conn.execute("SELECT COUNT(*) FROM gametabs_games").fetchone()[0] > 0
 
@@ -293,6 +303,7 @@ WRITERS = [
          added_to_wanted_txt),
     Case(("remove", "--yes", "Radiohead - Creep"), a_song_to_match, removed, LOOKUP_WAITING),
     Case(("backup",), nothing, backed_up),
+    Case(("backup", "--delete-all"), a_copy_to_delete, no_copy_left),
     Case(("index", "merge", "{tmp}/indexes.sqlite"), an_export, merged),
 ]
 

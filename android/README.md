@@ -409,8 +409,7 @@ phone's library page has no Share tab.
 A sync already on its way when the page loads (a reload, a notification's tap) is followed to its summary, never
 started again.
 
-**Sync**, in Settings, opens the library page with the sheet at the sync. **Export** and **Import a file** open the
-sheet over Settings itself, which stays open under it: Settings shows through the sheet's dimmed backdrop, and
+**Sync**, **Export** and **Import a file**, in Settings, open the sheet over Settings itself, which stays open under it: Settings shows through the sheet's dimmed backdrop, and
 closing the sheet (Cancel, Done, or Back) is back at Settings, never the library page.
 
 - **Export**: "Export this library", its name, songs and date; Library and Songbooks ticked, Site catalogues not, each
@@ -936,10 +935,12 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   one before each sync takes anything from the computer. Three of each kind are kept, the oldest going as a new one is
   made; none is made without twice the room it needs (the Journal then says "Not backed up: there isn't room for
   it on the phone").
-- **Delete**, under a backup's ⋯, and **Delete all backups**, under the boxes, delete backups from the phone, each
-  asked first ("Delete all 7 backups?", with how much they hold): the backup goes, with the copies of kept files no
-  other backup holds; the library itself stays as it is. The screen says what went ("Deleted 7 backups · 1.2 GB
-  freed"); a backup being saved or restored at that moment is left, and said so. It can't be undone.
+- **Delete**, under a backup's ⋯, deletes that backup (any kind, one made before a restore too), and **Delete all
+  backups**, under the boxes, deletes every backup but those made before a restore, which stay so a restore can still
+  be undone. Each is asked first ("Delete 7 backups?", with how much they hold): the backups go, with the copies of
+  kept files no other backup holds; the library itself stays as it is. The screen says what went ("Deleted 7 backups ·
+  1.2 GB freed · 1 made before a restore kept"); a backup being saved or restored at that moment is left, and said so.
+  It can't be undone.
 - **Save a copy**, under a backup's ⋯, saves one as a single `.zip` (`caracole-by-hand-2026-11-10T081400Z.zip`: the copy, a SQLite database,
   and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder: a copy kept
   outside the phone.

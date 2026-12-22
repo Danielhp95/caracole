@@ -68,6 +68,10 @@ object BackupCards {
      * can't be read is offered, and its restore says why. */
     fun canRestore(backup: Backup): Boolean = backup.schema?.let { Backups.restorable(it.toLong()) } ?: true
 
+    /** What Delete all backups deletes: every backup but those a restore made first ([Backups.BEFORE_RESTORE]), the
+     * way back from a restore, kept (the owner's choice of 2026-12-22); a row's own Delete deletes one of those too. */
+    fun deleteAll(backups: List<Backup>): List<Backup> = backups.filter { it.label != Backups.BEFORE_RESTORE }
+
     /** Save a copy needs every file the backup keeps (Backups.exportTo refuses one that lacks any). */
     fun canSaveCopy(backup: Backup): Boolean = backup.missing == 0
 }
