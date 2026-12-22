@@ -1,0 +1,3 @@
+- Settings: Export, Import a file and Sync now open over Settings, and you stay there when they close, instead of jumping to the library
+- Backups: delete a backup you no longer need
+- Backups: Delete all clears them in one tap, keeping the ones made just before a restore so you can still go back
