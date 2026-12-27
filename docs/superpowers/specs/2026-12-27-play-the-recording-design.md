@@ -41,8 +41,8 @@ Branch `feat/play-the-recording`. The plan is `docs/superpowers/plans/2026-12-27
 ### On the sheet
 
 A song with a recording has **Play** in its bar, first among the tools, with the filled disc that Scroll has on other
-songs. Press it and the recording sounds at once. The bar goes away, as it does for Scroll, and the player takes its
-place at the foot:
+songs. Press it and the recording sounds at once. On a phone the bar goes away, as it does for Scroll, and the player
+takes its place at the foot:
 
 ```
  phone, a sheet with lyrics                        laptop, the same: strip and controls side by side
@@ -68,7 +68,9 @@ place at the foot:
   and a chart's bar and beat light in their own cells.
 - **Above the player** the small card of today's ♪ shows the chord sounding and its shape on your instrument.
 - **A press on a beat** goes there, and so does one on a line's words or on a chart's bar; the slider goes anywhere.
-- ❚❚ pauses: the bar comes back, so that you can transpose or open the settings; ▶ goes on from there. × ends it.
+- ❚❚ pauses and ▶ goes on from there; × ends it. On a phone a pause, or a tap on the page, brings the bar back, standing
+  on the player, so that you can transpose or open the settings and ❚❚ never moves. On a laptop the toolbar is at the
+  top, out of the player's way: it stays, and fades by itself when idle, as it does today.
 - At the song's end it goes back to the start and waits.
 - The page keeps the line being sung a third of the way down the window, up as well as down (a chorus written once and
   sung three times). Where no line has a time, the page glides so that it reaches its end as the song does; from where
@@ -79,8 +81,8 @@ What it says when it can't:
 
 - Its beats aren't known: the strip's place says "No beats yet: make auto chords and it follows them", with a link to
   the song's card where this caracole makes them.
-- The file is gone or can't be reached: "The recording isn't there any more" or "Can't reach the recording. Reload the
-  page and try again".
+- The sound can't be had (the file changed or went since the page was opened, the server stopped): "Can't reach the
+  recording. Reload the page and try again". A browser doesn't tell a page which of them it was.
 - A format this browser doesn't play (AIFF in most): no Play at all.
 
 ### On the song's card
@@ -138,10 +140,13 @@ the recording it has) and `caracole audio --remove --song …`.
   (`audio_sha16`: a file moved or touched, a sheet the phone made from the same file). Otherwise it plays without beats.
 - **Lines** light by the page's own `sung`, moved to the recording's clock: by the shift the auto sheet found
   (`lyrics_shift`), while the song's timed lyrics are those it was laid over; with no auto version, when the lyrics' and
-  the recording's lengths agree within 2 s, the rule auto chords trusts them by. Else no line lights.
+  the recording's lengths agree within 2 s, the rule auto chords trusts them by. Else no line lights. A chorus the sheet
+  writes once lights each time it is sung, where two or more of its lines come back in a row.
 - **Names on a sheet somebody wrote.** Heard chords sound; the sheet writes shapes, under a capo or in another key. The
-  offset taken is the capo's, unless another makes clearly more of the time heard fall on chords the sheet writes. The
-  strip then names chords as the sheet does, and follows its − and +, its capo and its naming.
+  offset taken is the capo's, unless another makes clearly more of the time heard fall on chords the sheet writes. A
+  chord heard is called by the sheet's own name where the sheet writes it, or writes its root and third (Am for the Am7
+  heard), so that strip, card and sheet say one name; else as heard. The strip follows the sheet's − and +, its capo and
+  its naming.
 - **A sheet's own chord lights** when the chords a lit line writes are, in order, the ones heard while it is sung
   (root and third compared, Am7 is Am); a line where they differ lights no chord.
 - The clock is the audio element's own, read every frame. Nothing counts on the side, so nothing drifts.
