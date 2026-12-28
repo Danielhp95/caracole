@@ -4308,7 +4308,8 @@
       }
       const slots = Array.from(cell.children), [from, beats] = beatsIn(best);
       const slot = slots.filter((el) => el.getBoundingClientRect().left <= e.clientX).length - 1;
-      player.seek(player.beats[Math.max(0, from) + Math.ceil(Math.max(0, slot) * beats / slots.length)]);
+      const beat = Math.min(beats - 1, Math.ceil(Math.max(0, slot) * beats / slots.length));  // the bar's own, at most
+      player.seek(player.beats[Math.max(0, from) + beat]);
     });
   }
 

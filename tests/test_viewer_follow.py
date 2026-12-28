@@ -224,6 +224,12 @@ def test_a_press_on_a_charts_beat_goes_there(conn, cfg, chart, tmp_path):
         b.click("#there")
         at = CHART.beats[sum(n for _, n in BARS[:5]) + 3]
         assert b.wait(f"Math.abs({AUDIO}.currentTime - {at}) < 0.05 && JSON.stringify({SLOT}) === '[5,3,5]'", 3), b.js(SLOT)
+        # Em's second time, two beats long: its fourth slot is its last beat, never one past it (the song's end, at worst)
+        go(b, CHART.beats[sum(n for _, n in BARS[:10])] + 0.03)
+        b.js("document.querySelectorAll('#sheet .barcell')[6].children[3].setAttribute('id', 'last')")
+        b.click("#last")
+        at = CHART.beats[sum(n for _, n in BARS[:10]) + 1]
+        assert b.wait(f"Math.abs({AUDIO}.currentTime - {at}) < 0.05 && JSON.stringify({SLOT}) === '[6,2,4]'", 3), b.js(SLOT)
 
 
 # --- the page goes with the song -----------------------------------------------------------------------------------------
