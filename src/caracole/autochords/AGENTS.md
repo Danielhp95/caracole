@@ -28,7 +28,7 @@ The models, the sheet half and its re-lay, the words' hearing, the export for th
   `audio_sha16` (audio.py `sha16`, read in 1 MiB blocks once a hearing: about 0.05 s for 70 MB), each where known (a
   fake recognizer names no model). The new members hold no path and no clock; the raw's older `audio` and the
   version's `url` still hold the audio's path, as before. A sheet without them (made before E12) is never due for
-  that alone.
+  that alone but by the owner's ask (`only`): its page then has beats to follow its recording by.
   run.py keeps the hearing half: the models, `on_step`, the words' hearing, `_skip_reason`, `_keep` (into the song's
   one auto version, versions.py `auto_version_of`, whoever made it: one taken at a sync keeps the other caracole's
   tab id, else the song's id; a second one no kept file names, from before E12, let go of with a warning,

@@ -771,7 +771,7 @@ def _skip_reason(conn: sqlite3.Connection, song: Song, overrides: Overrides, *, 
     """Why a song with linked audio is not due for an auto sheet, or None when it is. A sheet that keeps what was heard
     (``raw["heard"]``) is never due for its words alone: they re-lay it with no model (sheet_lyrics.py
     ``relay_onto_sheets``, ``RELAID`` the reason while that is due); only its audio's change (or a sheet gone) makes it
-    the models' again. A sheet made before ``heard`` was kept is due for its words as ever.
+    the models' again. A sheet made before ``heard`` was kept is due for its words as ever, and where the owner asks.
 
     A sheet another caracole made (``made_elsewhere``: its raw's ``made_by``, not this side's id) is never due by
     itself, whatever audio this side holds or got since (``MADE_ELSEWHERE``; its words re-lay it from its own ``heard``,
@@ -799,6 +799,8 @@ def _skip_reason(conn: sqlite3.Connection, song: Song, overrides: Overrides, *, 
         return None
     if raw.get("heard") is not None:  # what was heard is kept: its words alone re-lay it (sheet_lyrics.py), no model
         return RELAID if relay_reason(conn, song, raw) is not None else "up to date"
+    if asked:
+        return None  # it keeps nothing its page could follow its recording by (web/recording.py): heard, now you ask
     if raw.get("lyrics") == "none" and sung_lyrics(song):
         return None  # made before LRCLIB answered: once more, now with the words
     kept_transcript = transcript_of(conn, song)
