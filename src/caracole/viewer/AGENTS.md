@@ -523,7 +523,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     room (`songRoom`), so a song in columns stays laid out as it is when Play is pressed; where no line has a time,
     evenly from the song's start to its end; a song all in sight stays;
   - a page moved by hand stays where it is put, the music playing on, until `HANDS_OFF` ms after the last touch; a
-    place chosen (a press on a line, a chart's beat, the strip, the slider) is followed at once;
+    place chosen (a press on a line, a chart's beat, the strip, the slider) is followed at once, and so is the song
+    after the window took another width: the browser scrolls as a phone turns, no hand does;
   - each section is a stacking context (`.sec`'s `isolation`), so a light that moves in one paints that one again and
     not the whole song: half of what the page's thread does while it plays;
   - `gliding()` says the page moves by itself: such a scroll neither brings the bar back below 1200 px nor wakes the

@@ -1669,8 +1669,13 @@
     }
     back();
   };
-  let fitting = 0;
+  let fitting = 0, across = window.innerWidth, turned = false;
   window.addEventListener("resize", () => {
+    if (window.innerWidth !== across) {  // the browser scrolls as it takes another width, not your hand
+      across = window.innerWidth;
+      turned = true;
+      hush();
+    }
     cancelAnimationFrame(fitting);
     fitting = requestAnimationFrame(() => {
       layout();
@@ -1680,6 +1685,8 @@
       placeTip();
       dock();
       toolbar.edge();
+      if (turned && player) letGo();
+      turned = false;
     });
   });
   // Across 1200 px the bar moves: under the title as a toolbar, or back at the foot, never slid away there.

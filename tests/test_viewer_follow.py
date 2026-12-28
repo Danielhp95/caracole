@@ -261,8 +261,27 @@ def test_a_page_moved_by_hand_stays_there_the_music_playing_on_and_then_follows_
         else:  # its bar, Page Up, a search in the page: the scroll alone says so
             b.js("window.scrollTo(0, 0)")
         assert b.wait("scrollY < 5", 3)
+        # a phone's browser shows or hides its address as you scroll: the window another height, the hand the same
+        b.send("Emulation.setDeviceMetricsOverride", width=390, height=790, deviceScaleFactor=1, mobile=True)
         assert b.js(f"new Promise((r) => setTimeout(() => r(scrollY < 5 && !{IN_SIGHT} && !{AUDIO}.paused), 1500))")
         assert b.wait(f"scrollY > 200 && {IN_SIGHT}", 9) and b.js(f"!{AUDIO}.paused")
+
+
+@in_chromium
+def test_the_phone_turned_as_it_plays_is_no_hand_on_the_page(conn, cfg, song, tmp_path):
+    """The browser scrolls as it turns the page: the song is followed on, at once, and the bar stays away."""
+    third = """(() => { const line = document.querySelector('#sheet .sung'), foot = document.getElementById('player');
+      return line && Math.abs(line.getBoundingClientRect().top - foot.getBoundingClientRect().top / 3) < 8; })()"""
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b)
+        b.js(f"{AUDIO}.playbackRate = 0.3")
+        go(b, nth(12))
+        assert b.wait(third, 4)
+        for width, height in ((844, 390), (390, 844)):
+            b.send("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=True)
+            assert b.wait(f"innerWidth === {width}") and b.wait(third, 3), width
+        assert settled(b, "away")
 
 
 @in_chromium
