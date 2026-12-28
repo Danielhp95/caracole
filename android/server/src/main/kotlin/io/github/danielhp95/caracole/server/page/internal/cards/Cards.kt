@@ -65,7 +65,8 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                      private val overrides: Overrides, private val now: Instant,
                      private val names: (SongRow) -> Set<String> = { folderNames(libraryDir, it) },
                      private val computers: (SongRow) -> JsonObject? = { null },
-                     private val recordings: (SongRow) -> JsonObject? = { null }) {
+                     private val recordings: (SongRow) -> JsonObject? = { null },
+                     private val givenLength: (File) -> Double? = { null }) {
 
     /** song_cards: the cards of [songs], or of every song (Songs.list's order) with [only] false. */
     fun cards(songs: List<SongRow>, only: Boolean): List<JsonObject> {
@@ -511,12 +512,14 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
     /** library_page._recording: the song's recording, the one audio its row names, which its card plays and its auto
      * chords' row names, field for field: a video's sound ([video]), a file you gave the phone ([given], its name) or a
      * purchase; `src`, its address here with its mark (AudioStore.markOf); `heard`, the digest of the audio its auto
-     * version was heard in ([heard]) where that is this one. Null for none. Its length in whole seconds, floored. */
+     * version was heard in ([heard]) where that is this one. Null for none. Its length in whole seconds, floored: the
+     * video's, a given file's own ([givenLength]), else the song's. */
     private fun recording(song: SongRow, video: Heard?, given: String?, heard: Pair<String, Boolean>?): JsonElement {
         val file = File(song.audioPath?.takeIf { it.isNotEmpty() } ?: return JsonNull)
         val own = AudioStore.givenSha16(song.audioPath)
-        val seconds = video?.duration?.takeIf { it != 0.0 }
-            ?: song.durationMs?.takeIf { it != 0L }?.let { it / 1000.0 }
+        val here = file.isFile
+        val length = if (video != null) video.duration else if (own != null && here) givenLength(file) else null
+        val seconds = length?.takeIf { it != 0.0 } ?: song.durationMs?.takeIf { it != 0L }?.let { it / 1000.0 }
         val type = AudioStore.typeOf(file.name)
         val url = video?.let { "https://www.youtube.com/watch?v=${it.id}" }
         val same = heard != null && if (own != null && heard.first.isNotEmpty()) heard.first == own
@@ -526,7 +529,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
             "name" to JsonPrimitive(video?.let { it.title.ifEmpty { url!! } } ?: given?.ifEmpty { null } ?: file.name),
             "seconds" to (seconds?.let { JsonPrimitive(it.toLong()) } ?: JsonNull),
             "video" to (url?.let(::JsonPrimitive) ?: JsonNull),
-            "here" to JsonPrimitive(file.isFile),
+            "here" to JsonPrimitive(here),
             "type" to (type?.let(::JsonPrimitive) ?: JsonNull),
             "src" to (type?.let { JsonPrimitive("audio/song?song=${song.id}&v=${AudioStore.markOf(song)}") } ?: JsonNull),
             "heard" to (if (same) JsonPrimitive(heard.first) else JsonNull)))

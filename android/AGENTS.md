@@ -2195,7 +2195,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `App` of a GET's route where the cookie is missing, also before a body is read (`App.refusedUnread`). The library
   page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `recording` is
   library_page._recording, held by the cards vectors (vectors/web/cards_full.jsonl: a video's, files given, purchases,
-  each heard in its own way). No sync carries `audio_path`: a song with none on the phone shows the computer's
+  each heard in its own way) and, for a given file's own length (`Recordings.lengthOf`), by PhonePageDataTest. No sync
+  carries `audio_path`: a song with none on the phone shows the computer's
   (next), else, of a kind that can't be played or with no computer known, the computer's card's (`Cards.elsewhere`:
   `here` false, no `src`).
 - The computer's recordings (`server.files.ComputersRecordings`; the owner's ask of 2026-12-27, "for android too"):

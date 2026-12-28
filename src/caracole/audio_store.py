@@ -55,6 +55,7 @@ import unicodedata
 from collections.abc import Callable, Collection, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from pathlib import Path
 from shutil import disk_usage
 from typing import IO, Any
@@ -789,6 +790,18 @@ def given_sha16(audio_path: str | None) -> str | None:
     if not KEPT.fullmatch(path.name) or path.parent.name != FOLDER:
         return None
     return path.name.split("-", 1)[1][:16]
+
+
+@lru_cache(maxsize=512)
+def given_length(audio_path: str) -> float | None:
+    """The length in seconds of the file you gave a song that ``audio_path`` names, read once, as its name says its
+    bytes (``given_sha16``); None for one that can't be read."""
+    from caracole.music import read_audio
+
+    try:
+        return read_audio(Path(audio_path)).duration_s
+    except OSError:
+        return None
 
 
 def mark_of(song: Song) -> str:

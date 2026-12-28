@@ -1,5 +1,8 @@
 package io.github.danielhp95.caracole.server
 
+import io.github.danielhp95.caracole.core.library.AudioStore
+import io.github.danielhp95.caracole.core.library.Songs
+import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.lookup.RenderStats
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
 import io.github.danielhp95.caracole.core.songbooks.Songbooks
@@ -61,12 +64,14 @@ class AssemblyTest {
     }
 
     private fun <T> phone(render: ((PhoneDeps) -> PhoneRender)? = null, mirror: Mirror? = null,
-                          settings: SyncSettings = NoAddress, block: (Phone) -> T): T {
+                          settings: SyncSettings = NoAddress, examiner: AudioStore.Examiner = PhoneDeps.NO_EXAMINER,
+                          block: (Phone) -> T): T {
         val scope = CoroutineScope(SupervisorJob())
         try {
             return TestDb.fresh(tmp.root).use { database ->
                 val deps = PhoneDeps(database, tmp.newFolder("library"), File(tmp.root, "state").apply { mkdirs() }, mirror, scope,
-                                     settings, secret = "s".repeat(64), csrf = "tok", transport = { RefusingTransport })
+                                     settings, secret = "s".repeat(64), csrf = "tok", transport = { RefusingTransport },
+                                     examiner = examiner)
                 block(Phone(deps, render?.invoke(deps)))
             }
         } finally {
@@ -264,6 +269,20 @@ class AssemblyTest {
             desk.stop(0)
             assertEquals(503, play().status)
         }
+    }
+
+    /** The card of a song you gave a file says that file's length, as it is read here, not the song's. */
+    @Test fun aGivenFilesCardSaysTheFilesOwnLength() = phone(
+        examiner = { _, format -> AudioStore.Audio(format, 302.9, emptyMap()) }) { phone ->
+        val file = File(tmp.root, "state/audio/1-0123456789abcdef.mp3").apply { parentFile!!.mkdirs() }
+        File(System.getProperty("caracole.fixtures"), "audio/cbr.mp3").copyTo(file)
+        val song = phone.parts.database.writeBlocking { db ->
+            val added = phone.parts.store.add(db, "Calla Lake", "River Road", durationMs = 198_400, now = "2026-12-01T00:00:00Z")
+            Versions.updateSong(db, added.id, mapOf("audio_path" to file.path))
+            Songs.byId(db, added.id)!!
+        }
+        val card = phone.parts.database.read { db -> phone.parts.cards.cards(db, listOf(song)) }.getValue(song.id)
+        assertEquals("302", card.getValue("recording").jsonObject.getValue("seconds").jsonPrimitive.contentOrNull)
     }
 
     /** `caracole audio` is the phone's command, AudioRunner's; with no chord models wired in (a build without

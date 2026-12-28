@@ -211,7 +211,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     }).also { it.sweep() }
 
     private val cards = PhonePageData(mirrored, store, caracole = PhonePageData.shownVersion(deps.version),
-                                      youtubeProblem = { cfg -> youtubeProblemOf(cfg) }, recordings = computers)
+                                      youtubeProblem = { cfg -> youtubeProblemOf(cfg) }, recordings = computers,
+                                      givenLength = ::givenLength)
 
     /** The pages the phone makes itself (milestone 5). */
     val render: PhoneRender = render ?: PhoneRender(deps.database, deps.libraryDir, deps.mirror, deps.version)
@@ -332,6 +333,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
     /** The songs' recordings, put in their sheets' pages as they are sent, and played from there. */
     private val recordings = Recordings(deps.database, audio, makes = { audioProblem() == null }, computers = computers)
+
+    private fun givenLength(file: File): Double? = recordings.lengthOf(file)
 
     /** The audio routes (a sheet from an audio file: the "+", a card's entry), and an audio file shared to the app
      * staged through them (AudioRoutes.stageShared, the app's ShareActivity) for ShareRoutes' `/share/audio`. */
