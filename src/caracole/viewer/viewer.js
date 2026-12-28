@@ -1080,7 +1080,7 @@
   // An overlay over the song once stuck to the window's top, resting while nothing calls for it, but while a layer is
   // open (``layers``, below).
   const toolbar = window.caracoleLayers ? window.caracoleLayers.toolbar(bar, () => sheetEl.parentElement
-    .querySelector(":scope > header.head"), () => layers.length > 0) : { wide: window.matchMedia("not all"),
+    .querySelector(":scope > header.head"), () => layers.length > 0, () => gliding()) : { wide: window.matchMedia("not all"),
     place() {}, edge() {}, wake() {}, room: () => ({ top: 0, bottom: window.innerHeight }) };
   const vList = $("version-list");  // a sheet's versions (below); the songbook has none
   let kinds = null;  // its line and its list, kinds.js's (below)
@@ -1323,7 +1323,10 @@
     drawWords();  // the words in the characters chosen, with their readings: the Harmony tab names its sections so
     drawNecks();  // before layout(), which measures the song beside the rail
     layout();  // fit() too
-    if (player) player.redraw();  // its beats' chords named as the sheet's
+    if (player) {  // its beats' chords, and the one on its card, named as the sheet's
+      shownOver = undefined;
+      player.redraw();
+    }
     drawHeadings();
     if (!keyList.hidden) drawKeyList();  // the key played pressed, the keys named in the mode played
     if (!card.hidden) drawCard();  // an open card follows the key, the mode and the capo
@@ -1574,10 +1577,12 @@
   const BREAK_EM = 3;  // the margin a column's break may drop between two sections, at most
   const ONE_LARGER = 3;  // px: one column's text over the columns' (viewer.css, `calc(var(--fs) + 3px)`)
   // The window's height for the song: less the room the page keeps at its foot. None for the toolbar from 1200 px: it
-  // is an overlay, out of sight as the song is read (layers.js toolbar).
+  // is an overlay, out of sight as the song is read (layers.js toolbar). The recording's player (--player) is none of
+  // it: a song in columns stays laid out as it is while it plays, moved a little where its end is under the player.
   const songRoom = () => {
     const page = sheetEl.closest(".page") || document.body;
-    return window.innerHeight - (parseFloat(getComputedStyle(page).paddingBottom) || 0);
+    return window.innerHeight - (parseFloat(getComputedStyle(page).paddingBottom) || 0)
+      + (parseFloat(doc.style.getPropertyValue("--player")) || 0);
   };
   // Whether any count could show the song whole, read from its one column as it stands, with nothing laid out
   // again: each of its lines on one row (a line of words, one line of text; a line with chords, its first chord's
@@ -2394,9 +2399,10 @@
     }
   }
   // --- hearing it (strum.js): a tap on a chord, or on a diagram of its card's row, strums the shape the card shows
-  // then, at the capo; nothing sounds otherwise.
+  // then, at the capo; nothing sounds otherwise, nor while the song's recording plays.
   const sound = window.caracoleSound && window.caracoleSound.available ? window.caracoleSound : null;
-  const hearable = () => Boolean(sound) && state.vol > 0 && Boolean(shown.position);
+  const hearable = () => Boolean(sound) && state.vol > 0 && Boolean(shown.position)
+    && !(player && player.isPlaying());  // over the recording a chord is looked up in silence
   const hear = () => {
     if (hearable()) sound.strum(shown.position, { capo: capoNow(), tuning: inst().tuning, voice: inst().voice });
   };
@@ -3255,6 +3261,7 @@
     stopPlaying();
     const synth = state.vol > 0 ? synthesis() : null;
     if (again || !synth) return;
+    if (player && player.isPlaying()) player.toggle();  // the one or the other
     const cycle = chords.map(soundOf);
     const all = [];
     for (let r = 0; r < repeats; r++) all.push(...cycle);
@@ -3649,6 +3656,10 @@
     }
     sungClock.rate = rate;
   };
+  // While the recording's player is open (below) the lines light by its times, ``played``, and by its own clock, this:
+  // where it is, in ms; null while it is closed, and the lyrics' clock lights them as they scroll.
+  let heardAt = null;
+  let shownOver = null;  // the chord on the player's card, undefined to have it drawn again
   // When the lyrics are over, on their clock: the last timed line's time where the sheet sings it nowhere (LRCLIB's
   // empty stamp at the lyrics' end, which marks the song's end), else the last timed line's and a grace after it, the
   // median gap between timed lines, 3 s at least, for that line to be sung; 0 for a song with no timed lyrics.
@@ -3677,20 +3688,20 @@
   // entries; and while the chords play along, the filling bar under that cell alone, over its own time (its entry's to
   // the next one's), in place of the line's.
   let litCell = null;
-  const cellOf = (line, k) => {
+  const cellOf = (times, line, k) => {
     if (!line.classList.contains("bars")) return null;
     const cells = line.querySelectorAll(":scope > .barcell");
     if (!cells.length) return null;
     let first = k;
-    while (first > 0 && SUNG[first - 1][1] === SUNG[k][1]) first--;
+    while (first > 0 && times[first - 1][1] === times[k][1]) first--;
     return cells[(k - first) % cells.length];
   };
   const lightSung = () => {
     let line = null, k = -1;
-    const now = clockNow();
-    if (scroll.state !== "off" && sungClock.started) {
-      for (let j = 0; j < SUNG.length && SUNG[j][0] <= now; j++) {
-        line = SUNG[j][1] === null ? null : songLines[SUNG[j][1]];
+    const times = heardAt === null ? SUNG : played, now = heardAt === null ? clockNow() : heardAt;
+    if (heardAt !== null || (scroll.state !== "off" && sungClock.started)) {
+      for (let j = 0; j < times.length && times[j][0] <= now; j++) {
+        line = times[j][1] === null ? null : songLines[times[j][1]];
         k = j;
       }
     }
@@ -3702,7 +3713,7 @@
       if (line) line.classList.add("sung");
       lit = line;
     }
-    const cell = line ? cellOf(line, k) : null;
+    const cell = line ? cellOf(times, line, k) : null;
     if (cell !== litCell) {
       if (litCell) {
         litCell.classList.remove("at");
@@ -3729,7 +3740,7 @@
   };
   sheet.addEventListener("click", (e) => {
     const line = scroll.state === "off" || e.target.closest(".c") ? null : e.target.closest("p.l");
-    if (!line || !timeOf.has(line)) return;
+    if (!line || !timeOf.has(line)) return;  // off too while the recording's player is open, which has its own below
     sungClock.at = timeOf.get(line);
     sungClock.started = true;
     if (sungClock.since !== null) sungClock.since = performance.now();  // still scrolling: on from there
@@ -3773,23 +3784,22 @@
   // shape on the instrument played, drawn as the strip draws it (its script's picture, else the shape current(c)
   // plays, state.at's, at the capo and transposition shown); hidden while nothing sounds (a rest, the count-in's, ♪
   // off), out of the pill's row, so the pill never moves.
-  const alongCard = $("along-card");
-  function drawAlongCard() {
-    const c = along.me ? along.me.c : null;
-    if (c === null || !own.call(written, c)) {
-      alongCard.hidden = true;
-      return;
-    }
-    const rep = current(c);
-    const name = label(c, rep);
+  // ``c``: the chord's index in data.chords, null for none; or one the sheet writes nowhere, heard in the recording,
+  // [root, suffix], whose shape is there where the sheet writes a chord of its kind on another root.
+  function drawAlongCard(card = $("along-card"), c = along.me ? along.me.c : null) {
+    const other = Array.isArray(c);
+    card.hidden = c === null || !(other || own.call(written, c));
+    if (card.hidden) return;
+    const like = other ? data.chords.find((rep) => rep && rep[1] === c[1]) || [] : null;
+    const rep = other ? [c[0], c[1], null, like[3], like[4] || null, null] : current(c);
+    const name = other ? nameOf(rep, shift()) : label(c, rep);
     const shapes = rep ? shapesOf(rep, shift()) : { list: [] };
-    const at = Math.min(state.at[c] || 0, shapes.list.length - 1);
-    alongCard.hidden = false;
-    $("along-chord").textContent = name;
-    const pic = $("along-shape");
+    const at = Math.min((!other && state.at[c]) || 0, shapes.list.length - 1);
+    card.querySelector(".along-chord").textContent = name;
+    const pic = card.querySelector(".diagram");
     pic.textContent = "";
     pic.dataset.kind = inst().kind;
-    const drawing = rep ? drawnBy(c, rep, true) : null;
+    const drawing = rep && !other ? drawnBy(c, rep, true) : null;
     if (drawing) pic.appendChild(drawing);
     else if (shapes.list.length) pic.appendChild(diagram(shapes.list[at], name, true));
     pic.hidden = !pic.firstChild;
@@ -4031,11 +4041,15 @@
   });
   screenKit.steer([$("scroll"), ...pill.getElementsByTagName("button")]);
 
-  // --- the recording: the song's own, played from the bar's Play ----------------------------------------------------
+  // --- the recording: the song's own, played from the bar's Play, the sheet with it --------------------------------
   // #recording holds it where caracole serve sent this page (page.py RECORDING_PLACE, web/recording.py), and Play shows
   // where this browser plays it (player.js). Play and Scroll are one or the other: each ends what the other began. The
   // player stands at the window's foot; the bar, below 1200 px, goes as it starts and is back, on top of it, as it
   // pauses or as the page is tapped, so that its ❚❚ never moves under a thumb.
+  //
+  // Everything the sheet lights is by the recording's own clock and the times heard in it (web/follow.py): the line sung
+  // (lightSung, by ``played``), the bar and the beat of a chart, the chords of a line where they are the ones heard
+  // (``marks``), and the chord sounding on a card over the player's edge, as the one over the pill.
   const recorded = () => {
     try {
       return JSON.parse($("recording").textContent);
@@ -4044,10 +4058,11 @@
     }
   };
   const recording = window.caracolePlayer ? recorded() : null;
-  // The lines the recording sings, [[ms, line or null], …]; null where the song's timed lyrics aren't known to be its.
-  const played = recording && Array.isArray(recording.lines) ? recording.lines
-    .filter((e) => Array.isArray(e) && Number.isFinite(e[0])
-      && (e[1] === null || (Number.isInteger(e[1]) && e[1] >= 0 && e[1] < songLines.length))) : [];
+  const listed = (what) => (recording && Array.isArray(recording[what]) ? recording[what].filter(Array.isArray) : []);
+  // The lines the recording sings, [[ms, line or null], …], a chart's rows a bar at a time; none where the song's timed
+  // lyrics aren't known to be its.
+  const played = listed("lines").filter((e) => Number.isFinite(e[0])
+    && (e[1] === null || (Number.isInteger(e[1]) && e[1] >= 0 && e[1] < songLines.length)));
   const playedLines = played.filter((e) => e[1] !== null).map((e) => songLines[e[1]]);
   player = recording ? window.caracolePlayer.attach(recording, {
     charted: playedLines.length > 0 && playedLines.every((line) => line.classList.contains("bars")),
@@ -4059,18 +4074,194 @@
       if (at === "closed") delete doc.dataset.player;
       else doc.dataset.player = at;
       $("play").setAttribute("aria-pressed", at === "playing" ? "true" : "false");
-      if (at === "playing") stopPlaying(true);  // the page's own strums give way to it
+      if (at === "playing") {
+        stopPlaying(true);  // the page's own strums give way to it
+        letGo();
+      } else if (at === "closed") {
+        heardAt = null;
+        lightSung();
+        ring([]);
+        drawOver(null);
+      }
       slide(at === "playing" && !dockedNow());
       awake();
     },
     sized() {
-      layout();
       place();
       dock();
     },
-    frame() {},
+    frame(ms, beat, chord) {
+      heardAt = ms;
+      lightSung();
+      ring(sounding(beat));
+      drawOver(chord);
+      glide(ms);
+    },
   }) : null;
+
+  // A bar of a chart draws four beats (page.py _bars_html); the ones this recording plays may be of two, three or five.
+  // While its beats are known each bar draws the ones heard in it, the first time it is played, a chord on the beat it
+  // starts on; a bar of more than BAR_MOST is one whose first beats weren't heard, left as it is. Drawn before the page
+  // is laid out, and never again.
+  const BAR_MOST = 8;
+  const beatsIn = (k) => {  // of the bar played from played[k] on: its first beat, and how many
+    const from = player.beatAt(played[k][0]);
+    return [from, (k + 1 < played.length ? player.beatAt(played[k + 1][0] - 1) + 1 : player.beats.length) - from];
+  };
+  const drawBars = () => {
+    const done = new Set();
+    played.forEach(([, n], k) => {
+      const cell = n === null ? null : cellOf(played, songLines[n], k);
+      if (!cell || done.has(cell)) return;
+      done.add(cell);
+      const [from, beats] = beatsIn(k);
+      const marks = Array.from(cell.children).filter((el) => !el.classList.contains("beat"));
+      if (from < 0 || beats < Math.max(1, marks.length) || beats > BAR_MOST) return;
+      const turns = player.chords.map(([beat]) => beat - from).filter((beat) => beat > 0 && beat < beats);
+      const each = Math.floor(beats / marks.length), more = beats % marks.length;
+      const starts = turns.length === marks.length - 1 ? [0].concat(turns)
+        : marks.map((_, j) => j * each + Math.min(j, more));  // as sheet.py bars() shares a bar out
+      cell.textContent = "";
+      for (let j = 0; j < beats; j++) {
+        const mark = starts.indexOf(j);
+        if (mark >= 0) {
+          cell.appendChild(marks[mark]);
+          continue;
+        }
+        const dot = cell.appendChild(document.createElement("span"));  // page.py's _BEAT
+        dot.className = "beat";
+        dot.setAttribute("aria-hidden", "true");
+        dot.textContent = "·";
+      }
+    });
+  };
+
+  // What sounds at a beat on the sheet: in the chart's bar lit, its slot (a bar played again with more beats, or fewer,
+  // goes through them as evenly as they come); else the chords marked from there on.
+  const marks = listed("marks").filter((m) => Number.isInteger(m[0]) && Array.isArray(m[2]))
+    .sort((a, b) => a[0] - b[0]);
+  const sounding = (beat) => {
+    if (beat < 0) return [];
+    if (litCell) {
+      let k = played.length - 1;
+      while (k > 0 && played[k][0] > heardAt) k--;
+      const [from, beats] = beatsIn(k), slots = litCell.children;
+      return beat < from || !slots.length ? [] : [slots[Math.min(slots.length - 1, Math.floor((beat - from) * slots.length / beats))]];
+    }
+    const mark = marks.filter((m) => m[0] <= beat).pop();
+    const line = mark && Number.isInteger(mark[1]) ? songLines[mark[1]] : null;
+    const own = line ? line.querySelectorAll(".c") : [];
+    return mark ? mark[2].map((j) => own[j]).filter(Boolean) : [];
+  };
+  let ringing = [];
+  const ring = (now) => {
+    for (const el of ringing) if (now.indexOf(el) < 0) el.classList.remove("sounding");
+    for (const el of now) el.classList.add("sounding");
+    ringing = now;
+  };
+  // The chord sounding, on its card, while it plays and nothing docked at the foot has the room; drawn once a chord.
+  const drawOver = (chord) => {
+    const now = player.isPlaying() && !dockedNow() ? chord : null;
+    if (now === shownOver) return;
+    shownOver = now;
+    drawAlongCard($("player-card"), now === null || Array.isArray(now) ? now : String(now));
+  };
+
+  // The page goes with the song. The line sung is brought a third of the way down the room the player leaves, up as well
+  // as down (a chorus the sheet writes once), LEAD ms before it is sung; in columns, only once it is out of sight; where
+  // no line has a time, the page moves evenly from the song's start to its end, still for the recording's first EDGE (a
+  // twentieth: what comes before the words) and there by its last. A song all in sight stays.
+  // Moved by hand (a press on it, the wheel, any scroll that isn't this one) it stays where it is put, the music playing
+  // on, until HANDS_OFF ms after the last touch; where no line has a time it goes on evenly from there. Paused, it moves
+  // only for a place chosen in the player that isn't in sight. With reduced motion it jumps, a line at a time.
+  const LEAD = 400, HANDS_OFF = 4000, EDGE = 0.05, UNDER = 24;  // UNDER: px left under the song's last line
+  const follow = { y: 0, at: 0, until: 0, held: false, ms: 0, last: 0, on: false, from: null };  // from: a hand's {ms, y}
+  function gliding() {
+    return Boolean(player) && player.isPlaying() && performance.now() >= follow.until
+      && Math.abs(window.scrollY - follow.at) <= 3;
+  }
+  const letGo = () => {  // it plays, from here on
+    const ms = player.now();
+    follow.y = follow.at = window.scrollY;
+    follow.until = 0;
+    follow.held = false;
+    follow.from = ms < 1000 ? null : { ms, y: window.scrollY };
+  };
+  // Where the page is to be scrolled to at ``ms``, or null to stay as it is.
+  const aim = (ms) => {
+    const y = window.scrollY, box = sheetEl.getBoundingClientRect();
+    const { top, bottom: least } = toolbar.room(pill, dockedNow());
+    const bottom = Math.min(least, $("player").getBoundingClientRect().top);
+    if (box.top >= top && box.bottom <= bottom) return null;
+    let to;
+    if (playedLines.length) {
+      let k = played.length - 1;
+      while (k >= 0 && (played[k][0] > ms + LEAD || played[k][1] === null)) k--;
+      const line = k < 0 ? playedLines[0] : songLines[played[k][1]], r = line.getBoundingClientRect();
+      if (Number(doc.dataset.columns) > 1) {
+        if (r.bottom > bottom) to = y + Math.min(box.bottom - bottom, r.top - top);
+        else if (r.top < top) to = y + Math.max(box.top - top, r.bottom - bottom);
+        else return null;
+      } else to = y + r.top - top - (bottom - top) / 3;
+      if (k < 0) to = Math.min(y, to);  // before the first: up to where the song starts, never down past its title
+    } else {
+      const whole = player.length(), from = follow.from || { ms: EDGE * whole, y: 0 };
+      if (!whole) return null;  // how long it is isn't known yet
+      const left = (1 - EDGE) * whole - from.ms, gone = left > 0 ? Math.max(0, Math.min(1, (ms - from.ms) / left)) : 1;
+      to = from.y + Math.max(0, y + box.bottom + UNDER - bottom - from.y) * gone;
+    }
+    return Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, to));
+  };
+  const moveTo = (y) => {
+    if (Math.round(y) !== Math.round(follow.at)) window.scrollTo(0, Math.round(y));  // whole pixels, as run()'s
+    follow.at = window.scrollY;
+  };
+  const glide = (ms) => {
+    const now = performance.now(), on = player.isPlaying(), since = now - follow.last;
+    const sought = Math.abs(ms - follow.ms - (on && follow.on ? since : 0)) > 300;  // gone elsewhere in the song
+    follow.ms = ms;
+    follow.last = now;
+    follow.on = on;
+    if (sought) {
+      follow.until = 0;
+      follow.from = null;
+    }
+    if (!on) {
+      const line = lit ? lit.getBoundingClientRect() : null;
+      const unseen = !line || line.top < 0 || line.bottom > $("player").getBoundingClientRect().top;
+      const to = sought && ms > 0 && unseen ? aim(ms) : null;
+      if (to === null) return;
+      hush();  // the bar stays
+      follow.at = window.scrollY;
+      moveTo(to);
+      return;
+    }
+    if (Math.abs(window.scrollY - follow.at) > 3) handOn();
+    if (now < follow.until) {
+      follow.held = true;
+      follow.y = follow.at = window.scrollY;
+      return;
+    }
+    if (follow.held) {
+      follow.held = false;
+      if (!sought) follow.from = { ms, y: window.scrollY };
+      if (!layers.length && !keyboardIn(bar)) slide(true);
+    }
+    const to = aim(ms);
+    if (to === null) {
+      follow.y = follow.at = window.scrollY;
+      return;
+    }
+    const gap = to - follow.y, far = Math.abs(gap);
+    if (!calm.matches) follow.y += gap * Math.min(1, Math.min(since, 250) * (1 + far / 200) / 600);  // the farther the quicker
+    else if (playedLines.length || far > window.innerHeight / 3) follow.y = to;
+    moveTo(follow.y);
+  };
+  function handOn() {
+    follow.until = performance.now() + HANDS_OFF;
+  }
   if (player) {
+    if (player.beats.length) drawBars();
     $("play").hidden = false;
     $("play").addEventListener("click", () => {
       const keyed = document.activeElement === $("play");  // the bar goes, and its focus with it: ❚❚ takes it
@@ -4083,6 +4274,31 @@
       if (keyed && player.isPlaying()) $("player-go").focus({ preventScroll: true });
     });
     screenKit.steer([$("play"), $("player-go"), $("player-end")]);
+    for (const kind of ["pointerdown", "touchmove", "touchend", "wheel"]) {
+      window.addEventListener(kind, (e) => {
+        if (player.isPlaying() && !(e.target instanceof Element && e.target.closest("#player"))) handOn();
+      }, { passive: true });
+    }
+    // A press on a line the recording sings goes there, to the time it is sung nearest to now; on a chart, to the beat
+    // pressed. A chord opens its card, as ever.
+    sheet.addEventListener("click", (e) => {
+      const line = heardAt === null || e.target.closest(".c") ? null : e.target.closest("p.l");
+      if (!line) return;
+      const cell = e.target.closest(".barcell");
+      let best = null;
+      played.forEach(([ms, n], k) => {
+        if (n === null || songLines[n] !== line || (cell && cellOf(played, line, k) !== cell)) return;
+        if (best === null || Math.abs(ms - heardAt) < Math.abs(played[best][0] - heardAt)) best = k;
+      });
+      if (best === null) return;
+      if (!cell || !player.beats.length) {
+        player.seek(played[best][0]);
+        return;
+      }
+      const slots = Array.from(cell.children), [from, beats] = beatsIn(best);
+      const slot = slots.filter((el) => el.getBoundingClientRect().left <= e.clientX).length - 1;
+      player.seek(player.beats[Math.max(0, from) + Math.ceil(Math.max(0, slot) * beats / slots.length)]);
+    });
   }
 
   // --- the bar: away as you read down the song, back when you want it -----------------------------
@@ -4115,7 +4331,7 @@
   window.addEventListener("scroll", () => {
     const y = window.scrollY, dy = y - reveal.y;
     toolbar.edge();
-    if (toolbar.wide.matches) {
+    if (toolbar.wide.matches || gliding()) {  // or the page moving by itself with the recording
       reveal.y = y;
       return;
     }

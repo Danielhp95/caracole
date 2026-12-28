@@ -73,8 +73,8 @@ takes its place at the foot:
   top, out of the player's way: it stays, and fades by itself when idle, as it does today.
 - At the song's end it goes back to the start and waits.
 - The page keeps the line being sung a third of the way down the window, up as well as down (a chorus written once and
-  sung three times). Where no line has a time, the page glides so that it reaches its end as the song does; from where
-  you put it, if you moved it. A song that a laptop shows whole, in columns, stays still.
+  sung three times). Where no line has a time, the page glides evenly from the song's start to its end; from where you
+  put it, if you moved it. A song that a laptop shows whole, in columns, stays as it is.
 - The screen stays on while it plays. In a hidden tab the music plays on, as a music player's does.
 
 What it says when it can't:

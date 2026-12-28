@@ -501,6 +501,26 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - its height is `--player` on `<html>`, which `--foot` holds, so the bar, the pills, the panels and the song's end
     all stand on it; the bar slides away as it starts and is back, on top of it, once it pauses;
   - a pause it wasn't asked for (earphones pulled out, the phone's own) pauses it as asked.
+- **The sheet follows its recording** (viewer.js, "the recording"; test_viewer_follow.py; the times are
+  web/follow.py's, test_web_follow.py), all of it by the player's clock, `heardAt`:
+  - the line sung lights as autoscroll's does (`lightSung`, by `played`, the block's `lines`, in place of `SUNG`), a
+    chorus the sheet writes once each time it is sung; a chart's bar in its darker cell, its beat filled (`.sounding`,
+    `sounding()`); a line's own chord, only where the block's `marks` say it is the one heard. No filling bar: the beats
+    say it;
+  - a chart's cells are drawn again, once, as the page opens (`drawBars`), each with the beats its bar was heard to
+    have in place of the four page.py draws, up to `BAR_MOST`; played again with other counts, a bar's slots are gone
+    through as evenly as they come;
+  - the chord sounding is on a card over the player's edge (`#player-card`, `drawAlongCard`, the pill's too), while it
+    plays and no pane is docked: one the sheet writes nowhere has its shape where the sheet has a chord of its kind;
+  - the page glides (`glide`, `aim`): the line sung a third of the way down the room left, up as well as down, `LEAD`
+    ms ahead; in columns only once the line is out of sight, and `layout()` leaves the player's height out of the song's
+    room (`songRoom`), so a song in columns stays laid out as it is when Play is pressed; where no line has a time,
+    evenly from the song's start to its end; a song all in sight stays;
+  - a page moved by hand stays where it is put, the music playing on, until `HANDS_OFF` ms after the last touch; a
+    place chosen (a press on a line, a chart's beat, the strip, the slider) is followed at once;
+  - `gliding()` says the page moves by itself: such a scroll neither brings the bar back below 1200 px nor wakes the
+    toolbar above it (layers.js `toolbar`'s fourth argument);
+  - a chord tapped while it plays opens its card in silence (`hearable`); Harmony's ▶ pauses it (`playSection`).
 - **Playing along** (viewer.js, after the line being sung; test_viewer_heard_browser.py, test_viewer_sung.py; the
   owner's choices of 2026-12-06): an auto sheet's chords as they were heard, the data's `heard` (page.py
   `build_viewer`'s `heard` and `shift`: sung.py `heard_chords` of merge.py `snap_to_beats`, `[[ms, c or null], …]` on

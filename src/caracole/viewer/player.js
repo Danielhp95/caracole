@@ -32,7 +32,9 @@
   //   toggle()    paused, or on from there
   //   close()     silent, its place given back
   //   seek(ms)    there, playing or paused as it is
-  //   now()       ms into it; beat(), the beat it is in; isOpen(), isPlaying()
+  //   now()       ms into it; length(), its ms; isOpen(), isPlaying()
+  //   beats, chords  recording's, read with care: each beat's ms, and [beat, chord] from each beat it changes on
+  //   beatAt(ms)  the last beat at or before ms, -1 for none
   //   redraw()    the chords named otherwise, or the window's room another
   const doc = document.documentElement;
   const ROOM = [8, 16];  // beats a row holds at most: on a phone, and where a row is WIDE px at least
@@ -291,7 +293,8 @@
     };
     const seek = (ms) => {
       if (state === "closed") return;
-      audio.currentTime = Math.max(0, Math.min(length() || Infinity, ms / 1000));
+      // a hair past it: a browser may land just short of the time asked, still in the beat before
+      audio.currentTime = Math.max(0, Math.min(length() || Infinity, (ms + (ms > 0 ? 10 : 0)) / 1000));
       tick();
     };
 
@@ -324,7 +327,7 @@
     });
     if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(el);
 
-    return Object.freeze({ open, toggle, close, seek, now, beat: () => (state === "closed" ? -1 : beatAt(now())),
+    return Object.freeze({ open, toggle, close, seek, now, length: () => length() * 1000, beats, chords, beatAt,
       isOpen: () => state !== "closed", isPlaying: () => state === "playing",
       redraw() {
         if (state === "closed") return;

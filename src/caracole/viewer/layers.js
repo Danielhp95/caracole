@@ -79,7 +79,7 @@
   //                    alone.
   //
   //   TOOLBAR          the media query from which the bar is a toolbar under the song's title: (min-width: 1200px).
-  //   toolbar(bar, head, busy)
+  //   toolbar(bar, head, busy, gliding)
   //                    the bar's place, written once for the pages: { wide, place(), edge(), room(pill, docked), wake() }.
   //                    wide is matchMedia(TOOLBAR). place() puts bar right after head() (the song's header.head: a
   //                    songbook's shown song's own) while wide, in the page's flow, where the page's stylesheet makes
@@ -96,7 +96,8 @@
   //                    facts. Moved, each keeps the focus on its control. It also measures the row's reach (--reach).
   //                    The toolbar is an overlay (the owner's ask of 2026-12-18): the song's fit keeps no room for it.
   //                    Stuck to the window's top over the song, it rests (bar[data-idle], which the stylesheet fades
-  //                    away and lets the pointer through) IDLE_MS after the page last scrolled or the pointer last
+  //                    away and lets the pointer through) IDLE_MS after the page last scrolled (but by itself, while
+  //                    gliding() says so: the sheet that follows its recording) or the pointer last
   //                    moved or touched, and wakes again at the next; never while it is in its place under the title
   //                    (the page at its top), while the pointer is over it, while one of its controls has the
   //                    focus (the keyboard's or a click's), while a menu of it is open (a control of it
@@ -450,7 +451,7 @@
   const REACH_EDGE = 24;  // px: the toolbar's row ends this far left of the room's right edge
   const IDLE_MS = 2500;  // the toolbar stuck over the song rests this long after the last scroll, move or touch
   const WAKING_MS = 400;  // after a touch woke the resting toolbar, its tools take no tap for this long once it lifts
-  const toolbar = (bar, head, busy = () => false) => {
+  const toolbar = (bar, head, busy = () => false, gliding = () => false) => {
     const doc = document.documentElement, wide = matchMedia(TOOLBAR), screenWide = matchMedia("screen and " + TOOLBAR);
     const home = bar.parentNode, next = bar.nextSibling;  // where the page wrote it
     const row = bar.querySelector(".bar-in");
@@ -573,7 +574,8 @@
       if (bar.hasAttribute("data-idle")) bar.removeAttribute("data-idle");
       if (wide.matches) resting = setTimeout(rest, IDLE_MS);
     };
-    for (const kind of ["scroll", "wheel"]) window.addEventListener(kind, wake, { passive: true });
+    window.addEventListener("scroll", () => { if (!gliding()) wake(); }, { passive: true });
+    window.addEventListener("wheel", wake, { passive: true });
     // A touch wakes it too, but the tap that woke it is the song's: a resting bar lets the pointer through, and stays
     // let through (data-waking) until WAKING_MS after the finger lifts, so the click that follows is hit where the
     // finger saw the song, never on a tool that faded in under it.

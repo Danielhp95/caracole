@@ -15,7 +15,7 @@ the song's folder and works offline.
   lit.
 - Tap a chord to hear it and see its shapes, its notes, a scale to solo over, and chords to play instead.
 - **Play**, with `caracole serve`, plays the song's recording where it has one (the video its chords came from, or your
-  file), and its beats light as they sound.
+  file). The beats, the line and the chord sounding light as you play along. Press a line or a beat to go there.
 - **Scroll** scrolls the song after a 3-second count. Touch the screen to pause. If the song has
   timed lyrics, the line being sung is lit.
 - **Chord names** adds Roman numerals. **Showing: Harmony** lists each section's progression and plays it.

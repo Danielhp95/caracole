@@ -840,6 +840,19 @@ html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { disp
   .beats, .player-said { flex: 1 1 0; min-width: 0; }
 }
 html[data-player] .handle { bottom: var(--player); }
+/* The chord sounding, on its card over the player's edge as over the pill's, above the bar while that is back. */
+.player .along-card { right: max(8px, env(safe-area-inset-right)); top: auto; bottom: calc(100% + 8px); }
+@media not screen and (min-width: 1200px) {
+  html:not([data-full]):has(.bar:not(.away, [hidden])) .player .along-card { bottom: calc(100% + 8px + 63px); }
+}
+/* What sounds on the sheet itself as the recording plays (viewer.js): a chord of the line sung, or a beat of the bar lit,
+   its slot filled. Nothing moves for it, and none of it is on paper. */
+@media screen {
+  .c.sounding { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--accent); }
+  .c.sounding .nm { color: inherit; }
+  .barcell > .sounding { justify-self: stretch; align-self: stretch; display: grid; align-items: center; margin-right: 0;
+    border-radius: var(--radius-s); background: var(--accent); color: var(--on-accent); box-shadow: none; }
+}
 /* Play has the disc where the sheet has one, and Scroll beside it is a tool as the others; once the player is open its
    own ❚❚ or ▶ is the disc, and Play lit, as Instruments is while its rail shows. */
 .bar #play .disc svg { fill: currentColor; }

@@ -2583,11 +2583,21 @@ The player shows the song's beats, a cell a beat: the row being played and the o
 beat sounding is filled, its chord's other beats are tinted, a chord's name stands where the chord
 begins and a rule where a bar begins. The beats are the ones caracole heard in this very recording,
 so they follow it where it speeds up, slows down or plays a short bar. The chords are the ones heard
-too, named in the key you have the sheet in. An auto sheet that is a chart of bars shows no strip.
+too, named in the key you have the sheet in. An auto sheet that is a chart of bars shows no strip:
+its own bars and beats light, each bar drawn with the beats it was heard to have. A small card over
+the player shows the chord sounding, with its shape on your instrument.
 
-❚❚ pauses and ▶ goes on. Press a beat to go there, or drag the slider. × ends it. While it is
-paused the bar is back, so you can change the key or open the settings. Play and **Scroll** are one
-or the other: starting one ends the other.
+The sheet follows. Where the song has timed lyrics that fit the recording, the line being sung is
+lit, a chorus the sheet writes once each time it comes, and in it the chord sounding, on the lines
+whose chords are the ones heard. The page keeps that line a third of the way down. Where no line has
+a time, it moves evenly from the song's start to its end. Scroll by hand and it stays where you put it,
+the music playing on, until four seconds after your last touch. A song your screen shows whole
+doesn't move.
+
+❚❚ pauses and ▶ goes on. To go elsewhere in the song, press a line, a beat, or drag the slider. ×
+ends it. While it is paused the bar is back, so you can change the key or open the settings. Tapping
+a chord shows its card and leaves the music playing. Play and **Scroll** are one or the other:
+starting one ends the other.
 
 Beats are known once caracole has made auto chords from the recording. Without them it plays, and
 the player says so, with a link to the song's card. A sheet opened from the folder, a songbook, a

@@ -148,12 +148,12 @@ host = { charted, name(chord) → string, changed(state), sized(), frame(ms, bea
 - `viewer.js`: the clock and the lines are the recording's while the player is open (`lightSung`, `cellOf`, `timeOf`);
   `marks` light a line's chords; a chart's cells get the beats their bar was heard to have, and the beat now is filled;
   the page glides (a third down, up and down; to its end with the song where no line has a time), lets go for four
-  seconds after a hand scroll, and stays still in columns; `--foot` grows by the player's height; the card of the chord
+  seconds after a hand scroll, and stays still in columns; the card of the chord
   sounding; `awake` while it plays; a chord tapped opens its card without a strum; Harmony's ▶ pauses the recording.
-- [ ] Browser tests: the line lit is the one sung at the sound's time, before and after a seek; a chorus again; a press
+- [x] Browser tests: the line lit is the one sung at the sound's time, before and after a seek; a chorus again; a press
       on a line and on a chart's bar; a chart's beat, in bars of 2 and 3; the marks; a hand scroll and the return; the
       end of the page with the end of the song; columns still; nothing over the player when settings or a card open.
-- [ ] `feat(viewer): the sheet follows its recording, line, chord and bar`
+- [x] `feat(viewer): the sheet follows its recording, line, chord and bar`
 
 ## Task 6: A video's sound stays
 
