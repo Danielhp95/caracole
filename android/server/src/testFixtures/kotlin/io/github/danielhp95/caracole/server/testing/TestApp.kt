@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.mirror.UnitGate
 import io.github.danielhp95.caracole.server.files.LibraryFiles
 import io.github.danielhp95.caracole.server.files.PhoneGate
+import io.github.danielhp95.caracole.server.files.Recordings
 import io.github.danielhp95.caracole.server.http.App
 import io.github.danielhp95.caracole.server.http.AppConfig
 import io.github.danielhp95.caracole.server.http.Body
@@ -27,7 +28,8 @@ import java.net.URLEncoder
  * Its requests come as the WebView sends them: the launch's cookie, the Host, and for a form the urlencoded body with
  * its token, from the page's own origin; [script] reads as the page's script does, JSON with the token in its header.
  * Each builder takes headers to add or to change (a value of null leaves a header out). [words], the App's words
- * (the phone's own, PhoneWords.Speaker over the database); none, the ports' as they are.
+ * (the phone's own, PhoneWords.Speaker over the database); none, the ports' as they are. [recordings], what the sheets'
+ * pages are filled by; none, every page as it was written.
  */
 class TestApp(
     dir: File,
@@ -40,10 +42,12 @@ class TestApp(
     libraryName: String = AppConfig(CSRF, SECRET).libraryName(),
     open: (File) -> Database = TestDb::fresh,
     words: ((Database) -> Words)? = null,
+    recordings: ((Database) -> Recordings)? = null,
 ) : AutoCloseable {
     val database: Database = open(dir)
     val libraryDir: File = File(dir, "library").apply { mkdirs() }
-    val files: LibraryFiles = LibraryFiles(libraryDir, mirror, gate?.invoke(database) ?: PhoneGate(database), database)
+    val files: LibraryFiles = LibraryFiles(libraryDir, mirror, gate?.invoke(database) ?: PhoneGate(database), database,
+                                                 recordings?.invoke(database))
     val app: App = App(AppConfig(csrf, secret, allowed, { libraryName }, words?.invoke(database)), modules(database), files)
 
     fun handle(request: Request): Response = app.handle(request)

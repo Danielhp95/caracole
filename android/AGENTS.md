@@ -956,9 +956,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   savepoint), and server/lookups' `LyricsPickJob` (`lyrics --song --record --progress`, `lyricsPickSteps`, the
   queue's): its chords `Relay.onto` where the auto sheet keeps what was heard, up to date (`autochords_mtime` its
   `audio_mtime`: staged.py's UP_TO_DATE, no model), else the phone's own audio through `ChordModels`
-  (`AudioRunner.keepAutoSheet`, the audio job's keep, at the job's stamp, audio the phone took from YouTube
-  (`YouTubeAudio.youtubeAudio`) kept as the YouTube job keeps it (`AudioRunner.keepVideoSheet`: the video's credit,
-  `raw.youtube`, its address) and let go after the pages (LyricsPickYouTubeAudioTest)), else skipped in
+  (`AudioRunner.keepSheet`, the audio job's keep, at the job's stamp, audio the phone took from YouTube
+  (`YouTubeAudio.youtubeAudio`) kept as the YouTube job keeps it (the video's credit, `raw.youtube`, its address:
+  LyricsPickYouTubeAudioTest)), else skipped in
   lyrics_pick.py's words, and where the phone hears no chords now in its own (lyrics_pick.py `PHONE_NOT_HERE`,
   `PHONE_NOT_DOWNLOADED`: no nightly run makes it later); the record noted in the lyrics' savepoint, a failure to note
   it putting the files back; pdf and pages PhoneRender's, which write info.json, so a picked record's `lyrics_from`
@@ -2182,6 +2182,14 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   library_page._recording, held by the cards vectors (vectors/web/cards_full.jsonl: a video's, files given, purchases,
   each heard in its own way). No sync carries `audio_path`: a song with none on the phone shows the computer's card's
   (`Cards.elsewhere`: `here` false, no `src`, the file and the address being the computer's).
+- A sheet's page, the phone's own or the computer's (LibraryFiles' `sent`), goes out with its song's recording in its
+  empty place, as web/recording.py's `filled` puts it (`Recordings.filled`): the keyed address, type and name; then
+  viewer.follow's `Recorded.of`, the length and the lyrics' shift (`_shift`), and `Follow`, web/follow.py function for
+  function over AutoSheet's grid and bars, Sung's match and Theory's chords, reading the sheet back from the page's
+  bytes (`drawnOf`), so that the computer's page is followed as the phone's is. Only what was heard in this very file is
+  followed (`heardIn`: its SHA-256 the auto version's `audio_sha16`, whoever heard it). Whatever goes wrong is logged
+  and the page sent as written. vectors/viewer/follow.jsonl (`FollowReplay`, area `follow`), vectors/web/recording.jsonl
+  (`RecordingReplay`, area `recording`), LibraryFilesTest.
 
 ### A sheet from an audio file on the phone
 

@@ -51,8 +51,9 @@ class AudioSongRouteTest {
             val parts = PhoneParts(database, store, state, config, queue, PhonePageData(MirrorPageData(null), store),
                                    { Clients(config(), File(state, "cache"), { RefusingTransport }, Pacing.REAL) },
                                    SongPages.NONE, SongbookPages.NONE, Alerts.NONE, Pacing.REAL, searchesLacuerda = false)
-            listOf(AudioRoutes(parts, AudioStore(state, AudioStore.Examiner { _, _ -> throw IllegalStateException("nothing read") }),
-                               { null }, measure = { measure(it) }, recordings = Recordings(database).also { recordings = it }))
+            val audio = AudioStore(state, AudioStore.Examiner { _, _ -> throw IllegalStateException("nothing read") })
+            listOf(AudioRoutes(parts, audio, { null }, measure = { measure(it) },
+                               recordings = Recordings(database, audio).also { recordings = it }))
         })
         return app
     }

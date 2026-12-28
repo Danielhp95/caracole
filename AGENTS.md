@@ -112,10 +112,11 @@ The pages caracole writes and serves are index.html, sheet.html, songbook.html a
 - **A sheet's page loads one thing, its song's recording, and only as caracole serve sends it** (the owner's words of
   2026-12-27: docs/superpowers/specs/2026-12-27-play-the-recording-design.md).
   - The page in the library keeps an empty place for it, `#recording`, `null` (viewer/page.py `RECORDING_PLACE`), and
-    its policy `media-src 'self'`: a file from disk and the app's copy load nothing and show no Play.
+    its policy `media-src 'self'`: a file from disk loads nothing and shows no Play.
   - caracole serve checks the page as it checks each it serves, then fills the place (web/recording.py): the audio's
     address, keyed so that only that page can play it, and what was heard in that very audio. Nothing is written, and
     no address reaches the library. `?as=written` sends the library's own bytes, as `/api/offline` lists them.
+  - The Android app's own server fills its pages and the computer's copied ones alike (`Recordings`).
 - **The one page that loads its code from caracole serve is the Guitar Pro page** (`web/guitar_routes.py`,
   `guitar_page.py`: a song's kept `guitar-N.*` file, or its text tab read into alphaTex in the page by textab.js,
   drawn and played by alphaTab, made per request, nothing written into the library).

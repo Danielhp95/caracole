@@ -78,7 +78,7 @@ object SheetHalf {
     }
     val COLUMNS: String by lazy { sheet.getValue("COLUMNS").jsonPrimitive.content }
     internal val CONTRACT: Int by lazy { sheet.getValue("CONTRACT").jsonPrimitive.int }
-    private val SYNC_TOLERANCE_S by lazy { sheet.getValue("SYNC_TOLERANCE_S").jsonPrimitive.double }
+    internal val SYNC_TOLERANCE_S by lazy { sheet.getValue("SYNC_TOLERANCE_S").jsonPrimitive.double }
     val MAKER_MEMBERS: List<String> by lazy { sheet.getValue("MAKER_MEMBERS").jsonArray.map { it.jsonPrimitive.content } }
     val RELAY_KEEPS: List<String> by lazy { sheet.getValue("RELAY_KEEPS").jsonArray.map { it.jsonPrimitive.content } }
     val LYRICS_SOURCE: String by lazy { words.getValue("LYRICS_SOURCE").jsonPrimitive.content }

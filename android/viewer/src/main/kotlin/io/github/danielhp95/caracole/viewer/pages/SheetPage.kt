@@ -113,7 +113,7 @@ object SheetPage {
                         names = names, pdfTraditional = i.pdfTraditional, credit = i.video != null, model = i.model) +
             Inline.jsonBlock("song", JsonObject(data)) +
             (if (names != null) Inline.jsonBlock("song-names", PageData.names(names)) else "") +
-            PageConstants.RECORDING_PLACE // empty: the computer alone fills it, as it sends the page
+            PageConstants.RECORDING_PLACE // empty: filled as the page is sent (Recorded.filled)
         return page(pageTitle, body, ViewerAssets.styles(ViewerAssets.Page.SHEET),
                     ViewerAssets.scripts(ViewerAssets.Page.SHEET), names,
                     ViewerAssets.headScripts(ViewerAssets.Page.SHEET), media = true)

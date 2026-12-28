@@ -4,10 +4,12 @@ import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.keys.SafeName
+import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.SongbookStore
 import io.github.danielhp95.caracole.core.library.Songs
+import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.sync.Take
 import io.github.danielhp95.caracole.core.sync.Units
@@ -32,6 +34,7 @@ import io.github.danielhp95.caracole.viewer.pages.ViewerInputs
 import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -372,6 +375,35 @@ class LibraryFilesTest {
             written(test, song, "sheet.html", "<!doctype html>no policy")
             assertEquals("sandbox; default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
                          test.get(address("$folder/sheet.html")).header("Content-Security-Policy"))
+        }
+    }
+
+    @Test fun aSheetIsSentWithItsSongsRecordingWhoeverMadeThePageAndWithItsOwnPolicy() {
+        val computers = viewer("the computer's")
+        val mirror = Mirror(tmp.newFolder())
+        val examiner = AudioStore.Examiner { _, format -> AudioStore.Audio(format, 12.5, emptyMap()) }
+        TestApp(tmp.root, mirror = mirror, gate = { UnitGate { _, _ -> Gate.SERVE } }, recordings = { database ->
+            Recordings(database, AudioStore(tmp.newFolder(), examiner))
+        }).use { test ->
+            val song = added(test)
+            mirror(Triple("$folder/version-39144.html", computers, unitOf(song)),
+                   Triple("$folder/harmonica-2.html", "<!doctype html>a tab", unitOf(song)), into = mirror)
+            val pages = mapOf("sheet.html" to written(test, song, "sheet.html", viewer("the phone's")),
+                              "version-39144.html" to computers.toByteArray())
+            for ((name, page) in pages) assertContentEquals(page, test.get(address("$folder/$name")).bytes, "nothing to play: $name")
+            val file = tmp.newFile("ligera.mp3").apply { writeBytes("ID3".toByteArray() + ByteArray(64)) }
+            test.database.writeBlocking { db -> Versions.updateSong(db, song.id, mapOf("audio_path" to file.path)) }
+            for ((name, page) in pages) {
+                val sent = test.get(address("$folder/$name"))
+                val told = Regex("""<script type="application/json" id="recording">(.*?)</script>""").find(sent.text)!!.groupValues[1]
+                assertContentEquals(page, sent.text.replace(told, "null").toByteArray(), "the rest of $name as written")
+                val said = Json.parseToJsonElement(told).jsonObject
+                assertEquals(listOf("ligera.mp3", "audio/mpeg", "12.5"),
+                             listOf("name", "type", "seconds").map { said.getValue(it).jsonPrimitive.content }, name)
+                assertTrue(said.getValue("src").jsonPrimitive.content.startsWith("/audio/song?song=${song.id}&key="), told)
+                assertEquals(if (name == "sheet.html") policyOf(page) else viewerCsp, sent.header("Content-Security-Policy"), name)
+            }
+            assertEquals("<!doctype html>a tab", test.get(address("$folder/harmonica-2.html")).text)
         }
     }
 

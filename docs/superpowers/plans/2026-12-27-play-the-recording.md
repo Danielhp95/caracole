@@ -214,9 +214,9 @@ The browser's part is whole here, and can be tried.
 - `:viewer` `follow/Follow.kt` is web/follow.py, function for function, over AutoSheet's grid and bars, Sung's match and
   Theory's chords; `:server` `Recordings` is web/recording.py's `recording_of`; `LibraryFiles` fills a sheet's page, the
   phone's own or the computer's.
-- [ ] `tests/test_conformance_follow.py`: records of `following` over the scenes of `tests/test_web_follow.py` and some
-      hundred random ones (seeded), and of the trust rules' scenes; replayed in `:viewer` and `:server`.
-- [ ] `feat(android): the app's sheets follow their recording`
+- [x] `tests/test_conformance_follow.py`: records of `following` over the edges and some hundred random songs (seeded);
+      `tests/test_conformance_recording.py`, of the trust rules' scenes; replayed in `:viewer` and `:server`.
+- [x] `feat(android): the app's sheets follow their recording`
 
 ## Task 11: The computer's recordings on the phone
 

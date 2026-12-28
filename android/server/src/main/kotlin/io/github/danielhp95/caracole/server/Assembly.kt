@@ -320,8 +320,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         deps.database.writeBlocking { db -> audio.tidy(db) }
     }
 
-    /** The songs' recordings, for their sheets to play. */
-    private val recordings = Recordings(deps.database)
+    /** The songs' recordings, put in their sheets' pages as they are sent, and played from there. */
+    private val recordings = Recordings(deps.database, audio, makes = { audioProblem() == null })
 
     /** The audio routes (a sheet from an audio file: the "+", a card's entry), and an audio file shared to the app
      * staged through them (AudioRoutes.stageShared, the app's ShareActivity) for ShareRoutes' `/share/audio`. */
@@ -429,7 +429,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         AppConfig(csrf = deps.csrf, secret = deps.secret, libraryName = { config().libraryName.orEmpty() },
                   words = words),
         modules = modules,
-        files = LibraryFiles(deps.libraryDir, deps.mirror, PhoneGate(deps.database), deps.database),
+        files = LibraryFiles(deps.libraryDir, deps.mirror, PhoneGate(deps.database), deps.database, recordings),
     )
 
     val server: LocalServer = LocalServer(app)

@@ -95,7 +95,7 @@ import java.time.Instant
 class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val problem: () -> String?,
                   private val clock: () -> Instant = Instant::now,
                   private val measure: (File) -> Long = { it.length() },
-                  private val recordings: Recordings = Recordings(parts.database)) : RouteModule {
+                  private val recordings: Recordings = Recordings(parts.database, store)) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("POST", "/audio/upload", "an audio file uploaded for its song's auto sheet, staged (name; song, identity)",
               body = Route.BYTES, limit = AudioStore.VIDEO_MAX.toInt(), spool = true,

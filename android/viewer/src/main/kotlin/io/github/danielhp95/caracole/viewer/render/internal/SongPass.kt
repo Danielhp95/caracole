@@ -12,8 +12,6 @@ import io.github.danielhp95.caracole.core.library.KeptFile
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
-import io.github.danielhp95.caracole.core.lyrics.Lyrics
-import io.github.danielhp95.caracole.core.lyrics.lyricsFromJson
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyInt
 import io.github.danielhp95.caracole.core.py.PyRe
@@ -138,7 +136,7 @@ internal class SongPass(
         // beside a human one, which lists no version either)
         val kinds = kindsData(files, tabs)
         // Its timed lyrics, which each of its pages matches to its own sheet's lines (Sung)
-        val timed = timedLyrics()
+        val timed = Sources.timedLyrics(song)
         renderVersions(files, versions, listed, guitar, kinds, timed)
         val (humanKey, autoKey) = if (human != null || auto != null) MusicKeys.sheetKeys(db, libraryDir, song.id)
                                   else null to null
@@ -199,18 +197,6 @@ internal class SongPass(
             }
             renderHarmonica(tabs, files, primary, back, listed, kinds)
         }
-    }
-
-    /** render._timed_lyrics: the song's timed lyrics, its stored lyrics' LRC as Lyrics.syncedLines reads it
-     * (`(seconds, text)`, in time order), which its pages match to their lines; none for a song with no lyrics, or none
-     * timed, or whose stored lyrics can't be read (no JSON object, a stamp past what a float holds: Python's TypeError,
-     * ValueError and OverflowError, an [IllegalArgumentException] or an [ArithmeticException] here). */
-    private fun timedLyrics(): List<Pair<Double, String>> = try {
-        lyricsFromJson(song.lyricsJson)?.synced?.takeIf { it.isNotEmpty() }?.let(Lyrics::syncedLines) ?: emptyList()
-    } catch (_: IllegalArgumentException) {
-        emptyList()
-    } catch (_: ArithmeticException) {
-        emptyList()
     }
 
     /** render._versions_data: what every page of the song says of its UG chords versions (sheet_versions.as_data with

@@ -97,10 +97,13 @@ class PhoneGate(val database: Database) : UnitGate {
  *    sandbox and all), its unit checked by [gate]: a song the phone changed since answers the message page and
  *    links to the phone's sheet.txt when it keeps one; a song it removed says so.
  *
+ * A sheet's page, whoever made it, is sent with its song's recording in its empty place ([recordings]).
+ *
  * Each check of a file is made on its path, then the file opened with no link followed and its bytes checked: the
  * library is the app's own folder (filesDir), which nothing but the app writes. Null for none: the App answers 404.
  */
-class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate, val database: Database) {
+class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate, val database: Database,
+                   private val recordings: Recordings? = null) {
     /** The library the message pages name, read for each: the App's, which sets it. */
     internal var name: () -> LibraryName = { LibraryName.phone(null) }
 
@@ -130,8 +133,8 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
 
     /** What the phone wrote at a path, as its records and the file say. */
     private sealed interface Found {
-        /** Its bytes, as recorded, at the digest of the unit it was made at. */
-        class Current(val bytes: ByteArray) : Found
+        /** Its bytes, as recorded, at the digest of the [unit] it was made at. */
+        class Current(val bytes: ByteArray, val unit: String?) : Found
 
         /** As recorded, of a unit moved since ([unit]: its song's, or its songbook's, none for a folder no songbook
          * has now; [songbook]: a songbook's file). */
@@ -150,7 +153,7 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
 
     /** The page at [relative]: the phone's while it is current, else the mirror's, else why neither. */
     private fun page(relative: String, parts: List<String>): Response? = when (val found = found(parts)) {
-        is Found.Current -> Response(200, Body.Bytes(found.bytes), mutableListOf(
+        is Found.Current -> Response(200, sent(found.unit, parts.last(), found.bytes), mutableListOf(
             "Content-Type" to HTML, "Content-Security-Policy" to "${SheetPage.viewerCsp(found.bytes)}; ${App.FRAMES}"))
         is Found.Moved -> mirrored(relative) ?: MessagePage.page(
             409, "Changed since", if (found.songbook) MOVED_SONGBOOK else MOVED_SONG,
@@ -158,6 +161,10 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
         Found.Changed -> mirrored(relative) ?: MessagePage.page(404, "Not sent", refused(parts), name = name())
         Found.None -> mirrored(relative)
     }
+
+    /** A page's [bytes] as they are sent: a song's ([unit]) with its recording in its place (Recordings.filled). */
+    private fun sent(unit: String?, name: String, bytes: ByteArray): Body =
+        Body.Bytes(recordings?.filled(unit, name, bytes) ?: bytes)
 
     /** A .cho the phone wrote beside a page (a sheet's), while it is current as a page is; null otherwise. */
     private fun writtenFile(parts: List<String>): Response? {
@@ -177,7 +184,7 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
         val sha = Canonical.sha256Hex(bytes)
         val same = records.filter { it.written.sha256 == sha && it.written.size == bytes.size.toLong() }
         return when {
-            same.any { it.current } -> Found.Current(bytes)
+            same.any { it.current } -> Found.Current(bytes, same.first { it.current }.unit)
             same.isNotEmpty() -> Found.Moved(same.first().unit, same.first().songbook)
             else -> Found.Changed
         }
@@ -287,7 +294,7 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
     private fun mirrored(relative: String): Response? {
         val mirror = mirror ?: return null
         return when (val looked = mirror.pageFor(relative, gate)) {
-            is Looked.Page -> Response(200, Body.FromFile(looked.file, looked.file.length()),
+            is Looked.Page -> Response(200, bodyOf(looked, relative.substringAfterLast('/')),
                                        (listOf("Content-Type" to looked.entry.type) + looked.entry.headers.toList()).toMutableList())
             is Looked.Gated -> when (looked.gate) {
                 Gate.REMOVED -> MessagePage.page(410, "Removed on the phone", "Removed from the phone's library.", name = name())
@@ -299,6 +306,12 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
             Looked.Missing -> null
         }
     }
+
+    /** The mirror's file [looked] as it is sent: a song's page with its recording in its place ([sent]). */
+    private fun bodyOf(looked: Looked.Page, name: String): Body =
+        if (recordings != null && isPage(name) && looked.entry.unit?.startsWith(SONG) == true) {
+            sent(looked.entry.unit, name, looked.file.readBytes())
+        } else Body.FromFile(looked.file, looked.file.length())
 
     /** The address of the sheet.txt the phone keeps for the song of [unit], or null: one its `files` records that
      * [serve] answers (on disk, a regular file under the library), never a link that would 404. */

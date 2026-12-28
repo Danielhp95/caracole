@@ -8,8 +8,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   import goes there (test_viewer_book.py checks).
 - **The recording's place**: a sheet's page ends its data with `page.RECORDING_PLACE`, the block `recording`, `null`,
   exactly once, and its policy carries `media-src 'self'` (`_page`'s `media`; no other page has either). It is never
-  written into the library filled: caracole serve fills it as it sends the page (web/recording.py), so a file from disk
-  and the app's copy find `null` (test_viewer_recording_place.py, test_web_recording.py).
+  written into the library filled: caracole serve fills it as it sends the page (web/recording.py), and so does the
+  app's server (`Recordings`), so a file from disk finds `null` (test_viewer_recording_place.py, test_web_recording.py).
 - **The sheets' design**: `page.PAGES_VERSION`, in every page's head by `_page` (`pages_meta`, after the referrer,
   before the policy; PageFrame.kt alike), read back by `pages_version` (1 for a page without it); the root AGENTS.md
   says when to bump it (test_pages_design.py).

@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.library.KeptFile
 import io.github.danielhp95.caracole.core.library.OverrideUrls
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.lyrics.Lyrics
+import io.github.danielhp95.caracole.core.lyrics.lyricsFromJson
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyFloat
@@ -150,6 +151,18 @@ internal object Sources {
         } catch (_: ArithmeticException) {
             emptyList()
         }
+    }
+
+    /** render._timed_lyrics: the song's timed lyrics, its stored lyrics' LRC as Lyrics.syncedLines reads it
+     * (`(seconds, text)`, in time order), which its pages match to their lines; none for a song with no lyrics, or none
+     * timed, or whose stored lyrics can't be read (no JSON object, a stamp past what a float holds: Python's TypeError,
+     * ValueError and OverflowError, an [IllegalArgumentException] or an [ArithmeticException] here). */
+    fun timedLyrics(song: SongRow): List<Pair<Double, String>> = try {
+        lyricsFromJson(song.lyricsJson)?.synced?.takeIf { it.isNotEmpty() }?.let(Lyrics::syncedLines) ?: emptyList()
+    } catch (_: IllegalArgumentException) {
+        emptyList()
+    } catch (_: ArithmeticException) {
+        emptyList()
     }
 
     /** _video_of: the YouTube video an auto sheet's version names (`raw`'s `youtube`), by its id; null for none. */

@@ -352,13 +352,16 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     record's `audio_sha16`, whoever heard it), and a line lights only where the song's timed lyrics are known to be of
     that recording (`_shift`). Otherwise the page plays without them: nothing is guessed.
   - The recording is an extra: whatever goes wrong with it is logged and the page sent as written.
-  - test_web_recording.py.
+  - test_web_recording.py; the phone's `Recordings` and viewer.follow's `Recorded` are held to it by
+    vectors/web/recording.jsonl (test_conformance_recording.py, a scene a page).
 - **follow.py** is what the page follows the recording by, from what was heard (`raw["heard"]`) and the page's own
   chords and lines: pure (no database, no file), so that test_web_follow.py tries it on beats of every kind.
   - The beats and bars are the sheet's (autochords/merge.py's grid and bar starts, called), each at the time it was
     heard: never a tempo, so uneven beats and bars of 1 to 5 are followed as they are.
   - A heard chord is named as the sheet writes it (`offset`, `_named`), and a sheet's own chord lights only on a line
     whose chords are the ones heard while it is sung (`marks_of`).
+  - The phone's viewer.follow `Follow` is this module function for function: vectors/viewer/follow.jsonl
+    (test_conformance_follow.py), whose seeded songs show every rule, two of them picked for the rarest.
 - **offline_routes.py** is `GET /api/offline`, the manifest caracole's Android app copies the library by (read-only:
   each file the written index.html links to, as it is in the library, its bytes' SHA-256 and its headers; a sheet's page
   by an address ending in `?as=written`, since a browser is sent it filled, recording.py; test_web_offline.py).

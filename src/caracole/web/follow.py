@@ -95,7 +95,7 @@ def drawn_of(page: bytes) -> Drawn | None:
         chords = tuple(None if c is None else _chord(*c[:3]) for c in data["chords"])
         sung = tuple((int(ms), n) for ms, n in data.get("sung") or ())
         text = page.decode("utf-8")
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, LookupError, TypeError):
         return None
     lines = []
     for section in _SECTION.findall(text):
