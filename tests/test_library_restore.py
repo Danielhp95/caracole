@@ -5,7 +5,8 @@ HTTP cache by a Back (a ``back_forward`` load) asks the token once; either one l
 library moved on, or where the server no longer knows its form token (it restarted while the sheet showed), and the
 browser keeps the reader's place through that reload. A restored page that sent requests of its own keeps what it is
 (they move the token, and its poll has caught up with them). One reload a showing at most: the reloaded page
-(``reload``) asks nothing. The file on disk, and a load or a reload, ask nothing.
+(``reload``) asks nothing. The file on disk, and a load or a reload, ask nothing. A page nobody left asks its token
+when it is told to (``caracoleLibrary.check``): a sync over, or the app's Settings closed over it.
 
 The library is test_viewer_back's (60 songs, one with a sheet); each document's ``pageshow`` is noted, in the tab's
 sessionStorage, as its navigation's type and whether it was restored."""
@@ -602,3 +603,64 @@ def test_a_page_left_with_a_removal_counting_down_undoes_it_and_says_so_on_its_r
 
 
 # --- the reader's place drawn on the first frame after a restore ---------------------------------------------------
+
+
+# --- moved under a page nobody left -----------------------------------------------------------------------------------
+
+
+def moved(conn) -> None:
+    """The library changed by no request of the page's: a sync, the nightly run, another tab."""
+    update_song(conn, filler(conn).id, status="ignored")
+    conn.commit()
+
+
+def test_a_page_told_to_check_loads_again_only_where_the_library_moved(conn, serving, tmp_path):
+    """A sync over (sync.js, the app's own) or the app's Settings closed: the page's token asked once, at once; the
+    page loaded again at the reader's place where it moved, else left as it is."""
+    served = serving(timers=SLOW)
+    with browser(tmp_path) as page:
+        opened_library(page, served.url)
+        page.js("window.scrollTo(0, 1500)")
+        page.js("window.caracoleLibrary.check()")
+        assert page.wait("window.fetched.some((f) => f.includes('page=1'))")
+        settled(page, served, 0.5)
+        assert page.js(SHOWN) == ["navigate:false"]
+        moved(conn)
+        since = len(served.asked)
+        page.js("window.caracoleLibrary.check()")
+        assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+        assert songs_status(page, FILLER[1]) == "ignored"
+        kept_its_place(page)
+        settled(page, served)
+        assert served.count(since, page_asks) == 1
+        assert page.js(SHOWN) == ["navigate:false", "reload:false"]
+
+
+@pytest.mark.parametrize(("over", "unasked", "waits"), [
+    ("dialog", False, True), ("dialog", True, True), ("removal", False, True), ("card", True, True),
+    ("card", False, False), ("nothing", True, False)])
+def test_a_check_cuts_nothing_short(conn, serving, tmp_path, over, unasked, waits):
+    """No dialog closed, nor a removal counting down undone (as any going of the page undoes it), nor, for a sync
+    nobody here asked for (``unasked``: the app's Sync on Wi-Fi), a card closed under its reader; after a sync of the
+    reader's own, or Settings, the list comes first."""
+    served = serving(timers=SLOW)
+    with browser(tmp_path) as page:
+        opened_library(page, served.url)
+        if over == "dialog":
+            page.js("document.body.appendChild(document.createElement('dialog')).showModal()")
+        elif over in ("card", "removal"):
+            page.js("document.querySelector('#list article .line-more').click()")
+            assert page.wait("document.querySelector('.line-more[aria-expanded=\"true\"]') !== null")
+        if over == "removal":
+            assert page.wait("!!document.querySelector('form.remove button')")
+            page.js("document.querySelector('form.remove button').click()")
+            assert page.wait("document.body.innerText.includes('Removing in')")
+        moved(conn)
+        page.js(f"window.caracoleLibrary.check({{ unasked: {json.dumps(unasked)} }})")
+        if waits:
+            settled(page, served, 0.7)
+            assert page.js(SHOWN) == ["navigate:false"]
+            assert over != "removal" or page.js("document.body.innerText.includes('Removing in')")
+        else:
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+            assert songs_status(page, FILLER[1]) == "ignored"

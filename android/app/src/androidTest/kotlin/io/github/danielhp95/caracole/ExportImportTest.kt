@@ -208,6 +208,7 @@ class ExportImportTest {
 
         ActivityScenario.launch<MainActivity>(library()).use { main ->
             SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
+            Pages.evaluate(main, "window.here = true")
             settingsRow(main, R.id.import_file)
             val over = sheetOverSettings()
             val js = { script: String -> evaluate(over, script) }
@@ -255,8 +256,45 @@ class ExportImportTest {
             assertTrue(taken.toString(), taken.getJSONArray("rows").toString().contains("Radiohead"))
             sheet.click("sync-go")
             backAtSettings()
+
+            // Back from Settings: the library page, never left, loads again and has the file's songs in its list.
+            assertEquals(true, Pages.evaluate(main, "window.here === true"))
+            onView(withId(R.id.back)).perform(click())
+            waitUntil("the file's songs in the list") {
+                Pages.evaluate(main, "window.here === undefined && document.getElementById('list') !== null && " +
+                    "document.getElementById('list').textContent.includes('Radiohead')") == true
+            }
         }
         Log.i(TAG, "RESULT $found")
+    }
+
+    /** A sync that runs by itself (Sync on Wi-Fi, a pull) while the library page is in front: the page asks after it, and
+     * loads again as the library moved, its words still at the foot; with a card open it stays as it is. */
+    @Test
+    fun theLibraryPageInFrontCatchesUpWithASyncThatRanByItself() {
+        val agreed = runBlocking { Syncs.run(context, probe = false) }!!  // its songs in the list
+        assertTrue(agreed.text, agreed.ok)
+        ActivityScenario.launch<MainActivity>(library()).use { main ->
+            SyncSheet { script -> Pages.evaluate(main, script) }.libraryLoaded()
+            Pages.evaluate(main, "window.here = true; document.querySelector('#list article .line-more').click()")
+            waitUntil("a card open") {
+                Pages.evaluate(main, "document.querySelector('.line-more[aria-expanded=\"true\"]') !== null") == true
+            }
+            val first = runBlocking { Syncs.run(context, probe = false) }!!
+            assertTrue(first.text, first.ok)
+            Thread.sleep(2_000)
+            assertEquals(true, Pages.evaluate(main, "window.here === true"))
+
+            Pages.evaluate(main, "document.querySelector('.line-more[aria-expanded=\"true\"]').click()")
+            val second = runBlocking { Syncs.run(context, probe = false) }!!
+            assertTrue(second.text, second.ok)
+            waitUntil("the page loaded again") {
+                Pages.evaluate(main, "window.here === undefined && document.readyState === 'complete'") == true
+            }
+            waitUntil("the sync's words at its foot") {
+                Pages.evaluate(main, "document.getElementById('say-text').textContent") == second.text
+            }
+        }
     }
 
     /** Settings' Sync: the sheet alone at its sync over Settings, comparing with the computer; Cancel is back at

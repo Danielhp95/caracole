@@ -7355,6 +7355,7 @@
   // A page's check (``owed``, below) is asked again in each poll until an answer says the token, the polls going on
   // for it alone with no request to follow.
   let owed = false;
+  let shownAgain = () => {};  // served: the ask of a page shown again (below)
   const poll = (again) => {
     timer = 0;
     const at = left;
@@ -7432,6 +7433,17 @@
     focusOn,
     fold,
     syncBehind,
+    // The library may have moved under a page nobody left (sync.js as a sync is over; the app as its own is, or as its
+    // Settings close over the page): its token asked once, as a page shown again asks it, and the page loaded again
+    // where it moved. Never over an open dialog, a card's recording that plays or a removal counting down (the page's
+    // going undoes it), nor, for a sync nobody here asked for (``unasked``: the app's Sync on Wi-Fi), over an open
+    // card: it catches up at a later showing.
+    check: (how) => {
+      const sounding = player && !player.paused && !player.error;
+      if (document.querySelector("dialog[open]") || sounding || removals.size) return;
+      if (how && how.unasked && document.querySelector('.line-more[aria-expanded="true"]')) return;
+      shownAgain(false);
+    },
     // The Requests tab's Transcribe the lyrics (requests.js): the song a request names when it is offered one now, as
     // its card offers it, and its words; the song asked for there, so neither offers it again; and a request of a song
     // over, for the offer to be read again.
@@ -7576,7 +7588,7 @@
         return "";  // a browser that can't say: nothing asked
       }
     };
-    const shownAgain = (restored) => {
+    shownAgain = (restored) => {
       if (reloading || (!TOKEN && !pending().length)) return;
       clearTimeout(timer);
       timer = 0;

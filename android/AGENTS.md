@@ -58,7 +58,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `PullToSync.held`), the unattended sync below (`Syncs.run(probe = false)`), its
   spinner while a sync runs (PullToSyncTest); the app has no JavaScript bridge: the page
   reaches it by `/app/sync`, `/app/settings`, `/app/catalogues` links it answers on a tap (`AppLinks`), and it reaches
-  the page by an address (`LibraryAt`) or by calling the page's `caracoleMessage.say` (`PageMessage`); no title bar:
+  the page by an address (`LibraryAt`), by calling the page's `caracoleMessage.say` (`PageMessage`), or, as Settings
+  close over the library page and after an unattended sync, by having it ask whether the library moved under it
+  (`caracoleLibrary.check`, `MainActivity.checkLibrary`: it loads again only where it did; ExportImportTest); no title bar:
   the page under the status bar, whose area takes the page's own background, read after each load and each tap
   (`PageTop`), what stops the app from opening said on the opening screen (`OpeningScreen.failed`: caracole's name over a staff whose clef is its logo, a note a step, `OpeningStaff`); the tab row's
   Sync (app-tools.html's `/app/sync`), the library page's sync sheet (`LibraryAt`, `#sheet=sync`); Settings (boxes of rows under the pages' head,

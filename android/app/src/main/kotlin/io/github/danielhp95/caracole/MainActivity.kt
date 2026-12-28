@@ -130,6 +130,10 @@ class MainActivity : Activity() {
     /** Whether the page shown has finished loading, and a message for the library page said once it has ([sayOnPage]). */
     private var pageReady = false
     private var pendingMessage: PageMessage? = null
+    /** Settings were opened over the page, which is asked once it is back whether the library moved ([checkLibrary]). */
+    private var settingsOver = false
+    /** The end of the last unattended sync the page was asked after ([show]). */
+    private var askedAfter = 0L
     /** Which main-frame load the WebView's callbacks are of: one more at each `onPageStarted`, a restore's too. */
     private var pageStarts = 0
     /** Where the reader was on each page the screen left for another document ([leaving]), put back at a history
@@ -325,6 +329,10 @@ class MainActivity : Activity() {
         if (!shown && origin != null) showLibrary()
         // A share's answer nothing else could say (notifications refused) first; a newer catalogues' note next time.
         if (pageReady) if (PageMessages.kept != null) PageMessages.sayKept() else sayNewerCatalogues()
+        if (settingsOver) {
+            settingsOver = false
+            checkLibrary(unasked = false)
+        }
     }
 
     override fun onPause() {
@@ -505,6 +513,7 @@ class MainActivity : Activity() {
 
     /** Settings, at [card] when one is named (SettingsActivity.CARD: "computer"). */
     private fun openSettings(card: String? = null) {
+        settingsOver = true
         startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.CARD, card))
     }
 
@@ -512,13 +521,28 @@ class MainActivity : Activity() {
      * An unattended sync's end ([Syncs.run]), heard within [SAY_ENDED_MS] of it: what it came to, said as a message at
      * the foot of the library page with its one action ([SyncMessage]: Choose, Journal, Settings), while the screen
      * shows the library page; on any other page nothing (a conflict still notifies). Nothing while it runs: a pull's
-     * spinner says it does, and a sync from the sheet says how it goes in the sheet.
+     * spinner says it does, and a sync from the sheet says how it goes in the sheet. However long ago it ended, the
+     * library page is asked once after it whether the library moved ([checkLibrary]).
      */
     private fun show(state: SyncState) {
         val outcome = (state as? SyncState.Ended)?.outcome ?: return
-        if (System.currentTimeMillis() - outcome.at > SAY_ENDED_MS) return
-        if (outcome.ok && !shown) showLibrary()
-        PageMessages.offer(SyncMessage.of(outcome))
+        if (System.currentTimeMillis() - outcome.at <= SAY_ENDED_MS) {
+            if (outcome.ok && !shown) showLibrary()
+            PageMessages.offer(SyncMessage.of(outcome))
+        }
+        if (outcome.at != askedAfter && checkLibrary(unasked = true)) askedAfter = outcome.at
+    }
+
+    /**
+     * The library page shown asks whether the library moved under it (library.js `check`), nobody having left it: by a
+     * sync, or by what was done in Settings (a sync, a file's import, a restore, Redraw). It loads again, where the
+     * reader is, only where it did; [unasked]: never with a card open, after a sync that ran by itself. Whether the
+     * page was there to ask.
+     */
+    private fun checkLibrary(unasked: Boolean): Boolean {
+        if (!pageReady || !LibraryAt.isLibrary(web.url, origin)) return false
+        web.evaluateJavascript("window.caracoleLibrary && window.caracoleLibrary.check({ unasked: $unasked })", null)
+        return true
     }
 
     /** The picker's answer, for the page's file input ([chooser]). */

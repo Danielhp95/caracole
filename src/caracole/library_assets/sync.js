@@ -457,13 +457,15 @@
     partsBox.disabled = false;
     if (sheet.open) sheet.close();
     document.documentElement.classList.remove("sheet-open");
-    if (view === "done" || (ended && following === null)) {
+    const over = view === "done" || (ended && following === null);
+    if (over) {
       ended = null;
       sent = null;
     }
     letGo();
     if (following === null && !posting) reset();
     if (alone) backToSettings();
+    else if (over && lib) lib.check();  // the list as the sync left it
   };
   // ``to``: the flow (sync, export, import); ``how``: ``address`` (sync), ``file`` (import).
   const open = (to, how) => {
@@ -800,6 +802,7 @@
       if (!appSays) foot.say(after(both), "Choose", "#sheet=sync");
     } else if (line.text && behind) foot.say(after(String(line.text)), "Details", "/app/settings?card=computer");
     else if (line.text) foot.say(String(line.text), "Journal", "#tab=requests&job=" + Number(job.id));
+    if (lib) lib.check({ unasked: appSays });  // its words go along to the page loaded again (message.js)
   };
   const follow = (job) => {
     following = Number(job.id);

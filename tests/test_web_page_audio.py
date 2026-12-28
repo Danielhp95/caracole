@@ -463,6 +463,24 @@ def test_the_sound_goes_on_as_a_card_is_drawn_again_and_its_new_tile_stops_it(ke
     assert browser.js("document.querySelector('audio').paused")
 
 
+def test_a_library_that_moved_waits_for_the_sound_to_stop(keeper, browser, able):
+    conn = db.connect(able.db_path)
+    try:
+        given(conn, able.state_dir, keeper.song, "MP3", 60.0)
+        conn.commit()
+        browser.click(card_of(browser, keeper) + " .tile-recording button.tile-open")
+        assert browser.wait("!document.querySelector('audio').paused")
+        add_song(conn, "Artist", "Come by a sync")
+        conn.commit()
+    finally:
+        conn.close()
+    browser.js("window.here = true; window.caracoleLibrary.check()")
+    time.sleep(0.7)
+    assert browser.js("window.here === true && !document.querySelector('audio').paused")
+    browser.js("document.querySelector('audio').pause(); window.caracoleLibrary.check()")
+    assert browser.wait("window.here === undefined && document.readyState === 'complete'")
+
+
 def test_why_a_recording_cant_be_played_is_read_whole_on_a_phone(keeper, browser, able):
     conn = db.connect(able.db_path)
     try:

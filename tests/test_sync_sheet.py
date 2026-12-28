@@ -870,6 +870,38 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
         assert summary[0]["rows"][0] == ["let it be – the beatles"]
 
 
+@in_chromium
+@pytest.mark.parametrize("how", ["done", "hidden"])
+def test_the_list_has_what_a_sync_brought_once_it_is_over(served, conn, tmp_path, how):
+    """The library page behind the sheet, whose list says "No songs yet": once the sync is over it has the songs, as
+    the sheet closes (Done) or, the sheet hidden before the end, as the end is said at the foot, its words kept."""
+    from conftest import add_song
+
+    fake = FakeSync(state=PHONE_STATE, comparison=dict(COMPARISON, differences=[]), views=PHONE_VIEWS)
+    titles = "Array.from(document.querySelectorAll('#list article h3'), (h) => h.textContent)"
+    with opened(tmp_path, served(fake, sync="sheet") + "#sheet=sync", width=390, height=844, mobile=True) as page:
+        at_view(page, "what")
+        assert page.js(titles) == []
+        assert page.wait("!document.getElementById('sync-go').disabled")
+        page.click("#sync-go")
+        at_view(page, "going")
+        if how == "hidden":
+            page.click("#sync-go")
+            assert page.wait(f"!{SHEET}.open")
+        add_song(conn, "The Beatles", "Let It Be")
+        conn.commit()
+        fake.at = len(PHONE_VIEWS) - 1
+        if how == "done":
+            at_view(page, "done", timeout=15)
+            assert page.js(titles) == []  # nothing changes behind an open sheet
+            page.click("#sync-go")
+        assert page.wait(f"{titles}.includes('Let It Be')", 15.0), page.js(titles)
+        assert page.js(f"{SHEET}.open") is False
+        if how == "hidden":
+            assert page.wait("document.getElementById('say-text').textContent.startsWith('Synced')"), \
+                page.js("document.getElementById('say-text').textContent")
+
+
 # --- export and import ------------------------------------------------------------------------------------------
 
 @in_chromium

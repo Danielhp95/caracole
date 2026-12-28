@@ -757,6 +757,14 @@ It is rows.js's, shared by both pages:
   follow ask nothing; `performance.getEntriesByType` missing asks nothing. `visibilitychange`'s poll goes in a task of
   its own, so a restore (its `visibilitychange` and `pageshow` in one task) asks once. Nothing here touches the
   scroll.
+- **A page nobody left catches up when told to** (`caracoleLibrary.check`; test_library_restore.py, test_sync_sheet.py,
+  test_web_page_audio.py): it asks its token as a page shown again does, and loads again where it moved, under the same
+  rules (`reloadOnce`; a message at the foot goes along). Told by sync.js once a sync is over, as its sheet closes on it
+  or as its end is said at the foot, never by the sheet alone; and by the app (`MainActivity.checkLibrary`) as its
+  Settings close over the page and after a sync that ran by itself (`unasked`). Not with a dialog open, nor while a
+  card's recording plays or a removal counts down (the page's going undoes it), nor, `unasked`, with a card open: such a
+  page catches up at a later showing. Until 1.8.0 the
+  list stayed as it was: a phone's first sync left "No songs yet".
 - **A page its server can't yet vouch for asks once** (`server.check`, true, the phone's alone, never caracole
   serve's: its data read from the file a start before kept, or served while the phone's start goes on; android/AGENTS.md,
   "kept between requests"): a load (not a `back_forward` one, which asks anyway) with a token asks it as a page shown
