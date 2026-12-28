@@ -13,6 +13,7 @@ from helpers.browser import in_chromium
 from helpers.recording import give, played
 from helpers.rendered import fake_chordpro, rendered_song
 from helpers.viewer_pages import harmony_tab
+from test_viewer_bar import settled
 from test_viewer_player import AUDIO, OPEN, PATH, SHOWN, opened, sounds
 
 from caracole.autochords.merge import build_sheet
@@ -254,6 +255,20 @@ def test_a_page_moved_by_hand_stays_there_the_music_playing_on_and_then_follows_
         assert b.wait("scrollY < 5", 3)
         assert b.js(f"new Promise((r) => setTimeout(() => r(scrollY < 5 && !{IN_SIGHT} && !{AUDIO}.paused), 1500))")
         assert b.wait(f"scrollY > 200 && {IN_SIGHT}", 9) and b.js(f"!{AUDIO}.paused")
+
+
+@in_chromium
+def test_a_press_that_goes_somewhere_leaves_the_bar_away_and_any_other_brings_it_back_a_while(conn, cfg, song, tmp_path):
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b) and settled(b, "away")
+        b.click("#sheet > .sec:nth-of-type(1) > p.l:nth-of-type(3) .y")
+        assert sounds(b, AT[2]) and settled(b, "away")
+        b.click("#sheet > .sec:nth-of-type(1) > h2")
+        assert b.wait("Math.abs(document.getElementById('bar').getBoundingClientRect().bottom - "
+                      "document.getElementById('player').getBoundingClientRect().top) < 1", 3)  # standing on the player
+        assert b.wait("document.getElementById('bar').getBoundingClientRect().top >= innerHeight", 9)
+        assert b.js(f"!{AUDIO}.paused")
 
 
 @in_chromium

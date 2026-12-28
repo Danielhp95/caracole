@@ -501,7 +501,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - one the app's server has to get from the computer first (`recording.from`, its name) says so in the strip's place
     until it sounds (`loadedmetadata`), and, where it doesn't come, that: the server answers once it has it;
   - its height is `--player` on `<html>`, which `--foot` holds, so the bar, the pills, the panels and the song's end
-    all stand on it; the bar slides away as it starts and is back, on top of it, once it pauses;
+    all stand on it; the bar slides away as it starts and is back, on top of it, once it pauses. A press on the player
+    or on a line it goes to is no tap on the page: it leaves the bar away. Any other tap shows it, for `HANDS_OFF` ms;
   - a pause it wasn't asked for (earphones pulled out, the phone's own) pauses it as asked.
 - **The sheet follows its recording** (viewer.js, "the recording"; test_viewer_follow.py; the times are
   web/follow.py's, test_web_follow.py), all of it by the player's clock, `heardAt`:

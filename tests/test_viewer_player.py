@@ -21,6 +21,7 @@ from helpers.demo_library import serve
 from helpers.recording import give, played
 from helpers.rendered import fake_chordpro, rendered_song
 from helpers.viewer_pages import WAKE_LOCK
+from test_viewer_bar import settled
 
 from caracole.overrides import Overrides
 from caracole.render import render_all
@@ -146,6 +147,18 @@ def test_a_press_on_a_beat_goes_there_and_so_does_the_slider(conn, cfg, song, tm
         assert b.wait(f"Math.abs({AUDIO}.currentTime - 5) < 0.05 && {BEAT} === {beat_at(5)}")
         b.click("#player-go")
         assert sounds(b, 5)
+
+
+@in_chromium
+def test_a_press_on_a_beat_leaves_the_sheets_bar_away(conn, cfg, song, tmp_path):
+    """A tap on the page brings the bar back over the song; the beats aren't the page."""
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b) and settled(b, "away")
+        for beat in (6, 11):  # of the row played, and of the next one, which takes its place
+            b.click(f"#beats [data-beat='{beat}']")
+            assert sounds(b, HEARD.beats[beat]) and settled(b, "away")
 
 
 @in_chromium

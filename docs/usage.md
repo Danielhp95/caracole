@@ -2615,7 +2615,8 @@ the music playing on, until four seconds after your last touch. A song your scre
 doesn't move.
 
 ❚❚ pauses and ▶ goes on. To go elsewhere in the song, press a line, a beat, or drag the slider. ×
-ends it. While it is paused the bar is back, so you can change the key or open the settings. Tapping
+ends it. While it is paused the bar is back, so you can change the key or open the settings; while it
+plays, a tap beside the song's lines shows it for a few seconds. Tapping
 a chord shows its card and leaves the music playing. Play and **Scroll** are one or the other:
 starting one ends the other.
 

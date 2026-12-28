@@ -4291,6 +4291,7 @@
         if (best === null || Math.abs(ms - heardAt) < Math.abs(played[best][0] - heardAt)) best = k;
       });
       if (best === null) return;
+      e.preventDefault();  // it goes there, and does nothing else: the bar stays away
       if (!cell || !player.beats.length) {
         player.seek(played[best][0]);
         return;
@@ -4303,7 +4304,8 @@
 
   // --- the bar: away as you read down the song, back when you want it -----------------------------
   // It slides away as you scroll down, and comes back as you scroll up, at the top and the end of
-  // the song, on a tap on the page (not on one of its controls) or when the keyboard's focus comes to
+  // the song, on a tap on the page (not on one of its controls, nor one that goes to a line of the
+  // recording playing) or when the keyboard's focus comes to
   // it. Only your own scrolling moves it: none before you first touch the page (the browser, or the
   // songbook, putting you back where you were), and none just after a change of key or text size,
   // when the browser keeps the line you were reading in place by scrolling. It stays while the size
@@ -4349,8 +4351,10 @@
     reveal.y = y;
   }, { passive: true });
   document.addEventListener("click", (e) => {
-    const target = e.target instanceof Element ? e.target : null;
-    if (target && !target.closest("#bar, #pill, .sheet-ui, a, button, summary, input, [role=button]")) slide(false);
+    if (e.defaultPrevented) return;  // one that went somewhere in the recording
+    // the press's own path: a control may have drawn itself anew by now (the player's beats)
+    const controls = "#bar, #pill, #player, .sheet-ui, a, button, summary, input, [role=button]";
+    if (!e.composedPath().some((el) => el instanceof Element && el.matches(controls))) slide(false);
   });
   bar.addEventListener("focusin", () => slide(false));
 

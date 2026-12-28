@@ -82,8 +82,9 @@ takes its place at the foot:
   and a chart's bar and beat light in their own cells.
 - **Above the player** the small card of today's ♪ shows the chord sounding and its shape on your instrument.
 - **A press on a beat** goes there, and so does one on a line's words or on a chart's bar; the slider goes anywhere.
-- ❚❚ pauses and ▶ goes on from there; × ends it. On a phone a pause, or a tap on the page, brings the bar back, standing
-  on the player, so that you can transpose or open the settings and ❚❚ never moves. On a laptop the toolbar is at the
+- ❚❚ pauses and ▶ goes on from there; × ends it. On a phone a pause brings the bar back, standing on the player, so that
+  you can transpose or open the settings and ❚❚ never moves; so does a tap beside the song's lines, for four seconds.
+  A press that goes somewhere in the song does only that. On a laptop the toolbar is at the
   top, out of the player's way: it stays, and fades by itself when idle, as it does today.
 - At the song's end it goes back to the start and waits.
 - The page keeps the line being sung a third of the way down the window, up as well as down (a chorus written once and
