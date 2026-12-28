@@ -126,14 +126,11 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`: F-Droid offers an APK as an update only when
    its `versionCode` is higher. caracole has one version on both sides: raise pyproject.toml's `version` and
-   `src/caracole/__init__.py`'s `__version__` and :core's `SyncEngine.CARACOLE` to the same `versionName` in the same commit (tests/test_version.py
-   holds the three equal), so the computer's pages and `caracole --version` say it too, and regenerate the
-   conformance corpus (`CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_*.py tests/test_corpus_helpers.py tests/test_scenario_helper.py`), whose
-   headers and page data name it. The chord models' vectors (`vectors/autochords/`) name it in their headers too, and
-   only the autochords shell writes them: run `CARACOLE_CORPUS=write nix develop .#autochords -c pytest -q -n 0 -m
-   autochords tests/test_conformance_autochords_models.py` as well, and expect one changed line a file, its header
-   (left out at 1.0.0 and 1.0.1's bumps, the autochords gate then failed on seven stale files). The tests and
-   fixtures that state the version read caracole's own; one that names a number is a leftover to fix.
+   `src/caracole/__init__.py`'s `__version__` and :core's `SyncEngine.CARACOLE` to the same `versionName` in the same
+   commit (tests/test_version.py holds them equal), so the computer's pages and `caracole --version` say it too. The
+   conformance corpus stays as it is: its records name a version of their own (tests/helpers/corpus.py's
+   `CARACOLE_VERSION`). The tests and fixtures that state the version read caracole's own; one that names a number is
+   a leftover to fix.
 2. Build it signed. `~/.gradle/gradle.properties`, outside the repository, names the release key:
 
        caracole.release.storeFile=/path/to/caracole-release.jks
