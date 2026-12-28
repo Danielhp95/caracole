@@ -33,6 +33,7 @@ import io.github.danielhp95.caracole.server.testing.text
 import io.github.danielhp95.caracole.core.lyrics.lyricsFromJson
 import io.github.danielhp95.caracole.viewer.autochords.Relay
 import io.github.danielhp95.caracole.viewer.autochords.SheetHalf
+import io.github.danielhp95.caracole.viewer.follow.Recorded
 import io.github.danielhp95.caracole.viewer.progressions.Progressions
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
@@ -141,7 +142,8 @@ import kotlin.test.fail
  * 12. The computer back and the fake sites up: a chords-only sheet made on the phone from an audio file (the audio
  *    job, its models [RecordedChordModels]), given at a sync with no conflict.
  * 13. The computer having left it in its nightly pass and laid it out again over the song's lyrics: a sync takes it
- *    back, the phone's own render lays out nothing more, and a third comparison finds nothing.
+ *    back, the phone's own render lays out nothing more, and a third comparison finds nothing; its page plays the
+ *    phone's recording, then, that one removed, the computer's.
  */
 class PhoneScenarioTest {
     @Test fun phase1_theComputersLibraryIndexAndPagesComeToANewPhone() = phase(1) { phone, scenario ->
@@ -1088,8 +1090,10 @@ class PhoneScenarioTest {
      * The computer, having left the phone's sheet in its nightly pass and laid it out again over the song's lyrics as
      * it rendered: a sync takes it (the computer's change alone, no conflict, nothing left), the phone's sheet the
      * computer's byte for byte, its maker still this phone, its `heard` as made, one `auto` version, and the page the
-     * phone serves of it the re-laid one. The phone's own render then (its re-lay first, Relay.onto) has nothing to lay
-     * out again (`Relay.due` null) and moves nothing: the unit's digest as taken; and a third comparison finds nothing.
+     * phone serves of it the re-laid one, with the recording it was heard in. The phone's own render then (its re-lay
+     * first, Relay.onto) has nothing to lay out again (`Relay.due` null) and moves nothing: the unit's digest as taken;
+     * and a third comparison finds nothing. The phone's recording removed, the page plays the computer's (its purchase,
+     * the same clip), got from it once.
      */
     @Test fun phase13_theSheetLaidOutAgainOnTheComputerComesBackAndIsNeverFoughtOver() = phase(13) { phone, _ ->
         val twelve = read(File(phone.home, "phase-12.json"))
@@ -1120,12 +1124,22 @@ class PhoneScenarioTest {
         assertTrue(words != null, "the song's words taken")
         assertEquals(JsonPrimitive(words!!), raw["lyrics_key"], "laid out over the words the phone holds now")
         assertEquals(1L, autoVersions(phone, HEARD.key), "one auto version")
-        // The page the phone serves of it: the computer's, of the re-laid sheet (the mirror's at the unit's digest).
+        // The page the phone serves of it: the computer's, of the re-laid sheet (the mirror's at the unit's digest), with
+        // the song's recording in its empty place, the clip its chords were heard in: the phone's own.
         val page = phone.mirror.manifest()!!.entries
             .single { it.unit == HEARD.unit && it.path.endsWith("/sheet (auto).html") }
-        val served = phone.get("/" + quotePath(page.path))
-        assertEquals(200, served.status, served.text.take(1000))
-        assertTrue(served.bytes.contentEquals(File(computer, page.path).readBytes()), "the re-laid sheet's page served")
+        val written = File(computer, page.path).readBytes()
+        val clip = RecordedChordModels().clip
+        fun plays(): JsonObject {
+            val served = phone.get("/" + quotePath(page.path))
+            assertEquals(200, served.status, served.text.take(1000))
+            val recording = pageData(served.text, "recording")
+            assertTrue(served.bytes.contentEquals(Recorded.filled(written) { recording }), "the re-laid sheet's page served")
+            assertTrue(phone.get(recording.text("src")).bytes.contentEquals(clip), "its sound: $recording")
+            return recording
+        }
+        val own = plays()
+        assertTrue("from" !in own && "beats" in own, "the phone's own, and its beats: $own")
 
         // The phone's own render: its re-lay has nothing to do, and nothing moves.
         val taken = phone.units().getValue(HEARD.unit).digest
@@ -1140,6 +1154,13 @@ class PhoneScenarioTest {
         assertEquals(taken, phone.units().getValue(HEARD.unit).digest, "the unit as taken")
         assertTrue(File(phone.libraryDir, path).readBytes().contentEquals(sheet), "the sheet as taken")
         assertEquals(emptyMap(), compare(phone).proposals, "a third comparison finds nothing")
+
+        // The phone's recording let go of: the song's is the computer's now, its purchase, got from it at the first
+        // Play and kept; no unit moves for it.
+        done(phone.await(phone.jobOf(phone.post("/audio/remove", "song" to "$id", "identity" to HEARD.key))))
+        assertTrue("from" in plays(), "the computer's, got from it")
+        assertFalse("from" in plays(), "and kept")
+        assertEquals(taken, phone.units().getValue(HEARD.unit).digest, "the unit as taken")
         write(File(phone.home, "phone-state.json"), buildJsonObject {
             put("units", JsonObject(phone.units().toSortedMap().mapValues { (_, unit) -> stateOf(unit) }))
         })

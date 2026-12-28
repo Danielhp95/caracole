@@ -507,8 +507,9 @@ def a_sheet_made_on_the_phone(computer: Computer, port: int, dir: Path) -> None:
     of a song from an audio file and gives it at a sync (phase 12); the computer's ``caracole autochords`` leaves it,
     the computer holding a purchase of the song (R3: made by another caracole), then the song's lyrics come and its
     render lays the sheet out again over them from what was heard (R2), its maker still the phone; the phone takes it
-    back, lays out nothing more, and a third comparison finds nothing (phase 13). No conflict at any sync, one ``auto``
-    version on either side, its digest the same."""
+    back, lays out nothing more, and a third comparison finds nothing; its page plays the phone's recording and, that one
+    removed, the purchase, got from the computer (phase 13). No conflict at any sync, one ``auto`` version on either
+    side, its digest the same."""
     from caracole.autochords.sheet import lyrics_key
     from caracole.autochords.sheet_lyrics import MADE_ELSEWHERE
     from helpers.fake_sites import CHORDS, Sites
