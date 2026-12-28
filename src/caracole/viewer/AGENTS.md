@@ -594,6 +594,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   its height in one column at that size within `n` windows), each on the safe side (`TALL_SURE`, `BREAK_EM`): a
   browser lays columns out slowly (Firefox: 60 to 80 ms a count for 150 lines) and `layout()` runs at every render,
   so a long song never leaves one column, and the page is in columns only while a count is measured.
+  - The song laid out anew (another text size or key, the phone turned, columns tried) leaves the line a third of the
+    way down the window where it is (`keepPlace`, in `render()` and `layout()`; test_viewer_bar.py): no browser keeps
+    the place by itself through all of that;
   - Autoscroll reads a song in columns in place (viewer.js `columnsEnd`, test_viewer_scroll.py's columns tests): each
     frame goes no further than brings `#sheet`'s top to the top of `toolbar.room()` (the key map's cap in columns),
     never back up, nor past the page's end; there it pauses "Paused · end of song", as one column does at the page's

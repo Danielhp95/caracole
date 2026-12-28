@@ -1232,6 +1232,7 @@
     $("awake-up").setAttribute("aria-disabled", n >= all[all.length - 1] ? "true" : "false");
   };
   const render = () => {
+    const back = keepPlace();
     if (state.capo === sheetCapo) state.capo = null;  // the sheet's own again
     keepPositions();
     hideTip();
@@ -1332,6 +1333,7 @@
     if (!card.hidden) drawCard();  // an open card follows the key, the mode and the capo
     dock();
     save();
+    back();
     hush();  // the lines moved under the page's scroll position, not by your hand
   };
 
@@ -1604,8 +1606,20 @@
     }
     return least * (state.fs / (state.fs + ONE_LARGER)) * TALL_SURE <= MOST_COLUMNS * songRoom();
   };
+  // The line a third of the way down the window, about the one being read (or sung: the recording's follow, below), stays
+  // there as the song is laid out anew, the lines above it of other heights or the page shorter while columns are
+  // tried: ``keepPlace()`` before, the function it answers with after.
+  const keepPlace = () => {
+    const line = window.scrollY > 0 && Array.from(sheetEl.querySelectorAll(":scope > .sec > *"))
+      .find((el) => el.getBoundingClientRect().bottom > window.innerHeight / 3);
+    const top = line ? line.getBoundingClientRect().top : 0;
+    return () => {
+      const off = line ? line.getBoundingClientRect().top - top : 0;
+      if (Math.abs(off) >= 1) window.scrollBy(0, off);
+    };
+  };
   const layout = () => {
-    const y = window.scrollY;
+    const back = keepPlace();
     let count = 1;
     // One column first, where most songs stay: fitted at the reader's larger size.
     sheetEl.style.columnCount = "";
@@ -1653,8 +1667,7 @@
       sheetEl.style.columnCount = "";
       if (count === 1) fit();
     }
-    // Columns are shorter than one: measuring them may have moved the page. Back to where it was.
-    if (window.scrollY !== y) window.scrollTo(0, y);
+    back();
   };
   let fitting = 0;
   window.addEventListener("resize", () => {
