@@ -233,12 +233,14 @@ The browser's part is whole here, and can be tried.
 
 ## Task 12: The app around it
 
-- player.js: `recording.alone` (the app's server sets it): paused as the page is hidden. `MainActivity`: paused where
-  Android says the headphones went (`ACTION_AUDIO_BECOMING_NOISY`). Another app's sound: what the WebView does of it
-  measured first, and added only where it does nothing.
-- [ ] `RecordingTest` on an emulator (`android/scripts/device-test.sh`, `CARACOLE_EMULATORS=1`): the design's list.
-- [ ] docs/phone.md, docs/autochords.md, android/README.md, android/AGENTS.md.
-- [ ] `feat(android): the app pauses the recording when it is left or its headphones go`
+- `MainActivity`: every `<audio>` of the page paused as the app is left (`onStop`) and where Android says the
+  headphones went (`ACTION_AUDIO_BECOMING_NOISY`): the sheet's and the card's alike, and nothing for the pages to
+  know. Another app's sound: what the WebView does of it measured first, and added only where it does nothing (it
+  pauses by itself: nothing added).
+- `python -m tests.helpers.demo_library DIR`: the demo library, Shenandoah's recording in it, as a device test's computer.
+- [x] `RecordingTest` on an emulator (`android/scripts/device-test.sh`, `CARACOLE_EMULATORS=1`): the design's list.
+- [x] docs/phone.md, docs/autochords.md, android/README.md, android/AGENTS.md.
+- [x] `feat(android): the app pauses the recording when it is left or its headphones go`
 
 ## Task 13: The whole, tried
 

@@ -14,6 +14,10 @@ sheet and the songbook rendered, and the pages written. Its options:
   of 2 and one of 3 among its 4s) and an auto sheet of it beside its human one, a chart: a tempo, bars, the video
   credited, chords from BTC; and its words' times in it, which its human sheet follows it by.
 
+``python -m tests.helpers.demo_library FOLDER`` (in nix develop) makes it, with ``auto`` and no PDFs, as the computer a
+device test syncs with (``FOLDER/computer/``, as helpers/e2e_library.py's, which serves it as one built before): the
+one with a recording, android's RecordingTest's.
+
 ``serve(cfg)`` answers with caracole serve's own app on a free port of 127.0.0.1, its queue never started (no job
 runs, no command, no request), the LaCuerda search the pages send by themselves off, its pages badged.
 
@@ -291,9 +295,9 @@ def stand_in_chordpro(cmd, **kwargs) -> subprocess.CompletedProcess:
     return subprocess.CompletedProcess(list(cmd), 0, stdout="", stderr="")
 
 
-def build(root: Path, guitar: Path | None = None, *, pdfs: bool = True, auto: bool = False):
-    """The demo library under ``root`` (the module's docstring says what ``guitar``, ``pdfs`` and ``auto`` add); its
-    config."""
+def build(root: Path, guitar: Path | None = None, *, pdfs: bool = True, auto: bool = False, cfg=None):
+    """The demo library under ``root``, or in ``cfg``'s folders (the module's docstring says what ``guitar``, ``pdfs``
+    and ``auto`` add); its config."""
     from helpers.ug_pages import version_dict
 
     from caracole import db
@@ -315,7 +319,7 @@ def build(root: Path, guitar: Path | None = None, *, pdfs: bool = True, auto: bo
         if asked and not os.environ.get(name):
             sys.exit(f"{name} isn't set: run this in nix develop")
     runner = subprocess.run if pdfs else stand_in_chordpro
-    cfg = load_config(None, env=environment(root))
+    cfg = cfg or load_config(None, env=environment(root))
     cfg.library_dir.mkdir(parents=True)
     cfg.wanted_file.write_text("".join(f"{a} - {t}\n" for a, t, _, _ in SONGS), encoding="utf-8")
     conn = db.connect(cfg.db_path)
@@ -465,3 +469,18 @@ def serve(cfg, port: int = 0, *, address: str = "127.0.0.1", hosts: tuple[str, .
     server = make_server(app, address, port)
     threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}/"
+
+
+def main(argv: list[str]) -> None:
+    from helpers.e2e_library import Computer, write_config
+
+    computer = Computer(Path(argv[0]))
+    write_config(computer)
+    build(computer.root, pdfs=False, auto=True, cfg=computer.cfg())
+    (computer.dir / "scenario.json").write_text("{}\n", encoding="utf-8")  # no scenario: e2e_library serve's "built"
+    print(computer.root)
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    main(sys.argv[1:])

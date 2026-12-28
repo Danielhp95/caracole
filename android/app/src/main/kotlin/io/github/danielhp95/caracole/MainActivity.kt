@@ -5,9 +5,13 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -328,8 +332,18 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    /** The headphones pulled out, or a Bluetooth one gone: a recording would go on out loud ([pauseSound]). */
+    private val headphonesGone = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = pauseSound()
+    }
+
+    /** The recording the page plays, a sheet's or a card's, paused where it is: the page hears of it as of a pause of
+     * its own, and its ▶ goes on from there. The WebView plays on by itself with the app out of sight. */
+    private fun pauseSound() = web.evaluateJavascript(PAUSE, null)
+
     override fun onStart() {
         super.onStart()
+        registerReceiver(headphonesGone, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         scope = MainScope()
         scope.launch { Caracole.status.collect { show(it) } }
     }
@@ -384,6 +398,8 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        unregisterReceiver(headphonesGone)
+        pauseSound()
         scope.cancel()
         super.onStop()
     }
@@ -1074,6 +1090,7 @@ class MainActivity : Activity() {
         private const val APP = "caracole-app"
         private const val NOTIFY = 1
         private const val RELAYOUT = "window.dispatchEvent(new Event('resize'))"
+        private const val PAUSE = "document.querySelectorAll('audio').forEach((sound) => sound.pause())"
         /** The page shown's state and how it came (a restored one is complete at its onPageCommitVisible; a history
          * step's load is `back_forward`). */
         private const val SHOWN =

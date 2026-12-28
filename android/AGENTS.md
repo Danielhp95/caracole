@@ -149,6 +149,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     none that is the same; Settings and the background evict nothing. The page's catching up on a restore (its jobs,
     its token) is its own (library.js, on `pageshow`). BackForwardCacheTest (a computer): the library restored alive
     from a sheet, at its place after a recreation, and a message waiting said on the restored page. PlacesTest (JVM).
+  - A recording the page plays, a sheet's or a card's (the browser's own `<audio>`), and what a phone does to it:
+    - paused by the app (`pauseSound`: every `<audio>` of the page, which hears of it as of its own pause) in `onStop`
+      (another app in front, the screen off; not under a shade pulled down, nor in a split screen) and at
+      `ACTION_AUDIO_BECOMING_NOISY` (headphones pulled out, Bluetooth gone; heard while the app is on the screen, as
+      nothing sounds else). The WebView does neither by itself, and nothing starts it again but its ▶;
+    - another app's sound, a call: the WebView asks Android for the audio focus itself and pauses at its loss: nothing
+      of ours;
+    - a page left for another is silent, the library kept alive in the back/forward cache too; the screen stays on by
+      the page's own lock (viewer/screen.js), a sheet turned plays on (`configChanges`).
+    RecordingTest (a computer with a recording: `python -m tests.helpers.demo_library DIR`), the light measured against
+    the sound's clock too: 0 of 237 frames late on the emulator.
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings
   copied byte for byte at build time (`copyViewerAssets`).
 - `:e2e`: the end-to-end phases against a real caracole serve (`PhoneScenarioTest`, driven by

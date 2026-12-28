@@ -493,6 +493,10 @@ Add `-e class io.github.danielhp95.caracole.SyncSheetTest` to run one of them (t
 its classes' don't). The runner, `CaracoleTestRunner`, lets the
 app send no request to a site: every test's sites refuse, unless the test names the fake sites server.
 
+RecordingTest plays a song's recording, on its sheet and its card, and leaves the app, pulls the headphones out and
+turns the phone. Its computer needs a song that has one: `nix develop -c python -m tests.helpers.demo_library DIR`,
+then `android/scripts/device-test.sh RecordingTest=DIR`.
+
 `android/scripts/device-test.sh` does all of it, one caller an emulator at a time (it builds first, then takes the
 first free emulator of its pool, `CARACOLE_EMULATORS`, 3 by default: emulator-5554, -5556 and -5558, holding its lock,
 `${CARACOLE_EMULATOR_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/caracole-emulator.lock}` for the first and the same name with the

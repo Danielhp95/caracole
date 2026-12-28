@@ -234,10 +234,10 @@ heard twice.
 | | |
 |---|---|
 | The screen | stays on while it plays, as while the page scrolls by itself |
-| Turning the phone | the sound goes on, the strip takes 8 or 16 beats a row |
-| Another app, the lock button | paused where it is (decision 10); ▶ goes on from there |
+| Turning the phone | the sound goes on; on its side the controls stand beside the beats, so that the song keeps the room |
+| Another app, the lock button | paused where it is (decision 10); ▶ goes on from there. A shade pulled down or a split screen leaves it playing |
 | Headphones pulled out, Bluetooth gone | paused |
-| Another app's sound, a call | paused, as Android asks of every player |
+| Another app's sound, a call | paused, as Android asks of every player: the WebView does it by itself |
 | A slow phone | the light reads the sound's own clock each frame: late by a frame, never further behind |
 
 Bluetooth headphones sound a little late, on some by a fifth of a second, so the light may lead the sound there. Only a
