@@ -13,6 +13,10 @@
 - ``out``: the block sent in the place, byte for byte, but for the key in its address (``key=KEY``); null for a page
   sent as it is.
 
+**vectors/web/mp3.jsonl**, a header, then a record an MP3 of helpers/mp3_files.py: ``file``, its name; ``base64``, its
+bytes; ``out``, what a sheet's player gets before them (web/mp3.py ``head_of``): the MP4's head as base64, and where in
+the file the bytes begin that follow it; null for a file sent as it is.
+
 Regenerate: ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_recording.py``, then
 ``nix develop ./android -c gradle -p android :server:test``.
 """
@@ -30,6 +34,7 @@ from typing import Any
 
 from helpers.audio_files import audio
 from helpers.corpus import VECTORS, check, dump_fixture, jsonl
+from helpers.mp3_files import FILES
 from test_conformance_audio_routes import Library
 from test_conformance_follow import HEAD, cut
 
@@ -184,3 +189,17 @@ def test_what_a_page_is_told_of_its_songs_recording(tmp_path, monkeypatch):
             for r in records if r["out"]]
     assert sum("beats" in block for block in told) >= 10 and sum("beats" not in block for block in told) >= 10
     check(VECTOR, jsonl(records, corpus="web/recording", made_by=MADE_BY))
+
+
+def test_the_head_a_sheet_gets_an_mp3_with(tmp_path):
+    from caracole.web.mp3 import head_of
+
+    def record(name: str, data: bytes) -> dict[str, Any]:
+        path = tmp_path / "song.mp3"
+        path.write_bytes(data)
+        found = head_of(path)
+        return {"fn": "caracole.web.mp3.head_of", "file": name, "base64": base64.b64encode(data).decode("ascii"),
+                "out": found and [base64.b64encode(found[0]).decode("ascii"), found[1]]}
+
+    check(VECTORS / "web" / "mp3.jsonl", jsonl([record(name, data) for name, (data, _, _) in FILES.items()],
+                                               corpus="web/mp3", made_by=MADE_BY))

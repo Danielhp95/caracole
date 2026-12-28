@@ -8,6 +8,7 @@ import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.core.testing.Record
 import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.server.files.Mp3
 import io.github.danielhp95.caracole.server.files.Recordings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -26,7 +27,8 @@ import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 /** web/recording.py's `filled` (vectors/web/recording.jsonl; tests/test_conformance_recording.py's docstring says a
- * scene's shape): each scene's page filled by the phone's [Recordings] as the computer fills it. */
+ * scene's shape): each scene's page filled by the phone's [Recordings] as the computer fills it; and web/mp3.py's
+ * `head_of` (vectors/web/mp3.jsonl): each MP3 given the head the computer gives it. */
 object RecordingReplay : AreaReplay {
     override val area = "recording"
 
@@ -38,6 +40,19 @@ object RecordingReplay : AreaReplay {
             } finally {
                 dir.deleteRecursively()
             }
+        }
+        for (mp3 in Corpus.records("web/mp3.jsonl")) mp3(misses, mp3)
+    }
+
+    private fun mp3(misses: Misses, record: Record) {
+        val file = Files.createTempFile("song", ".mp3").toFile()
+        try {
+            file.writeBytes(Base64.getDecoder().decode(record.extra.getValue("base64").jsonPrimitive.content))
+            val got = Mp3.headOf(file)?.let { listOf(Base64.getEncoder().encodeToString(it.head), it.begins.toString()) }
+            val want = record.out?.takeIf { it !is JsonNull }?.jsonArray?.map { it.jsonPrimitive.content }
+            misses.check(got == want) { "${record.extra.getValue("file")}:\n   $got\n   Python's $want" }
+        } finally {
+            file.delete()
         }
     }
 

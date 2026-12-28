@@ -93,11 +93,11 @@ def sent(app, address: str = SHEET, **headers):
 
 
 def test_a_sheet_is_sent_with_its_songs_recording_and_what_was_heard_in_it(app, conn, cfg, song):
-    path = given(conn, cfg.state_dir, song, "MP3", 8.0)
-    kv_set(conn, f"audio:name:{song.id}", "Ligera, live.mp3")
+    path = given(conn, cfg.state_dir, song, "FLAC", 8.0)
+    kv_set(conn, f"audio:name:{song.id}", "Ligera, live.flac")
     hears(conn, song, path)
     _, block = sent(app)
-    assert (block["type"], block["name"], block["seconds"]) == ("audio/mpeg", "Ligera, live.mp3", 8.0)
+    assert (block["type"], block["name"], block["seconds"]) == ("audio/flac", "Ligera, live.flac", 8.0)
     assert block["beats"] == [round(t * 1000) for t in BEATS] and block["bars"] == [0, 4, 8, 12, 16]
     assert [beat for beat, _ in block["chords"]] == [0, 2, 4, 6, 8, 10, 12, 14, 16]
     assert block["lines"] == [[0, 0], [2000, 1], [4000, 2], [6000, 3]]
@@ -310,6 +310,31 @@ def test_an_auto_sheet_follows_what_it_was_made_of_and_nothing_else(app, conn, c
     assert block["src"] and "beats" not in block and block["lines"] is None
 
 
+def test_a_sheets_mp3_names_every_frames_place_and_the_cards_is_the_file(app, conn, cfg, song):
+    # A browser that jumps in an MP3 guesses where it landed, and the light is wrong from there on (web/mp3.py).
+    from caracole.web.mp3 import head_of
+
+    path = given(conn, cfg.state_dir, song, "MP3", 2.0)
+    head, first = head_of(path)
+    want = head + path.read_bytes()[first:]
+    src = sent(app)[1]["src"]
+    whole = get(app, src)
+    assert (whole.status, whole.body, header(whole, "Content-Type")) == (200, want, "audio/mp4")
+    parts = [get(app, src, range=f"bytes={at}-{at + 999}") for at in range(0, len(want), 1000)]
+    assert b"".join(part.body for part in parts) == want
+    assert header(parts[1], "Content-Range") == f"bytes 1000-1999/{len(want)}"
+    assert get(app, src, range=f"bytes={len(want)}-").status == 416
+    card = get(app, f"/audio/song?song={song.id}", range="bytes=0-")
+    assert (card.body, header(card, "Content-Type")) == (path.read_bytes(), "audio/mpeg")
+
+
+def test_an_mp3_whose_frames_cant_be_told_is_sent_as_it_is(app, conn, cfg, song):
+    path = given(conn, cfg.state_dir, song, "MP3", 2.0)
+    path.write_bytes(b"\xff\xfb\x00\x40" + bytes(4000))
+    answer = get(app, sent(app)[1]["src"], range="bytes=0-")
+    assert (answer.status, answer.body, header(answer, "Content-Type")) == (206, path.read_bytes(), "audio/mpeg")
+
+
 def test_a_kept_versions_page_plays_the_songs_recording_too(app, conn, cfg):
     from test_web_versions import KEPT, versioned_song
 
@@ -338,7 +363,7 @@ SANDBOXED = {"sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors", "sec-f
 
 
 def test_the_key_lets_a_sandboxed_page_play_it(app, conn, cfg, song):
-    path = given(conn, cfg.state_dir, song)
+    path = given(conn, cfg.state_dir, song, "M4A")
     src = sent(app)[1]["src"]
     answer = get(app, src, range="bytes=0-", **SANDBOXED)
     assert answer.status == 206 and answer.body == path.read_bytes()

@@ -32,7 +32,8 @@ and the song's recording, played, kept with no sheet made of it, or removed.
     GET /audio/song?song=&key= the same for the song's sheet, whose sandbox makes it another site's page to the
                           server: with the key the page was sent with (recording.py ``key_of``) it is played wherever
                           it is asked from (``Cross-Origin-Resource-Policy: cross-origin``, without which a browser
-                          gives a sandboxed page nothing); any other key, or one of a recording since changed: 404
+                          gives a sandboxed page nothing); any other key, or one of a recording since changed: 404.
+                          An MP3 has an MP4's head (mp3.py), so that a browser's clock is right after a jump
 
 The job is one ``caracole audio --progress --upload=<id> --song=<display>`` (jobs.py ``audio_sheet_steps``,
 audio_sheet.py): the file kept as the song's audio, the lyrics from the lyrics sites, else the words heard from the
@@ -125,6 +126,7 @@ def song_audio(app: WebApp, asked: Request) -> Response:
 
     from caracole.audio_store import mark_of
     from caracole.songs import get_song
+    from caracole.web.mp3 import head_of
     from caracole.web.recording import key_of, playable
 
     fields = parse_qs(urlsplit(asked.target).query, keep_blank_values=True)
@@ -146,14 +148,21 @@ def song_audio(app: WebApp, asked: Request) -> Response:
         handle = None
     if handle is None:
         raise Refused(404, "No audio", "This song has no recording on this device.")
-    size = os.fstat(handle.fileno()).st_size
+    size, head, begins = os.fstat(handle.fileno()).st_size, b"", 0
     kind = AUDIO_TYPES.get(path.suffix.lower(), "application/octet-stream")
+    if key is not None and path.suffix.lower() == ".mp3" and (found := head_of(path)):
+        (head, begins), kind = found, "audio/mp4"
+        size += len(head) - begins
     headers = [("Accept-Ranges", "bytes"), ("Cache-Control", "no-store")]
     if key is not None:
         headers.append(("Cross-Origin-Resource-Policy", "cross-origin"))
     asked_range = re.fullmatch(r"bytes=([0-9]*)-([0-9]*)", asked.headers.get("range", "").strip())
     if asked_range is None or asked_range.group(0) == "bytes=-":  # none, or one this route doesn't read (several)
-        return Response(200, headers=[("Content-Type", kind), *headers], stream=handle)
+        if not head:
+            return Response(200, headers=[("Content-Type", kind), *headers], stream=handle)
+        with handle:
+            handle.seek(begins)
+            return Response(200, head + handle.read(), [("Content-Type", kind), *headers])
     with handle:
         first, last = asked_range.groups()
         if first == "":  # the last N bytes
@@ -163,8 +172,10 @@ def song_audio(app: WebApp, asked: Request) -> Response:
         body = b""
         if start < size and end >= start:
             try:
-                handle.seek(start)
-                body = handle.read(min(end, size - 1, start + RANGE_MOST - 1) - start + 1)
+                count = min(end, size - 1, start + RANGE_MOST - 1) - start + 1
+                body = head[start:start + count]
+                handle.seek(begins + max(0, start - len(head)))
+                body += handle.read(count - len(body))
             except OSError:
                 body = b""
         if not body:  # past its end, or past what is there now (the file shrunk since)

@@ -15,6 +15,7 @@ import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.youtube.Records
 import io.github.danielhp95.caracole.mirror.SyncError
 import io.github.danielhp95.caracole.server.PhoneParts
+import io.github.danielhp95.caracole.server.files.Mp3
 import io.github.danielhp95.caracole.server.files.Recordings
 import io.github.danielhp95.caracole.server.http.App
 import io.github.danielhp95.caracole.server.http.DocumentAnswer
@@ -75,8 +76,8 @@ import java.time.Instant
  *                          mark of a card's address (AudioStore.markOf), of another; the computer's, by its own
  *                          mark or key, got from it first where the phone has no copy yet (503 where it can't be); 403
  *                          to another site (`Sec-Fetch-Site: cross-site`), but for a sheet, whose sandbox makes it one:
- *                          let in, without the launch's cookie, by the key its page was given (`key=`, [recordings]);
- *                          `no-store`; nothing written
+ *                          let in, without the launch's cookie, by the key its page was given (`key=`, [recordings]),
+ *                          an MP3 with an MP4's head ([Mp3]); `no-store`; nothing written
  *
  * Refused as caracole serve refuses, in its words: a phone that makes no sheet from audio (409, "No sheets from audio
  * files here: …", [problem]: Phone.audioProblem, the one answer the job and the page's `server.audio` give too), but for
@@ -137,30 +138,28 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
             mark != null && mark != AudioStore.markOf(song) -> "That recording isn't the song's any more. Reload the page."
             else -> NOT_HERE_NOW
         })
-        val size = measure(file)
-        val kind = AudioStore.typeOf(file.name) ?: "application/octet-stream"
+        val mp4 = try {  // a sheet's MP3: each of its frames has a place (Mp3)
+            if (key != null && AudioStore.typeOf(file.name) == "audio/mpeg") Mp3.headOf(file) else null
+        } catch (_: IOException) {
+            throw Refused(404, "No audio", NOT_HERE_NOW)
+        }
+        val head = mp4?.head ?: ByteArray(0)
+        val begins = mp4?.begins ?: 0L
+        val size = measure(file) - begins + head.size
+        val kind = if (mp4 != null) "audio/mp4" else AudioStore.typeOf(file.name) ?: "application/octet-stream"
         val headers = mutableListOf("Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
         if (key != null) headers.add("Cross-Origin-Resource-Policy" to "cross-origin")
         val range = RANGE.matchEntire(Py.strip(request.headers["range"].orEmpty()))
         if (range == null || range.value == "bytes=-") {  // none, or one this route doesn't read (several)
-            return Response(200, Body.FromFile(file, size), (listOf("Content-Type" to kind) + headers).toMutableList())
+            val whole = if (mp4 == null) Body.FromFile(file, size) else Body.Bytes(piece(file, head, begins, 0, size.toInt()))
+            return Response(200, whole, (listOf("Content-Type" to kind) + headers).toMutableList())
         }
         val (first, last) = range.destructured
         // Python's int has no bound: a number past a Long's is past any file's end (a suffix past it, the whole file).
         val start = if (first.isEmpty()) maxOf(0L, size - (last.toLongOrNull() ?: Long.MAX_VALUE)) else first.toLongOrNull()
         val asked = if (first.isEmpty() || last.isEmpty()) size - 1 else last.toLongOrNull() ?: Long.MAX_VALUE
         val bytes = if (start == null || start >= size || asked < start) ByteArray(0) else try {
-            RandomAccessFile(file, "r").use { f ->
-                f.seek(start)
-                val want = ByteArray((minOf(asked, size - 1, start + RANGE_MOST - 1) - start + 1).toInt())
-                var got = 0
-                while (got < want.size) {
-                    val n = f.read(want, got, want.size - got)
-                    if (n < 0) break
-                    got += n
-                }
-                want.copyOf(got)
-            }
+            piece(file, head, begins, start, (minOf(asked, size - 1, start + RANGE_MOST - 1) - start + 1).toInt())
         } catch (_: IOException) {  // gone since it was found
             throw Refused(404, "No audio", NOT_HERE_NOW)
         }
@@ -169,6 +168,22 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         }
         return Response(206, Body.Bytes(bytes), (listOf("Content-Type" to kind) + headers +
             ("Content-Range" to "bytes $start-${start!! + bytes.size - 1}/$size")).toMutableList())
+    }
+
+    /** [count] bytes from [start] on of [head] and, after it, [file]'s from [begins] on: fewer where it is shorter now. */
+    private fun piece(file: File, head: ByteArray, begins: Long, start: Long, count: Int): ByteArray {
+        val want = ByteArray(count)
+        var got = maxOf(0, minOf(count.toLong(), head.size - start)).toInt()
+        if (got > 0) head.copyInto(want, 0, start.toInt(), start.toInt() + got)
+        RandomAccessFile(file, "r").use { f ->
+            f.seek(begins + maxOf(0, start - head.size))
+            while (got < count) {
+                val n = f.read(want, got, count - got)
+                if (n < 0) break
+                got += n
+            }
+        }
+        return want.copyOf(got)
     }
 
     private fun canMake() {
