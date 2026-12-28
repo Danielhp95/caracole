@@ -14,13 +14,15 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from helpers.browser import Browser, in_chromium
 
+from caracole import lacuerda_index
 from caracole.get import MATCH_NOT_FOUND, SHEET_FROM, STAGES, progress_line
+from caracole.lacuerda import LCArtist
 from caracole.library import song_dir
 from caracole.songs import update_song
 from caracole.web import jobs_routes
 from caracole.web.app import WebApp
 from caracole.web.feed import feed
-from caracole.web.jobs import Job, JobQueue, Stage, Step, lookup_steps
+from caracole.web.jobs import LACUERDA_SEARCH, Job, JobQueue, Stage, Step, lacuerda_search_steps, lookup_steps
 from caracole.web.outcome import outcome
 from caracole.web.pages import Pick
 from caracole.web.songbooks import KEY
@@ -409,15 +411,26 @@ def test_try_again_queues_the_same_steps_and_needs_the_token(cfg, conn):
     assert (view["id"], view["display"], view["line"]["text"]) == (3, "Radiohead - Creep", "Queued")
 
 
-def test_trying_a_lacuerda_artists_read_again_lets_go_of_the_searches_kept_once_it_is_read(app, queue):
+def test_trying_a_lacuerda_artists_read_again_lets_go_of_the_searches_kept_once_it_is_read(app, conn, queue):
     # A read asked for from a search drops the answers kept once it is over (search_routes._after_reads):
     # Try again's read does the same.
-    post(app, "/lacuerda/artist", {"name": "Caifanes"})
+    lacuerda_index.store_artists(conn, "tabs/c/index0.html", [LCArtist("caifanes", "Caifanes", 80)])
+    conn.commit()
+    post(app, "/lacuerda/artist", {"slug": "caifanes"})
     queue.run_pending()
     app._reads.clear()
     response = post(app, "/jobs/again", {"job": "1"})
     assert response.status == 303
     assert app._reads == {2}
+
+
+def test_a_search_of_lacuerdas_an_older_caracole_sent_by_itself_is_tried_again_as_one_sent_now(app, queue):
+    # 1.8.0 and before sent it with --auto, an option the command has no more; the history keeps such a job.
+    queue.submit("Search LaCuerda for “corazon de tiza”", LACUERDA_SEARCH + "corazon-tiza",
+                 [("Searching LaCuerda", ("lacuerda", "--search=corazon de tiza", "--progress", "--auto"))])
+    queue.run_pending()
+    assert post(app, "/jobs/again", {"job": "1"}).status == 303
+    assert [(s.label, s.args) for s in queue.snapshot()[0].steps] == lacuerda_search_steps("corazon de tiza")
 
 
 def lookup_ran(cfg, conn, queue, app, artist, title, *, sheet=False, asked=False):

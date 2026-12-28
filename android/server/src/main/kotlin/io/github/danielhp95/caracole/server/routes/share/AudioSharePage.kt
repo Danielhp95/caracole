@@ -1,9 +1,8 @@
 package io.github.danielhp95.caracole.server.routes.share
 
-import io.github.danielhp95.caracole.core.py.PyText
-import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
+import io.github.danielhp95.caracole.server.http.Parts
 import io.github.danielhp95.caracole.server.http.Response
 
 /**
@@ -32,13 +31,13 @@ internal data class AudioShareView(
 
 /**
  * The page of an audio file shared to the app (ShareRoutes' `GET /share/audio?upload=ID`; the chords-on-the-phone
- * design's §8.2), in the message page's frame, style and policy (no script, its style by its hash, forms to the server
- * alone): the file ("song.mp3 · MP3 · 3:18"), Artist and Title filled with the guess, the library's song of it and
- * its sheet's state, the note where its sheet has words heard on the computer, and Make sheet (`POST /audio`, the
- * library page's own route, with the form token: its answer the Journal) and Cancel ([CANCEL], with the form token:
- * the upload dropped, then the share left); or why no sheet is made here, which names Settings, and Cancel. Opened
- * again once its job kept the file (Back from the Journal), the song it is the audio of now, Open the Journal and
- * Done (the share left).
+ * design's §8.2), in the look of a song's ([SharePage]; the message page's frame and policy: no script, forms to the
+ * server alone): the file in a box ("River Road.mp3", "MP3 · 3:18"), Artist and Title filled with the guess, the library's
+ * song of it and what becomes of its sheet, the note where its sheet has words heard on the computer, and Make sheet
+ * (`POST /audio`, the library page's own route, with the form token: its answer the Journal) and Cancel ([CANCEL], with
+ * the form token: the upload dropped, then the share left; its × leaves it too, the upload swept in its time); or why no
+ * sheet is made here, which names Settings, and Close. Opened again once its job kept the file (Back from the Journal),
+ * the song it is the audio of now, Open the Journal and Done (the share left).
  */
 internal object AudioSharePage {
     const val PATH = "/share/audio"
@@ -63,65 +62,46 @@ internal object AudioSharePage {
         "upload" to "This file will replace the file you gave it before.",
     )
 
-    fun page(view: AudioShareView, csrf: String, name: LibraryName, status: Int = 200): Response {
-        val html = MessagePage.html(TITLE, "<div class=\"pick-page\">\n${body(view, csrf)}</div>", name)
-        return Response(status, Body.Bytes(html.toByteArray(Charsets.UTF_8)),
-                        mutableListOf("Content-Type" to MessagePage.HTML, "Content-Security-Policy" to MessagePage.csp))
-    }
+    fun page(view: AudioShareView, csrf: String, name: LibraryName, status: Int = 200): Response = MessagePage.answer(
+        status, MessagePage.html(TITLE, body(view, csrf).joinToString("\n"), name, close = SharePage.CANCEL))
 
-    private fun body(v: AudioShareView, csrf: String): String = buildString {
-        append("<p class=\"lede\">${file(v)}</p>\n")
+    private fun body(v: AudioShareView, csrf: String): List<String> = buildList {
+        add(Parts.rows(Parts.row("note", v.name, listOf(v.format, v.length).filter { it.isNotEmpty() }.joinToString(" · "))))
         val upload = v.upload
         val kept = v.kept
+        val stopped = v.why ?: v.gone.takeIf { kept == null }
         when {
-            v.why != null -> append("<p class=\"message\">${esc(v.why)}</p>\n")
-            kept != null -> append("<p class=\"message\">${esc(KEPT.replace("{song}", kept))}</p>\n")
-            v.gone != null -> append("<p class=\"message\">${esc(v.gone)}</p>\n")
-            upload != null -> append(make(v, upload, csrf))
-        }
-        if (upload != null && v.why == null && v.gone == null) {
-            append("<form class=\"confirm\" method=\"post\" action=\"$CANCEL\">")
-            append("<input type=\"hidden\" name=\"csrf\" value=\"${esc(csrf)}\">")
-            append("<input type=\"hidden\" name=\"upload\" value=\"${esc(upload)}\">")
-            append("<button class=\"btn\" type=\"submit\">Cancel</button></form>\n")
-        } else if (kept != null && v.why == null) {
-            append("<p class=\"confirm\"><a class=\"btn primary\" href=\"${esc(v.journal ?: JOURNAL)}\">" +
-                       "Open the Journal</a> ")
-            append("<a class=\"btn\" href=\"${SharePage.CANCEL}\">Done</a></p>\n")
-        } else {
-            append("<p class=\"confirm\"><a class=\"btn\" href=\"${SharePage.CANCEL}\">Cancel</a></p>\n")
-        }
-    }
-
-    /** "song.mp3 · MP3 · 3:18": what is known of the file. */
-    private fun file(v: AudioShareView): String =
-        listOf("<strong>${esc(v.name)}</strong>", esc(v.format), esc(v.length)).filter { it.isNotEmpty() }
-            .joinToString(" · ")
-
-    /** The names, the library's song, and Make sheet: `POST /audio` with the upload and the names as typed. */
-    private fun make(v: AudioShareView, upload: String, csrf: String): String = buildString {
-        append("<form class=\"pick-form\" method=\"post\" action=\"/audio\">\n")
-        append("<input type=\"hidden\" name=\"csrf\" value=\"${esc(csrf)}\">\n")
-        append("<input type=\"hidden\" name=\"upload\" value=\"${esc(upload)}\">\n")
-        append("<label class=\"f\">Artist <input name=\"artist\" value=\"${esc(v.artist)}\" required autocomplete=\"off\" " +
-                   "autocapitalize=\"words\"></label>\n")
-        append("<label class=\"f\">Title <input name=\"title\" value=\"${esc(v.title)}\" required autocomplete=\"off\" " +
-                   "autocapitalize=\"sentences\"></label>\n")
-        v.song?.let { song ->
-            val state = when (v.sheet) {
-                // The owner's choice of 2026-12-04: its auto chords are made beside the sheet it has.
-                AudioShareView.SHEET_SITES -> "it has a sheet from the sites: its auto chords are made beside it from this file"
-                AudioShareView.SHEET_AUTO -> "its auto sheet is made again from this file"
-                else -> "no sheet yet"
+            stopped == null && kept != null -> {
+                add(Parts.lead(KEPT.replace("{song}", kept)))
+                add(wides(Parts.wide("Open the Journal", "clock", href = v.journal ?: JOURNAL),
+                          Parts.wide("Done", href = SharePage.CANCEL, cls = "second")))
             }
-            append("<p class=\"message\">In your library: <strong>${esc(song)}</strong> · ${esc(state)}.</p>\n")
-            REPLACES[v.replaces]?.let { append("<p class=\"message\">${esc(it)}</p>\n") }
+            stopped == null && upload != null -> add(make(v, upload, csrf))
+            else -> {
+                stopped?.let { add(Parts.lead(it)) }
+                add(Parts.wide("Close", href = SharePage.CANCEL, cls = "second"))
+            }
         }
-        if (v.heard) append("<p class=\"message\">${esc(HEARD)}</p>\n")
-        val label = if (v.song != null && v.sheet == AudioShareView.SHEET_SITES) "Make auto chords" else "Make sheet"
-        append("<p class=\"confirm\"><button class=\"btn primary\" type=\"submit\">$label</button></p>\n")
-        append("</form>\n")
     }
 
-    private fun esc(s: String): String = PyText.escape(s)
+    /** The names, the library's song, and Make sheet: `POST /audio` with the upload and the names as typed; and Cancel. */
+    private fun make(v: AudioShareView, upload: String, csrf: String): String {
+        val fields = listOf("csrf" to csrf, "upload" to upload)
+        val song = v.song?.let {
+            Parts.rows(Parts.row("sheet", it, when (v.sheet) {
+                // The owner's choice of 2026-12-04: its auto chords are made beside the sheet it has.
+                AudioShareView.SHEET_SITES -> "In your library. Its auto chords are made beside the sheet it has."
+                AudioShareView.SHEET_AUTO -> "In your library. Its auto sheet is made again from this file."
+                else -> SharePage.WANTED
+            })) + REPLACES[v.replaces]?.let(Parts::lead).orEmpty()
+        }.orEmpty()
+        val label = if (v.song != null && v.sheet == AudioShareView.SHEET_SITES) "Make auto chords" else "Make sheet"
+        return Parts.form("/audio", fields,
+                          ShareParts.field("Artist", "artist", v.artist, "words", required = true),
+                          ShareParts.field("Title", "title", v.title, "sentences", required = true),
+                          song, if (v.heard) Parts.lead(HEARD) else "", Parts.wide(label, "sheet")) + "\n" +
+            Parts.form(CANCEL, fields, Parts.wide("Cancel", cls = "second"))
+    }
+
+    private fun wides(vararg each: String): String = "<div class=\"wides\">${each.joinToString("")}</div>"
 }

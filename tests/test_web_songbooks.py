@@ -455,7 +455,7 @@ def test_once_its_job_is_over_the_songbooks_come_with_it_as_the_tab_draws_them(s
     queue.run_pending()
     view = jobs_json(app, "1")["jobs"][0]
     assert view["state"] == "done" and view["line"]["text"] == "Moved"
-    [book] = view["songbooks"]["books"]  # the tab's data, and the Select bar's menu's
+    [book] = view["songbooks"]["books"]  # the tab's data, and Select's panel's
     assert book["name"] == "Campfire" and [s["title"] for s in book["set"]] == ["Hysteria", "Creep", "De Música Ligera"]
     assert view["songbooks"] == page_data(app)["songbooks"]  # as the page has them now
     # Asked about in general (/jobs.json without ?jobs=), no songbooks: the page asks for its own jobs.

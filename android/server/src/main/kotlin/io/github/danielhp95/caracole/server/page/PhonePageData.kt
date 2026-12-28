@@ -45,8 +45,8 @@ import java.time.temporal.ChronoUnit
  * [config] is read through the caller's [Db] (PhoneConfig.read on the phone), never a read of its own: every caller
  * builds its cards inside a read or a write it holds. [clock] is the buy list's time for [cards] (fetch_due's ages),
  * as /jobs.json's card is made now. [caracole]: the version of the caracole that writes the page, the data's
- * `caracole` beside its `generated` (build_library_page's), which the page's foot names ("Updated by caracole 0.9.9 ·
- * …"): the app's ([shownVersion]), never the computer's that wrote the mirror's page. [recordings]: the computer's
+ * `caracole` beside its `generated` (build_library_page's), which the page's foot names (its About's
+ * Version): the app's ([shownVersion]), never the computer's that wrote the mirror's page. [recordings]: the computer's
  * recordings the phone can play, which a song with none of its own shows. [givenLength]: how long a file you gave the
  * phone is, in seconds (Recordings.lengthOf).
  */

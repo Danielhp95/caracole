@@ -214,16 +214,16 @@ internal object LookupJobs {
     }
 
     /**
-     * A lookup command's [CommandContext]: its database, its envelope at [runId] (the lookup pace's, or the command's
-     * own run, LookupWords.lookupRunOf), its time, and its lines said as the job's ([CommandLines]): a progress line it
+     * A lookup command's [CommandContext]: its database, its envelope at the lookup pace (Pace.lookupRunId's run), its
+     * time, and its lines said as the job's ([CommandLines]): a progress line it
      * says (LookupWords.progressLine of its Python's events) is the job's event when the command reports them
      * ([JobCommands.reports], as web/jobs.py's emit reads them), else a line of its output; with [pages] (versions
      * --keep and --keep-more), the song's pages are made at its `pdf` and `pages` running events. The command records
      * its own good run, as its Python does (LookupWords' contract); the caller closes [asking].
      */
     fun context(parts: PhoneParts, db: Db, args: List<String>, context: JobContext, now: Instant,
-                runId: String = Pace.lookupRunId(now), pages: CommandPages? = null): Pair<CommandContext, InteractiveAsk> {
-        val ask = InteractiveAsk(parts.clients(), db, runId, now, parts.alerts, parts.config())
+                pages: CommandPages? = null): Pair<CommandContext, InteractiveAsk> {
+        val ask = InteractiveAsk(parts.clients(), db, Pace.lookupRunId(now), now, parts.alerts, parts.config())
         val lines = CommandLines(context, JobCommands.reports(args), pages)
         val c = object : CommandContext {
             override val db: Db = db

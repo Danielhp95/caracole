@@ -14,7 +14,7 @@
   // Served by caracole serve (the data's ``server``), else the file on disk, or the Android app's copy of it.
   const server = data.server && typeof data.server === "object" ? data.server : null;
   const names = (list) => (Array.isArray(list) ? list : []).map((b) => String(b && b.name || "")).filter(Boolean);
-  const books = names(data.songbooks && data.songbooks.books);
+  const { glyph } = caracoleRows({});  // rows.js: the page's glyphs
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -28,54 +28,77 @@
   const shellNames = (...names) => (names.some((n) => String(n).startsWith("-")) ? "-- " : "") +
     names.map(shellQuote).join(" ");
   const picked = [];  // song ids, in the order they were picked: the songbook's order
-  let sending = false;  // on caracole serve, until the server answers the bar's form
+  let sending = false;  // on caracole serve, until the server answers the panel's form
   let cameFrom = null;  // what had the focus when Select began: + New songbook, or a line's Add to a songbook…
 
+  // The panel of the songs picked, over the list, which stays to be picked from: how many, Clear and its ×; which songbook
+  // they go to; a new one's name; and the button that makes it (songbooks.css).
   const bar = el("section", "pickbar");
   bar.hidden = true;
   bar.setAttribute("aria-label", "Make a songbook");
-  const inner = el("div", "pickbar-in");
+  const form = el("form", "pickbar-form");
+  form.id = "pickbar-form";
+  // A phone's handle: a press folds the panel to its head, so that the list has the screen, and unfolds it.
+  const fold = el("button", "pick-fold");
+  fold.type = "button";
+  fold.setAttribute("aria-label", "Which songbook");
+  fold.setAttribute("aria-controls", form.id);
+  fold.append(el("span", "grab"));
+  const top = el("div", "sheet-top");
+  const words = el("div", "sheet-words");
+  const count = el("p", "sheet-title pick-count");
+  count.setAttribute("aria-live", "polite");
+  const more = el("p", "sheet-sub");
+  words.append(count, more);
+  const clear = el("button", "btn small edge pick-clear", "Clear");
+  clear.type = "button";
   // The way out: the picks stay.
-  const done = el("button", "pick-done");
+  const done = el("button", "sheet-x pick-done");
   done.type = "button";
   done.setAttribute("aria-label", "Leave Select");
   done.title = "Leave Select (the picks stay)";
-  const cross = el("span", null, "×");
-  cross.setAttribute("aria-hidden", "true");
-  done.appendChild(cross);
-  const count = el("p", "pick-count");
-  count.setAttribute("aria-live", "polite");
-  const form = el("form", "pickbar-form");
-  form.id = "pickbar-form";
-  // On a phone the menu and the name wait under this button, so that the bar is one line while you pick.
-  const unfold = el("button", "btn primary pick-open");
-  unfold.type = "button";
-  unfold.setAttribute("aria-expanded", "false");
-  unfold.setAttribute("aria-controls", form.id);
-  const unfoldText = el("span", "pick-open-text", "Make songbook");
-  unfold.appendChild(unfoldText);
-  const into = el("select", "pick-into");
+  done.append(glyph("close"));
+  top.append(words, clear, done);
+  // The songbooks there are, a segment each after the new one's: radios of no form (form=""), so that what is sent
+  // names its songbook once.
+  const into = el("div", "pick-into");
+  into.setAttribute("role", "radiogroup");
   into.setAttribute("aria-label", "Into which songbook");
-  into.appendChild(new Option("New songbook", ""));
-  for (const name of books) into.appendChild(new Option(name, name));
-  const intoLabel = el("label");
-  intoLabel.appendChild(into);
-  intoLabel.hidden = !books.length;
-  const nameLabel = el("label");
+  const segment = (name) => {
+    const label = el("label");
+    const radio = el("input");
+    radio.type = "radio";
+    radio.name = "into";
+    radio.value = name;
+    radio.setAttribute("form", "");
+    label.append(radio, el("span", null, name || "New songbook"));
+    return label;
+  };
+  const chosen = () => into.querySelector("input:checked").value;
+  const choose = (name) => {
+    const radios = Array.from(into.querySelectorAll("input"));
+    (radios.find((r) => r.value === name) || radios[0]).checked = true;
+  };
+  const offer = (books, name) => {
+    into.replaceChildren(...["", ...books].map(segment));
+    into.hidden = !books.length;
+    choose(name);
+  };
+  offer(names(data.songbooks && data.songbooks.books), "");
+  const nameBox = el("div", "card-rows");
+  const nameLabel = el("label", "name-row");
   const nameInput = el("input", "pick-name");
-  nameInput.type = "text";
   nameInput.maxLength = 80;
-  nameInput.placeholder = "Songbook name";
   nameInput.autocomplete = "off";
+  nameInput.enterKeyHint = "done";
   nameInput.setAttribute("aria-label", "Songbook name");
-  nameLabel.appendChild(nameInput);
-  const submit = el("button", "btn primary", "Make songbook");
+  nameLabel.append(el("span", null, "Name"), nameInput);
+  nameBox.append(nameLabel);
+  const submit = el("button", "wide");
   submit.type = "submit";
-  const clear = el("button", "btn", "Clear");
-  clear.type = "button";
   const error = el("p", "pick-error");
   error.setAttribute("role", "alert");
-  // The file's command, folded: one line of the bar, which Copy copies without unfolding it.
+  // The file's command, folded: one line of the panel, which Copy copies without unfolding it.
   const command = el("div", "pick-command");
   command.hidden = true;
   const commandFold = el("details");
@@ -101,10 +124,11 @@
     }
     fields.csrf.value = String(server.csrf || "");
   }
-  form.append(intoLabel, nameLabel, submit, clear, error);
-  inner.append(done, count, unfold, form, command);
-  bar.appendChild(inner);
+  form.append(into, nameBox, error, submit);
+  bar.append(fold, top, form, command);
   document.body.appendChild(bar);
+  // The room the panel takes at the page's foot, left under the list (songbooks.css --pick-room).
+  new ResizeObserver(() => document.body.style.setProperty("--pick-room", bar.offsetHeight + "px")).observe(bar);
 
   const ordinal = (n) => {
     const tens = n % 100;
@@ -127,12 +151,13 @@
   };
   const paintAll = () => {
     for (const line of list.querySelectorAll("[data-picker]")) paint(line);
-    count.textContent = picked.length + " selected";
-    submit.disabled = sending || !picked.length;
-    const existing = into.value;
-    submit.textContent = existing ? "Add to " + existing : "Make songbook";
-    unfoldText.textContent = submit.textContent;
-    nameLabel.hidden = Boolean(existing);
+    const n = picked.length;
+    count.textContent = n ? n + (n === 1 ? " song picked" : " songs picked") : "No songs picked";
+    more.textContent = n ? "Tap more to add them" : "Tap songs to add them";
+    clear.hidden = !n;
+    submit.disabled = sending || !n;
+    submit.replaceChildren(glyph("book"), chosen() ? "Add to " + chosen() : "Make songbook");
+    nameBox.hidden = Boolean(chosen());
     command.hidden = true;
   };
   const pick = (id, on) => {
@@ -177,73 +202,64 @@
     if (box) box.click();  // its change event picks the song, or lets it go
   });
 
-  // On a phone: whether the menu and the name show, unfolded under the bar's line by its button.
-  const folds = () => getComputedStyle(unfold).display !== "none";
-  const setOpen = (on, focus) => {
-    bar.classList.toggle("open", on);
-    unfold.setAttribute("aria-expanded", on ? "true" : "false");
-    unfold.className = on ? "btn pick-open" : "btn primary pick-open";  // open, the button that makes it leads
-    if (on && focus) (nameLabel.hidden ? into : nameInput).focus();
+  const setOpen = (on) => {
+    bar.classList.toggle("folded", !on);
+    fold.setAttribute("aria-expanded", String(on));
   };
-  unfold.addEventListener("click", () => setOpen(!bar.classList.contains("open"), true));
+  fold.addEventListener("click", () => setOpen(bar.classList.contains("folded")));
   bar.addEventListener("keydown", (e) => {
     // A name may hold a "/", which elsewhere on the page goes to the search box.
     if (e.key === "/" && e.target === nameInput) e.stopPropagation();
-    if (e.key === "Escape" && bar.classList.contains("open") && folds()) {
+    if (e.key === "Escape" && !bar.classList.contains("folded") && fold.checkVisibility()) {
       setOpen(false);
-      unfold.focus();
+      fold.focus();
     }
   });
 
-  // Select is turned on by the Songbooks tab's + New songbook or a line's Add to a songbook…, and off by the bar's ×
-  // or once the server has the bar's songbook.
+  // Select is turned on by the Songbooks tab's + New songbook or a line's Add to a songbook…, and off by the panel's ×
+  // or once the server has its songbook.
   const setMode = (on) => {
     if (on) cameFrom = document.activeElement;
     document.body.classList.toggle("selecting", on);
     const inBar = bar.contains(document.activeElement);
     bar.hidden = !on;
-    setOpen(false);
     decorate();
     paintAll();
-    if (!on && inBar) {  // not lost with the bar: back where Select began, if it shows (a line's), else the Library tab
+    if (!on && inBar) {  // not lost with the panel: back where Select began, if it shows (a line's), else the Library tab
       const back = cameFrom && cameFrom !== document.body && cameFrom.isConnected && cameFrom.checkVisibility()
         ? cameFrom : byId("tab-library");
       if (back) back.focus({ preventScroll: true });
     }
   };
   done.addEventListener("click", () => setMode(false));
-  // A line's "Add to a songbook" (library.js): Select, that song picked, and the bar's menu or name field to
-  // say which songbook (unfolded on a phone).
+  // A line's "Add to a songbook" (library.js): Select, that song picked, and the songbooks there are, or a new one's name.
   document.addEventListener("caracole:pick", (e) => {
     const id = String(e.detail && e.detail.id);
     if (!songs.has(id)) return;
     if (!selecting()) setMode(true);
     pick(id, true);
-    if (folds()) setOpen(true, true);
-    else (intoLabel.hidden ? nameInput : into).focus();
+    setOpen(true);
+    (into.hidden ? nameInput : into.querySelector("input:checked")).focus();
   });
-  // The Songbooks tab's + New songbook (songbooks.js, which has shown the library): Select, the bar ready for a new
+  // The Songbooks tab's + New songbook (songbooks.js, which has shown the library): Select, the panel ready for a new
   // songbook's name, its songs to pick.
   document.addEventListener("caracole:new-songbook", () => {
     if (!selecting()) setMode(true);
-    into.value = "";
+    choose("");
     paintAll();
-    if (folds()) setOpen(true, true);
-    else nameInput.focus();
+    setOpen(true);
+    nameInput.focus();
   });
   clear.addEventListener("click", () => {
     picked.length = 0;
+    error.textContent = "";
     paintAll();
+    done.focus({ preventScroll: true });  // Clear goes with the last pick
   });
   into.addEventListener("change", paintAll);
-  // The songbooks there are now, once a songbook's change is over (library.js): the menu keeps its choice.
+  // The songbooks there are now, once a songbook's change is over (library.js): the choice stays.
   document.addEventListener("caracole:songbooks", (e) => {
-    const now = names(e.detail && e.detail.songbooks && e.detail.songbooks.books);
-    const chosen = into.value;
-    while (into.options.length > 1) into.remove(1);
-    for (const name of now) into.appendChild(new Option(name, name));
-    into.value = now.indexOf(chosen) >= 0 ? chosen : "";
-    intoLabel.hidden = !now.length;
+    offer(names(e.detail && e.detail.songbooks && e.detail.songbooks.books), chosen());
     paintAll();
   });
   // A songbook made from here whose make failed once it ran (songbooks.js): its ticks back, its name and why, so that
@@ -254,7 +270,7 @@
     for (const id of Array.isArray(detail.songs) ? detail.songs : []) {
       if (songs.has(String(id)) && picked.indexOf(String(id)) < 0) picked.push(String(id));
     }
-    into.value = "";
+    choose("");
     nameInput.value = String(detail.name || "");
     paintAll();
     error.textContent = String(detail.error || "");
@@ -268,14 +284,14 @@
     if (at >= 0) picked.splice(at, 1);
     paintAll();
   });
-  // The server's answer to the bar's form: on its way, the picks go and the mode ends (the page shows the
-  // songbook in its tab, songbooks.js); refused, the bar says why, and the picks stay.
+  // The server's answer to the panel's form: on its way, the picks go and the mode ends (the page shows the
+  // songbook in its tab, songbooks.js); refused, the panel says why, and the picks stay.
   form.addEventListener("caracole:sent", (e) => {
     sending = false;
     if (e.detail && e.detail.ok) {
       picked.length = 0;
       nameInput.value = "";
-      into.value = "";
+      choose("");
       setMode(false);
     } else {
       error.textContent = String(e.detail && e.detail.error || "");
@@ -299,7 +315,7 @@
     }
   });
   form.addEventListener("submit", (e) => {
-    const existing = into.value;
+    const existing = chosen();
     const name = existing || nameInput.value.split(/\s+/).filter(Boolean).join(" ");
     error.textContent = "";
     if (!picked.length) {

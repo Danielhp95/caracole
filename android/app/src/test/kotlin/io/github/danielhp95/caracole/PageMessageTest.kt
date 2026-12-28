@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import org.junit.Test
@@ -38,10 +39,19 @@ class PageMessageTest {
 
     @Test
     fun `a step done is a second call`() {
-        val script = PageMessage("Site catalogues imported", done = "catalogues").script()
+        val script = PageMessage("Up to date", done = "computer").script()
         assertTrue(script.contains("window.caracoleStart&&window.caracoleStart.done("), script)
-        assertEquals(listOf(JsonPrimitive("catalogues")), arguments(script, "window.caracoleStart.done"))
+        assertEquals(listOf(JsonPrimitive("computer")), arguments(script, "window.caracoleStart.done"))
         assertTrue(script.indexOf("caracoleMessage") < script.indexOf("caracoleStart"), "the message first")
+    }
+
+    @Test
+    fun `a job handed to the page is one quiet call of its follower, its view JSON`() {
+        val view = JsonObject(mapOf("id" to JsonPrimitive(7), "display" to JsonPrimitive("The \"site\" </script>")))
+        val script = PageJob.script(view)
+        assertTrue(script.startsWith("window.caracoleLibrary&&window.caracoleLibrary.track("), script)
+        val options = JsonObject(mapOf("quiet" to JsonPrimitive(true)))
+        assertEquals(listOf<JsonElement>(view, options), arguments(script, "window.caracoleLibrary.track"))
     }
 
     @Test

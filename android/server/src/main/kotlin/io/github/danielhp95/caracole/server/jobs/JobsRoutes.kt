@@ -84,8 +84,7 @@ class JobsRoutes(val queue: JobQueue, val cards: SongCards, val database: Databa
                 if (over && !read) section = section ?: songbooks?.invoke(db)
                 val song = if (over && songId != null) Songs.byId(db, songId) else null
                 val card = song?.let { cardOf(db, it) }
-                val ahead = if (job.state == Job.QUEUED) jobs.count { it.active && it.id < job.id } else 0
-                JobViews.view(job, ahead, songId, card = card, songbooks = if (over && !read) section else null,
+                JobViews.view(job, JobQueue.ahead(job, jobs), songId, card = card, songbooks = if (over && !read) section else null,
                               facts = facts, songbookPage = songbookPage(db, job), now = now,
                               behind = JobViews.behind(job, jobs))
             }

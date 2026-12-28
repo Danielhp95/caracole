@@ -247,8 +247,7 @@ object LookupWords {
     //   (Health.recordBlock, its cooldown in Asked.Blocked, Alerts.blocked once) and an error (Health.recordError):
     //   a command never records either itself, and words them from the Asked it gets;
     // - records its own good run where its Python does: Health.recordOk(c.db, provider, c.now), after
-    //   Health.answeredAny of its run, [lookupRunOf] (`lookup:` and `c.now`, or [searchRunId] for LaCuerda's
-    //   search), where its Python reads answered_any, or when `c.asking.requests[provider]` is more than none where
+    //   Health.answeredAny of its run, Pace.lookupRunId (`lookup:` and `c.now`), where its Python reads answered_any, or when `c.asking.requests[provider]` is more than none where
     //   its Python counts requests (versions_cmd.py's keep);
     // - `versions --keep` and `--keep-more`: the runner begins the song stage and finds the song; the command says
     //   from `{"song": …}` on, and versions_cmd.py's `pdf` and `pages` running events where it makes the song's
@@ -260,16 +259,6 @@ object LookupWords {
     /** get.progress_line: a progress event as the line a command with `--progress` prints, `json.dumps(event,
      * ensure_ascii=False, separators=(",", ":"))` after [PROGRESS_PREFIX]. */
     fun progressLine(event: JsonObject): String = PROGRESS_PREFIX + PyJson.dumps(event, compact = true)
-
-    /** lacuerda_search.RUN: after `lookup:`, how a search of LaCuerda's is named in events. */
-    const val LACUERDA_SEARCH_RUN = "lacuerda-search:"
-
-    /** A LaCuerda search's run at [now], `lookup:lacuerda-search:` and the time (commands/lyrics.py's), whose
-     * requests count in the hour's searches. */
-    fun searchRunId(now: Instant): String = Pace.LOOKUP_RUN + LACUERDA_SEARCH_RUN + Stamps.of(now)
-
-    /** A lookup command's run at [now]: `_common.lookup_run_id`, or [searchRunId] for LaCuerda's search. */
-    fun lookupRunOf(now: Instant, search: Boolean = false): String = if (search) searchRunId(now) else Pace.lookupRunId(now)
 
     /** [progressLine] of a stage's event, `{"stage": name, "state": state, "detail": detail}`. */
     fun stageLine(name: String, state: String, detail: String = ""): String =

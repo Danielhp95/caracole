@@ -514,24 +514,25 @@ picks one).
   - `caracole get`, one song asked for just now (caracole serve's lookups run it);
   - `caracole versions --keep`, one tab page asked for now, and `--keep-more`, as many as one lookup's budget lets
     (`--choose` and `--clear` run get);
-  - `caracole lacuerda --artist`, one artist's page (an artist's Songs);
-  - `caracole harptabs --artist`, one artist's page (an artist's Songs, once in 30 days);
+  - `caracole lacuerda --artist`, one artist's page (an artist's More on LaCuerda);
+  - `caracole harptabs --artist`, one artist's page (an artist's Read page, once in 30 days);
   - `caracole ug --link`, a UG page pasted into the library page's box: a tab's page, then its artist's lists, or an
     artist's lists (ug/link.py), each list page 30 days from the cache;
-  - `caracole lacuerda --search`, one query of LaCuerda's search (one request);
+  - `caracole lacuerda --search`, LaCuerda asked for what one query wants (lacuerda_search.py): the page of an artist
+    it names, LaCuerda's search, or both (a request or two);
   - `caracole lyrics --song --as`, what the three lyrics sites list under a name typed (lyrics_search.py, 2–4
     requests, one client a site);
   - and `caracole lyrics --song --pick | --record`, a row of that search made its lyrics (lyrics_pick.py, 0 or 1
     request), under the lock as asked for now, as `versions --keep`.
-- `caracole lacuerda --search`:
-  - a query at most once in 30 days, kv `lacuerda:search:<key>`, its words' key in alphabetical order;
-  - none once your library or LaCuerda's index answers it well, `lacuerda_search.answered`, checked again after the
-    cached artist pages are stored;
-  - those the pages send by themselves, `--auto`:
-    - at most `lacuerda_search.SEARCHES_PER_HOUR` (20) in the last hour, counted in `events` under runs named
-      `lookup:lacuerda-search:…`, within `lookup_per_hour`;
-    - and none of a query whose search failed within the hour, nor any once three did, kv `lacuerda:search-failed`:
-      an answer caracole can't read is never asked again by every page that shows the query.
+- `caracole lacuerda --search` is always sent, by the pages by themselves, for a query LaCuerda's index doesn't answer:
+  the owner's choice of 2026-12-28 ("Always ask la cuerda. We don't use this enough for us to be pinging la cuerda too
+  many times"). No button asks for it, and it has no share of the hour of its own.
+  - A query at most once in 30 days, kv `lacuerda:search:<key>`, its words' key in alphabetical order, with `page` once
+    an artist's page was asked for it too.
+  - None once LaCuerda's index answers it well (`lacuerda_search.wanted`), checked again after the cached artist pages
+    are stored. A song of your library is no answer: the sites are searched because the owner went on to them.
+  - Its requests are a lookup's, within `lookup_requests` and `lookup_per_hour` below. One that failed records nothing:
+    the query goes again the next time it is looked for.
 - Its clients are `make_client(..., interactive=True)`:
   - a random gap from `lookup_delay` (default 0.125–0.375 s, the owner's quarter of 2026-11-03; `[0, 0]` allowed)
     between two requests to a provider;
@@ -557,19 +558,26 @@ picks one).
 
 - The owner's choice of 2026-11-10: a link shared to the phone whose text names no song (core.share's `SharedText`)
   is read by asking its service once, one request a shared link, at a lookup's pace and nothing looser (core.share's
-  `ShareLinks`, `ShareAsk`):
+  `ShareLinks`, `ShareAsk`); and, their choice of 2026-12-28, an artist's link, whatever its text says:
   - Apple Music: `itunes.apple.com/lookup?id=…&country=…`, provider `itunes` (Apple documents about 20 calls a minute
     for it);
-  - Spotify: the track's page, `open.spotify.com/track/<id>`, provider `spotify`, which names the artist to
-    caracole's own user agent (checked by hand on 2026-11-10; its oEmbed names the title alone, and is unasked);
-  - TIDAL: the track's page, `tidal.com/track/<id>`, provider `tidal`;
+  - Spotify: the track's or the artist's page, `open.spotify.com/track/<id>` or `/artist/<id>`, provider `spotify`,
+    which names the artist to caracole's own user agent (checked by hand on 2026-11-10 and 2026-12-28; its oEmbed names
+    the title alone, and is unasked);
+  - TIDAL: the track's or the artist's page, `tidal.com/track/<id>` or `/artist/<id>`, provider `tidal`;
   - YouTube and YouTube Music: YouTube's oEmbed, `www.youtube.com/oembed?url=…&format=json`, provider
     `youtube-oembed`, never yt-dlp's `youtube`.
 - Each asks the one URL the link's id names: one request, or two for a short link (`spotify.link`,
   `spotify.app.link`, `tidal.link`), whose redirect, to another site, is its answer (a redirect whose status the
-  caller accepts is never followed: http.py and core.http alike, client.jsonl's session). An album's, a playlist's or
-  an artist's link names no song, said with no request. Deezer's shares carry their names (its API's robots.txt is
+  caller accepts is never followed: http.py and core.http alike, client.jsonl's session). A YouTube channel's link
+  is read with no request, its handle being the name. An album's or a playlist's link names no song, said with no
+  request. Deezer's shares carry their names (its API's robots.txt is
   closed: never asked); a Navidrome or Subsonic server's link is never asked.
+- **The picture at the page's head** (the owner's choice of 2026-12-28, "I approve the designs for the sharing"): one
+  request more a shared link, once the page is there (its `<img>`, `GET /share/picture`): the cover or the artist's
+  photo whose address the service's answer gave, from that service's own image host alone (`ShareLinks`:
+  `i.scdn.co`, `resources.tidal.com`, `*.mzstatic.com`), provider `covers`; a video's thumbnail, provider `ytimg`. Kept
+  once it came, and never asked for a page another site sent; Apple's answer has no artist's photo.
 - Their policies (config.py, `SHARE_PROVIDERS`): no budget, no bulk work (no run or command of the computer asks
   them, pipeline.py and the to-do page's health leave them out), `lookup_requests` what a share needs (1, Spotify's
   and TIDAL's 2), within `lookup_per_hour` with every lookup's (run `lookup:share:…`), at `lookup_delay`.
@@ -577,7 +585,8 @@ picks one).
   by default.
 - The cache's answer is read first, with no request (a short link's hop, which the HTTP cache never keeps, kept beside it once
   the link was read, `ShareAsk.hops`); a block cools the service down and alerts once, an error is
-  counted, and the page says either in one line, Edit open: never "this link names no song" for an error.
+  counted, and the page says either in one line over the names to type: never "this link names no song" for an error.
+  A picture that doesn't come is no words at all: its shape stays.
 - The share's page asks by itself only when the app or caracole's own page opened it (`Sec-Fetch-Site` none or
   same-origin); any other page's link gets its Read the link, posted with the form token (ShareRoutes.asks).
 - Nothing is sent to a tab site before Fetch.
@@ -682,9 +691,10 @@ picks one).
 #### Turning a provider off
 
 - Only a provider in `config.SWITCHABLE` (`megalobiz`, `azlyrics`, `gtptabs`, `harptabs`, `gametabs`,
-  `ireal`, `youtube`, `ytimg`, and a shared link's `itunes`, `spotify`, `tidal`, `youtube-oembed`) can be turned off
+  `ireal`, `youtube`, `ytimg`, and a shared link's `itunes`, `spotify`, `tidal`, `youtube-oembed`, `covers`) can be turned off
   (`enabled = false`): then it gets no client and its step is skipped (`ytimg` off: a suggested video's row without
-  its thumbnail; a shared link's service off: the phone's share page says so, and asks it nothing).
+  its thumbnail; a shared link's service off: the phone's share page says so, and asks it nothing; `covers` off: that
+  page without its cover or photo).
 
 #### Blocks
 
@@ -723,12 +733,12 @@ picks one).
   - nor, for a link shared to the phone, itunes.apple.com's `/*/lookup?`, `/search*` and `/WebObjects/*`,
     open.spotify.com's `/embed/`, `/download/` and `/local/`, spotify.link's and spotify.app.link's `/_r/`, or
     www.youtube.com's `/results`, `/youtubei/`, `/api/` and the rest of its `User-agent: *` group (tidal.com's and
-    tidal.link's close nothing).
+    tidal.link's close nothing, nor do the three hosts of `covers`).
 - A rule's `$` ends it (`/*.php$`).
 - A host's rules are the `User-agent: *` group of its live robots.txt (tests/fixtures/gtptabs/,
   tests/fixtures/harptabs/robots.txt, tests/fixtures/gametabs/robots.txt and
   tests/fixtures/youtube/ytimg-robots.txt, checked by hand on 2026-10-29; tests/fixtures/itunes/, spotify/, tidal/
-  and youtube/www-robots.txt on 2026-11-10).
+  and youtube/www-robots.txt on 2026-11-10; spotify/images-robots.txt on 2026-12-28).
 - LaCuerda's robots.txt is empty, and so are LRCLIB's and Megalobiz's API hosts' (none; megalobiz.com's, whose favicon
   caracole asks, closes only accounts and editors: tests/fixtures/megalobiz/robots.txt).
 
@@ -739,20 +749,22 @@ picks one).
 - iReal Pro's forum's threads its sitemaps name are found by their names alone (`search.search_ireal_threads`), with
   no request: a thread is read only by the Fetch the owner presses on its line, a lookup with its `[ireal]` pick
   (`test_web_app.py::test_the_search_gives_irealpros_threads_known_by_their_names_alone_guessed_by_the_query`).
-- The exceptions are YouTube's first video for a search, under YouTube's exception below, and LaCuerda's own search
-  (`/busca.php`, lacuerda_search.py):
-  - sent as a queued job at the lookup pace (`caracole lacuerda --search`), one request;
-  - only when the query has settled and its gate allows (`lacuerda_search.gate`, read with no request):
+- The exceptions are YouTube's first video for a search, under YouTube's exception below, and LaCuerda, which is always
+  asked (lacuerda_search.py; the owner's choice of 2026-12-28, An interactive lookup above):
+  - as a queued job at the lookup pace (`caracole lacuerda --search`), for what the query wants
+    (`lacuerda_search.wanted`): the page of an artist it lists whom the query names and caracole hasn't read, all of
+    whose songs come with it; its search (`/busca.php`) for the songs that leaves; and the page of a name its listings
+    don't reach yet;
+  - sent by the page itself once the query has settled, or at once by Enter, only when its gate allows
+    (`lacuerda_search.gate`, read with no request):
     - a word of four letters;
-    - neither your library nor LaCuerda's index answering it well already;
+    - LaCuerda's index not answering it well already;
     - not asked within 30 days;
     - no cooldown;
     - the hour's lookups;
-    - no failure within the hour;
-  - or by hand (its button, or Enter while the gate says `auto` or `button`);
-  - at most 20 an hour sent by the pages by themselves within `lookup_per_hour`;
-  - each query kept 30 days (kv and the HTTP cache).
-- An artist's songs come from their page, read at most once in 30 days.
+  - each query and each artist's page kept 30 days (kv and the HTTP cache).
+- An artist's songs come from their page, read at most once in 30 days: on LaCuerda by the press that opens them, with
+  nothing more to press.
 
 #### The one exception is YouTube
 
@@ -1016,9 +1028,9 @@ picks one).
   (`test_lacuerda_index.py::test_a_page_that_wont_parse_is_an_error_and_its_artists_stay`).
 - A page of LaCuerda's search its server cut short (its table or list not closed, its script's arrays missing or
   disagreeing, fewer rows than it counts) is a `LaCuerdaParseError`, never "no results":
-  - it records nothing asked (`test_lacuerda.py::test_an_answer_cut_short_is_a_parse_error_never_no_results`);
-  - only the failure that keeps the pages from sending it by themselves for an hour
-    (`test_commands_lyrics.py::test_lacuerda_search_that_failed_isnt_sent_by_the_page_again_within_the_hour_but_by_hand_it_is`).
+  - it records nothing asked (`test_lacuerda.py::test_an_answer_cut_short_is_a_parse_error_never_no_results`), so the
+    query goes again the next time it is looked for
+    (`test_commands_lyrics.py::test_lacuerda_search_that_failed_goes_again_the_next_time_it_is_asked`).
 - Nothing asked is no miss: a stage that sent a site no request and read no answer of it records no check and no
   miss for it, and says the site wasn't asked and why. The site's answer is one read in the pass (network or cache),
   its own listing in a local index, or its robots.txt closing the address (tests/test_corpus_witness.py).
@@ -1212,8 +1224,10 @@ picks one).
   - `ug --link` passes a turn between a tab's page and its artist's lists (its `stage` callback, as the artist stage
     starts after a tab's), and reads overrides.toml again after it (`overrides_since`); the others only in their
     client's pauses. What each reads before a request and writes after it: LaCuerda's search checks its gate (asked,
-    answered, the hour, a failure, the hour's automatic searches) and sends its one request, its client's first, in
-    one turn; `ug --link`'s `known` decides only before its first request, and kv `ug:link-failed` is read and written
+    answered, the hour) and sends its first request, its client's first, in one turn; its second, the search after an
+    artist's page or the page after the search, comes after its client's pause, where a turn may pass, and each stores
+    what it read as it reads it (two lookups of one query at once may both ask: a request more, never a wrong answer);
+    `ug --link`'s `known` decides only before its first request, and kv `ug:link-failed` is read and written
     after its last, with no turn between; `lacuerda --artist` and `harptabs --artist` store each page as they read it.
     Each one's good run is its own client's (`PoliteClient.answered_any`)
     (`test_commands_ug.py::test_a_ug_link_takes_a_turn_between_its_tab_page_and_its_artists_lists`,

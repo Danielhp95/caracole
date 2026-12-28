@@ -13,11 +13,15 @@ import io.github.danielhp95.caracole.core.share.ShareLinks.Read
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.FakeTransport
 import io.github.danielhp95.caracole.core.testing.TestDb
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.Instant
+import java.util.Base64
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -42,6 +46,9 @@ class ShareAskTest {
     private val link = "$track?si=0f3c1c4d5e6f4a7b"
     private val short = "https://spotify.link/j7xk2xnhzDb"
     private val page = HttpAnswer(200, listOf("content-type" to "text/html; charset=utf-8"), Corpus.fixture("spotify/track.html"))
+
+    private val named = Read.Named(ShareLinks.SPOTIFY, "Queen", "Bohemian Rhapsody - Remastered 2011",
+                                   picture = "https://i.scdn.co/image/ab67616d0000b273e319baafd16e84f0408af2a0")
 
     private class Heard : Alerts {
         val blocks = ArrayList<String>()
@@ -68,14 +75,14 @@ class ShareAskTest {
 
     @Test fun `a song's link is one request with caracole's user agent, logged as a lookup's, and cached forever`() = db { db, cache ->
         val site = FakeTransport(mapOf("GET $track" to page))
-        assertEquals(Read.Named(ShareLinks.SPOTIFY, "Queen", "Bohemian Rhapsody - Remastered 2011"), ask(db, cache, site))
+        assertEquals(named, ask(db, cache, site))
         assertEquals(listOf("GET $track"), site.said)
         assertEquals(PhoneConfig.DEFAULTS.userAgent, site.requests.single().headers.first { it.first == "User-Agent" }.second)
         assertEquals(listOf(listOf("lookup:share:2026-11-10T18:00:00Z", "spotify", track, "200", "ok")), events(db))
         assertEquals("1794333600.000", db.kvGet(Pace.LAST_SENT + "spotify"))
         assertEquals(now, Health.state(db, "spotify").lastOk)
         // Shared again: the cache's answer, read with no request and no write; and asked again, still none sent.
-        assertEquals(Read.Named(ShareLinks.SPOTIFY, "Queen", "Bohemian Rhapsody - Remastered 2011"),
+        assertEquals(named,
                      ShareAsk.cached(ShareLinks.of(link)!!, cache))
         ask(db, cache, site)
         assertEquals(1, site.said.size)
@@ -94,7 +101,7 @@ class ShareAskTest {
             "GET $short" to HttpAnswer(307, listOf("Location" to "$track?si=a1&_branch_match_id=9"), ByteArray(0)),
             "GET $track" to page,
         ))
-        assertEquals(Read.Named(ShareLinks.SPOTIFY, "Queen", "Bohemian Rhapsody - Remastered 2011"), ask(db, cache, site, short))
+        assertEquals(named, ask(db, cache, site, short))
         assertEquals(listOf("GET $short", "GET $track"), site.said)
         assertEquals(listOf("ok", "ok"), events(db).map { it[4] })
         // A song's link whose page redirects once more has spent its one request: said, nothing more sent.
@@ -169,6 +176,49 @@ class ShareAskTest {
         assertNotNull(ShareAsk.off(ShareLinks.of("https://youtu.be/fJ9rUzIMcZQ")!!, PhoneConfig.over(PhoneConfig.DEFAULTS,
             kotlinx.serialization.json.Json.parseToJsonElement("""{"providers": {"youtube-oembed": {"enabled": false}}}""")
                 as kotlinx.serialization.json.JsonObject)))
+    }
+
+    @Test fun `an artist's link is one request as a song's is, a channel's by its handle none`() = db { db, cache ->
+        val queen = "https://open.spotify.com/artist/1dfeR4HaWDbWqFHLkxsg1d"
+        val site = FakeTransport(mapOf("GET $queen" to HttpAnswer(200, page.headers, Corpus.fixture("spotify/artist.html"))))
+        val read = Read.Artist(ShareLinks.SPOTIFY, "Queen", "https://i.scdn.co/image/ab6761610000e5eb73e4d22612ac8d944b5789b4")
+        assertNull(ShareAsk.cached(ShareLinks.of(queen)!!, cache), "a request is needed")
+        assertEquals(read, ask(db, cache, site, "$queen?si=Zx12"))
+        assertEquals(listOf("GET $queen"), site.said)
+        assertEquals(read, ShareAsk.cached(ShareLinks.of(queen)!!, cache))
+        // What the link says itself is known without asking: the cache's answer, as a service's kept one is.
+        val handle = "https://www.youtube.com/@Queen"
+        assertEquals(Read.Artist(ShareLinks.YOUTUBE, "Queen"), ShareAsk.cached(ShareLinks.of(handle)!!, cache))
+        assertEquals(Read.Artist(ShareLinks.YOUTUBE, "Queen"), ask(db, cache, site, handle))
+        assertEquals(1, site.said.size)
+        assertEquals(1, events(db).size)
+    }
+
+    @Test fun `a picture is asked as a provider of its own, one request, and read back while it is a JPEG`() = db { db, cache ->
+        val jpeg: ByteArray = Base64.getDecoder().decode(Corpus.lines("youtube/video_cmd.jsonl").first { "case" in it }
+            .getValue("kw").jsonObject.getValue("thumb").jsonObject.getValue("base64").let { (it as JsonPrimitive).content })
+        val cover = named.picture!!
+        val gone = "https://resources.tidal.com/images/0/750x750.jpg"
+        val page = "https://i.scdn.co/image/html"
+        val site = FakeTransport(mapOf(
+            "GET $cover" to HttpAnswer(200, listOf("content-type" to "image/jpeg"), jpeg),
+            "GET $gone" to HttpAnswer(404, emptyList(), jpeg),
+            "GET $page" to HttpAnswer(200, listOf("content-type" to "image/jpeg"), "<html>no picture</html>".toByteArray()),
+        ))
+        assertNull(ShareAsk.picture(cover, cache), "none asked for yet")
+        for ((address, want) in listOf(cover to jpeg, gone to null, page to null)) {
+            repeat(2) {  // asked for again, the cache answers, the picture there or not
+                val client = Clients(PhoneConfig.DEFAULTS, cache, { site }, pacing)
+                    .interactive(Clients.Writes.of(db), ShareAsk.COVERS, ShareAsk.runId(now))
+                assertEquals(1L, client.policy.budget)
+                client.use { it.get(address, accept = ShareAsk.PICTURE_ACCEPT) }
+            }
+            if (want == null) assertNull(ShareAsk.picture(address, cache), address)
+            else assertContentEquals(want, ShareAsk.picture(address, cache))
+        }
+        assertEquals(listOf("GET $cover", "GET $gone", "GET $page"), site.said)
+        assertEquals(List(3) { "lookup:share:2026-11-10T18:00:00Z" to "covers" }, events(db).map { it[0] to it[1] })
+        assertEquals(emptyList(), slept, "no pause: it comes right after its page")
     }
 
     @Test fun `an album's link sends nothing and logs nothing`() = db { db, cache ->

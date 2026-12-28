@@ -19,8 +19,7 @@ import kotlin.test.assertNotEquals
 
 /**
  * lacuerda_index.py's read side and search.py's LaCuerda glue against vectors/search/lacuerda.jsonl: `find`,
- * `search_lacuerda`, `lacuerda_leads`, `lacuerda_artist`, `lacuerda_songs`, `lacuerda_artist_named`,
- * `lacuerda_left_out` and `letters_read`, each record Python's answer to the same call over the same fixture
+ * `search_lacuerda`, `lacuerda_leads`, `lacuerda_artist`, `lacuerda_songs`, `lacuerda_left_out` and `letters_read`, each record Python's answer to the same call over the same fixture
  * (tests/test_conformance_search.py), compared whole. `lacuerda_leads` takes the Ultimate Guitar index's answer to the
  * query as vectors/search/index.jsonl records Python's `find_index` of it, so it is checked apart from Search. The
  * records are SearchReplay.lacuerda's, which the device runs too.

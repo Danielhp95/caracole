@@ -13,7 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from helpers import viewer_pages as pages
+from helpers import looks, viewer_pages as pages
 from helpers.browser import Browser, in_chromium
 from helpers.viewer_pages import click_at, tap_at
 
@@ -104,6 +104,18 @@ def mode(b: Browser, name: str) -> None:
 
 
 @in_chromium
+def test_the_mode_menu_calls_the_songs_mode_original(tmp_path):
+    # The owner's word (2026-12-28): "Major · original", where it said "the song's own".
+    with viewer(tmp_path, written(tmp_path, IN_E)) as b:
+        said = "[...document.querySelectorAll('#mode-pick option')].map((o) => o.textContent)"
+        before = b.js(said)
+        mode(b, "Dorian")
+        after = b.js(said)
+    assert [o for o in before if " · " in o] == ["Major · original"], before
+    assert after == before  # another mode played: the original's name stays on the original
+
+
+@in_chromium
 def test_reset_all_and_the_key_list_bring_the_transposition_back(tmp_path):
     # The settings have no Transpose (the owner's pick of 2026-12-01): the bar's key list's key as written goes back to
     # the sheet as written, Reset all to the PDF's transposition.
@@ -117,10 +129,20 @@ def test_reset_all_and_the_key_list_bring_the_transposition_back(tmp_path):
         b.click("#key-items .key-as")
         written_key = b.js(SHIFT)
         b.click("#more")
+        assert b.js(looks.look("#reset-all")) == looks.EDGE
         b.click("#reset-all")
         back = b.js(SHIFT)
     # G shapes with the sheet's capo 2: how far the PDF moved them
     assert pdf == "+2" and written_key == "" and back == "+2"
+
+
+@in_chromium
+def test_the_capos_reset_is_a_button_to_be_seen(tmp_path):
+    with viewer(tmp_path) as b:
+        b.click("#more")
+        b.click("#capo-up")
+        assert b.wait("document.getElementById('reset-capo').checkVisibility()")
+        assert b.js(looks.look("#reset-capo")) == {**looks.soft(""), "raised": False}  # in the capo's own row, 24 px high
 
 
 # --- a chord's card ------------------------------------------------------------------------------------

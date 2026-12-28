@@ -1,6 +1,6 @@
 """The library page's one bar, served by a real ``caracole serve`` and driven in a real browser.
 
-Typing lists your songs that match; asked (Search the sites for…, Enter, More by…), or for a query none of yours
+Typing lists your songs that match; asked (Search the sites, Enter, More by…), or for a query none of yours
 match, the sites' results: your songs that match, then what the offline indexes hold of Ultimate Guitar, gtptabs.com
 and the other sites (``/api/search``), all under the same artist headers, a song the
 sites have twice one line with each site's mark; Get it looks a song up in its own line, and Enter only
@@ -614,19 +614,6 @@ def test_a_query_with_no_dash_fills_the_request_form_in_with_the_artist_an_index
                         "document.querySelector('#requested article h3').textContent === 'Qué problema'")
 
 
-def read_to(cfg, letters):
-    """LaCuerda's listings read whole for ``letters`` alone (an artist in the last one), the rest not yet."""
-    from caracole import lacuerda_index as li
-    from caracole.db import kv_set_json
-    from caracole.lacuerda import LCArtist
-
-    conn = db.connect(cfg.db_path)
-    li.store_artists(conn, f"tabs/{letters[-1]}/index0.html", [LCArtist("calle_13", "Calle 13", 80)])
-    kv_set_json(conn, li.PAGES_KEY, {f"tabs/{x}/index0.html": {"pages": ["index0.html"]} for x in letters})
-    conn.commit()
-    conn.close()
-
-
 NOTHING = "#results .nothing"
 REQUEST_BOX = "document.getElementById('request-box')"
 
@@ -667,17 +654,6 @@ def test_the_request_form_you_typed_in_stays_open_with_what_you_typed(cfg, live,
     assert browser.js(f"{REQUEST_BOX}.open") is True and browser.js(REQUEST_FIELDS)[0] == typed
 
 
-def test_ask_lacuerda_is_offered_only_for_a_name_under_a_letter_its_listings_dont_reach(cfg, live, browser):
-    base, _, _ = live
-    sites(cfg, ug=[("radiohead", "creep", 4)])
-    read_to(cfg, ("_num", "a", "b", "c"))
-    browser.open(base)
-    search(browser, "camilo sesto")  # C is read whole: LaCuerda has no Camilo Sesto
-    assert browser.wait(f"!!document.querySelector('{NOTHING}') && "
-                        "document.getElementById('found').dataset.query === 'camilo sesto'")
-    assert browser.js("document.querySelector('#results .ask-lacuerda')") is None
-
-
 EAGLES = [("eagles", "hotel-california", 6), ("eagles", "take-it-easy", 2), ("gipsy-kings", "hotel-california", 1)]
 MEANT_LINE = "#results section.meant article.hit"
 
@@ -698,8 +674,9 @@ def test_a_title_spelled_close_is_a_line_in_its_artists_band_whose_get_it_looks_
     assert browser.js(f"document.querySelector('{MEANT_LINE} .line-action button.line-fetch').getAttribute("
                       "'aria-label')") == "Fetch Eagles - Hotel California from UG"
     assert browser.js(f"document.querySelector('{MEANT_LINE} h3 button')") is None  # its name opens what it holds
-    assert browser.js("document.querySelector('#results section.meant .their-songs').textContent") == (
-        "Their 2 songs on UG›")
+    their = "document.querySelector('#results section.meant .their-songs')"
+    assert browser.js(f"[...{their}.children].map((c) => c.textContent)") == ["", "Their songs on UG", "2"]
+    assert browser.js(f"{their}.getAttribute('aria-label')") == "List their 2 songs on UG"
     browser.press("Enter")  # to the first line: a suggestion is never what Enter asks for
     assert browser.wait(f"document.activeElement === document.querySelector('{MEANT_LINE}')")
     time.sleep(0.3)

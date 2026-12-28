@@ -39,8 +39,9 @@ class JobQueueTest {
 
     private fun spec(key: String, kind: String = "add", join: Boolean = true,
                      stages: List<Pair<String, String>> = listOf("add" to "Adding to the library"),
-                     run: suspend (JobContext) -> Unit = {}) =
-        JobSpec(title = "Add $key", key = key, kind = kind, stages = stages, display = key, join = join, run = run)
+                     beside: Boolean = false, run: suspend (JobContext) -> Unit = {}) =
+        JobSpec(title = "Add $key", key = key, kind = kind, stages = stages, display = key, join = join,
+                beside = beside, run = run)
 
     private fun TestScope.queue(limit: Int = JobQueue.LIMIT, keep: Int = JobQueue.KEEP) =
         JobQueue(backgroundScope, limit, keep, clock)
@@ -490,9 +491,12 @@ class JobQueueTest {
         title = "Get $artist - $title", key = "${artist.lowercase()}/${title.lowercase()}", kind = "song",
         stages = emptyList(), commands = JobCommands.lookupSteps(artist, title, songbooks = songbooks), fetching = true)
 
-    private fun search(query: String, auto: Boolean) = JobSpec(
+    private fun search(query: String) = JobSpec(
         title = "LaCuerda's search for $query", key = JobCommands.LACUERDA_SEARCH + query, kind = "lacuerda-search",
-        stages = emptyList(), commands = JobCommands.lacuerdaSearchSteps(query, auto))
+        stages = emptyList(), commands = JobCommands.lacuerdaSearchSteps(query))
+
+    /** One as 1.8.0 and before queued it by itself, as the phone's own jobs may still keep one. */
+    private fun older(search: JobSpec) = search.copy(commands = search.commands.map { it.copy(args = it.args + "--auto") })
 
     private fun TestScope.queue(commands: Map<String, CommandRunner>, history: JobHistory? = null) =
         JobQueue(backgroundScope, clock = clock, commands = Commands(commands), history = history)
@@ -589,7 +593,7 @@ class JobQueueTest {
         ))
         val first = queue.submit(lookup("Radiohead", "Creep", songbooks = false).copy(note = "from Campfire", songId = 7))
             .first
-        val searched = queue.submit(search("tu calorro", auto = true)).first
+        val searched = queue.submit(older(search("tu calorro"))).first
         assertFailsWith<JobNotOver> { queue.again(first.id) }  // still waiting
         assertFailsWith<NoSuchElementException> { queue.again(99) }
         runCurrent()
@@ -675,7 +679,7 @@ class JobQueueTest {
         runCurrent()
         val add = queue.submit(spec("muse/hysteria") { log += "add" }).first  // no lookup: it waits its turn
         queue.submit(lookup("A", "1"))
-        queue.submit(search("q", auto = true))
+        queue.submit(search("q"))
         assertEquals(0, queue.job(render)!!.waitingFor)
         songs.complete(Unit)
         runCurrent()
@@ -709,6 +713,168 @@ class JobQueueTest {
         runCurrent()
         assertEquals(listOf("get 2", "chords", "get 1"), log)
         assertEquals(listOf(Job.DONE, Job.DONE, Job.DONE), listOf(sheet, own, other).map { queue.job(it.id)!!.state })
+    }
+
+    // --- a job that begins beside the worker (JobSpec.beside: the site catalogues' download) ---
+
+    /** A redraw asked for while the catalogues download runs at once; the import (`alone`) waits for the worker's
+     * turn, which comes before the jobs still queued, and those wait until it is over. */
+    @Test fun aJobBesideRunsWithTheWorkersAndWhatItDoesAloneHasTheQueueToItself() = runTest {
+        val busy = mutableListOf<Boolean>()
+        val queue = queue().also { it.onBusy = busy::add }
+        val (downloaded, imported, drawn) = List(3) { CompletableDeferred<Unit>() }
+        val log = mutableListOf<String>()
+        val download = queue.submit(spec("catalogues:", beside = true) { context ->
+            log += "downloading"
+            downloaded.await()
+            context.alone(waits = { log += "waits" }) {
+                log += "importing"
+                imported.await()
+            }
+            log += "imported"
+        }).first
+        val redraw = queue.submit(spec("redraw:") { log += "drawing"; drawn.await(); log += "drawn" }).first
+        val add = queue.submit(spec("a") { log += "add" }).first
+        val said = { listOf(download, redraw, add).map { queue.job(it.id)!!.state } }
+        runCurrent()
+        assertEquals(setOf("downloading", "drawing"), log.toSet(), "both at once")
+        assertEquals(listOf(Job.RUNNING, Job.RUNNING, Job.QUEUED), said())
+        assertTrue(queue.job(download.id)!!.beside)
+        assertEquals(1, queue.ahead(queue.job(add.id)!!), "the redraw alone: the download is in nobody's way")
+        downloaded.complete(Unit)
+        runCurrent()
+        assertEquals("waits", log.last(), "the redraw has the turn still")
+        assertEquals(true to 1, queue.job(download.id)!!.let { it.beside to it.waitingFor })
+        drawn.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("waits", "drawn", "importing"), log.takeLast(3))
+        assertEquals(listOf(Job.RUNNING, Job.DONE, Job.QUEUED), said(), "nothing else runs meanwhile")
+        assertEquals(false to 0, queue.job(download.id)!!.let { it.beside to it.waitingFor })
+        assertEquals(1, queue.ahead(queue.job(add.id)!!), "the import is in its way")
+        imported.complete(Unit)
+        runCurrent()
+        assertEquals(setOf("imported", "add"), log.takeLast(2).toSet())
+        assertEquals(listOf(Job.DONE, Job.DONE, Job.DONE), said())
+        assertFalse(queue.job(download.id)!!.beside)
+        assertEquals(listOf(true, false), busy, "busy until both are over")
+    }
+
+    @Test fun aloneWithNothingElseRunningWaitsForNobodyAndAJobOfTheWorkersHasItsTurnAlready() = runTest {
+        val queue = queue()
+        val log = mutableListOf<String>()
+        for ((key, beside) in listOf("catalogues:" to true, "render:" to false)) {
+            val job = queue.submit(spec(key, beside = beside) { context ->
+                assertEquals("answer", context.alone(waits = { log += "waits" }) { log += key; "answer" })
+            }).first
+            assertEquals(Job.DONE, queue.await(job.id).state)
+        }
+        assertEquals(listOf("catalogues:", "render:"), log)
+    }
+
+    /** While it runs beside, the worker runs the lookups queued itself; once it has the turn, it lets them go first as
+     * any long job does. */
+    @Test fun aJobBesideLetsTheLookupsGoFirstOnlyOnceItHasTheTurn() = runTest {
+        val log = mutableListOf<String>()
+        val queue = queue(mapOf("get" to CommandRunner { args, _ -> log += "get ${args.last()}" }))
+        val (downloaded, drawn) = List(2) { CompletableDeferred<Unit>() }
+        queue.submit(spec("catalogues:", beside = true) { context ->
+            context.yieldToQueued()  // beside: nothing to let go
+            log += "downloading"
+            downloaded.await()
+            context.alone {
+                context.yieldToQueued()
+                log += "importing"
+            }
+        })
+        runCurrent()
+        queue.submit(lookup("A", "1"))
+        runCurrent()
+        assertEquals(listOf("downloading", "get 1"), log, "a lookup asked for as it downloads runs at once")
+        queue.submit(spec("redraw:") { log += "drawing"; drawn.await() })
+        runCurrent()
+        queue.submit(lookup("B", "2"))
+        downloaded.complete(Unit)
+        drawn.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("drawing", "get 2", "importing"), log.drop(2))
+    }
+
+    @Test fun aStopEndsItsWaitForTheTurnAndTheWorkersJobsGoOn() = runTest {
+        val queue = queue()
+        val drawn = CompletableDeferred<Unit>()
+        var got: String? = "none yet"
+        val download = queue.submit(spec("catalogues:", beside = true) { context ->
+            context.stoppable(true)
+            delay(1)  // the redraw has the turn by then
+            got = context.alone { "imported" }
+        }).first
+        val redraw = queue.submit(spec("redraw:") { drawn.await() }).first
+        val add = queue.submit(spec("a")).first
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals("none yet", got, "it waits as long as the redraw takes")
+        assertTrue(queue.stop(download.id))
+        testScheduler.advanceTimeBy(500)
+        assertNull(got, "no turn: the Stop came first")
+        assertEquals(Job.DONE, queue.job(download.id)!!.state)
+        assertEquals(Job.RUNNING, queue.job(redraw.id)!!.state)
+        drawn.complete(Unit)
+        assertEquals(Job.DONE, queue.await(add.id).state, "the turn was left to the worker")
+    }
+
+    /** One beside at a time too (the catalogues' job and the go-ahead's share a folder), in the order queued. */
+    @Test fun theJobsBesideGoOneAtATime() = runTest {
+        val queue = queue()
+        val gate = CompletableDeferred<Unit>()
+        val first = queue.submit(spec("catalogues:", beside = true) { gate.await() }).first
+        val second = queue.submit(spec("catalogues:go", beside = true)).first
+        val add = queue.submit(spec("a")).first
+        runCurrent()
+        assertEquals(listOf(Job.RUNNING, Job.QUEUED, Job.DONE), listOf(first, second, add).map { queue.job(it.id)!!.state })
+        assertEquals(1, queue.ahead(queue.job(second.id)!!))
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(Job.DONE, queue.job(second.id)!!.state)
+    }
+
+    /** A sync takes the computer's indexes the phone lacks, so it stays behind the catalogues asked for before it, as
+     * they bring them; what was queued after it goes meanwhile, and a sync queued first waits for no catalogues. */
+    @Test fun aSyncStaysBehindTheCataloguesAskedForBeforeIt() = runTest {
+        val queue = queue()
+        val (early, downloaded) = List(2) { CompletableDeferred<Unit>() }
+        val log = mutableListOf<String>()
+        queue.submit(spec("sync:a", kind = "sync") { log += "sync a"; early.await() })
+        queue.submit(spec("catalogues:", beside = true) { log += "downloading"; downloaded.await(); log += "imported" })
+        val sync = queue.submit(spec("sync:b", kind = "sync") { log += "sync b" }).first
+        queue.submit(spec("a") { log += "add" })
+        runCurrent()
+        assertEquals(setOf("sync a", "downloading"), log.toSet())
+        early.complete(Unit)
+        runCurrent()
+        assertEquals("add", log.last())
+        assertEquals(Job.QUEUED, queue.job(sync.id)!!.state)
+        assertEquals(1, queue.ahead(queue.job(sync.id)!!))
+        downloaded.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("imported", "sync b"), log.takeLast(2))
+    }
+
+    @Test fun theQueuesEndInterruptsAJobBesideAsItRunsAndAsItWaitsForItsTurn() = runBlocking {
+        for (waiting in listOf(false, true)) {
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            val queue = JobQueue(scope, clock = clock)
+            val (there, drawing) = List(2) { CompletableDeferred<Unit>() }
+            val redraw = queue.submit(spec("redraw:") { drawing.complete(Unit); awaitCancellation() }).first
+            val download = queue.submit(spec("catalogues:", beside = true) { context ->
+                drawing.await()
+                if (waiting) context.alone(waits = { there.complete(Unit) }) {}
+                there.complete(Unit)
+                awaitCancellation()
+            }).first
+            withTimeout(10_000) { there.await() }
+            scope.cancel()
+            val over = listOf(redraw, download).map { withTimeout(10_000) { queue.await(it.id) }.state }
+            assertEquals(listOf(Job.INTERRUPTED, Job.INTERRUPTED), over)
+        }
     }
 
     /** A song's pages made, [between] two of them called first, as PhoneRender.renderStale calls its callback. */
@@ -796,7 +962,7 @@ class JobQueueTest {
                             "Read 12 songs."), over.steps.single().output)
         // The same events of a command that writes them are the job's.
         val search = queue.submit(JobSpec("Search", JobCommands.LACUERDA_SEARCH + "eres", "lacuerda-search", emptyList(),
-                                          commands = JobCommands.lacuerdaSearchSteps("eres", auto = false))).first
+                                          commands = JobCommands.lacuerdaSearchSteps("eres"))).first
         val searched = queue.await(search.id)
         assertEquals(Job.DONE to "reading", searched.stages.first { it.name == "artist" }.let { it.state to it.detail })
         assertEquals(7L to mapOf("sheet" to "a/b/sheet.txt"), searched.songId to searched.files)

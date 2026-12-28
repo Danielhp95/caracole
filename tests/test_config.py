@@ -502,17 +502,18 @@ def test_every_wait_between_two_requests_is_a_quarter_of_what_it_was_and_nothing
         "harptabs": ((2.5, 5.0), lookup), "gametabs": ((0.25, 0.25), lookup),
         "ireal": ((2.5, 5.0), lookup), "youtube": ((3.75, 7.5), lookup), "ytimg": (none, none),
         "itunes": (none, lookup), "spotify": (none, lookup), "tidal": (none, lookup), "youtube-oembed": (none, lookup),
+        "covers": (none, none),
     }
     assert {name: p.budget for name, p in cfg.providers.items()} == {
         "ug": 100, "lrclib": 200, "megalobiz": 60, "azlyrics": NO_BUDGET, "lacuerda": 30, "gtptabs": 20,
         "harptabs": 20, "gametabs": 20, "ireal": 20, "youtube": 50, "ytimg": 20,
-        "itunes": 0, "spotify": 0, "tidal": 0, "youtube-oembed": 0,
+        "itunes": 0, "spotify": 0, "tidal": 0, "youtube-oembed": 0, "covers": 0,
     }
     assert {(p.lookup_requests, p.lookup_per_hour) for name, p in cfg.providers.items()
             if name not in SHARE_PROVIDERS} == {(10, 60)}
-    # A shared link's services keep what a share needs: one request, or two for a short link's hop.
+    # A shared link's services keep what a share needs: one request, or two for a short link's hop; its picture one.
     assert {name: cfg.provider(name).lookup_requests for name in sorted(SHARE_PROVIDERS)} == {
-        "itunes": 1, "spotify": 2, "tidal": 2, "youtube-oembed": 1}
+        "covers": 1, "itunes": 1, "spotify": 2, "tidal": 2, "youtube-oembed": 1}
     assert {name: p.per_day for name, p in cfg.providers.items() if p.per_day is not None} == {"megalobiz": 900}
     assert (ICON_POLICY.budget, ICON_POLICY.delay) == (4, (2.5, 5.0))
 
@@ -552,15 +553,18 @@ def test_youtubes_image_host_is_a_switchable_provider_with_no_pause(tmp_path):
 def test_a_shared_links_services_are_switchable_on_and_asked_one_share_at_a_time(tmp_path):
     # The owner's choice of 2026-11-10: a link shared to the phone that names no song is read by asking its service
     # once. The phone alone asks them, at the lookup pace (no budget: no bulk work), a share's requests at most: one
-    # lookup of Apple's catalogue, one oEmbed of YouTube's, Spotify's and TIDAL's page and a short link's one hop.
+    # lookup of Apple's catalogue, one oEmbed of YouTube's, Spotify's and TIDAL's page and a short link's one hop; and
+    # since 2026-12-28 the picture that answer names, the song's cover or the artist's photo, right after it with no
+    # pause ("covers"), a provider of its own, so that a block of an image host closes no service's links.
     from caracole.config import SHARE_PROVIDERS, SWITCHABLE
 
     cfg = load_config(None, env={"HOME": str(tmp_path)})
-    assert SHARE_PROVIDERS == ("itunes", "spotify", "tidal", "youtube-oembed")
+    assert SHARE_PROVIDERS == ("itunes", "spotify", "tidal", "youtube-oembed", "covers")
     assert {name: (p.enabled, p.budget, p.lookup_requests, p.lookup_per_hour, p.lookup_delay)
             for name, p in cfg.providers.items() if name in SHARE_PROVIDERS} == {
         "itunes": (True, 0, 1, 60, (0.125, 0.375)), "spotify": (True, 0, 2, 60, (0.125, 0.375)),
         "tidal": (True, 0, 2, 60, (0.125, 0.375)), "youtube-oembed": (True, 0, 1, 60, (0.125, 0.375)),
+        "covers": (True, 0, 1, 60, (0.0, 0.0)),
     }
     assert set(SHARE_PROVIDERS) <= SWITCHABLE
     p = write(tmp_path, "[providers.spotify]\nenabled = false\n[providers.youtube-oembed]\nenabled = false\n")

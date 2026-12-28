@@ -53,6 +53,7 @@ import io.github.danielhp95.caracole.server.jobs.PhoneKinds
 import io.github.danielhp95.caracole.server.jobs.QueueFull
 import io.github.danielhp95.caracole.server.ktor.LocalServer
 import io.github.danielhp95.caracole.server.lookups.BackupRunner
+import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import io.github.danielhp95.caracole.server.lookups.CataloguesRunner
 import io.github.danielhp95.caracole.server.lookups.AudioRunner
 import io.github.danielhp95.caracole.server.lookups.YouTubeRunners
@@ -95,6 +96,7 @@ import io.github.danielhp95.caracole.server.routes.RequestsRoutes
 import io.github.danielhp95.caracole.server.routes.ReviewRoutes
 import io.github.danielhp95.caracole.server.routes.SearchRoutes
 import io.github.danielhp95.caracole.server.routes.ShareRoutes
+import io.github.danielhp95.caracole.server.routes.share.SharePictures
 import io.github.danielhp95.caracole.server.routes.share.ShareReader
 import io.github.danielhp95.caracole.server.routes.SongbookRoutes
 import io.github.danielhp95.caracole.server.routes.SyncFileRoutes
@@ -407,6 +409,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
                                                    later = { write -> deps.scope.launch(Dispatchers.IO) { write.run() } }),
                                    afterBuild = { KeyMemo.save(keyMemo, deps.version) }, changes = { queue.changes })
 
+    private val shareReader = ShareReader(parts)
+
     /** The route modules, in their order. */
     val modules: List<RouteModule> = listOf(
         pages,
@@ -434,7 +438,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         audioRoutes,
         youtubeRoutes,
         ShareRoutes(deps.database, search, deps.csrf, libraryName = { config().libraryName.orEmpty() },
-                    links = ShareReader(parts), youtube = youtubeRoutes, audio = audioRoutes),
+                    links = shareReader, youtube = youtubeRoutes, audio = audioRoutes,
+                    pictures = SharePictures(parts, shareReader)),
         PagesRoutes(deps.database, queue, cards, redraw = ::redrawPages, notNow = ::keepPages),
     )
 
@@ -581,9 +586,15 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         return renderAgain(PhoneKinds.REDRAW)
     }
 
-    /** Not now (the library page's answer): the design declined noted, the pages left as they are. */
+    /** Not now (the library page's answer): what its card offers put away, which Settings offers still. The design
+     * declined noted, where the page asked, the pages left as they are; and the newer file of the site catalogues said
+     * (CataloguesCheck), unless it is on its way. */
     fun keepPages() {
-        deps.database.writeBlocking { db -> PagesDesign.decline(db) }
+        val coming = queue.snapshot().any { it.active && it.spec.kind == PhoneKinds.CATALOGUES.kind }
+        deps.database.writeBlocking { db ->
+            if (PagesDesign.question(db) != null) PagesDesign.decline(db)
+            if (!coming) CataloguesCheck.toSay(db)?.let { CataloguesCheck.said(db, it.name) }
+        }
     }
 
     /** Whether the phone's pages are in this build's design (Settings' line): false while the question waits. */
@@ -728,19 +739,19 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     }
 
     /** What the served page carries of the queue: the songs with a job that waits or runs, and those jobs; and the
-     * Getting started card ([StartCard]: a site's catalogue on the phone, a sync with a computer) and the sheets'
-     * design question, read in one read. No `held`: the page's `fetchable` is read with its data ([held]), never
+     * Getting started card ([StartCard]: a site's catalogue on the phone, a sync with a computer), the sheets' design
+     * question and the newer file of the site catalogues to offer, read in one read. No `held`: the page's `fetchable` is read with its data ([held]), never
      * again for each request. */
     private fun controls(): ServerControls {
         val active = queue.snapshot().filter { it.state == "queued" || it.state == "running" }
         val removing = active.filter { it.spec.kind == "remove" }.mapNotNull { it.spec.songId }.toSet()
         val busy = active.filter { it.spec.kind != "remove" }.mapNotNull { it.spec.songId }.toSet()
-        val (start, redraw) = deps.database.read { db ->
+        val (start, redraw, newer) = deps.database.read { db ->
             // a sync with a computer: its record (SyncEngine.PEER_KEY), which only a sync's agreement writes
             val synced = db.query("SELECT 1 FROM kv WHERE key >= ? AND key < ? LIMIT 1", SyncEngine.PEER_KEY,
                                   SyncEngine.PEER_KEY.dropLast(1) + ";") { true }.isNotEmpty()
-            StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced) to
-                PagesDesign.question(db)  // the sheets' design question (PagesRoutes answers it)
+            Triple(StartCard.of(hasIndex = TabCounts.of(db).values.any { it > 0 }, synced = synced),
+                   PagesDesign.question(db), CataloguesCheck.toSay(db))  // the page's card asks both (PagesRoutes answers)
         }
         // One side behind: the app's version and the computer's as the last sync learned it (Behind, KnownComputer).
         val behind = deps.database.read { db -> Behind.of(deps.version, KnownComputer.at(db, deps.settings.address.orEmpty())) }
@@ -749,7 +760,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
             jobs = active.map { JobViews.view(it, queue) }, sync = true, guitar = GuitarRoutes.available(),
             audio = audioProblem(),
             inApp = true, youtube = youtubeOffered(), youtubeOff = !config().provider("youtube").enabled, start = start,
-            redraw = redraw, behind = behind,
+            redraw = redraw, behind = behind, catalogues = newer?.words(),
         )
     }
 

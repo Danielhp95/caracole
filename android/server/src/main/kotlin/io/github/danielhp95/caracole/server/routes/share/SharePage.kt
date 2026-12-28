@@ -1,208 +1,237 @@
 package io.github.danielhp95.caracole.server.routes.share
 
-import io.github.danielhp95.caracole.core.py.PyText
+import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.share.ShareLinks
-import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
+import io.github.danielhp95.caracole.server.http.Parts
 import io.github.danielhp95.caracole.server.http.Response
 
 /**
- * What the page of a song shared to the app shows ([SharePage]): the app that shared it ([app], null for one caracole
- * doesn't know), what it sent ([sent], each extra's text, for the owner to see), the text that names the song
- * ([said]), the names read from it ([names], read_names'; null when they can't be), the link alone ([link]) when it
- * names none, whether the names were typed ([typed], Edit's), what the link's service said of it ([read], asked once:
- * ShareLinks; null for a link of no service caracole asks, or none), the best match ([best]) and the others
- * ([others]), a note on what the phone could search ([note]), and the Edit form's fields ([artist], [title]); the
- * service of a link the page didn't ask by itself and the cache doesn't answer ([unread]: another site sent the page),
- * and the share's own fields ([fields]), which Read the link posts again; and, for a YouTube video shared ([video]:
- * its plain address, kept through Edit), whether its sheet may be made from it ([fromVideo]).
+ * What the page of what an app shared shows ([SharePage]): the app that shared it ([app], null for one caracole doesn't
+ * know), what it sent ([sent], each extra's text, for the owner to see), and what that names:
+ *
+ * - an **artist** ([artist]: their name, and what the phone's catalogues hold of theirs);
+ * - else a **song** ([names], read_names' or the ones typed): the best match ([best]) and the others ([others]);
+ * - else neither: the text that may name a song ([said], whose artist caracole can't tell), or the link alone ([link]).
+ *
+ * [typed]: the names were typed, over the app's; [read]: what the link's service said of it, asked once (ShareLinks; null
+ * for a link of no service caracole asks, or none); [unread]: the service of a link the page didn't ask by itself and the
+ * cache doesn't answer (another site sent the page), and [fields], the share's own fields, which Read the link posts
+ * again; [note]: what the phone couldn't search; [hero]: the picture at its head. For a YouTube video shared ([video]:
+ * its plain address, kept as the names are typed again), whether its sheet may be made from it ([fromVideo]).
  */
 internal data class ShareView(
-    val app: String?, val sent: List<Pair<String, String>>, val said: String?, val names: Pair<String, String>?,
-    val link: String?, val typed: Boolean, val best: SongLine?, val others: List<SongLine>, val note: String?,
-    val artist: String, val title: String, val read: ShareLinks.Read? = null,
-    val unread: ShareLinks.Service? = null, val fields: List<Pair<String, String>> = emptyList(),
-    val video: String? = null, val fromVideo: FromVideo? = null,
+    val app: String?, val sent: List<Pair<String, String>> = emptyList(), val link: String? = null, val typed: Boolean = false,
+    val read: ShareLinks.Read? = null, val unread: ShareLinks.Service? = null, val fields: List<Pair<String, String>> = emptyList(),
+    val artist: SharedArtist? = null, val names: Pair<String, String>? = null, val said: String? = null,
+    val best: SongLine? = null, val others: List<SongLine> = emptyList(), val note: String? = null,
+    val video: String? = null, val fromVideo: FromVideo? = null, val hero: Hero? = null,
 )
+
+/** An artist shared: their [name], as the share has it, their most tabbed [songs], and how many songs of theirs the
+ * phone's catalogues hold in all ([held]), on which [sites]. */
+internal data class SharedArtist(val name: String, val songs: List<SongLine>, val held: Long, val sites: List<Site>)
 
 /**
  * A sheet from the YouTube video shared (the phone-youtube design's §5.2): [why] null where this phone makes one for
- * the song named (YouTubeRoutes.whyNotFromVideo: the route ready, a song with no human sheet, not ignored, no audio of
- * its own), else the one hint the page says in its place; [first] where no site has the song's sheet, so that Make
- * its sheet from this video is the page's main button and Fetch comes second.
+ * the song named (YouTubeRoutes.whyNotFromVideo: the route ready, a song not ignored, no audio of its own), else the one
+ * hint the page says in its place; [first] where no site has the song's sheet, so that making it from this video is the
+ * page's main button and Fetch comes second.
  */
 internal data class FromVideo(val why: String?, val first: Boolean)
 
 /**
- * The page of a song shared to the app (ShareRoutes' `GET /share`), in the message page's frame, style and policy (no
- * script, its style by its hash, forms to the server alone): what caracole read, the best match and its sites, and
- * the owner's choices, each a plain form or link: Read the link (POST /share, with the form token: a link the page
- * didn't ask its service of by itself), Fetch (POST /lookup, the library page's own, with the form token), Make its
- * sheet from this video for a YouTube video shared (POST /request with `youtube`, the library page's request form's
- * own, with the form token: nothing downloaded before the owner presses it),
- * Open (a song of yours), Edit (the names typed, `GET /share` again) and Cancel (`/share/cancel`, which the app takes
- * as leaving the share).
+ * The page of a song or an artist shared to the app (ShareRoutes' `GET /share`), a page of the phone's own
+ * (MessagePage: no script, its style by its hash, forms to the server alone) in the look the owner picked on 2026-12-28:
+ * the same for every app that shares, its picture at its head where it has one ([Hero]).
+ *
+ * **A song**: whose it is and its title; then what to do, as wide as the page, the likeliest filled: Open its sheet (a
+ * song of yours that has one), Fetch its sheet (POST /lookup, the library page's own, with the form token), Make it from
+ * this video for a YouTube video shared (POST /request with `youtube`, the library page's request form's own: nothing
+ * downloaded before the owner presses it); what the sites have of it, a tile a kind, each version there to open or to
+ * fetch; and, behind Not this song?, the other matches, the names to type again (`GET /share`) and what the app sent.
+ *
+ * **An artist**: their name, See all their songs (the library page's search for them), their most tabbed songs, each a
+ * page like the above and its own ⬇, and Not this artist?.
+ *
+ * **Neither**: what the share said, in a line, and the names to type; for a link the page didn't ask its service of by
+ * itself, Read the link (POST /share, with the form token).
+ *
+ * Its × ([CANCEL]) leaves the share, as the app takes it.
  */
 internal object SharePage {
+    const val PATH = "/share"
     const val CANCEL = "/share/cancel"
 
-    fun page(view: ShareView, csrf: String, name: LibraryName): Response {
-        val title = view.app?.let { "Shared from $it" } ?: "A shared song"
-        val html = MessagePage.html(title, "<div class=\"pick-page\">\n${body(view, csrf)}</div>", name)
-        return Response(200, Body.Bytes(html.toByteArray(Charsets.UTF_8)),
-                        mutableListOf("Content-Type" to MessagePage.HTML, "Content-Security-Policy" to MessagePage.csp))
+    fun page(v: ShareView, csrf: String, name: LibraryName): Response {
+        val title = v.app?.let { "Shared from $it" } ?: "Shared with caracole"
+        val names = v.names
+        val body = when {
+            v.unread != null -> unread(v, v.unread, csrf)
+            v.artist != null -> artist(v, v.artist, csrf)
+            names != null -> song(v, names, csrf)
+            else -> neither(v)
+        }
+        return MessagePage.answer(200, MessagePage.html(title, body.joinToString("\n"), name, close = CANCEL,
+                                                        top = v.hero?.let { ShareParts.hero(it, title, CANCEL) }), pictures = true)
     }
 
-    private fun body(v: ShareView, csrf: String): String = buildString {
-        append(read(v))
-        v.unread?.let { append(readTheLink(v, it, csrf)) }
-        if (v.sent.isNotEmpty() || v.read is ShareLinks.Read.Named) append(sent(v))
-        val video = v.fromVideo
-        val first = video?.first == true && video.why == null  // the main button: Fetch's no longer
-        if (video?.first == true) append(fromVideo(v, video, csrf))
+    // --- a song --------------------------------------------------------------------------------------------------
+
+    private fun song(v: ShareView, names: Pair<String, String>, csrf: String): List<String> = buildList {
         val best = v.best
-        if (best != null) {
-            append("<h2 class=\"sub\">Best match</h2>\n<ul class=\"readings\">\n")
-            append(line(best, csrf, primary = !first))
-            append("</ul>\n")
+        add(Parts.who(names.first, names.second))
+        when {
+            best == null -> add(Parts.lead(NOT_HERE))
+            best.songId != null && !best.held -> add(Parts.lead(WANTED))
         }
-        if (v.others.isNotEmpty()) {
-            append("<h2 class=\"sub\">${if (best == null) "No sure match. Maybe one of these" else "Or one of these"}</h2>\n")
-            append("<ul class=\"readings\">\n")
-            for (other in v.others) append(line(other, csrf, primary = false))
-            append("</ul>\n")
+        if (best != null && Normalize.identityKey(best.artist, best.title) != Normalize.identityKey(names.first, names.second)) {
+            add(Parts.lead("Best match: ${dashed(best.artist to best.title)}."))
         }
-        if (best == null && v.names != null) append(byName(v.names, csrf, found = v.others.isNotEmpty(), primary = !first))
-        if (video != null && !video.first) append(fromVideo(v, video, csrf))
-        v.note?.let { append("<p class=\"message\">${esc(it)}</p>\n") }
-        append(edit(v))
-        append("<p class=\"confirm\"><a class=\"btn\" href=\"$CANCEL\">Cancel</a></p>\n")
-    }
-
-    /** What caracole read, or why it read nothing: from the text, or from the link's service, asked once. */
-    private fun read(v: ShareView): String {
-        val sender = v.app ?: "The app"
-        val asked = v.read
-        val link = v.link?.let { "<code>${esc(it)}</code>" }.orEmpty()
-        val text = when {
-            v.names != null && v.typed -> "We searched for <strong>${esc(dashed(v.names))}</strong>."
-            asked is ShareLinks.Read.Named && v.names != null ->
-                "Read from ${esc(asked.service.source)}: <strong>${esc(dashed(v.names))}</strong>."
-            asked is ShareLinks.Read.Named -> "Read from ${esc(asked.service.source)}: <strong>“${esc(v.said.orEmpty())}”" +
-                "</strong>, but caracole can't tell who its artist is: edit the names if they're wrong."
-            asked is ShareLinks.Read.NoSong -> "$sender shared a link that names no song ($link): ${esc(asked.why)}. Type " +
-                "the artist and the title."
-            asked is ShareLinks.Read.NotRead -> "$sender shared a link alone ($link), and caracole couldn't read it: " +
-                "${esc(asked.why)}. Type the artist and the title, or share it again later."
-            v.unread != null -> "$sender shared a link alone ($link). We can read the song it names from " +
-                "${esc(v.unread.source)}: one request to ${esc(v.unread.name)}."
-            v.names != null -> "We read <strong>${esc(dashed(v.names))}</strong>."
-            v.said != null && v.typed -> "We searched for <strong>“${esc(v.said)}”</strong> but can't tell the " +
-                "artist. Type both names."
-            v.said != null -> "We read <strong>“${esc(v.said)}”</strong> but can't tell the artist. Edit the names " +
-                "if wrong."
-            v.link != null -> "$sender shared a bare link, no song named: <code>${esc(v.link)}</code>. We don't " +
-                "ask ${esc(v.app ?: "the app")}. Type the artist and title."
-            v.typed -> "Type the artist and title."
-            else -> "Nothing shared names a song. Type the artist and title."
+        add(wides(whatToDo(v, names, csrf)))
+        v.fromVideo?.why?.let { add(Parts.lead(it)) }
+        val kinds = best?.kinds.orEmpty()
+        if (kinds.isNotEmpty()) {
+            add(Parts.section("What the sites have", Parts.tiles(kinds.map { ShareParts.kind(it, best!!, csrf) }),
+                              held = "${"%,d".format(java.util.Locale.ROOT, best!!.count)} on ${Site.said(best.sites)}"))
         }
-        return "<p class=\"lede\">$text</p>\n"
+        if (best == null && v.others.isNotEmpty()) add(others(v, "Maybe one of these"))
+        v.note?.let { add(Parts.lead(it)) }
+        add(ShareParts.fold("pencil", "Not this song?", if (best != null && v.others.isNotEmpty()) others(v, "Other matches") else "",
+                            typing(v, names.first, names.second, "Search again", second = true), sent(v)))
     }
 
-    /** Read the link: the share posted again with the form token (POST /share), which asks the link's service once. */
-    private fun readTheLink(v: ShareView, service: ShareLinks.Service, csrf: String): String = buildString {
-        append("<div class=\"confirm\"><form class=\"pick-form\" method=\"post\" action=\"/share\">")
-        append("<input type=\"hidden\" name=\"csrf\" value=\"${esc(csrf)}\">")
-        for ((name, value) in v.fields) append("<input type=\"hidden\" name=\"${esc(name)}\" value=\"${esc(value)}\">")
-        append("<button class=\"btn primary\" type=\"submit\" aria-label=\"Read the link: ask ${esc(service.name)} " +
-                   "once\">Read the link</button></form></div>\n")
-    }
-
-    /** What the app sent, folded: each extra as it came, and what the link's service said of it. */
-    private fun sent(v: ShareView): String = buildString {
-        append("<details class=\"picker\"><summary>What ${esc(v.app ?: "the app")} sent</summary>\n<ul class=\"plan\">\n")
-        for ((what, text) in v.sent) append("<li>${esc(what)}: <code>${esc(text)}</code></li>\n")
-        (v.read as? ShareLinks.Read.Named)?.let { named ->
-            val source = named.service.source.replaceFirstChar { c -> if (c in 'a'..'z') c - 32 else c }
-            val said = if (named.video) "${named.title}, by ${named.artist}" else "${named.artist} – ${named.title}"
-            append("<li>${esc(source)}: <code>${esc(said)}</code></li>\n")
+    /** What to do with the song, the likeliest first and filled. */
+    private fun whatToDo(v: ShareView, names: Pair<String, String>, csrf: String): List<(String) -> String> {
+        val best = v.best
+        val fetch = { cls: String ->
+            val fields = best?.pick() ?: listOf("artist" to names.first, "title" to names.second)
+            Parts.form("/lookup", listOf("csrf" to csrf) + fields,
+                       Parts.wide(if (best?.held == true) "Fetch it again" else "Fetch its sheet", "download", cls = cls))
         }
-        append("</ul>\n</details>\n")
-    }
-
-    /** One song: its names, what each site has of it, yours or not, its Fetch and, for yours, its Open. */
-    private fun line(l: SongLine, csrf: String, primary: Boolean): String = buildString {
-        append("<li class=\"reading${if (primary) " now" else ""}\">")
-        append("<span class=\"said\">${esc(l.display)}</span>")
-        val facts = l.facts()
-        if (facts.isNotEmpty()) append(" <span class=\"choice-why\">${esc(facts.joinToString(" · "))}</span>")
-        if (l.songId != null) append(" <span class=\"says ${if (l.held) "ready" else "waiting"}\">In your library</span>")
-        append(" <div class=\"confirm\">")
-        val open = l.open()
-        // Your song with a sheet opens first; any other's Fetch is the line's main button.
-        append(getIt(l.pick(), if (l.songId != null) "Fetch again" else "Fetch", primary && !(open != null && l.held),
-                     l.display, csrf))
-        if (open != null) {
-            append(" <a class=\"btn${if (primary && l.held) " primary" else ""}\" href=\"${esc(open)}\" " +
-                       "aria-label=\"Open ${esc(l.display)}\">Open</a>")
+        val make = v.fromVideo?.takeIf { it.why == null }?.let {
+            { cls: String ->
+                Parts.form("/request", listOf("csrf" to csrf, "artist" to names.first, "title" to names.second,
+                                              "youtube" to v.video.orEmpty()), Parts.wide(MAKE, "play", cls = cls))
+            }
         }
-        append("</div></li>\n")
-    }
-
-    /** Make its sheet from this video: POST /request with `youtube`, as the library page's request form posts it
-     * (the names read, or typed through Edit), the form token first; else its one hint, in the route's words. */
-    private fun fromVideo(v: ShareView, video: FromVideo, csrf: String): String = buildString {
-        video.why?.let { return "<p class=\"message\">${esc(it)}</p>\n" }
-        val names = v.names ?: return ""
-        append("<div class=\"confirm\"><form class=\"pick-form\" method=\"post\" action=\"/request\">")
-        append("<input type=\"hidden\" name=\"csrf\" value=\"${esc(csrf)}\">")
-        for ((name, value) in listOf("artist" to names.first, "title" to names.second, "youtube" to v.video.orEmpty())) {
-            append("<input type=\"hidden\" name=\"$name\" value=\"${esc(value)}\">")
+        val open = best?.takeIf { it.held }?.open()
+        return when {
+            open != null -> listOfNotNull({ cls: String -> Parts.wide("Open its sheet", "sheet", href = open, cls = cls) }, make, fetch)
+            make != null && v.fromVideo.first -> listOf(make, fetch)
+            else -> listOfNotNull(fetch, make)
         }
-        append("<button class=\"btn${if (video.first) " primary" else ""}\" type=\"submit\" aria-label=\"Make the sheet " +
-                   "of ${esc(names.second)} by ${esc(names.first)} from this video\">$MAKE</button></form></div>\n")
     }
 
-    /** The design's §5.2: the share page's button for a YouTube video. */
-    const val MAKE = "Make its sheet from this video"
+    /** The first of [buttons] filled, the others raised, each as wide as the page. */
+    private fun wides(buttons: List<(String) -> String>): String =
+        "<div class=\"wides\">" + buttons.mapIndexed { n, b -> b(if (n == 0) "" else "second") }.joinToString("") + "</div>"
 
-    /** No line is the song read: Fetch by its names, which the lookup matches on the sites. */
-    private fun byName(names: Pair<String, String>, csrf: String, found: Boolean, primary: Boolean = true): String {
-        val said = if (found) "None of them? Fetch looks up" else "Not in the phone's catalogues. Fetch looks up"
-        return "<p class=\"message\">$said <strong>${esc(dashed(names))}</strong> on the sites anyway.</p>\n" +
-            "<div class=\"confirm\">" +
-            getIt(listOf("artist" to names.first, "title" to names.second), "Fetch", !found && primary, dashed(names), csrf) +
-            "</div>\n"
+    /** Other songs the text may name, each a page like this one. */
+    private fun others(v: ShareView, heading: String): String = Parts.section(heading, Parts.tiles(v.others.map { l ->
+        ShareParts.song(l, listOf(l.artist, if (l.held) YOURS else said(l)).filter { it.isNotEmpty() }.joinToString(" · "),
+                        at(l.artist, l.title, v))
+    }))
+
+    private fun said(l: SongLine): String = if (l.count > 0) many(l.count, "version") else ""
+
+    // --- an artist -----------------------------------------------------------------------------------------------
+
+    private fun artist(v: ShareView, a: SharedArtist, csrf: String): List<String> = buildList {
+        add(ShareParts.artist(a.name))
+        if (a.songs.isEmpty()) add(Parts.lead(NONE_OF_THEIRS))
+        add(Parts.wide(if (a.songs.isEmpty()) "Search for them" else "See all their songs", "search",
+                       href = "/#q=${PyUrl.quote(a.name, safe = "")}&all=1"))
+        if (a.songs.isNotEmpty()) {
+            add(Parts.section("Their most tabbed", Parts.tiles(a.songs.map { l ->
+                val open = if (l.held) l.open() else null
+                if (open != null) ShareParts.song(l, YOURS, open, sites = emptyList())
+                else ShareParts.song(l, said(l), at(l.artist, l.title, v), ShareParts.get(l, csrf))
+            }), held = "${"%,d".format(java.util.Locale.ROOT, a.held)} on ${Site.said(a.sites)}"))
+        }
+        v.note?.let { add(Parts.lead(it)) }
+        add(ShareParts.fold("pencil", "Not this artist?", typing(v, a.name, "", "Search again", second = true), sent(v)))
     }
 
-    /** Fetch: POST /lookup, the library page's, its fields hidden, the form token first. */
-    private fun getIt(fields: List<Pair<String, String>>, label: String, primary: Boolean, display: String,
-                      csrf: String): String = buildString {
-        append("<form class=\"pick-form\" method=\"post\" action=\"/lookup\">")
-        append("<input type=\"hidden\" name=\"csrf\" value=\"${esc(csrf)}\">")
-        for ((name, value) in fields) append("<input type=\"hidden\" name=\"${esc(name)}\" value=\"${esc(value)}\">")
-        append("<button class=\"btn${if (primary) " primary" else ""}\" type=\"submit\" " +
-                   "aria-label=\"${esc(if (label == "Fetch again") "Fetch $display again" else "Fetch $display")}\">")
-        append("${esc(label)}</button></form>")
+    // --- neither ------------------------------------------------------------------------------------------------
+
+    /** A link shared alone the page didn't ask its service of by itself: Read the link, the share posted again with the
+     * form token, which asks once. */
+    private fun unread(v: ShareView, service: ShareLinks.Service, csrf: String): List<String> = listOf(
+        ShareParts.heading("What is it?"),
+        Parts.lead("${sender(v)} shared a link alone. One request to ${service.name} says what it is."),
+        Parts.form(PATH, listOf("csrf" to csrf) + v.fields, Parts.wide("Read the link", "search")),
+        sent(v),
+    )
+
+    /** What the share said that names no song caracole can tell, and the names to type. */
+    private fun neither(v: ShareView): List<String> = buildList {
+        val read = v.read
+        val heading = v.said?.takeIf { it.isNotEmpty() }
+        add(ShareParts.heading(heading ?: if (read is ShareLinks.Read.NotRead) "Couldn't read the link" else "Which song?"))
+        add(Parts.lead(when {
+            heading != null -> "caracole can't tell whose song it is. Type its artist."
+            read is ShareLinks.Read.NoSong -> "${sentence(read.why)}. Type the artist and the title."
+            read is ShareLinks.Read.NotRead -> "${sentence(read.why)}. Type the artist and the title, or share it again later."
+            v.link != null -> "${sender(v)} shared a link that names no song, and caracole doesn't ask " +
+                "${v.app ?: "its site"} what it is. Type the artist and the title."
+            v.typed -> "Type the artist and the title."
+            else -> "Nothing shared names a song. Type the artist and the title."
+        }))
+        add(typing(v, "", heading.orEmpty(), "Search", second = false))
+        if (v.others.isNotEmpty()) add(others(v, "Maybe one of these"))
+        v.fromVideo?.why?.let { add(Parts.lead(it)) }
+        v.note?.let { add(Parts.lead(it)) }
+        add(sent(v))
     }
 
-    /** Edit: the names as read, typed again, searched again (`GET /share`); open when there are none to search. */
-    private fun edit(v: ShareView): String = buildString {
-        append("<details class=\"picker\"${if (v.names == null) " open" else ""}><summary class=\"btn\">Edit</summary>\n")
-        append("<form class=\"pick-form\" method=\"get\" action=\"/share\">\n")
-        v.app?.let { append("<input type=\"hidden\" name=\"app\" value=\"${esc(it)}\">\n") }
-        v.video?.let { append("<input type=\"hidden\" name=\"youtube\" value=\"${esc(it)}\">\n") }
-        append("<label class=\"f\">Artist <input name=\"artist\" value=\"${esc(v.artist)}\" autocomplete=\"off\" " +
-                   "autocapitalize=\"words\"></label>\n")
-        append("<label class=\"f\">Title <input name=\"title\" value=\"${esc(v.title)}\" autocomplete=\"off\" " +
-                   "autocapitalize=\"sentences\"></label>\n")
-        append("<p class=\"confirm\"><button class=\"btn primary\" type=\"submit\">Search again</button></p>\n")
-        append("</form>\n</details>\n")
+    // --- parts ----------------------------------------------------------------------------------------------------
+
+    /** The names, typed again and searched again (`GET /share`), the app and the video kept with them. */
+    private fun typing(v: ShareView, artist: String, title: String, button: String, second: Boolean): String {
+        val kept = listOfNotNull(v.app?.let { "app" to it }, v.video?.let { "youtube" to it })
+        return "<form method=\"get\" action=\"$PATH\">" + kept.joinToString("") { (name, value) ->
+            "<input type=\"hidden\" name=\"$name\" value=\"${Parts.esc(value)}\">"
+        } + ShareParts.field("Artist", "artist", artist, "words") + ShareParts.field("Title", "title", title, "sentences") +
+            Parts.wide(button, "search", cls = if (second) "second" else "") + "</form>"
     }
+
+    /** What the app sent, as it came, and what the link's service said of it. */
+    private fun sent(v: ShareView): String {
+        val lines = v.sent.map { (what, text) ->
+            if (what == TEXT) "${sender(v)} sent “$text”." else "Its ${what.lowercase()}: “$text”."
+        } + when (val read = v.read) {
+            is ShareLinks.Read.Named -> listOf("Read from ${read.service.source}: " +
+                (if (read.video) "${read.title}, by ${read.artist}" else dashed(read.artist to read.title)) + ".")
+            is ShareLinks.Read.Artist -> listOf("Read from " + (if (read.picture == null && read.service.provider == "youtube-oembed")
+                "the channel's link" else read.service.source) + ": ${read.name}.")
+            else -> emptyList()
+        }
+        return if (lines.isEmpty()) "" else "<div class=\"sent\">${lines.joinToString("") { Parts.lead(it) }}</div>"
+    }
+
+    /** The page of the song [artist]'s [title], the app and the video kept: `GET /share`, no request. */
+    private fun at(artist: String, title: String, v: ShareView): String = PATH + "?" +
+        (listOf("artist" to artist, "title" to title) + listOfNotNull(v.app?.let { "app" to it }, v.video?.let { "youtube" to it }))
+            .joinToString("&") { (name, value) -> "$name=${PyUrl.quote(value, safe = "")}" }
+
+    private fun sender(v: ShareView): String = v.app ?: "The app"
+
+    private fun sentence(words: String): String = words.replaceFirstChar { c -> if (c in 'a'..'z') c - 32 else c }
 
     /** "Artist – Title", as the owner reads a song's names. */
     fun dashed(names: Pair<String, String>): String = "${names.first} – ${names.second}"
 
-    private fun esc(s: String): String = PyText.escape(s)
+    /** The design's §5.2: the share page's button for a YouTube video. */
+    const val MAKE = "Make it from this video"
+
+    /** [ShareView.sent]'s name for the share's own text. */
+    const val TEXT = "Text"
+
+    private const val YOURS = "In your library"
+    const val WANTED = "In your library, with no sheet yet."
+    private const val NOT_HERE = "Not in the phone's catalogues. Fetch looks it up on the sites."
+    private const val NONE_OF_THEIRS = "None of their songs are in the phone's catalogues."
 }

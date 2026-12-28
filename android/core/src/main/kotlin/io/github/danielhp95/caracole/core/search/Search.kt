@@ -102,6 +102,9 @@ object Search {
         return page.mapNotNull { (score, base, _) -> UgHits.indexHit(db, artistKey, base, score, via, yours) } to groups.size
     }
 
+    /** The song keys of every song [artistSongs] counts of an artist, their variants' slugs with them. */
+    fun artistSongKeys(db: Db, artistKey: String): Set<String> = UgHits.artistGroups(db, artistKey).mapTo(LinkedHashSet()) { it.first }
+
     /**
      * directory_artists: the artists of UG's artist directory (UgDirectory) the query names whole (an artist reading
      * of [SearchLimits.STRONG] or more, on any form of UG's name: "宋冬野", "Song Dongye" and "song dong ye" name "Song

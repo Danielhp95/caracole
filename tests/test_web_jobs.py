@@ -1101,8 +1101,7 @@ def test_an_import_of_a_staged_file_is_followed_by_its_stages():
 
 def test_lookups_and_the_search_boxs_one_request_reads_are_the_lanes_and_the_rest_the_queues():
     assert all(lane_of(s) for s in (lookup_steps("Muse", "Uprising"), lookup_steps("Muse", "Uprising", tab=TAB),
-                                    ug_link_steps(TAB), lacuerda_search_steps("calamaro flaca", auto=True),
-                                    lacuerda_search_steps("calamaro flaca", auto=False),
+                                    ug_link_steps(TAB), lacuerda_search_steps("calamaro flaca"),
                                     lacuerda_artist_steps("andres-calamaro", "Andrés Calamaro"),
                                     harptabs_artist_steps("/artist/9", "Muse"),
                                     lookup_steps("--no-songbooks", "Uprising")))  # a name, after "--"

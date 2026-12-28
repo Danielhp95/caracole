@@ -18,6 +18,7 @@ import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.http.Security
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobViews
+import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import io.github.danielhp95.caracole.server.routes.SyncSettings
 import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
@@ -45,8 +46,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The sheets' design on the phone (PagesDesign, the spec of 2026-12-04): the library page's question in its data
- * (`server.redraw`), and its answers, POST /pages/redraw and /pages/not-now (PagesRoutes), as pages_routes.py's. */
+/** What the library page's card offers (after.js): the sheets' design on the phone (PagesDesign, the spec of 2026-12-04;
+ * `server.redraw`), and a newer file of the site catalogues (CataloguesCheck; `server.catalogues`); and its answers,
+ * POST /pages/redraw and /pages/not-now (PagesRoutes), as pages_routes.py's. */
 class PagesDesignRoutesTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -135,9 +137,9 @@ class PagesDesignRoutesTest {
         assertEquals(Job.DONE, over.state, over.stages.single().detail)
         // every song drawn again, named as a redraw (the notification's "Redrawing sheets · 1 of 3" as it goes)
         assertEquals("redraw" to "Sheets redrawn · 3 songs", over.spec.kind to over.stages.single().detail)
-        // and as numbers, which the library page follows at its foot: "3 / 3 sheets redrawn", its bar full
+        // and as numbers, which the library page follows in the row that asked: "3 of 3", its bar full
         val seen = JobViews.view(over, 0, null)
-        assertEquals("redraw" to "3 / 3 sheets redrawn", seen.getValue("kind").jsonPrimitive.content to
+        assertEquals("redraw" to "3 of 3", seen.getValue("kind").jsonPrimitive.content to
                          seen.getValue("count").jsonPrimitive.content)
         val step = seen.getValue("steps").jsonArray.single().jsonObject
         assertEquals(3 to 3, step.getValue("done").jsonPrimitive.int to step.getValue("total").jsonPrimitive.int)
@@ -192,5 +194,27 @@ class PagesDesignRoutesTest {
         assertFalse("redraw" in phone.server()!!)
         assertFalse(phone.pagesCurrent())  // Settings still offers Redraw sheets
         assertNull(phone.queue.snapshot().firstOrNull { it.active })
+    }
+
+    /** A newer file of the site catalogues the weekly look noted is offered, by its day and size, until Not now puts it
+     * away, which declines no design the page didn't ask about; a file newer still is offered again, and Settings says
+     * either. */
+    @Test fun aNewerFileOfTheCataloguesIsOfferedUntilNotNow() = phone { phone, database ->
+        phone.start()
+        phone.settle()
+        assertFalse("catalogues" in phone.server()!!)
+        fun note(name: String) = database.writeBlocking { db ->
+            db.kvSet(CataloguesCheck.NEWER, """{"name": "$name", "bytes": 52000000}""")
+            CataloguesCheck.newer(db)!!.words()
+        }
+        val said = note("indexes-s${Database.SCHEMA_VERSION}-20261201T0312Z.sqlite.gz")
+        assertTrue(said.endsWith(" · 52 MB"), said)
+        assertEquals(JsonObject(mapOf("said" to JsonPrimitive(said))), phone.server()!!["catalogues"])
+        assertEquals(200, phone.post("/pages/not-now").status)
+        assertFalse("catalogues" in phone.server()!!)
+        assertEquals(said, database.read { db -> CataloguesCheck.newer(db)?.words() }, "Settings says it still")
+        assertNull(database.read { db -> db.kvGet(PagesDesign.DECLINED_KEY) })
+        val later = note("indexes-s${Database.SCHEMA_VERSION}-20261208T0312Z.sqlite.gz")
+        assertEquals(JsonObject(mapOf("said" to JsonPrimitive(later))), phone.server()!!["catalogues"])
     }
 }

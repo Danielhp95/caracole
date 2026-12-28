@@ -24,6 +24,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from helpers import cards
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.looks import look, soft
 
 from caracole import db
 from caracole.get import MATCH_NOT_FOUND, NOT_IN_INDEX, PROGRESS_PREFIX, SHEET_FROM
@@ -219,6 +220,7 @@ def test_a_queued_request_says_its_place_with_cancel_beside_it(cfg, live, tmp_pa
                  "Queued · 1 request ahead·Cancel")
         button = f"{wonderwall} .progress button.cancel"
         assert page.js(f"document.querySelector('{button}').getAttribute('aria-label')") == "Cancel Oasis - Wonderwall"
+        assert page.js(look(button)) == soft("close")
         page.click(button)
         wait_for(page, f"document.querySelector('{wonderwall} .progress').textContent", "Cancelled")
         assert page.wait(f"!!document.querySelector('{wonderwall} form.fetch button')")  # its Fetch is back

@@ -26,7 +26,7 @@ import java.time.Instant
  *     GET  /versions?sheet=&tab=&do=   the version (`sheet`: the library path of the viewer it was asked from; `tab`:
  *                           its UG tab; `do`: choose, keep or clear) with the one form that does it, then, with
  *                           `&job=`, how it goes and a link to what it made (VersionsPage)
- *     POST /versions/choose  Make this the one: `caracole versions --choose --progress` (`caracole get --tab` with the
+ *     POST /versions/choose  Make it the default: `caracole versions --choose --progress` (`caracole get --tab` with the
  *                           tab's own page, recorded under `[pin]`), and back to the versions page
  *     POST /versions/keep    Keep it: `caracole versions --keep --progress` (one tab page, at the lookup pace)
  *     POST /versions/clear   Back to caracole's pick: `caracole versions --clear --progress`, for a song with a
@@ -59,7 +59,7 @@ class VersionsRoutes(val parts: PhoneParts, private val csrf: String,
         val params = Choices.query(target)
         val doing = params["do"].orEmpty()
         if (doing !in VersionsPage.DOINGS) {
-            throw Refused(400, "Not a version", "Make this the one, Keep or Back to our pick? The address names none.")
+            throw Refused(400, "Not a version", "The address doesn't say what to do with the version.")
         }
         val asked = params["job"]
         if (asked != null && !Choices.digits(asked, 11)) throw Choices.NOT_AN_ADDRESS

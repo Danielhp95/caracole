@@ -27,13 +27,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from html import escape
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
-from caracole.web import pages
+from caracole.web import pages, parts
 from caracole.web.app import Response, Route, WebApp, html_response, not_ignored
-from caracole.web.jobs import INTERRUPTED, MINE, READING, Job
+from caracole.web.jobs import MINE, READING, Job
 from caracole.web.pages import Refused
 from caracole.web.status import details_href
 
@@ -93,23 +92,27 @@ def harmonica_post(app: WebApp, do: str, form: dict[str, str]) -> Response:
     asked = _asked(app, form.get("page", ""))
     spec = _reading(form.get("as", "")) if do == "pin" else None
     if do == "pin" and spec == asked.pin:
-        raise Refused(409, "Nothing to do", "Read that way already, as you set it.")
+        raise Refused(409, "Nothing to do", "The tab is read that way already.")
     if do == "clear" and asked.pin is None:
-        raise Refused(409, "Nothing to do", "We guess its reading already: no [harmonica] entry pins it.")
+        raise Refused(409, "Nothing to do", "caracole chooses how to read it already.")
     not_ignored(asked.song, app.overrides())
     song, tab = asked.song, asked.tab
     if spec is None:
-        title = f"Back to our guess: {tab.name} of {song.display}"
-        label, options = "Going back to our guess", ("--clear",)
+        title = f"Let caracole read {tab.name} of {song.display}"
+        label, options = "Choosing how to read it again", ("--clear",)
     else:
         options = (f"--as={spec}",) if isinstance(spec, str) else (
             f"--as={spec.get('as', 'signs')}", *(f"--symbol={k}={v}" for k, v in spec.items() if k != "as"))
         title, label = f"Read {tab.name} of {song.display} as you set it", "Reading the tab as you set it"
     steps = [(label, (COMMAND, f"--tab={tab.name}", *options, "--", song.artist, song.title))]
-    said = "clear" if spec is None else json.dumps(spec, sort_keys=True, ensure_ascii=False)
-    job, _ = app.submit(title, f"{READING}{song.key}:{tab.name}:{said}{MINE}", steps, display=song.display,
+    job, _ = app.submit(title, f"{READING}{song.key}:{tab.name}:{_key(spec)}{MINE}", steps, display=song.display,
                         song_id=song.id)
     return app.queued(job, "/harmonica?" + urlencode([("page", asked.page), ("job", str(job.id))]))
+
+
+def _key(spec: Any) -> str:
+    """A reading as a request's key names it: the same one asked twice is one request ("clear" for caracole's own)."""
+    return "clear" if spec is None else json.dumps(spec, sort_keys=True, ensure_ascii=False)
 
 
 # --- what a page or a post names ---------------------------------------------------------------
@@ -165,99 +168,67 @@ def _asked(app: WebApp, page: str) -> _Asked:
 # --- the page --------------------------------------------------------------------------------------
 
 
-def _said(reading: Reading) -> str:
-    return reading.said() or "no hole read"
-
-
-def _source(reading: Reading) -> str:
-    from caracole.harmonica_cmd import SOURCES
-
-    return SOURCES[reading.source]
-
-
-def _button(spec: Any, reading: Reading) -> str:
-    if spec == "legend":
-        return "Use its legend"
-    if spec == "signs":
-        return "As harptabs writes it"
-    if isinstance(spec, str):
-        return f"Read as {spec}"
-    return f"Read as: {_said(reading)}"
-
-
-def _form(app: WebApp, asked: _Asked, action: str, button: str, spec: Any = None, *, primary: bool = False) -> str:
-    fields = [("csrf", app.csrf), ("page", asked.page)]
-    if spec is not None:
-        fields.append(("as", spec if isinstance(spec, str) else json.dumps(spec, ensure_ascii=False)))
-    hidden = "".join(f'  <input type="hidden" name="{name}" value="{escape(value, quote=True)}">\n'
-                     for name, value in fields)
-    return (f'<form class="confirm" method="post" action="{action}">\n{hidden}'
-            f'  <button class="btn{" primary" if primary else ""}" type="submit">{escape(button)}</button>\n</form>\n')
+def _fits(q: float) -> str:
+    """How much of the tab a reading explains as notes a harmonica plays (its Q), in tenths of its notes."""
+    if q >= .995:
+        return "Every note fits"
+    return "No note fits" if q < .005 else f"{min(max(int(q * 10 + .5), 1), 9)} of 10 notes fit"
 
 
 def _body(app: WebApp, asked: _Asked, job: Job | None) -> str:
+    """The ways to read the tab, best first, a tile each: how it writes a hole blown and one drawn, how many notes fit,
+    and Use, which pins it; the one it is read by now in green. With one pinned, a row that takes the pin out."""
     from caracole.normalize import clean_title
     from caracole.viewer.harptab import parse, pinned, readings, spec_of
 
-    song, tab, now = asked.song, asked.tab, asked.now
-    items = []
+    song, tab = asked.song, asked.tab
     listed = readings(asked.text, harp=tab.harp)
     specs = [spec_of(r) for r in listed]
     current = asked.pin if asked.pin is not None else specs[0]
-    weighed = listed[specs.index(current)].q if current in specs else now.q  # its Q among the others'
-    lede = (f'<p class="lede">{escape(clean_title(song.title))} · {escape(song.artist)}, {escape(tab.name)}</p>\n'
-            f"<p>Now: {escape(_said(now))}, {escape(_source(now))} (Q {weighed:.2f}).</p>\n")
     if asked.pin is not None and asked.pin not in specs:  # a pin of yours caracole weighs no candidate for
-        listed.insert(0, now)
+        listed.insert(0, asked.now)
         specs.insert(0, asked.pin)
     if "signs" not in specs:  # harptabs.com's own key, always offered: a reading alike, but less common, took its place
         listed.append(parse(asked.text, harp=tab.harp, notation=pinned("signs", asked.text)).reading)
         specs.append("signs")
+    running = job is not None and job.active
+    wanted = job.song_key.removeprefix(f"{READING}{song.key}:{tab.name}:").removesuffix(MINE) if running else ""
+    tiles = []
     for reading, spec in zip(listed, specs):
-        mine = spec == current
-        form = "" if mine and asked.pin is not None else _form(app, asked, "/harmonica/pin", _button(spec, reading),
-                                                                spec)
-        items.append(f'<li class="reading{" now" if mine else ""}"><span class="said">{escape(_said(reading))}</span> '
-                     f'<span class="q">Q {reading.q:.2f}{" · now" if mine else ""}</span>\n{form}</li>')
-    body = (lede + '<h2 class="sub">Readings, best first</h2>\n<ul class="readings">\n'
-            + "\n".join(items) + "\n</ul>\n")
-    if asked.pin is not None:
-        body += _form(app, asked, "/harmonica/clear", "Back to our guess")
-    body += ("<p>We read the tab in every notation we know and keep the one that explains most of it as notes a "
-             "harmonica plays (Q). Your choice goes in overrides.toml (<code>[harmonica]</code>) and the tab's page "
-             "is remade.</p>\n")
-    body += _how_it_goes(asked, job)
-    head = f'<meta http-equiv="refresh" content="{pages.REFRESH}">\n' if job is not None and job.active else ""
-    back = f'<a class="btn" href="/{asked.folder}/{quote(tab.page)}">Back to tab</a>'
-    return pages.page(f"How it's read · {song.display}", f'{body}<div class="confirm">\n{back}\n</div>', head=head,
-                      library_name=app.library_name)
+        said = " · ".join(part for part in (_fits(reading.q), reading.others()) if part)
+        if running and _key(spec) == wanted:
+            tiles.append(parts.tile("harmonica", reading.written(), "Reading it this way", parts.bar()))
+        elif spec == current:
+            tiles.append(parts.tile("harmonica", reading.written(), said, parts.state("Now"), cls="on"))
+        else:
+            use = "" if running else parts.form("/harmonica/pin", (
+                ("csrf", app.csrf), ("page", asked.page),
+                ("as", spec if isinstance(spec, str) else json.dumps(spec, ensure_ascii=False))),
+                '<button class="btn" type="submit">Use</button>')
+            tiles.append(parts.tile("harmonica", reading.written(), said, use))
+    said = [parts.who(song.artist, clean_title(song.title)),
+            parts.lead("People write harmonica tabs in different ways. If the notes look wrong, try another."),
+            _came_to(asked, job) if job is not None and not running else "",
+            parts.section("Ways to read it", parts.tiles(*tiles), held="best first")]
+    if running:
+        said.append(parts.lead("You can go back to the tab. It goes on by itself."))
+    elif asked.pin is not None:
+        said.append(parts.form("/harmonica/clear", (("csrf", app.csrf), ("page", asked.page)), parts.rows(parts.row(
+            "undo", "Let caracole choose", "It takes the one that fits best", submit=("clear", "1")))))
+    head = f'<meta http-equiv="refresh" content="{pages.REFRESH}">\n' if running else ""
+    return pages.page(f"How it's read · {song.display}", "\n".join(filter(None, said)), heading="How it's read",
+                      close=f"/{asked.folder}/{quote(tab.page)}", head=head, library_name=app.library_name)
 
 
-def _how_it_goes(asked: _Asked, job: Job | None) -> str:
-    """The job's state in a sentence, and once it is done, what it came to: overrides.toml, read again."""
-    if job is None:
-        return ""
-    if job.state == "failed":
-        last = next((line for step in job.steps for line in reversed(step.output) if line.strip()), "")
-        return (f'<p class="says failed">Failed{": " + escape(last) if last else "."} '
-                f'<a href="/{escape(details_href(job.id), quote=True)}">Output</a></p>\n')
-    if job.state == "cancelled":
-        return '<p class="says cancelled">Cancelled before it ran.</p>\n'
-    if job.state == INTERRUPTED:  # a restart stopped it before it was over (history.py)
-        details = f' <a href="/{escape(details_href(job.id), quote=True)}">Output</a>'
-        return ('<p class="says waiting">Interrupted: the server stopped mid-way.'
-                f'{details}</p>\n')
+def _came_to(asked: _Asked, job: Job) -> str:
+    """A box that says a request that is over didn't do what it was for, overrides.toml read again; "" for one that
+    did: the tile it is read by now says it."""
+    output = f"/{details_href(job.id)}"
     if job.state != "done":
-        state = ("Queued · runs after those ahead." if job.state == "queued"
-                 else "Reading it as you set it.")
-        return f'<p class="says {job.state}">{escape(state)}</p>\n'
-    clearing = "--clear" in job.steps[0].args
-    if clearing:
-        if asked.pin is None:
-            return '<p class="says done">Done · we guess its reading again.</p>\n'
-        return (f'<p class="says failed">Done, but the [harmonica] entry remains. See the '
-                f'<a href="/{escape(details_href(job.id), quote=True)}">output</a>.</p>\n')
-    if asked.pin is None:
-        return (f'<p class="says failed">Done, but no [harmonica] entry pins it. See the '
-                f'<a href="/{escape(details_href(job.id), quote=True)}">output</a>.</p>\n')
-    return f'<p class="says done">Done · read as {escape(_said(asked.now))}, as you set it.</p>\n'
+        last = next((line for step in job.steps for line in reversed(step.output) if line.strip()), "")
+        return parts.stopped(job.state, last, output)
+    cleared = "--clear" in job.steps[0].args
+    if cleared == (asked.pin is None):
+        return ""
+    return parts.rows(parts.row("info", "Your choice is still there" if cleared else "It isn't read that way yet",
+                                "See what it did", href=output, cls="failed"))

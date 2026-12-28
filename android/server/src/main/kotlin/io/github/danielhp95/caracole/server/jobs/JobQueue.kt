@@ -18,7 +18,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -49,13 +52,15 @@ import java.time.Instant
  * unattended sync's, SyncRoutes.alone: SyncMessage), never by the page too (its view's `appSays`, which sync.js
  * reads). A sheet from a video the owner gave is never answered by a job of the
  * song's whose sheet from YouTube names no video (JobCommands.namesNoVideo): one that waits makes it from that video
- * instead, one that runs is passed over.
+ * instead, one that runs is passed over. [beside]: its run begins beside the queue's worker rather than in its turn (the
+ * site catalogues' download, so that a redraw asked for meanwhile runs at once), one such job at a time; what of it
+ * can't run beside another job's writes it does under [JobContext.alone].
  */
 data class JobSpec(val title: String, val key: String, val kind: String, val stages: List<Pair<String, String>>,
                    val display: String = "", val songId: Long? = null, val join: Boolean = true,
                    val doneLine: String? = null, val commands: List<Command> = emptyList(),
                    val fetching: Boolean = false, val note: String = "", val song: NamedSong? = null,
-                   val automatic: Boolean = false, val appSays: Boolean = false,
+                   val automatic: Boolean = false, val appSays: Boolean = false, val beside: Boolean = false,
                    val run: (suspend (JobContext) -> Unit)? = null)
 
 /** What a running job tells its view: a stage's state and what it says now, a line of its output (an `error: …`
@@ -97,6 +102,15 @@ interface JobContext {
      * A call from a job it runs, from a job that is no longer running, or with no lookup queued does nothing.
      */
     fun yieldToQueued() {}
+
+    /**
+     * [block] run with the queue to itself: a job that runs beside the worker ([JobSpec.beside]) waits here for the
+     * worker's turn, which comes as the job that runs ends, before any still queued, and nothing else of the queue runs
+     * until [block] ends (the catalogues' import, one long write). [waits] is called first when there is a turn to wait
+     * for, so that the job can say so. Null, and [block] never run, when a Stop comes before the turn does
+     * ([stopAsked]). A job of the worker's has the queue to itself already: its [block] runs at once.
+     */
+    suspend fun <T : Any> alone(waits: () -> Unit = {}, block: suspend () -> T): T? = block()
 
     /**
      * Whether a Stop may end it now ([JobQueue.stop]): a download of the phone's own says true while it downloads and
@@ -214,8 +228,13 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
         internal set
 
     /** While it lets the lookups queued behind it go first (JobContext.yieldToQueued): how many of them wait or run;
-     * 0 else. */
+     * while it waits for the worker's turn (JobContext.alone): 1, the job that has it; 0 else. */
     var waitingFor: Int = 0
+        internal set
+
+    /** Whether it runs beside the queue's worker now ([JobSpec.beside]), in no other request's way; false while it has
+     * the queue to itself ([JobContext.alone]). */
+    var beside: Boolean = false
         internal set
 
     /** What its run said, before any command ran (its commands' output is theirs, [Step.output]). */
@@ -286,6 +305,7 @@ class Job internal constructor(val id: Int, spec: JobSpec, queuedAt: Instant = I
         it.asksDropped = asksDropped
         it.videos = videos
         it.waitingFor = waitingFor
+        it.beside = beside
         it.stoppable = stoppable
         it.stopAsked = stopAsked
         it.named = named
@@ -369,6 +389,10 @@ class JobNotRepeatable(val id: Int) : Exception("request $id can't be run again:
  * web/jobs.py's JobQueue on the phone: jobs in order, run by one worker coroutine in [scope], so they never write
  * beside each other (an index import, a sync, a lookup, an add).
  *
+ * - One job at a time begins beside the worker (JobSpec.beside: the site catalogues', which downloads for minutes and
+ *   writes nothing meanwhile), so the worker goes on with the others; what it can't do beside them (the import) it
+ *   does with the worker's turn (JobContext.alone), nothing else of the queue running then. Who waits for whom is
+ *   [waitsFor]: a sync stays behind the catalogues asked for before it.
  * - [submit]: web/jobs.py's rules over command lines, one job per song: a song's job that waits or runs and does as
  *   much is the answer (for a pick, `--ug`, `--tab`, `--choose`…, only the song's last job, with the same pick; else
  *   one that looks the song up or fetches it, or, for a request that fetches nothing or mustn't join, any); else a
@@ -402,6 +426,8 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
     private val jobs = ArrayList<Job>()  // oldest first, as queued
     private var nextId = 1
     private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val wakeBeside = Channel<Unit>(Channel.CONFLATED)  // the same for the jobs that begin beside the worker
+    private val turn = Mutex()  // held for each job the worker runs, and for what a job beside it does alone
     private var started = false
     private var busy = false
     private var yielding = false  // under the lock: a long job lets the lookups behind it go first
@@ -443,8 +469,7 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
             if (done.second) start = gotWork()
             done
         }
-        if (start) scope.launch { work() }  // the one worker, started outside the lock
-        wake.trySend(Unit)
+        begin(start)
         return done
     }
 
@@ -482,15 +507,15 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
             if (made.isNotEmpty()) start = gotWork()
             done
         }
-        if (start) scope.launch { work() }
-        wake.trySend(Unit)
+        begin(start)
         return done
     }
 
     /**
-     * A job over queued again ([submit]) with its commands as they were (jobs_routes.again: a query of LaCuerda's
-     * search the page sent by itself asked by hand now, no `--auto`; a lookup Get the missing songs queued made with
-     * its songbooks, no `--no-songbooks`; a pick's `caracole review` after the song's own request, never joined), and
+     * A job over queued again ([submit]) with its commands as they were (jobs_routes.again: without the `--auto` of a
+     * search of LaCuerda 1.8.0 or before sent, an option the command has no more; a lookup Get the missing songs queued
+     * made with its songbooks, no `--no-songbooks`; a pick's `caracole review` after the song's own request, never
+     * joined), and
      * a run of the phone's own run again; the job it is now, a song's job that waits or runs if that is its answer.
      * [NoSuchElementException] for one the queue doesn't remember (jobs_routes.again's 404); [JobNotOver] for one
      * that waits or runs; [JobNotRepeatable] for one it remembers with nothing to run (the phone's own add, say, read
@@ -501,11 +526,9 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
             val job = jobs.firstOrNull { it.id == id } ?: throw NoSuchElementException("no request $id")
             if (job.active) throw JobNotOver(id, job.state)
             if (job.spec.run == null && job.steps.isEmpty()) throw JobNotRepeatable(id)
-            var commands = job.steps.map { it.command }
-            if (job.key.startsWith(JobCommands.LACUERDA_SEARCH)) {  // you ask for it now: by hand
-                commands = commands.map { command -> command.copy(args = command.args.filter { it != "--auto" }) }
+            val commands = job.steps.map { step ->
+                step.command.copy(args = withSongbooks(step.command.args.filter { it != "--auto" }))
             }
-            commands = commands.map { it.copy(args = withSongbooks(it.args)) }
             val picked = job.steps.any { it.args.firstOrNull() == "review" }  // after the song's own request
             // Try again is the owner's: asked for now, never automatic (no metered refusal, the lookup pace, told).
             job.spec.copy(display = job.named, songId = job.songId, join = !picked, commands = commands,
@@ -543,8 +566,8 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
     /** The songs a job that waits or runs will fetch (their keys). */
     fun fetchingKeys(): Set<String> = synchronized(lock) { jobs.filter { it.active && it.fetching }.map { it.key }.toSet() }
 
-    /** How many jobs wait or run before [job], queued as it waits ("Queued · 2 requests ahead"). */
-    fun ahead(job: Job): Int = synchronized(lock) { jobs.count { it.active && it.id < job.id } }
+    /** How many jobs that wait or run [job], queued, waits for ("Queued · 2 requests ahead"). */
+    fun ahead(job: Job): Int = synchronized(lock) { ahead(job, jobs) }
 
     /**
      * A job that hasn't started taken out of the queue, over and never run, and given back as a copy, with those
@@ -684,22 +707,50 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
 
     // --- the worker -----------------------------------------------------------------------------------------------
 
+    /** The worker, and the runner of the jobs that begin beside it, started with the queue's first job ([start]),
+     * outside its lock; both told of a new one. */
+    private fun begin(start: Boolean) {
+        if (start) {
+            scope.launch { work() }
+            scope.launch { workBeside() }
+        }
+        wake.trySend(Unit)
+        wakeBeside.trySend(Unit)
+    }
+
+    /** The one worker: each job it runs is a [turn] of its own, the next one taken only once the turn is its again. */
     private suspend fun work() {
         while (true) {
-            val job = next()
-            if (job == null) {
-                wake.receive()
-                continue
-            }
-            run(job)
-            yield()  // whoever heard it ended goes first
+            val ran = turn.withLock { next(beside = false)?.also { run(it) } }
+            if (ran == null) wake.receive() else yield()  // whoever heard it ended goes first
         }
     }
 
-    private fun next(): Job? = synchronized(lock) { jobs.firstOrNull { it.state == Job.QUEUED }?.also(::startLocked) }
+    /** The jobs that begin beside the worker, one at a time too (the catalogues' job and its go-ahead's share a
+     * folder), in no turn but what they do alone (JobContext.alone). */
+    private suspend fun workBeside() {
+        while (true) {
+            val job = next(beside = true)
+            if (job == null) {
+                wakeBeside.receive()
+                continue
+            }
+            run(job)
+            wake.trySend(Unit)  // a sync that stayed behind it goes now
+            yield()
+        }
+    }
+
+    /** The next job of the worker's, or of those [beside] it, started: the first queued that waits for none beside. */
+    private fun next(beside: Boolean): Job? = synchronized(lock) {
+        jobs.firstOrNull { job ->
+            job.state == Job.QUEUED && job.spec.beside == beside && jobs.none { it.spec.beside && waitsFor(job, it) }
+        }?.also(::startLocked)
+    }
 
     private fun startLocked(job: Job) {
         job.state = Job.RUNNING
+        job.beside = job.spec.beside
         job.startedAt = clock()
         save(job.id)
     }
@@ -801,10 +852,10 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
         }
     }
 
-    /** Whether [job] is to let the lookups queued behind it go first now: it runs, isn't one of them, isn't being
-     * let go before, and a lookup waits. */
+    /** Whether [job] is to let the lookups queued behind it go first now: it runs, not beside the worker (which runs
+     * them itself meanwhile), isn't one of them, isn't being let go before, and a lookup waits. */
     private fun yields(job: Job): Boolean = synchronized(lock) {
-        !yielding && job.state == Job.RUNNING && !isLookup(job) && jobs.any { goesFirst(it, job) }
+        !yielding && job.state == Job.RUNNING && !job.beside && !isLookup(job) && jobs.any { goesFirst(it, job) }
     }
 
     /** Whether [queued] is a lookup to let go first while [job] runs: queued, a lookup, and of another song than
@@ -848,6 +899,7 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
 
     private fun endLocked(job: Job, state: String, failure: String? = null): Job = synchronized(lock) {
         job.state = state
+        job.beside = false
         job.stoppable = false
         job.finishedAt = clock()
         if (failure != null) {  // a run's: its stage that ran, else the first that waited, says why
@@ -994,6 +1046,37 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
             }
         }
 
+        /** The worker's [turn] waited for in its order (the mutex is fair: a job still queued never comes first), a
+         * Stop looked for as it waits. [mine] says whether the turn came, since a wait's end may come right after it. */
+        override suspend fun <T : Any> alone(waits: () -> Unit, block: suspend () -> T): T? {
+            if (!job.beside) return block()  // the worker's: the turn is its already
+            var mine = turn.tryLock()
+            try {
+                if (!mine) {
+                    waits()
+                    synchronized(lock) { job.waitingFor = 1 }
+                }
+                while (!mine) {
+                    if (job.stopAsked) return null
+                    withTimeoutOrNull(STOP_LOOK_MS) {
+                        turn.lock()
+                        mine = true
+                    }
+                }
+                synchronized(lock) {
+                    job.beside = false
+                    job.waitingFor = 0
+                }
+                return block()
+            } finally {
+                synchronized(lock) {
+                    job.beside = job.active
+                    job.waitingFor = 0
+                }
+                if (mine) turn.unlock()
+            }
+        }
+
         /** The lookups queued behind it run on this thread, in the worker's stead: under a supervisor that is the
          * worker's child, so that the queue's stop stops them (and then this job: a CancellationException) while an
          * error of theirs is never the worker's. */
@@ -1009,6 +1092,26 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
     }
 
     companion object {
+        /**
+         * Whether [job], queued, waits for [other], queued before it and not over: one of the worker's for each of the
+         * worker's, one that begins beside it (JobSpec.beside) for the others that do. One beside the worker is in the
+         * worker's jobs' way only while it has the queue to itself (JobContext.alone), but a sync or an index import
+         * ([INDEXED]) waits for it from the start: the catalogues bring what it would else ask the computer for.
+         */
+        fun waitsFor(job: Job, other: Job): Boolean = other.active && other.id < job.id && when {
+            job.spec.beside -> other.spec.beside
+            other.spec.beside -> job.spec.kind in INDEXED || (other.state == Job.RUNNING && !other.beside)
+            else -> true
+        }
+
+        /** How many of [jobs] a queued [job] waits for; 0 for one that isn't queued. */
+        fun ahead(job: Job, jobs: List<Job>): Int =
+            if (job.state == Job.QUEUED) jobs.count { waitsFor(job, it) } else 0
+
+        /** The kinds that take a computer's indexes. */
+        private val INDEXED = setOf("sync", "index")
+
+        private const val STOP_LOOK_MS = 250L  // how often a job waiting for its turn looks for a Stop
         const val LIMIT = 20  // jobs waiting or running
         const val KEEP = 100  // jobs over remembered, as the history keeps them
         const val MAX_LINES = 400  // a command's output kept: its last lines

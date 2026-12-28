@@ -133,9 +133,9 @@ object ChoicesReplay : AreaReplay {
         if (fn.contains("/versions")) VersionsRoutes(parts, CSRF, jobOf) else HarmonicaRoutes(parts, CSRF, jobOf)
 
     /** A refusal as the records hold one. */
-    private fun refusal(e: Refused): JsonObject = JsonObject(linkedMapOf(
+    private fun refusal(e: Refused): JsonObject = JsonObject(linkedMapOf<String, JsonElement>(
         "status" to JsonPrimitive(e.status), "title" to JsonPrimitive(e.title), "message" to JsonPrimitive(e.message),
-    ))
+    ).also { said -> e.link?.let { said["link"] = JsonArray(it.toList().map(::JsonPrimitive)) } })
 
     private fun page(misses: Misses, database: Database, dir: File, r: JsonObject) {
         val held = r["job"] as? JsonObject

@@ -25,7 +25,6 @@ import io.github.danielhp95.caracole.server.lookups.ReviewRunner
 import io.github.danielhp95.caracole.server.lookups.YouTubeAuto
 import io.github.danielhp95.caracole.server.lookups.YouTubeSheetRunner
 import io.github.danielhp95.caracole.server.page.LibraryPage
-import io.github.danielhp95.caracole.server.pages.VersionsPage
 import io.github.danielhp95.caracole.server.routes.GuitarRoutes
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
 import io.github.danielhp95.caracole.server.routes.search.Looked
@@ -186,8 +185,6 @@ object PhoneWords {
              words = byPairing("fetched after a sync", "Fetch to get it")),
         Swap("lacuerda-pick-tonight", LaCuerdaStage.PICK_WAITS, PAIRED,
              words = byPairing("your LaCuerda pick comes after a sync", "Fetch to get your LaCuerda pick")),
-        Swap("versions-pin-later", VersionsPage.NOTED_LATER, PAIRED,
-             words = byPairing("your computer or a later fetch makes it the one", "a later fetch makes it the one")),
         Swap("lyrics-asked-again", LyricsPickCommands.AGAIN_WHEN, PAIRED,
              words = byPairing("after a sync or at a lookup", "at your next Fetch")),
         Swap("review-fetch-now", ReviewRunner.FETCH_SONG, PAIRED, after = ReviewRunner.FETCH_OR_NIGHTLY,
@@ -363,10 +360,9 @@ object PhoneWords {
         return out.toString()
     }
 
-    /** The page text the phone says in its own words, html-escaped, where no data carries it: the versions page's
-     * message and the refusals' pages. */
-    private val PAGE_TEXT = setOf("versions-pin-later", "fetch-review-first", "guitar-file-gone",
-                                  "guitar-tab-gone", "queue-full")
+    /** The page text the phone says in its own words, html-escaped, where no data carries it: the refusals'
+     * pages. */
+    private val PAGE_TEXT = setOf("fetch-review-first", "guitar-file-gone", "guitar-tab-gone", "queue-full")
 
     /**
      * An HTML page as it is written: each JSON data block (`<script type="application/json"…>`) as [json] says its

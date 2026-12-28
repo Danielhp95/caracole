@@ -36,6 +36,9 @@ each sync.
 - **The library page**: once for each newer file, the page's message at the foot, "Newer site catalogues are out
   (1 Dec · 52 MB)", its action **Download**, which starts the same flow as Settings' button (a metered network's
   question and all). Said the next time the library page is in front, not as a notification.
+  *Since 2026-12-28* a card over the search box offers it instead, beside the sheets' new design when both wait, and
+  stays until it is downloaded or put away with Not now, which is what "once" means now (the owner's pick 5D:
+  2026-12-28-buttons-to-be-seen.md).
 - **The switch**: in Settings, under the catalogues' row, "Look for newer ones weekly", on by default (kv
   `phone:catalogues-check`, the phone's own, kept by a restore). Off: no look, and any note forgotten.
 

@@ -8,16 +8,16 @@ import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
-import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.server.http.LibraryName
+import io.github.danielhp95.caracole.server.http.MessagePage
+import io.github.danielhp95.caracole.server.http.Parts
 import io.github.danielhp95.caracole.server.http.Refused
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.Status
-import io.github.danielhp95.caracole.server.pages.Choices.esc
 import io.github.danielhp95.caracole.server.pages.Choices.quote
 import io.github.danielhp95.caracole.viewer.harptab.HarpTabs
 import io.github.danielhp95.caracole.viewer.harptab.Notation
@@ -40,8 +40,8 @@ internal class HarmonicaAsked(val song: SongRow, val page: String, val folder: S
 
 /**
  * caracole serve's page of how a harmonica tab is read, on the phone (web/harmonica_routes.py), in its words: the
- * readings caracole weighs for it, best first (HarpTabs.readings), each with its Q and a form that pins it in
- * overrides.toml's `[harmonica]`, harptabs.com's own notation among them, and Back to caracole's guess for a pinned
+ * ways caracole weighs for it, best first (HarpTabs.readings), a tile each with how many notes fit and Use, which pins
+ * it in overrides.toml's `[harmonica]`, harptabs.com's own notation among them, and Let caracole choose for a pinned
  * tab; with `&job=`, how the request goes, read again from the overrides once it is done.
  */
 internal object HarmonicaPage {
@@ -118,47 +118,29 @@ internal object HarmonicaPage {
 
     // --- the page -------------------------------------------------------------------------------------------------
 
-    private fun said(reading: Reading): String = reading.said().ifEmpty { "no hole read" }
-
-    private fun source(reading: Reading): String = SOURCES.getValue(reading.source)
-
     private fun isText(spec: JsonElement): Boolean = spec is JsonPrimitive && spec.isString
-
-    private fun button(spec: JsonElement, reading: Reading): String = when {
-        spec == JsonPrimitive("legend") -> "Use its legend"
-        spec == JsonPrimitive("signs") -> "As harptabs writes it"
-        isText(spec) -> "Read as ${(spec as JsonPrimitive).content}"
-        else -> "Read as: ${said(reading)}"
-    }
 
     /** A reading as a form posts it: a notation's name as it is, a table as `json.dumps(spec, ensure_ascii=False)`. */
     fun posted(spec: JsonElement): String = if (isText(spec)) (spec as JsonPrimitive).content else PyJson.dumps(spec)
 
-    private fun form(asked: HarmonicaAsked, csrf: String, action: String, button: String, spec: JsonElement? = null): String {
-        val fields = mutableListOf("csrf" to csrf, "page" to asked.page)
-        if (spec != null) fields += "as" to posted(spec)
-        val hidden = fields.joinToString("") { (name, value) ->
-            "  <input type=\"hidden\" name=\"$name\" value=\"${esc(value)}\">\n"
-        }
-        return "<form class=\"confirm\" method=\"post\" action=\"$action\">\n$hidden" +
-            "  <button class=\"btn\" type=\"submit\">${esc(button)}</button>\n</form>\n"
+    /** _fits: how much of the tab a reading explains as notes a harmonica plays (its Q), in tenths of its notes. */
+    private fun fits(q: Double): String = when {
+        q >= .995 -> "Every note fits"
+        q < .005 -> "No note fits"
+        else -> "${(q * 10 + .5).toInt().coerceIn(1, 9)} of 10 notes fit"
     }
 
-    /** _body: the page of what [asked] names, [job] the request it follows, if any, its forms carrying [csrf], the
-     * library named as [name]. */
+    /** _body: the ways to read the tab, best first, a tile each: how it writes a hole blown and one drawn, how many
+     * notes fit, and Use, which pins it (its form carrying [csrf]); the one it is read by now in green. With one pinned,
+     * a row that takes the pin out. [job], the request the page follows, if any; the library named as [name]. */
     fun page(asked: HarmonicaAsked, job: Job?, csrf: String, name: LibraryName): Response {
         val song = asked.song
         val tab = asked.tab
-        val now = asked.now
         val listed = HarpTabs.readings(asked.text, tab.harp).toMutableList()
         val specs = listed.map { HarpTabs.specOf(it) }.toMutableList()
         val current = asked.pin ?: specs[0]
-        val at = specs.indexOf(current)
-        val weighed = if (at >= 0) listed[at].q else now.q  // its Q among the others'
-        val lede = "<p class=\"lede\">${esc(Normalize.cleanTitle(song.title))} · ${esc(song.artist)}, ${esc(tab.name)}</p>\n" +
-            "<p>Now: ${esc(said(now))}, ${esc(source(now))} (Q ${PyFormat.fixed(weighed, 2)}).</p>\n"
         if (asked.pin != null && asked.pin !in specs) {  // a pin of yours caracole weighs no candidate for
-            listed.add(0, now)
+            listed.add(0, asked.now)
             specs.add(0, asked.pin)
         }
         val signs = JsonPrimitive("signs")
@@ -166,54 +148,44 @@ internal object HarmonicaPage {
             listed += HarpTabs.parse(asked.text, tab.harp, HarpTabs.pinned(signs, asked.text)).reading
             specs += signs
         }
-        val items = listed.zip(specs).map { (reading, spec) ->
-            val mine = spec == current
-            val form = if (mine && asked.pin != null) "" else form(asked, csrf, "/harmonica/pin", button(spec, reading), spec)
-            "<li class=\"reading${if (mine) " now" else ""}\"><span class=\"said\">${esc(said(reading))}</span> " +
-                "<span class=\"q\">Q ${PyFormat.fixed(reading.q, 2)}${if (mine) " · now" else ""}</span>\n$form</li>"
+        val running = job != null && job.active
+        val wanted = if (running) job!!.key else ""
+        val tiles = listed.zip(specs).map { (reading, spec) ->
+            val said = listOf(fits(reading.q), reading.others()).filter { it.isNotEmpty() }.joinToString(" · ")
+            when {
+                key(asked, spec) == wanted -> Parts.tile("harmonica", reading.written(), "Reading it this way", Parts.bar())
+                spec == current -> Parts.tile("harmonica", reading.written(), said, Parts.state("Now"), cls = "on")
+                else -> Parts.tile("harmonica", reading.written(), said, if (running) "" else Parts.form(
+                    "/harmonica/pin", listOf("csrf" to csrf, "page" to asked.page, "as" to posted(spec)),
+                    "<button class=\"btn\" type=\"submit\">Use</button>"))
+            }
         }
-        var body = lede + "<h2 class=\"sub\">Readings, best first</h2>\n<ul class=\"readings\">\n" +
-            items.joinToString("\n") + "\n</ul>\n"
-        if (asked.pin != null) body += form(asked, csrf, "/harmonica/clear", "Back to our guess")
-        body += "<p>We read the tab in every notation we know and keep the one that explains most of it as notes a " +
-            "harmonica plays (Q). Your choice goes in overrides.toml (<code>[harmonica]</code>) and the tab's page " +
-            "is remade.</p>\n"
-        body += howItGoes(asked, job)
-        val back = "<a class=\"btn\" href=\"/${asked.folder}/${quote(asked.pageName)}\">Back to tab</a>"
-        return Choices.page(200, "How it's read · ${song.display}", "$body<div class=\"confirm\">\n$back\n</div>", name,
-                            Choices.refresh(job))
+        val said = mutableListOf(
+            Parts.who(song.artist, Normalize.cleanTitle(song.title)),
+            Parts.lead("People write harmonica tabs in different ways. If the notes look wrong, try another."),
+            if (job != null && !running) cameTo(asked, job) else "",
+            Parts.section("Ways to read it", Parts.tiles(tiles), held = "best first"),
+        )
+        if (running) {
+            said += Parts.lead("You can go back to the tab. It goes on by itself.")
+        } else if (asked.pin != null) {
+            said += Parts.form("/harmonica/clear", listOf("csrf" to csrf, "page" to asked.page), Parts.rows(Parts.row(
+                "undo", "Let caracole choose", "It takes the one that fits best", submit = "clear" to "1")))
+        }
+        return MessagePage.answer(200, MessagePage.html(
+            "How it's read · ${song.display}", said.filter { it.isNotEmpty() }.joinToString("\n"), name,
+            heading = "How it's read", close = "/${asked.folder}/${quote(asked.pageName)}", head = Choices.refresh(job)))
     }
 
-    /** _how_it_goes: the job's state in a sentence, and once it is done, what it came to: the overrides, read
-     * again. */
-    private fun howItGoes(asked: HarmonicaAsked, job: Job?): String {
-        if (job == null) return ""
-        val details = esc(Status.detailsHref(job.id))
-        when (job.state) {
-            Job.FAILED -> {
-                val last = Choices.lastLine(job)
-                return "<p class=\"says failed\">Failed${if (last.isNotEmpty()) ": " + esc(last) else "."} " +
-                    "<a href=\"/$details\">Output</a></p>\n"
-            }
-            Job.CANCELLED -> return "<p class=\"says cancelled\">Cancelled before it ran.</p>\n"
-            Job.INTERRUPTED -> return "<p class=\"says waiting\">Interrupted: the server stopped mid-way. " +
-                "<a href=\"/$details\">Output</a></p>\n"
-        }
-        if (job.state != Job.DONE) {
-            val state = if (job.state == Job.QUEUED) "Queued · runs after those ahead." else "Reading it as you set it."
-            return "<p class=\"says ${job.state}\">${esc(state)}</p>\n"
-        }
-        val clearing = "--clear" in job.steps[0].args
-        if (clearing) {
-            if (asked.pin == null) return "<p class=\"says done\">Done · we guess its reading again.</p>\n"
-            return "<p class=\"says failed\">Done, but the [harmonica] entry remains. See the " +
-                "<a href=\"/$details\">output</a>.</p>\n"
-        }
-        if (asked.pin == null) {
-            return "<p class=\"says failed\">Done, but no [harmonica] entry pins it. See the " +
-                "<a href=\"/$details\">output</a>.</p>\n"
-        }
-        return "<p class=\"says done\">Done · read as ${esc(said(asked.now))}, as you set it.</p>\n"
+    /** _came_to: a box that says a request that is over didn't do what it was for, the overrides read again; "" for one
+     * that did: the tile it is read by now says it. */
+    private fun cameTo(asked: HarmonicaAsked, job: Job): String {
+        val output = "/${Status.detailsHref(job.id)}"
+        if (job.state != Job.DONE) return Parts.stopped(job.state, Choices.lastLine(job), output)
+        val cleared = "--clear" in job.steps[0].args
+        if (cleared == (asked.pin == null)) return ""
+        return Parts.rows(Parts.row("info", if (cleared) "Your choice is still there" else "It isn't read that way yet",
+                                    "See what it did", href = output, cls = "failed"))
     }
 
     /** The command a post queues, its title, its label, and the reading its key names: `caracole harmonica --tab=…
@@ -222,7 +194,7 @@ internal object HarmonicaPage {
         val song = asked.song
         val tab = asked.tab
         if (spec == null) {
-            return Triple("Back to our guess: ${tab.name} of ${song.display}", "Going back to our guess",
+            return Triple("Let caracole read ${tab.name} of ${song.display}", "Choosing how to read it again",
                           listOf("--clear"))
         }
         val options = if (isText(spec)) {

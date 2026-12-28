@@ -14,14 +14,14 @@ import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** lacuerda_search.py's gate, its failures and its search against Python's answers (vectors/lookup/
+/** lacuerda_search.py's gate, the page it says a query wants, and its search against Python's answers (vectors/lookup/
  * lacuerda_gate.jsonl and lacuerda_search.jsonl), and the cases a corpus line can't hold. */
 class LaCuerdaSearchTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val now = Instant.parse("2026-11-03T12:00:00Z")
 
-    @Test fun everyGateFailureAndCountAnswersAsPythonDid() = Misses("lookup/lacuerda_gate.jsonl").also { LaCuerdaReplay.gate(it) }.assertNone()
+    @Test fun everyGateAnswersAsPythonDid() = Misses("lookup/lacuerda_gate.jsonl").also { LaCuerdaReplay.gate(it) }.assertNone()
 
     /** The one request, the answer stored with its kv in one savepoint, the cache's copy within 30 days, one that
      * won't parse asked once more, errors that record nothing; those that parse a page wait on html-tree. */
@@ -32,39 +32,21 @@ class LaCuerdaSearchTest {
         assertEquals("", LaCuerdaSearch.queryKey("sol y luz"))
     }
 
-    @Test fun aFailureIsSaidAsTheRouteSaysItWithItsFullStop() {
-        val failure = LaCuerdaSearch.Failure(true, 1, "a page cut short", Stamps.micros(Instant.parse("2026-11-03T12:55:00Z")))
-        assertEquals(SearchGate("failed", "la flaca", "flaca",
-                                "LaCuerda's search for “la flaca” failed within the hour (a page cut short); not " +
-                                    "sent by itself before 3 Nov, 12:55."),
-                     SearchGate.of("la flaca", LaCuerdaSearch.Gate("failed", "flaca", failure = failure)))
-        assertNull(SearchGate.of("la flaca", null))
-    }
-
-    @Test fun aFailuresWordsAreCollapsedAndCutAt200CodePoints() {
-        TestDb.fresh(folder.root).use { database ->
-            database.writeBlocking { db ->
-                LaCuerdaSearch.recordFailure(db, "boca", now, " uno\n\tdos ")
-                LaCuerdaSearch.recordFailure(db, "flaca", now, "😀".repeat(250))
-                val failures = db.kvGet(LaCuerdaSearch.FAILED_KEY)!!
-                assertEquals("{\"boca\": {\"at\": \"2026-11-03T12:00:00Z\", \"error\": \"uno dos\"}, \"flaca\": {\"at\": " +
-                                 "\"2026-11-03T12:00:00Z\", \"error\": \"${"😀".repeat(200)}\"}}", failures)
-                val failed = LaCuerdaSearch.failed(db, "boca", now.plusSeconds(3599))!!
-                assertEquals(true to "uno dos", failed.own to failed.error)
-                assertNull(LaCuerdaSearch.failed(db, "boca", now.plusSeconds(3601)))
-            }
-        }
-    }
-
     @Test fun theGateSaysAutoThenAskedOnceASearchIsRecorded() {
         TestDb.fresh(folder.root).use { database ->
             database.writeBlocking { db ->
                 val cfg = PhoneConfig.DEFAULTS
-                assertEquals("auto", LaCuerdaSearch.gate(cfg, db, "corazón de tiza", strong = false, now = now)?.state)
-                assertNull(LaCuerdaSearch.gate(cfg, db, "corazón de tiza", strong = true, now = now))
-                db.kvSetJson(LaCuerdaSearch.KV_PREFIX + "corazon-tiza", JsonObject(mapOf("at" to JsonPrimitive("2026-11-02T12:00:00Z"))))
-                assertEquals(SearchGate("asked", "tiza corazón", "corazon-tiza", null),
-                             LaCuerdaSearch.gate(cfg, db, "tiza corazón", now))
+                fun gate(q: String, strong: Boolean = false, page: Boolean = false) =
+                    LaCuerdaSearch.gate(cfg, db, q, strong, page, now)
+                assertEquals("auto", gate("corazón de tiza")?.state)
+                assertNull(gate("corazón de tiza", strong = true))
+                val at = JsonObject(mapOf("at" to JsonPrimitive("2026-11-02T12:00:00Z")))
+                db.kvSetJson(LaCuerdaSearch.KV_PREFIX + "corazon-tiza", at)
+                assertEquals(LaCuerdaSearch.Gate("asked", "corazon-tiza", at), gate("tiza corazón"))
+                // a page it wants read is asked for once, beside the search asked already
+                assertEquals("auto", gate("tiza corazón", page = true)?.state)
+                LaCuerdaSearch.recordPage(db, "corazon-tiza")
+                assertEquals("asked", gate("tiza corazón", page = true)?.state)
             }
         }
     }

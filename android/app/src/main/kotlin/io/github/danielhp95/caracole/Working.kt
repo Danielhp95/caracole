@@ -91,9 +91,10 @@ internal class Working(
         /**
          * What the notification says of [jobs] (a queue's snapshot): of the job that runs, else the first to run, of
          * those the service keeps going (every kind but an index import), and how many more wait after it; null when
-         * none waits or runs. Of two that run (a long job of the phone's own letting a lookup queued behind it go
-         * first, JobQueue's yield: its `waitingFor`), the one that isn't waiting for the other: the lookup, so the
-         * shade moves with it rather than standing at the long job's last words. Its title says what is happening,
+         * none waits or runs. Of two that run, the one that isn't waiting for the other (its `waitingFor`: a long job
+         * of the phone's own letting a lookup queued behind it go first, or the catalogues' import waiting for the job
+         * that runs), so the shade moves with it rather than standing at the other's last words; of two that wait for
+         * neither (the catalogues' download beside a redraw), the first asked for. Its title says what is happening,
          * its text where it is at, so that the shade moves as it goes:
          * - a lookup: "Looking up {its song or the page it reads}", the line the library page shows for it
          *   (JobViews.line with [facts], what the library knows of its song) and, of several stages, "step 2 of 9";
@@ -112,7 +113,7 @@ internal class Working(
             val running = kept.filter { it.state == Job.RUNNING }
             val job = running.firstOrNull { it.waitingFor == 0 } ?: running.firstOrNull() ?: kept.firstOrNull()
                 ?: return null
-            val more = kept.size - 1
+            val more = kept.count { it.id != job.id && (it.state != Job.RUNNING || it.waitingFor > 0) }
             val waiting = if (more > 0) "$more waiting" else ""
             if (job.state != Job.RUNNING) return Shown("Waiting", listOf(what(job), waiting).filter { it.isNotEmpty() }.joinToString(" · "))
             val own = PhoneKinds.ALL[job.spec.kind]

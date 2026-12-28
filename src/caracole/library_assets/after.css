@@ -1,0 +1,20 @@
+/* What an update leaves to do (after.js; the owner's pick 5D of 2026-12-28): a card over the search box, a row each, its
+   name over its line, its button at the end; while its job goes, a bar under them in the button's place. */
+.after { margin: 12px 0 14px; padding: 12px 12px 4px; border-radius: var(--radius-m); background: var(--surface); }
+.after-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.after-top h2 { margin: 0; font-size: 1.02rem; }
+.after-row { display: flex; align-items: center; gap: 12px; min-height: calc(44 * var(--sp)); padding: 9px 0; }
+.after-row + .after-row { border-top: 1px solid var(--border); }
+.after-words { display: grid; flex: 1 1 0; gap: 2px; min-width: 0; }
+.after-name { font-weight: 600; }
+.after-said { color: var(--muted); font-size: .85rem; outline: none; overflow-wrap: anywhere; }
+.after .btn { flex: none; justify-content: center; min-width: calc(88 * var(--sp)); }
+.after-words > .how-far { margin-top: 4px; }
+.after-words > .how-far[hidden] { display: none; }
+/* On a phone, search takes the screen (library.css .search-mode). */
+@media (max-width: 719px) {
+  body.search-mode .after { display: none; }
+}
+@media (pointer: coarse) {
+  .after .btn { min-height: calc(44 * var(--sp)); }
+}

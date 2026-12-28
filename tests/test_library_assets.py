@@ -89,7 +89,8 @@ def test_every_file_of_the_folder_is_text_index_html_inlines():
     from caracole.library_page import SCRIPTS, STYLESHEETS, TEMPLATES
 
     names = sorted(p.name for p in HERE.iterdir() if p.suffix in (".css", ".js", ".html"))
-    assert names == sorted(n for n in STYLESHEETS + SCRIPTS + TEMPLATES if not n.startswith("../"))
+    # page.css is the small pages' alone (web/pages.py): index.html takes every other.
+    assert names == sorted([*(n for n in STYLESHEETS + SCRIPTS + TEMPLATES if not n.startswith("../")), "page.css"])
     for name in names:
         data = (HERE / name).read_bytes()
         # Read as bytes, so nothing turns a line's end into another; a page's hash is of exactly these.
@@ -100,6 +101,6 @@ def test_every_file_of_the_folder_is_text_index_html_inlines():
 def test_caracole_serves_own_pages_inline_the_shared_files_too():
     from caracole.web import pages
 
-    # A song in review's picker: its page and the library page's song lines draw the same one.
-    assert pages.PAGE_STYLE.startswith(text_of("base.css") + text_of("picker.css"))
+    # The tiles, rows and drawers of a song's card, then the small pages' own rules, and no other style.
+    assert pages.PAGE_STYLE == text_of("base.css") + text_of("tiles.css") + text_of("page.css")
     assert f"style-src {sha256_source(pages.PAGE_STYLE)};" in pages.PAGE_CSP

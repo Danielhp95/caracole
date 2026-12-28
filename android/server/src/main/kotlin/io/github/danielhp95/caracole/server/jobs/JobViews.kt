@@ -84,9 +84,9 @@ object JobViews {
      * there, and its song the one the job knows. */
     fun view(job: Job, queue: JobQueue, card: JsonObject? = null, songbooks: JsonObject? = null,
              facts: SongFacts? = null, songbookPage: String? = null, now: Instant = Instant.now()): JsonObject =
-        view(job, if (job.state == Job.QUEUED) queue.ahead(job) else 0,
+        view(job, queue.ahead(job),
              (card?.get("id") as? JsonPrimitive)?.content?.toLongOrNull() ?: job.songId, card, songbooks, facts,
-             songbookPage, now, behind = if (job.state == Job.QUEUED) behind(job, queue.snapshot()) else null)
+             songbookPage, now, behind = behind(job, queue.snapshot()))
 
     /**
      * A job as `/jobs.json` gives it; [ahead], the jobs waiting or running before a queued one; [songId], the song it
@@ -124,7 +124,7 @@ object JobViews {
             seen["count"] = JsonNull
             seen["outcome"] = if (shape.own) ownOutcome(job, kind) else if (kind in SYNCS) peerOutcome(shape) else JsonNull
         }
-        if (kind == PhoneKinds.REDRAW.kind) seen.putAll(redrawProgress(job))
+        if (kind == PhoneKinds.REDRAW.kind || kind == PhoneKinds.CATALOGUES.kind) seen.putAll(howFar(job))
         if (shown != line && line.link != null) seen["sheet"] = JsonPrimitive(line.link.second)
         if (kind == "song") seen.putAll(Outcomes.progress(shape, line, facts, now))
         val songbook = if (shape.own) null else Status.songbookOf(job.key)
@@ -137,21 +137,23 @@ object JobViews {
     }
 
     /**
-     * A Redraw's progress as the library page follows it (library.js, at its foot where it asked), as
-     * jobs_routes.redraw_progress gives caracole serve's: its one step, `steps`, with how far it has got as numbers
-     * (`done` of `total`, its stage's [Stage.done] and [Stage.total], null before it counts any), the step in hand
-     * (`at`) and its count in words, `count`, "120 / 312 sheets redrawn" (null before it counts any).
+     * How far a Redraw or the site catalogues' job has got, as the library page shows it in its row (after.js): its
+     * one step, `steps`, with `done` of `total` as numbers (its stage's [Stage.done] and [Stage.total]: the sheets, as
+     * jobs_routes.redraw_progress gives caracole serve's Redraw; the download's bytes, then the import's Ultimate
+     * Guitar tabs; null while it counts nothing), the step in hand (`at`), and a Redraw's count in words, `count`,
+     * "120 of 312" (null before it counts any, and for the catalogues, whose line says theirs).
      */
-    fun redrawProgress(job: Job): Map<String, JsonElement> {
-        val stage = job.stages.firstOrNull { it.name == PhoneKinds.REDRAW.stage.first }
+    private fun howFar(job: Job): Map<String, JsonElement> {
+        val redraw = job.spec.kind == PhoneKinds.REDRAW.kind
+        val (name, label) = PhoneKinds.ALL.getValue(job.spec.kind).stage
+        val stage = job.stages.firstOrNull { it.name == name }
         val done = stage?.done
         val total = stage?.total
-        val count = if (done != null && total != null) {
-            "${grouped(done)} / ${grouped(total)} sheet${if (total == 1L) "" else "s"} redrawn"
-        } else null
+        val count = if (redraw && done != null && total != null) "${grouped(done)} of ${grouped(total)}" else null
         return linkedMapOf(
             "steps" to JsonArray(listOf(JsonObject(linkedMapOf(
-                "name" to JsonPrimitive("Sheets"), "state" to JsonPrimitive(stage?.state ?: Job.WAITING),
+                "name" to JsonPrimitive(if (redraw) "Sheets" else label),
+                "state" to JsonPrimitive(stage?.state ?: Job.WAITING),
                 "done" to (done?.let(::JsonPrimitive) ?: JsonNull), "total" to (total?.let(::JsonPrimitive) ?: JsonNull),
             )))),
             "at" to JsonPrimitive(0),
@@ -206,14 +208,16 @@ object JobViews {
     }
 
     /**
-     * The job of the phone's own a queued [job] waits behind among [jobs] (the queue's snapshot): one queued before
-     * it that runs now, staged (a PhoneKinds' kind's, a sync's, an index import's: one that says how far it has got),
-     * and not letting the lookups queued go first meanwhile (JobQueue's yield: `waitingFor`); null for none, and for a
-     * job that isn't queued.
+     * The job of the phone's own a queued [job] waits behind among [jobs] (the queue's snapshot): one it waits for
+     * (JobQueue.waitsFor) that runs now, staged (a PhoneKinds' kind's, a sync's, an index import's: one that says how
+     * far it has got), and not letting the lookups queued go first meanwhile (JobQueue's yield: `waitingFor`), the
+     * first queued of two (a sync's: the catalogues that download, a redraw); null for none, and for a job that isn't
+     * queued.
      */
     fun behind(job: Job, jobs: List<Job>): Job? {
         if (job.state != Job.QUEUED) return null
-        return jobs.firstOrNull { it.id < job.id && it.state == Job.RUNNING && it.waitingFor == 0 && Shape(it).staged }
+        return jobs.filter { JobQueue.waitsFor(job, it) && it.state == Job.RUNNING && it.waitingFor == 0 && Shape(it).staged }
+            .minByOrNull { it.id }
     }
 
     /** "Queued · after …", or with others ahead "Queued · 3 requests ahead, now …": what [behind] is doing as
@@ -229,7 +233,8 @@ object JobViews {
      * (every row of GitHub's file, which the request has no part in), but its share, from the stage's done and total
      * ([Stage.done]), left out while there is none: "Queued · waits for the site catalogues to finish importing
      * (79 %)"; with others ahead, "Queued · 2 requests ahead, now the site catalogues importing (79 %)"; the job
-     * having said nothing yet, its name alone as ever.
+     * having said nothing yet, its name alone as ever. A sync, which waits from its download on (JobQueue.waitsFor),
+     * says "downloading" while it runs beside the queue's worker.
      */
     private fun behindCatalogues(ahead: Int, behind: Job): String {
         val stage = behind.stages.firstOrNull { it.state == Job.RUNNING }
@@ -238,10 +243,11 @@ object JobViews {
         val total = stage?.total
         val share = if (done != null && total != null && total > 0) " (${(done * 100 + total / 2) / total} %)" else ""
         val name = named(behind)
+        val doing = if (behind.beside) "downloading" else "importing"
         return when {
             !said -> if (ahead <= 1) "Queued · after $name" else "Queued · $ahead requests ahead, now $name"
-            ahead <= 1 -> "Queued · waits for $name to finish importing$share"
-            else -> "Queued · $ahead requests ahead, now $name importing$share"
+            ahead <= 1 -> "Queued · waits for $name to finish $doing$share"
+            else -> "Queued · $ahead requests ahead, now $name $doing$share"
         }
     }
 

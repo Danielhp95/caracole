@@ -1,6 +1,6 @@
 """caracole serve's answers to the library page's question after an upgrade that draws sheets in a new design
-(pages_design.py, docs/superpowers/specs/2026-12-04-sheet-design-version.md): the page asks at its foot while its data's
-``server.redraw`` says so (library_page.py, library.js), and each answer queues a ``caracole render``.
+(pages_design.py, docs/superpowers/specs/2026-12-04-sheet-design-version.md): the page asks in a card over its search
+box while its data's ``server.redraw`` says so (library_page.py, after.js), and each answer queues a ``caracole render``.
 
     POST /pages/redraw    Redraw: ``caracole render --redraw --progress`` queued (``REDRAW``), every sheet's page drawn in
                           this version's design, how far it has got in the Journal ("Redrawing sheets · 3 of 40")

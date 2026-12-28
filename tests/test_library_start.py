@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from helpers import browser
 from helpers.browser import CHROMIUM_MARKS
+from helpers.looks import EDGE, look
 
 from caracole.db import kv_set
 from caracole.library_page import WebControls, build_library_page, start_member, write_library_page
@@ -76,6 +77,7 @@ def test_hide_puts_it_away_for_good(conn, cfg, tmp_path):
     url = page_of(conn, cfg)
     with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
         page.open(url)
+        assert page.js(look("#start button.start-hide")) == EDGE
         page.click("#start button.start-hide")
         seen = page.js(CARD)
         assert page.js("document.getElementById('start')") is None, seen

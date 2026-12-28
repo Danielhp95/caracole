@@ -1,4 +1,4 @@
-/* The Sites tab (sites.js), in the song card's style (card.css: .card-sect, .card-label, .card-rows, .card-row): a box a
+/* The Sites tab (sites.js), in the song card's style (tiles.css: .card-sect, .card-label, .card-rows, .card-row): a box a
    kind of site, a row a site, at every width: its mark, its name over what it has, what your library keeps from it
    over its status. Open, a line under it, its facts in a box, a row each, its terms, and robots.txt, folded. */
 .sites { max-width: 47.5rem; margin-inline: auto; padding-top: 18px; }

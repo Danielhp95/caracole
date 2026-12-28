@@ -21,9 +21,6 @@ A small server from the standard library (``http.server``), in these parts:
 - history.py: the requests kept across a restart, ``state_dir/requests.jsonl``,
   the queue's own file: a line a request each time it changes, read back when
   the server starts, what waited or ran then interrupted.
-- top.py: the header every page caracole serve writes itself opens with, one line: the logo and the name, the
-  library's name and the server's badge for a library that isn't the usual one (library_name.py), the page's
-  title, its links.
 - status.py: the one line a request shows on its song's card, read from its
   job's steps and, once it is over, from the song's state; outcome.py: the
   Requests tab's own view of it, the running one's steps and a finished
@@ -55,7 +52,10 @@ A small server from the standard library (``http.server``), in these parts:
   youtube --sheet`` queued), transcribe_routes.py (a YouTube song's lyrics transcribed from its audio, its sheet
   made again over them: ``caracole transcribe`` queued) and audio_routes.py (an audio file uploaded, staged by
   audio_store.py, and its song's auto sheet: ``caracole audio --upload`` queued).
-  pages.py: the pages it writes itself (a song's picker, Remove's question, errors).
+  pages.py: the pages it writes itself (a song's picker, another version, how a harmonica tab is read, Remove's
+  question, errors): a × that leads back, the page's title and, for a library that isn't the usual one, its badge
+  (library_name.py), over a song card's parts (parts.py: a heading, tiles, rows, forms; the library page's own
+  styles, library_assets/page.css), with no script.
 - recording.py: a sheet's page sent with its song's recording in the empty place it keeps, and follow.py: the beats,
   chords and lines the page follows it by, from what was heard in it.
 - songbooks.py: the songbook forms, each queued as its ``caracole songbook``

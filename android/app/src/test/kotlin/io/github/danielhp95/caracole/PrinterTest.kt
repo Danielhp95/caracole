@@ -35,9 +35,9 @@ class PrinterTest {
 
     @Test fun `a refusal comes back in the server's words`() {
         val named = ask("http://127.0.0.1:8738/export.pdf?sheet=x/y/sheet%20(auto).html") {
-            json(409, """{"error":"This is the auto-chords sheet kept beside the song's own sheet."}""")
+            json(409, """{"error":"This is the auto-chords sheet kept beside the original."}""")
         }
-        assertEquals(Printer.Named.Refused(409, "This is the auto-chords sheet kept beside the song's own sheet."), named)
+        assertEquals(Printer.Named.Refused(409, "This is the auto-chords sheet kept beside the original."), named)
         assertEquals(Printer.Named.Refused(500, null), ask("http://127.0.0.1:8738/export.pdf") {
             Response(500, Body.Bytes("<!doctype html>".toByteArray()), mutableListOf("Content-Type" to "text/html"))
         })

@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.catalogues.CatalogueError
 import io.github.danielhp95.caracole.core.catalogues.CatalogueSource
 import io.github.danielhp95.caracole.core.catalogues.Catalogues
 import io.github.danielhp95.caracole.core.catalogues.Choice
+import io.github.danielhp95.caracole.core.catalogues.Fetched
 import io.github.danielhp95.caracole.core.catalogues.Limited
 import io.github.danielhp95.caracole.core.catalogues.Names
 import io.github.danielhp95.caracole.core.catalogues.choose
@@ -39,8 +40,10 @@ import java.time.Instant
 
 /**
  * `caracole catalogues [--metered-ok]` (the phone's own command, PhoneKinds' catalogues kind): every site's index the
- * laptop publishes in GitHub's release (core.catalogues), this app's schema's newest file downloaded and merged, on
- * the queue's one worker, so never beside a lookup's write or any other job's. Its one stage, `catalogues`, says:
+ * laptop publishes in GitHub's release (core.catalogues), this app's schema's newest file downloaded and merged. It
+ * begins beside the queue's worker (JobSpec.beside), so that a redraw or a lookup asked for while it downloads runs
+ * meanwhile; the merge has the queue to itself (JobContext.alone), so never beside a lookup's write or any other
+ * job's. Its one stage, `catalogues`, says:
  *
  * 1. a time GitHub said to ask again after (kv [Catalogues.NOT_BEFORE]) still to come ([Catalogues.holdBack]): [Limited]'s
  *    words, a failure, with no request (a record that isn't a time is none);
@@ -54,10 +57,10 @@ import java.time.Instant
  *    network;
  * 4. less room in `stateDir` than [Catalogues.ROOM_FACTOR] times the file ([free]): "The import needs about 1.2 GB
  *    free; the phone has 700 MB.", nothing downloaded;
- * 5. the lookups queued meanwhile let go first (JobContext.yieldToQueued, holding no write), then the file
- *    downloaded ([download]: unpacked and checked) into `stateDir/cache/catalogues/`, saying "Downloading · 31 of
- *    52 MB" as it goes;
- * 6. the lookups queued meanwhile let go first again, then, in one write, merged (IndexTransfer.merge, `notAfter` the
+ * 5. the file downloaded ([download]: unpacked and checked) into `stateDir/cache/catalogues/`, saying "Downloading ·
+ *    31 of 52 MB" as it goes, and as numbers (JobContext.progress), the bar of the library page's row;
+ * 6. "Downloaded · importing next" ([NEXT]) while another job runs, then, with the queue to itself, the lookups queued
+ *    meanwhile let go first (JobContext.yieldToQueued) and, in one write, merged (IndexTransfer.merge, `notAfter` the
  *    clock and a day, as a sync's merge: no record dated later is newer than the phone's), saying each step of it
  *    (MergeProgress.words: "Comparing with the phone's index", "Importing · Ultimate Guitar · 600,000 of 1,521,145
  *    tabs", "Importing · harptabs.com", "Making the search index ready"), kv [Catalogues.IMPORTED] its name once the
@@ -100,7 +103,7 @@ class CataloguesRunner(
         val kind = PhoneKinds.CATALOGUES
         val args = if (meteredOk) listOf(COMMAND, METERED_OK) else listOf(COMMAND)
         return JobSpec(title = kind.title, key = kind.key + (if (meteredOk) GO else ""), kind = kind.kind,
-                       stages = listOf(kind.stage), display = kind.display, join = false,
+                       stages = listOf(kind.stage), display = kind.display, join = false, beside = true,
                        run = { context -> run(args, context) })
     }
 
@@ -175,25 +178,35 @@ class CataloguesRunner(
         }
         if (!cache.isDirectory && !cache.mkdirs()) throw CatalogueError("The phone's storage failed: no ${cache.name} folder.")
         val to = File(cache, take.file.name.removeSuffix(".gz"))
-        context.yieldToQueued()  // the lookups queued as GitHub was asked go first: the download takes minutes
         doing(downloading(0, bytes), DOWNLOADING)
         context.stoppable(true)  // a Stop ends the download at its next chunk: the file deleted, nothing merged
         val fetched = download(http, take.file, to, source.redirects) { got ->
             if (context.stopAsked) throw Stopped()
+            context.progress(STAGE, got, bytes)
             doing(downloading(got, bytes), DOWNLOADING)
         }
-        paced.flush()  // "Downloading · 52 of 52 MB", its last count, before the lookups go
-        context.yieldToQueued()  // and those queued as it came, before the merge's write holds the worker for a minute
-        context.stoppable(false)  // the merge is one write: whole or nothing, never stopped in its middle
-        if (context.stopAsked) throw Stopped()  // asked as the last bytes came, or while the lookups ran
-        val unknown = try {
+        paced.flush()  // "Downloading · 52 of 52 MB", its last count, before it waits or the lookups go
+        val unknown = context.alone(waits = { doing(NEXT) }) {
+            context.yieldToQueued()  // the lookups queued as the file came, before the merge's write takes a minute
+            context.stoppable(false)  // the merge is one write: whole or nothing, never stopped in its middle
+            if (context.stopAsked) throw Stopped()  // asked as the last bytes came, or while the lookups ran
+            merged(take, fetched, context, paced)
+        } ?: throw Stopped()  // asked while it waited for its turn
+        context.stage(STAGE, "done", PhoneKinds.fill(kind.done, "date" to date(take.named, clock())) +
+            (if (unknown.isEmpty()) "" else "." + unknown(unknown)))
+    }
+
+    /** The file [fetched] merged in one write and recorded, each step said ([paced]); the sites it holds that this
+     * version doesn't know. A failure of the merge, or of the database, in its words. */
+    private suspend fun merged(take: Choice.Take, fetched: Fetched, context: JobContext, paced: Paced): List<String> =
+        try {
             parts.database.write { db ->
                 val merged = IndexTransfer.merge(db, fetched.file, Stamps.of(clock()), notAfter = notAfter(),
                                                  chunk = chunk, progress = {
                                                      val tabs = it.action == MergeProgress.TAB  // a share of UG's rows
                                                      context.progress(STAGE, if (tabs) it.done else null,
                                                                       if (tabs) it.total else null)
-                                                     doing(it.words(), it.step)
+                                                     paced.say(it.words(), it.step)
                                                  })
                 MergedIndexes.record(db, merged)  // what the file read: a sync asks the computer only for newer
                 db.kvSet(Catalogues.IMPORTED, take.file.name)
@@ -211,13 +224,10 @@ class CataloguesRunner(
             throw CatalogueError("The phone's database failed: ${e.message ?: e::class.simpleName}.", e)
         } finally {
             // The merge began: whatever it took, the WAL it grew given back and the search's answers forgotten.
-            doing(MergeProgress.TIDYING)
+            paced.say(MergeProgress.TIDYING)
             quietly { parts.database.checkpoint() }
             forget()
         }
-        context.stage(STAGE, "done", PhoneKinds.fill(kind.done, "date" to date(take.named, clock())) +
-            (if (unknown.isEmpty()) "" else "." + unknown(unknown)))
-    }
 
     /** The latest time a merged record may say it was read at (IndexTransfer.merge's `notAfter`): the clock and a day
      * more, for the laptop's clock ahead of the phone's, as a sync's merge (SyncEngine). */
@@ -270,6 +280,9 @@ class CataloguesRunner(
         private const val STAGE = "catalogues"
         private const val THE_FILE = "the file"
         private const val LISTING = "Asking GitHub for the catalogues"
+
+        /** What it says while the file is in and another job runs. */
+        private const val NEXT = "Downloaded · importing next"
 
         /** The download's step, whatever its count says (Paced). */
         private const val DOWNLOADING = "downloading"

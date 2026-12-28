@@ -60,6 +60,7 @@ class LibraryPageTest {
             held = ids("held"), removing = ids("removing"), jobs = of.getValue("jobs").jsonArray.map { it.jsonObject },
             start = StartCard.of(hasIndex = false, synced = false),
             behind = Behind.of("1.0.0", KnownComputer.Known("Studio", "0.9.0")),
+            catalogues = of.getValue("catalogues").jsonObject.getValue("said").jsonPrimitive.content,
             page = of.getValue("page").jsonPrimitive.content,
         )
         assertEquals<JsonElement?>(of.getValue("start"), controls.start)
@@ -67,7 +68,7 @@ class LibraryPageTest {
         val member = page.withServer(mirroredData(emptyList()), controls).getValue("server").jsonObject
         assertEquals(server.getValue("member"), member)
         assertEquals(listOf("csrf", "busy", "active", "removing", "jobs", "guitar", "youtube", "transcribe", "audio",
-                            "lyricsSearch", "page", "start", "behind"),
+                            "lyricsSearch", "page", "start", "behind", "catalogues"),
                      member.keys.toList())
         assertEquals(JsonPrimitive(true), member.getValue("lyricsSearch"))  // lyrics searched under a name: LyricsRoutes
         assertEquals(listOf("ok", "why", "off"), member.getValue("youtube").jsonObject.keys.toList())

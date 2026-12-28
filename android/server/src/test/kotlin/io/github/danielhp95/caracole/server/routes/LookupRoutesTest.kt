@@ -2,6 +2,9 @@ package io.github.danielhp95.caracole.server.routes
 
 import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
+import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaArtist
+import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearchAnswer
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
@@ -223,7 +226,11 @@ class LookupRoutesTest {
         assertNotFetchedYet(fetched.id)
         val none = post("/versions/keep-more", "song" to "$id")
         assertEquals(409, none.status, "a song with no UG version has none to keep")
-        val unread = post("/lacuerda/artist", "name" to "Fito Páez")
+        phone.parts.database.writeBlocking { db ->  // an artist LaCuerda's listings name, their page not read yet
+            LaCuerda.storeSearch(db, LaCuerdaSearchAnswer(artists = listOf(LaCuerdaArtist("fito_paez", "Fito Páez", 128))),
+                                 "2026-11-03T12:00:00Z")
+        }
+        val unread = post("/lacuerda/artist", "slug" to "fito_paez")
         assertEquals(202, unread.status, unread.json.toString())
         assertEquals("lacuerda-artist", done(jobOf(unread)).spec.kind)
     }

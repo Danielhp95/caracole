@@ -207,7 +207,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 21  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 22  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -233,7 +233,9 @@ PAGES_VERSION = 21  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # Scroll two chevrons down, no longer Export PDF's arrow onto a line; the versions list's Guitar Pro file, text tab and
 # game tab each a glyph of its own, no longer one guitar (2026-12-20); 21: Play, where caracole serve sends the page with
 # its song's recording: the recording heard, its beats in a strip at the foot, the line, chord and bar sounding lit
-# (2026-12-27)
+# (2026-12-27); 22: the Mode menu marks the song's mode "original", no longer "the song's own"; the
+# capo's Reset and the settings' Reset all are buttons to be seen; the versions list, opened from a file, says Make it
+# the default and Let caracole pick (2026-12-28)
 # A sheet's empty place for its song's recording, the block ``recording`` (viewer/player.js reads it): caracole serve
 # fills it as it sends the page (web/recording.py), so nothing of a recording is ever in the library, and a page opened
 # from its file, or in the app's copy, finds null there and offers no Play.
@@ -1391,7 +1393,7 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <span class="stepper" role="group" aria-labelledby="awake-lab"><button type="button" id="awake-down" aria-label="Fewer minutes" aria-disabled="false">−</button>
 <output id="awake-at">10 min</output><button type="button" id="awake-up" aria-label="More minutes" aria-disabled="false">+</button></span></div>
 <p class="hint" id="full-hint" data-hint>A double tap beside the song hides the controls.</p></div>
-<div class="panel-end ruled"><button type="button" class="quiet" id="reset-all">Reset all</button></div>
+<div class="panel-end ruled"><button type="button" class="edge" id="reset-all">Reset all</button></div>
 </section>
 """ + _KEY_LIST + """<section class="sheet-ui card" id="card" hidden role="dialog" aria-labelledby="card-name">
 <header class="ui-head"><h2 id="card-name" tabindex="-1"></h2>

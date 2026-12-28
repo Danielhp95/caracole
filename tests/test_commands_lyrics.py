@@ -86,13 +86,14 @@ class FakeLaCuerda:
     def __init__(self, pages=None, status: int | None = None):
         self.pages = dict(pages or {})
         self.status = status
+        self.statuses: dict[str, int] = {}  # one address's own
         self.requests: list[str] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         self.requests.append(url)
-        if self.status is not None:
-            return httpx.Response(self.status, text="nope")
+        if self.status is not None or url in self.statuses:
+            return httpx.Response(self.statuses.get(url, self.status), text="nope")
         if url in self.pages:
             return httpx.Response(200, text=self.pages[url])
         slug = request.url.path.strip("/")
@@ -803,9 +804,9 @@ def test_lacuerda_search_asks_once_and_puts_what_it_answers_in_the_index(tmp_pat
     try:
         assert [(h.artist, h.title) for h in li.find(conn, "corazon de tiza").songs] == [
             ("Los Imaginarios", "Corazón de Tiza"), ("Marea Baja", "Corazón de Tiza")]
-        # A lookup's request, in the hour's lookups and in their share of them that searches take.
+        # A lookup's request, in the hour's lookups.
         [run_name] = [r[0] for r in conn.execute("SELECT run FROM events WHERE provider = 'lacuerda'")]
-        assert run_name.startswith("lookup:lacuerda-search:")
+        assert run_name.startswith("lookup:")
         said = db.kv_get_json(conn, "lacuerda:search:corazon-tiza")
         assert (said["songs"], said["artists"]) == (2, 0) and said["at"]
     finally:
@@ -830,6 +831,7 @@ def test_lacuerda_search_asks_again_after_30_days(tmp_path, sites, quick):
     import gzip  # noqa: F401 (the cache's bodies are gzipped; only their meta is aged here)
     import hashlib
 
+    listing(tmp_path, ("estopa", "Estopa", 159), letter="e")  # its lists read: no name to ask for beside the search
     sites.lacuerda.pages[SEARCH_URL] = nothing_found()  # a month ago, LaCuerda had nothing
     assert run(tmp_path, "lacuerda", "--search", "corazon de tiza").stdout.startswith("Nothing found: ")
     month = (datetime.now(UTC) - timedelta(days=31)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -857,6 +859,7 @@ def test_lacuerda_search_asks_again_after_30_days(tmp_path, sites, quick):
 
 
 def test_lacuerda_search_that_finds_nothing_says_so_and_a_query_it_cant_read_asks_nothing(tmp_path, sites, quick):
+    listing(tmp_path, ("estopa", "Estopa", 159), letter="e")
     sites.lacuerda.pages[SEARCH_URL] = nothing_found()
     result = run(tmp_path, "lacuerda", "--search", "corazon de tiza")
     assert result.exit_code == 0 and result.stdout == "Nothing found: LaCuerda has no song for “corazon de tiza”.\n"
@@ -869,18 +872,13 @@ def test_lacuerda_search_that_finds_nothing_says_so_and_a_query_it_cant_read_ask
     assert sites.lacuerda.requests == [SEARCH_URL]
 
 
-def test_lacuerda_search_keeps_to_its_share_of_the_hours_lookups_unless_asked_by_hand(tmp_path, sites, quick):
+def test_lacuerda_search_keeps_to_the_hours_lookups_alone(tmp_path, sites, quick):
+    # The owner's choice of 2026-12-28, "always ask la cuerda": no share of its own, the hour's 60 lookups alone.
     sites.lacuerda.pages[SEARCH_URL] = tiza_answer()
-    lookup_events(tmp_path, "lookup:lacuerda-search:x", 20)
-    result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--auto")
-    assert result.exit_code == 0 and sites.lacuerda.requests == []
-    assert result.stdout.startswith("Not searched: this hour's 20 automatic searches are spent")
-    assert searched(result) == "Not searched: this hour's 20 automatic searches are spent. Ask LaCuerda asks anyway."
-    # Asked by hand (the page's button, or a terminal), within the hour's lookups.
+    lookup_events(tmp_path, "lookup:x", 59)
     assert run(tmp_path, "lacuerda", "--search", "corazon de tiza").stdout.startswith("Searched: LaCuerda has 2")
     assert sites.lacuerda.requests == [SEARCH_URL]
     sites.lacuerda.pages[SEARCH_URL.replace("tiza", "papel")] = tiza_answer()
-    lookup_events(tmp_path, "lookup:x", 39)  # with the 21 searches, the hour's 60 lookup requests
     result = run(tmp_path, "lacuerda", "--search", "corazon de papel")
     assert result.exit_code == 0 and sites.lacuerda.requests == [SEARCH_URL]
     assert searched(result) == "Not searched: no more asks of LaCuerda this hour."
@@ -928,56 +926,19 @@ def test_lacuerda_search_progress_says_how_it_goes_for_the_job_page(tmp_path, si
     assert result.stdout.splitlines()[-1] == events[-1]["detail"]
 
 
-def test_lacuerda_search_that_failed_isnt_sent_by_the_page_again_within_the_hour_but_by_hand_it_is(tmp_path, sites,
-                                                                                                  quick):
+def test_lacuerda_search_that_failed_goes_again_the_next_time_it_is_asked(tmp_path, sites, quick):
     sites.lacuerda.status = 500
-    result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--auto")
-    assert result.exit_code == 0 and searched(result) == "Not searched: LaCuerda failed."
-    assert sites.lacuerda.requests == [SEARCH_URL]
-    # LaCuerda answers again, but the page's own search of that query waits an hour: an answer caracole can't read
-    # isn't asked for again on every page that shows the query. Its words in any order are the same query.
+    for q in ("corazon de papel", "corazon de cristal", "corazon de piedra", "corazon de tiza"):
+        result = run(tmp_path, "lacuerda", "--search", q)
+        assert result.exit_code == 0 and searched(result) == "Not searched: LaCuerda failed."
+    assert len(sites.lacuerda.requests) == 4  # each was asked: a failure holds back no other
     sites.lacuerda.status = None
     sites.lacuerda.pages[SEARCH_URL] = tiza_answer()
-    result = run(tmp_path, "lacuerda", "--search", "tiza corazon", "--auto")
-    assert result.exit_code == 0 and sites.lacuerda.requests == [SEARCH_URL]
-    assert searched(result) == "Not searched: LaCuerda's search for “tiza corazon” failed within the hour."
-    assert "not sent by itself before " in result.stdout and "HTTP 500" in result.stdout
-    assert result.stdout.rstrip().endswith("Ask LaCuerda or Try again asks now.")
-    # By hand (its button, Try again, a terminal) it asks, and an answer clears the failure.
     assert run(tmp_path, "lacuerda", "--search", "corazon de tiza").stdout.startswith("Searched: LaCuerda has 2")
-    assert sites.lacuerda.requests == [SEARCH_URL] * 2
-    conn = open_db(tmp_path)
-    try:
-        assert db.kv_get_json(conn, "lacuerda:search-failed") == {}
-    finally:
-        conn.close()
+    assert sites.lacuerda.requests[-1] == SEARCH_URL and len(sites.lacuerda.requests) == 5
 
 
-def test_lacuerda_search_after_three_failures_in_an_hour_the_page_sends_none_by_itself(tmp_path, sites, quick):
-    sites.lacuerda.status = 500
-    for q in ("corazon de papel", "corazon de cristal", "corazon de piedra"):
-        assert searched(run(tmp_path, "lacuerda", "--search", q, "--auto")) == "Not searched: LaCuerda failed."
-    assert len(sites.lacuerda.requests) == 3
-    sites.lacuerda.status = None
-    sites.lacuerda.pages[SEARCH_URL] = tiza_answer()
-    result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--auto")
-    assert searched(result) == "Not searched: 3 LaCuerda searches failed this hour."
-    assert "none sent by itself before " in result.stdout and len(sites.lacuerda.requests) == 3
-    # An hour after the first of them, two failed in the last hour: the page's own searches go again.
-    conn = open_db(tmp_path)
-    try:
-        failed = db.kv_get_json(conn, "lacuerda:search-failed")
-        assert sorted(failed) == ["corazon-cristal", "corazon-papel", "corazon-piedra"]
-        failed["corazon-papel"]["at"] = (datetime.now(UTC) - timedelta(minutes=61)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        db.kv_set_json(conn, "lacuerda:search-failed", failed)
-        conn.commit()
-    finally:
-        conn.close()
-    result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--auto")
-    assert result.stdout.startswith("Searched: LaCuerda has 2") and sites.lacuerda.requests[-1] == SEARCH_URL
-
-
-def test_lacuerda_search_that_the_index_or_your_library_answers_sends_no_request(tmp_path, sites, quick):
+def test_lacuerda_search_that_the_index_answers_sends_no_request(tmp_path, sites, quick):
     # Soda Stereo's page is in the HTTP cache, not in the index: the search puts it there first, from the cache,
     # and then has its answer with no request.
     sites.lacuerda.pages[SODA] = (LACUERDA_FIXTURES / "artist.html").read_text(encoding="utf-8")
@@ -988,24 +949,138 @@ def test_lacuerda_search_that_the_index_or_your_library_answers_sends_no_request
         conn.commit()
     finally:
         conn.close()
-    result = run(tmp_path, "lacuerda", "--search", "persiana americana", "--auto")
+    result = run(tmp_path, "lacuerda", "--search", "persiana americana")
     assert result.exit_code == 0 and sites.lacuerda.requests == [SODA]
-    assert result.stdout == ("Found already: “persiana americana” is in your library or LaCuerda's catalogue. "
-                             "No ask sent.\n")
-    assert searched(result) == "Found already: “persiana americana” is in your library or LaCuerda's catalogue. No ask sent."
-    # A song of yours the query names: you are looking through your songs, and LaCuerda isn't asked.
-    seed(tmp_path, ("Oasis", "Wonderwall"))
-    result = run(tmp_path, "lacuerda", "--search", "oasis wonderwall")
-    assert result.stdout.startswith("Found already: ") and sites.lacuerda.requests == [SODA]
+    assert result.stdout == "Found already: “persiana americana” is in LaCuerda's catalogue. No ask sent.\n"
+    assert searched(result) == "Found already: “persiana americana” is in LaCuerda's catalogue. No ask sent."
+
+
+def test_lacuerda_search_asks_for_a_song_you_have_too(tmp_path, sites, quick):
+    # "Always ask la cuerda": a song of yours by that title is no answer of LaCuerda's.
+    seed(tmp_path, ("Los Imaginarios", "Corazón de Tiza"))
+    sites.lacuerda.pages[SEARCH_URL] = tiza_answer()
+    result = run(tmp_path, "lacuerda", "--search", "corazon de tiza")
+    assert result.stdout.startswith("Searched: LaCuerda has 2 songs") and sites.lacuerda.requests == [SEARCH_URL]
+
+
+# --- the page of the artist a search names ---------------------------------------------------------------
+
+SODA_READ = "Read: LaCuerda's page of Soda Stereo lists 14 songs."
+
+
+def search_url_of(query: str) -> str:
+    from caracole.lacuerda import search_url
+
+    return search_url(query)
+
+
+def listing(tmp_path, *artists: tuple[str, str, int], letter: str = "s", complete: bool = True) -> None:
+    """LaCuerda's listing of ``artists`` (their page's slug, name and songs) read, and with it all of them, or that
+    letter alone."""
+    from caracole import lacuerda_index as li
+    from caracole.lacuerda import LCArtist
+
+    conn = open_db(tmp_path)
+    try:
+        li.store_artists(conn, f"tabs/{letter}/index0.html", [LCArtist(*a) for a in artists])
+        db.kv_set_json(conn, li.PAGES_KEY, {f"tabs/{letter}/index0.html": {"pages": ["index0.html"]}})
+        if complete:
+            db.kv_set(conn, li.COMPLETE_KEY, "2026-10-19T03:00:00Z")
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def soda_songs(tmp_path) -> int:
+    from caracole.lacuerda_index import artist_songs
+
+    conn = open_db(tmp_path)
+    try:
+        return len(artist_songs(conn, "soda_stereo"))
+    finally:
+        conn.close()
+
+
+def test_lacuerda_search_for_an_artist_it_lists_reads_their_page_in_the_searchs_place(tmp_path, sites, quick):
+    # All their songs for the one request, where the search would bring those it lists first.
+    listing(tmp_path, ("soda_stereo", "Soda Stereo", 14))
+    sites.lacuerda.pages[SODA] = (LACUERDA_FIXTURES / "artist.html").read_text(encoding="utf-8")
+    result = run(tmp_path, "lacuerda", "--search", "soda stereo")
+    assert result.exit_code == 0 and result.stdout == SODA_READ + "\n" and searched(result) == SODA_READ
+    assert sites.lacuerda.requests == [SODA] and soda_songs(tmp_path) == 14
+    # Read, their page answers from then on.
+    assert run(tmp_path, "lacuerda", "--search", "soda stereo").stdout.startswith("Found already: ")
+    assert sites.lacuerda.requests == [SODA]
+
+
+def test_lacuerda_search_for_an_artists_song_reads_their_page_and_searches_for_one_it_lacks(tmp_path, sites, quick):
+    listing(tmp_path, ("soda_stereo", "Soda Stereo", 14))
+    sites.lacuerda.pages[SODA] = (LACUERDA_FIXTURES / "artist.html").read_text(encoding="utf-8")
+    assert run(tmp_path, "lacuerda", "--search", "soda stereo persiana americana").stdout == SODA_READ + "\n"
+    assert sites.lacuerda.requests == [SODA]
+    tiza = search_url_of("soda stereo corazon de tiza")
+    sites.lacuerda.pages[tiza] = tiza_answer()
+    result = run(tmp_path, "lacuerda", "--search", "soda stereo corazon de tiza")  # a title their page lacks
+    assert result.stdout.startswith("Searched: LaCuerda has 2 songs") and sites.lacuerda.requests == [SODA, tiza]
+
+
+def test_lacuerda_search_for_a_name_its_lists_dont_reach_yet_reads_their_page_after_the_search(tmp_path, sites, quick):
+    listing(tmp_path, ("estopa", "Estopa", 159), letter="e", complete=False)  # E alone: S may hold Soda Stereo
+    sites.lacuerda.pages[search_url_of("soda stereo")] = nothing_found()
+    sites.lacuerda.pages[SODA] = (LACUERDA_FIXTURES / "artist.html").read_text(encoding="utf-8")
+    result = run(tmp_path, "lacuerda", "--search", "soda stereo")
+    assert result.exit_code == 0 and result.stdout == SODA_READ + "\n"
+    assert sites.lacuerda.requests == [search_url_of("soda stereo"), SODA] and soda_songs(tmp_path) == 14
+
+
+def test_lacuerda_search_for_a_name_with_no_page_says_what_the_search_found_and_asks_neither_again(tmp_path, sites,
+                                                                                                    quick):
+    listing(tmp_path, ("estopa", "Estopa", 159), letter="e", complete=False)
+    caifanes = search_url_of("caifanes")
+    sites.lacuerda.pages[caifanes] = nothing_found()
+    result = run(tmp_path, "lacuerda", "--search", "caifanes")
+    assert result.stdout == "Nothing found: LaCuerda has no song for “caifanes”.\n"
+    assert sites.lacuerda.requests[0] == caifanes and len(sites.lacuerda.requests) > 1  # their page asked for too
+    asked = list(sites.lacuerda.requests)
+    assert run(tmp_path, "lacuerda", "--search", "caifanes").stdout.startswith("Searched: LaCuerda, asked for")
+    assert sites.lacuerda.requests == asked
+
+
+def test_lacuerda_search_asked_before_reads_the_page_it_never_asked_for(tmp_path, sites, quick):
+    # A query searched by a caracole that read no page (or whose read failed): the page alone is asked for now.
+    listing(tmp_path, ("soda_stereo", "Soda Stereo", 14))
+    conn = open_db(tmp_path)
+    try:
+        db.kv_set_json(conn, "lacuerda:search:soda-stereo",
+                       {"at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "songs": 0, "artists": 0, "stated": 0})
+        conn.commit()
+    finally:
+        conn.close()
+    sites.lacuerda.pages[SODA] = (LACUERDA_FIXTURES / "artist.html").read_text(encoding="utf-8")
+    assert run(tmp_path, "lacuerda", "--search", "soda stereo").stdout == SODA_READ + "\n"
+    assert sites.lacuerda.requests == [SODA]
+
+
+def test_lacuerda_search_whose_page_fails_says_so_keeps_what_was_found_and_asks_for_the_page_again(tmp_path, sites,
+                                                                                                    quick):
+    listing(tmp_path, ("estopa", "Estopa", 159), letter="e", complete=False)
+    first = search_url_of("soda stereo")
+    sites.lacuerda.pages[first] = nothing_found()
+    sites.lacuerda.statuses[SODA] = 500
+    result = run(tmp_path, "lacuerda", "--search", "soda stereo")
+    assert result.exit_code == 0 and searched(result) == "Not read: LaCuerda failed."
+    del sites.lacuerda.statuses[SODA]
+    sites.lacuerda.pages[SODA] = (LACUERDA_FIXTURES / "artist.html").read_text(encoding="utf-8")
+    assert run(tmp_path, "lacuerda", "--search", "soda stereo").stdout == SODA_READ + "\n"
+    assert [u for u in sites.lacuerda.requests if u == first] == [first]  # the search answered: asked once
 
 
 # --- another lookup in the lane --------------------------------------------------------------------------
 
 
 def test_a_lacuerda_search_checks_its_gate_and_sends_in_one_turn(tmp_path, sites, quick, monkeypatch):
-    # In the lane, its gate (asked, answered, the hour, a failure, the hour's automatic searches) is read under the
-    # lock and spent on its one request, its client's first: no turn between them, in which another lookup in the
-    # lane could spend it.
+    # In the lane, its gate (asked, answered, the hour) is read under the lock and spent on its request, its client's
+    # first: no turn between them, in which another lookup in the lane could spend it.
     turns: list[int] = []
     in_the_lane: list[bool] = []
     asked = sites.lacuerda.handler
@@ -1022,7 +1097,7 @@ def test_a_lacuerda_search_checks_its_gate_and_sends_in_one_turn(tmp_path, sites
     monkeypatch.setattr(_common, "pass_turn", turn)
     sites.lacuerda.pages[SEARCH_URL] = tiza_answer()
 
-    result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--auto", "--progress")
+    result = run(tmp_path, "lacuerda", "--search", "corazon de tiza", "--progress")
 
     assert result.exit_code == 0, result.output
     assert result.stdout.splitlines()[-1] == "Searched: LaCuerda has 2 songs for “corazon de tiza”, in the catalogue."
@@ -1197,11 +1272,6 @@ def test_registering_the_commands_imports_neither_pass(tmp_path):
     )
     assert result.returncode == 0, result.stderr[-2000:]
     assert result.stdout.strip() == "[]"
-    # The help's share of the hour's lookups, written there so that registering imports no pass, is the pass's.
-    from caracole import lacuerda_search
-    from caracole.commands.lyrics import LACUERDA_SEARCHES_PER_HOUR
-
-    assert LACUERDA_SEARCHES_PER_HOUR == lacuerda_search.SEARCHES_PER_HOUR
 
 
 def test_lyrics_asks_azlyrics_for_a_song_the_others_missed(tmp_path, sites):

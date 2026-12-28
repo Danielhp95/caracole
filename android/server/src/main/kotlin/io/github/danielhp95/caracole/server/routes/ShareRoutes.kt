@@ -16,26 +16,38 @@ import io.github.danielhp95.caracole.server.http.Request
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.http.Route
 import io.github.danielhp95.caracole.server.http.RouteModule
+import io.github.danielhp95.caracole.server.routes.library.Answers
 import io.github.danielhp95.caracole.server.routes.search.Looked
 import io.github.danielhp95.caracole.server.routes.search.SearchQuery
+import io.github.danielhp95.caracole.server.routes.search.text
 import io.github.danielhp95.caracole.server.routes.share.AudioSharePage
 import io.github.danielhp95.caracole.server.routes.share.FromVideo
+import io.github.danielhp95.caracole.server.routes.share.Hero
 import io.github.danielhp95.caracole.server.routes.share.SharePage
+import io.github.danielhp95.caracole.server.routes.share.SharePictures
 import io.github.danielhp95.caracole.server.routes.share.ShareView
+import io.github.danielhp95.caracole.server.routes.share.SharedArtist
+import io.github.danielhp95.caracole.server.routes.share.Site
 import io.github.danielhp95.caracole.server.routes.share.SongLine
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /**
- * A song shared to the app from a music app (the app's ShareLinkActivity: Android's share sheet, text alone), the
- * phone's own page, which caracole serve has none of:
+ * A song or an artist shared to the app from a music app (the app's ShareLinkActivity: Android's share sheet, text
+ * alone), the phone's own page, which caracole serve has none of:
  *
  *     GET /share?text=&subject=&extra_title=&from=   what the app sent (EXTRA_TEXT, EXTRA_SUBJECT, EXTRA_TITLE, the
  *                                                    sender's package): the song it names read (SharedText, then
- *                                                    read_names), searched as /api/search searches, and the menu
- *     GET /share?artist=&title=&app=                 the names typed (its Edit), searched again
+ *                                                    read_names), searched as /api/search searches, and what to do with
+ *                                                    it; or the artist it names, and their songs
+ *     GET /share?artist=&title=&app=                 the names typed, searched again; an artist alone, their page
+ *     GET /share/picture?link=                       the picture at the page's head (SharePictures): the cover, the photo
+ *                                                    or the thumbnail of what the link names
  *     POST /share                                    Read the link: the share's fields again (text, subject,
  *                                                    extra_title, from) with the form token, its link's service asked
- *     GET /share/cancel                              Cancel: the library page (303); the app leaves the share instead
+ *     GET /share/cancel                              its ×: the library page (303); the app leaves the share instead
  *     GET /share/audio?upload=ID                     an audio file shared to the app (ShareActivity staged it), its
  *                                                    page: the file, its guess, Make sheet (POST /audio); with no
  *                                                    upload (`name=`: a phone that makes no sheet here), why not
@@ -53,17 +65,27 @@ import kotlinx.serialization.json.JsonPrimitive
  * Read the link, a form that POSTs the share with the form token, so that no other page makes the phone ask a service
  * or write. Nothing is asked of a tab site: the page ([SharePage]) offers the best match, its sites and your song when the
  * library has it, and Fetch posts the library page's own `POST /lookup`, the one that asks the sites, at a lookup's
- * pace, once the owner taps it. A YouTube video shared ([youtube]: its link's id, kept through Edit as `youtube`)
- * offers Make its sheet from this video where this phone makes one for the song named (the phone-youtube design's
+ * pace, once the owner taps it.
+ *
+ * An **artist** is what is shared where a link is one's (read from its service whatever text came with it, as no app's
+ * words around an artist are known; a YouTube channel's names them itself), where the whole text is the name the search
+ * leads with (`lead` "artist"), or where a name is typed with no title. Their songs are the phone's catalogues'
+ * (SearchRoutes.theirs), nothing asked.
+ *
+ * A YouTube video shared ([youtube]: its link's id, kept as the names are typed again, `youtube`)
+ * offers to make its sheet from it where this phone makes one for the song named (the phone-youtube design's
  * §5.2, YouTubeRoutes.whyNotFromVideo), first where no site has the song's sheet, else second to Fetch; it posts the
  * library page's own `POST /request` with `youtube` and the form token, which queues `youtube --sheet --url`: nothing
- * downloads before the owner presses it, and its names are Edit's to change first. Where none can be made, one hint
- * says why in its place. The video's names are still oEmbed's, the page's one request.
+ * downloads before the owner presses it, and its names are theirs to change first. Where none can be made, one hint
+ * says why in its place. The video's names are still oEmbed's, the page's one request; the picture ([pictures]) is one
+ * more, the page's own once it is there.
  */
-class ShareRoutes(private val database: Database, private val search: SearchRoutes, private val csrf: String,
-                  private val libraryName: () -> String = { "" }, private val links: LinkReader = LinkReader.NONE,
-                  private val youtube: YouTubeRoutes? = null, private val audio: AudioRoutes? = null) :
-    RouteModule {
+class ShareRoutes internal constructor(
+    private val database: Database, private val search: SearchRoutes, private val csrf: String,
+    private val libraryName: () -> String = { "" }, private val links: LinkReader = LinkReader.NONE,
+    private val youtube: YouTubeRoutes? = null, private val audio: AudioRoutes? = null,
+    private val pictures: SharePictures? = null,
+) : RouteModule {
     /** What a shared link's service says of it ([ShareLinks.Read]): what is known with no request (the service off,
      * the cache's answer), else, when [ask], the service asked once; null for none known and none asked. [NONE] asks
      * nothing (the link is read as no song's, with nothing said). */
@@ -83,6 +105,13 @@ class ShareRoutes(private val database: Database, private val search: SearchRout
         Route("POST", "/share", "Read the link: a link shared alone (text, subject, extra_title, from), its service " +
                   "asked once", page = "the share's page", post = PostAnswer { _, form ->
             SharePage.page(view(form.filterKeys { it in SHARED }, ask = true), csrf, LibraryName.phone(libraryName()))
+        }),
+        Route("GET", SharePictures.PATH, "the picture of what a shared link names (link): its cover, their photo, its " +
+                  "thumbnail", get = GetAnswer {
+            val data = pictures?.read(field(PyUrl.query(it.target), "link"), ask = asks(it))
+            if (data == null) Answers.json(JsonObject(mapOf("error" to JsonPrimitive("No such picture."))), 404)
+            else Response(200, Body.Bytes(data), mutableListOf("Content-Type" to "image/jpeg",
+                                                               "Content-Security-Policy" to PICTURE_CSP))
         }),
         Route("GET", SharePage.CANCEL, "the share left: the library page",
               get = GetAnswer { Response(303, Body.Empty, mutableListOf("Location" to "/")) }),
@@ -105,66 +134,109 @@ class ShareRoutes(private val database: Database, private val search: SearchRout
 
     /**
      * What the page shows of what was shared ([SharedText.read], then read_names), or of the names typed: both, never
-     * read, as `caracole get ARTIST TITLE` takes them; one alone, read as every page reads one text.
+     * read, as `caracole get ARTIST TITLE` takes them; one alone, read as every page reads one text, but an artist's,
+     * whose page it is.
      */
     internal fun view(asked: Map<String, String>, ask: Boolean = true): ShareView {
-        val typed = "artist" in asked || "title" in asked
-        val songs = database.read { db -> Songs.list(db) }
+        if ("artist" in asked || "title" in asked) return typed(asked)
+        val text = field(asked, "text")
+        val subject = field(asked, "subject")
+        val extra = field(asked, "extra_title")
+        val shared = SharedText.read(text, subject, extra, field(asked, "from"))
+        val video = shared.link?.let(YouTubeRoutes::videoIdOf)
+        val linked = shared.link?.let { ShareLinks.of(it) }
+        // A link alone of a service caracole may ask: its answer's names, as a text that said them would give them. An
+        // artist's is read whatever its text says.
+        val theirs = linked is ShareLinks.Artist || linked is ShareLinks.Handle
+        val asks = linked?.takeIf { shared.said == null || theirs }
+        val read = asks?.let { links.read(it, ask) }
+        val view = ShareView(
+            app = shared.app, sent = listOf(SharePage.TEXT to text, "Subject" to subject, "Title" to extra).filter { it.second.isNotEmpty() },
+            link = shared.link, read = read, video = video?.let { YouTubeData.read().watchUrl(it) },
+            fields = SHARED.map { it to field(asked, it) }.filter { it.second.isNotEmpty() },
+        )
+        val named = read as? ShareLinks.Read.Named
+        val said = when {
+            named == null -> shared.said
+            named.video -> named.title
+            else -> "${named.artist} - ${named.title}"
+        }
+        val seen = when {
+            read is ShareLinks.Read.Artist -> artist(view, read.name)
+            theirs && shared.said != null -> artist(view, shared.said!!)
+            asks != null && read == null && !ask -> return view.copy(unread = asks.service)
+            named != null && !named.video -> song(view, said!!, readNames(said) ?: (named.artist to named.title))
+            named != null -> song(view, said!!, readNames(named.title, channel = named.artist))
+            said != null -> song(view, said, readNames(said))
+            else -> view
+        }
+        return seen.copy(hero = hero(seen, ask))
+    }
+
+    /** What the page shows of the names typed. */
+    private fun typed(asked: Map<String, String>): ShareView {
         val artist = field(asked, "artist")
         val title = field(asked, "title")
-        val app: String?
-        val sent: List<Pair<String, String>>
-        var said: String?
-        val link: String?
-        val video: String?
-        if (typed) {
-            video = YouTubeRoutes.videoIdOf(field(asked, "youtube"))
-            app = field(asked, "app").ifEmpty { null }
-            sent = emptyList()
-            said = listOf(artist, title).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { null }
-            link = null
-        } else {
-            val text = field(asked, "text")
-            val subject = field(asked, "subject")
-            val extra = field(asked, "extra_title")
-            val shared = SharedText.read(text, subject, extra, field(asked, "from"))
-            app = shared.app
-            sent = listOf("Text" to text, "Subject" to subject, "Title" to extra).filter { it.second.isNotEmpty() }
-            said = shared.said
-            link = shared.link
-            video = link?.let(YouTubeRoutes::videoIdOf)
+        val view = ShareView(app = field(asked, "app").ifEmpty { null }, typed = true,
+                             video = YouTubeRoutes.videoIdOf(field(asked, "youtube"))?.let { YouTubeData.read().watchUrl(it) })
+        val seen = when {
+            artist.isNotEmpty() && title.isNotEmpty() -> song(view, "$artist $title", artist to title)
+            artist.isNotEmpty() -> artist(view, artist)
+            title.isNotEmpty() -> song(view, title, readNames(title))
+            else -> view
         }
-        // A link alone of a service caracole may ask: its answer's names, as a text that said them would give them.
-        val linked = if (typed || said != null) null else link?.let { ShareLinks.of(it) }
-        val read = linked?.let { links.read(it, ask) }
-        val named = read as? ShareLinks.Read.Named
-        if (named != null) said = if (named.video) named.title else "${named.artist} - ${named.title}"
-        val text = said
-        val names = when {
-            typed && artist.isNotEmpty() && title.isNotEmpty() -> artist to title
-            named?.video == true -> database.read { db -> SongNames.readNames(db, named.title, songs, channel = named.artist) }
-            text != null -> database.read { db -> SongNames.readNames(db, text, songs) }
-            else -> null
-        }
+        return seen.copy(hero = hero(seen, ask = true))
+    }
+
+    private fun readNames(text: String, channel: String? = null): Pair<String, String>? = database.read { db ->
+        val songs = Songs.list(db)
+        if (channel == null) SongNames.readNames(db, text, songs) else SongNames.readNames(db, text, songs, channel = channel)
+    }
+
+    /** [view] of the song [said] names, [names] those read of it (null: its artist can't be told), searched for; of the
+     * artist it is the whole name of, where the search says so. */
+    private fun song(view: ShareView, said: String, names: Pair<String, String>?): ShareView {
         // The names read, else the text as read_names cleans it (a video's words gone), as the search box would take it.
-        val q = SearchQuery.of(names?.let { "${it.first} ${it.second}" } ?: text?.let { SongNames.clean(it).ifEmpty { it } }.orEmpty())
+        val q = SearchQuery.of(names?.let { "${it.first} ${it.second}" } ?: SongNames.clean(said).ifEmpty { said })
         val answer = if (SearchQuery.short(q)) null else search.answer(q)
+        if (names == null && answer?.text("lead") == "artist") return artist(view, q)
         val lines = answer?.let { SongLine.of(it) }.orEmpty()
         val best = answer?.let { SongLine.best(it, lines, names) }
-        val ugEmpty = (answer?.get("hint") as? JsonPrimitive)?.content == Looked.UG_EMPTY
-        val unread = if (linked != null && read == null && !ask) linked.service else null
-        // A video's sheet offered once its names are known (none while Read the link is still to be pressed).
-        val fromVideo = if (video == null || youtube == null || unread != null) null else {
-            FromVideo(youtube.whyNotFromVideo(names), first = best?.sheetOnSites() != true)
-        }
-        return ShareView(
-            app = app, sent = sent, said = said, names = names, link = link, typed = typed, read = read, best = best,
-            others = lines.filter { it !== best }.take(OTHERS), note = if (ugEmpty) NO_INDEX else null,
-            artist = names?.first ?: artist, title = names?.second ?: if (typed) title else said.orEmpty(),
-            unread = unread,
-            fields = if (typed) emptyList() else SHARED.map { it to field(asked, it) }.filter { it.second.isNotEmpty() },
-            video = video?.let { YouTubeData.read().watchUrl(it) }, fromVideo = fromVideo,
+        return view.copy(
+            said = said, names = names, best = best, others = lines.filter { it !== best }.take(OTHERS),
+            note = NO_INDEX.takeIf { answer?.text("hint") == Looked.UG_EMPTY },
+            // A video's sheet, offered once its names are known.
+            fromVideo = if (view.video == null || youtube == null) null
+            else FromVideo(youtube.whyNotFromVideo(names), first = best?.sheetOnSites() != true),
         )
+    }
+
+    /** [view] of the artist [name], and what the phone's catalogues hold of theirs, the most tabbed first. */
+    private fun artist(view: ShareView, name: String): ShareView {
+        val theirs = search.theirs(name)
+        val songs = SongLine.of(theirs).sortedByDescending { it.count }.take(SONGS)
+        val sites = (theirs["sites"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+        val held = (theirs["songs"] as? JsonPrimitive)?.longOrNull ?: 0
+        return view.copy(artist = SharedArtist(name, songs, held, Site.entries.filter { it.source in sites }), fromVideo = null)
+    }
+
+    /** The picture at the head of [view]: the video's thumbnail, its title over it (what was shared, else what YouTube
+     * said of it once); the cover or the photo its link's service named. None for any other share, or one whose names
+     * were typed over the app's. */
+    private fun hero(view: ShareView, ask: Boolean): Hero? {
+        val video = view.video
+        if (video != null) {
+            val said = (view.read as? ShareLinks.Read.Named)?.title ?: view.said?.takeIf { !view.typed }
+                ?: (ShareLinks.of(video)?.let { links.read(it, ask = false) } as? ShareLinks.Read.Named)?.title
+            return Hero(Hero.Kind.VIDEO, pictures?.src(video, ask), said.orEmpty(), video)
+        }
+        val kind = when (val read = view.read) {
+            is ShareLinks.Read.Named -> Hero.Kind.COVER.takeIf { read.picture != null }
+            is ShareLinks.Read.Artist -> Hero.Kind.PHOTO.takeIf { read.picture != null }
+            else -> null
+        } ?: return null
+        val src = pictures?.src(view.link!!, ask)
+        return if (src == null && ask) null else Hero(kind, src)  // turned off: none ever comes
     }
 
     /** A field of the address, stripped and cut at [LIMIT] code points; "" for none. */
@@ -180,8 +252,11 @@ class ShareRoutes(private val database: Database, private val search: SearchRout
         /** The fields of a share as the app sends them (SharedLink.page), which Read the link posts again. */
         private val SHARED = listOf("text", "subject", "extra_title", "from")
 
-        /** The other songs the page offers beside the best. */
+        /** The other songs the page offers beside the best, and the songs of an artist's it shows. */
         private const val OTHERS = 3
+        private const val SONGS = 5
+
+        private const val PICTURE_CSP = "default-src 'none'; frame-ancestors 'none'"
 
         /** The code points of a field read (a share's text is a line or two). */
         private const val LIMIT = 2000

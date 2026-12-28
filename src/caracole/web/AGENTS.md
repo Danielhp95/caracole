@@ -335,11 +335,12 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     out of every string, `[left out]`; no header is in a file (test_web_debug_export.py).
   - The phone's JournalExportRoutes and DebugExport build the same bytes for the corpus's world
     (tests/test_conformance_debug_export.py, vectors/web/debug_export.jsonl; the world tests/helpers/debug_world.py).
-- **pages_routes.py** is the library page's answers to the sheets' design question (`server.redraw`, pages_design.py):
+- **pages_routes.py** is the library page's answers to the sheets' design question (`server.redraw`, pages_design.py;
+  asked in library_assets/after.js's card):
   `POST /pages/redraw` queues `caracole render --redraw --progress` (`REDRAW`, "Redraw the sheets": its one stage,
   jobs.py's `REDRAW_STAGES`, says "Redrawing sheets · N of M" as the phone's does, and the numbers, `done` and
   `total`, kept as its `Stage`'s; its view, kind `redraw` (`jobs_routes.redraw_progress`), carries one step with them
-  and `count`, "N / M sheets redrawn", which the page says where it asked), `POST /pages/not-now`
+  and `count`, "N of M", which the page says where it asked), `POST /pages/not-now`
   `caracole render --not-now` (`NOT_NOW`), each one at a time, the queue's, as asked for now
   (test_web_pages_design.py); the phone's PagesRoutes answers both, Not now there written at once.
 - **recording.py** puts a song's recording into its sheet's page as `WebApp._written_page` sends it
@@ -572,7 +573,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   history as over ("cancelled"), so a page that follows it hears it ended.
 - Try again queues a finished one's steps again (a removal's asks its question again).
 - **A sandboxed viewer reaches a form** only through a GET page of the server's own, whose form posts with the token:
-  - `/versions` (versions_routes.py: Make this the one, Keep and Back to our pick,
+  - `/versions` (versions_routes.py: Make it the default, Keep and Let caracole pick,
     `caracole versions --choose`, `--keep` and `--clear`, with `--progress`: the job's stages, a lookup's for
     `--choose` and `--clear`, which run `caracole get`), each a job under the song's key, which jobs.py's `_pick` joins
     as a lookup's `--tab`;

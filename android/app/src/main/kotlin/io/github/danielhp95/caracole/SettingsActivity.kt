@@ -266,13 +266,13 @@ class SettingsActivity : Activity() {
         }
     }
 
-    /** "today, 10:20", "yesterday, 10:20", "18 Dec, 21:40" (BackupCards.made's days). */
+    /** "today, 10:20", "yesterday, 10:20", "18 Dec, 21:40" (BackupRows.made's days). */
     private fun whenSaid(at: Long): String {
-        val (day, said) = BackupCards.made(Instant.ofEpochMilli(at))
+        val (day, said) = BackupRows.made(Instant.ofEpochMilli(at))
         return when (day) {
-            BackupCards.Day.TODAY -> getString(R.string.when_today, said)
-            BackupCards.Day.YESTERDAY -> getString(R.string.when_yesterday, said)
-            BackupCards.Day.OTHER -> said
+            BackupRows.Day.TODAY -> getString(R.string.when_today, said)
+            BackupRows.Day.YESTERDAY -> getString(R.string.when_yesterday, said)
+            BackupRows.Day.OTHER -> said
         }
     }
 
@@ -480,14 +480,7 @@ class SettingsActivity : Activity() {
             val last = withContext(Dispatchers.IO) {
                 guarded("the backups couldn't be listed") { Backups.list(phone.parts.stateDir).firstOrNull() }
             }.getOrNull()
-            findViewById<BoxRow>(R.id.backups).line = last?.let {
-                val (day, at) = BackupCards.made(it.at)
-                getString(when (day) {
-                    BackupCards.Day.TODAY -> R.string.backups_last_today
-                    BackupCards.Day.YESTERDAY -> R.string.backups_last_yesterday
-                    BackupCards.Day.OTHER -> R.string.backups_last
-                }, at)
-            } ?: getString(R.string.backups_hint)
+            findViewById<BoxRow>(R.id.backups).line = BackupRows.last(this@SettingsActivity, last)
         }
     }
 
@@ -548,7 +541,7 @@ class SettingsActivity : Activity() {
         }
         val newer = findViewById<TextView>(R.id.catalogues_newer)
         val noted = read.getOrNull()?.first
-        newer.say(noted?.let { getString(R.string.catalogues_newer, SiteCatalogues.newerWords(it)) })
+        newer.say(noted?.let { getString(R.string.catalogues_newer, it.words()) })
         val check = findViewById<Switch>(R.id.catalogues_check)
         check.setOnCheckedChangeListener(null)
         val known = read.getOrNull()?.second

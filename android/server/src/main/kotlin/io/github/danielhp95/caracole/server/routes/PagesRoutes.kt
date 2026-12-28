@@ -18,12 +18,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 
 /**
- * The library page's answers to the sheets' design question (pages_routes.py on the phone; PagesDesign): the page asks
- * at its foot while its data's `server.redraw` says so (library.js), and
+ * The library page's answers to what its card over the search box offers (after.js; pages_routes.py on the phone): the
+ * sheets redrawn in this design (PagesDesign), while its data's `server.redraw` says so, and a newer file of the site
+ * catalogues (`server.catalogues`), whose Download is the app's own link:
  *
  *     POST /pages/redraw    Redraw: the design taken, every song's pages owed and the render job queued ([redraw]:
  *                           Phone.redrawPages), the job's view the answer, its progress in the Journal
- *     POST /pages/not-now   Not now: the design declined noted ([notNow]: Phone.keepPages), the pages left as they are
+ *     POST /pages/not-now   Not now: both put away, each asked about alone ([notNow]: Phone.keepPages), the pages
+ *                           left as they are
  *
  * Not now writes its one record at once: the phone has no lock to wait for (the computer queues `caracole render
  * --not-now`, as caracole serve writes no record itself). Settings' Redraw sheets is [redraw] too.
@@ -32,7 +34,7 @@ class PagesRoutes(val database: Database, val queue: JobQueue, val cards: SongCa
                   private val notNow: () -> Unit) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("POST", "/pages/redraw", "the sheets redrawn", post = PostAnswer { _, _ -> redrawn() }),
-        Route("POST", "/pages/not-now", "the sheets kept as they are", post = PostAnswer { _, _ -> kept() }),
+        Route("POST", "/pages/not-now", "what the page's card offers put away", post = PostAnswer { _, _ -> kept() }),
     )
 
     /** A full queue is refused, 503: the design is taken all the same and the pages owed, for the next start's job. */

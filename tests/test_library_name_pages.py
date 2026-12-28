@@ -24,7 +24,7 @@ from test_web_app import ALLOWED, Recorder, get, text
 NOW = datetime(2026, 10, 29, 9, 0, tzinfo=UTC)
 TITLE = re.compile(r"<title>([^<]*)</title>")
 MASTHEAD = re.compile(r'<header class="masthead lib">(.*?)</header>', re.S)
-TOP = re.compile(r'<header class="top">(.*?)</header>', re.S)
+HEAD = re.compile(r'<header class="head">(.*?)</header>', re.S)
 
 
 def title_of(html: str) -> str:
@@ -91,23 +91,25 @@ SERVED = ("/", "/review?song=999", "/nothing.pdf")
 
 
 def test_every_page_caracole_serve_writes_names_the_library_and_says_its_badge(badged, usual, conn):
+    # The library page names it in its header; a small page (an × and its own name) in its tab's title alone. A badge is
+    # in the header of both.
     add_song(conn, "Radiohead", "Creep")
     for path in SERVED:
         page = text(get(badged, path))
-        header = (MASTHEAD.search(page) or TOP.search(page)).group(1)
-        assert '<span class="name">Tabs</span>' in header, path
+        header = (MASTHEAD.search(page) or HEAD.search(page)).group(1)
+        assert ('<span class="name">Tabs</span>' in header) is (path == "/"), path
         assert '<span class="scratch" title="Scratch">Demo</span>' in header, path
         assert title_of(page).startswith("Demo · ") and title_of(page).endswith(" · caracole · Tabs"), path
         assert SCRATCH_LINK in page and LINK not in page, path
         page = text(get(usual, path))
-        header = (MASTHEAD.search(page) or TOP.search(page)).group(1)
-        assert '<span class="name">Tabs</span>' in header and "scratch" not in header, path
+        header = (MASTHEAD.search(page) or HEAD.search(page)).group(1)
+        assert "scratch" not in header, path
         assert title_of(page).endswith("caracole · Tabs") and not title_of(page).startswith("Demo"), path
     assert title_of(text(get(usual, "/nothing.pdf"))) == "Not found · caracole · Tabs"
 
 
 def test_a_page_written_without_a_server_names_no_library():
-    # pages.py's pages and the header (top.py) say a library's name only when given one.
+    # pages.py's pages say a library's name only when given one.
     from caracole.web.pages import message_page
 
     html = message_page("Not found", "There's nothing here.")

@@ -162,7 +162,7 @@ def test_the_line_names_the_kept_versions_and_its_list_opens_them_all(config, si
     assert seen["links"] == {"sheet.html": "sheet.html", "version-101.html": "version-101.html"}
     assert [r.split(" · ")[0] for r in seen["rows"]] == ["Ver 2", "Ver 3", "Ver 1", "Ver 4"]
     assert "the album version" in seen["rows"][0]
-    assert seen["acts"] == [["Make this the one", None]]  # from a file, a button showing the command
+    assert seen["acts"] == [["Make it the default", None]]  # from a file, a button showing the command
     assert seen["keep"] == [["On UG", f"{TAB}radiohead/creep-chords-104"], ["Keep", None]]
 
     seen = step(browser, "version-101.html")
@@ -226,7 +226,7 @@ def test_a_lacuerda_sheet_rendered_is_named_the_one_and_ug_versions_still_switch
     assert one["links"] == {version_names(str(r.B))[2]: version_names(str(r.B))[2]}
     assert [row.split(" · ")[0] for row in one["rows"]] == ["LaCuerda's sheet", "Ver 1", "Ver 2"]
     assert other["line"] == "Chords · Ver 1 of 2 · ★ 4.80 (100)" and other["links"] == {"sheet.html": "sheet.html"}
-    assert other["acts"] == [["Make this the one", None]]
+    assert other["acts"] == [["Make it the default", None]]
 
 
 # --- caracole serve ----------------------------------------------------------------------------------
@@ -286,7 +286,7 @@ def test_make_this_the_one_from_a_versions_served_page(config, sites, conn, tmp_
     browser.click('#ver-items a[href*="tab=103"][href$="do=choose"]')
     assert browser.wait("!window.before && location.pathname === '/versions' && document.forms.length === 1")
     browser.js("window.before = true")
-    browser.click("form.confirm button[type=submit]")
+    browser.click("form button[type=submit]")
     assert browser.wait("!window.before && location.search.includes('job=')")
 
     queue.run_pending()
@@ -297,10 +297,12 @@ def test_make_this_the_one_from_a_versions_served_page(config, sites, conn, tmp_
     browser.js("window.before = true")
     browser.js("location.reload()")
     assert browser.wait("!window.before && document.readyState === 'complete'")
-    assert "Done · the one now." in browser.js("document.body.textContent")
-    # The page it was asked from went (the version is sheet.html now): back to the sheet is the song's sheet
-    assert browser.js("[...document.querySelectorAll('a.btn')].map((a) => [a.textContent, a.getAttribute('href')])") == [
-        ["Open sheet", f"/{FOLDER}/sheet.html"], ["Back to sheet", f"/{FOLDER}/sheet.html"]]
+    said = browser.js("document.querySelector('main').innerText")
+    assert "The song, its PDF and your songbooks open with the default." in said and not browser.js("document.forms.length")
+    # The page it was asked from went (the version is sheet.html now): its ×, the version's tile and Open lead there
+    assert browser.js("[...document.querySelectorAll('a.close, main a')].map((a) => [a.innerText, a.getAttribute('href')])") == [
+        ["", f"/{FOLDER}/sheet.html"], ["Version 3\n★ 4.2 · 50 votes", f"/{FOLDER}/sheet.html"],
+        ["Open the sheet", f"/{FOLDER}/sheet.html"]]
 
     assert "sheet 103" in (folder / "sheet.txt").read_text("utf-8")
     assert load_overrides(tmp_path / "library" / "overrides.toml").pin["radiohead/creep"] == (103,)
@@ -329,7 +331,7 @@ def test_make_this_the_one_from_a_versions_served_page(config, sites, conn, tmp_
     browser.click("#ver-items > li:nth-child(4) .ver-acts a")
     assert browser.wait("!window.before && location.pathname === '/versions' && document.forms.length === 1")
     browser.js("window.before = true")
-    browser.click("form.confirm button[type=submit]")
+    browser.click("form button[type=submit]")
     assert browser.wait("!window.before && location.search.includes('job=')")
     queue.run_pending()
     assert runner.ran[-1] == ("versions", "--keep=104", "--progress", "--", "Radiohead", "Creep")
@@ -338,9 +340,9 @@ def test_make_this_the_one_from_a_versions_served_page(config, sites, conn, tmp_
     browser.js("window.before = true")
     browser.js("location.reload()")
     assert browser.wait("!window.before && document.readyState === 'complete'")
-    assert "Done · kept beside the sheet." in browser.js("document.body.textContent")
+    assert "It's beside your default now, under the sheet's versions." in browser.js("document.body.textContent")
     browser.js("window.before = true")
-    browser.click("a.btn.primary")  # Open it
+    browser.click("main a[href$='version-104.html']")  # Open it
     assert browser.wait("!window.before && location.pathname.endsWith('/version-104.html')"
                         " && document.querySelector('#ver-line').textContent !== ''")
     assert browser.js(SWITCHER)["line"] == "Chords · Ver 4 of 4 · ★ 3.50 (20)"

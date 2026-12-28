@@ -29,11 +29,12 @@ import java.time.Instant
  *                               script, 202 {job, url: /api/jobs/N, view}; to a form, the request's line in the
  *                               Requests tab (status.details_href)
  *     POST /fetch               Fetch now on a song's card (`song`): unless it is ignored or needs review first
- *     POST /lacuerda/artist     an artist's Songs: a LaCuerda artist's page read (`slug`, or a `name` under a letter
- *                               not read yet), a job of no song's under `lacuerda-artist:`
- *     POST /lacuerda/search     LaCuerda's own search (`q`; `by_hand`: the button, Enter, else `--auto`), as its gate
- *                               allows (LaCuerdaSearch.gate at the phone's clock), under `lacuerda-search:` and the
- *                               query's key, so never twice for a query while one waits or runs
+ *     POST /lacuerda/artist     an artist's songs opened: a LaCuerda artist's page read (`slug`), a job of no song's
+ *                               under `lacuerda-artist:`
+ *     POST /lacuerda/search     LaCuerda asked for a query (`q`), the page of the artist it names or its search of the
+ *                               songs, as its gate allows (LaCuerdaSearch.gate at the phone's clock), under
+ *                               `lacuerda-search:` and the query's key, so never twice for a query while one waits or
+ *                               runs
  *     POST /harptabs/artist     a harptabs.com artist's page read (`path`), under `harptabs-artist:`
  *     POST /versions/keep-more  Fetch them on a song's card (`song`): its UG versions not kept yet, as many as a
  *                               lookup may
@@ -51,9 +52,9 @@ class LookupRoutes(val parts: PhoneParts, private val clock: () -> Instant = Ins
               post = PostAnswer { request, form -> lookup(request, form) }),
         Route("POST", "/fetch", "a song fetched now (song)",
               post = PostAnswer { _, form -> queued(LookupForms.fetch(parts.database, form)) }),
-        Route("POST", "/lacuerda/artist", "a LaCuerda artist's page read (slug, or name)", page = "the page",
+        Route("POST", "/lacuerda/artist", "a LaCuerda artist's page read (slug)", page = "the page",
               post = PostAnswer { request, form -> read(request, LookupForms.lacuerdaRead(parts.database, form)) }),
-        Route("POST", "/lacuerda/search", "LaCuerda's own search (q, by_hand)", page = "the page",
+        Route("POST", "/lacuerda/search", "LaCuerda asked for a query (q)", page = "the page",
               post = PostAnswer { request, form ->
                   read(request, LookupForms.lacuerdaSearch(parts.database, parts.config(), form, parts.searchesLacuerda,
                                                            clock()))

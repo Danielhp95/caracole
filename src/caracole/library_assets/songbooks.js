@@ -38,7 +38,7 @@
   const lib = window.caracoleLibrary || null;  // library.js: track a job, write a request's line
   const rows = window.caracole || null;  // rows.js, through library.js: a line
   const kit = typeof caracoleRows === "function" ? caracoleRows({}) : null;  // rows.js: its glyphs
-  // A glyph in its square (card.css): a tile's or a row's.
+  // A glyph in its square (tiles.css): a tile's or a row's.
   const icon = (name, cls) => {
     const box = el("span", cls || "row-ico");
     if (kit) box.appendChild(kit.glyph(name));
@@ -312,7 +312,7 @@
     const mark = el("span", "plays" + (nowOf(e).own ? "" : " set"));
     mark.appendChild(el("span", "plays-key", shortKey(first)));
     if (rest.length) mark.appendChild(el("span", "plays-more", rest.join(" · ")));
-    mark.title = nowOf(e).own ? "The song's own key" : "Where this songbook plays it";
+    mark.title = nowOf(e).own ? "The original key" : "Where this songbook plays it";
     return mark;
   };
   // A song's line: its grip, its place, its artist over its title, its key at the end. Served, the title is a button as
@@ -350,7 +350,7 @@
     head.appendChild(words);
     if (!readOnly && !e.pending) {
       const open = button("", "set-open", (ev) => toggle(lineOf(ev)), title + (e.artist ? " by " + e.artist : "") +
-        (e.plays ? ", plays in " + wordsOf(e) + (nowOf(e).own ? ", its own key" : " here") : "") +
+        (e.plays ? ", plays in " + wordsOf(e) + (nowOf(e).own ? ", its original key" : " here") : "") +
         (e.missing ? ", " + e.missing : "") + (e.at ? ": change" : ": open"));
       open.setAttribute("aria-expanded", "false");
       head.appendChild(open);
@@ -358,7 +358,8 @@
     const gp = guitarMark(e);
     if (gp) head.appendChild(gp);
     if (e.get && server && !readOnly) {
-      const get = button("Fetch", "btn small set-get", (ev) => getOne(lineOf(ev), e), "Fetch " + title);
+      const get = button("Fetch", "btn small soft set-get", (ev) => getOne(lineOf(ev), e), "Fetch " + title);
+      if (kit) get.prepend(kit.glyph("download"));
       get.title = "Fetches it, as caracole get does, then remakes the songbook";
       head.appendChild(get);
     }
@@ -760,7 +761,7 @@
     if (view && view.songbook && view.songbook.action === "rename" && !isActive(view)) renaming.delete(was);
     if (view && view.state === "failed" && view.songbook && view.songbook.action === "make") {
       const b = before.find((x) => x.name === was && x.pending);
-      if (b && !books().some((x) => x.name === was)) {  // never made, not deleted; the Select bar gets its ticks back
+      if (b && !books().some((x) => x.name === was)) {  // never made, not deleted; Select's panel gets its ticks back
         unmade.set(was, Object.assign(b, { failed: true }));
         const why = String(view.line && view.line.text || "");
         document.dispatchEvent(new CustomEvent("caracole:unmade", { detail: {
@@ -1122,7 +1123,7 @@
       });
       const under = el("span", "row-under");
       const words = el("span", "tile-words");
-      words.append(el("span", "row-name", "Use the song's own key"), under);
+      words.append(el("span", "row-name", "Use the original key"), under);
       own.append(words, icon("chevron", "row-go"));
       settings.appendChild(own);
       paints.push((at, isOwn, fresh) => {
@@ -1181,8 +1182,8 @@
     open.removeAttribute("aria-controls");
   };
 
-  // The forms of the songbook (Get the missing songs now, Rename, Delete) and the Select bar's Make songbook (or Add
-  // to), once select.js has checked it: posted here, they leave you where you are; the Select bar's lands here.
+  // The forms of the songbook (Get the missing songs now, Rename, Delete) and Select's Make songbook (or Add
+  // to), once select.js has checked it: posted here, they leave you where you are; Select's lands here.
   const FORM = /^\/songbook\/(make|add|get|rename|delete)$/;
   document.addEventListener("submit", (e) => {
     const form = e.target;

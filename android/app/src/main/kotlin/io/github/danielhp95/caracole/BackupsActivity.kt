@@ -41,37 +41,37 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * The phone's backups, from Settings' Backups row, under the pages' head (its arrow back to Settings): one line, "Three
- * of each kind are kept. How backups work ›" (a dialog), beside Back up now, then a box for each kind ([BackupCards]):
- * By hand, Daily, "While the phone is idle", and Before a sync. Each backup is a row, newest first (when, its size, and
+ * The phone's backups, from Settings' Backups row, under the pages' head (its arrow back to Settings). What can be done is
+ * a box of rows: Back up now, with when the last one was made; Restore from a file; and How backups work (a dialog, which
+ * says how to move to a new phone too). Under it what the last action came to, then every backup in one list, On this
+ * phone, newest first ([BackupRows]), how many and what they take beside its head. Each is a row (when, its kind, its size, and
  * how many of its kept files it doesn't hold: a copy of the tables alone, say), its Restore (asked first; refused, nothing changed, when it can't put every kept file's bytes back) and, under its ⋯, Save a copy (the
  * document picker's ACTION_CREATE_DOCUMENT, a zip of the copy and the files it keeps: Backups.exportTo, which refuses
  * one that doesn't hold them all) and Delete (asked first: Backups.delete, the backup and the kept files no other backup
- * holds; one being saved or restored is left). Delete all backups, under the boxes while there are any but Before a
- * restore's, deletes every one but those (the way back from a restore, kept: BackupCards.deleteAll) the same way, asked
+ * holds; one being saved or restored is left). Delete all backups, under the list while there are any but Before a
+ * restore's, deletes every one but those (the way back from a restore, kept: BackupRows.deleteAll) the same way, asked
  * first with what they hold in all; either says what it deleted and freed, and what it kept. Restore from a file (ACTION_OPEN_DOCUMENT) takes such a zip in, from this phone or
- * another, as a backup of its own box, From a file (Backups.takeIn: checked whole, or refused in words with nothing
+ * another, as a backup of its own kind, From a file (Backups.takeIn: checked whole, or refused in words with nothing
  * changed), as a queued job of the phone's own (BackupRunner's take-in, so never beside a backup made or a restore,
- * and on through a rotation, whose screen learns how it ended), and asks its Restore at once; beside it, a line says how to move to a new phone (that, or Settings' Export
- * and Import a file). A backup and a restore are the phone's queued jobs
+ * and on through a rotation, whose screen learns how it ended), and asks its Restore at once. A backup and a restore are the phone's queued jobs
  * (BackupRunner's), never run beside a lookup's write, each said on the Requests tab too; once a restore is done, the
  * copy of the computer's library is read again, the search's answers forgotten and the phone's pages made again by
  * the render job ([afterRestore]).
  */
 class BackupsActivity : Activity() {
-    private lateinit var cards: LinearLayout
+    private lateinit var list: Box
     private lateinit var status: TextView
 
     /** Back up now, off while a backup by hand is queued and not over. */
     private lateinit var backupNow: Button
 
     /** Restore from a file, off while a file is being read. */
-    private lateinit var restoreFile: Button
+    private lateinit var restoreFile: BoxRow
 
-    /** Delete all backups, shown while there are any it would delete (BackupCards.deleteAll). */
-    private lateinit var deleteAll: Button
+    /** Delete all backups, shown in its box while there are any it would delete (BackupRows.deleteAll). */
+    private lateinit var deleteAll: BoxRow
 
-    /** The backups listed last (Delete all deletes those BackupCards.deleteAll names). */
+    /** The backups listed last (Delete all deletes those BackupRows.deleteAll names). */
     private var listed: List<Backup> = emptyList()
 
     private var scope: CoroutineScope = MainScope()
@@ -95,19 +95,20 @@ class BackupsActivity : Activity() {
             contentDescription = getString(R.string.settings)
             setOnClickListener { finish() }
         }
-        findViewById<View>(R.id.backups_how).setOnClickListener {
+        findViewById<BoxRow>(R.id.backups_how).goes {
             AlertDialog.Builder(this)
                 .setMessage(R.string.backups_about)
                 .setPositiveButton(R.string.backups_about_done, null)
                 .show()
         }
-        cards = findViewById(R.id.backups_cards)
+        list = findViewById(R.id.backups_list)
         status = findViewById(R.id.backups_status)
         backupNow = findViewById(R.id.backup_now)
         backupNow.setOnClickListener { backUp() }
         restoreFile = findViewById(R.id.restore_file)
-        restoreFile.setOnClickListener { openFile() }
+        restoreFile.goes(::openFile)
         deleteAll = findViewById(R.id.backups_delete_all)
+        deleteAll.removes()
         deleteAll.setOnClickListener { askToDeleteAll() }
         exporting = savedInstanceState?.getString(EXPORTING)
         refresh()
@@ -146,52 +147,42 @@ class BackupsActivity : Activity() {
 
     private fun show(backups: List<Backup>) {
         listed = backups
-        cards.removeAllViews()
-        BackupCards.of(backups).forEach(::add)
-        deleteAll.visibility = if (BackupCards.deleteAll(backups).isEmpty()) View.GONE else View.VISIBLE
-    }
-
-    /** A kind's heading (Daily's with when it is made), then its box: a row a backup, or "None yet". */
-    private fun add(card: BackupCards.Card) {
-        val head = LinearLayout(this).apply { gravity = Gravity.BOTTOM }
-        head.addView(TextView(this, null, 0, R.style.BoxHead).apply { text = labelOf(this@BackupsActivity, card.label) })
-        if (card.label == Backups.DAILY) head.addView(TextView(this, null, 0, R.style.Hint).apply {
-            text = getString(R.string.backups_daily_hint)
-            setPadding(dp(6), 0, 0, dp(8))
-        })
-        cards.addView(head)
-        val box = Box(this)
-        if (card.backups.isEmpty()) box.addView(TextView(this, null, 0, R.style.Hint).apply {
+        findViewById<BoxRow>(R.id.backup_now_row).line = BackupRows.last(this, backups.firstOrNull())
+        findViewById<TextView>(R.id.backups_count).say(
+            if (backups.isEmpty()) null else "${backups.size} · ${Syncs.size(this, backups.sumOf { it.size })}")
+        list.removeAllViews()
+        for (backup in backups) list.addView(row(backup))
+        if (backups.isEmpty()) list.addView(TextView(this, null, 0, R.style.Hint).apply {
             text = getString(R.string.backups_none)
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(44)
+            minimumHeight = dp(54)
             setPadding(dp(14), 0, dp(14), 0)
         })
-        for (backup in card.backups) box.addView(row(backup))
-        cards.addView(box)
+        findViewById<View>(R.id.backups_delete).visibility =
+            if (BackupRows.deleteAll(backups).isEmpty()) View.GONE else View.VISIBLE
     }
 
-    /** A backup's row: when it was made, its size (and the files it doesn't hold, its schema where it isn't the
+    /** A backup's row: when it was made, its kind and its size (and the files it doesn't hold, its schema where it isn't the
      * phone's), Restore where a restore would take it, and its ⋯. */
     private fun row(backup: Backup): View {
         val file = backup.file.name
         val date = BackupRunner.date(backup.at)
         val row = BoxRow(this).apply {
             tag = file
-            glyph(R.drawable.glyph_clock, R.color.muted)
-            val (day, at) = BackupCards.made(backup.at)
+            glyph(R.drawable.glyph_clock)
+            val (day, at) = BackupRows.made(backup.at)
             name = when (day) {
-                BackupCards.Day.TODAY -> getString(R.string.backup_today, at)
-                BackupCards.Day.YESTERDAY -> getString(R.string.backup_yesterday, at)
-                BackupCards.Day.OTHER -> at
+                BackupRows.Day.TODAY -> getString(R.string.backup_today, at)
+                BackupRows.Day.YESTERDAY -> getString(R.string.backup_yesterday, at)
+                BackupRows.Day.OTHER -> at
             }
-            val size = Syncs.size(this@BackupsActivity, backup.size)
-            val files = if (backup.missing == 0) size else getString(R.string.backup_row_missing, size, backup.missing)
-            line = BackupCards.schemaSaid(backup)?.let {
+            val said = "${labelOf(this@BackupsActivity, backup.label)} · ${Syncs.size(this@BackupsActivity, backup.size)}"
+            val files = if (backup.missing == 0) said else getString(R.string.backup_row_missing, said, backup.missing)
+            line = BackupRows.schemaSaid(backup)?.let {
                 val words = when (it.kind) {
-                    BackupCards.Schema.Kind.OLDER -> R.string.backup_row_older
-                    BackupCards.Schema.Kind.NEWER -> R.string.backup_row_newer
-                    BackupCards.Schema.Kind.NONE -> R.string.backup_row_none
+                    BackupRows.Schema.Kind.OLDER -> R.string.backup_row_older
+                    BackupRows.Schema.Kind.NEWER -> R.string.backup_row_newer
+                    BackupRows.Schema.Kind.NONE -> R.string.backup_row_none
                 }
                 getString(words, files, it.version)
             } ?: files
@@ -199,7 +190,7 @@ class BackupsActivity : Activity() {
         row.addView(Button(this, null, 0, R.style.RowButton).apply {
             text = getString(R.string.backup_restore)
             contentDescription = getString(R.string.backup_restore_of, date)
-            isEnabled = BackupCards.canRestore(backup)
+            isEnabled = BackupRows.canRestore(backup)
             tag = RESTORE_TAG + file
             setOnClickListener { askToRestore(backup) }
         })
@@ -224,7 +215,7 @@ class BackupsActivity : Activity() {
     /** A row's ⋯: Save a copy, where the backup holds every file, and Delete. */
     private fun more(anchor: View, backup: Backup) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, SAVE_ITEM, 0, R.string.backup_save_copy).isEnabled = BackupCards.canSaveCopy(backup)
+        popup.menu.add(0, SAVE_ITEM, 0, R.string.backup_save_copy).isEnabled = BackupRows.canSaveCopy(backup)
         popup.menu.add(0, DELETE_ITEM, 1, R.string.backup_delete)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -249,7 +240,7 @@ class BackupsActivity : Activity() {
 
     /** Delete all backups, asked first with what they hold in all: every one but Before a restore's, kept. */
     private fun askToDeleteAll() {
-        val all = BackupCards.deleteAll(listed)
+        val all = BackupRows.deleteAll(listed)
         if (all.isEmpty()) return
         val bytes = Syncs.size(this, all.sumOf { it.size })
         asked = AlertDialog.Builder(this)
@@ -309,7 +300,12 @@ class BackupsActivity : Activity() {
             }
             backupNow.isEnabled = true
             over.onFailure { failed(R.string.backup_failed, it); return@launch }
-            status.say(over.getOrNull()?.let { JobViews.line(it).text } ?: getString(R.string.backup_queue_full))
+            val job = over.getOrNull()
+            status.say(when (job?.state) {
+                null -> getString(R.string.backup_queue_full)
+                Job.DONE -> getString(R.string.backup_done)
+                else -> JobViews.line(job).text
+            })
             refresh()
         }
     }

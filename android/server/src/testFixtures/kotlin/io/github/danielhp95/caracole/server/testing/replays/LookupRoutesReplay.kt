@@ -55,9 +55,9 @@ import java.time.Instant
  *   view) and the job it queued (title, key, commands, fetching, note, display). Where caracole serve wrote wanted.txt
  *   (`wanted`), the phone writes none: its note says nothing then, and a full queue says nothing was added
  *   ([LibraryRoutes.FULL]); caracole serve's `caracole add` is the phone's own add job, a run of no command.
- * - vectors/web/api_search_gate.jsonl: `/api/search`'s `lacuerda_search` and `lacuerda_unlisted` for each query over a
- *   search fixture with the record's rows, LaCuerda's search on, its gate at the record's time (search_routes'
- *   `_found_for`'s: a query too short to look for, answered `short`, has neither, null both).
+ * - vectors/web/api_search_gate.jsonl: `/api/search`'s `lacuerda_search` for each query over a search fixture with the
+ *   record's rows, LaCuerda's search on, its gate at the record's time (search_routes' `_found_for`'s: a query too
+ *   short to look for, answered `short`, has none, null).
 
  */
 object LookupRoutesReplay : AreaReplay {
@@ -198,13 +198,11 @@ object LookupRoutesReplay : AreaReplay {
                                                                         TestApp.SECRET))
                         val said = Json.parseToJsonElement(answer.bytes.toString(Charsets.UTF_8)).jsonObject
                         val out = r.out!!.jsonObject
-                        // a query too short to look for is answered short, with neither: the page offers neither
+                        // a query too short to look for is answered short, with none: the page asks nothing for it
                         val short = said["short"] == JsonPrimitive(true)
-                        for (name in listOf("lacuerda_search", "lacuerda_unlisted")) {
-                            val got: JsonElement = said[name] ?: if (short) JsonNull else JsonPrimitive("missing")
-                            WebJson.difference(out.getValue(name), got)?.let {
-                                misses.check(false) { "${fixture.jsonPrimitive.content}, ${case.jsonPrimitive.content}, “$q”: $name at $it" }
-                            }
+                        val got: JsonElement = said["lacuerda_search"] ?: if (short) JsonNull else JsonPrimitive("missing")
+                        WebJson.difference(out.getValue("lacuerda_search"), got)?.let {
+                            misses.check(false) { "${fixture.jsonPrimitive.content}, ${case.jsonPrimitive.content}, “$q”: lacuerda_search at $it" }
                         }
                     }
                 }

@@ -41,7 +41,7 @@ catalogues it downloads.
 | PDFs | Yes | Print only |
 | Chords from audio | Yes | From a file or a YouTube video (an arm64 phone) |
 | Words heard from the audio | Yes | No |
-| Share a song or file from another app | No | Yes |
+| Share a song, an artist or a file from another app | No | Yes |
 
 ## Install
 

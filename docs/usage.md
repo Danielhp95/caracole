@@ -123,6 +123,9 @@ lookup_requests = 2               # a tidal.link short link's hop, then the page
 [providers.youtube-oembed]        # a YouTube or YouTube Music link shared to the phone; never yt-dlp
 enabled = true
 lookup_requests = 1
+[providers.covers]                # the cover or the artist's photo on a shared link's page
+enabled = true                    # false: the page comes without it
+lookup_requests = 1
 
 [ug_directory]                    # UG's artist directory: its listings, then every bare artist's page
 concurrency = 6                   # requests in flight at once (1-32)
@@ -205,8 +208,9 @@ step, and the to-do page's Provider health says it is off. Some have rules of th
   [Audio from YouTube](#audio-from-youtube)). Its budget counts yt-dlp runs, and a lookup never
   runs yt-dlp.
 - `itunes`, `spotify`, `tidal` and `youtube-oembed` are asked only by the phone, once, about a
-  shared link that names no song (see [phone.md](phone.md#what-works-on-the-phone)). They have no
-  `budget`, and the phone takes their settings at a sync.
+  shared link that names no song, or an artist's (see
+  [phone.md](phone.md#what-works-on-the-phone)); `covers` once more, for the picture on its page.
+  They have no `budget`, and the phone takes their settings at a sync.
 
 **Two paces.** Bulk work keeps `budget` and `delay`. That is the nightly run, `caracole index
 build` and most other commands. A lookup is one song you asked for now, with `caracole get` or from
@@ -1105,7 +1109,7 @@ cooldown. `-v` adds the requests, the count and the totals.
 
 ### caracole lacuerda
 
-    caracole lacuerda [--index | --artist NAME | --search QUERY [--auto] [--progress]]
+    caracole lacuerda [--index | --artist NAME | --search QUERY [--progress]]
 
 Looks on LaCuerda for Spanish songs that have no complete sheet, at most once in 30 days per song.
 A song counts as Spanish by its lyrics, or by its title until it has lyrics. LaCuerda's sheet is
@@ -1125,30 +1129,28 @@ from it (see [caracole search](#caracole-search)).
 `--artist NAME` reads one artist's page into the index now, so that you can search their songs. NAME
 is their name, or the slug of their page as `caracole search` prints it (`joaquin_sabina`). It asks
 at the lookup pace, within a lookup's budgets, and not at all when the page is in the cache (30
-days). On `caracole serve`, an artist's **Songs** runs it.
+days). On `caracole serve`, an artist's **More on LaCuerda** runs it.
 
     Read: LaCuerda's page of Joaquín Sabina lists 241 songs.
     Not found: LaCuerda has no page for NAME.
     Not read: LaCuerda failed (…). Try again later.
 
-`--search QUERY` asks LaCuerda's own search for songs, with one request at the lookup pace, and puts
-what it answers into the index.
+`--search QUERY` asks LaCuerda for what a query wants, at the lookup pace, and puts what it answers into
+the index: the page of the artist it names (all their songs), LaCuerda's own search, or both, a request
+or two. The served page runs it by itself for every search LaCuerda's index doesn't answer.
 
 - LaCuerda reads only words of 4 letters or more, with accents folded: `19 días y 500 noches` is
   `dias noches`.
-- A query is asked at most once in 30 days, and not at all when your library or the index already
-  answers it well.
-- Its request counts in the hour's lookups (`lookup_per_hour`).
-- `--auto` marks a search the served page sends by itself. At most 20 of those go an hour. None goes
-  for an hour after that query's search failed, or while three searches failed in the last hour. By
-  hand (the page's **Ask LaCuerda**, or Enter in its search box) the search still goes.
+- A query is asked at most once in 30 days, and not at all when the index already answers it well.
+- Its requests count in the hour's lookups (`lookup_per_hour`).
 
-Its last line is one of these:
+Its last line says the last thing it did, and is one of these:
 
-    Searched: LaCuerda has 2 songs for “corazon espinado”, in the index now.
-    Found already: caracole has “…” already, in your library or its copy of LaCuerda's index; no request sent.
+    Read: LaCuerda's page of Soda Stereo lists 120 songs.
+    Searched: LaCuerda has 2 songs for “corazon espinado”, in the catalogue.
+    Found already: “…” is in LaCuerda's catalogue. No ask sent.
     Nothing found: LaCuerda has no song for “…”.
-    Not searched: LaCuerda failed (…); nothing changed: try again later.
+    Not searched: LaCuerda failed (…). Try again later.
 
 `Not read` and `Not searched` cover a cooldown, a block, a spent budget or an error. They exit 0 and
 change nothing.
@@ -1375,18 +1377,19 @@ Every page caracole writes says in its head which design of the sheets drew it
 (`<meta name="caracole-pages" content="2">`; a page without it is design 1). After an upgrade that
 draws sheets in a new design, caracole leaves the pages you have as they are: a pass draws only a
 new song's page, or one whose song changed, in the new design. Served by `caracole serve`, the
-library page asks at its foot, "This version draws sheets in a new design. Redraw your 312 sheets?
-It's all done on this computer, no data used.", with Redraw and Not now.
+library page shows a card over its search box, After the update: "Redraw 312 sheets · New design ·
+no data used", with Redraw and Not now.
 
 `--redraw` does what Redraw does: it takes the new design and draws every page in it, asking no
 site, and prints `Sheets drawn in this version's design.` after the counts. `--not-now` answers Not
 now: the question isn't asked again for this design, and the pages stay as they are until you
 redraw them. It renders nothing. Both go alone, with no other option, but `--redraw --progress`:
 how far it has got as JSON lines, which is how `caracole serve`'s Redraw shows "Redrawing sheets ·
-3 of 40" in the Journal, and, where the question was, "3 / 40 sheets redrawn" with a bar, then
-"Sheets redrawn · 40 songs". The phone keeps its own
+3 of 40" in the Journal, and "3 of 40" over a bar in the card, then "Sheets redrawn · 40 songs" at
+the page's foot. The phone keeps its own
 design and asks its own question, but not once a sync has brought it every page redrawn: redraw
-on the computer first, then sync the phone. Its Settings, Your library, has Redraw sheets.
+on the computer first, then sync the phone. Its Settings, Your library, has Redraw sheets. The
+phone's card offers newer site catalogues too, when there are any, and does both at the same time.
 
 ### caracole render --version
 
@@ -2112,9 +2115,10 @@ has **Pick**.
 
 Click an artist's name to search for them, as if you had typed it.
 
-At the list's foot a line counts your songs: "145 songs · 14 wanted · 11 need review · 3 ignored".
-Press "14 wanted" or "11 need review" to filter the list by that Status, as the Filter panel does;
-the list goes back to its top. A count of zero is left out.
+Under the list, **About this library** says how many songs you have, how many are wanted, need review
+or are ignored, when the page was updated and by which version, a row each. Press the wanted or
+need review count to filter the list by that Status, as the Filter panel does; the list goes back
+to its top. A count of zero is left out.
 
 #### A song's card
 
@@ -2256,9 +2260,10 @@ Select picks the songs of a songbook. **+ New songbook** in the Songbooks tab tu
 does **Songbook** in a card.
 
 Tick the songs in the order they go in the songbook. A tap anywhere on a line ticks it, and you
-can search, filter and sort between ticks. Then name the songbook and press **Make songbook**, or
-pick one you already have in the bar's menu to add the songs to it. The × leaves Select and keeps
-your ticks.
+can search, filter and sort between ticks. The panel at the foot says how many you have picked:
+name the songbook there and press **Make songbook**, or press one you already have to add the songs
+to it. **Clear** unticks them all. The **×** leaves Select and keeps your ticks. On a phone, tap
+the panel's handle to fold it away while you pick.
 
 Served, the button makes the songbook. From the folder, it gives the command to run:
 
@@ -2589,8 +2594,8 @@ tempo when its sheet names one (an auto sheet's "Tempo: N bpm", the tempo heard)
 
 With `caracole serve`, **Use** on a kept version makes it the song's sheet, **Keep** keeps one not
 kept, and while a `[pin]` of yours chooses the sheet, **Default** on caracole's own pick goes back
-to it. From the folder there is no Use: **Keep**, **Make this the one** (on a kept version's page)
-and **Back to our pick** each show the [`caracole versions`](#caracole-versions) command to copy
+to it. From the folder there is no Use: **Keep**, **Make it the default** (on a kept version's page)
+and **Let caracole pick** each show the [`caracole versions`](#caracole-versions) command to copy
 instead, and a version not kept links to its UG page.
 
 #### Playing the recording
@@ -3167,10 +3172,10 @@ LaCuerda 159 · Guitar Pro 12"). Under each artist you see:
 - your matching songs (up to five, with All N of your songs when more match), and songs you
   removed;
 - **Ultimate Guitar**: eight songs, plus each named artist's three most tabbed songs and
-  "+ 57 more by Estopa", which lists the rest fifty at a time;
-- **LaCuerda**: the named artist's most popular songs with chords and "+ N more", then five
-  songs. For an artist whose page caracole hasn't read, the group offers **Read their page**,
-  which queues `caracole lacuerda --artist` (one request at the lookup pace);
+  **More by Estopa · 57**, which lists the rest fifty at a time;
+- **LaCuerda**: the named artist's most popular songs with chords and **More on LaCuerda**, then five
+  songs. For an artist whose page caracole hasn't read, that row reads it first
+  (`caracole lacuerda --artist`, one request at the lookup pace) and lists their songs;
 - **gtptabs.com**: five songs with a Guitar Pro file;
 - **harptabs.com**, **gametabs.net** and **iReal Pro's forum**, under the artist, the game or
   the composer (below).
@@ -3194,16 +3199,16 @@ A row for one instrument has a badge: **Ukulele** (UG's Ukulele Chords), **Harmo
 gametabs.net track. Chord sheets have no badge, since they suit every instrument.
 
 Searching asks no site. It reads the local indexes (5–25 ms a query, up to about 0.15 s for
-common words), takes no lock and spends no budget. Two exceptions follow: LaCuerda's own search,
-and a YouTube video suggested when the sites have no sheet. The address keeps the search
+common words), takes no lock and spends no budget. Two exceptions follow: LaCuerda, asked for what
+caracole's copy of it doesn't have, and a YouTube video suggested when the sites have no sheet. The address keeps the search
 (`#q=wonderwall&all=1`).
 
 ##### More sites in the results
 
 - **harptabs.com**: an artist's header shows `Harmonica 98` and a line `harmonica tab ×4`. Its tabs
   are under the line's "⋯", most viewed first, each with its own Fetch. The line's Fetch keeps the
-  most viewed (a lookup with `--harptabs`, recorded under `[harptabs]`). A group ends with "+ 1
-  more by billy joel on harptabs.com", or offers to read the artist's page (one request,
+  most viewed (a lookup with `--harptabs`, recorded under `[harptabs]`). A group ends with **More on
+  harptabs.com · 1**, or offers to read the artist's page (one request,
   `caracole harptabs --artist`). Tabs no artist page names come last, by title.
 - **gametabs.net**: tracks appear under their game ("Hollow Knight"), `game tab ×2`, with
   instrument badges. Fetch works as for harptabs.com (`--gametabs`, `[gametabs]`).
@@ -3233,7 +3238,6 @@ yours match, they come first under "In your songs · N".
 
 - **Request it by name**: the request form, filled in from the query, open by itself when no song of
   yours matches either (see [Request a song](#request-a-song));
-- **Ask LaCuerda**, 1 request, while LaCuerda's listings don't yet reach that letter;
 - **Why isn't it found?**: UG's sitemaps name some artists only by a number (Joaquín Sabina,
   Maná, 宋冬野), so caracole can't see their tabs. It shows the `[artist_url]` lines to paste into
   overrides.toml, or `caracole add ARTIST "lynrd"` for a title.
@@ -3243,35 +3247,29 @@ When the words are spelled close to an artist's name or a song's title (as
 bands, such as "Stephen Foster · 7 songs on UG · you have 1". **Their 7 songs on UG ›** lists
 their songs with no request.
 
-##### LaCuerda's own search
+##### LaCuerda is always asked
 
 LaCuerda's index holds every artist in its listings, but only the songs of artist pages caracole
-has read. LaCuerda's own search finds the rest. Once the query has been unchanged for 1.5 s, the
-page sends it by itself, one request at the lookup pace (`caracole lacuerda --search`, shown in
-the Journal), when all of these hold:
+has read. So the page asks LaCuerda itself for the rest, with nothing to press. Once the query has
+been unchanged for 1.5 s (**Enter** asks at once), it sends `caracole lacuerda --search` at the lookup
+pace, shown in the Journal, when all of these hold:
 
 - the query has a word of 4 letters or more;
-- neither your library nor LaCuerda's index already matches it well;
+- LaCuerda's index doesn't already match it well;
 - it wasn't asked in the last 30 days (words in any order);
-- LaCuerda isn't cooling down after a block;
-- fewer than 20 such searches went in the last hour, within the hour's 60 lookup requests.
+- LaCuerda isn't cooling down after a block, and the hour's 60 lookup requests aren't spent.
+
+For an artist the query names, it reads their page, which lists all their songs; for a song, it asks
+LaCuerda's search. A name LaCuerda's listings don't reach yet is searched, then their page is read by
+its name, if they have one.
 
 A line under the results says "Searching LaCuerda for “…”", then what came back, and the songs
-join their artists' groups. **Enter** sends it at once, even past the hourly 20 (but within the
-hour's lookups). Once the 20 are spent, the line offers **Ask LaCuerda for “…” (1 request)**. A
-search that failed isn't sent by itself again for an hour, and none is while three failed in the
-last hour. Only the button asks then. Only one LaCuerda button shows at a time.
-
-For a query that names no artist LaCuerda's index knows, while the nightly run hasn't finished
-reading the listings for that letter, the results offer **Ask LaCuerda for “estopa” (1
-request)**. It sends the search, or else queues `caracole lacuerda --artist estopa`, then lists
-their songs or says `Not found: LaCuerda has no page for estopa.` or `Not read: …` with a link to
-the output. A title ("creep") or a name LaCuerda lists under another spelling gets no offer.
+join their artists' groups. When LaCuerda can't be asked now, the line says why. One that failed goes
+again the next time you search for it, or by Enter.
 
 ##### Keys in the search box
 
-Enter never fetches a song. It moves to the first result (and may send LaCuerda's search, above:
-its button's tooltip says so).
+Enter never fetches a song. It moves to the first result (and asks LaCuerda at once, above).
 ↓ goes to the first result's button. Escape returns to your songs with the search kept. Press it
 again to clear the search, and once more in the empty box to leave it. The box's × clears it and
 keeps you searching. The ← at the box's left, or Back, leaves the search.
@@ -3753,13 +3751,13 @@ The sheet viewer runs in a sandbox and can't send forms, so its **Use** and **Ke
 own pick. The page names the version ("Ver 2 of 13 · 4.85★ (12,629)") and the song's current
 sheet, with one button:
 
-- **Make this the one** queues `caracole versions SONG --choose TAB`, which looks the song up with
+- **Make it the default** queues `caracole versions SONG --choose TAB`, which looks the song up with
   that tab as `caracole get --tab` does. It becomes `sheet.txt`, the PDF and its songbooks' sheet,
   kept under `[pin]`.
 - **Keep** queues `caracole versions SONG --keep TAB`: one tab page at the lookup pace, kept beside
   the sheet with its own viewer. A runner-up caracole kept by itself stays only while the ranking
   keeps it. Keep it this way to make it yours for good.
-- **Back to our pick**, on a song whose sheet a `[pin]` chooses, queues
+- **Let caracole pick**, on a song whose sheet a `[pin]` chooses, queues
   `caracole versions SONG --clear`. A tab pin stays.
 
 Each is a request of the song, shown on its line like a lookup. The page reloads while it runs,
@@ -3808,7 +3806,7 @@ songbook (or a card's Songbook) runs `caracole songbook make NAME "ARTIST - TITL
 in the order you ticked, and opens the tab on the songbook. A change that can't be made (a name
 already taken, a song no longer in the library, a songbook deleted meanwhile) is refused at once
 and nothing runs. A make that fails while running leaves the songbook on the tab with why, and
-gives the Select bar back its ticks so you can try again with + New songbook. Its Forget takes it
+gives the panel back its ticks so you can try again with + New songbook. Its Forget takes it
 off the tab.
 
 #### How requests run
@@ -5036,16 +5034,17 @@ To sync, type the other server's address. The last one you used is filled in. **
 sheet:
 
 1. It compares first, changing nothing. An address nothing answers at is said there ("No answer
-   at http://…"), with **Compare again**. Otherwise it shows three ticked parts: **Library**, **Songbooks**
-   and **Site catalogues**. Each says what waits in it. The top counts ↓ to take, ↑ to give and ⚠
-   changed on both.
-2. Changes made on one side only go through by themselves. A song or songbook changed on both
-   sides gets a card that shows how the versions differ. Pick **This computer** or the other
-   side's name. Tick **Same for the other N** first to answer the rest the same way. There is no
-   skip: **Cancel** ends the sync with nothing taken or given.
-3. A summary lists what was taken and given, whose version each conflict kept, and what each
-   catalogue brought: its new tabs ("+231 new tabs · 1,503,236 in all"), "up to date", or "all new
-   here" for a site this side had none of.
+   at http://…"), with **Compare again**. Otherwise it shows **Library**, **Songbooks** and **Site
+   catalogues**, each with a switch and what waits in it: "12 to take · 3 to give", "Up to date".
+2. Changes made on one side only go through by themselves. What changed on both sides has a row of
+   its own: click it to pick which versions to keep, or let **Sync** ask. A card shows how the two
+   versions differ, with **Keep** beside each. Switch on **Same for the other N** first to answer
+   the rest the same way. There is no skip: the **×** ends the sync with nothing taken or given.
+3. While it runs, each part says how far it is. You can close the sheet: the sync goes on.
+4. At the end each part says what came of it ("12 taken · 3 given"). Click one for the list: what
+   was taken and given, whose version was kept, and what each catalogue brought: its new tabs
+   ("+231 new tabs · 1,503,236 in all"), "up to date", or "all new here" for a site this side had
+   none of.
 
 The sync runs as a request in the Journal. Behind it is
 `caracole peer sync ADDRESS --push --parts=… --compared HASH --choose=SIDE:ID …`. If it left
@@ -5054,8 +5053,8 @@ comparison that is past. Its Output names each unit left and why, as the phone's
 If the libraries changed after the comparison, Sync is refused and the sheet compares again,
 keeping your choices.
 
-**Export** shows each part's size. Library and Songbooks are ticked. Site catalogues is not, because
-it is big. The browser saves `<library name>-dd-mm-yy.caracole`
+**Export** shows each part's size. Library and Songbooks are on. Site catalogues is off, because it
+is big. The browser saves `<library name>-dd-mm-yy.caracole`
 ([Export and import](#export-and-import-peer-export-peer-import)). The server sends the file once,
 so export again for another copy.
 
@@ -5087,8 +5086,8 @@ asked (LaCuerda's searches, Megalobiz's daily count, the 30-day checks). A sync 
 it, in either direction. A site that blocks the phone cools down the phone only.
 
 So two caracoles at one address can together send a site more than one caracole's limits. Each
-has its own `lookup_per_hour`, Megalobiz's 900 a day and LaCuerda's 20 searches an hour. The phone
-only does lookups, so it adds little.
+has its own `lookup_per_hour` and Megalobiz's 900 a day. The phone only does lookups, so it adds
+little.
 
 A sync does carry the computer's settings to the phone, as `settings` in `GET /api/peer/state`:
 
@@ -5114,7 +5113,7 @@ The state also names the computer's version, as `caracole` ("0.9.9", `caracole -
 same number as the app's). The phone keeps it with the computer's name and the address it asked,
 and Settings shows it under that address ("Desk · caracole 0.9.9"); another address forgets it.
 The phone names its own version in its user agent. Each library page names the caracole that
-wrote it on its last line: "Updated by caracole 0.9.9 · 4 Dec, 10:43."
+wrote it at its foot, under About this library: Updated 4 Dec, 10:43; Version 0.9.9.
 
 ### The phone's reads go to the computer (POST /peer/index)
 

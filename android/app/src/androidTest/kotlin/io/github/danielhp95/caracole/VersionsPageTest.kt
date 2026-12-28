@@ -96,9 +96,10 @@ class VersionsPageTest {
             assertEquals("the viewer runs in its sandbox", "null", evaluate(main, "String(window.origin)"))
             val address = versions(OTHER, "choose")
             evaluate(main, "location.assign(${JSONObject.quote(address.removePrefix(Pages.origin()))})")
-            loaded(main, address, "document.title.includes('Make this the one')")
-            assertTrue(text(main), "Make this the one" in text(main))
-            assertTrue("a page of the server's own", evaluate(main, "document.querySelector('form.confirm') !== null") == true)
+            loaded(main, address, "document.title.includes('Another version')")
+            assertTrue(text(main), "Make it the default" in text(main))
+            assertTrue("a page of the server's own",
+                       evaluate(main, "document.querySelector('form[action=\"/versions/choose\"]') !== null") == true)
         }
     }
 

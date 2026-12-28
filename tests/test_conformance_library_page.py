@@ -162,7 +162,8 @@ SERVER_CONTROLS = WebControls(CSRF, busy=frozenset({3, 1}), active=2, held=froze
                               page="0123456789abcdef",
                               start=phone_start(False, False),
                               behind={"said": "Studio's caracole is older (0.9.0). Update it.",
-                                      "named": "The computer's caracole is older"})
+                                      "named": "The computer's caracole is older"},
+                              catalogues={"said": "1 Dec · 52 MB"})
 
 
 def server_member(controls: WebControls) -> dict[str, Any]:
@@ -182,7 +183,8 @@ def server_member(controls: WebControls) -> dict[str, Any]:
             "lyricsSearch": controls.lyrics_search,
             **({"page": controls.page} if controls.page is not None else {}),
             **({"start": dict(controls.start)} if controls.start is not None else {}),
-            **({"behind": dict(controls.behind)} if controls.behind is not None else {})}
+            **({"behind": dict(controls.behind)} if controls.behind is not None else {}),
+            **({"catalogues": dict(controls.catalogues)} if controls.catalogues is not None else {})}
 
 
 def data_objects() -> dict[str, dict[str, Any]]:
@@ -353,6 +355,7 @@ def library_page_json(conn, cfg) -> str:
                                 "active": SERVER_CONTROLS.active, "held": sorted(SERVER_CONTROLS.held),
                                 "removing": sorted(SERVER_CONTROLS.removing), "jobs": list(SERVER_CONTROLS.jobs),
                                 "start": SERVER_CONTROLS.start, "behind": SERVER_CONTROLS.behind,
+                                "catalogues": SERVER_CONTROLS.catalogues,
                                 "page": SERVER_CONTROLS.page},
                    "member": server_member(SERVER_CONTROLS)},
         "start": [{"catalogues": catalogues, "computer": computer, "start": phone_start(catalogues, computer)}

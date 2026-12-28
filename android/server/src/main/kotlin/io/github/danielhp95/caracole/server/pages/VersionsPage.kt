@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.server.pages
 
 import io.github.danielhp95.caracole.core.config.RankPolicy
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.keys.SafeName
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.Overrides
@@ -13,26 +14,31 @@ import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.ug.SheetVersion
 import io.github.danielhp95.caracole.core.ug.SheetVersions
 import io.github.danielhp95.caracole.server.http.LibraryName
+import io.github.danielhp95.caracole.server.http.MessagePage
+import io.github.danielhp95.caracole.server.http.Parts
 import io.github.danielhp95.caracole.server.http.Refused
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.jobs.Command
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.Status
-import io.github.danielhp95.caracole.server.pages.Choices.esc
 import io.github.danielhp95.caracole.server.pages.Choices.quote
 import io.github.danielhp95.caracole.server.routes.search.Looked
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 
+/** What the song opens with now, as its tile says it (versions_routes._Now): its name, a line under it, the letters of the
+ * site it is from ("" for none), its viewer page beside the songs, and whether it is the auto-chords sheet. */
+internal class OpensNow(val name: String, val said: String, val letters: String, val page: String, val auto: Boolean = false)
+
 /**
  * What a versions page or post names (versions_routes._Asked): the song, the viewer it came from (its library path;
- * a post by song, the song's sheet.html) and its folder (as a quoted address), the version (null for Back to
- * caracole's pick), every version, what the song's sheet is now in words ([theOne]), the song's `[pin]` tabs that
+ * a post by song, the song's sheet.html) and its folder (as a quoted address), the version (null for Let caracole
+ * pick), every version, what the song's sheet is now ([theOne]), the song's `[pin]` tabs that
  * choose its sheet ([sheetPins], those `caracole versions --clear` takes out) and every one it has ([pins]), the tabs
  * under `[block]`, the viewer Back to the sheet opens ([back]), and the versions a keep may still keep ([toKeep]).
  */
 internal class VersionsAsked(val song: SongRow, val sheet: String, val folder: String, val version: SheetVersion?,
-                             val versions: List<SheetVersion>, val theOne: String?, val sheetPins: List<Long>,
+                             val versions: List<SheetVersion>, val theOne: OpensNow?, val sheetPins: List<Long>,
                              val pins: List<Long>, val blocked: Set<Long>, val back: String,
                              val toKeep: List<SheetVersion>) {
     val pinned: Boolean get() = sheetPins.isNotEmpty()
@@ -48,9 +54,6 @@ internal class VersionsAsked(val song: SongRow, val sheet: String, val folder: S
  * `render:files:<id>`): a path of any other names no sheet (404), the computer's pages the mirror serves among them.
  */
 internal object VersionsPage {
-    /** versions_routes.py's words for a choice noted under [pin] that isn't the sheet yet: what makes it the one. */
-    const val NOTED_LATER = "tonight's run or a later fetch makes it the one"
-
     /** versions_routes.DOINGS: the versions page's. */
     val DOINGS = listOf("choose", "keep", "clear")
 
@@ -65,14 +68,14 @@ internal object VersionsPage {
     /** songs.SHEET_OUTPUTS' viewers: render.HUMAN_OUTPUTS[2] and AUTO_OUTPUTS[2]. */
     private val VIEWERS = setOf(RenderNames.HUMAN_OUTPUTS[2], RenderNames.AUTO_OUTPUTS[2])
 
-    private val SOURCES = mapOf("lacuerda" to "LaCuerda's sheet", "auto" to "the auto-chords sheet")
+    private val SOURCES = mapOf("lacuerda" to ("LaCuerda's sheet" to "LC"), "auto" to ("Auto chords" to ""))
 
     // --- what a page or a post names ------------------------------------------------------------------------------
 
     /** _a_tab: Refused (400) when [doing] names a version and [tab] names no UG tab. */
     fun aTab(tab: String, doing: String) {
         if (doing !in TABLESS && !Choices.digits(tab, MAX_TAB)) {
-            throw Refused(400, "Not a version", "Which version? The address names no UG tab.")
+            throw Refused(400, "Not a version", "The address names no version of Ultimate Guitar's.")
         }
     }
 
@@ -105,7 +108,7 @@ internal object VersionsPage {
             sheet
         }
         if (song == null) throw NO_SHEET
-        return of(db, overrides, rank, song, tab, doing, sheet, folder.joinToString("/") { quote(it) }, back)
+        return of(db, overrides, rank, song, tab, doing, sheet, folder.joinToString("/") { quote(it) }, back, opens = true)
     }
 
     /** _asked_song: the song a post names by its id (the library page's card), and its version [tab]; Refused. */
@@ -116,30 +119,37 @@ internal object VersionsPage {
     }
 
     /** _of: what a page or a post names once its song is found; Refused (404) for a [tab] that is none of the song's
-     * versions. */
+     * versions, its page leading to [back] where that is a viewer the phone wrote ([opens]). */
     private fun of(db: Db, overrides: Overrides, rank: RankPolicy, song: SongRow, tab: String, doing: String,
-                   sheet: String, folder: String, back: String): VersionsAsked {
+                   sheet: String, folder: String, back: String, opens: Boolean = false): VersionsAsked {
         val versions = SheetVersions.inLibrary(db, song.id, rank)
         val theOne = theOne(db, song.id, versions)
         val songPins = overrides.pin[song.key].orEmpty()
         val sheetPins = SheetVersions.sheetPins(db, song.id, songPins)
         val toKeep = SheetVersions.mayKeep(db, song.id, versions, overrides.block)
-        val version = if (doing in TABLESS) null else versions.firstOrNull { it.tabId == tab }
-            ?: throw Refused(404, "No such version", "UG lists no such chords version of ${song.display}.")
+        val version = if (doing in TABLESS) null else versions.firstOrNull { it.tabId == tab } ?: run {
+            val title = Normalize.cleanTitle(song.title)
+            throw Refused(404, "That version is gone", "Ultimate Guitar doesn't have it any more." +
+                              if (opens) " Your own sheet of $title is still here." else "",
+                          link = if (opens) "/${quote(back)}" to "Open $title" else null)
+        }
         return VersionsAsked(song, sheet, folder, version, versions, theOne, sheetPins, songPins, overrides.block, back,
                              toKeep)
     }
 
-    /** _the_one: the song's sheet now, in words: its UG version, else the site or the auto-chords sheet it is; null
-     * for a song that keeps no sheet. */
-    private fun theOne(db: Db, songId: Long, versions: List<SheetVersion>): String? {
-        versions.firstOrNull { it.chosen }?.let { return line(it) }
+    /** _the_one: the song's sheet now: its UG version, else the site or the auto-chords sheet it is; null for a song
+     * that keeps no sheet. */
+    private fun theOne(db: Db, songId: Long, versions: List<SheetVersion>): OpensNow? {
+        versions.firstOrNull { it.chosen }?.let { return OpensNow(name(it), rated(it), "UG", SheetVersions.SHEET_PAGE) }
         val files = Kept.keptFiles(db, songId).associateBy { it.name }
         files[RenderNames.HUMAN_SHEET]?.let { file ->
             val provider = Versions.get(db, file.versionId)?.provider.orEmpty()
-            return SOURCES[provider] ?: "$provider's sheet"
+            val (name, letters) = SOURCES[provider] ?: ("$provider's sheet" to "")
+            return OpensNow(name, "", letters, SheetVersions.SHEET_PAGE)
         }
-        return if (RenderNames.AUTO_SHEET in files) SOURCES.getValue("auto") else null
+        if (RenderNames.AUTO_SHEET !in files) return null
+        val (name, letters) = SOURCES.getValue("auto")
+        return OpensNow(name, "", letters, RenderNames.AUTO_OUTPUTS[2], auto = true)
     }
 
     private fun tabNumber(v: SheetVersion): Long? = v.tabId.toLongOrNull()
@@ -148,22 +158,19 @@ internal object VersionsPage {
     fun cant(doing: String, asked: VersionsAsked): String? {
         val v = asked.version
         if (doing == "clear") {
-            return if (asked.pinned) null else "We pick ${asked.song.display}'s sheet already: none of yours is pinned."
+            return if (asked.pinned) null else "caracole picks ${asked.song.display}'s version already."
         }
         if (doing == "keep-more") {
-            return if (asked.toKeep.isNotEmpty()) null else "Nothing left to keep of ${asked.song.display}: every UG " +
-                "version we may keep is kept, or can't be."
+            return if (asked.toKeep.isNotEmpty()) null else "Nothing left to keep of ${asked.song.display}: every " +
+                "version is here, or can't be."
         }
         checkNotNull(v)
-        if (v.gone) return "Gone from UG. Listed until the next fetch drops it."
+        if (v.gone) return "Ultimate Guitar doesn't have it any more."
         if (tabNumber(v)?.let { it in asked.blocked } == true && !v.chosen) {
-            return "Under [block] in overrides.toml: we never use it. Take it out of [block] first."
+            return "It's under [block] in overrides.toml, so caracole never uses it. Take it out of there first."
         }
-        if (doing == "choose" && v.chosen) return "Already the one: the song's title opens it."
-        if (doing == "keep" && v.kept) {
-            return if (v.chosen) "Already the one: the song's title opens it."
-            else "Kept already, beside the sheet."
-        }
+        if (v.chosen && (doing == "choose" || (doing == "keep" && v.kept))) return "It's your default already."
+        if (doing == "keep" && v.kept) return "You have it already, beside your default."
         return null
     }
 
@@ -192,124 +199,127 @@ internal object VersionsPage {
     fun title(doing: String, song: SongRow): String = when (doing) {
         "choose" -> "Choose a version: ${song.display}"
         "keep" -> "Keep a version of ${song.display}"
-        "clear" -> "Back to our pick: ${song.display}"
+        "clear" -> "Let caracole pick the version of ${song.display}"
         else -> "Fetch the other versions of ${song.display}"
     }
 
     // --- the page -------------------------------------------------------------------------------------------------
 
-    /** _line: a version in a few words: "Ver 3 · 4.86★ (408)", or with [total], "Ver 3 of 13 · 4.86★ (408)". */
-    fun line(v: SheetVersion, total: Int? = null): String {
-        val first = (if (v.number != null && v.number != 0) "Ver ${v.number}" else "Tab ${v.tabId}") +
-            (if (total != null && total != 0) " of $total" else "")
-        val said = mutableListOf(first)
-        v.rating?.let { rating -> said += "${PyFormat.general(rating)}★" + (v.votes?.let { " (${Looked.grouped(it.toLong())})" } ?: "") }
-        return said.joinToString(" · ")
+    /** _name: "Version 3", or its tab for one UG gives no number. */
+    private fun name(v: SheetVersion): String =
+        if (v.number != null && v.number != 0) "Version ${v.number}" else "Tab ${v.tabId}"
+
+    /** _rated: "★ 4.86 · 408 votes"; "" for a version nobody rated. */
+    private fun rated(v: SheetVersion): String {
+        val rating = v.rating ?: return ""
+        val votes = v.votes?.let { " · ${Looked.grouped(it.toLong())} vote${if (it.toLong() == 1L) "" else "s"}" } ?: ""
+        return "★ ${PyFormat.general(rating)}$votes"
     }
 
-    private val LABELS = mapOf("choose" to "Make this the one", "keep" to "Keep", "clear" to "Back to our pick")
+    private val DOES = mapOf("choose" to ("Make it the default" to "check"), "keep" to ("Keep this version" to "download"),
+                             "clear" to ("Let caracole pick" to "undo"))
     private val TELLS = mapOf(
-        "choose" to "It becomes the song's sheet: the title opens it, its PDF and songbooks use it. We fetch the song " +
-            "with this tab (<code>caracole versions --choose</code>) and note your choice in overrides.toml " +
-            "(<code>[pin]</code>).",
-        "keep" to "We fetch its page from UG (one ask) and keep it beside the song's sheet, with its own viewer. The " +
-            "sheet stays as it is.",
-        "clear" to "We take the song's <code>[pin]</code> out of overrides.toml and fetch it again: the title then " +
-            "opens the version we rank first.",
+        "choose" to "The song, its PDF and your songbooks open with the default.",
+        "keep" to "It's fetched once from Ultimate Guitar and stays beside your default.",
+        "clear" to "Your choice goes, and the song opens with the version caracole ranks first.",
     )
-    private val RUNNING = mapOf("choose" to "Making it the one", "keep" to "Fetching the version",
-                                "clear" to "Going back to our pick")
-    private val TITLES = mapOf("choose" to "Make this the one", "keep" to "Keep a version",
-                               "clear" to "Back to our pick")
+    private val RUNNING = mapOf("choose" to "Fetching it from Ultimate Guitar", "keep" to "Fetching it from Ultimate Guitar",
+                                "clear" to "Picking again")
+    private val DONE = mapOf("choose" to TELLS.getValue("choose"),
+                             "keep" to "It's beside your default now, under the sheet's versions.",
+                             "clear" to "caracole picks the version again.")
+    private const val GOES_ON = "You can go back to the sheet. It goes on by itself."
 
-    /** _body: the page of [doing] for what [asked] names, [job] the request it follows, if any (once it is done,
-     * what it came to is read from [db] again), its form carrying [csrf], the library named as [name]. */
+    /** _body: the page of [doing] for what [asked] names: the version, its one button, which carries [csrf] (or why it
+     * has none), and what the song opens with now; while [job], the request it follows, runs, a bar along the version's
+     * tile and no button; once it is over, what it came to, read from [db] again. The library is named as [name]. */
     fun page(db: Db, doing: String, asked: VersionsAsked, job: Job?, csrf: String, name: LibraryName): Response {
         val song = asked.song
         val v = asked.version
-        var lede = if (v != null) {
-            "${esc(song.display)}: <strong>${esc(line(v, asked.versions.size))}</strong>." +
-                (v.note?.takeIf { it.isNotEmpty() }?.let { " <q>${esc(it)}</q>" } ?: "")
-        } else {
-            "${esc(song.display)}."
-        }
-        lede = "<p class=\"lede\">$lede</p>\n"
-        if (asked.theOne != null) lede += "<p>The one now: ${esc(asked.theOne)}.</p>\n"
-        val why = cant(doing, asked)
-        val form = if (why != null) {
-            "<p>${esc(why)}</p>\n"
-        } else {
-            val hidden = listOf("csrf" to csrf, "sheet" to asked.sheet, "tab" to (v?.tabId ?: "")).joinToString("") {
-                (field, value) -> "  <input type=\"hidden\" name=\"$field\" value=\"${esc(value)}\">\n"
+        val now = asked.theOne
+        val running = job != null && job.active
+        val (did, went) = if (job != null && !running) cameTo(db, doing, asked, job) else false to ""
+        val waits = if (job != null && job.state != Job.QUEUED) RUNNING.getValue(doing) else "Waiting for its turn"
+        val said = mutableListOf(Parts.who(song.artist, Normalize.cleanTitle(song.title)))
+        if (v != null) {
+            var state = ""
+            var page = if (v.page != null && v.kept && !v.chosen) "/${asked.folder}/${quote(v.page!!)}" else ""
+            if (v.chosen) {
+                state = "Default"
+                page = if (now != null) "/${asked.folder}/${quote(now.page)}" else ""
+            } else if (did || v.kept) {
+                state = if (doing == "keep") "Kept" else ""
             }
-            "<form class=\"confirm\" method=\"post\" action=\"/versions/$doing\">\n$hidden" +
-                "  <button class=\"btn primary\" type=\"submit\">${LABELS.getValue(doing)}</button>\n</form>\n" +
-                "<p>${TELLS.getValue(doing)}</p>\n"
+            val end = Parts.mark("UG") + when {
+                running -> Parts.bar()
+                state.isNotEmpty() -> Parts.state(state)
+                page.isNotEmpty() -> Parts.to()
+                else -> ""
+            }
+            val tile = Parts.tile("sheet", name(v), if (running) waits else rated(v), end, href = page,
+                                  cls = if (state.isNotEmpty()) "on" else "")
+            val note = v.note?.takeIf { it.isNotEmpty() }?.let { "<p class=\"quote\">${Parts.esc(it)}</p>" }.orEmpty()
+            said += Parts.section("This version", Parts.tiles(tile), note)
         }
-        val (says, opens) = howItGoes(db, doing, asked, job)
-        var links = opens
-        val page = v?.page
-        if (page != null && v.kept && !v.chosen && opens.isEmpty()) {
-            links += "<a class=\"btn\" href=\"/${asked.folder}/${quote(page)}\">Open</a>\n"
+        val why = cant(doing, asked)
+        if (went.isNotEmpty()) said += went
+        val made = if (did) made(db, doing, asked) else ""
+        if (made.isNotEmpty()) {
+            said += Parts.wide(if (doing == "keep") "Open this version" else "Open the sheet", "sheet", href = made)
+        } else if (why == null && !running) {
+            val (words, ico) = DOES.getValue(doing)
+            said += Parts.form("/versions/$doing", listOf("csrf" to csrf, "sheet" to asked.sheet, "tab" to (v?.tabId ?: "")),
+                               Parts.wide(words, ico))
         }
-        links += "<a class=\"btn\" href=\"/${esc(quote(asked.back))}\">Back to sheet</a>"
-        return Choices.page(200, "${TITLES.getValue(doing)} · ${song.display}",
-                            "$lede$form$says<div class=\"confirm\">\n$links\n</div>", name, Choices.refresh(job))
+        if (now != null && !(v != null && v.chosen)) {
+            val alone = running && v == null  // nothing but the default's own tile to say it on
+            val end = (if (now.letters.isNotEmpty()) Parts.mark(now.letters) else "") + if (alone) Parts.bar() else Parts.to()
+            said += Parts.section("Your default now", Parts.tiles(Parts.tile(
+                "sheet", now.name, if (alone) waits else now.said, end, href = "/${asked.folder}/${quote(now.page)}",
+                cls = if (now.auto) "auto" else "")))
+        }
+        said += Parts.lead(when {
+            running -> GOES_ON
+            did -> DONE.getValue(doing)
+            why != null -> why
+            else -> TELLS.getValue(doing)
+        })
+        return MessagePage.answer(200, MessagePage.html("Another version · ${song.display}", said.joinToString("\n"), name,
+                                                        heading = "Another version", close = "/${quote(asked.back)}",
+                                                        head = Choices.refresh(job)))
     }
 
-    /** _how_it_goes: the job's state in a sentence, and once it is done, a link to what it made: the sheet, or the
-     * kept version's page once the phone wrote it. */
-    private fun howItGoes(db: Db, doing: String, asked: VersionsAsked, job: Job?): Pair<String, String> {
-        if (job == null) return "" to ""
-        val details = esc(Status.detailsHref(job.id))
-        when (job.state) {
-            Job.FAILED -> {
-                val last = Choices.lastLine(job)
-                return "<p class=\"says failed\">Failed${if (last.isNotEmpty()) ": " + esc(last) else "."} " +
-                    "<a href=\"/$details\">Output</a></p>\n" to ""
-            }
-            Job.CANCELLED -> return "<p class=\"says cancelled\">Cancelled before it ran.</p>\n" to ""
-            Job.INTERRUPTED -> return "<p class=\"says waiting\">Interrupted: the server stopped mid-way. " +
-                "<a href=\"/$details\">Output</a></p>\n" to ""
-        }
-        if (job.state != Job.DONE) {
-            val state = if (job.state == Job.QUEUED) "Queued · runs after those ahead." else RUNNING.getValue(doing)
-            return "<p class=\"says ${job.state}\">${esc(state)}</p>\n" to ""
-        }
-        val output = "<a href=\"/$details\">output</a>"
-        if (doing == "keep") {
-            val v = checkNotNull(asked.version)
-            val page = SheetVersions.versionNames(v.tabId).third
-            if (!Choices.written(db, asked.song.id, page)) {
-                val why = stageDetail(job, "version")
-                return "<p class=\"says failed\">Done, not kept${if (why.isNotEmpty()) ": " + esc(why) else ""}. " +
-                    "See the <a href=\"/$details\">output</a>.</p>\n" to ""
-            }
-            return "<p class=\"says done\">Done · kept beside the sheet.</p>\n" to
-                "<a class=\"btn primary\" href=\"/${asked.folder}/${quote(page)}\">Open</a>\n"
-        }
+    /** _came_to: whether a request that is over did what it was for, and, if it didn't, a box that says so, which leads
+     * to what it printed. */
+    private fun cameTo(db: Db, doing: String, asked: VersionsAsked, job: Job): Pair<Boolean, String> {
+        val output = "/${Status.detailsHref(job.id)}"
+        if (job.state != Job.DONE) return false to Parts.stopped(job.state, Choices.lastLine(job), output)
+        val see = "See what it did"
+        fun notDone(name: String, why: String = see, ico: String = "info") =
+            false to Parts.rows(Parts.row(ico, name, why, href = output, cls = if (ico == "clock") "" else "failed"))
         // caracole get exits 0 on a block, a spent budget or the hour's cap, the sheet as it was: what the job did is
         // the song's state, read again, never the command's exit.
-        val said = if (doing == "choose") {
-            val v = checkNotNull(asked.version)
-            if (!v.chosen) {
-                val why = stageDetail(job, "sheet")
-                val words = if (tabNumber(v)?.let { it in asked.pins } == true) {
-                    "Done. Your choice is noted under [pin], but isn't the sheet yet: $NOTED_LATER"
-                } else {
-                    "Done, but not the one"
-                }
-                return "<p class=\"says waiting\">${esc(words)}${if (why.isNotEmpty()) ": " + esc(why) else "."} See the " +
-                    "$output.</p>\n" to ""
-            }
-            "Done · the one now."
-        } else if (asked.pinned) {
-            return "<p class=\"says failed\">Done, but the [pin] remains. See the $output.</p>\n" to ""
-        } else {
-            "Done · we pick the sheet again."
+        if (doing == "clear") return if (asked.pinned) notDone("Your choice is still there") else true to ""
+        val v = checkNotNull(asked.version)
+        if (doing == "keep") {
+            return if (keptPage(db, asked) != null) true to "" else notDone("Not kept", stageDetail(job, "version").ifEmpty { see })
         }
-        return "<p class=\"says done\">$said</p>\n" to
-            "<a class=\"btn primary\" href=\"/${asked.folder}/${quote(SheetVersions.SHEET_PAGE)}\">Open sheet</a>\n"
+        if (v.chosen) return true to ""
+        val why = stageDetail(job, "sheet")
+        if (tabNumber(v)?.let { it in asked.pins } == true) {
+            return notDone("Noted, but not the default yet", why.ifEmpty { "The next fetch makes it the default" }, "clock")
+        }
+        return notDone("Still not the default", why.ifEmpty { see })
+    }
+
+    /** _kept_page: the kept version's page, once the phone wrote it. */
+    private fun keptPage(db: Db, asked: VersionsAsked): String? =
+        SheetVersions.versionNames(checkNotNull(asked.version).tabId).third.takeIf { Choices.written(db, asked.song.id, it) }
+
+    /** _made: the address of what a request that did its work made: the sheet, or the version kept beside it. */
+    private fun made(db: Db, doing: String, asked: VersionsAsked): String {
+        val page = (if (doing == "keep") keptPage(db, asked) else SheetVersions.SHEET_PAGE) ?: return ""
+        return "/${asked.folder}/${quote(page)}"
     }
 
     /** _stage_detail: what the job's stage [stage] said when it ended, when it ended skipped or failed ("" else). */

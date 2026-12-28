@@ -1062,10 +1062,11 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 #capo-row .stepper { flex: none; width: 9.25rem; margin-left: auto; }
 .num-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px;
   margin-bottom: 5px; color: var(--muted); font-size: .84rem; font-weight: 600; }
-.undo { display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border: 0; border-radius: var(--radius-b);
-  background: none; color: var(--accent); font: inherit; font-size: .76rem; font-weight: 650; cursor: pointer; }
-.undo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
-  stroke-linejoin: round; }
+.undo { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: var(--radius-b); background: var(--raised); color: var(--text); font: inherit;
+  font-size: .76rem; font-weight: 600; cursor: pointer; }
+.undo svg { width: 13px; height: 13px; fill: none; color: var(--accent); stroke: currentColor; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round; }
 #panel .stepper { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--border-strong);
   border-radius: var(--radius-b); }
 #panel .stepper.changed { border-color: color-mix(in srgb, var(--accent) 60%, var(--border-strong)); }
@@ -1169,26 +1170,29 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
 /* Export PDF's command, from a file, unfolded under the head. */
 .export-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0 8px; }
 .export-file .hint { margin: 0; }
-/* Reset all, after the last rule: quiet, centred. */
+/* Reset all, after the last rule, centred: small, raised, its edge thin (the owner's pick 3A of 2026-12-28, as the
+   library page's Clear: base.css .btn.edge). */
 .panel-end { display: flex; justify-content: center; margin-top: 4px; padding-top: 8px; }
-.quiet { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-b); background: none; color: var(--muted);
-  font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.edge { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-b);
+  background: var(--raised); color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
 @media (hover: hover) {
-  #panel .stepper button:not([aria-disabled="true"]):hover, .undo:hover { background: var(--raised); }
+  #panel .stepper button:not([aria-disabled="true"]):hover { background: var(--raised); }
+  .undo:hover { border-color: var(--border-strong); }
+  .edge:hover { border-color: var(--muted); }
   #panel .chip:not([aria-pressed="true"]):hover { background: var(--raised); }
   .seg > button:not([aria-pressed="true"]):not([aria-selected="true"]):not(:disabled):hover { color: var(--text); }
-  .goto:hover, .quiet:hover, .tip-btn:hover, .head-icon:hover { background: var(--raised); }
+  .goto:hover, .tip-btn:hover, .head-icon:hover { background: var(--raised); }
 }
 /* A finger's target, 44 px either way, wherever a pointer is coarse: the steppers taller, a Reset's target reaching
    over the line round it, the line no taller. */
 @media (pointer: coarse) {
   #panel .stepper button { height: 44px; }
   .tip-btn { min-height: 44px; min-width: 44px; }
-  .undo { min-height: 44px; margin: -10px -2px; padding: 0 6px; }
+  .undo::after { content: ""; position: absolute; inset: -11px -4px; }  /* 44 px tall to a finger, as drawn to the eye */
   #panel .chip { min-width: 44px; min-height: 44px; }
   .seg > button { min-height: 44px; }
   #mode-pick { height: 44px; }
-  .quiet { min-height: 44px; }
+  .edge { min-height: 44px; }
   .icons > button { width: 44px; }
 }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0;
@@ -1214,7 +1218,7 @@ a.link[hidden] { display: none; }
 .center { text-align: center; }
 .btn { border-radius: var(--radius-b); }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
-/* The song card's look (library_assets/card.css, whose classes these are, at this page's tokens): a heading in small
+/* The song card's look (library_assets/tiles.css, whose classes these are, at this page's tokens): a heading in small
    capitals over a borderless box of rows, a hairline between two; a tile's glyph in a square, its name bold over a short
    muted line. What is selected is the accent on a wash of it (--sel). */
 :root { --sel: color-mix(in srgb, var(--accent) 14%, var(--surface)); --box: var(--sunk);

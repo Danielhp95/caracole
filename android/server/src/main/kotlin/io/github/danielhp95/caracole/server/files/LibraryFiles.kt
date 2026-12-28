@@ -353,7 +353,7 @@ class LibraryFiles(val libraryDir: File, val mirror: Mirror?, val gate: UnitGate
         const val REFUSED_VIEWER = "This sheet viewer isn't the page the phone last wrote here, so it isn't sent: " +
             "the phone writes it again the next time it makes the song's pages."
         const val REFUSED_VERSION = "This version's viewer isn't the page the phone last wrote here, so it isn't " +
-            "sent: the phone writes it again the next time it makes the song's pages. The song's own sheet.html is " +
+            "sent: the phone writes it again the next time it makes the song's pages. The song's sheet.html is " +
             "beside it."
         const val REFUSED_HARMONICA = "This harmonica tab's page isn't the page the phone last wrote here, so it " +
             "isn't sent: the phone writes it again the next time it makes the song's pages. The tab's text is " +

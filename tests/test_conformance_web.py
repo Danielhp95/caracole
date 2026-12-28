@@ -22,9 +22,9 @@
   among them.
 - ``vectors/web/downloads.jsonl``: web/files.py's ``TYPES`` (its pairs, in order), ``DOWNLOADS`` and ``MAX_BYTES``, and
   download_names.py's ``download_name`` and ``content_disposition``.
-- ``data/caracole/page/message.json``: ``{"stylesheets", "own", "csp"}``, the message page's style (library_assets/'
-  stylesheets it begins with, by name, then its own rules) and policy (its style's hash as ``__STYLE__``), which the
-  phone's MessagePage writes its pages with.
+- ``data/caracole/page/message.json``: ``{"stylesheets", "csp", "glyphs"}``, what the pages caracole serve writes itself
+  are drawn from (web/pages.py): their style (library_assets/' files, by name), their policy (its style's hash as
+  ``__STYLE__``) and their glyphs (web/parts.py's), which the phone's MessagePage and Parts write its pages with.
 - ``vectors/web/job_views_kinds.jsonl`` and ``vectors/web/outcome.jsonl``: every job's view, line, chips and outcome
   (jobs_routes.view, status.job_line with no to-do page, outcome.py), lane job-views': the section below says their
   shape. vectors/web/job_views.jsonl, the phone's own jobs' views, is test_conformance_sync_routes.py's.
@@ -52,7 +52,7 @@ from caracole.get import NAMES as NAMES_OF_SITES
 from caracole.library_name import SCRATCH_LINK, LibraryName
 from caracole.youtube_sheet import HOLDS as _YOUTUBE_HOLDS
 from caracole.web import app as app_module
-from caracole.web import files, pages, security
+from caracole.web import files, pages, parts, security
 from caracole.web.app import Request, Response, Route, WebApp, html_response, json_response
 from caracole.web import jobs as _jobs
 from caracole.web import jobs_routes as _jobs_routes
@@ -479,21 +479,14 @@ def _data(obj: dict) -> str:
     return json.dumps(obj, ensure_ascii=False, indent=1) + "\n"
 
 
-MESSAGE_STYLESHEETS = ("base.css", "picker.css")
-
-
 def message_json() -> dict:
-    """pages.PAGE_STYLE as library_assets/' stylesheets it begins with and its own rules after them, and PAGE_CSP with
-    its style's hash as ``__STYLE__``: the phone reads the stylesheets from its copy of library_assets/, so an edit to
-    them moves nothing here."""
-    from caracole import library_assets
-
-    lead = "".join(library_assets.read(name) for name in MESSAGE_STYLESHEETS)
-    assert pages.PAGE_STYLE.startswith(lead)
+    """What the phone's own pages are drawn from: pages.STYLESHEETS (library_assets/' files PAGE_STYLE is, which the
+    phone reads from its copy of the folder, so an edit to one moves nothing here), PAGE_CSP with the style's hash as
+    ``__STYLE__``, and parts.GLYPHS."""
     hashed = inline.sha256_source(pages.PAGE_STYLE)
     assert pages.PAGE_CSP.count(hashed) == 1
-    return {"stylesheets": list(MESSAGE_STYLESHEETS), "own": pages.PAGE_STYLE[len(lead):],
-            "csp": pages.PAGE_CSP.replace(hashed, "__STYLE__")}
+    return {"stylesheets": list(pages.STYLESHEETS), "csp": pages.PAGE_CSP.replace(hashed, "__STYLE__"),
+            "glyphs": parts.GLYPHS}
 
 
 def test_message_json_is_the_message_pages_style_and_policy():
@@ -777,7 +770,7 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     picked = lookup_job(("tab", "85053"))
     add("a tab picked, done", in_state(picked, "done", DONE_ALL), facts=ready)
 
-    # A sheet's versions: Keep it, Fetch them, Make this the one, back to caracole's pick.
+    # A sheet's versions: Keep it, Fetch them, Make it the default, back to caracole's pick.
     artist, title = V_SONG
     for do, options in (("keep", {"keep": "85053"}), ("keep-more", {"keep_more": True}),
                         ("choose", {"choose": "85053"}), ("clear", {})):
@@ -802,11 +795,13 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
           "Not read: LaCuerda turned us back (lacuerda: 403: x); no asks until 2026-11-04 11:30 UTC.",
           "Done, somehow"]),
         (queued_job("Search LaCuerda for “de musica ligera”", _jobs.LACUERDA_SEARCH + "de-ligera-musica",
-                    _jobs.lacuerda_search_steps("de musica ligera", auto=True)),
+                    _jobs.lacuerda_search_steps("de musica ligera")),
          ["Searched: LaCuerda has 3 songs for “de musica ligera”, in the catalogue.",
-          "Found already: “de musica ligera” is in your library or LaCuerda's catalogue. No ask sent.",
+          "Found already: “de musica ligera” is in LaCuerda's catalogue. No ask sent.",
           "Nothing found: LaCuerda has no song for “de musica ligera”.",
-          "Not searched: this hour's 20 automatic searches are spent. Ask LaCuerda asks anyway."]),
+          "Read: LaCuerda's page of Soda Stereo lists 42 songs.",
+          "Not read: LaCuerda failed (lacuerda: 500: x). Try again later.",
+          "Not searched: no more asks of LaCuerda this hour (60 spent). Ask again later."]),
         (queued_job("Read the page of Bob Dylan on harptabs.com", _jobs.HARPTABS_ARTIST + "/artist/bob-dylan",
                     _jobs.harptabs_artist_steps("/artist/bob-dylan", "Bob Dylan")),
          ["Read: harptabs' page of Bob Dylan lists 30 tabs.",

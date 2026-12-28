@@ -5,14 +5,16 @@ import android.app.AlertDialog
 import android.app.Instrumentation
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.children
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
@@ -34,6 +36,7 @@ import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
+import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.lookups.BackupRunner
@@ -41,7 +44,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import org.hamcrest.Matchers.allOf
+import org.hamcrest.Matchers.containsString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -92,12 +97,53 @@ class BackupsTest {
     private fun status(scenario: ActivityScenario<BackupsActivity>): String =
         onActivity(scenario) { it.findViewById<TextView>(R.id.backups_status).text.toString() }
 
-    /** Each backup's row, box by box (By hand, Daily, Before a sync), each newest first: its file's name. */
+    /** Each backup's row in the one list: its file's name. */
     private fun listed(scenario: ActivityScenario<BackupsActivity>): List<String> = onActivity(scenario) { activity ->
-        val cards = activity.findViewById<LinearLayout>(R.id.backups_cards)
-        (0 until cards.childCount).flatMap { c ->
-            val card = cards.getChildAt(c) as ViewGroup  // a heading, or its box
-            (0 until card.childCount).mapNotNull { card.getChildAt(it).tag as? String }
+        activity.findViewById<ViewGroup>(R.id.backups_list).children.mapNotNull { it.tag as? String }.toList()
+    }
+
+    private fun made(phone: Phone, label: String) {
+        val made = runBlocking {
+            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(label)).first.id) }
+        }
+        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+    }
+
+    /** The screen as it is drawn (the owner's "All" of 2026-12-28): what can be done in one box, a row each, then every
+     * backup in one list, newest first whatever its kind, which its line says before its size, with how many there are
+     * and what they take beside the list's head; Delete all backups, in red, in a box of its own. */
+    @Test fun theBackupsAreOneListUnderWhatCanBeDone() {
+        seed("Matador", "e|-1-2-3-|".toByteArray())
+        val phone = Caracole.phone(context)
+        for (label in listOf(Backups.BY_HAND, Backups.DAILY, Backups.BEFORE_SYNC)) {
+            made(phone, label)
+            Thread.sleep(1_100)  // a backup is named by its second
+        }
+        val backups = Backups.list(phone.parts.stateDir)
+        val names = mapOf(Backups.BY_HAND to "By hand", Backups.DAILY to "Daily", Backups.BEFORE_SYNC to "Before a sync",
+                          Backups.FROM_FILE to "From a file", Backups.BEFORE_RESTORE to "Before a restore")
+        ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
+            waitUntil("the backups listed", 30_000) { listed(scenario) == backups.map { it.file.name } }
+            onActivity(scenario) { screen ->
+                fun row(id: Int) = screen.findViewById<BoxRow>(id)
+                fun size(bytes: Long) = Syncs.size(screen, bytes)
+                val rows = screen.findViewById<ViewGroup>(R.id.backups_list).children.map { it as BoxRow }.toList()
+                assertEquals(backups.map { "${names.getValue(it.label!!)} · ${size(it.size)}" }, rows.map { "${it.line}" })
+                assertTrue("${rows.first().name}", Regex("Today, \\d\\d:\\d\\d").matches("${rows.first().name}"))
+                assertEquals("${backups.size} · ${size(backups.sumOf { it.size })}",
+                             "${screen.findViewById<TextView>(R.id.backups_count).text}")
+                assertEquals("Back up now", "${row(R.id.backup_now_row).name}")
+                assertEquals("Last one t" + "${rows.first().name}".drop(1), "${row(R.id.backup_now_row).line}")
+                assertEquals("From another phone, or a copy you saved", "${row(R.id.restore_file).line}")
+                assertEquals("Three of each kind are kept", "${row(R.id.backups_how).line}")
+                assertEquals("Your songs stay", "${row(R.id.backups_delete_all).line}")
+                assertTrue(row(R.id.backups_delete_all).isShown)
+                assertFalse("nothing said yet", screen.findViewById<View>(R.id.backups_status).isShown)
+            }
+            // How backups work: the kinds, and the two ways to a new phone.
+            onActivity(scenario) { it.findViewById<View>(R.id.backups_how).performClick() }
+            onView(withText(containsString("To move to a new phone"))).check(matches(withText(containsString("while the phone is idle"))))
+            onView(withText(R.string.backups_about_done)).perform(click())
         }
     }
 
@@ -125,7 +171,7 @@ class BackupsTest {
                 waitUntil("the backups listed", 30_000) { listed(scenario).toSet() == before.toSet() }
                 onActivity(scenario) { it.findViewById<Button>(R.id.backup_now).performClick() }
                 waitUntil("the backup made and listed", 60_000) { listed(scenario).size == before.size + 1 }
-                assertEquals("Backed up (by-hand)", status(scenario))
+                waitUntil("the backup said", 10_000) { status(scenario) == "Backed up" }
                 val name = listed(scenario).first()
                 assertTrue(name, name.startsWith("by-hand-") && name.endsWith(".sqlite") && name !in before)
                 val backup = Backups.list(Caracole.phone(context).parts.stateDir).first()
@@ -156,10 +202,7 @@ class BackupsTest {
         val bytes = "e|-7-5-3-|".toByteArray()
         seed("Matador", bytes)
         val phone = Caracole.phone(context)
-        val made = runBlocking {
-            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.BY_HAND)).first.id) }
-        }
-        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+        made(phone, Backups.BY_HAND)
         val backup = Backups.list(phone.parts.stateDir).first()
         // Since: a song added, its file kept, the tab's bytes kept again otherwise, and a site that blocked a lookup.
         seed("Vasos vacíos", "e|-0-|".toByteArray())
@@ -202,10 +245,7 @@ class BackupsTest {
         seed("Matador", "e|-1-2-3-|".toByteArray())  // the song every test here seeds: no other kept file left behind
         val phone = Caracole.phone(context)
         for (label in listOf(Backups.BEFORE_RESTORE, Backups.DAILY, Backups.DAILY)) {
-            val made = runBlocking {
-                withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(label)).first.id) }
-            }
-            assertEquals(made.asJson().toString(), Job.DONE, made.state)
+            made(phone, label)
             Thread.sleep(1_100)  // a backup is named by its second
         }
         val songs = phone.parts.database.read { db -> Songs.list(db).map { it.id } }
@@ -224,7 +264,7 @@ class BackupsTest {
             waitUntil("its row gone", 10_000) { first !in listed(scenario) }
             assertTrue(Backups.list(phone.parts.stateDir).none { it.file.name == first })
 
-            onActivity(scenario) { it.findViewById<Button>(R.id.backups_delete_all).performClick() }
+            onActivity(scenario) { it.findViewById<View>(R.id.backups_delete_all).performClick() }
             waitUntil("delete all asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
             onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
             waitUntil("every backup deleted but those before a restore", 30_000) {
@@ -234,7 +274,7 @@ class BackupsTest {
             val left = Backups.list(phone.parts.stateDir).map { it.file.name }
             assertTrue("the way back from a restore kept", left.isNotEmpty())
             waitUntil("the list as it is", 10_000) { listed(scenario).toSet() == left.toSet() }
-            assertEquals(false, onActivity(scenario) { it.findViewById<Button>(R.id.backups_delete_all).isShown })
+            assertEquals(false, onActivity(scenario) { it.findViewById<View>(R.id.backups_delete_all).isShown })
 
             // A row's own Delete deletes one made before a restore.
             for (name in left) {
@@ -247,6 +287,12 @@ class BackupsTest {
                 onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
                 waitUntil("its row gone", 30_000) { name !in listed(scenario) }
             }
+            onActivity(scenario) {  // none left: said in the list's place, nothing to delete or count
+                val list = it.findViewById<ViewGroup>(R.id.backups_list)
+                assertEquals("None yet", "${(list.getChildAt(0) as TextView).text}")
+                assertFalse(it.findViewById<View>(R.id.backups_count).isShown)
+                assertFalse(it.findViewById<View>(R.id.backups_delete_all).isShown)
+            }
             assertEquals(emptyList<Any>(), Backups.list(phone.parts.stateDir))
             assertEquals(emptyList<String>(), File(File(phone.parts.stateDir, Backups.FOLDER), Backups.BLOBS).list()?.toList().orEmpty())
         }
@@ -258,10 +304,7 @@ class BackupsTest {
     @Test fun aBackupDeletedAsTheScreenTurnsIsSaidAndGoneFromTheScreenThatComesBack() {
         seed("Matador", "e|-1-2-3-|".toByteArray())
         val phone = Caracole.phone(context)
-        val made = runBlocking {
-            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.BY_HAND)).first.id) }
-        }
-        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+        made(phone, Backups.BY_HAND)
         ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
             val name = Backups.list(phone.parts.stateDir).first().file.name
             waitUntil("the backups listed", 30_000) { name in listed(scenario) }
@@ -285,10 +328,7 @@ class BackupsTest {
         val bytes = "e|-2-4-5-|".toByteArray()
         seed("Matador", bytes)
         val phone = Caracole.phone(context)
-        val made = runBlocking {
-            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.BY_HAND)).first.id) }
-        }
-        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+        made(phone, Backups.BY_HAND)
         val backup = Backups.list(phone.parts.stateDir).first()
         val saved = File(context.cacheDir, "saved.zip").apply { outputStream().use { Backups.exportTo(backup.file, it) } }
         // Since: a song added. The saved copy, taken in and restored, takes it away again.
@@ -300,7 +340,7 @@ class BackupsTest {
                 .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(saved))))
             ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
                 waitUntil("the backups listed", 30_000) { backup.file.name in listed(scenario) }
-                onActivity(scenario) { it.findViewById<Button>(R.id.restore_file).performClick() }
+                onActivity(scenario) { it.findViewById<View>(R.id.restore_file).performClick() }
                 intended(hasAction(Intent.ACTION_OPEN_DOCUMENT))
                 waitUntil("the file taken in and its restore asked", 60_000) {
                     onActivity(scenario) { it.asked?.isShowing == true }
@@ -324,10 +364,7 @@ class BackupsTest {
     @Test fun aSavedCopyTakenInIsAskedToRestoreByTheScreenThatComesBackAfterARotation() {
         seed("Matador", "e|-2-4-5-|".toByteArray())
         val phone = Caracole.phone(context)
-        val made = runBlocking {
-            withTimeout(60_000) { phone.queue.await(phone.queue.submit(BackupRunner(phone.parts).backup(Backups.BY_HAND)).first.id) }
-        }
-        assertEquals(made.asJson().toString(), Job.DONE, made.state)
+        made(phone, Backups.BY_HAND)
         val backup = Backups.list(phone.parts.stateDir).first()
         val saved = File(context.cacheDir, "turned.zip").apply { outputStream().use { Backups.exportTo(backup.file, it) } }
         val taken = Backups.FROM_FILE + backup.file.name.removePrefix(Backups.BY_HAND)
@@ -341,7 +378,7 @@ class BackupsTest {
                 .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(saved))))
             ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
                 waitUntil("the backups listed", 30_000) { backup.file.name in listed(scenario) }
-                onActivity(scenario) { it.findViewById<Button>(R.id.restore_file).performClick() }
+                onActivity(scenario) { it.findViewById<View>(R.id.restore_file).performClick() }
                 intended(hasAction(Intent.ACTION_OPEN_DOCUMENT))
                 scenario.recreate()
                 release.countDown()

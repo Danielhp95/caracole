@@ -10,35 +10,37 @@
 // the phone's, is #sheet=sync) and, on the phone, from the app's sync button, which loads that address.
 //
 // - **What to sync**: it compares as it opens (POST /sync/compare with the address, the Sync tab's field's on the
-//   computer, the one remembered on the phone; POST /sync/import/compare for a file sent), then shows the three parts
-//   ticked, Library, Songbooks and Site indexes, each with what waits in it, and above them what the sync does (↓ to
-//   take, ↑ to give, ⚠ changed on both, counted in the parts ticked: a song a songbook lists comes along with
-//   Songbooks), with the steps as chips. A part a file doesn't hold is greyed, "Not in this file".
-// - **A card for each conflict** in the parts ticked: the unit's name, "1 of N", each side's version told apart
-//   (GET /api/sync/unit, once a card), this device on the left; Which version to keep, a button for each side named
-//   for it, and Same for the other N, which settles every conflict left the same way. No Skip: Cancel, at any step
-//   before Sync goes, ends it with nothing taken or given and nothing sent.
+//   computer, the one remembered on the phone; POST /sync/import/compare for a file sent), then shows the three parts, a
+//   row each with its switch, Library, Songbooks and Site catalogues, and what waits in each: "12 to take · 3 to give",
+//   "Up to date", "Newer on Desk · read today" (a song a songbook lists comes along with Songbooks where Library is off;
+//   a song removed is one change, with its removal's record). A part a file doesn't hold is greyed, "Not in this file".
+//   What changed on both sides in the parts switched on has a row of its own under them, in amber: it opens the cards,
+//   to pick before Sync goes, and comes back, each pick counted on its side; picked again, the cards again.
+// - **A card for each conflict** in the parts switched on that no pick has settled yet, as Sync goes: the unit's name,
+//   "1 of N", each side's version told apart (GET /api/sync/unit, once a card), this device first, each with its Keep,
+//   and Same for the other N, which settles every conflict left the same way. No Skip: the ×, at any step before Sync
+//   goes, ends it with nothing taken or given and nothing sent.
 // - **Sync** posts the comparison, the parts and each conflict's side in one field (POST /sync/apply); a refusal says
 //   the server's words, and one the server makes because the two changed since (409) compares again.
-// - **On its way**: the sync is a request as any (library.js's ``track``, quietly: the sheet says how it goes); its
-//   line and its steps as it goes. One on its way as the page loads (the server's ``jobs``) is followed, and the sheet
-//   opened then shows it, never another sync.
-// - **What it did**: "Synced with:" and the other side's name, when, the two sides as icons, and a section for each
-//   kind of change, closed until its chevron opens it: songs taken, songs given (why), the conflicts (whose version was
-//   kept, where its side was taken or given), the songbooks, the indexes (each site's new tabs, "up to date", or "all
-//   new here" for a side that had none, a fall in red; the headline the new tabs, never totals; or why none went:
-//   another schema there, or the stage's failure), the pages the phone failed to copy, what it left. A stage that
-//   failed though the sync went on past it is said in its words, with no tick. Drawn from the comparison and the
-//   choices the sheet holds, and the view's outcome and report (§3.5); from the outcome alone for a sync it didn't
-//   start. A file's has no "given" arrow: a file takes nothing back.
-// - **Export**: the parts with their sizes (GET /api/sync/sizes), Site indexes unticked; Export makes the file (POST
+// - **On its way**: the sync is a request as any (library.js's ``track``, quietly: the sheet says how it goes); a row a
+//   part, the one it is at with its stage's words and a bar (as full as its count says, else moving), a ✓ on each that
+//   is up to date, the catalogues waiting for theirs. The × hides it, and it goes on. One on its way as the page loads
+//   (the server's ``jobs``) is followed, and the sheet opened then shows it, never another sync.
+// - **What it did**: "Synced with" and the other side's name, when, and the same rows, each saying what came of it ("12
+//   taken · 3 given", "Nothing new", "Updated · 1 Dec") and opening on it: what was taken, given (why), kept over a
+//   file's and left as it was, each change on both with whose version was kept (where its side was taken or given), a
+//   songbook with what changed in it, each site's new tabs ("up to date", or "all new here" for a side that had none, a
+//   fall in red; never a total as if new), the pages the phone failed to copy. A stage that failed though the sync went
+//   on past it is said in its words, its part with no ✓. Drawn from the comparison and the choices the sheet holds, and
+//   the view's outcome and report (§3.5); from the outcome alone for a sync it didn't start.
+// - **Export**: the parts with their sizes (GET /api/sync/sizes), Site catalogues off; Export makes the file (POST
 //   /sync/export) and downloads it (GET /api/sync/export, once), a link, which the phone hands to its share sheet.
 // - **Import a file**: the file input (#sync-file: the browser's chooser, the phone's picker), the file sent in parts
 //   of 8 MiB, one at a time (POST /sync/import/open, /sync/import/part), then the sheet as a sync, with the file in the
 //   other side's place.
 // - **Alone**, the phone's page alone (no Sync panel): ``alone=1`` beside ``sheet`` in the address (the app's Settings,
 //   which opens the sheet in a screen of its own over itself: Sync, Export and Import a file) shows the sheet with nothing of
-//   the page around it (``html.sheet-alone``: sync.css), and its close, Cancel, Done or Escape, goes to
+//   the page around it (``html.sheet-alone``: sync.css), and its close, the ×, Done or Escape, goes to
 //   ``app/settings``, which the app answers by closing that screen, back to Settings. Kept for the page's tab
 //   (sessionStorage) with the flow open, so the page loaded again in that screen (a new form token, the page shown
 //   again) stays alone: a sync on its way followed, else that flow opened again from its start.
@@ -68,47 +70,44 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   };
+  const kit = typeof caracoleRows === "function" ? caracoleRows({}) : null;  // rows.js: the page's glyphs
   const icon = (name, cls) => {
     const node = el("span", cls);
-    node.dataset.icon = name;
-    const template = byId("sync-icon-" + name);
-    if (template) node.appendChild(template.content.cloneNode(true));
+    if (kit) node.appendChild(kit.glyph(name));
     return node;
   };
   for (const node of document.querySelectorAll("[data-icon]")) {
-    const template = byId("sync-icon-" + node.dataset.icon);
-    if (template && !node.firstChild) node.appendChild(template.content.cloneNode(true));
+    if (kit && !node.firstChild) node.appendChild(kit.glyph(node.dataset.icon));
   }
 
   const title = byId("sync-title");
   const sub = byId("sync-sub");
-  const check = byId("sync-check");
   const behindLine = byId("sync-behind");
   // The phone's: its version and the computer's differ (core.sync.Behind's words), none on caracole serve's page: as the
   // last sync left it, then as each comparison reads the computer (it may have been updated since).
   let behind = objOf(server.behind);
-  const chips = byId("sync-chips");
-  const counts = byId("sync-counts");
+  const both = byId("sync-both");
   const status = byId("sync-status");
   const cancel = byId("sync-cancel");
   const go = byId("sync-go");
   const fileInput = byId("sync-file");
   const partsBox = byId("sync-parts");
   const boxes = Array.from(sheet.querySelectorAll("input[name=part]"));
-  const card = { name: byId("sync-card-name"), at: byId("sync-card-at"), here: byId("sync-card-here"),
-                 there: byId("sync-card-there"), keepHere: byId("sync-keep-here"), keepThere: byId("sync-keep-there"),
-                 same: byId("sync-same"), sameSaid: byId("sync-same-said"), sameRow: byId("sync-same-row") };
+  const card = { by: byId("sync-card-by"), name: byId("sync-card-name"), at: byId("sync-card-at"),
+                 here: byId("sync-card-here"), there: byId("sync-card-there"), keepHere: byId("sync-keep-here"),
+                 keepThere: byId("sync-keep-there"), same: byId("sync-same"), sameSaid: byId("sync-same-said"),
+                 sameRow: byId("sync-same-row") };
   const goingLine = byId("sync-going-line");
-  const goingDetail = byId("sync-going-detail");
-  const devs = byId("sync-devs");
-  const sections = byId("sync-sections");
+  const rowsBox = byId("sync-rows");
   const fileNote = byId("sync-file-note");
-  const PANES = { what: byId("sync-what"), conflict: byId("sync-conflict"), going: byId("sync-going"),
-                  done: byId("sync-done") };
-  if (!title || !sub || !chips || !counts || !status || !cancel || !go || !partsBox || !goingLine || !sections
+  const run = byId("sync-run");  // a sync on its way and what it did: the same rows
+  const PANES = { what: byId("sync-what"), conflict: byId("sync-conflict"), going: run, done: run };
+  if (!title || !sub || !both || !status || !cancel || !go || !partsBox || !goingLine || !rowsBox || !fileNote
       || Object.values(PANES).some((v) => !v) || Object.values(card).some((v) => !v)) return;
 
   const PARTS = ["library", "songbooks", "indexes"];
+  const NAMES = { library: "Library", songbooks: "Songbooks", indexes: "Site catalogues" };
+  const ICONS = { library: "score", songbooks: "book", indexes: "search" };
   // Each kind of unit and its part (peer_sync.part_of): a song a songbook lists comes along with Songbooks too.
   const PART_OF = [["song", "library"], ["removed", "library"], ["songbook", "songbooks"], ["alias", "library"],
                    ["artist_url", "library"], ["block", "library"]];
@@ -142,7 +141,7 @@
   let view = "what";
   let turn = 0;  // each opening and each Cancel a turn of its own: an answer for an earlier one is dropped
   let busy = false;  // a comparison, an upload, an export or a sync's post on its way
-  // POST /sync/apply on its way: whatever the sheet does meanwhile (Escape, Hide), its answer is followed.
+  // POST /sync/apply on its way: whatever the sheet does meanwhile (its ×, Escape), its answer is followed.
   let posting = false;
   let compared = null;  // the comparison: POST /sync/compare's answer, or /sync/import/compare's
   let source = null;  // whom it compares with: {address} or {import, file} (``import`` once the file is opened)
@@ -153,6 +152,7 @@
   const docs = new Map();  // a unit id -> GET /api/sync/unit's {here, there}, or {error}
   let conflicts = [];  // the conflicts the cards ask, in order
   let at = 0;  // the card shown
+  let picking = false;  // the cards opened from the panel's row, to come back to it, not by Sync
   let following = null;  // the sync's job id, while it waits or runs
   let sent = null;  // what the sheet sent it with: the comparison, the choices, the parts, the flow
   let ended = null;  // the sync over: its last view and what it was sent with, for the summary
@@ -206,112 +206,66 @@
   const inScope = (d, parts) => parts.indexOf(partOf(d)) >= 0
     || (kindOf(d) === "song" && parts.indexOf("songbooks") >= 0 && listOf(d.with).length > 0 && !removes(d));
   const scoped = () => differences().filter((d) => inScope(d, ticked()));
-  // peer_sync.answered_by_its_song: the removals of ``take`` (removed/<key>) whose song ``kept`` gives (song/<key>,
-  // proposed so or a conflict chosen here), part of that same answer: never taken (vectors/sync/kept.jsonl).
-  const answeredByItsSong = (take, kept) => {
-    const songs = new Set(kept.filter((d) => d.id.startsWith("song/")).map((d) => d.id.slice("song/".length)));
-    return take.filter((d) => d.id.startsWith("removed/") && songs.has(d.id.slice("removed/".length)));
-  };
-  // The removals of ``found`` to take that its songs given answer, the owner's choices as they are now: what the
-  // counts and each part's line leave out, so the two agree.
-  const answeredIn = (found) => answeredByItsSong(found.filter((d) => d.proposal === "theirs"),
-    found.filter((d) => d.proposal === "mine" || (d.proposal === "conflict" && choices.get(d.id) === "here")));
+  // The units a person counts as a change: a song removed on one side is the song gone and its removal's record
+  // (song/<key>, removed/<key>), the record never apart from its song (nor taken where the song is given:
+  // peer_sync.answered_by_its_song, vectors/sync/kept.jsonl).
+  const apart = (ids) => ids.filter((id) => !id.startsWith("removed/")
+    || ids.indexOf("song/" + id.slice("removed/".length)) < 0);
   const keyOf = (d) => [d.id, d.here || "", d.there || ""].join("\n");
-  const nameIn = (d) => {
-    const names = objOf(d.names);
-    return names ? String(names.artist) + " · " + String(names.title) : String(d.label || d.id);
-  };
 
   const setView = (name) => {
     view = name;
     sheet.dataset.view = name;
     sheet.dataset.flow = flow;
-    for (const [key, node] of Object.entries(PANES)) node.hidden = key !== name;
+    for (const node of Object.values(PANES)) node.hidden = node !== PANES[name];
   };
-
-  // --- the chips and the counts --------------------------------------------------------------------------------
-  // Where the sync is: Compared, Your choice, then each part it syncs, as the job's stages go.
-  const drawChips = (job) => {
-    const synced = sent ? sent.parts : ticked();
-    const states = {};
-    states.compared = compared || sent ? "done" : busy && view === "what" ? "now" : "";
-    states.choice = view === "conflict" ? "now" : sent ? "done" : "";
-    const stages = listOf(job && job.steps);
-    const indexing = stages.some((s) => s && s.name === "index" && (s.state === "running" || s.state === "done"));
-    const over = job && job.state !== "queued" && job.state !== "running";
-    for (const part of PARTS) {
-      if (over || view === "done") states[part] = "done";
-      else if (!job || job.state === "queued") states[part] = "";
-      else if (part === "indexes") states[part] = indexing ? "now" : "";
-      else states[part] = indexing ? "done" : "now";
-    }
-    const shown = [["compared", "Compared"], ["choice", "Your choice"]]
-      .concat([["library", "Library"], ["songbooks", "Songbooks"], ["indexes", "Catalogues"]]
-        .filter(([part]) => synced.indexOf(part) >= 0));
-    chips.replaceChildren(...shown.map(([key, label]) => {
-      const chip = el("li", null, label);
-      if (states[key]) chip.dataset.state = states[key];
-      if (states[key] === "now") chip.setAttribute("aria-current", "step");
-      return chip;
-    }));
-    chips.hidden = flow === "export" || (!compared && !busy) || view === "done";
-  };
-  const drawCounts = () => {
-    const found = scoped();
-    const n = { take: found.filter((d) => d.proposal === "theirs").length - answeredIn(found).length,
-                give: found.filter((d) => d.proposal === "mine").length,
-                both: found.filter((d) => d.proposal === "conflict").length };
-    for (const key of Object.keys(n)) {
-      const item = counts.querySelector("." + key);
-      if (!item) continue;
-      item.querySelector(".n").textContent = String(n[key]);
-      item.dataset.n = String(n[key]);
-    }
-    const give = counts.querySelector(".give");
-    if (give) give.hidden = isFile();  // a file takes nothing back
-    counts.hidden = !compared || view === "done" || view === "going" || flow === "export";
-  };
+  // The sheet's one wide button: its glyph and its word.
+  const goAs = (glyph, word) => go.replaceChildren(...icon(glyph).childNodes, word);
 
   // --- what to sync -------------------------------------------------------------------------------------------
   const partSaid = (part, words) => {
     const line = partsBox.querySelector(`.sync-part[data-part="${part}"] .sync-part-said`);
     if (line) line.textContent = words;
   };
-  // What waits in a part, where it is known: "2 changed on Studio", "newer on the computer: Ultimate Guitar (read
-  // today) and 1 more"; or why no index goes either way, in the server's words (indexes_skipped: the other's database
-  // of another schema), said here alone.
+  const upper = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+  const tell = (counted) => counted.filter(([n]) => n > 0).map(([n, word]) => W.tabs(n) + " " + word).join(" · ");
+  // What waits in a part: "12 to take · 3 to give", each change picked on both counted on its side; "Newer on Desk · read
+  // today"; or why no index goes either way, in the server's words (indexes_skipped: the other's database of another
+  // schema).
   const waiting = (part) => {
-    if (!compared) return "";
-    const sides = sidesNow();
     if (part === "indexes") {
       if (typeof compared.indexes_skipped === "string" && compared.indexes_skipped) return compared.indexes_skipped;
-      const said = [];
-      for (const [newer, side] of [["there", sides.there], ["here", sides.here]]) {
-        if (newer === "here" && isFile()) continue;
-        const sites = listOf(compared.indexes).filter((s) => objOf(s) && s.newer === newer);
-        if (!sites.length) continue;
-        const read = W.readOn(sites[0][newer]);
-        said.push("newer " + lowered(side.on) + ": " + String(sites[0].title || sites[0].site)
-                  + (read ? " (read " + read + ")" : "") + (sites.length > 1 ? " and " + (sites.length - 1) + " more" : ""));
-      }
-      return said.join(" · ");
+      const newer = (side) => listOf(compared.indexes).filter((s) => objOf(s) && s.newer === side);
+      const [there, here] = [newer("there"), isFile() ? [] : newer("here")];
+      const on = [isFile() ? "in the file" : "on " + nameOf(), lowered(sidesNow().here.on)];
+      if (there.length && here.length) return "Some newer " + on[0] + ", some " + on[1];
+      if (!there.length && !here.length) return "Up to date";
+      const read = W.readOn((there.length ? there.map((s) => s.there) : here.map((s) => s.here)).map(String).sort().pop());
+      return "Newer " + (there.length ? on[0] : on[1]) + (read ? " · read " + read : "");
     }
-    const answered = new Set(answeredIn(differences()));
-    const mine = differences().filter((d) => partOf(d) === part && !answered.has(d));
-    const there = mine.filter((d) => listOf(d.change)[1]).length;
-    const here = isFile() ? 0 : mine.filter((d) => listOf(d.change)[0]).length;
-    return [there ? there + " changed " + lowered(sides.there.on) : "",
-            here ? here + " changed " + lowered(sides.here.on) : ""].filter(Boolean).join(", ");
+    const ids = new Set(apart(differences().map((d) => d.id)));
+    const along = part === "songbooks" && ticked().indexOf("library") < 0;  // the songs that come along with them
+    const mine = differences().filter((d) => ids.has(d.id)
+      && (partOf(d) === part || (along && inScope(d, ["songbooks"]))));
+    const count = (proposal, side) => mine.filter((d) => d.proposal === proposal
+      || (d.proposal === "conflict" && choices.get(d.id) === side)).length;
+    return tell([[count("theirs", "there"), "to take"], [isFile() ? 0 : count("mine", "here"), "to give"]])
+      || tell([[mine.filter((d) => d.proposal === "conflict" && !choices.has(d.id)).length, "changed on both"]])
+      || "Up to date";
   };
-  const PART_WORDS = {
-    sync: { library: "Your songs, their sheets and pages, both ways",
-            songbooks: "Your songbooks and their set lists, both ways", indexes: "For searching offline" },
-    import: { library: "Its songs, sheets and pages · it takes nothing back",
-              songbooks: "Its songbooks and their set lists", indexes: "For searching offline" },
+  // What changed on both sides in the parts switched on: the row that asks which version to keep.
+  const drawBoth = () => {
+    const found = compared && flow !== "export" ? scoped().filter((d) => d.proposal === "conflict") : [];
+    both.hidden = !found.length;
+    both.querySelector(".row-name").textContent = (found.every((d) => kindOf(d) === "song")
+      ? W.counted(found.length, "song") : W.tabs(found.length)) + " changed on both";
+    const left = found.some((d) => !choices.has(d.id));
+    both.dataset.state = left ? "" : "picked";
+    both.querySelector(".sync-line").textContent = left ? "You pick which version to keep" : "Picked · pick again";
   };
+  const PART_WORDS = { library: "Your songs and their sheets", songbooks: "Your songbooks and their set lists",
+                       indexes: "For searching offline" };
   const drawWhat = () => {
-    const sides = sidesNow();
-    check.hidden = true;
     // One side behind, at the top of a sync with the computer: why the Sync button carries its dot.
     behindLine.textContent = behind ? String(behind.said || "") : "";
     behindLine.hidden = !behind || !behind.said || flow === "export" || isFile();
@@ -321,39 +275,28 @@
       const s = sizes || {};
       sub.textContent = [String(s.name || (me && me.name) || ""), Number.isInteger(s.songs) ? W.counted(s.songs, "song")
         : "", caracoleDay(s.made)].filter(Boolean).join(" · ");
-      partSaid("library", "Your songs, their sheets and pages" + (typeof s.library === "number" ? " · "
-        + W.size(s.library) : ""));
-      partSaid("songbooks", Number.isInteger(s.songbooks) ? W.counted(s.songbooks, "songbook")
-        : "Your songbooks and their set lists");
-      partSaid("indexes", "For searching offline" + (typeof s.indexes === "number" ? " · " + W.size(s.indexes)
+      partSaid("library", PART_WORDS.library + (typeof s.library === "number" ? " · " + W.size(s.library) : ""));
+      partSaid("songbooks", Number.isInteger(s.songbooks) ? W.counted(s.songbooks, "songbook") : PART_WORDS.songbooks);
+      partSaid("indexes", PART_WORDS.indexes + (typeof s.indexes === "number" ? " · " + W.size(s.indexes)
         : Number.isInteger(s.tabs) ? " · " + W.tabs(s.tabs) + " tabs" : ""));
-      go.textContent = "Export";
+      goAs("upload", "Export");
       go.disabled = busy || !sizes || !ticked().some((p) => p === "library" || p === "songbooks");
     } else if (flow === "import" && !compared) {
       title.textContent = "Import a file";
       sub.textContent = source && source.file ? String(source.file.name || "")
         : "A file a phone or a computer exported, synced as if its caracole were here";
-      go.textContent = "Choose a file";
+      goAs("file", "Choose a file");
       go.disabled = busy;
     } else {
       const peer = peerOf();
-      title.replaceChildren();
-      if (isFile()) {
-        title.append("Sync with a file from ", el("span", "sync-name", nameOf()));
-        sub.textContent = [source && source.file ? String(source.file.name || "") : "",
-                           peer.made ? "exported " + caracoleSaid(peer.made) : "",
-                           compared && compared.synced_before ? "last synced with it " + caracoleSaid(compared.synced_before)
-                             : ""].filter(Boolean).join(" · ");
-      } else {
-        title.textContent = "Sync with " + nameOf();
-        const where = source && source.address ? source.address : "";
-        const before = compared ? compared.synced_before : null;
-        const known = listOf(me && me.peers).find((p) => p && p.address === where);
-        const last = compared ? before : known && known.synced_at;
-        sub.textContent = [where, last ? "last synced " + caracoleSaid(last) : compared ? "never synced" : ""]
-          .filter(Boolean).join(" · ");
-      }
-      const words = PART_WORDS[isFile() ? "import" : "sync"];
+      title.textContent = "Sync with " + (isFile() ? "a file from " : "") + nameOf();
+      const known = listOf(me && me.peers).find((p) => p && source && p.address === source.address);
+      const last = compared ? compared.synced_before : !isFile() && known && known.synced_at;
+      sub.textContent = isFile()
+        ? [source && source.file ? String(source.file.name || "") : "",
+           peer.made ? "exported " + caracoleSaid(peer.made) : "",
+           last ? "last synced with it " + W.when(last) : ""].filter(Boolean).join(" · ")
+        : last ? "Last synced " + W.when(last) : compared ? "Never synced yet" : "";
       const holds = compared ? listOf(compared.holds) : PARTS;
       for (const part of PARTS) {
         const box = boxes.find((b) => b.value === part);
@@ -362,22 +305,14 @@
           box.disabled = !held;
           if (!held) box.checked = false;
         }
-        let said = !held ? "Not in this file" : words[part];
-        if (held && isFile() && part === "songbooks" && Number.isInteger(peer.songbooks)) {
-          said = W.counted(peer.songbooks, "songbook");
-        }
-        const more = held ? waiting(part) : "";
-        partSaid(part, said + (more ? " · " + more : ""));
+        partSaid(part, !held ? "Not in this file" : compared ? waiting(part) : PART_WORDS[part]);
       }
-      go.textContent = !compared && !busy && source ? "Compare again" : "Sync";
+      goAs("refresh", !compared && !busy && source ? "Compare again" : "Sync");
       go.disabled = busy || (compared ? !ticked().length : !source);
     }
-    cancel.textContent = "Cancel";
     cancel.hidden = false;
     go.hidden = false;
-    go.className = "btn primary";
-    drawChips(null);
-    drawCounts();
+    drawBoth();
   };
   for (const box of boxes) {
     box.addEventListener("change", () => {
@@ -416,6 +351,7 @@
     docs.clear();
     conflicts = [];
     at = 0;
+    picking = false;
     for (const box of boxes) {
       box.disabled = false;
       box.checked = true;
@@ -547,7 +483,7 @@
     else if (!differences().length && !listOf(compared.indexes).length) {
       // Pages aren't compared: those the computer drew again (its Redraw) come with the sync all the same.
       const pages = device() === "phone" && !isFile() ? " Sync still brings the pages the computer drew again." : "";
-      say("Nothing differs: the two agree." + pages, "done");
+      say("Nothing differs." + pages, "done");
     } else say("");
     drawWhat();
     go.focus({ preventScroll: true });
@@ -558,7 +494,7 @@
     compared = null;
     docs.clear();
     source = { address };
-    say(said ? [said, " Comparing again."] : "Comparing with " + address + "…", said ? "failed" : "running");
+    say(said ? [said, " Comparing again."] : "Comparing with " + nameOf(), said ? "failed" : "running");
     drawWhat();
     post("sync/compare", [["address", address]]).then((answer) => onCompared(answer, mine, said),
                                                        () => onCompared({ ok: false, status: 0, body: null }, mine, said));
@@ -581,9 +517,10 @@
   };
 
   // --- a card for each conflict --------------------------------------------------------------------------------
-  const sideHead = (box, side) => {
-    const head = box.querySelector(".sync-side-head");
-    head.replaceChildren(icon(side.icon), el("span", null, side.on));
+  const drawSide = (box, keep, side) => {
+    box.querySelector(".tile-ico").replaceChildren(...icon(side.icon).childNodes);
+    box.querySelector(".sync-side-head").textContent = side.on;
+    keep.setAttribute("aria-label", "Keep the version " + lowered(side.on));
   };
   const drawLines = (box, lines, which) => {
     const list = box.querySelector(".sync-lines");
@@ -630,23 +567,23 @@
   const showCard = () => {
     setView("conflict");
     const d = conflicts[at];
+    const names = objOf(d.names);
     const sides = sidesNow();
-    card.name.textContent = nameIn(d);
+    title.textContent = "Which version to keep?";
+    sub.textContent = "Both sides changed it";
+    behindLine.hidden = true;
+    card.by.textContent = names ? String(names.artist) : "";
+    card.name.textContent = names ? String(names.title) : upper(d.label || d.id);
     card.at.textContent = (at + 1) + " of " + conflicts.length;
-    sideHead(card.here, sides.here);
-    sideHead(card.there, sides.there);
-    card.keepHere.replaceChildren(icon(sides.here.icon), el("span", null, sides.here.name));
-    card.keepThere.replaceChildren(icon(sides.there.icon), el("span", null, sides.there.name));
+    drawSide(card.here, card.keepHere, sides.here);
+    drawSide(card.there, card.keepThere, sides.there);
     const left = conflicts.length - at - 1;
     card.sameRow.hidden = left < 1;
     card.same.checked = false;
     card.sameSaid.textContent = "Same for the other " + left;
     cancel.hidden = false;
-    cancel.textContent = "Cancel";
     go.hidden = true;
     say("");
-    drawChips(null);
-    drawCounts();
     drawCard();
     readUnit(d);
     card.keepHere.focus({ preventScroll: true });
@@ -661,19 +598,27 @@
     }
     at += rest.length;
     if (at < conflicts.length) showCard();
-    else apply();
+    else if (picking) {
+      setView("what");
+      drawWhat();
+      go.focus({ preventScroll: true });
+    } else apply();
   };
   card.keepHere.addEventListener("click", () => choose("here"));
   card.keepThere.addEventListener("click", () => choose("there"));
 
   // --- the sync ------------------------------------------------------------------------------------------------
-  const startSync = () => {
+  // The cards of the conflicts in the parts switched on: from the panel's row all of them, to pick or pick again, then
+  // back to it; as Sync goes those no pick has settled, then the sync.
+  const startSync = (fromRow) => {
     if (!compared || busy) return;
-    conflicts = scoped().filter((d) => d.proposal === "conflict" && !choices.has(d.id));
+    picking = fromRow;
+    conflicts = scoped().filter((d) => d.proposal === "conflict" && (picking || !choices.has(d.id)));
     at = 0;
     if (conflicts.length) showCard();
-    else apply();
+    else if (!picking) apply();
   };
+  both.addEventListener("click", () => startSync(true));
   const syncingWith = () => (isFile() ? "Syncing with a file from " : "Syncing with ") + nameOf();
   const apply = () => {
     const mine = turn;
@@ -682,20 +627,11 @@
       .map((d) => choices.get(d.id) + "\t" + d.id);
     busy = true;
     posting = true;
-    setView("going");
-    title.textContent = syncingWith();
-    goingLine.textContent = "Sending the sync";
-    goingLine.dataset.tone = "running";
-    goingDetail.textContent = "";
-    cancel.hidden = true;
-    go.hidden = true;
-    say("");
     sent = { compared, choices: new Map(choices), docs: new Map(docs), parts, flow, sides: sidesNow(),
-             title: syncingWith(), view: null };
-    drawChips(null);
-    drawCounts();
+             waits: Object.fromEntries(PARTS.map((part) => [part, waiting(part)])), title: syncingWith(), view: null };
+    drawGoing(null);
     // Its answer is never dropped: once posted, a sync queued is followed, the sheet shut meanwhile or not (Escape
-    // on its way, as Hide, only hides it). A refusal queued nothing: the sheet still open says it and compares again;
+    // on its way, as the ×, only hides it). A refusal queued nothing: the sheet still open says it and compares again;
     // shut, the next opening compares afresh.
     const refused = (said, again) => {
       sent = null;
@@ -721,7 +657,7 @@
         return;
       }
       follow(job);
-      if (sheet.open && mine === turn) goingLine.focus({ preventScroll: true });
+      if (sheet.open && mine === turn) title.focus({ preventScroll: true });
     }, () => {
       posting = false;
       busy = false;
@@ -730,42 +666,86 @@
   };
   go.addEventListener("click", () => {
     if (go.disabled) return;
-    if (view === "done" || view === "going" || exported) close();
+    if (view === "done" || exported) close();
     else if (flow === "export") makeExport();
     else if (flow === "import" && !compared) {
       if (fileInput) fileInput.click();
     } else if (!compared) compareAgain();
-    else startSync();
+    else startSync(false);
   });
 
   // --- on its way ------------------------------------------------------------------------------------------------
   const isActive = (job) => job.state === "queued" || job.state === "running";
+  // A part's row, a sync's on its way or over: its glyph and its name, what is said of it, its ✓, its bar; with
+  // ``lists``, a fold that opens on them.
+  const partRow = (part, lists) => {
+    const folds = lists && lists.length > 0;
+    const box = el(folds ? "details" : "div", "sync-item");
+    box.dataset.part = part;
+    const head = el(folds ? "summary" : "div", "card-row");
+    const words = el("span", "tile-words");
+    words.append(el("span", "row-name", NAMES[part]), el("span", "sync-line"));
+    const tick = el("span", "sync-ok");
+    if (kit) tick.appendChild(kit.glyph("check", "Done"));
+    head.append(icon(ICONS[part], "tile-ico"), words, tick);
+    const bar = el("span", "sync-bar how-far");
+    bar.appendChild(el("i"));
+    box.append(head, bar);
+    if (folds) box.appendChild(el("div", "sync-lists")).append(...lists);
+    return box;
+  };
+  // ``state``: now (at it, its bar shown), waiting, done (its ✓), failed, or "" for one that came in part.
+  const tellRow = (box, state, said) => {
+    box.dataset.state = state;
+    const line = box.querySelector(".sync-line");
+    if (line.textContent !== said) line.textContent = said;
+    const full = W.filled(said);
+    const bar = box.querySelector(".sync-bar");
+    bar.classList.toggle("moving", full === null);
+    bar.firstElementChild.style.width = full === null ? "" : Math.round(full * 100) + "%";
+  };
+  const STAGES = { compare: "Comparing", check: "Reading the file", take: "Taking", give: "Giving",
+                   render: "Making the pages", mirror: "Copying the pages", agree: "Finishing" };
+  // What a stage at work says: "Taking 6 changes", its own count ("9 of 15 songs"), or its words; before any, its name's.
+  const stageSaid = (stage) => {
+    const detail = String(stage.detail || "");
+    if (/^[\d,]+ changes?$/.test(detail)) return (STAGES[stage.name] || "Syncing") + " " + detail;
+    return detail ? upper(detail) : STAGES[stage.name] || "Bringing them up to date";
+  };
+  const isOver = (stage) => stage.state === "done" || stage.state === "skipped";
   const drawGoing = (job) => {
+    // Its rows, drawn once and told as it goes: a bar that moves is never begun again.
+    const parts = sent ? sent.parts : PARTS;
+    if (view !== "going" || rowsBox.children.length !== parts.length) {
+      rowsBox.replaceChildren(...parts.map((part) => partRow(part)));
+    }
     setView("going");
-    check.hidden = true;
     // The sheet's own sync by the name it compared with; one it didn't start by its request's name ("Sync with
     // Desk", "Sync with a file from Phone").
     const shown = String(job && job.display || "").replace(/^Sync with /, "");
     title.textContent = sent && sent.title ? sent.title : "Syncing with " + (shown || "another caracole");
-    sub.textContent = sent && sent.compared && source && source.address ? source.address : "";
+    sub.textContent = "You can close this. It goes on.";
+    behindLine.hidden = true;
+    fileNote.hidden = true;
     const line = job && objOf(job.line) ? job.line : {};
-    const said = String(line.text || (job ? job.state : "") || "Sending the sync");
-    goingLine.textContent = said;
-    goingLine.dataset.tone = String(line.tone || (job && job.state) || "running");
+    goingLine.textContent = String(line.text || (job ? job.state : "") || "Sending the sync");
     const steps = listOf(job && job.steps).filter((s) => objOf(s));
-    const now = steps.find((s) => s.state === "running") || steps.find((s) => s.state === "failed" && s.detail);
-    // A long stage's line ends with what it is doing already (status.py's "… · 600,000 of 1,367,059 tabs"): its
-    // detail is said once, there.
-    const detail = now && now.detail ? String(now.detail) : "";
-    goingDetail.textContent = detail && !said.endsWith(detail) ? detail : "";
+    const running = steps.find((s) => s.state === "running");
+    const songs = steps.filter((s) => s.name !== "index");  // the library's stages and the songbooks', as one
+    const first = parts.find((part) => part !== "indexes");
+    for (const box of rowsBox.children) {
+      const part = box.dataset.part;
+      const its = part === "indexes" ? steps.filter((s) => s.name === "index") : songs;
+      const known = sent && sent.waits ? sent.waits[part] === "Up to date" : false;
+      if ((its.length && its.every(isOver)) || (known && part !== first)) tellRow(box, "done", "Up to date");
+      else if (running && (part === "indexes" ? running.name === "index" : part === first && running.name !== "index")) {
+        tellRow(box, "now", stageSaid(running));
+      } else if (part === first && !running) tellRow(box, "now", job ? goingLine.textContent : "Sending the sync");
+      else tellRow(box, "waiting", "Waiting");
+    }
     say("");
-    cancel.hidden = true;
-    go.hidden = false;
-    go.textContent = "Hide";
-    go.className = "btn";
-    go.disabled = false;
-    drawChips(job);
-    drawCounts();
+    cancel.hidden = false;
+    go.hidden = true;
   };
   const showJob = (job) => {
     if (sent) sent.view = job;
@@ -780,7 +760,7 @@
       drawDone();
       return;
     }
-    // Over while its sheet is closed (Escape, Hide): said at the foot (message.js), once. Changes it left on both
+    // Over while its sheet is closed (its ×, Escape): said at the foot (message.js), once. Changes it left on both
     // sides with Choose, which opens the sheet again; else its own line, the Journal's, with Journal.
     // One sayer a sync: the unattended one's end (the phone's Sync on Wi-Fi, a pull's quiet sync: its view's appSays)
     // is the app's to say, the sheet then as where the page loaded before it began (the app's Choose compares afresh).
@@ -841,36 +821,17 @@
     if (said) item.appendChild(el("span", "sync-row-said", said));
     return item;
   };
-  let lanes = 0;
-  const section = (kind, said, way, rows) => {
-    const box = el("section", "sync-section");
+  // A list a part's row opens on, under its heading: none where nothing is in it.
+  const listing = (kind, head, rows) => {
+    if (!rows.length) return [];
+    const box = el("section", "sync-list");
     box.dataset.kind = kind;
-    const button = el("button", "sync-lane");
-    button.type = "button";
-    button.setAttribute("aria-expanded", "false");
-    const words = el("span", "sync-lane-words");
-    const label = el("span", "sync-lane-said");
-    label.append(...(Array.isArray(said) ? said : [said]));
-    const arrow = el("span", "sync-arrow");
-    arrow.dataset.way = way;
-    arrow.hidden = !way;
-    const template = byId("sync-icon-arrow");
-    if (template) arrow.appendChild(template.content.cloneNode(true));
-    words.append(label, arrow);
-    button.append(words, icon("chevron", "sync-chev"));
-    const list = el("ul", "sync-rows");
-    lanes += 1;
-    list.id = "sync-rows-" + lanes;
-    list.hidden = true;
+    const heading = el("h3");
+    heading.append(...(Array.isArray(head) ? head : [head]));
+    const list = el("ul");
     list.append(...rows);
-    button.setAttribute("aria-controls", list.id);
-    button.addEventListener("click", () => {
-      const opened = button.getAttribute("aria-expanded") !== "true";
-      button.setAttribute("aria-expanded", String(opened));
-      list.hidden = !opened;
-    });
-    box.append(button, list);
-    return box;
+    box.append(heading, list);
+    return [box];
   };
   const toned = (news) => el("span", news.tone === "up" ? "sync-up" : news.tone === "down" ? "sync-down" : null,
                              news.said);
@@ -897,87 +858,77 @@
     const steps = listOf(job.steps).filter((s) => objOf(s));
     const broke = steps.find((s) => s.state === "failed" && s.detail);
     const lineSaid = objOf(job.line) && job.line.text ? String(job.line.text) : "";
+    const taken = listOf(outcome.taken).map(String);
+    const given = file ? [] : listOf(outcome.given).map(String);
     // Synced where changes were taken or given, though a later stage failed (the computer's job failed, the phone's
     // done: the same words on both); not synced only where none was.
-    const shared = listOf(outcome.taken).length > 0 || listOf(outcome.given).length > 0;
-    title.replaceChildren((failed || broke) && !shared ? "Not synced with: " : "Synced with: ",
-                          el("span", "sync-name", name));
-    sub.textContent = caracoleSaid(report && typeof report.at === "string" ? report.at : new Date().toISOString());
-    check.hidden = failed || Boolean(broke);
-    devs.replaceChildren(...[sides.here, sides.there].map((side) => {
-      const dev = el("div", "sync-dev");
-      dev.append(icon(side.icon), el("span", null, side.name));
-      return dev;
-    }));
+    const shared = taken.length > 0 || listOf(outcome.given).length > 0;
+    title.textContent = ((failed || broke) && !shared ? "Not synced with " : "Synced with ")
+      + (file ? "a file from " : "") + name;
+    const at_ = report && typeof report.at === "string" ? new Date(report.at) : new Date();
+    sub.textContent = Math.abs(Date.now() - at_.getTime()) < 120000 ? "Just now" : upper(W.when(at_.toISOString()));
+    behindLine.hidden = true;
+    // Which part a failure was in: the catalogues' own stage, the phone's copy of the pages (the library's), else all.
+    const where = !failed && !broke ? "" : broke && broke.name === "index" ? "indexes"
+      : broke && broke.name === "mirror" ? "library" : "all";
+    const came = (part) => where === "" || (where !== "all" && where !== part);
     // The comparison and the choices it was sent with, where this sheet sent it.
     const found = new Map(listOf(was && was.compared && was.compared.differences)
       .filter((d) => objOf(d) && typeof d.id === "string").map((d) => [d.id, d]));
     const chosen = was ? was.choices : new Map();
-    const taken = listOf(outcome.taken).map(String);
-    const given = listOf(outcome.given).map(String);
-    const leftIds = new Set(listOf(outcome.left).map((e) => String(Array.isArray(e) ? e[0] : e)));
-    // The conflicts it settled: those of the parts it synced, each with a side, and none it left as it was; each kept
-    // only where its side came: there's taken, here's given (a file's here once its job is done, its agree stage
-    // having kept the answer), so a sync refused before any change keeps none.
-    const cameThrough = (d) => chosen.get(d.id) === "there" ? taken.includes(d.id)
-      : file ? job.state === "done" : given.includes(d.id);
-    const conflictIds = new Set(Array.from(found.values()).filter((d) => d.proposal === "conflict"
-      && chosen.has(d.id) && inScope(d, was ? was.parts : PARTS) && !leftIds.has(d.id) && cameThrough(d))
-      .map((d) => d.id));
     const read = was && was.docs ? was.docs : new Map();  // each card's two documents, as it showed them
     const books = objOf(was && was.compared && was.compared.songbooks) || {};
+    const left = listOf(outcome.left).map((e) => (Array.isArray(e) ? e.map((v) => String(v || "")) : [String(e), ""]));
+    const parts = was && was.compared ? was.parts : listOf(report && report.parts).length ? PARTS.filter((part) =>
+      report.parts.indexOf(part) >= 0) : PARTS;
+    // A change on both sides, settled: whose version was kept, and what of it differed. Said only of a unit that came
+    // from the side picked (taken: there's; given: here's), or that a file's sync kept here.
+    const keptSaid = (u, side, which) => {
+      const shown = read.get(u);
+      const lines = shown && !shown.error ? W.differ(u.split("/")[0], shown.here, shown.there) : [];
+      const how = lines.map((l) => lowered(l.what) + " " + l[which]).join("; ");
+      return "Changed on both, " + side.whose + " version kept" + (how ? ": " + how : "");
+    };
+    const isConflict = (u) => (found.get(u) || {}).proposal === "conflict";
+    const rowOf = (u, way) => {
+      const d = found.get(u);
+      const [side, which, other] = way === "taken" ? [sides.there, "there", "here"] : [sides.here, "here", "there"];
+      const docsOf = u.startsWith("songbook/") ? objOf(books[u]) || {} : null;
+      const named = docsOf && (objOf(docsOf[which]) || objOf(docsOf[other]));
+      const change = d ? listOf(d.change)[way === "taken" ? 1 : 0] : null;
+      const why = isConflict(u) && chosen.get(u) === which ? keptSaid(u, side, which)
+        : docsOf ? (named ? W.bookChange(docsOf[other], docsOf[which]) : "")
+          : u.startsWith("removed/") ? W.changed("gone", side)
+            : way === "given" || change === "gone" ? W.changed(change, side) : "";
+      return row(named && named.name ? String(named.name) : rowName(u, d), why);
+    };
     const out = [];
-    // Songs (and the library's other units) taken, then given.
-    for (const [kind, units, way, side] of [["taken", taken, "left", sides.there], ["given", given, "right",
-                                                                                        sides.here]]) {
-      const mine = units.filter((u) => !conflictIds.has(u) && !u.startsWith("songbook/")
-        && !(u.startsWith("removed/") && units.indexOf("song/" + u.slice("removed/".length)) >= 0));
-      if (!mine.length || (kind === "given" && file)) continue;
-      const songs = mine.filter((u) => u.startsWith("song/") || u.startsWith("removed/")).length;
-      const others = mine.length - songs;
-      const said = [songs ? W.counted(songs, "song") : "", others ? W.counted(others, "other change") : ""]
-        .filter(Boolean).join(" and ") + " " + kind;
-      out.push(section(kind, said, way, mine.map((u) => {
-        const d = found.get(u);
-        const change = d ? listOf(d.change)[kind === "taken" ? 1 : 0] : null;
-        const why = u.startsWith("removed/") ? W.changed("gone", side)
-          : kind === "given" || change === "gone" ? W.changed(change, side) : "";
-        return row(rowName(u, d), why);
-      })));
-    }
-    // The conflicts, and whose version was kept.
-    if (conflictIds.size) {
-      const ids = Array.from(conflictIds);
-      const keptSides = new Set(ids.map((u) => chosen.get(u)));
-      const short = keptSides.size > 1 ? "mixed" : (chosen.get(ids[0]) === "here" ? sides.here : sides.there).short
-        + " kept";
-      const way = file ? "left" : keptSides.size > 1 ? "left right" : keptSides.has("here") ? "right" : "left";
-      out.push(section("conflicts", W.counted(ids.length, "conflict") + " · " + short, way, ids.map((u) => {
-        const which = chosen.get(u);
-        const side = which === "here" ? sides.here : sides.there;
-        const shown = read.get(u);
-        const lines = shown && !shown.error ? W.differ(u.split("/")[0], shown.here, shown.there) : [];
-        const how = lines.map((l) => lowered(l.what) + ", " + l[which]).join(", ");
-        return row(rowName(u, found.get(u)), side.whose + " version kept" + (how ? ": " + how : ""));
-      })));
-    }
-    // The songbooks, each with what changed in it.
-    const bookTaken = taken.filter((u) => u.startsWith("songbook/") && !conflictIds.has(u));
-    const bookGiven = file ? [] : given.filter((u) => u.startsWith("songbook/") && !conflictIds.has(u));
-    if (bookTaken.length || bookGiven.length) {
-      const how = bookTaken.length && bookGiven.length ? "taken or given" : bookTaken.length ? "taken" : "given";
-      const way = bookTaken.length && bookGiven.length ? "left right" : bookTaken.length ? "left" : "right";
-      const rows = [];
-      for (const [units, from, to] of [[bookTaken, "here", "there"], [bookGiven, "there", "here"]]) {
-        for (const u of units) {
-          const docsOf = objOf(books[u]) || {};
-          const named = objOf(docsOf[to]) || objOf(docsOf[from]);
-          const said = objOf(docsOf[to]) || objOf(docsOf[from]) ? W.bookChange(docsOf[from], docsOf[to]) : "";
-          rows.push(row(named && named.name ? String(named.name) : rowName(u, found.get(u)), said));
-        }
-      }
-      out.push(section("songbooks", W.counted(bookTaken.length + bookGiven.length, "songbook") + " " + how, way,
-                       rows));
+    for (const part of parts.filter((p) => p !== "indexes")) {
+      const its = (u) => (u.startsWith("songbook/") ? "songbooks" : "library") === part;
+      const took_ = apart(taken).filter(its);
+      const gave = apart(given).filter(its);
+      const stayed = left.filter(([u]) => its(u));
+      // Kept here over a file's, which takes nothing back: in no list of the outcome's.
+      const kept_ = !file || where === "all" ? [] : Array.from(found.keys()).filter((u) => its(u) && isConflict(u)
+        && chosen.get(u) === "here" && inScope(found.get(u), was.parts) && taken.indexOf(u) < 0
+        && !stayed.some(([v]) => v === u));
+      const lists = [
+        ...listing("taken", "Taken from " + (file ? "the file" : name), took_.map((u) => rowOf(u, "taken"))),
+        ...listing("given", "Given to " + name, gave.map((u) => rowOf(u, "given"))),
+        ...listing("kept", "Kept as it is here", kept_.map((u) => row(rowName(u, found.get(u)),
+                                                                      keptSaid(u, sides.here, "here")))),
+        ...listing("left", "Left as " + (stayed.length === 1 ? "it was" : "they were"),
+                   stayed.map(([u, why]) => row(rowName(u, found.get(u)), why))),
+        // The phone's copy of the computer's pages, where it failed.
+        ...listing("pages", "Pages not brought up to date", part === "library" && broke && broke.name === "mirror"
+          ? [row(String(broke.label || "Copy"), String(broke.detail))] : []),
+      ];
+      const said = tell([[took_.length, "taken"], [gave.length, "given"], [kept_.length, "kept"],
+                         [stayed.length, "left"]]);
+      const box = partRow(part, lists);
+      tellRow(box, came(part) ? "done" : said ? "" : "failed",
+              said || (came(part) ? "Nothing new" : "Nothing taken or given"));
+      out.push(box);
     }
     // The indexes: what each site's merge added, the tabs that side hadn't, never its whole size as if new.
     const sites = listOf(report && report.indexes).filter((s) => objOf(s));
@@ -990,62 +941,49 @@
       ? report.indexes_skipped : indexStep && indexStep.state === "skipped" && was && was.compared
         && typeof was.compared.indexes_skipped === "string" && was.compared.indexes_skipped === indexStep.detail
         ? was.compared.indexes_skipped : "";
-    if (sites.length || indexed.length) {
+    if (parts.indexOf("indexes") >= 0) {
       const directions = new Set(sites.map((s) => s.direction));
-      const how = directions.size > 1 ? "taken or given" : directions.has("given") ? "given" : "taken";
-      const way = directions.size > 1 ? "left right" : directions.has("given") ? "right" : "left";
-      const many = sites.length ? new Set(sites.map((s) => String(s.site))).size : indexed.length;
-      const said = [W.counted(many, "catalogue", "catalogues") + " " + how];
-      const places = { taken: "here", given: "on " + sides.there.the };
-      const news = sites.length ? W.newTabs(sites, places) : null;
-      if (news && how === "given" && !news.tone) said.push(" · nothing new for " + sides.there.the);
-      else if (news) said.push(" · ", toned(news), how === "given" ? " for " + sides.there.the : "");
-      if (indexFailed) said.push(" · not all brought up to date");
+      const went = sites.length || indexed.length;
+      const head = [];
       const rows = sites.map((s) => {
         // A site given: its tabs on the other side, and no date (what the other side read of it is its own). Taken
         // and given in one sync, each row says which way it went, so a site's two rows differ at a glance.
-        const given = s.direction === "given";
-        const news = W.indexNews(s, given ? places.given : places.taken);
+        const given_ = s.direction === "given";
+        const news = W.indexNews(s, given_ ? "on " + sides.there.the : "here");
         const words = [directions.size > 1 ? W.went(s.direction, sides.there.the) : "",
-                       news.all && news.all + (given ? " " + places.given : ""),
+                       news.all && news.all + (given_ ? " on " + sides.there.the : ""),
                        news.tone === "down" ? "its listings no longer name them, so they would not have opened" : "",
-                       !given && s.read ? "read by " + sides.there.the + " on " + caracoleDay(s.read) : ""]
+                       !given_ && s.read ? "read by " + sides.there.the + " on " + caracoleDay(s.read) : ""]
           .filter(Boolean).join(" · ");
         return row([el("span", "sync-row-name", String(s.title || s.site) + " · "), toned(news)], words);
       }).concat(indexed.map((site) => row(site, "")));
+      if (went) {
+        const how = directions.size > 1 ? "taken or given" : directions.has("given") ? "given" : "taken";
+        const many = sites.length ? new Set(sites.map((s) => String(s.site))).size : indexed.length;
+        const news = sites.length ? W.newTabs(sites, { taken: "here", given: "on " + sides.there.the }) : null;
+        head.push(W.counted(many, "catalogue") + " " + how);
+        if (news && how === "given" && !news.tone) head.push(" · nothing new for " + sides.there.the);
+        else if (news) head.push(" · ", toned(news), how === "given" ? " for " + sides.there.the : "");
+      } else head.push("Catalogues not brought up to date");
       if (indexFailed) rows.push(row(String(indexFailed.label || "Catalogues"), String(indexFailed.detail)));
-      out.push(section("indexes", said, way, rows));
-    } else if (indexFailed) {
-      out.push(section("indexes", "Catalogues not brought up to date", "",
-                       [row(String(indexFailed.label || "Catalogues"), String(indexFailed.detail))]));
-    } else if (skippedWhy) {
-      out.push(section("indexes", "Catalogues not synced", "", [row("Site catalogues", skippedWhy)]));
+      const latest = sites.filter((s) => s.direction !== "given" && s.read).map((s) => String(s.read)).sort().pop();
+      const box = partRow("indexes", listing("indexes", head, rows));
+      const said = went ? (directions.size === 1 && directions.has("given") ? "Given to " + name
+        : "Updated" + (latest ? " · " + caracoleDay(latest) : "")) + (indexFailed ? " · not all" : "")
+        : skippedWhy || (came("indexes") ? "Nothing new" : "Not brought up to date");
+      tellRow(box, came("indexes") && !skippedWhy ? "done" : went || skippedWhy ? "" : "failed", said);
+      out.push(box);
     }
-    // The phone's copy of the computer's pages, where it failed.
-    if (broke && broke.name === "mirror") {
-      out.push(section("pages", "Pages not brought up to date", "", [row(String(broke.label || "Copy"),
-                                                                           String(broke.detail))]));
-    }
-    // What it left as it was, and why.
-    const left = listOf(outcome.left).map((e) => (Array.isArray(e) ? e : [e, ""]));
-    if (left.length) {
-      out.push(section("left", W.counted(left.length, "change") + " left as " + (left.length === 1 ? "it was"
-        : "they were"), "", left.map(([u, why]) => row(rowName(String(u), found.get(String(u))), String(why || "")))));
-    }
-    if (!out.length) out.push(el("p", "sync-note", failed ? "Nothing was taken or given." : "Nothing changed on "
-      + "either side."));
-    sections.replaceChildren(...out);
+    rowsBox.replaceChildren(...out);
     fileNote.hidden = !file;
     if (failed) say(lineSaid || "The sync failed.", "failed");
     else if (broke) say(lineSaid && job.line.tone === "waiting" ? lineSaid : String(broke.detail) + ".", "failed");
     else say("");
+    goingLine.textContent = "";
     cancel.hidden = true;
     go.hidden = false;
-    go.textContent = "Done";
-    go.className = "btn primary";
+    goAs("check", "Done");
     go.disabled = false;
-    chips.hidden = true;
-    counts.hidden = true;
     go.focus({ preventScroll: true });
   };
 
@@ -1082,7 +1020,7 @@
       });
       say(["Made ", link, typeof made.size === "number" ? " · " + W.size(made.size) : "", once], "done");
       partsBox.disabled = true;
-      go.textContent = "Done";
+      goAs("check", "Done");
       go.disabled = false;
       exported = true;
       link.click();  // the browser saves it; the phone hands it to its share sheet

@@ -46,10 +46,7 @@ object PaceReplay : AreaReplay {
             val provider = text(r.kw.getValue("provider"))
             val now = Instant.parse(text(r.kw.getValue("now")))
             when (r.fn) {
-                "caracole.commands._common.lookup_requests_used" -> misses.expect(r) {
-                    r.kw["run"]?.let { Pace.lookupRequestsUsed(db, provider, now, text(it)) }
-                        ?: Pace.lookupRequestsUsed(db, provider, now)
-                }
+                "caracole.commands._common.lookup_requests_used" -> misses.expect(r) { Pace.lookupRequestsUsed(db, provider, now) }
                 "caracole.commands._common.requests_today" -> misses.expect(r) { Pace.requestsToday(db, provider, now) }
                 else -> misses.check(false) { "pace/counts.jsonl: no function ${r.fn}" }
             }

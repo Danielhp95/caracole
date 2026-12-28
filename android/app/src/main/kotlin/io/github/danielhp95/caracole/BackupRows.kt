@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole
 
+import android.content.Context
 import io.github.danielhp95.caracole.core.backup.Backup
 import io.github.danielhp95.caracole.core.backup.Backups
 import io.github.danielhp95.caracole.core.db.Database
@@ -8,30 +9,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/**
- * The Backups screen's boxes: one for each kind, By hand, Daily and Before a sync, always and
- * in that order, each newest first; then Before a restore (the backup each restore makes first,
- * [Backups.BEFORE_RESTORE]) and From a file (saved copies taken in, [Backups.FROM_FILE]), each only once there is one, and
- * "Backup", only for backups of another label (or none).
- */
-object BackupCards {
-    /** A card: its kind's label ([Backups.BY_HAND], ...; null for the others) and its backups, newest first. */
-    data class Card(val label: String?, val backups: List<Backup>)
-
-    private val KINDS = listOf(Backups.BY_HAND, Backups.DAILY, Backups.BEFORE_SYNC)
-
-    /** The kinds whose box is shown only once there is a backup of theirs: Before a restore, From a file. */
-    private val SOMETIMES = listOf(Backups.BEFORE_RESTORE, Backups.FROM_FILE)
-
-    fun of(backups: List<Backup>): List<Card> {
-        val newest = backups.sortedByDescending { it.at }
-        val kinds = KINDS.map { kind -> Card(kind, newest.filter { it.label == kind }) }
-        val shown = newest.groupBy { it.label }
-        val others = newest.filter { it.label !in KINDS && it.label !in SOMETIMES }
-        return kinds + SOMETIMES.mapNotNull { kind -> shown[kind]?.let { Card(kind, it) } } +
-            listOfNotNull(Card(null, others).takeIf { others.isNotEmpty() })
-    }
-
+/** What the Backups screen says of each backup, a row in its one list, and what may be done to it. */
+object BackupRows {
     /** When a backup was made: [TODAY] or [YESTERDAY] with its time ("04:10"), else its day and time ("18 Dec, 21:40"). */
     enum class Day { TODAY, YESTERDAY, OTHER }
 
@@ -44,6 +23,17 @@ object BackupCards {
             1L -> Day.YESTERDAY to said.substringAfterLast(", ")
             else -> Day.OTHER to said
         }
+    }
+
+    /** When the [last] backup was made, on Settings' Backups row and Back up now's: "Last one today, 04:10"; with none,
+     * what backups are for. */
+    fun last(context: Context, last: Backup?): String {
+        val (day, at) = made(last?.at ?: return context.getString(R.string.backups_hint))
+        return context.getString(when (day) {
+            Day.TODAY -> R.string.backups_last_today
+            Day.YESTERDAY -> R.string.backups_last_yesterday
+            Day.OTHER -> R.string.backups_last
+        }, at)
     }
 
     /** A backup's schema where it is not the phone's: an [Kind.OLDER] caracole's, brought through the migrations as

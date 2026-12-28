@@ -10,7 +10,8 @@ import kotlin.test.assertNull
 /**
  * search.lacuerda_unlisted's forms the search vectors don't reach (their every case is /api/search's, a query read
  * whole): `--artist NAME`'s, whose name is the query, and LaCuerda's own strong answer, a song as an artist, which
- * says there is nothing to offer. vectors/web/api_search*.jsonl hold the rest (the server's replays).
+ * says there is nothing to offer. vectors/search/lacuerda.jsonl and vectors/lookup/lacuerda_gate.jsonl hold the rest,
+ * by the page a query wants read (LaCuerdaSearch.wanted).
  */
 class LaCuerdaUnlistedTest {
     @get:Rule val tmp = TemporaryFolder()

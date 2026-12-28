@@ -902,7 +902,7 @@ class BackupsTest {
 
     @Test fun theRecordsThisSideKeepsAreItsPolitenessItsIdentityAndItsIndexesProgress() {
         for (key in listOf("provider:ug", "http:last_request:ug", "sync:id", "sync:base:abc", "phone:settings",
-                           "lacuerda:search:x", "lacuerda:search-failed", "gtptabs:unusable:12", "ug:artist_url:x",
+                           "lacuerda:search:x", "gtptabs:unusable:12", "ug:artist_url:x",
                            "ug:pasted_tab:1", "ug:unreadable:1", "ug:index:built_at", "ug:sitemaps",
                            "lacuerda:index:pages", "harptabs:artists:keys", "phone:read:ug", "phone:pushed:ug",
                            "ug:directory:letters", "ug:directory:keys",

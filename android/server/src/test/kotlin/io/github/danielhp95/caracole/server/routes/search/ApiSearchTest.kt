@@ -57,9 +57,8 @@ class ApiSearchTest {
 
     @Test
     fun the_vectors_were_made_with_what_the_phone_answers_null() {
-        // YouTube: null in every full answer; LaCuerda's own search too, as WebApp(searches_lacuerda=False) answers it
-        // (its gate is vectors/web/api_search_gate.jsonl's); LaCuerda's unlisted page the phone's; a progression typed
-        // or named said as caracole serve says it, of no song of a fixture (ProgressionTest has songs that play one).
+        // YouTube: null in every full answer; LaCuerda asked too, as WebApp(searches_lacuerda=False) answers it (its
+        // gate is vectors/web/api_search_gate.jsonl's); a progression typed or named said as caracole serve says it, of no song of a fixture (ProgressionTest has songs that play one).
         val full = records.map { it.out!!.jsonObject.getValue("json").jsonObject }.filter { "looked" in it }
         assertTrue(full.isNotEmpty())
         for (answer in full) {
@@ -68,7 +67,6 @@ class ApiSearchTest {
             }
         }
         assertTrue(full.any { it.getValue("progression").toString() != "null" }, "a progression said")
-        assertTrue(full.any { it.getValue("lacuerda_unlisted").toString() != "null" }, "a LaCuerda page offered")
         assertEquals(KEYS.sorted(), full.first().keys.toList().sorted())
     }
 
@@ -90,7 +88,7 @@ class ApiSearchTest {
         val KEYS = listOf(
             "query", "library", "index", "artists", "lead", "best", "hint", "progression", "unseen", "names", "removed",
             "gtptabs", "harptabs", "harptabs_artists", "gametabs", "lacuerda", "ug_directory",
-            "lacuerda_artists", "lacuerda_unlisted", "lacuerda_leads", "lacuerda_search", "youtube", "suggest", "skipped",
+            "lacuerda_artists", "lacuerda_leads", "lacuerda_search", "youtube", "suggest", "skipped",
             "partial", "looked",
         )
 

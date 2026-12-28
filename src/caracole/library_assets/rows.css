@@ -7,13 +7,6 @@
 .actions form { margin: 0; }
 .subhead { margin: 2px 0 -2px; color: var(--muted); font-size: .75rem; font-weight: 650; letter-spacing: .06em;
   text-transform: uppercase; }
-.source { flex: none; display: inline-grid; place-items: center; width: calc(16 * var(--sp)); height: calc(16 * var(--sp));
-  border-radius: var(--radius-s); vertical-align: calc(-3 * var(--sp)); }
-/* A site with no icon (yet), or no site: a badge a little bigger than an icon, so its letters read. */
-.source.letters, .source.glyph { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); border: 1px solid var(--border-strong);
-  border-radius: var(--radius-s); background: var(--raised); color: var(--text); font-size: 10px; font-weight: 750;
-  letter-spacing: -.02em; line-height: 1; vertical-align: calc(-5 * var(--sp)); }
-.source.glyph { font-size: 12px; font-weight: 600; }
 .btn.sourced { gap: 7px; }
 .btn.sourced .source { order: -1; }
 /* An artist's name that searches for them: a button, the name alone, underlined under the pointer. */
@@ -109,7 +102,7 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .line-action .btn { min-height: calc(28 * var(--sp)); padding: 0 8px; border-color: transparent; border-radius: var(--radius-b);
   background: transparent; color: var(--text); font-size: .85rem; font-weight: 650; white-space: nowrap; }
 .line-action .btn.primary { color: var(--accent); }
-.line-action .btn.line-pick { color: var(--review); }
+.line-action .btn.line-pick { min-height: calc(32 * var(--sp)); background: var(--raised); color: var(--review); }
 /* Its card open, the picker is right there: the line's Pick the match keeps its room, not its button (one way each). */
 .line:has(> .line-more[aria-expanded="true"]) .line-action .line-pick { visibility: hidden; }
 /* Its colour alone: a link pressed keeps its tint laid over it, hovered or not (base.css a[href].pressed). */
@@ -225,24 +218,22 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 .count-mark[data-state="partial"] { background: var(--wanted-bg); color: var(--wanted);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wanted) 45%, transparent); }
 /* A search that found nothing on the sites (nothingFound; the owner's pick 3B of 2026-12-19): its heading alone, over
-   the tiles that may find more: the request by name (library.css), then notesLine's, as under any results: Ask
-   LaCuerda, and why caracole may not see an artist, folded. */
+   what may find more, as under any results: the request by name (library.css), LaCuerda's answer, and why caracole may
+   not see an artist, folded. */
 * + .nothing { margin-top: 20px; }
 .miss-box:focus-visible { border-radius: var(--radius-s); }
 .card-label.miss-said { margin: 0 2px 8px; line-height: 1.4; }
 .miss-said em { margin-left: 4px; color: var(--muted); }
-.notes-line { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 0; }
-.card-row.ask-tile, .why-unseen { background: var(--surface); border-radius: var(--radius-l); }
-.ask-tile > svg.glyph { flex: none; width: 1em; height: 1em; margin-left: auto; color: var(--muted); transform: rotate(-90deg); }
-.ask-tile[aria-disabled="true"] { opacity: .55; cursor: default; }
+.card-row.search-tile, .why-unseen { background: var(--surface); border-radius: var(--radius-l); }
+.search-tile > svg.glyph { flex: none; width: 1em; height: 1em; margin-left: auto; color: var(--muted); transform: rotate(-90deg); }
+.why-unseen { margin: 8px 0 0; }
 .why-unseen .tile-ico { color: var(--muted); }
 .why-unseen[open] { padding-bottom: 12px; }
 .why-unseen > :not(summary) { max-width: 72ch; margin: 6px 14px 0; color: var(--muted); font-size: .85rem; }
 .why-unseen pre { padding: 8px 10px; border-radius: var(--radius-m); background: var(--raised); white-space: pre-wrap; }
 .why-unseen pre code { padding: 0; background: none; }
-/* LaCuerda's own search, a line under the results: what it does now, or its button. */
-.lacuerda-search { display: grid; gap: 8px; margin: 8px 0 0; }
-.notes-line .lacuerda-search { margin: 0; }
+/* LaCuerda asked for the query, a line under the results: how it goes. */
+.lacuerda-search { margin: 8px 0 0; }
 .lacuerda-search-box:empty { display: none; }
 .lacuerda-search-box .hint { margin: 0 2px; }
 @media (pointer: coarse) {
@@ -259,7 +250,7 @@ a.line-title:hover h3 { text-decoration: underline; text-decoration-thickness: 1
 #results .have .badge.found { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; }
 /* Offline (library.js markOffline): what asks a site waits for a network, dimmed. */
-body.offline #found .line-action button, body.offline #found .lacuerda-search-go, body.offline #found .ask-lacuerda {
+body.offline #found .line-action button {
   opacity: .45; cursor: not-allowed; }
 
 /* An ⓘ (rows.js infoTip, the owner's pick 6.b of 2026-12-01): its glyph small in a thumb's target as tall as the line

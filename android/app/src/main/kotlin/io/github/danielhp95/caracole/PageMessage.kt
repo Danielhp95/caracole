@@ -1,13 +1,14 @@
 package io.github.danielhp95.caracole
 
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * What the app says on the library page: a message at its foot (the page's `window.caracoleMessage.say(text, label,
  * href)`, message.js), [action] its one button's label and [href] where it leads (the page's `#song=12`, `#sheet=sync`,
  * `#tab=requests`, or an app link, `/app/…`), and with [done] a step of the Getting started card marked done
- * (`window.caracoleStart.done(name)`, "catalogues" or "computer"). The app has no JavaScript bridge: it runs [script]
+ * (`window.caracoleStart.done(name)`: "computer", a sync's; the page marks the catalogues' itself, after.js). The app has no JavaScript bridge: it runs [script]
  * through `evaluateJavascript`, each argument a JSON literal, so no text is spliced into the script unquoted.
  */
 data class PageMessage(val text: String, val action: String? = null, val href: String? = null, val done: String? = null) {
@@ -17,6 +18,15 @@ data class PageMessage(val text: String, val action: String? = null, val href: S
     }
 
     private fun json(value: String?): String = (if (value == null) JsonNull else JsonPrimitive(value)).toString()
+}
+
+/** A request of the app's own handed to the library page, which follows it as the ones it asked for itself (library.js
+ * `track`): its row and its end said there ([PageJob.script], run as a [PageMessage]'s). */
+object PageJob {
+    /** [view], the job as `/jobs.json` gives it (JobViews.view); `quiet`: its row and its end are the card's to say
+     * (after.js), never a message as it starts. */
+    fun script(view: JsonObject): String =
+        "window.caracoleLibrary&&window.caracoleLibrary.track($view,{\"quiet\":true});"
 }
 
 /** Where a [PageMessage] goes: the library screen in front, while it shows the library page. */

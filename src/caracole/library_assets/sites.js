@@ -1,5 +1,5 @@
 // The Sites tab (sites.py gives its data, the page's "sites"): each website caracole reads, in the song card's style
-// (card.css), a box of rows for each thing a site gives (GROUPS: the owner's pick of 2026-12-01), the same at every
+// (tiles.css), a box of rows for each thing a site gives (GROUPS: the owner's pick of 2026-12-01), the same at every
 // width. A row says what the site is, what your library keeps from it and its status; pressed, it opens under itself
 // to why its status is what it is, and its facts, a row each, its name left and its value right: what your library
 // keeps, its catalogue and how far it has been read, the last nightly run's requests, caracole's pace and its last

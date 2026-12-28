@@ -292,7 +292,7 @@ def test_select_mode_shows_the_command_to_make_the_songbook_on_the_page_on_disk(
     """)
     assert out["before"] == [False, 3]  # the bar, and a box on each line
     assert out["numbers"] == ["1", "2", "3"]  # in the order picked: the songbook's
-    assert out["count"] == "3 selected"
+    assert out["count"] == "3 songs picked"
     assert out["shown"]
     assert out["command"] == ("caracole songbook make 'Beach nights' 'Muse - Hysteria' 'Radiohead - Creep' "
                               "'Soda Stereo - De Música Ligera'")
@@ -336,15 +336,15 @@ def test_select_mode_can_add_to_a_songbook_there_is(library, tmp_path):
     conn, cfg = library
     out = run_in_page(page(conn, cfg), cfg, tmp_path, PICK + """
       pick("Creep");
-      const into = q(".pick-into");
-      into.value = "Campfire";
-      into.dispatchEvent(new Event("change"));
-      const nameShown = !q(".pick-name").closest("label").hidden;
+      const names = qa(".pick-into label").map((l) => l.textContent);
+      const first = q(".pick-into input:checked").value;
+      q('.pick-into input[value="Campfire"]').click();
+      const nameShown = q(".pick-name").checkVisibility();
       const label = q(".pickbar-form button[type=submit]").textContent;
       q(".pickbar-form button[type=submit]").click();
-      out = {nameShown, label, command: q(".pick-command code").textContent};
+      out = {names, first, nameShown, label, command: q(".pick-command code").textContent};
     """)
-    assert out == {"nameShown": False, "label": "Add to Campfire",
+    assert out == {"names": ["New songbook", "Campfire"], "first": "", "nameShown": False, "label": "Add to Campfire",
                    "command": "caracole songbook add 'Campfire' 'Radiohead - Creep'"}
 
 
@@ -396,13 +396,14 @@ def test_picks_survive_a_search_and_select_mode_works_on_a_phone(library, tmp_pa
       pick("De Música Ligera");
       q("#clear").click();  // the box empties, and the list is drawn at once
       const box = q("#list .line:has(.pick)").getBoundingClientRect();  // the whole line is the target
+      for (const slide of q(".pickbar").getAnimations()) slide.finish();  // it slides up from the foot
       const bar = q(".pickbar").getBoundingClientRect();
       out = {count: q(".pick-count").textContent, creep: card("Creep").classList.contains("picked"),
              target: [Math.round(box.width), Math.round(box.height)], scroll: document.documentElement.scrollWidth,
              page: window.innerWidth, bar: [Math.round(bar.left), Math.round(bar.right), Math.round(bar.bottom)],
              height: window.innerHeight};
     """, size="360,740")
-    assert out["count"] == "2 selected" and out["creep"]
+    assert out["count"] == "2 songs picked" and out["creep"]
     assert out["target"][0] >= 44 and out["target"][1] >= 44  # a thumb's target
     assert out["scroll"] <= out["page"]  # nothing wider than the phone
     assert out["bar"][0] == 0 and out["bar"][1] == out["page"] and out["bar"][2] == out["height"]
@@ -443,12 +444,154 @@ def test_select_mode_puts_a_box_on_each_line_and_keeps_the_picks_when_the_list_i
     """, size=size)
     assert out["boxes"] == 3  # a box on each line
     assert out["numbers"] == ["1", "2", ""] and out["picked"] == ["Hysteria", "Creep"]  # by artist: Muse, Radiohead
-    assert out["again"] == ["1", "2"] and out["third"] == "3" and out["count"] == "3 selected"
+    assert out["again"] == ["1", "2"] and out["third"] == "3" and out["count"] == "3 songs picked"
     assert out["apart"]  # beside the title; the line is the target
     assert out["scroll"] <= out["page"]
 
 
-# --- the Select mode for the thumb: a line that is one target, and a one-line bar ----------------------------
+# --- the panel of the songs picked ---------------------------------------------------------------------------
+
+
+@in_chromium
+def test_the_panel_says_how_many_are_picked_and_clear_lets_them_go(library, tmp_path):
+    conn, cfg = library
+    out = run_in_page(page(conn, cfg), cfg, tmp_path, PICK + """
+      const said = () => [q(".pick-count").textContent, q(".pickbar .sheet-sub").textContent,
+                          q(".pick-clear").checkVisibility(), q(".pickbar-form button[type=submit]").disabled];
+      const none = said();
+      pick("Creep");
+      const one = said();
+      pick("Hysteria");
+      const two = said();
+      q(".pick-clear").click();
+      out = {none, one, two, cleared: said(), ticked: qa("#list .picked").length};
+    """)
+    assert out["none"] == out["cleared"] == ["No songs picked", "Tap songs to add them", False, True]
+    assert out["one"] == ["1 song picked", "Tap more to add them", True, False]
+    assert out["two"] == ["2 songs picked", "Tap more to add them", True, False]
+    assert out["ticked"] == 0
+
+
+# Where the panel and what is in it are, and the list behind it.
+PLACES = """(() => {
+  const q = (s) => document.querySelector(s);
+  const at = (s) => { const r = q(s).getBoundingClientRect();
+    return {left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom),
+            width: Math.round(r.width), height: Math.round(r.height)}; };
+  const colour = (s, name) => getComputedStyle(q(s))[name];
+  return {panel: at('.pickbar'), head: at('.pickbar .sheet-top'), into: at('.pick-into'), name: at('.pickbar .card-rows'),
+          go: at('.pickbar-form button[type=submit]'), x: at('.pick-done'),
+          segments: Array.from(document.querySelectorAll('.pick-into label')).map((l) => l.getBoundingClientRect().height),
+          chosen: [colour('.pick-into label:has(:checked)', 'backgroundColor'), colour('.pick-into label:has(:checked)', 'color')],
+          other: [colour('.pick-into label:not(:has(:checked))', 'backgroundColor'), colour('.pick-into label:not(:has(:checked))', 'color')],
+          glyph: q('.pickbar-form button[type=submit] svg.glyph') !== null, list: at('#list'),
+          width: innerWidth, height: innerHeight, wide: document.documentElement.scrollWidth};
+})()"""
+
+
+def panel_open(library, tmp_path, size):
+    """The library page served, at ``size``, in Select from the Songbooks tab: the browser it is in."""
+    conn, cfg = library
+    path = write_library_page(cfg.library_dir, page(conn, cfg, WebControls(csrf="tok")))
+    b = browser.Browser(tmp_path / "chrome", width=size[0], height=size[1], mobile=size[0] < 500)
+    b.open(path.as_uri())
+    b.click("#tab-songbooks")
+    b.click("#songbooks .new-book")
+    assert b.wait("document.body.classList.contains('selecting') && document.querySelector('.pickbar').checkVisibility()")
+    b.js("Promise.all(document.querySelector('.pickbar').getAnimations().map((a) => a.finished)).then(() => true)")
+    return b
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [(390, 844), (800, 900), (1280, 900)], ids=["phone", "narrow", "laptop"])
+def test_the_panel_is_a_card_over_the_list_which_stays_to_be_picked_from(library, tmp_path, size):
+    with panel_open(library, tmp_path, size) as b:
+        b.click("#list article.line")  # nothing dims the list, nor is over it: a tap picks
+        assert b.wait("document.querySelector('.pick-count').textContent === '1 song picked'")
+        at = b.js(PLACES)
+        panel, inside = at["panel"], [at[k] for k in ("into", "name", "go")]
+        if size[0] < 720:  # a phone's: a sheet at its foot, as wide as it
+            assert (panel["left"], panel["right"], panel["bottom"]) == (0, at["width"], at["height"]), at
+        else:  # a card at the page's lower right
+            assert panel["width"] <= 480 and 16 <= at["width"] - panel["right"] and 16 <= at["height"] - panel["bottom"], at
+        if size[0] >= 1200:  # where the pane of a song's card is, else: none of the list under it
+            assert panel["left"] >= at["list"]["right"], at
+        assert len({(p["left"], p["width"]) for p in inside}) == 1, at
+        assert panel["left"] + 10 <= inside[0]["left"] and inside[0]["right"] <= panel["right"] - 10, at
+        assert min(at["segments"]) >= 40 and at["name"]["height"] >= 50 and at["go"]["height"] >= 48, at
+        assert at["x"]["width"] >= 40 and at["x"]["height"] >= 40 and at["x"]["right"] <= inside[0]["right"] + 2, at
+        assert at["chosen"][0] != at["other"][0] and at["chosen"][1] != at["other"][1], at
+        assert at["glyph"] and at["wide"] <= at["width"], at
+        # The page's end scrolls clear of it.
+        b.js("window.scrollTo(0, document.documentElement.scrollHeight)")
+        end = b.js("[document.querySelector('.lib-about').getBoundingClientRect().bottom, "
+                   "document.querySelector('.pickbar').getBoundingClientRect().top]")
+        assert size[0] >= 1200 or end[0] <= end[1], end
+
+
+@in_chromium
+def test_a_phones_panel_folds_to_its_head_by_its_handle(library, tmp_path):
+    folded = """(() => { const h = document.querySelector('.pick-fold'); return [h.getAttribute('aria-expanded'),
+      document.querySelector('.pick-name').checkVisibility(), document.querySelector('.pick-done').checkVisibility()]; })()"""
+    height = "document.querySelector('.pickbar').getBoundingClientRect().height"
+    room = "parseFloat(getComputedStyle(document.querySelector('.page')).paddingBottom)"
+    with panel_open(library, tmp_path, (390, 844)) as b:
+        assert b.js(folded) == ["true", True, True]
+        whole, under = b.js(height), b.js(room)
+        assert under >= whole
+        b.click(".pick-fold")
+        assert b.js(folded) == ["false", False, True]
+        assert b.js(height) <= 110 < whole
+        assert b.wait(f"{room} < {under} - 100")  # and the list has the room it left
+        b.click("#list article.line")  # picking goes on
+        assert b.wait("document.querySelector('.pick-count').textContent === '1 song picked'")
+        assert b.js(folded)[0] == "false"
+        b.click(".pick-fold")
+        assert b.js(folded) == ["true", True, True] and b.js(height) == whole
+        b.click(".pick-name")
+        b.press("Escape")  # folds it too
+        assert b.js(folded)[0] == "false" and b.js("document.activeElement.className") == "pick-fold"
+    with panel_open(library, tmp_path / "wide", (1280, 900)) as b:
+        assert not b.js("document.querySelector('.pick-fold').checkVisibility()")
+        b.click(".pick-name")
+        b.press("Escape")
+        assert b.js(folded)[1:] == [True, True]
+
+
+@in_chromium
+def test_the_panel_is_the_library_tabs_alone(library, tmp_path):
+    # Another tab opened while picking, by a link or the address too: the panel waits with the list it picks from.
+    shown = "document.querySelector('.pickbar').checkVisibility()"
+    with panel_open(library, tmp_path, (390, 844)) as b:
+        b.click("#list article.line")
+        b.js("location.hash = '#tab=sites'")
+        assert b.wait(f"window.caracoleTabs.current() === 'sites' && !{shown}")
+        b.click("#tab-library")
+        assert b.wait(f"window.caracoleTabs.current() === 'library' && {shown}")
+        assert b.js("document.querySelector('.pick-count').textContent") == "1 song picked"
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [(390, 844), (1280, 900)], ids=["phone", "laptop"])
+def test_many_songbooks_leave_the_panel_within_the_page(library, tmp_path, size):
+    with panel_open(library, tmp_path, size) as b:
+        before = b.js(PLACES)["panel"]["height"]
+        b.js("document.dispatchEvent(new CustomEvent('caracole:songbooks', {detail: {songbooks: {books: "
+             "Array.from({length: 24}, (_, i) => ({name: 'Songs for a long evening ' + (i + 1)}))}}}))")
+        at = b.js(PLACES)
+        assert len(at["segments"]) == 25 and at["wide"] <= at["width"], at
+        assert at["panel"]["height"] <= before + (0 if size[0] < 720 else 110), at
+        b.js("document.querySelector('.pick-into input[value=\"Songs for a long evening 24\"]').focus()")
+        b.press(" ")  # the last of them, by its keys: chosen, and in view
+        assert b.js("document.querySelector('.pickbar-form button[type=submit]').textContent") == (
+            "Add to Songs for a long evening 24")
+        seen = b.js("(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const box = r('.pick-into'); "
+                    "const one = r('.pick-into label:has(:checked)'); return [box.left <= one.left + 1, one.right <= box.right + 1, "
+                    "box.top <= one.top + 1, one.bottom <= box.bottom + 1]; })()")
+        assert seen == [True] * 4, seen
+
+
+# --- the Select mode for the thumb: a line that is one target -------------------------------------------------
 
 
 @in_chromium
@@ -469,5 +612,5 @@ def test_the_cross_leaves_select_mode_and_keeps_the_picks(library, tmp_path):
              fields: q(".pick-name").checkVisibility()};
     """, size="390,844")
     assert out["left"] == {"bar": True, "selecting": False, "focus": "tab-library", "open": True, "same": True}
-    assert out["count"] == "1 selected" and out["creep"]  # back in, the picks are as they were
-    assert out["fields"]  # and the bar ready for the name again
+    assert out["count"] == "1 song picked" and out["creep"]  # back in, the picks are as they were
+    assert out["fields"]  # and the panel ready for the name again

@@ -24,9 +24,9 @@ pytestmark = CHROMIUM_MARKS
 PANEL = "document.getElementById('filter-panel')"
 NOTE = "document.querySelector('#results p.filtered')"
 CHIP = "#filter-panel [data-inst={}]"
-# Each artist's group's tail: its buttons that show ("+ 1 more by billy joel on harptabs.com").
-TAILS = ("[...document.querySelectorAll('#results .group-tail')].map((t) => [...t.children]"
-         ".filter((c) => !c.hidden).map((c) => c.textContent))")
+# Each artist's group's tail: its rows that show, each its name and its count ("More on harptabs.com", "1").
+TAILS = ("[...document.querySelectorAll('#results .group-tail')].map((t) => [...t.querySelectorAll('.card-row')]"
+         ".filter((c) => !c.hidden).map((c) => [...c.children].map((x) => x.textContent).filter(Boolean)))")
 
 
 def harptabs(cfg):
@@ -103,10 +103,10 @@ def test_searching_billy_joel_for_harmonica_tabs_the_panel_filters_the_results_a
     browser.click(CHIP.format("harmonica"))
     harps = [["Billy Joel", [["Piano Man", "ug+harptabs"], ["Vienna!", "harptabs"], ["She's Always a Woman", "harptabs"]]]]
     assert browser.wait(same(LINES, harps)), browser.js(LINES)
-    # The panel stays open, under Filter, saying how many the results show; harptabs.com's "+ 1 more" stays.
+    # The panel stays open, under Filter, saying how many the results show; harptabs.com's one more stays.
     assert browser.js(f"{PANEL}.open") is True and browser.js(UNDER_FILTER)[0] in range(4, 13)
     assert browser.js("document.getElementById('filter-live').textContent") == "3 songs"
-    assert browser.js(TAILS) == [["+ 1 more by Billy Joel on harptabs.com"]]
+    assert browser.js(TAILS) == [[["More on harptabs.com", "1"]]]
     assert chip(browser, "harmonica") == ["true", "3", True]
     # The marks under the box count the lines shown, and the words say what keeps them.
     assert browser.js(COUNTS) == [["library", "done", 0], ["ug", "done", 1], ["harptabs", "partial", 3],

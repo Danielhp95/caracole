@@ -55,7 +55,6 @@ from caracole.web.app import (
 from caracole.web.jobs import (
     EXPORTING,
     INDEX_READS,
-    LACUERDA_SEARCH,
     LOOKUP,
     READING,
     REMOVING,
@@ -157,12 +156,11 @@ def cancel(app: WebApp, form: dict[str, str]) -> Response:
 def again(app: WebApp, form: dict[str, str]) -> Response:
     """A request that is over, its steps queued again as a new request (Try again); back to the Requests tab.
     It is queued as any request is (``JobQueue.submit``): a song's request waiting or running is the answer. A
-    LaCuerda artist's read, or a query of its search, is one of ``app._reads``, as the search's Read is, so the
-    answers the searches kept go once it is over; a search the page sent by itself is asked by hand now, past the
-    share of those (no ``--auto``). A lookup Get the missing songs queued (``--no-songbooks``, its songbook made
-    after them all) runs alone now, with nothing after it: it makes the songbooks its song is in again itself, as
-    a song's Fetch now does. A failed removal's Try again asks what goes first (outcome.py: ``POST
-    /remove``)."""
+    LaCuerda artist's read, or a query asked of it, is one of ``app._reads``, as the search's own is, so the
+    answers the searches kept go once it is over; without the ``--auto`` of one 1.8.0 or before sent, an option the
+    command has no more. A lookup Get the missing songs queued (``--no-songbooks``, its songbook made after them all)
+    runs alone now, with nothing after it: it makes the songbooks its song is in again itself, as a song's Fetch now
+    does. A failed removal's Try again asks what goes first (outcome.py: ``POST /remove``)."""
     job_id = _form_job(form)
     job = app.queue.job(job_id)
     if job is None:
@@ -170,10 +168,7 @@ def again(app: WebApp, form: dict[str, str]) -> Response:
                                               "library.")
     if job.active:
         raise Refused(409, "Not over yet", "Still queued or running.")
-    steps = [(step.label, step.args) for step in job.steps]
-    if job.song_key.startswith(LACUERDA_SEARCH):  # you ask for it now: by hand
-        steps = [(label, tuple(arg for arg in args if arg != "--auto")) for label, args in steps]
-    steps = [(label, _with_songbooks(args)) for label, args in steps]
+    steps = [(step.label, _with_songbooks(tuple(arg for arg in step.args if arg != "--auto"))) for step in job.steps]
     picked = any(step.args[:1] == ("review",) for step in job.steps)  # a pick comes after the song's own request
     queued, _ = app.submit(job.title, job.song_key, steps, fetching=job.fetching, note=job.note,
                            display=job.display, join=not picked, song_id=job.song_id)
@@ -320,16 +315,16 @@ def view(job: Job, jobs: list[Job], song_id: int | None, facts: SongFacts | None
 
 
 def redraw_progress(job: Job) -> dict[str, Any]:
-    """A Redraw's progress as the library page follows it (library.js, at its foot where it asked): its one step,
-    ``steps``, with how far it has got as numbers (``done`` of ``total``, its stage's, None before it counts any), the
-    step in hand (``at``) and its count in words, ``count``, "120 / 312 sheets redrawn" (None before it counts any);
+    """A Redraw's progress as the library page follows it (after.js, in the row that asked): its one step, ``steps``,
+    with how far it has got as numbers (``done`` of ``total``, its stage's, None before it counts any), the step in
+    hand (``at``) and its count in words, ``count``, "120 of 312" (None before it counts any);
     the phone's JobViews gives its own Redraw's alike."""
     stage = next((s for s in job.stages if s.name == "redraw"), None)
     state = stage.state if stage is not None else "waiting"
     done, total = (stage.done, stage.total) if stage is not None else (None, None)
     counted = done is not None and total is not None
     return {"steps": [{"name": "Sheets", "state": state, "done": done, "total": total}], "at": 0,
-            "count": f"{done:,} / {total:,} sheet{'' if total == 1 else 's'} redrawn" if counted else None}
+            "count": f"{done:,} of {total:,}" if counted else None}
 
 
 def peer_outcome(job: Job) -> dict[str, Any] | None:

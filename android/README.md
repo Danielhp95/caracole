@@ -71,7 +71,7 @@ their own ([below](#your-phone-f-droid-and-a-debug-build-side-by-side)).
    indexes.sqlite` and copied to the phone (`adb push indexes.sqlite /sdcard/Download/`, say) ([Search with the
    computer off](#search-with-the-computer-off)). With no computer, Download the site catalogues; once they are on
    the phone, the app looks for newer ones once a week by itself (one request, GitHub's release listing, on Wi-Fi),
-   says what it found in Settings and once on the library page, and downloads nothing until you tap; Settings' **Look
+   says what it found in Settings and in the library page's card, and downloads nothing until you tap; Settings' **Look
    for newer ones weekly** turns the look off. Settings' Download says the file's size once the phone knows it (the
    weekly look, or the release listing an earlier tap read: no request of its own), and **Stop** ends a download that
    runs, nothing imported.
@@ -366,7 +366,7 @@ merge's words ("the file was exported at schema version 14…": export it again 
 
 Then the library page's search works with the computer off: your songs, and the songs of Ultimate Guitar,
 LaCuerda, gtptabs.com, harptabs.com and gametabs.net as the indexes list them, "Did you mean", and an
-artist's songs. LaCuerda's own search goes from the phone itself, as on the computer ([Lookups on the
+artist's songs. LaCuerda is asked from the phone itself, as on the computer ([Lookups on the
 phone](#lookups-on-the-phone)), and so does YouTube's first video for a search with no sheet on the sites, on an arm64
 phone and an unmetered network (above). A link to an Ultimate Guitar tab or artist
 page pasted into the box is no search: its panel reads that page from the phone itself, once, at a lookup's pace (the
@@ -386,14 +386,14 @@ phone and the computer at the address in Settings compared, and each takes what 
 sync` syncs two computers. It is the sheet caracole serve's Share tab opens, written once in library_assets; the
 phone's library page has no Share tab.
 
-1. **What to sync**: Library (your songs, their sheets and pages, both ways), Songbooks and Site catalogues (for
-   searching offline), all three ticked, each with what is waiting ("3 changed on the computer"). A song a songbook
-   lists comes along with the songbooks, even with Library unticked. **Cancel** on the left, **Sync** on the right.
-2. **A card for each conflict**, a song (or a songbook, a removal…) changed on both sides since the two last agreed:
-   its name, "1 of N", the phone on the left and the computer on the right, a line for each way the two differ (its
-   own key, its sheet, its versions, its kept files…). Under "Which version to keep", **Phone** or **Computer**, and
-   **Same for the other N**. Above the card, what is to take (↓), to give (↑) and changed on both (⚠). There is no
-   Skip: Cancel ends the sync with nothing taken or given.
+1. **What to sync**: **Library**, **Songbooks** and **Site catalogues** (for searching offline), a row each with a switch,
+   and what waits in each: "12 to take · 3 to give", "Up to date", "Newer on Desk". A song a songbook lists comes along
+   with the songbooks, even with Library off. **Sync** starts it, the **×** closes the sheet.
+2. **What changed on both sides** since the two last agreed is a row of its own ("2 songs changed on both"): tap it to
+   pick which version to keep, or let **Sync** ask. Each song (or songbook, removal…) gets a card, "1 of N": the phone's
+   version, then the computer's, a line for each way they differ (its own key, its sheet, its versions, its kept
+   files…), and **Keep** beside each. **Same for the other N** settles the rest the same way. There is no Skip: the ×
+   ends it with nothing taken or given.
 3. **The sync** runs in the background, with a notification that keeps the app working while you leave it, gone
    once it ends. It is titled by the computer ("Syncing with studio"), its text the stage the sync is at and what that
    stage says ("Copying the computer's pages · 120 of 640 pages"), its bar filled where the stage counts:
@@ -405,17 +405,19 @@ phone's library page has no Share tab.
    4. the computer's pages copied (skipped with Library unticked);
    5. what the two agree on recorded, so the next comparison lists only what changes after;
    6. the computer's newer indexes merged (skipped with Site catalogues unticked, or when none is newer).
-4. **The summary**: "Synced with: <name>" and when, then a section for each kind of change, each closed at first:
-   the songs taken, the songs given (and why), the conflicts (which side was kept), the songbooks, the indexes (each
-   site's tabs before → after). **Done** closes it.
+   The sheet shows it too, a row a part: the one it is at with its bar, a ✓ on each that is up to date. Closing the sheet
+   doesn't stop it.
+4. **What it did**: "Synced with <name>", and the same rows, "12 taken · 3 given", "Updated · 1 Dec". Tap a row for the
+   songs taken and given (and why, and which version was kept), what changed in each songbook, and each site's new tabs.
+   **Done** closes it.
 
 A sync already on its way when the page loads (a reload, a notification's tap) is followed to its summary, never
 started again.
 
 **Sync**, **Export** and **Import a file**, in Settings, open the sheet over Settings itself, which stays open under it: Settings shows through the sheet's dimmed backdrop, and
-closing the sheet (Cancel, Done, or Back) is back at Settings, never the library page.
+closing the sheet (the ×, Done, or Back) is back at Settings, never the library page.
 
-- **Export**: "Export this library", its name, songs and date; Library and Songbooks ticked, Site catalogues not, each
+- **Export**: "Export this library", its name, songs and date; Library and Songbooks on, Site catalogues off, each
   with its size. The file, `<library name>-dd-mm-yy.caracole`, goes to Android's share sheet: send it, or save it
   to Files. The app reads it from its own server in its own process (the launch's cookie and all, never Android's
   DownloadManager) and shares a copy from its cache.
@@ -553,10 +555,10 @@ computer off:
   `caracole add --lacuerda` does, for the next lookup or the computer's nightly run once synced.
 - **Fetch** on a song's card looks up a song you have, unless it is ignored or caracole isn't sure which Ultimate
   Guitar song it is (review it first).
-- An artist's **Songs** reads their page on LaCuerda or harptabs.com, and **Fetch them** keeps more of a song's
-  Ultimate Guitar versions.
-- **LaCuerda's own search** goes as on the computer: once a query has settled, by the page itself while its gate
-  allows, or with Ask LaCuerda, never twice for a query, at most 20 an hour by the page alone.
+- An artist's **More on LaCuerda** reads their page there, and **Read page** the one on harptabs.com; **Fetch them**
+  keeps more of a song's Ultimate Guitar versions.
+- **LaCuerda** is always asked for what its catalogue can't answer, as on the computer: by the page itself, once a
+  query has settled, with nothing to press, once in 30 days for a query.
 
 Each is a request of the Journal, one at a time behind any other, its line on the song's card saying how it goes
 in caracole serve's words. A form posted without the page's script goes to that request's line in the Journal.
@@ -752,7 +754,7 @@ On the emulator: `android/scripts/device-test.sh --area render`.
 
 ## Songbooks, versions and printing
 
-The Songbooks tab's forms and the Select bar's songbook are the phone's own, as `caracole songbook` is on the
+The Songbooks tab's forms and Select's songbook are the phone's own, as `caracole songbook` is on the
 computer: **Make** a songbook of the songs picked, **Add** to it (a song you have at once; one new to the library, from
 the tab's search, looked up first, the two queued together or not at all), **Move** a song, **Take it out**,
 **Rename** and **Delete** a songbook. Each is a request of the Journal, one at a time behind any other, its line
@@ -770,9 +772,9 @@ queues nothing. The songbooks are the phone's (`phone_songbooks`), which a sync 
   A page that can't be made fails its request ("Making the songbook failed."), the change itself made.
 
 **A sheet's versions.** A sheet the phone made lists its other Ultimate Guitar versions under its key line, as on the
-computer. **Make this the one**, **Keep** and **Back to our pick** open a page of the phone's own that says
+computer. **Make it the default**, **Keep** and **Let caracole pick** open a page of the phone's own that says
 what the version is and what the song's sheet is now, with the one button that does it. Its request then shows on
-that page until it is over (the page reloads every ten seconds), and in the Journal: Make this the one looks the
+that page until it is over (the page reloads every ten seconds), and in the Journal: Make it the default looks the
 song up with that tab and keeps your choice in overrides; Keep it reads the version's page from Ultimate Guitar, at a
 lookup's pace, and keeps it beside the sheet; Back to caracole's pick takes your choice out and looks the song up
 again. A page the computer made and the phone copied names no version of the phone's: choose there on the computer.
@@ -815,23 +817,29 @@ copy of the computer's pages has (not in the phone's own library yet) opens in a
 Building the app needs `CARACOLE_ALPHATAB_DIR` (alphaTab's files, nix/alphatab.nix), which `nix develop ./android`
 sets; without it the build stops and says so.
 
-## Sharing a song from a music app
+## Sharing a song or an artist from a music app
 
-In a music app, **Share** a song and pick **caracole** in Android's share sheet: caracole opens on a page of its own
-for that song.
+In a music app, **Share** a song or an artist and pick **caracole** in Android's share sheet: caracole opens a page for
+it, the same whatever app it came from, with its picture on top when the link has one (the video, the cover or the
+artist's photo).
 
-1. **What it read**: "We read Queen – Bohemian Rhapsody." It reads the artist and the title from the text the
-   app shared, the way caracole reads what you type in a search box, with no request. "What Spotify sent" shows the
-   text as it came. When the app shared a link alone, caracole asks its service once what the link names (below):
-   "Read from Spotify's page: Queen – Bohemian Rhapsody."
-2. **Best match**: the song the phone's search finds for those names, in your library or in the indexes, with
-   what each site has of it ("UG: chords ×12 · tabs ×3 · LaCuerda ×2"), and "In your library" when the
-   song is yours. Up to three other songs the search found come under it, each with its own Fetch.
-3. **Your choice**:
-   - **Fetch** looks the song up now, like a search line's Fetch, and the Journal shows how the lookup goes.
-   - **Open** shows your song, when the library has it.
-   - **Edit** takes the artist and the title as you type them, then searches again.
-   - **Cancel** takes you back to the app you shared from.
+**A song's page** says whose song it is, and has:
+
+- **Fetch its sheet**: looks the song up now, like a search line's Fetch, and the Journal shows how the lookup goes. When
+  you have its sheet already, **Open its sheet** comes first and **Fetch it again** second.
+- **Make it from this video**, for a video shared from YouTube (below).
+- **What the sites have**: its chords, tabs, harmonica tabs and so on, with how many there are and where. Tap one to see
+  each version: ↗ opens it on its site, **Fetch** keeps that one.
+- **Not this song?** opens the other songs the search found, the artist and the title to type again, and what the app
+  sent.
+
+caracole reads the artist and the title from the text the app shared, the way it reads what you type in a search box,
+with no request. When the app shared a link alone, caracole asks its service once what the link names (below).
+
+**An artist's page** has **See all their songs**, which opens the library's search for them, and **Their most tabbed**
+songs: tap one for its page, or its ⬇ to fetch it. **Not this artist?** lets you type another name.
+
+The × takes you back to the app you shared from.
 
 Nothing is sent to a tab site until you tap Fetch. With no index imported, the page says so, and Fetch still looks
 the song up by its names.
@@ -849,8 +857,8 @@ What each app shares (tests/fixtures/share/shares.jsonl lists them, each with wh
 - Any other app's text is read as you'd type it in the search box, less its links and the app's name at its end
   ("… | Spotify").
 
-**A link alone** of Apple Music, Spotify, TIDAL, YouTube or YouTube Music is read by asking its service once, at a
-lookup's pace, with caracole's own user agent:
+**A link alone** of Apple Music, Spotify, TIDAL, YouTube or YouTube Music, and any artist's link of theirs, is read by
+asking its service once, at a lookup's pace, with caracole's own user agent:
 
 | Link | Asked | Requests |
 |---|---|---|
@@ -860,16 +868,20 @@ lookup's pace, with caracole's own user agent:
 | TIDAL, a track (`tidal.com/track/…`, `/browse/track/…`) | the track's page, `tidal.com/track/…` | 1 |
 | TIDAL's short link (`tidal.link/…`) | the link, then the track's page | 2 |
 | YouTube, YouTube Music (`watch?v=`, `youtu.be`, `shorts`) | YouTube's oEmbed: the video's title and channel | 1 |
+| An artist (`open.spotify.com/artist/…`, `tidal.com/artist/…`, `music.apple.com/…/artist/…`) | the artist's page, or Apple's catalogue | 1 |
+| A YouTube channel (`youtube.com/@…`) | nothing: its link has the name | 0 |
+| The picture on top: the cover, the artist's photo, the video's thumbnail | the service's image host | 1 |
 
-The page then says "Read from Spotify's page: Queen – Bohemian Rhapsody", and goes on as for a text that named the
-song. A link to an album (Apple Music's with no `?i=`), a playlist, an artist or a channel names no song: the page says
-which, with no request. When the service fails, blocks caracole or is turned off, the page says so in one line and
-opens Edit. A link shared again is read from the cache, with no request. Each service is turned off on the computer,
-`[providers.spotify] enabled = false` (or `itunes`, `tidal`, `youtube-oembed`) in caracole.toml, which the phone takes
-at its next sync. Deezer's shares carry the song's names; a Navidrome or Subsonic link is never asked.
+The picture comes once the page is there, and is kept. Apple's catalogue has no photos of artists. A link to an album
+(Apple Music's with no `?i=`) or a playlist names no song: the page says which, with no request. When the service fails,
+blocks caracole or is turned off, the page says so in one line, over the artist and the title to type. A link shared
+again is read from the cache, with no request. Each service is turned off on the computer,
+`[providers.spotify] enabled = false` (or `itunes`, `tidal`, `youtube-oembed`; `covers` and `ytimg`, the pictures) in
+caracole.toml, which the phone takes at its next sync. Deezer's shares carry the song's names; a Navidrome or Subsonic
+link is never asked.
 
-A YouTube video shared to a phone that makes sheets from YouTube (an arm64 phone) also offers **Make its sheet from
-this video** for the song it names ([A sheet from a YouTube video](#a-sheet-from-a-youtube-video)). Nothing downloads
+A YouTube video shared to a phone that makes sheets from YouTube (an arm64 phone) also offers **Make it from this
+video** for the song it names ([A sheet from a YouTube video](#a-sheet-from-a-youtube-video)). Nothing downloads
 before you press it.
 
 **To see what an app sends**, connect the phone with adb and run `adb logcat -s caracole-share` while you share.
@@ -932,18 +944,18 @@ Each is titled by what happened (Android prints the app's name above it) and has
 
 Tapping one opens the library.
 
-**Backups** are in Settings' Your library, **Backups**, which says when the last one was made: a box for each kind (By
-hand, Daily, Before a sync), each backup a row with its date and size, **Restore**, and its ⋯ for Save a copy and
-Delete. Each backup is a copy of the phone's library, its songs, their versions,
+**Backups** are in Settings' Your library, **Backups**, which says when the last one was made. The
+screen lists every backup on the phone, the newest first: its date, its kind (By hand, Daily, Before a sync), its size,
+**Restore**, and its ⋯ for Save a copy and Delete. Each backup is a copy of the phone's library, its songs, their versions,
 the songbooks, the picks and overrides made on the phone, and the files it keeps (sheets, tabs, Guitar Pro files), each
 file once however many backups hold it. The indexes aren't backed up: they come again from the computer.
 
-- **Back up now**, at the top, makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
+- **Back up**, at the top, makes one by hand. One is also made every day while the phone is idle and its battery isn't low, and
   one before each sync takes anything from the computer. Three of each kind are kept, the oldest going as a new one is
   made; none is made without twice the room it needs (the Journal then says "Not backed up: there isn't room for
   it on the phone").
 - **Delete**, under a backup's ⋯, deletes that backup (any kind, one made before a restore too), and **Delete all
-  backups**, under the boxes, deletes every backup but those made before a restore, which stay so a restore can still
+  backups**, under the list, deletes every backup but those made before a restore, which stay so a restore can still
   be undone. Each is asked first ("Delete 7 backups?", with how much they hold): the backups go, with the copies of
   kept files no other backup holds; the library itself stays as it is. The screen says what went ("Deleted 7 backups ·
   1.2 GB freed · 1 made before a restore kept"); a backup being saved or restored at that moment is left, and said so.
@@ -952,18 +964,18 @@ file once however many backups hold it. The indexes aren't backed up: they come 
   and `blobs/<sha256>`, each file it keeps) wherever you pick, on the phone or in a cloud app's folder: a copy kept
   outside the phone.
 - **Restore from a file** opens Android's file picker for such a copy, from this phone or another, and takes it in
-  as a backup in a box of its own, **From a file** (the newest three kept), then asks at once whether to restore it
+  as a backup of a kind of its own, **From a file** (the newest three kept), then asks at once whether to restore it
   (or restore it later from its row). The file is read whole before anything changes: one that isn't a saved copy of
   caracole's, holds anything else, a file whose bytes aren't those it is named by, a damaged copy, one of a newer
   caracole, more than 8 GiB, or one that would leave the phone less than 128 MiB free, is refused in words and
   nothing changes ("Not taken in: its file 3f2a… isn't the bytes it is named by"). Reading it is a request in the
   Journal like a backup, so it goes on if you turn the phone or leave the screen.
-- **A new phone**: Android's own backup doesn't carry caracole's library (the app turns it off), so Backups says
-  the two ways to move it. Save a copy here and Restore from a file there brings the library (songs, versions,
+- **A new phone**: Android's own backup doesn't carry caracole's library (the app turns it off), so **How
+  backups work** says the two ways to move it. Save a copy here and Restore from a file there brings the library (songs, versions,
   songbooks, picks, kept files); Export here and Import a file there, in Settings, brings the library and, ticked,
   the site catalogues too. Either way the new phone keeps its own cooldowns and pace, and a computer it syncs with
   next gets the library as the phone's.
-- **Restore**, on a backup's row (asked first), first backs up the library as it is, in a box of its own, **Before a
+- **Restore**, on a backup's row (asked first), first backs up the library as it is, as **Before a
   restore** (the newest three kept), so a restore can be undone by restoring that one. A restore refused or failed
   before it changed anything leaves none, and restoring again after one whose files failed makes no second one (the
   first undoes it), so the way back is never pushed out by retries. With no room for it, the
@@ -1502,7 +1514,7 @@ release-check.sh's) both APKs to that folder.
 ## A sheet from a YouTube video
 
 Paste a video into the library page's request form (its YouTube field), or into a song card's From a YouTube video
-and press Make sheet, or share a YouTube link to the app and press Make its sheet from this video: the phone takes the
+and press Make sheet, or share a YouTube link to the app and press Make it from this video: the phone takes the
 video's audio with its yt-dlp, asks the lyrics sites for the words, hears the chords with its own models and keeps the
 sheet, and the audio as the song's recording. Nothing downloads before you press the button. A video pasted into the
 search box shows its title and thumbnail first: one yt-dlp run of its metadata, one request for the picture. It works

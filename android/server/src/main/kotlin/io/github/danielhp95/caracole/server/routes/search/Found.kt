@@ -7,12 +7,10 @@ import io.github.danielhp95.caracole.core.ug.UgUrls
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearch
-import io.github.danielhp95.caracole.core.lacuerda.SearchGate
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.names.SongNames
 import io.github.danielhp95.caracole.core.search.DirectoryHit
 import io.github.danielhp95.caracole.core.search.IndexFound
-import io.github.danielhp95.caracole.core.search.LaCuerdaUnlisted
 import io.github.danielhp95.caracole.core.search.IndexHit
 import io.github.danielhp95.caracole.core.search.LibraryHit
 import io.github.danielhp95.caracole.core.search.Search
@@ -62,9 +60,8 @@ internal class IndexAnswers(
 /**
  * One search's answer, as search_routes._found_for makes it, over [db]: your songs, the artists the query names, the
  * index's songs, which leads, the row Enter may act on, each site's rows, the songs spelled close to it, where it
- * looked, a LaCuerda artist's page to read (`lacuerda_unlisted`, LaCuerdaUnlisted) and whether LaCuerda's own search may be
- * sent for it (`lacuerda_search`: LaCuerdaSearch.gate under [config] at [now], with its `why` when it failed lately;
- * null with [searchesLacuerda] false, as `WebApp(searches_lacuerda=False)` answers), and YouTube's first video for it
+ * looked, whether LaCuerda may be asked for it (`lacuerda_search`: LaCuerdaSearch.gate under [config] at [now]; null
+ * with [searchesLacuerda] false, as `WebApp(searches_lacuerda=False)` answers), and YouTube's first video for it
  * (`youtube`, search_routes._youtube_suggestion: [youtube]'s gate, null with none, as `WebApp(searches_youtube=False)`
  * answers; `names` then read with that video's title and channel); `progression` is the records' (Progressions, lane
  * library-cards's wiring). The artists UG's artist directory names whose page caracole hasn't read (`ug_directory`) each say whether
@@ -131,11 +128,7 @@ internal class Found(
         check()
         val suggest = close.map { suggestion(rows, it) }
         check()
-        val unlisted = LaCuerdaUnlisted.of(db, q, kept.indexFound.artists, kept.indexFound.songs, kept.indexFound.lead,
-                                           lacuerdaArtists = kept.lcArtists, lacuerdaSongs = kept.lacuerda)
-            ?.let { (name, letter) -> obj("name" to name, "letter" to letter) }
-        check()
-        val gate = if (searchesLacuerda && !link) lacuerdaSearchGate(q, kept, mine) else null
+        val gate = if (searchesLacuerda && !link) lacuerdaSearchGate(q, kept) else null
         check()
         // iReal Pro's forum's charts, the composer as the artist, then its threads known by their names alone (`read`
         // false), once its index holds anything (never before: no member, as its mark among looked)
@@ -149,11 +142,38 @@ internal class Found(
             // the artist and the title the query names, which the request form is filled in with; null for none
             "names" to names, "removed" to removedRows, "gtptabs" to gtptabs,
             "harptabs" to harptabs, "harptabs_artists" to harptabsArtists, "gametabs" to gametabs, "lacuerda" to lacuerda,
-            "ug_directory" to directory, "lacuerda_artists" to lacuerdaArtists, "lacuerda_unlisted" to unlisted,
-            "lacuerda_leads" to leads, "lacuerda_search" to gate, "youtube" to youtube, "suggest" to suggest,
+            "ug_directory" to directory, "lacuerda_artists" to lacuerdaArtists, "lacuerda_leads" to leads,
+            "lacuerda_search" to gate, "youtube" to youtube, "suggest" to suggest,
             "skipped" to skipped.map { it.json() }, "partial" to partial.map { it.json() },
             "looked" to looked.looked(skipped, partial),
         ) with ireal
+    }
+
+    /**
+     * What the catalogues hold of the artist [name] names whole, for the page of an artist shared to the app: their
+     * songs as an answer's rows (`index`: Ultimate Guitar's [most] most tabbed; `lacuerda` and `harptabs`: all the
+     * index holds), each with its song of yours, `sites`, the catalogues that hold any, and `songs`, how many there are
+     * over all of them. No rows for a name no catalogue has.
+     */
+    fun theirs(name: String, most: Int = ARTIST_PAGE): JsonObject {
+        val q = SearchQuery.of(name)
+        val kept = if (SearchQuery.short(q)) null else indexAnswers(q, Looked(db, enabled).skipped().first.mapTo(HashSet()) { it.source })
+        val ug = kept?.indexFound?.artists?.firstOrNull { !it.part && it.score >= SearchLimits.STRONG }
+        val rows = Rows(db, Songs.list(db), cards, forms, enabled)
+        fun songs(of: List<SiteArtist>?, theirs: (Db, String) -> List<SiteHit>): List<SiteHit> =
+            of?.firstOrNull { !it.part && it.score >= SearchLimits.STRONG }?.let { theirs(db, it.slug) }.orEmpty()
+        val lacuerda = songs(kept?.lcArtists) { d, slug -> LaCuerda.lacuerdaSongs(d, slug) }
+        val harptabs = songs(kept?.harpArtists) { d, path -> SiteSearch.harptabsSongs(d, path) }
+        check()
+        val index = ug?.let { Search.artistSongs(db, it.artistKey, limit = most).first }.orEmpty()
+        val held = HashSet(ug?.let { Search.artistSongKeys(db, it.artistKey) }.orEmpty())
+        (lacuerda + harptabs).mapTo(held) { it.titleKey }
+        return obj(
+            "index" to rows.rows(emptyList(), index.map { hitJson(db, it) }).second,
+            "lacuerda" to rows.lacuerda(lacuerda), "harptabs" to rows.harptabs(harptabs), "songs" to held.size,
+            "sites" to listOf("ug" to index, "lacuerda" to lacuerda, "harptabs" to harptabs)
+                .filter { it.second.isNotEmpty() }.map { it.first },
+        )
     }
 
     /** search_routes._progression: the progression the query types or names (Progressions.read), as the answer's
@@ -186,15 +206,15 @@ internal class Found(
         else -> Videos.shown(v)
     }
 
-    /** search_routes._lacuerda_search_gate: what sending LaCuerda's search for [q] would be, with no request: null,
-     * or its `state`, the `query` and its `key`, and, `failed`, why the page doesn't send it by itself (`why`). None
-     * when the answer's own hits answer it well already (LaCuerdaSearch.answersWell: LaCuerda's index's, [kept], and
-     * your library's, [mine]). */
-    private fun lacuerdaSearchGate(q: String, kept: IndexAnswers, mine: List<LibraryHit>): JsonObject? {
-        val strong = LaCuerdaSearch.answersWell(kept.lcArtists, kept.lacuerda, mine)
-        val said = SearchGate.of(q, LaCuerdaSearch.gate(config, db, q, strong, now)) ?: return null
-        return obj("state" to said.state, "query" to said.query, "key" to said.key) with
-            (said.why?.let { obj("why" to it) } ?: obj())
+    /** search_routes._lacuerda_search_gate: what asking LaCuerda for [q] would be, with no request: null, or its
+     * `state`, the `query` and its `key`. LaCuerda's index's answer, [kept], makes it none when it answers well already
+     * (LaCuerdaSearch.answersWell), and says, with Ultimate Guitar's, whose page it wants read too
+     * (LaCuerdaSearch.pageWanted). */
+    private fun lacuerdaSearchGate(q: String, kept: IndexAnswers): JsonObject? {
+        val strong = LaCuerdaSearch.answersWell(kept.lcArtists, kept.lacuerda)
+        val page = !strong && LaCuerdaSearch.pageWanted(db, q, kept.lcArtists, kept.lacuerda, kept.indexFound) != null
+        val said = LaCuerdaSearch.gate(config, db, q, strong, page, now) ?: return null
+        return obj("state" to said.state, "query" to q, "key" to said.key)
     }
 
     /** search_routes._directory_json: an artist of UG's artist directory, as the pages draw them: their name, their

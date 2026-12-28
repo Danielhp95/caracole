@@ -28,7 +28,7 @@ An export is made from the song's human sheet, else its auto sheet (render.py ``
 viewer kept beside a human sheet shows other chords: it offers no export, and one asked from it is refused (409), as it
 would be the human sheet's PDF with the auto sheet's shapes and swaps, and Make this my version would save them. So is
 one asked from a kept version's page (``version-<tab>.html``, sheet_versions.py), another of Ultimate Guitar's sheets
-of the song: its export is made once it is the one (versions_routes.py, Make this the one), from the song's own viewer.
+of the song: its export is made once it is the one (versions_routes.py, Make it the default), from the song's own viewer.
 """
 
 from __future__ import annotations
@@ -53,11 +53,10 @@ ROUTES = (
 
 _NOT_AN_ADDRESS = Refused(400, "Not an address", "Can't read that address.")
 _NOT_A_VERSION = Refused(400, "Not a version", "Can't read that version.")
-_BESIDE = ("This is the auto-chords sheet kept beside the song's own. A PDF in another version comes from the "
-           "song's own sheet: open that from the library and export it.")
-_VERSION = ("This is a version kept beside the song's own. A PDF in another version comes from the song's own "
-            "sheet: make this one the one first (Make this the one, under Versions), then export from the song's "
-            "sheet.")
+_BESIDE = ("This is the auto-chords sheet kept beside the original. A PDF in another version comes from the "
+           "original sheet: open that from the library and export it.")
+_VERSION = ("This is a version kept beside the original. A PDF in another version comes from the original sheet: "
+            "make this one the default first (Make it the default, under Versions), then export from the song's sheet.")
 
 
 def export_pdf(app: WebApp, target: str, *, change: bool = True) -> Response:

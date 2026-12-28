@@ -102,9 +102,15 @@ DEFAULT_PROVIDERS: dict[str, ProviderPolicy] = {
     "spotify": ProviderPolicy(budget=0, delay=(0.0, 0.0), lookup_requests=2),
     "tidal": ProviderPolicy(budget=0, delay=(0.0, 0.0), lookup_requests=2),
     "youtube-oembed": ProviderPolicy(budget=0, delay=(0.0, 0.0), lookup_requests=1),
+    # The picture such a link's answer names, on that service's image host (i.scdn.co, resources.tidal.com, Apple's
+    # is*-ssl.mzstatic.com): the song's cover or the artist's photo at the head of the share's page, one image a share,
+    # right after its page with no pause, the owner's choice of 2026-12-28. A provider of its own, as ytimg is, whose
+    # thumbnail a shared video's page shows: a block of an image host closes no service's links.
+    "covers": ProviderPolicy(budget=0, delay=(0.0, 0.0), lookup_delay=(0.0, 0.0), lookup_requests=1),
 }
-# The services a link shared to the phone is read from (above): no run, command or lookup of this side asks them.
-SHARE_PROVIDERS = ("itunes", "spotify", "tidal", "youtube-oembed")
+# What a link shared to the phone is read from (above), its picture's hosts too: no run, command or lookup of this side
+# asks them.
+SHARE_PROVIDERS = ("itunes", "spotify", "tidal", "youtube-oembed", "covers")
 # The providers [providers.<name>] can turn off with `enabled = false`. The others are what
 # caracole is built on, so for them `enabled` is an unknown key like any other.
 SWITCHABLE = frozenset({"megalobiz", "azlyrics", "gtptabs", "harptabs", "gametabs", "ireal", "youtube",

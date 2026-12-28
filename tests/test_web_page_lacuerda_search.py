@@ -1,19 +1,15 @@
-"""LaCuerda's own search from the library page's bar, in a real browser.
+"""LaCuerda asked by the library page's bar, by itself, in a real browser.
 
 A real ``caracole serve`` (as test_web_page_lacuerda.py's ``live``) serves the pages; its queue runs
-``FakeSearch``: ``caracole lacuerda --search`` as the command takes LaCuerda's answer into its index, with no
-request, saying how it goes as ``--progress`` does. LaCuerda's index holds Estopa (their page read); a query
-whose song it lacks, "corazon de tiza", is LaCuerda's search's to answer: the page sends it by itself once the
-query has settled (the box unchanged for 1.5 s), never while you type on, never twice; Enter sends it at once, by
-hand, as the button does, and nothing else (no lookup); or, once the hour's share of such searches is spent,
-offers it as a button (which Enter presses too), as it does under a search the route refused for that share, or
-one that failed (``FakeSearch.fails``), which no page sends by itself again within the hour. How many searches a
-page sent is what the server heard (``heard``, ``searches``), not the queue's jobs: the route joins a search still
-running and refuses one asked already, which would hide a page sending it twice.
-
-One LaCuerda button at a time, Ask LaCuerda: for a name LaCuerda's listings don't reach yet (Bunbury's B, which
-``FakeSearch`` reads as ``caracole lacuerda --artist`` would), it sends LaCuerda's search while a search may go by
-hand, and reads the name's page once it may not (asked, or failed lately); for a query alone, its search.
+``FakeSearch``: ``caracole lacuerda --search`` as the command takes what LaCuerda answers into its index, with no
+request, saying how it goes as ``--progress`` does. LaCuerda's index holds Estopa (their page read) and Joaquín Sabina
+(not read); a query whose song it lacks, "corazon de tiza", or whose artist's page caracole hasn't read, is
+LaCuerda's to answer. The page always asks, with no button (the owner's choice of 2026-12-28): by itself once the query
+has settled (the box unchanged for 1.5 s), never while you type on; or at once by Enter, which does nothing else (no
+lookup). Never twice for one query in a page, but by Enter after a search that failed; nothing for a query its index
+answers or one asked lately; and while LaCuerda turns caracole back, or no more asks are left this hour, the page says
+that its search waits. How many asks a page sent is what the server heard (``heard``, ``asks``), not the queue's jobs:
+the route joins an ask still running and refuses one asked already, which would hide a page sending it twice.
 """
 
 from __future__ import annotations
@@ -28,8 +24,8 @@ import pytest
 from conftest import add_song
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from helpers.lacuerda_site import search_page
-from test_web_page_lacuerda import BUNBURY, TITLES, lacuerda
-from test_web_page_search import sites
+from test_web_page_lacuerda import BUNBURY, SABINA, TITLES, lacuerda
+from test_web_page_search import GROUPS, sites
 
 from caracole import db, stamps
 from caracole import lacuerda_index as li
@@ -38,7 +34,7 @@ from caracole.get import PROGRESS_PREFIX
 from caracole.health import record_block
 from caracole.lacuerda import parse_search
 from caracole.lacuerda_index import store_search
-from caracole.lacuerda_search import KV_PREFIX, query_key, record_failure
+from caracole.lacuerda_search import KV_PREFIX, query_key
 from caracole.web.app import WebApp
 from caracole.web.jobs import JobQueue
 from caracole.web.security import allowed_hosts
@@ -47,75 +43,57 @@ from caracole.web.server import make_server
 pytestmark = CHROMIUM_MARKS
 
 LINE = "((document.querySelector('.lacuerda-search') || {}).textContent || '')"
-GO = ".lacuerda-search button.lacuerda-search-go"
-ASK = ".ask-lacuerda"  # Ask LaCuerda, under the results or under the box of a search that found nothing
-# The LaCuerda buttons on the screen, by their words.
-BUTTONS = ("[...document.querySelectorAll('button')].filter((b) => /^(Ask|Search) LaCuerda/.test(b.textContent) && "
-           "b.getClientRects().length).map((b) => b.textContent)")
-GTP_BUNBURY = "https://gtptabs.com/tabs/2/bunbury/el-extranjero.html"  # a result for "bunbury": Ask under the results
-BY_HAND = ("lacuerda", "--search=corazon de tiza", "--progress")  # the button's, and Enter's: no --auto
-AUTO = (*BY_HAND, "--auto")  # the page's own, once the query has settled
-SENT_BY_HAND = [("corazon de tiza", True)]  # what the server heard of it: one request, by hand
-SENT_BY_ITSELF = [("corazon de tiza", False)]
-ANSWERED = "document.getElementById('found').dataset.query === 'corazon de tiza'"
-# What LaCuerda's search answers, by query: a song of Los Imaginarios', else of the Eagles'.
-ANSWERS = {"eagles": ("eagles", "Eagles", [("tequila_sunrise", "Tequila Sunrise", "R-3")])}
+# The buttons on the screen that name LaCuerda, but the row that lists more of an artist's songs there.
+BUTTONS = ("[...document.querySelectorAll('button')].filter((b) => /LaCuerda/.test(b.textContent) && "
+           "!/^More on/.test(b.textContent) && b.getClientRects().length).map((b) => b.textContent)")
+QUERY = "corazon de tiza"
+ANSWERED = f"document.getElementById('found').dataset.query === '{QUERY}'"
 IMAGINARIOS = ("imaginarios", "Los Imaginarios", [("corazon_de_tiza", "Corazón de Tiza", "RT-12")])
+# The artists' pages LaCuerda has, by the query that names them: their slug, their name and the page.
+PAGES = {"bunbury": ("bunbury", "Bunbury", BUNBURY), "joaquin sabina": ("joaquin_sabina", "Joaquín Sabina", SABINA)}
+
+
+def ask(query):
+    """The command that asks LaCuerda for ``query``, whoever sends it: the page by itself, or Enter."""
+    return ("lacuerda", f"--search={query}", "--progress")
 
 
 class FakeSearch:
-    """The queue's caracole: ``lacuerda --search`` takes a page of LaCuerda's answer into the index (``ANSWERS``) and
-    records the query asked, as the command does, with no request, its stage said as ``--progress`` says it."""
+    """The queue's caracole: ``lacuerda --search`` takes what LaCuerda answers a query into the index, the page of the
+    artist it names (``PAGES``), else a page of its search with Los Imaginarios' song, and records the query asked, as
+    the command does, with no request, its stage said as ``--progress`` says it."""
 
     def __init__(self, cfg):
         self.cfg = cfg
-        self.ran: list[tuple[str, ...]] = []
-        self.fails = False  # LaCuerda answers what caracole can't read: the command records the failure
+        self.fails = False  # LaCuerda answers what caracole can't read: the command records nothing asked
 
     def __call__(self, args, emit):
-        self.ran.append(tuple(args))
-        assert args[0] == "lacuerda" and args[1].startswith(("--search=", "--artist=")), args
-        if args[1].startswith("--artist="):  # a page read by name: Bunbury's, whose B the listings haven't reached
-            time.sleep(0.3)
-            name = args[1].removeprefix("--artist=")
-            if name != "bunbury":
-                emit(f"Not found: LaCuerda has no artist page for {name}.")
-                return 0
-            conn = db.connect(self.cfg.db_path)
-            try:
-                li.store_artist_page(conn, "bunbury", BUNBURY)
-                conn.commit()
-            finally:
-                conn.close()
-            emit("Read: LaCuerda's page lists 2 songs, in the index now.")
-            return 0
+        query = args[1].removeprefix("--search=")
+        assert args == ask(query), args
         emit(PROGRESS_PREFIX + json.dumps({"stage": "search", "state": "running", "detail": "asking LaCuerda"}))
         time.sleep(0.4)  # long enough for the page to say it searches
-        conn = db.connect(self.cfg.db_path)
-        if self.fails:
-            try:
-                record_failure(conn, query_key(args[1].removeprefix("--search=")), datetime.now(UTC),
-                               "LaCuerda failed: cut short")
-                conn.commit()
-            finally:
-                conn.close()
-            said = "Not searched: LaCuerda failed (cut short); nothing changed: try again later."
-            emit(PROGRESS_PREFIX + json.dumps({"stage": "search", "state": "skipped", "detail": said}))
-            emit(said)
-            return 0
-        query = args[1].removeprefix("--search=")
-        try:
-            answer = parse_search(search_page(ANSWERS.get(query, IMAGINARIOS), query=query))
-            store_search(conn, answer)
-            kv_set_json(conn, KV_PREFIX + query_key(query), {
-                "at": stamps.stamp(datetime.now(UTC)), "songs": len(answer.songs), "artists": len(answer.artists)})
-            conn.commit()
-        finally:
-            conn.close()
-        said = f"Searched: LaCuerda has 1 song for “{query}”, in the index now."
-        emit(PROGRESS_PREFIX + json.dumps({"stage": "search", "state": "done", "detail": said}))
+        said = "Not searched: LaCuerda failed (cut short). Try again later." if self.fails else self.answer(query)
+        emit(PROGRESS_PREFIX + json.dumps({"stage": "search", "state": "skipped" if self.fails else "done",
+                                           "detail": said}))
         emit(said)
         return 0
+
+    def answer(self, query):
+        conn = db.connect(self.cfg.db_path)
+        try:
+            if query in PAGES:
+                slug, name, page = PAGES[query]
+                li.store_artist_page(conn, slug, page)
+                conn.commit()
+                return f"Read: LaCuerda's page of {name} lists 2 songs."
+            found = parse_search(search_page(IMAGINARIOS, query=query))
+            store_search(conn, found)
+            kv_set_json(conn, KV_PREFIX + query_key(query), {
+                "at": stamps.stamp(datetime.now(UTC)), "songs": len(found.songs), "artists": len(found.artists)})
+            conn.commit()
+            return f"Searched: LaCuerda has 1 song for “{query}”, in the catalogue."
+        finally:
+            conn.close()
 
 
 @pytest.fixture
@@ -155,11 +133,10 @@ def browser(tmp_path):
     page.close()
 
 
-def spend_the_share(cfg) -> None:
-    """The hour's 20 searches the page sends by itself, sent."""
+def turned_back(cfg) -> None:
+    """LaCuerda cools down after a block: nothing is asked of it."""
     conn = db.connect(cfg.db_path)
-    conn.executemany("INSERT INTO events (run, at, provider, url, decision) VALUES (?, ?, 'lacuerda', 'x', 'ok')",
-                     [("lookup:lacuerda-search:x", datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))] * 20)
+    record_block(conn, "lacuerda", datetime.now(UTC), "LaCuerda blocked caracole")
     conn.commit()
     conn.close()
 
@@ -168,9 +145,9 @@ def jobs(queue) -> list[tuple[str, ...]]:
     return [job.steps[0].args for job in queue.snapshot()]
 
 
-def searches(heard) -> list[tuple[str, bool]]:
-    """The pages' requests for LaCuerda's search, as the server heard them: each one's query, and whether by hand."""
-    return [(form.get("q", [""])[0], form.get("by_hand") == ["1"]) for method, target, form in heard
+def asks(heard) -> list[str]:
+    """The queries the pages asked LaCuerda for, as the server heard them."""
+    return [form.get("q", [""])[0] for method, target, form in heard
             if method == "POST" and target.split("?")[0] == "/lacuerda/search"]
 
 
@@ -190,8 +167,7 @@ def type_into(browser, field, text):
 
 
 def put(browser, text):
-    """``text`` put into the search box in one go, as a paste: no answer for a part of it ("bunb") on the way, whose
-    Ask LaCuerda would be another name's."""
+    """``text`` put into the search box in one go, as a paste: no answer for a part of it ("bunb") on the way."""
     browser.js("(() => { const q = document.getElementById('q'); q.focus(); q.value = " + json.dumps(text) + "; "
                "q.dispatchEvent(new Event('input', {bubbles: true})); })()")
 
@@ -224,23 +200,43 @@ def keys_once(browser, ready, keys, seen="null"):
     return said
 
 
-def test_a_query_that_settles_sends_lacuerdas_search_once_and_its_songs_arrive(cfg, live, browser, heard):
+def test_a_query_that_settles_asks_lacuerda_once_by_itself_and_its_songs_arrive(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
     browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
-    assert browser.wait("document.getElementById('found').dataset.query === 'corazon de tiza'")
-    assert jobs(queue) == []  # the answer is in, and the query hasn't settled yet
+    type_into(browser, "q", QUERY)
+    assert browser.wait(ANSWERED)
+    assert asks(heard) == []  # the answer is in, and the query hasn't settled yet
+    assert browser.js(BUTTONS) == []  # nothing to press: it goes by itself
     assert browser.wait(f"{LINE}.includes('Searching LaCuerda')", timeout=5)
     # Once it is over, the bar's search again: LaCuerda's song in its artist's group, and what LaCuerda answered.
     assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
-    assert jobs(queue) == [AUTO]  # once its job is over: the line says it searches before the request is in
+    assert jobs(queue) == [ask(QUERY)]
     assert browser.wait(f"{LINE}.startsWith('Searched: LaCuerda has 1 song')")
     time.sleep(2)  # settled again, with LaCuerda's answer: never sent twice
-    assert len(jobs(queue)) == 1 and searches(heard) == SENT_BY_ITSELF
+    assert asks(heard) == [QUERY] and browser.js(BUTTONS) == []
 
 
-def test_typing_on_sends_nothing_and_enter_sends_it_at_once_by_hand_and_once(cfg, live, browser, heard):
+@pytest.mark.parametrize("query, group, titles", [
+    ("joaquin sabina", "Joaquín Sabina", ["19 Días y 500 Noches", "Y Nos Dieron Las Diez"]),  # its listings name them
+    ("bunbury", "Bunbury", ["Infinito", "Lady Blue"]),  # a letter its listings aren't read to yet
+])
+def test_an_artist_whose_page_caracole_hasnt_read_is_read_by_itself_and_their_songs_arrive(
+        cfg, live, browser, heard, query, group, titles):
+    base, queue, _ = live
+    lacuerda(cfg, complete=False)
+    browser.open(base)
+    put(browser, query)
+    assert browser.wait(f"{TITLES}.length === 2", timeout=10)
+    assert sorted(browser.js(TITLES)) == titles
+    assert browser.js(GROUPS)[0].startswith(group)
+    assert jobs(queue) == [ask(query)]
+    assert browser.wait(f"{LINE}.startsWith('Read: LaCuerda\\'s page of {group}')")
+    time.sleep(2)
+    assert asks(heard) == [query] and browser.js(BUTTONS) == []
+
+
+def test_typing_on_asks_nothing_and_enter_asks_at_once_and_once(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
     browser.open(base)
@@ -248,47 +244,43 @@ def test_typing_on_sends_nothing_and_enter_sends_it_at_once_by_hand_and_once(cfg
     for more in (" d", "e t", "iza"):  # a word every ~0.6 s: the box never settles
         time.sleep(0.6)
         browser.type(more)
-    # Enter twice the moment the answer is in, long before the query settles: sent now, by hand, as the button sends
-    # it, and once.
+    # Enter twice the moment the answer is in, long before the query settles: asked now, and once.
     keys_once(browser, ANSWERED, ["Enter", "Enter"])
     assert browser.wait(f"{LINE}.includes('Searching LaCuerda')", timeout=5)
     assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
-    assert jobs(queue) == [BY_HAND]
     assert browser.wait(f"{LINE}.startsWith('Searched: LaCuerda has 1 song')")
     browser.js("document.getElementById('q').focus()")
     browser.press("Enter")  # again, the same query: asked already
     time.sleep(2)  # long past the 1.5 s a settled query waits: the page's own sends nothing more
-    assert jobs(queue) == [BY_HAND]
-    assert searches(heard) == SENT_BY_HAND  # nothing for the words typed on the way, one request for the query
+    assert jobs(queue) == [ask(QUERY)]
+    assert asks(heard) == [QUERY]  # nothing for the words typed on the way, one request for the query
 
 
-def test_enter_before_the_answer_sends_it_with_the_answer_and_moves_to_the_first_result(cfg, live, browser, heard):
+def test_enter_before_the_answer_asks_with_the_answer_and_moves_to_the_first_result(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
     sites(cfg, ug=[("los-imaginarios", "corazon-de-tiza", 2)])
     browser.open(base)
     # twice, before the answer: on its way
-    assert type_and_enter(browser, "corazon de tiza", "Enter") != "corazon de tiza"
+    assert type_and_enter(browser, QUERY, "Enter") != QUERY
     assert browser.wait("!!(document.activeElement && document.activeElement.closest('#found article'))")
     assert browser.wait(f"{LINE}.startsWith('Searched: ')", timeout=10)
     time.sleep(2)  # long past the 1.5 s a settled query waits
-    assert jobs(queue) == [BY_HAND]  # by hand, once, and no song looked up
-    assert searches(heard) == SENT_BY_HAND
+    assert jobs(queue) == [ask(QUERY)] and asks(heard) == [QUERY]  # once, and no song looked up
 
 
-def test_enter_back_into_the_results_sends_it_once_their_answer_is_in(cfg, live, browser, heard):
+def test_enter_back_into_the_results_asks_once_their_answer_is_in(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
     browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
+    type_into(browser, "q", QUERY)
     # The moment the answer is in, Escape (back to your songs, the query kept), then Enter: the results again, and
-    # LaCuerda's search with their answer.
+    # LaCuerda asked with their answer.
     hidden = "document.getElementById('results').hidden"
     assert keys_once(browser, ANSWERED, ["Escape", "Enter"], hidden) == [True, False]
     assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
     time.sleep(2)
-    assert jobs(queue) == [BY_HAND]
-    assert searches(heard) == SENT_BY_HAND
+    assert jobs(queue) == [ask(QUERY)] and asks(heard) == [QUERY]
 
 
 def test_escape_before_the_answer_takes_back_the_enter_that_waited_for_it(cfg, live, browser, heard):
@@ -299,215 +291,93 @@ def test_escape_before_the_answer_takes_back_the_enter_that_waited_for_it(cfg, l
     conn.commit()
     conn.close()
     browser.open(base)
-    type_and_enter(browser, "corazon de tiza", "Escape")  # Enter, then Escape, before the query's answer
+    type_and_enter(browser, QUERY, "Escape")  # Enter, then Escape, before the query's answer
     time.sleep(2)
-    assert browser.js("document.getElementById('results').hidden") and searches(heard) == []
-    # The sites' results again by the list's button, no Enter: the query waits to settle, as one typed does, and its
-    # search goes by itself then.
+    assert browser.js("document.getElementById('results').hidden") and asks(heard) == []
+    # The sites' results again by the list's button, no Enter: the query waits to settle, as one typed does, and
+    # LaCuerda is asked by itself then.
     browser.js("[...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Search the sites for'))"
                ".click()")
     assert browser.wait(ANSWERED)
     assert browser.wait(f"{LINE}.startsWith('Searched: ')", timeout=10)
-    assert searches(heard) == SENT_BY_ITSELF and jobs(queue) == [AUTO]
+    assert asks(heard) == [QUERY] and jobs(queue) == [ask(QUERY)]
 
 
-def test_with_the_hours_share_spent_enter_sends_it_by_hand(cfg, live, browser, heard):
-    page, titles = "", TITLES
+def test_while_lacuerda_turns_caracole_back_the_page_says_its_search_waits_and_asks_nothing(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
-    spend_the_share(cfg)
-    browser.open(base + page)
-    type_into(browser, "q", "corazon de tiza")
-    assert browser.wait(f"!!document.querySelector('{GO}')", timeout=5)
-    assert jobs(queue) == []
-    browser.press("Enter")  # a person asking, as the button is
-    assert browser.wait(f"{titles}.includes('Corazón de Tiza')", timeout=10)
-    assert jobs(queue) == [BY_HAND] and searches(heard) == SENT_BY_HAND
-
-
-@pytest.mark.parametrize("state", ["failed", "spent"])
-def test_enter_sends_nothing_once_its_search_failed_lately_or_while_lacuerdas_search_waits(
-        cfg, live, browser, heard, state):
-    page = ""
-    base, queue, _ = live
-    lacuerda(cfg)
-    conn = db.connect(cfg.db_path)
-    if state == "failed":  # within the hour: its button alone asks again
-        record_failure(conn, query_key("corazon de tiza"), datetime.now(UTC), "LaCuerda failed: cut short")
-    else:  # LaCuerda cools down after a block
-        record_block(conn, "lacuerda", datetime.now(UTC), "LaCuerda blocked caracole")
-    conn.commit()
-    conn.close()
-    browser.open(base + page)
-    type_into(browser, "q", "corazon de tiza")
-    said = f"!!document.querySelector('{GO}')" if state == "failed" else f"{LINE}.includes('search waits')"
-    assert browser.wait(said, timeout=5)
+    turned_back(cfg)
+    browser.open(base)
+    type_into(browser, "q", QUERY)
+    assert browser.wait(f"{LINE}.includes('search waits')", timeout=5)
     browser.press("Enter")
     time.sleep(2)
-    assert searches(heard) == [] and jobs(queue) == []
+    assert asks(heard) == [] and jobs(queue) == [] and browser.js(BUTTONS) == []
 
 
-def test_enter_sends_nothing_for_a_query_asked_lately_or_one_lacuerdas_index_answers(cfg, live, browser, heard):
-    page = ""
+def test_an_ask_the_route_refuses_says_why(cfg, live, browser, heard):
+    base, queue, _ = live
+    lacuerda(cfg)
+    browser.open(base)
+    type_into(browser, "q", QUERY)
+    assert browser.wait(ANSWERED)
+    turned_back(cfg)  # between the answer's gate and the page's request
+    assert browser.wait(f"{LINE}.startsWith('LaCuerda turned us back')", timeout=6)
+    time.sleep(2)
+    assert asks(heard) == [QUERY] and jobs(queue) == [] and browser.js(BUTTONS) == []
+
+
+@pytest.mark.parametrize("query, shown", [(QUERY, "Nothing"), ("como camaron", "Como Camarón")],
+                         ids=["asked lately", "in its index"])
+def test_a_query_asked_lately_or_one_lacuerdas_index_answers_asks_nothing(cfg, live, browser, heard, query, shown):
     base, queue, _ = live
     lacuerda(cfg)
     conn = db.connect(cfg.db_path)
-    kv_set_json(conn, KV_PREFIX + query_key("corazon de tiza"),
-                {"at": stamps.stamp(datetime.now(UTC)), "songs": 0, "artists": 0})
+    kv_set_json(conn, KV_PREFIX + query_key(QUERY), {"at": stamps.stamp(datetime.now(UTC)), "songs": 0, "artists": 0})
     conn.commit()
     conn.close()
-    for query, shown in (("corazon de tiza", "Nothing"), ("como camaron", "Como Camarón")):
-        browser.open(base + page)
-        type_into(browser, "q", query)
-        assert browser.wait(f"document.body.textContent.includes({json.dumps(shown)})")
-        browser.press("Enter")
-        time.sleep(2)
-        assert jobs(queue) == [] and searches(heard) == [], query
-        assert browser.js("document.querySelector('.lacuerda-search-go')") is None
-
-
-def test_with_the_hours_share_spent_the_page_offers_the_button(cfg, live, browser, heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    spend_the_share(cfg)
     browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
-    assert browser.wait(f"!!document.querySelector('{GO}')", timeout=5)
+    type_into(browser, "q", query)
+    assert browser.wait(f"document.body.textContent.includes({json.dumps(shown)})")
+    browser.press("Enter")
     time.sleep(2)
-    assert jobs(queue) == [] and searches(heard) == []
-    assert browser.js(BUTTONS) == ["Ask LaCuerda “corazon de tiza” · 1 request"]  # the one button, its search
-    browser.click(GO)
-    assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
-    assert jobs(queue) == [BY_HAND] and searches(heard) == SENT_BY_HAND
+    assert jobs(queue) == [] and asks(heard) == []
+    assert browser.js("document.querySelector('.lacuerda-search')") is None and browser.js(BUTTONS) == []
 
 
-def test_a_search_the_route_refuses_for_the_spent_share_offers_the_button_its_refusal_names(cfg, live, browser,
-                                                                                            heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
-    assert browser.wait("document.getElementById('found').dataset.query === 'corazon de tiza'")
-    # The share is spent between the answer's gate and the page's request, which the route refuses: "press Ask
-    # LaCuerda", and the page shows it, with that button.
-    spend_the_share(cfg)
-    assert browser.wait(f"!!document.querySelector('{GO}')", timeout=6)
-    assert "Ask LaCuerda asks anyway" in browser.js(LINE) and jobs(queue) == []
-    assert browser.js(BUTTONS) == ["Ask LaCuerda “corazon de tiza” · 1 request"]
-    browser.click(GO)
-    assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
-    assert jobs(queue) == [BY_HAND]
-    assert searches(heard) == SENT_BY_ITSELF + SENT_BY_HAND  # the page's own, refused, then the button's
-
-
-def test_a_search_that_failed_offers_the_button_and_no_page_sends_it_again_by_itself(cfg, live, browser, heard):
+def test_an_ask_that_failed_says_so_and_goes_again_by_enter_or_in_another_page(cfg, live, browser, heard):
     base, queue, runner = live
     runner.fails = True
     lacuerda(cfg)
     browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
-    assert browser.wait(f"!!document.querySelector('{GO}')", timeout=10)  # once its job is over
-    assert browser.js(LINE).startswith("Not searched: LaCuerda failed") and len(jobs(queue)) == 1
-    # Another page, the same query: it says why, offers the button, and sends nothing by itself.
+    type_into(browser, "q", QUERY)
+    assert browser.wait(f"{LINE}.startsWith('Not searched: LaCuerda failed')", timeout=10)
+    time.sleep(2.5)  # settled again: this page asks no more by itself
+    assert asks(heard) == [QUERY] and browser.js(BUTTONS) == []
+    runner.fails = False
+    browser.js("document.getElementById('q').focus()")
+    browser.press("Enter")  # a person asking
+    assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
+    assert asks(heard) == [QUERY] * 2
+    # Nothing keeps a failure: another page asks by itself, as for any other query.
+    runner.fails = True
     browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
-    assert browser.wait(f"!!document.querySelector('{GO}')", timeout=5)
-    assert browser.js(LINE).startswith("LaCuerda's search for “corazon de tiza” failed within the hour")
-    time.sleep(2)
-    assert len(jobs(queue)) == 1 and searches(heard) == SENT_BY_ITSELF
-
-
-@pytest.mark.parametrize("page, query, label", [
-    ("", "bunbury", "Ask LaCuerda “bunbury” · 1 request"),  # under the results: gtptabs.com has a song
-    ("", "caifanes", "Ask LaCuerda 1 request, songs in Spanish"),  # where the search found nothing
-], ids=["library", "library-miss"])
-def test_a_query_that_offers_its_search_and_a_names_page_shows_one_button_whose_press_sends_the_search(
-        cfg, live, browser, heard, page, query, label):
-    base, queue, runner = live
-    lacuerda(cfg, complete=False)  # LaCuerda's listings read to E and J only: the name's page may say
-    sites(cfg, gtptabs=[GTP_BUNBURY])
-    spend_the_share(cfg)  # a search goes by hand alone
-    browser.open(base + page)
-    put(browser, query)
-    assert browser.wait(f"!!document.querySelector('{ASK}')", timeout=5)
-    time.sleep(0.5)
-    assert browser.js(BUTTONS) == [label]  # one LaCuerda button, Ask LaCuerda's, where it was
-    assert jobs(queue) == []
-    browser.click(ASK)  # LaCuerda's search, which answers artists and songs both
-    assert browser.wait(f"{LINE}.startsWith('Searched: ')", timeout=10)
-    assert jobs(queue) == [("lacuerda", f"--search={query}", "--progress")] and searches(heard) == [(query, True)]
-    # Asked: the one button reads the name's page now, as Ask LaCuerda did; drawn again with LaCuerda's answer, where
-    # it was.
-    assert browser.wait(f"!!document.querySelector('{ASK}:not([disabled])')", timeout=5)
-    assert browser.js(BUTTONS) == [label]
-    browser.click(ASK)
-    assert until(lambda: len(runner.ran) == 2 and not queue.snapshot()[-1].active)
-    # The queue's newest first: the page's read, after the search.
-    assert jobs(queue) == [("lacuerda", f"--artist={query}"), ("lacuerda", f"--search={query}", "--progress")]
-    assert searches(heard) == [(query, True)]
-
-
-def test_the_one_button_pressed_before_the_query_settles_sends_the_search_by_hand_once(cfg, live, browser, heard):
-    base, queue, _ = live
-    lacuerda(cfg, complete=False)
-    sites(cfg, gtptabs=[GTP_BUNBURY])
+    type_into(browser, "q", "nubes de papel")
+    assert browser.wait(f"{LINE}.startsWith('Not searched: LaCuerda failed')", timeout=10)
     browser.open(base)
-    put(browser, "bunbury")
-    # Pressed the moment it shows, long before the query settles: LaCuerda's search, by hand; the page's own then
-    # sends nothing.
-    pressed = browser.js(
-        "new Promise((done) => { const until = performance.now() + 10000; const go = () => { "
-        f"const ask = document.querySelector('{ASK}'); "
-        "if (!ask) { if (performance.now() > until) done(null); else setTimeout(go, 5); return; } "
-        f"const shown = {BUTTONS}; ask.click(); done(shown); }}; go(); }})")
-    assert pressed == ["Ask LaCuerda “bunbury” · 1 request"]
-    assert browser.wait(f"{LINE}.startsWith('Searched: ')", timeout=10)
-    time.sleep(2)  # long past the 1.5 s a settled query waits
-    assert jobs(queue) == [("lacuerda", "--search=bunbury", "--progress")]
-    assert searches(heard) == [("bunbury", True)]
+    type_into(browser, "q", "nubes de papel")
+    assert until(lambda: asks(heard)[2:] == ["nubes de papel"] * 2)
 
 
-def test_with_its_search_failed_lately_the_one_button_reads_the_names_page(cfg, live, browser, heard):
-    page, titles, label = "", TITLES, "Ask LaCuerda “bunbury” · 1 request"
-    base, queue, _ = live
-    lacuerda(cfg, complete=False)
-    sites(cfg, gtptabs=[GTP_BUNBURY])
-    conn = db.connect(cfg.db_path)
-    record_failure(conn, query_key("bunbury"), datetime.now(UTC), "LaCuerda failed: cut short")
-    conn.commit()
-    conn.close()
-    browser.open(base + page)
-    put(browser, "bunbury")
-    assert browser.wait(f"!!document.querySelector('{ASK}')", timeout=5)
-    assert browser.wait(f"{LINE}.startsWith('LaCuerda\\'s search for “bunbury” failed within the hour')")
-    assert browser.js(BUTTONS) == [label]  # why the search waits, and one button: the name's page
-    browser.click(ASK)
-    assert browser.wait(f"{titles}.length === 2", timeout=10)
-    assert sorted(browser.js(titles)) == ["Infinito", "Lady Blue"]
-    assert jobs(queue) == [("lacuerda", "--artist=bunbury")] and searches(heard) == []
-
-
-def test_a_query_whose_song_lacuerdas_index_has_sends_nothing(cfg, live, browser, heard):
-    base, queue, _ = live
-    lacuerda(cfg)
-    browser.open(base)
-    type_into(browser, "q", "como camaron")
-    assert browser.wait(f"{TITLES}.includes('Como Camarón')")
-    time.sleep(2)
-    assert jobs(queue) == [] and browser.js("document.querySelector('.lacuerda-search')") is None
-    assert searches(heard) == []
-
-
-def test_escape_before_the_settle_sends_no_lacuerda_search_with_nothing_of_the_sites_on_the_screen(cfg, live, browser,
-                                                                                                  heard):
+def test_escape_before_the_settle_asks_nothing_with_nothing_of_the_sites_on_the_screen(cfg, live, browser, heard):
     # The answer says "auto" and arms the 1.5 s settle; Escape, back to your songs, before it: the timer sends nothing
     # (rows.js lacuerdaSearcher's leave), as the query's results are no longer on the screen.
     base, queue, _ = live
     lacuerda(cfg)
     browser.open(base)
-    type_into(browser, "q", "corazon de tiza")
+    type_into(browser, "q", QUERY)
     hidden = "document.getElementById('results').hidden"
     assert keys_once(browser, ANSWERED, ["Escape"], hidden) == [True]
     time.sleep(2.5)  # past the settle
     assert browser.js(hidden)
-    assert searches(heard) == [], jobs(queue)
+    assert asks(heard) == [], jobs(queue)

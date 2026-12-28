@@ -42,6 +42,9 @@ const caracoleRows = (icons, does) => {
     // a page, its corner folded, with a note on it
     sheet: ["M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z", "M14 2.5v5h5",
       "M8.7 17a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0", "M12.3 17v-6.2l2.7.9"],
+    // a file, whatever is in it (a library exported): the page with lines on it
+    file: ["M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z", "M14 2.5v5h5",
+      "M8.7 13h6.6M8.7 16.5h6.6"],
     // a Guitar Pro file: a page, its corner folded, with ▶ on it, as the file plays
     guitarpro: ["M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z", "M14 2.5v5h5",
       "M9.8 9.5v7l5.5-3.5z"],
@@ -79,12 +82,14 @@ const caracoleRows = (icons, does) => {
       "M8 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0", "M16 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0"],
     sort: ["M7 4v16M3 16l4 4 4-4", "M14 6h7M14 12h5M14 18h3"],
     refresh: ["M20 12a8 8 0 1 1-2.34-5.66L20 8.5", "M20 3.5v5h-5"],
+    undo: ["M9 7L4.5 11.5 9 16", "M5 11.5h9a5 5 0 0 1 0 10h-3"],  // an arrow back round to where it came from
     book: ["M5 19.5V4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5a1.5 1.5 0 0 0 1.5 1.5H19v-3",
       "M12 7v6M9 10h6"],
     trash: ["M4 6.5h16", "M9.5 6.5v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2",
       "M6 6.5l1 13a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5l1-13", "M10 10.5v6.5M14 10.5v6.5"],
     question: ["M9 9a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1-1.4 2.1v.4", "M12 17.6v.01"],
     info: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M12 11v5.5", "M12 7.5v.01"],
+    warning: ["M12 4l9 16H3z", "M12 10v4", "M12 17v.01"],  // changed on both sides of a sync
     check: ["M5 12.5l4.5 4.5L19 7.5"],
     close: ["M6 6l12 12M18 6L6 18"],
     plus: ["M12 5v14M5 12h14"],
@@ -384,6 +389,13 @@ const caracoleRows = (icons, does) => {
     b.addEventListener("click", onclick);
     return b;
   };
+  // A button at a song's line, or beside its words (base.css .btn.soft): a glyph in the accent for what it does, its
+  // words; ``cls`` its own name.
+  const softButton = (glyphName, label, cls, onclick, aria) => {
+    const b = button(label, "small soft " + cls, onclick, aria);
+    b.prepend(glyph(glyphName));
+    return b;
+  };
   // A line's button that looks a song up now (a song of yours' Fetch now, a site's song's Get it, Add again): the
   // download glyph alone, in the accent, named ``aria`` for a screen reader and the pointer's tooltip; ``onclick``
   // what it does, or none for a form's submit button (library.js fetchForm). Nothing is sent before it is pressed.
@@ -681,10 +693,10 @@ const caracoleRows = (icons, does) => {
       }, gone);
   });
   // Read a LaCuerda artist's page now (POST lacuerda/artist: caracole lacuerda --artist, a job in the queue), by
-  // the slug of a page the index lists (``who.slug``) or by a name (``who.name``), or a harptabs.com artist's (POST
-  // harptabs/artist: caracole harptabs --artist), by its path (``who.harptabs``), or an Ultimate Guitar artist's
-  // page that UG's artist directory names (POST ug/link: caracole ug --link), by its address (``who.ugPage``), then
-  // follow the job until it is over; ``said(text)`` hears how it goes. Resolves with the job, or with why there is none.
+  // the slug of a page the index lists (``who.slug``), or a harptabs.com artist's (POST harptabs/artist: caracole
+  // harptabs --artist), by its path (``who.harptabs``), or an Ultimate Guitar artist's page that UG's artist
+  // directory names (POST ug/link: caracole ug --link), by its address (``who.ugPage``), then follow the job until it
+  // is over; ``said(text)`` hears how it goes. Resolves with the job, or with why there is none.
   const readArtistPage = (csrf, who, said) => {
     const w = who && typeof who === "object" ? who : {};
     if (w.ugPage) {
@@ -696,46 +708,35 @@ const caracoleRows = (icons, does) => {
         said, { asking: "Asking", running: "Reading harptabs",
           failed: "Page not read." });
     }
-    const body = new URLSearchParams(w.slug ? { csrf: String(csrf || ""), slug: String(w.slug) }
-      : { csrf: String(csrf || ""), name: String(w.name || "") });
-    return queueAndFollow("lacuerda/artist", body, said, { asking: "Asking",
-      running: "Reading LaCuerda", failed: "Page not read." });
+    return queueAndFollow("lacuerda/artist", new URLSearchParams({ csrf: String(csrf || ""), slug: String(w.slug || "") }),
+      said, { asking: "Asking", running: "Reading LaCuerda", failed: "Page not read." });
   };
-  // LaCuerda's own search for a query, now (POST lacuerda/search: caracole lacuerda --search, a job in the queue),
-  // sent by the page by itself, or ``byHand`` (its button); then the job followed, as readArtistPage does.
-  const searchLaCuerda = (csrf, query, byHand, said) => {
-    const body = new URLSearchParams({ csrf: String(csrf || ""), q: String(query || "") });
-    if (byHand) body.set("by_hand", "1");
+  // LaCuerda asked for a query, now (POST lacuerda/search: caracole lacuerda --search, a job in the queue), then the job
+  // followed, as readArtistPage does.
+  const searchLaCuerda = (csrf, query, said) => {
     const searching = "Searching LaCuerda for “" + String(query || "") + "”";
-    return queueAndFollow("lacuerda/search", body, said, { asking: searching, running: searching,
-      failed: "LaCuerda not searched." });
+    return queueAndFollow("lacuerda/search", new URLSearchParams({ csrf: String(csrf || ""), q: String(query || "") }), said,
+      { asking: searching, running: searching, failed: "LaCuerda not searched." });
   };
-  // LaCuerda's own search for the query a page shows the results of (/api/search's ``lacuerda_search``, the gate:
-  // its ``state``, the ``query`` and its ``key``), one line under the results. State "auto": sent by itself once
-  // the query has settled, the box unchanged for ``SETTLE`` ms (``typed()`` hears each key; a query is new to the
-  // box when its first answer is shown) and still what ``current()`` gives, its line then put under the results
-  // (``place(line)``). Enter (``enter(query, shown)``) sends it at once, by hand as the button does, when the gate
-  // says "auto" or "button" (not "failed": its button asks again): for the answer on the screen (``shown``), its
-  // line given back, else with the query's next answer, which ``show`` then gives; the settle's wait for it ends.
-  // ``leave()``, the results left before that answer, takes such an Enter back. Never twice for one query in a page.
-  // State "button", the hour's share of such searches spent: "Ask LaCuerda for “…” (1 request)", by hand; state
-  // "failed", its search failed lately (or three did): the gate's ``why``, and the button. While it runs the line
-  // says so ("Searching LaCuerda for “…”"), then what LaCuerda answered, or why the search was refused, and
-  // ``done(query)`` asks the page's search again, whose answer the job's end left fresh: that query's line stays
-  // under its results, with the button when the gate offers it now (a search refused or failed: the words name it).
-  // ``show(gate, query, asks)`` gives the line to put under them, or null. One LaCuerda button at a time: where the
-  // page shows Ask LaCuerda for a name its listings don't reach yet (``asks``), the line has no button of its own, and
-  // that one's press asks ``ask(query, go)`` first, which sends the search by hand when the gate lets one go
-  // (``searchable``) and none is on its way, else leaves the press to the name's page.
+  // LaCuerda asked for the query a page shows the results of, always, with no button (the owner's choice of
+  // 2026-12-28), as /api/search's ``lacuerda_search`` lets it: the gate, its ``state``, the ``query`` and its ``key``;
+  // one line under the results says how it goes. State "auto": by itself once the query has settled, the box unchanged
+  // for ``SETTLE`` ms (``typed()`` hears each key; a query is new to the box when its first answer is shown) and still
+  // what ``current()`` gives, its line then put under the results (``place(line)``); or at once by Enter
+  // (``enter(query, shown)``): for the answer on the screen (``shown``), its line given back, else with the query's next
+  // answer, which ``show`` then gives; the settle's wait for it ends. ``leave()``, the results left before that answer,
+  // takes such an Enter back. Once a query in a page, but for Enter after an ask that brought nothing (refused, or
+  // failed). While it runs the line says so ("Searching LaCuerda for “…”"), then what LaCuerda answered, or why it wasn't
+  // asked, and ``done(query)`` asks the page's search again, whose answer the job's end left fresh: that query's line
+  // stays under its results. State "spent", a cooldown or the hour's lookups gone: the line says that its search waits.
+  // ``show(gate, query)`` gives the line to put under them, or null.
   const SETTLE = 1500;
-  // Ask LaCuerda, the one LaCuerda button on the screen, a tile: what it asks for, ``name``, and that it is one
-  // request; with ``quiet``, under a search that found nothing, what LaCuerda has in the name's place (the box says it).
-  const askTile = (name, cls, onclick, quiet) => {
-    const go = el("button", "card-row ask-tile " + cls);
+  // A way on to more results, a tile as a song's own play tiles are: the search's glyph in its square, ``name`` over
+  // the short line that says what it brings, ``said``, and a chevron.
+  const searchTile = (name, said, onclick) => {
+    const go = el("button", "card-row search-tile");
     go.type = "button";
-    go.setAttribute("aria-label", "Ask LaCuerda for “" + name + "”, 1 request");
-    go.append(icoOf("search"), wordsOf("Ask LaCuerda", quiet ? "1 request, songs in Spanish" : "“" + name + "” · 1 request"),
-      glyph("chevron"));
+    go.append(icoOf("search"), wordsOf(name, said), glyph("chevron"));
     go.addEventListener("click", onclick);
     return go;
   };
@@ -752,105 +753,61 @@ const caracoleRows = (icons, does) => {
     if (said) words.append(" ", el("span", "tile-from", said));
     return words;
   };
-  // Whether a gate lets LaCuerda's search go by hand now: "auto" (the page would send it by itself) or "button".
-  const searchable = (gate) => Boolean(gate && typeof gate === "object" && (gate.state === "auto" ||
-    gate.state === "button"));
   const lacuerdaSearcher = (csrf, current, done, place) => {
-    const lines = new Map();  // the line of each query's key, the same node from one draw to the next
+    const lines = new Map();  // the line of each query's key this page asked for, the same node from one draw to the next
     const keys = new Map();  // each query's key, as its first gate gave it: a later answer may have none
-    const sent = new Set();
-    const running = new Set();  // the keys whose search is on its way
+    const running = new Set();  // the keys whose ask is on its way
     const gates = new Map();  // each query's gate, as its newest answer gave it (null: none)
     let entered = null;  // the query an Enter waits for the answer of
     const firstShown = new Map();
     let lastKey = 0;
     let timer = 0;
-    let pending = null;  // { key, query, gate } the timer waits to send
-    const lineOf = (key) => {
-      if (!lines.has(key)) lines.set(key, el("div", "lacuerda-search"));
-      return lines.get(key);
+    let pending = null;  // { key, query } the timer waits to ask for
+    const said = (text) => {
+      const line = el("div", "lacuerda-search");
+      line.appendChild(el("p", "hint lacuerda-search-said", text)).setAttribute("role", "status");
+      return line;
     };
-    const send = (gate, query, byHand) => {
-      const key = String(gate.key);
-      sent.add(key);
+    const send = (key, query) => {
       running.add(key);
-      const line = lineOf(key);
-      const words = el("p", "hint lacuerda-search-said", "Searching LaCuerda for “" + query + "”");
-      words.setAttribute("role", "status");
-      line.replaceChildren(words);
-      searchLaCuerda(csrf, query, byHand, (text) => { words.textContent = text; }).then((asked) => {
+      const line = said("Searching LaCuerda for “" + query + "”");
+      const words = line.firstChild;
+      lines.set(key, line);
+      searchLaCuerda(csrf, query, (text) => { words.textContent = text; }).then((asked) => {
         running.delete(key);
-        gates.set(query, null);  // what it lets now, the answer done() brings says
-        if (asked.error) {
-          words.textContent = asked.error;
-        } else {
-          const job = asked.job && typeof asked.job === "object" ? asked.job : {};
-          const said = job.line && typeof job.line === "object" && typeof job.line.text === "string"
-            ? job.line.text : "";
-          words.textContent = said || "LaCuerda searched.";
-        }
-        done(query);  // its rows; or, refused or failed, what the gate says now
+        gates.set(query, null);  // whether it may go again, the answer done() brings says
+        const job = asked.job && typeof asked.job === "object" ? asked.job : {};
+        words.textContent = asked.error || (job.line && typeof job.line === "object" &&
+          typeof job.line.text === "string" && job.line.text) || "LaCuerda searched.";
+        done(query);
       });
       return line;
     };
-    // A line as the page shows it: without a button of its own while Ask LaCuerda's is on the screen (``asks``); none
-    // when it says nothing.
-    const drawn = (line, asks) => {
-      const go = line.querySelector(".lacuerda-search-go");
-      if (asks && go) go.remove();
-      return line.firstChild ? line : null;
-    };
-    // The button that sends it by hand, under what the line says: the gate's ``why``, or what the search this page
-    // sent said; while Ask LaCuerda's is on the screen (``asks``), the words alone.
-    const offer = (gate, query, asks) => {
-      const key = String(gate.key);
-      const line = lineOf(key);
-      let go = line.querySelector(".lacuerda-search-go");
-      if (!go && !sent.has(key)) {
-        const why = gate.state === "failed" && typeof gate.why === "string" ? gate.why : "";
-        line.replaceChildren(...(why ? [el("p", "hint lacuerda-search-said", why)] : []));
-      }
-      if (!go && !asks) {
-        go = askTile(query, "lacuerda-search-go", () => {
-          go.disabled = true;
-          send(gate, query, true);
-        });
-        go.title = "LaCuerda's own search, 1 request. Adding to its catalogue. Enter in the search box sends it too";
-        line.appendChild(go);
-      }
-      return drawn(line, asks);
-    };
-    const fire = () => {
-      timer = 0;
-      const wait = pending;
-      if (!wait) return;
-      if (current() !== wait.query || sent.has(wait.key)) {  // typed on: the next answer says
-        pending = null;
-        return;
-      }
-      const settled = Math.max(lastKey, firstShown.get(wait.query) || 0) + SETTLE - performance.now();
-      if (settled > 0) {
-        timer = setTimeout(fire, settled);
-        return;
-      }
-      pending = null;
-      if (navigator.onLine === false) return;  // offline: a search that goes by itself waits for a network
-      place(send(wait.gate, wait.query, false));
-    };
-    // A search by hand of the key's query: the settle's wait for it ends.
-    const settled = (key) => {
-      if (!pending || pending.key !== key) return;
+    // The settle's wait over: nothing is asked for by itself until an answer arms it again.
+    const settled = () => {
       clearTimeout(timer);
       timer = 0;
       pending = null;
     };
-    // Enter's search, by hand, when the gate sends one (and none went for the query yet): the settle's wait ends.
-    const entering = (g, query) => {
-      if (!searchable(g) || sent.has(String(g.key))) return null;
-      settled(String(g.key));
-      return send(g, query, true);
+    const fire = () => {
+      const wait = pending;
+      const left = Math.max(lastKey, firstShown.get(wait.query) || 0) + SETTLE - performance.now();
+      if (current() === wait.query && left > 0) {
+        timer = setTimeout(fire, left);
+        return;
+      }
+      settled();
+      // Typed on: the next answer says. Offline: an ask that goes by itself waits for a network.
+      if (current() !== wait.query || navigator.onLine === false) return;
+      place(send(wait.key, wait.query));
     };
-    const show = (gate, query, asks) => {
+    // Enter's ask, when the gate lets one go and none is on its way.
+    const entering = (g, query) => {
+      if (!g || g.state !== "auto" || running.has(String(g.key))) return null;
+      settled();
+      return send(String(g.key), query);
+    };
+    const show = (gate, query) => {
       const g = gate && typeof gate === "object" && typeof gate.key === "string" && gate.key ? gate : null;
       if (!firstShown.has(query)) firstShown.set(query, performance.now());
       if (g && !keys.has(query)) keys.set(query, String(g.key));
@@ -858,29 +815,16 @@ const caracoleRows = (icons, does) => {
       if (entered !== null && current() !== entered) entered = null;  // the box holds another query now
       const wanted = entered === query;
       if (wanted) entered = null;
-      const key = g ? String(g.key) : keys.get(query);
-      const byHand = g && (g.state === "button" || g.state === "failed");
-      if (key && running.has(key)) return lineOf(key);
       const now = wanted ? entering(g, query) : null;  // Enter came before the answer
       if (now) return now;
-      // Over: what it said, and the button when the gate still offers a search (refused, failed or cancelled).
-      if (key && sent.has(key)) {
-        return g && (byHand || g.state === "auto") ? offer(g, query, asks) : drawn(lineOf(key), asks);
+      const key = g ? String(g.key) : keys.get(query);
+      if (lines.has(key)) return lines.get(key);  // on its way, or what it said: asked for once in a page
+      if (g && g.state === "spent") {  // said afresh each time: in an hour, the same query may be asked for
+        return said("LaCuerda turned us back, or no more asks this hour. Its search waits.");
       }
-      if (key && !byHand && lines.has(key) && lines.get(key).firstChild) {  // offered already
-        return drawn(lineOf(key), asks);
-      }
-      if (!g) return null;
-      if (byHand) return offer(g, query, asks);
-      if (g.state === "spent") {  // said afresh each time: in an hour, the same query may be sent
-        const line = el("div", "lacuerda-search");
-        line.appendChild(el("p", "hint lacuerda-search-said", "LaCuerda turned us back, or no more asks this hour. " +
-          "Its search waits."));
-        return line;
-      }
-      if (g.state === "auto" && !(pending && pending.key === key && pending.query === query)) {
+      if (g && g.state === "auto" && !(pending && pending.query === query)) {
         clearTimeout(timer);
-        pending = { key, query, gate: g };
+        pending = { key, query };
         timer = setTimeout(fire, SETTLE);
       }
       return null;
@@ -889,10 +833,10 @@ const caracoleRows = (icons, does) => {
       lastKey = performance.now();
       entered = null;
     };
-    // Enter for ``query``: its search now, when the answer on the screen is the query's (``shown``) and its gate
-    // sends one (the line, to put under the results), else null; or, its answer on its way, with that answer.
+    // Enter for ``query``: LaCuerda asked now, when the answer on the screen is the query's (``shown``) and its gate
+    // lets it (the line, to put under the results), else null; or, its answer on its way, with that answer.
     const enter = (query, shown) => {
-      if (shown) return gates.has(query) ? entering(gates.get(query), query) : null;
+      if (shown) return entering(gates.get(query), query);
       entered = query;
       return null;
     };
@@ -900,22 +844,9 @@ const caracoleRows = (icons, does) => {
     // timer sends nothing, as nothing of the sites is on the screen; back in them, the next answer arms it again.
     const leave = () => {
       entered = null;
-      clearTimeout(timer);
-      timer = 0;
-      pending = null;
+      settled();
     };
-    // Ask LaCuerda's button pressed (``go``), where it stands for this line's too: the search of ``query`` now, by
-    // hand, when its newest gate lets one go and none is on its way (its line put under the results, ``go``
-    // disabled: true); else false, and the button reads the name's page.
-    const ask = (query, go) => {
-      const g = gates.get(query);
-      if (!searchable(g) || running.has(String(g.key))) return false;
-      settled(String(g.key));
-      if (go) go.disabled = true;
-      place(send(g, query, true));
-      return true;
-    };
-    return { show, typed, enter, leave, ask };
+    return { show, typed, enter, leave };
   };
   // A read that left no songs to list: what the site answered (LaCuerda's, or harptabs.com's: ``harp``), as its
   // request's line says it ("Not read: waiting out LaCuerda until…", "Not found: …"), and its output in the library
@@ -1030,7 +961,7 @@ const caracoleRows = (icons, does) => {
     item.appendChild(shownOnly(el("span", "count-n", number(n))));
   };
   // What each site of an answer (``d``, /api/search's) found: its songs where the page counts them itself (``found``:
-  // the library page, its lines, those "+ N more" listed too), else foundOn's; none where it wasn't searched (turned
+  // the library page, its lines, those More by… listed too), else foundOn's; none where it wasn't searched (turned
   // off). In ``looked``'s order, each with its state.
   const foundIn = (d, found, source) => (found && own.call(found, source) ? Number(found[source]) || 0
     : foundOn(d, source));
@@ -1161,27 +1092,11 @@ const caracoleRows = (icons, does) => {
     }
     return fold;
   };
-  // The read of a name LaCuerda's listings don't reach yet (``lacuerda_unlisted``: { name, letter }), one request:
-  // ``ask(button)``; ``quiet`` (askTile): the tile leaves the name out, the search having found nothing. The one
-  // LaCuerda button on the screen: the page's ``ask`` sends LaCuerda's search first, while its gate lets one go
-  // (lacuerdaSearcher's ``ask``), as the tooltip says when the answer's gate does (``search``, the query).
-  const askLaCuerda = (unlisted, ask, quiet, search) => {
-    const u = unlisted && typeof unlisted === "object" ? unlisted : null;
-    if (!u) return null;
-    const name = String(u.name || "");
-    const letter = String(u.letter || "");
-    const go = askTile(name, "ask-lacuerda", (e) => ask(e.currentTarget), quiet);
-    go.title = search
-      ? "LaCuerda's own search for “" + search + "”, 1 request. Its songs join our copy of its catalogue. " +
-        "Once asked, we read its page for “" + name + "” instead: its list doesn't reach " + letter + " yet. " +
-        "Enter in the search box sends it too."
-      : "LaCuerda's list doesn't reach " + letter + " yet. We read its page for “" + name + "”, 1 request.";
-    return go;
-  };
   // A search that found nothing on the sites, as a group of its own, last: its heading alone, "Nothing found in your
   // songs or the site catalogues" ("in the site catalogues" where songs of yours show, ``yours``, under a heading of
-  // their own), Enter's place as a result's line is. What may find more are the page's tiles under it: the request by
-  // name, and notesLine's. Where caracole looked is the row of marks under the box (countMarks).
+  // their own), Enter's place as a result's line is. What may find more is under it: the request by name, LaCuerda's
+  // answer, and why caracole may not see an artist (whyUnseen). Where caracole looked is the row of marks under the box
+  // (countMarks).
   const nothingFound = (query, yours) => {
     const box = el("section", "nothing");
     box.dataset.query = String(query);
@@ -1196,28 +1111,9 @@ const caracoleRows = (icons, does) => {
     box.appendChild(line);
     return box;
   };
-  // Under the results and the request by name, what may find more, a tile each: Ask LaCuerda while its listings don't
-  // reach the name (``does.ask(button)``, LaCuerda's search first while its gate, ``data.lacuerda_search``, lets
-  // one go), and why caracole may not see an artist, folded (``does.unfolded``: open from the start, the same query
-  // drawn again); ``does.quiet``: the search found nothing (askTile). None when neither: null.
-  const notesLine = (data, query, does) => {
-    const d = data && typeof data === "object" ? data : {};
-    const ask = Boolean(d.lacuerda_unlisted && does.ask);
-    if (!ask && !d.unseen) return null;
-    const line = el("div", "notes-line");
-    if (ask) {
-      line.appendChild(askLaCuerda(d.lacuerda_unlisted, does.ask, does.quiet,
-        searchable(d.lacuerda_search) ? query : null));
-    }
-    const why = whyUnseen(d.unseen, query);
-    if (why) {
-      why.open = Boolean(does.unfolded);
-      line.appendChild(why);
-    }
-    return line;
-  };
-  return { resultRow, sourceMark, siteMarks, glyph, link, safeHref, titleLink, artistSearch, button, fetchIcon, many,
-    dayLong, shortKey, instrumentBadges, readArtistPage, searchLaCuerda, lacuerdaSearcher, readOutcome, indexLine, titleLine,
-    songsOn, meantName, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, notesLine,
+  return { resultRow, sourceMark, siteMarks, glyph, link, safeHref, titleLink, artistSearch, button, softButton, fetchIcon,
+    searchTile, many,
+    dayLong, shortKey, instrumentBadges, readArtistPage, lacuerdaSearcher, readOutcome, indexLine, titleLine,
+    songsOn, meantName, countMarks, fitCounts, drawCountMarks, countsSaid, nothingFound, whyUnseen,
     infoTip, tapTip };
 };

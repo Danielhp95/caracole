@@ -119,8 +119,10 @@ def test_billy_joel_is_harptabs_coms_artist_with_his_songs_whose_get_it_keeps_th
     assert "harmonica tab ×4" in browser.js(f"{HT_ROWS}[0].textContent")
     assert "on harptabs" in browser.js("document.getElementById('bar-status').textContent")
     assert queue.snapshot() == []
-    # "+ 1 more": the song of his the index holds that the row left out, from /api/artist, asking no site.
-    assert browser.js("document.querySelector('#results .more-by').textContent") == "+ 1 more by billy joel on harptabs.com"
+    # One more: the song of his the index holds that the row left out, from /api/artist, asking no site.
+    more = "document.querySelector('#results .more-by')"
+    assert browser.js(f"[...{more}.children].map((c) => c.textContent)") == ["", "More on harptabs.com", "1"]
+    assert browser.js(f"{more}.getAttribute('aria-label')") == "List 1 more song by billy joel on harptabs"
     browser.click("#results .more-by")
     assert browser.wait(f"{HT_ROWS}.length === 4")
     assert browser.js(TITLES)[-1] == "New York State Of Mind" and queue.snapshot() == []

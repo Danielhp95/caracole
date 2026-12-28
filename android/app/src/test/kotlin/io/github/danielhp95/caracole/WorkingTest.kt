@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.server.jobs.CommandRunner
 import io.github.danielhp95.caracole.server.jobs.Commands
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
+import io.github.danielhp95.caracole.server.jobs.JobContext
 import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.jobs.PhoneKinds
@@ -154,6 +155,32 @@ class WorkingTest {
             Working.lineOf(lookups.snapshot()) == "Downloading · 31 of 52 MB"
         }
         ended.complete(Unit)
+    }
+
+    @Test
+    fun `a redraw beside the catalogues' download isn't said to wait, and the line is the one that moves`() {
+        val (downloaded, drawn) = List(2) { CompletableDeferred<Unit>() }
+        fun own(kind: PhoneKinds.Kind, beside: Boolean, says: String, run: suspend (JobContext) -> Unit) =
+            queue.submit(JobSpec(title = kind.title, key = kind.key, kind = kind.kind, display = kind.display,
+                                 stages = listOf(kind.stage), beside = beside, run = { context ->
+                context.stage(kind.stage.first, "running", says)
+                run(context)
+            })).first.also { job ->
+                waitFor("the ${kind.kind} to say so") { queue.job(job.id)!!.stages.single().detail == says }
+            }
+        val download = own(PhoneKinds.CATALOGUES, beside = true, "Downloading · 31 of 52 MB") { context ->
+            downloaded.await()
+            context.alone {}
+        }
+        own(PhoneKinds.REDRAW, beside = false, "Redrawing sheets · 84 of 150") { drawn.await() }
+        assertEquals(Working.Shown("Downloading the site catalogues", "Downloading · 31 of 52 MB", 31.0 to 52.0),
+                     Working.shownOf(queue.snapshot()), "both run: none waits")
+        downloaded.complete(Unit)
+        waitFor("the import to wait for its turn") { queue.job(download.id)!!.waitingFor > 0 }
+        assertEquals(Working.Shown("Redrawing sheets", "Redrawing sheets · 84 of 150 · 1 waiting", 84.0 to 150.0),
+                     Working.shownOf(queue.snapshot()))
+        drawn.complete(Unit)
+        waitFor("both to end") { queue.activeCount() == 0 }
     }
 
     @Test

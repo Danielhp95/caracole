@@ -224,10 +224,26 @@
    "lookup_requests": 1,
    "lookup_per_hour": 60,
    "per_day": null
+  },
+  "covers": {
+   "budget": 0,
+   "delay": [
+    0.0,
+    0.0
+   ],
+   "enabled": true,
+   "lookup_delay": [
+    0.0,
+    0.0
+   ],
+   "lookup_requests": 1,
+   "lookup_per_hour": 60,
+   "per_day": null
   }
  },
  "switchable": [
   "azlyrics",
+  "covers",
   "gametabs",
   "gtptabs",
   "harptabs",

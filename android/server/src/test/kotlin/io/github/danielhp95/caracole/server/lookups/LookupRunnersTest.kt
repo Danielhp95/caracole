@@ -241,8 +241,6 @@ class LookupRunnersTest {
                      LookupWords.stageLine("version", "done", "Kept tab 4169 beside the sheet of Sigur Rós - Hoppípolla"))
         assertEquals("""caracole-progress: {"song":{"id":7,"display":"Sigur Rós - Hoppípolla"}}""",
                      LookupWords.songLine(7, "Sigur Rós - Hoppípolla"))
-        assertEquals("lookup:lacuerda-search:2026-11-03T12:00:00Z", LookupWords.searchRunId(now))
-        assertEquals(Pace.lookupRunId(now), LookupWords.lookupRunOf(now))
     }
 
     @Test fun aKeepsPagesAreMadeAtItsPdfAndPagesEventsAndEndedInThePhonesWords() {
@@ -301,9 +299,9 @@ class LookupRunnersTest {
             }) { job, database ->
                 assertEquals(Job.DONE, job.state, "$args")
                 assertEquals(listOf(said), job.steps.single().output, "$args")  // the progress lines its stages
-                if ("--progress" in args) database.writeBlocking { db ->  // the error counted, under the search's run
+                if ("--progress" in args) database.writeBlocking { db ->  // the error counted, one request of the hour's
                     assertNotNull(Health.state(db, "lacuerda").lastError)
-                    assertEquals(1, Pace.lookupRequestsUsed(db, "lacuerda", now, "lookup:lacuerda-search:"))
+                    assertEquals(1, Pace.lookupRequestsUsed(db, "lacuerda", now))
                 }
             }
         }
@@ -313,7 +311,7 @@ class LookupRunnersTest {
         for ((args, said) in listOf(
             listOf("lacuerda", "--artist=x", "--search=y") to "error: --index reads every artist's listing, --artist " +
                 "one artist's page and --search one query of LaCuerda's search: give one of them",
-            listOf("lacuerda", "--artist=x", "--auto") to "error: --auto and --progress go with --search",
+            listOf("lacuerda", "--artist=x", "--progress") to "error: --progress goes with --search",
             listOf("harptabs", "--budget=3", "--artist=x") to "error: --budget goes with --index",
             listOf("versions", "--keep-more", "--clear", "--", "Radiohead", "Creep") to
                 "error: caracole versions takes one of --keep, --keep-more, --choose and --clear",
@@ -386,25 +384,6 @@ class LookupRunnersTest {
         scope.cancel()
         assertTrue(sent.any { it.startsWith("https://api.megalobiz.com/") && "duration=123" in it }, "$sent")
         assertTrue(heard.said.first().contains("(its audio is 2:03)"), "${heard.said}")
-    }
-
-    @Test fun aLaCuerdaSearchCountsInTheHoursSearches() = TestDb.fresh(tmp.newFolder()).use { database ->
-        val scope = CoroutineScope(SupervisorJob())
-        val p = parts(database, scope, JobQueue(scope))
-        val context = object : JobContext {
-            override fun stage(name: String, state: String, detail: String) {}
-            override fun say(line: String) {}
-            override fun outcome(value: kotlinx.serialization.json.JsonObject) {}
-            override val isCancelled: Boolean = false
-        }
-        database.writeBlocking { db ->
-            val (c, ask) = LookupJobs.context(p, db, listOf("lacuerda", "--search=x"), context, now,
-                                              "lookup:lacuerda-search:2026-11-03T12:00:00Z")
-            c.asking.ask("ug") { it.get(ug) }
-            ask.close()
-            assertEquals(1, Pace.lookupRequestsUsed(db, "ug", now, "lookup:lacuerda-search:"))
-        }
-        scope.cancel()
     }
 
     @Test fun aKeepOfATabTheSongHasntIsRefusedInVersionsCmdsWords() {

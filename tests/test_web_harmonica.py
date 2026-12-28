@@ -78,7 +78,15 @@ def load(cfg):
 
 
 def shown(response) -> str:
-    return " ".join(unescape(re.sub(r"<[^>]+>", " ", text(response))).split())
+    """The page's words, its style's text left out."""
+    return " ".join(unescape(re.sub(r"<style>.*?</style>|<[^>]+>", " ", text(response), flags=re.S)).split())
+
+
+def tiles(response) -> list[tuple[bool, str]]:
+    """Each way to read the tab: whether it is the one it is read by now, and its words."""
+    return [(" on" in cls, " ".join(unescape(re.sub(r"<[^>]+>", " ", inner)).split()))
+            for cls, inner in re.findall(r'<div class="tile((?: [^"]*)?)">(.*?)(?=<div class="tile[ "]|</section>)',
+                                         text(response), re.S)]
 
 
 def forms(response) -> list[tuple[str, dict[str, str], str]]:
@@ -87,7 +95,8 @@ def forms(response) -> list[tuple[str, dict[str, str], str]]:
     for action, body in re.findall(r'<form[^>]*action="([^"]+)"[^>]*>(.*?)</form>', text(response), re.S):
         fields = {name: unescape(value) for name, value in
                   re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)">', body)}
-        found.append((action, fields, unescape(re.search(r"<button[^>]*>(.*?)</button>", body, re.S).group(1))))
+        button = re.search(r"<button[^>]*>(.*?)</button>", body, re.S).group(1)
+        found.append((action, fields, " ".join(unescape(re.sub(r"<[^>]+>", " ", button)).split())))
     return found
 
 
@@ -95,34 +104,45 @@ def page_url(page=PAGE, extra=""):
     return "/harmonica?" + urlencode([("page", page)]) + extra
 
 
-def test_the_page_says_how_the_tab_is_read_and_offers_each_reading_best_first(app, spokey):
+def test_the_page_offers_each_way_to_read_the_tab_best_first_and_says_which_is_now(app, spokey):
     response = get(app, page_url())
     assert response.status == 200
     said = shown(response)
-    assert "Spokey Dokey · Cowboy Bebop, harmonica-1.txt" in said
-    assert ("Now: b blow · d draw · * bend · - joins · (h) hold · (w) wah, from the tab's own legend (Q 0.96)."
-            in said)
+    assert "How it's read" in said and "Cowboy Bebop Spokey Dokey" in said and "try another" in said
+    assert tiles(response) == [
+        (True, "4b blow, 4d draw 9 of 10 notes fit · * bend · - joins · (h) hold · (w) wah Now"),
+        (False, "4b blow, 4d draw 9 of 10 notes fit · * bend · - joins Use"),
+        (False, "4 blow, (4) draw 3 of 10 notes fit · b bend · - joins Use"),
+        (False, "4 blow, 4- draw 2 of 10 notes fit Use"),
+        (False, "4+ blow, 4 draw 2 of 10 notes fit Use"),
+        (False, "4 blow, -4 draw 2 of 10 notes fit · b bend · * slide Use")]
     found = forms(response)
-    assert [(action, button) for action, _, button in found] == [
-        ("/harmonica/pin", "Use its legend"), ("/harmonica/pin", "Read as letters"),
-        ("/harmonica/pin", "Read as brackets"), ("/harmonica/pin", "Read as signs after"),
-        ("/harmonica/pin", "Read as barrett"), ("/harmonica/pin", "As harptabs writes it")]
-    assert found[1][1] == {"csrf": "tok", "page": PAGE, "as": "letters"}
-    assert found[5][1]["as"] == "signs"
-    rows = re.findall(r'<li class="reading( now)?">(.*?)</li>', text(response), re.S)
-    assert [bool(now) for now, _ in rows] == [True, False, False, False, False, False]  # the one it is read by
-    assert "Q 0.86" in unescape(re.sub(r"<[^>]+>", " ", rows[1][1]))
-    assert f'<a class="btn" href="/{quote(FOLDER)}/harmonica-1.html">Back to tab</a>' in text(response)
-    assert "Back to our guess" not in said  # nothing pinned
+    assert [(action, button) for action, _, button in found] == [("/harmonica/pin", "Use")] * 5
+    assert found[0][1] == {"csrf": "tok", "page": PAGE, "as": "letters"}
+    assert [fields["as"] for _, fields, _ in found] == ["letters", "brackets", "signs after", "barrett", "signs"]
+    assert f'<a class="close" href="/{quote(FOLDER)}/harmonica-1.html"' in text(response)  # back to the tab
+    assert "Let caracole choose" not in said  # nothing pinned
 
 
 def test_a_reading_with_a_symbol_changed_is_posted_whole(app, conn, cfg):
+    # The one it is read by has no button; once another is pinned, it has: its whole table.
     song = add_song(conn, "Cowboy Bebop", "Spokey Dokey")
     keep_tab(conn, cfg, song, "-1 -2 -3* -3*\nla la la la\n", harp="Diatonic")
+    add_harmonica(cfg.overrides_file, DISPLAY, "harmonica-1.txt", "signs")
     render_all(conn, cfg, load(cfg), runner=fake_chordpro)
-    found = forms(get(app, page_url()))
-    assert json.loads(found[0][1]["as"]) == {"as": "signs", "*": "bend"}
-    assert found[0][2] == "Read as: - draw · * bend"
+    response = get(app, page_url())
+    [bent] = [fields["as"] for _, fields, _ in forms(response) if fields.get("as", "").startswith("{")]
+    assert json.loads(bent) == {"as": "signs", "*": "bend"}
+    assert (False, "4 blow, -4 draw Every note fits · * bend Use") in tiles(response)
+
+
+@pytest.mark.parametrize("q, said", [(1.0, "Every note fits"), (.995, "Every note fits"), (.99, "9 of 10 notes fit"),
+                                     (.85, "9 of 10 notes fit"), (.5, "5 of 10 notes fit"), (.01, "1 of 10 notes fit"),
+                                     (.004, "No note fits"), (0.0, "No note fits")])
+def test_how_well_a_reading_fits_is_said_in_tenths_and_every_or_none_only_when_it_is_so(q, said):
+    from caracole.web.harmonica_routes import _fits
+
+    assert _fits(q) == said
 
 
 def test_a_pin_is_a_command_queued_and_the_page_says_how_it_goes(app, runner, spokey):
@@ -134,10 +154,8 @@ def test_a_pin_is_a_command_queued_and_the_page_says_how_it_goes(app, runner, sp
     assert runner.calls == [["harmonica", "--tab=harmonica-1.txt", "--as=letters", "--", "Cowboy Bebop",
                              "Spokey Dokey"]]
     after = get(app, location)
-    said = shown(after)
-    assert "Done · read as b blow · d draw · * bend · - joins, as you set it." in said
-    assert "Now: b blow · d draw · * bend · - joins, as you set it" in said
-    assert [button for _, _, button in forms(after)][-1] == "Back to our guess"
+    assert tiles(after)[1] == (True, "4b blow, 4d draw 9 of 10 notes fit · * bend · - joins Now")
+    assert forms(after)[-1][0] == "/harmonica/clear" and "It isn't read that way yet" not in shown(after)
     assert f'href="/{quote(FOLDER)}/harmonica-1.html"' in text(after)
     assert load(app.cfg).harmonica == {spokey.key: {"harmonica-1.txt": "letters"}}
 
@@ -154,7 +172,8 @@ def test_a_table_and_the_guess_again_are_commands_too(app, runner, spokey):
     app.queue.run_pending()
     assert runner.calls[-1] == ["harmonica", "--tab=harmonica-1.txt", "--clear", "--", "Cowboy Bebop",
                                 "Spokey Dokey"]
-    assert "Done · we guess its reading again." in shown(get(app, dict(response.headers)["Location"]))
+    after = get(app, dict(response.headers)["Location"])
+    assert tiles(after)[0][0] and "Your choice is still there" not in shown(after)  # its own, the best first
 
 
 @pytest.mark.parametrize("page", [
@@ -171,23 +190,30 @@ def test_what_cant_be_done_is_refused_and_nothing_queued(app, runner, spokey):
     assert post(app, "/harmonica/pin", {"page": PAGE, "as": "{not json"}).status == 400
     assert post(app, "/harmonica/pin", {"page": PAGE, "as": json.dumps({"*": "squeak"})}).status == 400
     refused = post(app, "/harmonica/clear", {"page": PAGE})
-    assert refused.status == 409 and "We guess its reading already" in shown(refused)
+    assert refused.status == 409 and "caracole chooses how to read it already" in shown(refused)
     add_harmonica(app.cfg.overrides_file, DISPLAY, "harmonica-1.txt", "letters")
     same = post(app, "/harmonica/pin", {"page": PAGE, "as": "letters"})
-    assert same.status == 409 and "Read that way already" in shown(same)
+    assert same.status == 409 and "read that way already" in shown(same)
     assert post(app, "/harmonica/pin", {"page": PAGE, "as": "letters"}, csrf="other").status == 403
     app.queue.run_pending()
     assert runner.calls == []
 
 
-def test_a_pinned_tab_offers_the_guess_again(app, spokey):
+def test_a_pinned_tab_offers_caracoles_own_choice_again(app, spokey):
     add_harmonica(app.cfg.overrides_file, DISPLAY, "harmonica-1.txt", "signs")
     response = get(app, page_url())
-    said = shown(response)
-    assert "Now: 4 blow · - draw · b bend · * slide, as you set it" in said
-    action, fields, button = forms(response)[-1]
-    assert (action, fields, button) == ("/harmonica/clear", {"csrf": "tok", "page": PAGE}, "Back to our guess")
-    assert "As harptabs writes it" not in [b for _, _, b in forms(response)]  # it is, now
+    assert [now for now, _ in tiles(response)] == [False] * 5 + [True]
+    assert forms(response)[-1] == ("/harmonica/clear", {"csrf": "tok", "page": PAGE},
+                                   "Let caracole choose It takes the one that fits best")
+    assert "signs" not in [fields.get("as") for _, fields, _ in forms(response)]  # it is, now
+
+
+def test_while_a_reading_is_on_its_way_its_tile_says_so_and_nothing_else_is_asked(app, spokey):
+    where = dict(post(app, "/harmonica/pin", {"page": PAGE, "as": "brackets"}).headers)["Location"]
+    waits = get(app, where)  # queued: the queue runs nothing yet
+    assert (False, "4 blow, (4) draw Reading it this way") in tiles(waits) and forms(waits) == []
+    assert '<span class="bar"' in text(waits) and "It goes on by itself." in shown(waits)
+    assert 'http-equiv="refresh"' in text(waits)
 
 
 def test_a_job_that_failed_says_so_with_its_output(cfg, spokey):
@@ -200,7 +226,7 @@ def test_a_job_that_failed_says_so_with_its_output(cfg, spokey):
     app.queue.run_pending()
     after = get(app, dict(response.headers)["Location"])
     job = int(dict(response.headers)["Location"].rsplit("=", 1)[1])
-    assert "Failed: overrides.toml can't be written" in shown(after)
+    assert "It didn't work overrides.toml can't be written" in shown(after)
     assert f'href="/#tab=requests&amp;job={job}"' in text(after) and details_href(job) == f"#tab=requests&job={job}"
 
 

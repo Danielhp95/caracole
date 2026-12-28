@@ -94,9 +94,8 @@ internal object LookupForms {
      * request form, an add's).
      */
     fun view(database: Database, queue: JobQueue, cards: SongCards, job: Job, now: Instant): JsonObject {
-        val ahead = if (job.state == Job.QUEUED) queue.ahead(job) else 0
         val (songId, facts) = database.read { db -> SongFacts.ended(queue).songOf(db, job, cards, now) }
-        return JobViews.view(job, ahead, songId, facts = facts)
+        return JobViews.view(job, queue.ahead(job), songId, facts = facts)
     }
 
     // --- what every form names -------------------------------------------------------------------------------------
@@ -310,29 +309,18 @@ internal object LookupForms {
                               display = song.display, fetching = true), QUEUE_FULL)
     }
 
-    /**
-     * search_routes.lacuerda_read (POST /lacuerda/artist, an artist's Songs): a LaCuerda artist's page read into the
-     * index, `caracole lacuerda --artist`, a job of its own: by the `slug` of a page the index lists, or by a `name`
-     * (its spaces collapsed), for an artist under a letter of LaCuerda's listings not read yet.
-     */
+    /** search_routes.lacuerda_read (POST /lacuerda/artist): a LaCuerda artist's page read into the index, `caracole
+     * lacuerda --artist`, a job of its own, by the `slug` of a page the index lists. */
     fun lacuerdaRead(database: Database, form: Map<String, String>): LookupAsk {
         val slug = Py.strip(form["slug"].orEmpty())
-        val name = Py.split(form["name"].orEmpty()).joinToString(" ")
-        val (display, key, who) = if (name.isNotEmpty() && slug.isEmpty()) {
-            if (Py.len(name) > SongForm.LIMITS.getValue("artist") || LaCuerda.artistSlugCandidates(name).isEmpty()) {
-                throw Refused(400, "Not an artist", "That name makes no LaCuerda artist page.")
-            }
-            Triple(name, JobCommands.LACUERDA_ARTIST + "name:" + LaCuerda.nameKey(name), name)
-        } else {
-            if (!SLUG.matches(slug)) {
-                throw Refused(400, "Not an artist", "Which artist? The form names no LaCuerda artist page.")
-            }
-            val named = database.read { db -> LaCuerda.lacuerdaArtist(db, slug) }
-                ?: throw Refused(404, "No such artist", "LaCuerda's catalogue has no such artist.")
-            Triple(named.artist, JobCommands.LACUERDA_ARTIST + slug, slug)
+        if (!SLUG.matches(slug)) {
+            throw Refused(400, "Not an artist", "Which artist? The form names no LaCuerda artist page.")
         }
-        return LookupAsk(spec("Read $display's page on LaCuerda", key, JobCommands.lacuerdaArtistSteps(who, display),
-                              display = "$display on LaCuerda"), QUEUE_FULL)
+        val named = database.read { db -> LaCuerda.lacuerdaArtist(db, slug) }
+            ?: throw Refused(404, "No such artist", "LaCuerda's catalogue has no such artist.")
+        return LookupAsk(spec("Read ${named.artist}'s page on LaCuerda", JobCommands.LACUERDA_ARTIST + slug,
+                              JobCommands.lacuerdaArtistSteps(slug, named.artist), display = "${named.artist} on LaCuerda"),
+                         QUEUE_FULL)
     }
 
     /** search_routes.harptabs_read (POST /harptabs/artist): a harptabs.com artist's page read into its index, `caracole
@@ -350,44 +338,32 @@ internal object LookupForms {
     }
 
     /**
-     * search_routes.lacuerda_search (POST /lacuerda/search): LaCuerda's search for a query (`q`, its spaces collapsed),
-     * `caracole lacuerda --search --progress`, a job of its own, `--auto` unless asked `by_hand`; under the query's key,
-     * so a query asked again under any spelling LaCuerda reads the same is that job. Refused as its gate (read at [now]
-     * under [config]) refuses it: no word LaCuerda reads (400), LaCuerda's index or your library has the song or the
-     * query was asked within 30 days (409), a cooldown or the hour's lookups spent, or, without `by_hand`, the page's
-     * share of them spent or a search that failed lately (429). With [searchesLacuerda] false, the gate is none, as
+     * search_routes.lacuerda_search (POST /lacuerda/search): LaCuerda asked for a query (`q`, its spaces collapsed),
+     * `caracole lacuerda --search --progress`, a job of its own, under the query's key, so a query asked again under
+     * any spelling LaCuerda reads the same is that job. Refused as its gate (read at [now] under [config]) refuses it:
+     * no word LaCuerda reads (400), its index has the song or the query was asked within 30 days (409), a cooldown or
+     * the hour's lookups spent (429). With [searchesLacuerda] false, the gate is none, as
      * `WebApp(searches_lacuerda=False)` has it: every query is found already.
      */
     fun lacuerdaSearch(database: Database, config: PhoneConfig, form: Map<String, String>, searchesLacuerda: Boolean,
                        now: Instant): LookupAsk {
         val q = Py.split(form["q"].orEmpty()).joinToString(" ")
-        val byHand = form["by_hand"].orEmpty() == "1"
         if (q.isEmpty() || Py.len(q) > QUERY_LIMIT) {
             throw Refused(400, "Not a query", "Which query? 1 to $QUERY_LIMIT characters.")
         }
         if (LaCuerdaSearch.queryKey(q).isEmpty()) {
             throw Refused(400, "Not a query", "LaCuerda's search reads words of 4 letters or more: “$q” has none.")
         }
-        val said = if (searchesLacuerda) database.read { db -> LaCuerdaSearch.gate(config, db, q, now) } else null
-        when {
-            said == null -> throw Refused(409, "Found already",
-                                          "Your library or LaCuerda's catalogue has “$q” already: no search needed.")
-            said.state == "asked" -> throw Refused(409, "Searched already",
-                                                   "LaCuerda was asked for “$q” within 30 days: its answer is in the " +
-                                                       "catalogue.")
-            said.state == "spent" -> throw Refused(429, "Not now",
-                                                   "LaCuerda turned us back, or no more asks this hour. Ask again " +
-                                                       "later.")
-            said.state == "failed" && !byHand -> throw Refused(429, "Not by itself",
-                                                               "${said.why.orEmpty().removeSuffix(".")}. Ask " +
-                                                                   "LaCuerda asks anyway.")
-            said.state == "button" && !byHand -> throw Refused(429, "Not by itself",
-                                                               "This hour's ${LaCuerdaSearch.SEARCHES_PER_HOUR} automatic " +
-                                                                   "searches are spent. Ask LaCuerda asks anyway.")
+        val said = (if (searchesLacuerda) database.read { db -> LaCuerdaSearch.gate(config, db, q, now) } else null)
+            ?: throw Refused(409, "Found already", "LaCuerda's catalogue has “$q” already: no ask needed.")
+        when (said.state) {
+            "asked" -> throw Refused(409, "Searched already",
+                                     "LaCuerda was asked for “$q” within 30 days: its answer is in the catalogue.")
+            "spent" -> throw Refused(429, "Not now",
+                                     "LaCuerda turned us back, or no more asks this hour. Ask again later.")
         }
-        return LookupAsk(spec("Search LaCuerda for “$q”", JobCommands.LACUERDA_SEARCH + said!!.key,
-                              JobCommands.lacuerdaSearchSteps(q, auto = !byHand), display = "“$q” on LaCuerda"),
-                         QUEUE_FULL)
+        return LookupAsk(spec("Search LaCuerda for “$q”", JobCommands.LACUERDA_SEARCH + said.key,
+                              JobCommands.lacuerdaSearchSteps(q), display = "“$q” on LaCuerda"), QUEUE_FULL)
     }
 
     /**

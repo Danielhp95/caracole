@@ -1268,20 +1268,20 @@
       render();
     }, shapesKey + " shapes")));
 
-    // Mode, a menu of the modes, the one played chosen, the song's own said so in it; what the mode played sounds
+    // Mode, a menu of the modes, the one played chosen, the song's marked "original" in it; what the mode played sounds
     // like its title and description (the owner's pick of 2026-12-01: a menu, not seven pills).
     $("mode-row").hidden = !key;
     const modePick = $("mode-pick");
     if (key) {
+      const nameOf = (mode) => (MODES[mode] || [mode])[0] + (mode === key.mode ? " · original" : "");
       const shownModes = Array.from(modePick.options).map((o) => o.value + "|" + o.textContent).join(",");
-      const wanted = data.modes.map((mode) => mode + "|" + (MODES[mode] || [mode])[0]
-        + (mode === key.mode ? " · the song's own" : "")).join(",");
+      const wanted = data.modes.map((mode) => mode + "|" + nameOf(mode)).join(",");
       if (shownModes !== wanted) {
         modePick.textContent = "";
         for (const mode of data.modes) {
           const option = modePick.appendChild(document.createElement("option"));
           option.value = mode;
-          option.textContent = (MODES[mode] || [mode])[0] + (mode === key.mode ? " · the song's own" : "");
+          option.textContent = nameOf(mode);
         }
       }
       modePick.value = modeNow();

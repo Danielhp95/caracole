@@ -1,18 +1,20 @@
-"""Where "14 wanted" lives (docs/superpowers/specs/2026-12-10-wanted-count-design.md, the owner's picks of
-2026-12-10): the count leaves the header; a line at the list's foot, right above "Updated by caracole …", counts the
-library's songs, "145 songs · 14 wanted · 11 need review · 3 ignored", its wanted and review counts links that set
-the Filter's Status as the panel does and bring the list's top into view. A count of zero is left out; a library with
-no song has no line. The numbers are library-wide: a query, a Key or Matches never shrinks them.
+"""The page's foot, About this library (the owner's ask of 2026-12-28: "a visual separation and a more kind of row by
+row structured information", as a song's card has its About): a rule, then a row a fact, Songs, Wanted, Need review,
+Ignored, Updated and Version. Its wanted and review counts are links that set the Filter's Status as the panel does
+and bring the list's top into view (the owner's picks of 2026-12-10, which took the count out of the header). A count
+of zero is left out. The numbers are library-wide: a query, a Key or Matches never shrinks them.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 import pytest
 from helpers import browser as browsers
 from helpers.browser import CHROMIUM_MARKS
 
+from caracole import __version__
 from caracole.library_page import build_library_page, write_library_page
 from caracole.overrides import Overrides, override_key
 from caracole.songs import update_song
@@ -23,7 +25,7 @@ from test_web_page import QUICK, FakeCaracole, serve  # noqa: F401  (serve: a fi
 pytestmark = CHROMIUM_MARKS
 
 NOW = datetime(2026, 10, 27, 3, 0, tzinfo=UTC)
-FOOT = "document.getElementById('lib-foot')"
+ROWS = "[...document.querySelectorAll('#about dt')].map((name) => [name.textContent, name.nextElementSibling.textContent])"
 TITLES = "[...document.querySelectorAll('#list article h3')].map((h) => h.textContent)"
 
 
@@ -49,24 +51,45 @@ def laptop(tmp_path):
         yield page
 
 
+COUNTED = [["Songs", "5"], ["Wanted", "2"], ["Need review", "1"], ["Ignored", "1"]]
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_the_foot_is_the_librarys_about_set_apart_from_the_list(counted, tmp_path, width):
+    with browsers.Browser(tmp_path / "chrome", width=width, height=900, mobile=width < 700) as page:
+        page.open(counted.as_uri())
+        said = page.js(ROWS)
+        assert said[:4] == COUNTED and [name for name, _ in said[4:]] == ["Updated", "Version"], said
+        assert re.fullmatch(r"\d+ Oct, \d\d:\d\d", said[4][1]) and said[5][1] == __version__
+        seen = page.js("""(() => { const foot = document.getElementById('lib-about'), rule = getComputedStyle(foot);
+          const lines = [...document.querySelectorAll('#list article')], top = foot.getBoundingClientRect().top;
+          return { head: foot.querySelector('.card-label').textContent, rule: rule.borderTopWidth,
+            gap: top - Math.max(...lines.map((l) => l.getBoundingClientRect().bottom)),
+            names: new Set([...foot.querySelectorAll('dt')].map((n) => n.getBoundingClientRect().left)).size,
+            ends: new Set([...foot.querySelectorAll('dd')].map((v) => v.getBoundingClientRect().right)).size,
+            wide: foot.querySelector('dl').getBoundingClientRect().width }; })()""")
+        assert seen["head"] == "About this library" and seen["rule"] == "1px" and seen["gap"] >= 40, seen
+        assert seen["names"] == seen["ends"] == 1 and seen["wide"] <= 420, seen  # two columns, near each other
+
+
 def test_a_link_sets_the_status_as_the_filter_panel_does_and_brings_the_list_to_the_top(counted, laptop):
     laptop.open(counted.as_uri())
     laptop.js("window.scrollTo(0, document.body.scrollHeight)")
-    laptop.click("#lib-foot a[data-status=wanted]")
+    laptop.click("#about a[data-status=wanted]")
     assert laptop.js("document.querySelector('#filter-panel [data-show=wanted]').getAttribute('aria-checked')") == "true"
     assert laptop.js("location.hash") == "#show=wanted"
     assert laptop.js(TITLES) == ["Hysteria", "Wonderwall"]
     assert laptop.js("window.scrollY") == 0
     assert laptop.js("document.getElementById('list').contains(document.activeElement)")
-    assert laptop.js(f"{FOOT}.textContent") == "5 songs · 2 wanted · 1 needs review · 1 ignored"  # library-wide
-    laptop.click("#lib-foot a[data-status=review]")
+    assert laptop.js(ROWS)[:4] == COUNTED  # library-wide
+    laptop.click("#about a[data-status=review]")
     assert laptop.js(TITLES) == ["De Música Ligera"] and laptop.js("location.hash") == "#show=review"
 
 
 def test_the_numbers_stay_library_wide_under_a_key_and_a_matches_filter(counted, laptop):
     laptop.open(counted.as_uri() + "#mode=minor&inst=harmonica")
     assert laptop.js(TITLES) == []  # the filters narrow the list (no song has a key or a harmonica tab)
-    assert laptop.js(f"{FOOT}.textContent") == "5 songs · 2 wanted · 1 needs review · 1 ignored"
+    assert laptop.js(ROWS)[:4] == COUNTED
 
 
 # The Journal's first line (requests.js `drawCounts`): the foot's two links alone, "2 wanted · 1 needs review",

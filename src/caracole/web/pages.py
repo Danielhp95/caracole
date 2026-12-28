@@ -1,58 +1,34 @@
-"""The pages caracole serve writes itself: the picker, Remove's question, and errors.
+"""The pages caracole serve writes itself: a song's match to pick, Remove's question, and what a request came to when it
+is no page (an error, a refusal); versions_routes.py and harmonica_routes.py write theirs in the same frame (``page``).
 
-They share index.html's look (library_assets/base.css, ``BASE_STYLE``), carry no script,
-and every text in them is escaped. The requests are no page of their own: the library page's
-Requests tab draws them (feed.py, library_assets/requests.js).
+One column on every screen, an × and the page's own name over it, drawn from the library page's parts (parts.py;
+library_assets/base.css, tiles.css and page.css). They carry no script, and every text in them is escaped. The requests
+are no page of their own: the library page's Requests tab draws them (feed.py, library_assets/requests.js).
 
-The picker (``picker_form``) is a song in review's candidates as a radio
-group, the same markup and style (library_assets/picker.css) as the cards'
-picker, on a page of its own (``review_page``): a request that ended in a
-review links to it (its Pick the match).
+The match (``review_page``) is a song in review's candidates, a tile each, on a page of its own, which a request that
+ended in a review links to (its Pick the match); the library page's card has a picker of its own.
 
-A request the server turns down is ``Refused``, which a route raises and app.py
-answers with ``message_page``, or, to a page's script, as data.
+A request the server turns down is ``Refused``, which a route raises and app.py answers with ``message_page``, or, to a
+page's script, as data.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from html import escape
 from typing import TYPE_CHECKING, Any
 
+from caracole import library_assets
 from caracole.inline import sha256_source
-from caracole.library_assets import BASE_STYLE, PICKER_STYLE
 from caracole.page_icon import LINK as PAGE_ICON
-from caracole.web.top import top
+from caracole.web import parts
+from caracole.web.parts import esc
 
 if TYPE_CHECKING:
     from caracole.library_name import LibraryName
 
-PAGE_STYLE = BASE_STYLE + PICKER_STYLE + """
-.pick-page { max-width: 46rem; }
-.lede { max-width: 72ch; margin: 4px 0 20px; color: var(--muted); }
-.says { padding: 2px 10px; border-radius: var(--radius-pill); font-size: .8rem; font-weight: 650; white-space: nowrap;
-  color: var(--ignored); background: var(--ignored-bg); }
-.says.ready, .says.removed, .says.done { color: var(--found); background: var(--found-bg); }
-.says.running, .says.added { color: var(--auto); background: var(--auto-bg); }
-.says.waiting, .says.missing { color: var(--wanted); background: var(--wanted-bg); }
-.says.review { color: var(--review); background: var(--review-bg); }
-.says.failed { color: var(--failed); background: var(--failed-bg); }
-.message { max-width: 72ch; }
-.sub { margin: 18px 0 6px; font-size: 1rem; }
-.plan { max-width: 72ch; margin: 0; padding-left: 1.2em; overflow-wrap: anywhere; }
-.plan li + li { margin-top: 4px; }
-.confirm { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.readings { display: grid; gap: 10px; max-width: 72ch; margin: 0; padding: 0; list-style: none; }
-.reading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: var(--radius-m); overflow-wrap: anywhere; }
-.reading.now { border-color: var(--found); }
-.reading .said { flex: 1 1 16rem; font-weight: 600; }
-.reading .q { color: var(--muted); font-size: .85rem; white-space: nowrap; }
-.reading .confirm { margin-top: 0; }
-.btn.danger { min-height: 44px; background: var(--failed); border-color: var(--failed); color: var(--bg);
-  font-weight: 650; }
-"""
+STYLESHEETS = ("base.css", "tiles.css", "page.css")  # library_assets/' files these pages inline, in this order
+PAGE_STYLE = "".join(library_assets.read(name) for name in STYLESHEETS)
 
 # No script; forms post only to the server; nothing else loads. The one image is the page's icon, inline
 # (page_icon.py).
@@ -60,30 +36,36 @@ PAGE_CSP = (f"default-src 'none'; style-src {sha256_source(PAGE_STYLE)}; img-src
             "frame-ancestors 'none'; base-uri 'none'")
 
 
-def page(title: str, body: str, *, head: str = "", library_name: LibraryName | None = None) -> str:
-    """A page of the server's own: ``title`` in its header and its tab's, and, with ``library_name``, the library
-    the server shows (library_name.py) in both, with its badge and its icon."""
+def page(title: str, body: str, *, heading: str | None = None, close: str = "/", head: str = "", main: str = "in",
+         library_name: LibraryName | None = None) -> str:
+    """A page of the server's own: ``title`` its tab's, ``heading`` what its head says ("" for nothing; ``title``
+    unless given), ``close`` where its × leads. With ``library_name``, the library the server shows (library_name.py)
+    is in the tab's title and its icon, and its badge, one that isn't the phone's own, at the head's end."""
     shown = library_name.title(title) if library_name is not None else f"{title} · caracole"
     icon = library_name.icon() if library_name is not None else PAGE_ICON
+    named = title if heading is None else heading
     return (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta name="color-scheme" content="light dark">\n<meta name="referrer" content="same-origin">\n'
-        f"{head}{icon}<title>{escape(shown)}</title>\n<style>{PAGE_STYLE}</style>\n</head>\n<body>\n"
-        f'<div class="page">\n{top(title, library_name=library_name)}'
-        f"{body}\n</div>\n</body>\n</html>\n"
+        f"{head}{icon}<title>{esc(shown)}</title>\n<style>{PAGE_STYLE}</style>\n</head>\n<body>\n"
+        '<div class="own">\n<header class="head">'
+        f'<a class="close" href="{esc(close)}" aria-label="Close" title="Close">{parts.glyph("close")}</a>'
+        + (f"<h1>{esc(named)}</h1>" if named else "")
+        + (library_name.pill() if library_name is not None else "")
+        + f'</header>\n<main class="{main}">\n{body}\n</main>\n</div>\n</body>\n</html>\n'
     )
 
 
 REFRESH = 10  # seconds between reloads of a page that follows a request while it waits or runs (versions, harmonica)
 
 
-# --- the picker: a song in review's candidates ----------------------------------------------
+# --- a song in review's match ---------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Pick:
-    """A song in review and its candidates (``library_page.review_choices``), for the picker; with
+    """A song in review and its candidates (``library_page.review_choices``), for the page they are picked on; with
     ``search``, a song not found and what ``caracole search`` finds for it (none yet for the Requests tab,
     which links to them)."""
 
@@ -95,102 +77,90 @@ class Pick:
     search: bool = False
 
 
-def picker_form(pick: Pick, csrf: str, *, focus: bool = False) -> str:
-    """The picker's form, as the library page's script builds it on a card: a radio group of the
-    candidates, "None of these" and "Drop the review" (not for search hits: nothing proposed them), "Fetch"
-    (ticked) and Pick, posted to ``/review``. ``focus``: its first candidate takes the focus when the
-    page opens (a page for this alone)."""
-    rows = []
-    for n, c in enumerate(pick.choices):
-        why = " · ".join(str(part) for part in (c.get("why"), f"score {c.get('score') or 0}", c.get("tabs")) if part)
-        name = f"{c.get('artist')} – {c.get('title')}"
-        href = str(c.get("href") or "")
-        page = (f'<a class="choice-link" href="{escape(href, quote=True)}" target="_blank" rel="noopener noreferrer" '
-                f'aria-label="{escape(name, quote=True)} on UG, new tab">UG ↗</a>'
-                if href.startswith(("https://", "http://")) else "")
-        rows.append(_choice(str(c.get("ref")), f"{c.get('n')}. {name}", why, autofocus=focus and n == 0) + page
-                    + "</div>")
-    if pick.search:
-        hint = ("Your pick goes in overrides.toml under [match], with no [alias]: a hit under another artist may be a "
-                "cover. Fetch then asks UG for it.")
-    else:
-        rows.append(_choice("none", "None of these", "Drops them for good; we keep looking", cls="choice none")
-                    + "</div>")
-        rows.append(_choice("drop", "Drop the review", "No match. Stop asking.", cls="choice drop") + "</div>")
-        hint = ("Your answer goes in overrides.toml. Fetch then asks UG for the song picked; None of these and Drop "
-                "the review fetch nothing.")
-    shown = " ".join(str(c.get("ref")) for c in pick.choices)
-    question = f"Which UG song is “{pick.title}” by {pick.artist}?"
-    return (
-        '<form class="pick-form" method="post" action="/review">\n'
-        f'  <input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">\n'
-        f'  <input type="hidden" name="song" value="{pick.song_id}">\n'
-        f'  <input type="hidden" name="shown" value="{escape(shown, quote=True)}">\n'
-        f'  <fieldset class="choices"><legend>{escape(question)}</legend>\n  ' + "\n  ".join(rows) + "\n  </fieldset>\n"
-        '  <div class="pick-row"><label class="pick-check"><input type="checkbox" name="fetch" value="1" checked>'
-        'Fetch</label><button class="btn primary" type="submit">Pick</button></div>\n'
-        f'  <p class="pick-hint">{escape(hint)}</p>\n</form>'
-    )
-
-
-def _choice(value: str, name: str, why: str, *, cls: str = "choice", autofocus: bool = False) -> str:
-    """One radio of the picker, in its row (left open, for the row's link)."""
-    focus = " autofocus" if autofocus else ""
-    return (f'<div class="{cls}"><label class="choice-pick"><input type="radio" name="pick" '
-            f'value="{escape(value, quote=True)}" required{focus}><span class="choice-text">'
-            f'<span class="choice-name">{escape(name)}</span><span class="choice-why">{escape(why)}</span>'
-            "</span></label>")
-
-
 def review_page(pick: Pick, csrf: str, *, library_name: LibraryName | None = None) -> str:
-    """A song in review's picker on a page of its own, for the Requests tab to link to; or a song not
-    found's, with what ``caracole search`` finds for it."""
+    """Which of Ultimate Guitar's songs a song in review is, on a page of its own: a tile a candidate, whose press picks
+    it and fetches its sheet, then "None of these" and "Stop asking", each posted to ``/review``. Or a song not found's,
+    with what ``caracole search`` finds for it: nothing proposed those, so there is nothing to turn down."""
+    tiles = []
+    for c in pick.choices:
+        name, ref = f"{c.get('artist')} – {c.get('title')}", str(c.get("ref"))
+        said = " · ".join(part for part in (str(c.get("artist")), _counted(str(c.get("tabs") or ""))) if part)
+        get = (f'<button class="tile-get" type="submit" name="pick" value="{esc(ref)}" tabindex="-1" aria-hidden="true">'
+               f'{parts.glyph("download")}</button>')
+        tiles.append(parts.tile("sheet", str(c.get("title")), said,
+                                parts.mark("UG", str(c.get("href") or ""), f"{name} on Ultimate Guitar, new tab") + get,
+                                submit=("pick", ref)))
+    held = f"{len(tiles)} on Ultimate Guitar"
     if pick.search:
-        lede = (f'<p class="lede">Nothing in UG\'s catalogue matched {escape(pick.display)} closely. These are what '
-                "<code>caracole search</code> finds for its artist and title: pick one only if it's the song, and we "
-                "note it under <code>[match]</code>.</p>")
+        body = [parts.section("What comes closest", parts.tiles(*tiles), held=held),
+                parts.lead("None matched closely. Tap one only if it's the song, and its sheet is fetched.")]
     else:
-        lede = (f'<p class="lede">Not sure which UG song {escape(pick.display)} is. '
-                "Pick it here, as <code>caracole review</code> would ask.</p>")
-    return page("Pick the match", f'<div class="pick-page">{lede}{picker_form(pick, csrf, focus=True)}</div>',
-                library_name=library_name)
+        body = [parts.section("Which one is it?", parts.tiles(*tiles), held=held),
+                parts.lead("Tap the right one and its sheet is fetched."),
+                parts.rows(parts.row("search", "None of these", "Keep looking for it each night", submit=("pick", "none")),
+                           parts.row("stop", "Stop asking", "No sheet for this song", submit=("pick", "drop")))]
+    shown = " ".join(str(c.get("ref")) for c in pick.choices)
+    form = parts.form("/review", (("csrf", csrf), ("song", str(pick.song_id)), ("shown", shown), ("fetch", "1")), *body)
+    return page("Pick the match", parts.who(pick.artist, pick.title) + "\n" + form, library_name=library_name)
 
 
-def remove_page(display: str, song_id: int, key: str, csrf: str, goes: list[str], stays: list[str],
-                notes: list[str], *, waiting: int = 0, back: str = "", library: str = "/",
+_COUNTED = {"Chords": ("chords", "{} chords"), "Tabs": ("1 tab", "{} tabs"),
+            "Ukulele Chords": ("ukulele", "{} ukulele")}
+
+
+def _counted(tabs: str) -> str:
+    """A candidate's tabs per type ("Chords ×2 · Tabs ×1", library_page.py's), as its tile says them: "2 chords,
+    1 tab"."""
+    said = []
+    for part in filter(None, tabs.split(" · ")):
+        kind, _, n = part.rpartition(" ×")
+        one, more = _COUNTED.get(kind, (f"1 {kind.lower()}", f"{{}} {kind.lower()}"))
+        said.append(one if n == "1" else more.format(n))
+    return ", ".join(said)
+
+
+# --- a removal's question -------------------------------------------------------------------
+
+
+def remove_page(display: str, artist: str, title: str, song_id: int, key: str, csrf: str, goes: list[str],
+                stays: list[str], notes: list[str], *, waiting: int = 0, back: str = "", library: str = "/",
                 library_name: LibraryName | None = None) -> str:
     """Whether to remove a song, with what goes and what stays (``removal.describe``); the form confirms it.
     Both answers go back to ``library``, the library page as it was left: ``back``, its address after #,
     goes along with the form."""
-    after = f" {waiting} request{'s' if waiting != 1 else ''} ahead of it." if waiting else ""
-    lede = f'<p class="lede">Remove queues <code>caracole remove</code> for this song.{escape(after)}</p>'
-
-    def items(heading: str, lines: list[str]) -> str:
-        if not lines:
-            return ""
-        return (f'<h2 class="sub">{escape(heading)}</h2>\n<ul class="plan">'
-                + "".join(f"<li>{escape(line)}</li>" for line in lines) + "</ul>\n")
-
-    fields = (("csrf", csrf), ("song", song_id), ("key", key), ("confirm", "1"), *((("back", back),) if back else ()))
-    hidden = "".join(f'  <input type="hidden" name="{name}" value="{escape(str(value), quote=True)}">\n'
-                     for name, value in fields)
-    form = ('<form class="confirm" method="post" action="/remove">\n' + hidden
-            + '  <button class="btn danger" type="submit">Remove</button>\n'
-            f'  <a class="btn" href="{escape(library, quote=True)}">Keep</a>\n</form>')
-    said = "".join(f'<p class="message">{escape(note)}</p>\n' for note in notes)
-    return page(f"Remove {display}?", lede + items("Removes", goes) + items("Keeps", stays) + said + form,
+    said = [parts.who(artist, title)]
+    if goes:
+        said.append(parts.section("What goes", parts.rows(*(parts.row("trash", line, cls="plain") for line in goes))))
+    if stays:
+        said.append(parts.section("What stays", parts.rows(*(parts.row("check", line, cls="plain") for line in stays))))
+    said += [parts.lead(note) for note in notes]
+    if waiting:
+        said.append(parts.lead(f"{waiting} request{'s' if waiting != 1 else ''} go{'es' if waiting == 1 else ''} first."))
+    fields = (("csrf", csrf), ("song", str(song_id)), ("key", key), ("confirm", "1"), *((("back", back),) if back else ()))
+    said.append(parts.form("/remove", fields, '<div class="wides">' + parts.wide("Remove it", "trash", cls="danger")
+                           + parts.wide("Keep it", href=library, cls="second") + "</div>"))
+    return page(f"Remove {display}?", "\n".join(said), heading="Remove this song?", close=library,
                 library_name=library_name)
 
 
+# --- a message ----------------------------------------------------------------------------
+
+
 class Refused(Exception):
-    """A request the server turns down: its status, a title and one sentence, said on ``message_page``."""
+    """A request the server turns down: its status, a title and a sentence or two, said on ``message_page``; ``link``, an
+    address and its words, a better place to go than the library."""
 
-    def __init__(self, status: int, title: str, message: str):
+    def __init__(self, status: int, title: str, message: str, link: tuple[str, str] | None = None):
         super().__init__(message)
-        self.status, self.title, self.message = status, title, message
+        self.status, self.title, self.message, self.link = status, title, message, link
 
 
-def message_page(title: str, message: str, *, library_name: LibraryName | None = None) -> str:
-    """An error, said plainly, and the way back."""
-    return page(title, f'<p class="message">{escape(message)}</p>\n'
-                       '<p><a class="btn" href="/">Library</a></p>', library_name=library_name)
+def message_page(title: str, message: str, *, link: tuple[str, str] | None = None,
+                 library_name: LibraryName | None = None) -> str:
+    """What a request came to, said plainly in the middle of the page, and where to go: ``link``, a sheet it leads to
+    (its address and its words), then back to the library."""
+    home = parts.wide("Back to your library", href="/", cls="second" if link else "")
+    goes = (parts.wide(link[1], "sheet", href=link[0]) if link else "") + home
+    body = (f'<span class="msg-ico">{parts.glyph("sheet" if link else "info")}</span>\n<h1>{esc(title)}</h1>\n'
+            f'<p>{esc(message)}</p>\n<div class="wides">{goes}</div>')
+    return page(title, body, heading="", main="in msg", library_name=library_name)

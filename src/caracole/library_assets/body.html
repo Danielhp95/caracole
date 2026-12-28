@@ -86,7 +86,7 @@
         <div class="tonics" id="tonics" role="group" aria-label="Tonic"></div>
       </div>
       <div class="ffoot">
-        <button type="button" class="clear-all" id="clear-all">Clear all</button>
+        <button type="button" class="btn edge clear-all" id="clear-all">Clear all</button>
         <span class="live" id="filter-live"></span>
         <button type="button" class="btn primary show-n" id="show-n"></button>
       </div>
@@ -103,7 +103,7 @@ __REQUESTED__<section class="results" id="results" aria-label="Results">
 __REQUEST__</section>
 <div class="toolbar">
   <div class="tags" id="tags" role="group" aria-label="Filters on">
-    <button type="button" class="clear-filters" id="clear-filters" aria-label="Clear filters"
+    <button type="button" class="btn small edge clear-filters" id="clear-filters" aria-label="Clear filters"
       hidden>Clear</button>
   </div>
 </div>
@@ -111,7 +111,6 @@ __REQUEST__</section>
 <main class="list" id="list"></main>
 <noscript><p class="empty">This page needs JavaScript to list your songs and songbooks. Each song's files are in its
   folder, each songbook's in _songbooks/, beside this page.</p></noscript>
-<p class="lib-foot" id="lib-foot" hidden></p>
 </div>
 <aside class="card-pane" id="card-pane" aria-label="Song"><p class="pane-empty">Open a song to see its card here.</p></aside></div>
 </div>
@@ -120,5 +119,7 @@ __REQUEST__</section>
 __REQUESTS____SYNC__
 <div class="say" id="say" role="status"><div class="say-box" id="say-box" hidden><p class="say-text"
   id="say-text"></p><a class="say-go" id="say-go" hidden></a></div></div>
-<footer class="footer"><span id="updated"></span></footer>
+<footer class="footer lib-about" id="lib-about" aria-labelledby="about-head" hidden>
+<h2 class="card-label" id="about-head">About this library</h2>
+<dl class="about" id="about"></dl></footer>
 </div>

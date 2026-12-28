@@ -57,9 +57,10 @@ so ``LibraryHit.song`` is the song's key). A record whose ``fn`` is a compositio
   ``harptabs_songs``, ``search_gametabs``; ``search_ireal`` and ``search_ireal_threads`` (with ``kw.charts`` a
   number: ``charts=search_ireal(conn, q, charts)``, as /api/search hands it its chart hits; else none), over
   ``IREAL_FIXTURES`` alone, each fixture's queries and ``IREAL_QUERIES`` (/api/search's records ask those too).
-- lacuerda.jsonl: ``lacuerda_index.find``, ``search_lacuerda``, ``lacuerda_artist``, ``lacuerda_artist_named``,
+- lacuerda.jsonl: ``lacuerda_index.find``, ``search_lacuerda``, ``lacuerda_artist``,
   ``lacuerda_songs``, ``lacuerda_left_out``, ``lacuerda_index.letters_read``; ``lacuerda_leads``:
-  ``lacuerda_leads(find_index(conn, q), search_lacuerda(conn, q)[0])``.
+  ``lacuerda_leads(find_index(conn, q), search_lacuerda(conn, q)[0])``; ``lacuerda_search.wanted``, its page null or
+  ``{"artist", "listed"}``.
 - names.jsonl: ``song_names.clean``, ``clean_channel``; ``read_names`` with the fixture's database and its songs
   (``songs=list_songs(conn)``), or, with no fixture, no database and no songs (``read_names(None, text, songs=())``).
 
@@ -71,8 +72,8 @@ replayed into its state folder, with an empty library folder, ``searches_lacuerd
 null (and ``lacuerda_search``, as ``searches_lacuerda=False`` does: its gate is vectors/web/api_search_gate.jsonl's,
 tests/test_conformance_lookup_routes.py); its ``progression`` is caracole serve's, of the songs' progressions' records
 (a fixture holds none: a progression typed or named plays in none of its songs, and adds no ``library`` row;
-vectors/web/cards_full.jsonl's records are of a library that holds some). An answer is caracole serve's own,
-``lacuerda_unlisted`` among it. What a song's card says of the files of its folder is masked: in every object with a
+vectors/web/cards_full.jsonl's records are of a library that holds some). An answer is caracole serve's own. What a
+song's card says of the files of its folder is masked: in every object with a
 ``links`` member (a ``library`` row, a site row's song of yours), ``links``, ``files``, ``source``, ``key`` and
 ``instruments`` are ``"*"``.
 
@@ -821,7 +822,11 @@ def site_records(corpus: Corpus) -> list[dict]:
 
 def lacuerda_records(corpus: Corpus) -> list[dict]:
     from caracole import lacuerda_index as li
-    from caracole import search
+    from caracole import lacuerda_search, search
+
+    def wanted(conn, query: str) -> list[Any]:
+        well, page = lacuerda_search.wanted(conn, query)
+        return [well, None if page is None else {"artist": page.artist, "listed": page.listed}]
 
     out = []
     for name in FIXTURES:
@@ -832,6 +837,7 @@ def lacuerda_records(corpus: Corpus) -> list[dict]:
                                   lambda: search.search_lacuerda(conn, q)))
                 out.append(record("caracole.search.lacuerda_leads", name, [q], {}, lambda: search.lacuerda_leads(
                     search.find_index(conn, q), search.search_lacuerda(conn, q)[0])))
+                out.append(record("caracole.lacuerda_search.wanted", name, [q], {}, lambda: wanted(conn, q)))
             for q in ("ecos", "soda", "estopa", "andres", "banma"):
                 for kw in ({"artists": 1}, {"songs": 0}, {"artists": 10, "songs": 10}):
                     out.append(record("caracole.lacuerda_index.find", name, [q], kw, lambda: li.find(conn, q, **kw)))
@@ -847,10 +853,6 @@ def lacuerda_records(corpus: Corpus) -> list[dict]:
                                 ("song_dongye", "斑马")):
                 out.append(record("caracole.search.lacuerda_songs", name, [slug], {"title": title},
                                   lambda: search.lacuerda_songs(conn, slug, title=title)))
-            names = _column(conn, "SELECT DISTINCT artist FROM lacuerda_index ORDER BY artist", 60)
-            for artist in [*names, "Los Enanitos Verdes", "Song Dongye", "Enanitos", "Nobody", ""]:
-                out.append(record("caracole.search.lacuerda_artist_named", name, [artist], {},
-                                  lambda: search.lacuerda_artist_named(conn, artist)))
             out.append(record("caracole.search.lacuerda_left_out", name, [], {},
                               lambda: search.lacuerda_left_out(conn)))
             out.append(record("caracole.lacuerda_index.letters_read", name, [], {}, lambda: li.letters_read(conn)))
@@ -1014,10 +1016,9 @@ API_TEXTS = ["宋冬野\u3000斑马", "creep\u00a0radiohead", "\tcreep\n", "cree
 API_RAW = ["/api/search?q=%ZZcreep&box=corpus", "/api/search?q=caf%C3&box=corpus",
            "/api/search?q=creep&q=oasis&box=corpus", "/api/search?box=corpus", "/api/search?q=creep",
            "/api/search?q=creep&box=not%20a%20box", "/api/search?q=+creep+&box=corpus"]
-# /api/artist's fields as the route reads them, on every fixture: harptabs before LaCuerda's, a slug before a name,
-# each stripped of Python's whitespace (NBSP, NEL, U+3000).
-API_ARTIST = ["/api/artist?lacuerda=estopa&lacuerda_name=Nobody", "/api/artist?lacuerda=&lacuerda_name=Estopa",
-              "/api/artist?lacuerda_name=%E3%80%80Estopa%E3%80%80", "/api/artist?lacuerda=%C2%85estopa",
+# /api/artist's fields as the route reads them, on every fixture: harptabs before LaCuerda's, each stripped of
+# Python's whitespace (NBSP, NEL, U+3000).
+API_ARTIST = ["/api/artist?lacuerda=", "/api/artist?lacuerda=%C2%85estopa",
               "/api/artist?key=%C2%A0radiohead%C2%A0&offset=0", "/api/artist?key=radiohead&offset=%201%20",
               "/api/artist?harptabs=artist/1178/billy-joel&lacuerda=estopa"]
 
@@ -1041,8 +1042,6 @@ def api_records(corpus: Corpus) -> list[dict]:
         paths += ["/api/artist?key=bob-dylan&offset=50", "/api/artist?key=", "/api/artist?key=radiohead&offset=x",
                   "/api/artist?key=nobody-at-all&offset=0", "/api/artist"]
         paths += [f"/api/artist?lacuerda={quote(s)}" for s in slugs]
-        paths += [f"/api/artist?lacuerda_name={quote(n)}" for n in ("Estopa", "Los Enanitos Verdes", "宋冬野",
-                                                                     "Nobody", "")]
         paths += ["/api/artist?lacuerda=nobody", "/api/artist?lacuerda=NOT%20A%20SLUG"]
         paths += [f"/api/artist?harptabs={quote(p)}" for p in harps]
         paths += ["/api/artist?harptabs=artist/9/nobody", "/api/artist?harptabs=not-a-path", *API_ARTIST]

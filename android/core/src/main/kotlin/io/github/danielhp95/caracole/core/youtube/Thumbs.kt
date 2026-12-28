@@ -89,13 +89,12 @@ class Thumbs(private val cacheRoot: File) {
         private val frames: Set<Int> by lazy { thumb.getValue("frames").jsonArray.map { it.jsonPrimitive.int }.toSet() }
 
         /**
-         * checked_jpeg: [data] when it is a JPEG image and nothing else: at most `max_bytes`, its start-of-image
+         * checked_jpeg: [data] when it is a JPEG image and nothing else: at most [most] bytes (`max_bytes`), its start-of-image
          * marker, its segments walked (fill bytes passed over; a second start, an end, a restart or TEM marker before
          * the scan refused) to a frame (`frames`) of 1 to `max_side` pixels a side and on to the scan, whose data ends
          * with an end-of-image marker, trailing zeros aside; null otherwise.
          */
-        fun checkedJpeg(data: ByteArray): ByteArray? {
-            val most = number("max_bytes")
+        fun checkedJpeg(data: ByteArray, most: Int = number("max_bytes")): ByteArray? {
             val side = number("max_side")
             if (data.size < 4 || data.size > most || u(data, 0) != 0xFF || u(data, 1) != 0xD8) return null
             var i = 2

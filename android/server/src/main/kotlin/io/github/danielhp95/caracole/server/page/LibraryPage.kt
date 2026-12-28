@@ -25,10 +25,11 @@ import kotlinx.serialization.json.longOrNull
  * does: `server.youtube` and the request form's YouTube field; [youtubeOff]: YouTube turned off in the computer's
  * settings (`server.youtube.off`). [audio]: why the phone makes no sheet from an audio file (Phone.audioProblem), null
  * where it does: `server.audio`. [start]: the Getting started card (`server.start`, [StartCard]), none where null.
- * [redraw]: the sheets' design question (PagesDesign.question: `server.redraw`, library.js asks Redraw or Not now at
- * the page's foot, PagesRoutes answers), none where null. [behind]: the phone's version and the computer's differ
+ * [redraw]: the sheets' design question (PagesDesign.question: `server.redraw`, after.js offers Redraw or Not now in the
+ * card over the search box, PagesRoutes answers), none where null. [behind]: the phone's version and the computer's differ
  * (core.sync.Behind): `server.behind`, its sentence (`said`, the Sync sheet's top) and the Sync button's dot's name
- * (`named`), none where null. [page]: the page's token (KeptPage.token: `server.page`, written right after
+ * (`named`), none where null. [catalogues]: a newer file of the site catalogues that card offers to download, its day
+ * and size (CataloguesCheck.toSay's words: `server.catalogues.said`), none where null. [page]: the page's token (KeptPage.token: `server.page`, written right after
  * `lyricsSearch`), which PageRoutes sets for the page it serves; none where null. [check]: `server.check`, true right
  * after the token, absent when false: the page asks its token once drawn (PageRoutes: its data read from the file of a
  * start before, or the phone's start going on); the phone's alone, never caracole serve's. */
@@ -38,7 +39,8 @@ data class ServerControls(
     val timers: Map<String, Int>? = null, val badge: String? = MessagePage.PHONE_BADGE, val sync: Boolean = false,
     val guitar: Boolean = false, val inApp: Boolean = false, val youtube: String? = LibraryPage.YOUTUBE_PROBLEM,
     val youtubeOff: Boolean = true, val audio: String? = LibraryPage.AUDIO_PROBLEM, val start: JsonObject? = null,
-    val redraw: PagesDesign.Question? = null, val behind: Behind? = null, val page: String? = null,
+    val redraw: PagesDesign.Question? = null, val behind: Behind? = null, val catalogues: String? = null,
+    val page: String? = null,
     val check: Boolean = false,
 )
 
@@ -144,6 +146,8 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
                                                      "here" to JsonPrimitive("phone"))))
             }
             controls.behind?.let { put("behind", it.json) }  // one side behind (library_page.py's member)
+            // a newer file of the site catalogues to offer (after.js)
+            controls.catalogues?.let { put("catalogues", JsonObject(mapOf("said" to JsonPrimitive(it)))) }
         })
 
     /** [data] with [server] where the page has it: in place of the data's own, else before the songbooks, else last. */

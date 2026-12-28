@@ -1,12 +1,12 @@
 package io.github.danielhp95.caracole.core.lookup.sites
 
 import io.github.danielhp95.caracole.core.config.PhoneConfig
+import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.health.Health
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearch
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearchAnswer
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSheets
-import io.github.danielhp95.caracole.core.library.internal.Rekey
 import io.github.danielhp95.caracole.core.lookup.Asked
 import io.github.danielhp95.caracole.core.lookup.CommandContext
 import io.github.danielhp95.caracole.core.lookup.LookupWords
@@ -29,18 +29,18 @@ import java.time.Instant
  * - [artist]: one artist's page into LaCuerda's index now ([LaCuerdaSheets.readArtistPage]): "Read: " (the page, in the
  *   index now), "Not found: " (no artist page by that name or slug) or "Not read: " (a cooldown, a block, a spent
  *   budget or an error: nothing changed).
- * - [search]: LaCuerda's own search for a query, one request ([LaCuerdaSearch.search], a policy of one request), its
- *   one stage's `--progress` events said as the lines `caracole lacuerda --search --progress` prints (get.py's
- *   `caracole-progress: ` JSON, stage "search", running "asking LaCuerda", then its end with the last line as its
- *   detail): "Searched: " (its songs, in the index now, or asked within 30 days), "Found already: " (your library or
- *   the index answers it well: no request), "Nothing found: " (no song) or "Not searched: " (no word LaCuerda reads,
- *   a cooldown, a block, a spent share or budget, an error, which is remembered for an hour, or with [auto] a search
- *   that failed lately or the hour's searches the page sends by itself spent).
+ * - [search]: LaCuerda asked for what a query wants ([LaCuerdaSearch.wanted]): the page of an artist it lists, its
+ *   search of the songs for what that leaves, and the page of the name the query still holds, all within one lookup's
+ *   requests; its one stage's `--progress` events said as the lines `caracole lacuerda --search --progress` prints
+ *   (get.py's `caracole-progress: ` JSON, stage "search", running "asking LaCuerda", then its end with the last line
+ *   as its detail). The last thing done says the line: "Read: " (an artist's page), "Searched: " (its search's songs,
+ *   in the index now, or asked within 30 days), "Found already: " (the index answers it well: no request), "Nothing
+ *   found: " (no song), "Not read: " or "Not searched: " (no word LaCuerda reads, a cooldown, a block, a spent budget
+ *   or an error).
  *
  * A good run is recorded where Python records it (Health.recordOk after Health.answeredAny of the command's run,
- * LookupWords.lookupRunOf's: the lookup's, `lookup:<now>`, or the search's own, `lookup:lacuerda-search:<now>`, under
- * which LaCuerdaSearch.searchesUsed counts the hour's searches the page sends by itself). So the runner's asking logs
- * its events under that run at the same [CommandContext.now], as LaCuerdaRunner's InteractiveAsk does.
+ * Pace.lookupRunId's, `lookup:<now>`). So the runner's asking logs its events under that run at the same
+ * [CommandContext.now], as LaCuerdaRunner's InteractiveAsk does.
  * The computer's search first stores the artist pages its HTTP cache holds that its index lacks (backfill_cached);
  * the phone stores each page it reads as it reads it, so it has none to store. vectors/lookup/commands_lacuerda.jsonl
  * holds both to Python's (tests/test_conformance_lacuerda_lookups.py, LaCuerdaReplay).
@@ -59,30 +59,15 @@ object LaCuerdaCommands {
         val now = c.now
         if (Health.isCooling(db, PROVIDER, now)) return NOT_READ + cooling(Health.state(db, PROVIDER).cooldownUntil)
         val asked = c.asking.ask(PROVIDER) { client -> LaCuerdaSheets.readArtistPage(db, client, artist, now, first) }
-        val found = when (asked) {
-            is Asked.Done -> asked.value
-            is Asked.Cooling -> return NOT_READ + cooling(asked.until)
-            is Asked.Off -> return NOT_READ + "${asked.why}; nothing changed."
-            is Asked.Blocked -> return NOT_READ + blocked(asked)
-            is Asked.Spent -> {
-                val p = PhoneConfig.read(db).provider(PROVIDER)
-                val spent = if (asked.hour) "no more asks of $NAME this hour (${p.lookupPerHour} spent)"
-                            else "this fetch's ${p.lookupRequests} asks of $NAME are spent"
-                return "$NOT_READ$spent. Ask again later."
-            }
-            is Asked.Failed -> return "${NOT_READ}$NAME failed (${asked.error.message}). Try again later."
-        }
-        recordOk(c, LookupWords.lookupRunOf(now))
-        if (found == null) return "Not found: $NAME has no page for $artist."
-        val (slug, songs) = found
-        val name = db.one("SELECT artist FROM lacuerda_index WHERE artist_slug = ? LIMIT 1", slug) { it.text(0) } ?: artist
-        return "Read: $NAME's page of $name lists ${plural(songs, "song")}."
+        noAnswer(db, asked)?.let { return NOT_READ + it }
+        recordOk(c)
+        val found = (asked as Asked.Done).value ?: return "Not found: $NAME has no page for $artist."
+        return pageRead(db, found)
     }
 
-    /** `caracole lacuerda --search QUERY` (with `--auto`: a search the page sent by itself); its last line, and with
-     * [progress] (`--progress`, as caracole serve and LaCuerdaRunner always run it) its stage's events said before
-     * it. */
-    fun search(c: CommandContext, query: String, auto: Boolean, progress: Boolean = true): String {
+    /** `caracole lacuerda --search QUERY`; its last line, and with [progress] (`--progress`, as caracole serve and
+     * LaCuerdaRunner always run it) its stage's events said before it. */
+    fun search(c: CommandContext, query: String, progress: Boolean = true): String {
         val db = c.db
         val shownQuery = "“$query”"
         fun say(state: String, detail: String) {
@@ -98,67 +83,86 @@ object LaCuerdaCommands {
         }
         say("running", "asking LaCuerda")
         val now = c.now
-        LaCuerdaSearch.asked(db, key, now)?.let { was ->
+        val (answered, page) = LaCuerdaSearch.wanted(db, query)  // what the page's gate saw may be older than the index now
+        val was = LaCuerdaSearch.asked(db, key, now)
+        var line = ""
+        if (was != null) {
             val at = Stamps.parse(was["at"])?.let { Dates.said(Stamps.instant(it), now) } ?: "?"
-            return end("Searched: $NAME, asked for $shownQuery on $at: ${plural(count(was["songs"]), "song")}.", "done")
+            line = "Searched: $NAME, asked for $shownQuery on $at: ${plural(count(was["songs"]), "song")}."
+            if (page == null || LaCuerdaSearch.pageAsked(was)) return end(line, "done")
         }
-        Rekey.ensure(db, Stamps.of(now))  // songs.ensure_current_keys, which search_library's list_songs runs first
-        if (LaCuerdaSearch.answered(db, query)) {  // what the page's gate saw may be older than the index now
-            return end("Found already: $shownQuery is in your library or LaCuerda's catalogue. No ask sent.", "done")
-        }
+        if (answered) return end("Found already: $shownQuery is in LaCuerda's catalogue. No ask sent.", "done")
         val config = PhoneConfig.read(db)
-        val p = config.provider(PROVIDER)
         if (Health.isCooling(db, PROVIDER, now)) {
             return end(NOT_SEARCHED + cooling(Health.state(db, PROVIDER).cooldownUntil))
         }
-        val policy = Pace.lookupPolicy(config, db, PROVIDER, now)
-        if (policy.budget < 1) {
-            return end("${NOT_SEARCHED}no more asks of $NAME this hour (${p.lookupPerHour} spent). Ask again later.")
-        }
-        if (auto) {
-            LaCuerdaSearch.failed(db, key, now)?.let { failure ->
-                return end("$NOT_SEARCHED${failure.said(shownQuery)}. Ask LaCuerda or Try again asks now.")
+        if (Pace.lookupPolicy(config, db, PROVIDER, now).budget < 1) return end(NOT_SEARCHED + spent(config, hour = true))
+        var asking = NOT_SEARCHED
+        val asked = c.asking.ask(PROVIDER) { client ->
+            var read = false  // an artist's page asked for, and answered: its songs, or none by that name
+            fun readPage(artist: String) {
+                asking = NOT_READ
+                val found = LaCuerdaSheets.readArtistPage(db, client, artist, now)
+                read = true
+                if (found != null) line = pageRead(db, found)
             }
-            if (LaCuerdaSearch.searchesUsed(db, now) >= LaCuerdaSearch.SEARCHES_PER_HOUR) {
-                return end("${NOT_SEARCHED}this hour's ${LaCuerdaSearch.SEARCHES_PER_HOUR} automatic searches are spent. " +
-                               "Ask LaCuerda asks anyway.")
+            if (page != null && (page.listed || was != null)) readPage(page.artist)  // all their songs, in the search's place
+            if (was == null && !(read && LaCuerdaSearch.wanted(db, query).first)) {
+                asking = NOT_SEARCHED
+                line = searched(LaCuerdaSearch.search(db, client, query, now), shownQuery)
+                if (!read) LaCuerdaSearch.wanted(db, query).second?.let { readPage(it.artist) }
             }
+            if (read) LaCuerdaSearch.recordPage(db, key)
         }
-        val asked = c.asking.ask(PROVIDER, policy.copy(budget = 1)) { client ->
-            LaCuerdaSearch.search(db, client, query, now)
-        }
-        val answer: LaCuerdaSearchAnswer = when (asked) {
-            is Asked.Done -> asked.value
-            is Asked.Cooling -> return end(NOT_SEARCHED + cooling(asked.until))
-            is Asked.Off -> return end("$NOT_SEARCHED${asked.why}; nothing changed.")
-            is Asked.Blocked -> return end(NOT_SEARCHED + blocked(asked))
-            is Asked.Spent -> return end("${NOT_SEARCHED}the search's one ask is spent. Ask again later.")
-            is Asked.Failed -> {
-                // Not sent by the page by itself for an hour.
-                LaCuerdaSearch.recordFailure(db, key, now, "$NAME failed: ${asked.error.message}")
-                return end("${NOT_SEARCHED}$NAME failed (${asked.error.message}). Try again later.")
-            }
-        }
-        recordOk(c, LookupWords.searchRunId(now))
-        return when {
-            answer.songs.isNotEmpty() -> {
-                val some = if (answer.stated > BigInteger.valueOf(answer.songs.size.toLong())) {
-                    "${plural(answer.stated, "song")} for $shownQuery; the first ${answer.songs.size} are"
-                } else {
-                    "${plural(answer.songs.size.toLong(), "song")} for $shownQuery,"
-                }
-                end("Searched: $NAME has $some in the catalogue.", "done")
-            }
-            answer.artists.isNotEmpty() ->
-                end("Searched: $NAME names ${plural(answer.artists.size.toLong(), "artist")} for $shownQuery.", "done")
-            else -> end("Nothing found: $NAME has no song for $shownQuery.", "done")
-        }
+        noAnswer(db, asked)?.let { return end(asking + it) }
+        recordOk(c)
+        return end(line, "done")
     }
 
-    /** record_ok once the command's run [runId] got an answer (health.answered_any of the requests it sent). */
-    private fun recordOk(c: CommandContext, runId: String) {
+    /** commands/lyrics.py's _page_read: the line of an artist's page read into the index, [found] its slug and its
+     * songs. */
+    private fun pageRead(db: Db, found: Pair<String, Int>): String {
+        val (slug, songs) = found
+        val name = db.one("SELECT artist FROM lacuerda_index WHERE artist_slug = ? LIMIT 1", slug) { it.text(0) } ?: slug
+        return "Read: $NAME's page of $name lists ${plural(songs, "song")}."
+    }
+
+    /** commands/lyrics.py's _searched: the line of what LaCuerda's search answered. */
+    private fun searched(answer: LaCuerdaSearchAnswer, shownQuery: String): String = when {
+        answer.songs.isNotEmpty() -> {
+            val some = if (answer.stated > BigInteger.valueOf(answer.songs.size.toLong())) {
+                "${plural(answer.stated, "song")} for $shownQuery; the first ${answer.songs.size} are"
+            } else {
+                "${plural(answer.songs.size.toLong(), "song")} for $shownQuery,"
+            }
+            "Searched: $NAME has $some in the catalogue."
+        }
+        answer.artists.isNotEmpty() ->
+            "Searched: $NAME names ${plural(answer.artists.size.toLong(), "artist")} for $shownQuery."
+        else -> "Nothing found: $NAME has no song for $shownQuery."
+    }
+
+    /** commands/lyrics.py's _no_answer: why LaCuerda answered nothing, as a line ends; null when it answered. */
+    private fun noAnswer(db: Db, asked: Asked<*>): String? = when (asked) {
+        is Asked.Done -> null
+        is Asked.Cooling -> cooling(asked.until)
+        is Asked.Off -> "${asked.why}; nothing changed."
+        is Asked.Blocked -> blocked(asked)
+        is Asked.Spent -> spent(PhoneConfig.read(db), asked.hour)
+        is Asked.Failed -> "$NAME failed (${asked.error.message}). Try again later."
+    }
+
+    private fun spent(config: PhoneConfig, hour: Boolean): String {
+        val p = config.provider(PROVIDER)
+        val what = if (hour) "no more asks of $NAME this hour (${p.lookupPerHour} spent)"
+                   else "this fetch's ${p.lookupRequests} asks of $NAME are spent"
+        return "$what. Ask again later."
+    }
+
+    /** record_ok once the command's run got an answer (health.answered_any of the requests it sent). */
+    private fun recordOk(c: CommandContext) {
         val sent = c.asking.requests[PROVIDER] ?: 0
-        if (Health.answeredAny(c.db, runId, PROVIDER, sent)) Health.recordOk(c.db, PROVIDER, c.now)
+        if (Health.answeredAny(c.db, Pace.lookupRunId(c.now), PROVIDER, sent)) Health.recordOk(c.db, PROVIDER, c.now)
     }
 
     private fun cooling(until: Instant?): String =

@@ -141,7 +141,7 @@ class YouTubeRoutes(
     }
 
     /**
-     * Why the share page offers no Make its sheet from this video for the song [names] names (the phone-youtube
+     * Why the share page offers no Make it from this video for the song [names] names (the phone-youtube
      * design's §5.2), in the words this route would refuse it in, null where it offers one: the route not ready now
      * ([offered]: [problem], then YouTube cooling down, "No sheets from YouTube here: …"), no names read ([NO_NAMES]),
      * or a song of the library it isn't for (ignored, audio of its own: [youtubeIsFor]'s words). Asks
@@ -374,7 +374,7 @@ class YouTubeRoutes(
         /** youtube_routes.NOT_HERE: how a refusal begins where no sheet from YouTube can be made. */
         const val NOT_HERE = "No sheets from YouTube here"
         /** The share page's hint for a video whose song's names caracole couldn't read: Edit's names make its sheet. */
-        const val NO_NAMES = "Type the artist and the title (Edit) to make its sheet from this video."
+        const val NO_NAMES = "Type the artist and the title to make its sheet from this video."
         const val THUMB = "/youtube/thumb/"
         private const val JPG = ".jpg"
         private const val FRAMES = "frame-ancestors 'none'"

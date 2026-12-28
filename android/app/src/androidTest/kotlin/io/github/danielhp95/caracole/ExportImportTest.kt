@@ -53,7 +53,7 @@ import java.util.zip.ZipInputStream
  * Import a file opens the sheet alone at its import, its Choose a
  * file (tapped, as a file input opens its chooser only on a user's gesture) opens the picker (ACTION_OPEN_DOCUMENT,
  * answered with the corpus's `full.caracole` copied to the app's cache), and the sheet sends the file, compares, and
- * syncs with it, "Synced with: Desk", and Done is back at Settings; Settings' Sync opens the sheet alone over it too, its
+ * syncs with it, "Synced with a file from Desk", and Done is back at Settings; Settings' Sync opens the sheet alone over it too, its
  * Cancel back there. The export runs first, so the computer is given nothing of the file's. Without
  * `server` it is skipped.
  */
@@ -99,7 +99,7 @@ class ExportImportTest {
             val over = sheetOverSettings()
             val sheet = SyncSheet { script -> evaluate(over, script) }
 
-            // The sheet at its export: the parts with their sizes, Site catalogues unticked.
+            // The sheet at its export: the parts with their sizes, Site catalogues off.
             waitUntil("the export's sizes") {
                 val s = sheet.state()
                 s.getBoolean("open") && s.getString("flow") == "export" && s.getString("go") == "Export" &&
@@ -244,15 +244,15 @@ class ExportImportTest {
             if (sheet.state().getString("view") == "conflict") {
                 val card = sheet.card()
                 record("card", card)
-                assertEquals("File", card.getString("there"))
+                assertEquals("In the file", card.getString("thereOn"))
                 if (card.getBoolean("same")) js("document.getElementById('sync-same').checked = true")
                 sheet.click("sync-keep-there")
             }
             val done = sheet.done()
             record("done", done)
-            assertEquals("Synced with: Desk", done.getString("title"))
+            assertEquals("Synced with a file from Desk", done.getString("title"))
             assertTrue("a file takes nothing back: $done", done.getBoolean("fileNote"))
-            val taken = done.getJSONArray("sections").objects().first { it.getString("kind") == "taken" }
+            val taken = done.getJSONArray("lists").objects().first { it.getString("kind") == "taken" }
             assertTrue(taken.toString(), taken.getJSONArray("rows").toString().contains("Radiohead"))
             sheet.click("sync-go")
             backAtSettings()
@@ -297,7 +297,7 @@ class ExportImportTest {
         }
     }
 
-    /** Settings' Sync: the sheet alone at its sync over Settings, comparing with the computer; Cancel is back at
+    /** Settings' Sync: the sheet alone at its sync over Settings, comparing with the computer; its × is back at
      * Settings, nothing taken or given. */
     @Test
     fun syncFromSettingsOpensTheSheetOverSettingsAndCancelIsBackThere() {

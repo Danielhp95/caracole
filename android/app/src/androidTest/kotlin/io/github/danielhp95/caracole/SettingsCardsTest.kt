@@ -102,7 +102,7 @@ class SettingsCardsTest {
             .any { it.state == androidx.work.WorkInfo.State.ENQUEUED || it.state == androidx.work.WorkInfo.State.RUNNING }
         try {
             ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-                val line = "Newer ones are out (${SiteCatalogues.newerWords(newer)})"
+                val line = "Newer ones are out (${newer.words()})"
                 waitUntil("the newer file said", 10_000) {
                     on(scenario) { it.findViewById<TextView>(R.id.catalogues_newer).let { v -> v.isShown && v.text.toString() == line } }
                 }

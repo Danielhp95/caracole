@@ -715,7 +715,8 @@ def test_the_cases_meet_what_they_name(made):
     assert pages["the picker of Creep"]["status"] == 200
     assert "<style></style>" in pages["the picker of Creep"]["html"]
     assert "Songs &amp; Co" in pages["the picker of Creep"]["html"]
-    assert pages["the picker of Crep"]["status"] == 200 and "caracole search" in pages["the picker of Crep"]["html"]
+    assert pages["the picker of Crep"]["status"] == 200 and "What comes closest" in pages["the picker of Crep"]["html"]
+    assert "None of these" in pages["the picker of Creep"]["html"] and "None of" not in pages["the picker of Crep"]["html"]
     for case, status in (("the picker of Wonderwall", 409), ("the picker of Bohemian Rhapsody", 409),
                          ("the picker of Eres", 409), ("the picker of Qqqq Jjjj", 409), ("no song", 400),
                          ("an empty song", 400), ("a song that is no number", 400), ("an id no song has", 404),

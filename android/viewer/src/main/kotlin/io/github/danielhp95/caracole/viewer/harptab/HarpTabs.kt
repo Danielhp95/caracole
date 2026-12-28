@@ -64,6 +64,31 @@ data class Reading(val notation: Notation, val source: String, val explained: Do
     /** Reading.said: "b blow · d draw · * bend · (w) wah". */
     fun said(): String = symbols().joinToString(" · ") { (text, word) -> "$text $word" }
 
+    /** Reading.written: how it writes a hole blown and a hole drawn, the 4: "4 blow, -4 draw", each by the mark the tab
+     * uses most for it, else its notation's own. */
+    fun written(): String = HarptabData.BREATHS.map { it to onFour(it) }.filter { it.second.isNotEmpty() }
+        .joinToString(", ") { (breath, on) -> "$on $breath" }
+
+    /** Reading._on_four. */
+    private fun onFour(breath: String): String {
+        val used = LinkedHashMap<Pair<String, String>, Int>()
+        for ((mark, times) in this.used) if (mark.means == breath) used.merge(mark.text to mark.at, times, Int::plus)
+        val (text, at) = used.maxByOrNull { it.value }?.key
+            ?: if (notation.bare == breath) return "4"
+            else notation.symbols.firstOrNull { it.means == breath }?.let { it.text to it.at } ?: return ""
+        return when (at) {
+            "bare" -> "4"
+            "before" -> "${text}4"
+            "around" -> text.offsetByCodePoints(0, minOf(1, text.length)).let { "${text.take(it)}4${text.drop(it)}" }
+            "after" -> "4$text"
+            "between" -> "4${text}4"
+            else -> ""
+        }
+    }
+
+    /** Reading.others: the symbols the tab was read by that say no breath: "* bend · (w) wah". */
+    fun others(): String = symbols().filter { it.second !in HarptabData.BREATHS }.joinToString(" · ") { (text, word) -> "$text $word" }
+
     /** Reading.symbols: the symbols the tab was read by, each as it writes it most, and what it means in words. */
     fun symbols(): List<Pair<String, String>> = Weighing.said(LinkedHashMap<Used, Int>().also { m ->
         for ((k, v) in used) m[k] = v

@@ -3,7 +3,9 @@ package io.github.danielhp95.caracole.server.lookups
 import io.github.danielhp95.caracole.core.catalogues.CatalogueSource
 import io.github.danielhp95.caracole.core.catalogues.Catalogues
 import io.github.danielhp95.caracole.core.catalogues.Limited
+import io.github.danielhp95.caracole.core.catalogues.Named
 import io.github.danielhp95.caracole.core.catalogues.Names
+import io.github.danielhp95.caracole.core.catalogues.date
 import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
@@ -20,6 +22,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 /**
  * The weekly look for newer site catalogues (docs/superpowers/specs/2026-12-04-catalogues-check.md, the owner's choice
@@ -119,7 +122,11 @@ class CataloguesCheck(
     }
 
     /** A newer file noted: its [name], its `.gz` size ([bytes]) and the minute its name says it was made ([at]). */
-    data class Newer(val name: String, val bytes: Long, val at: Instant)
+    data class Newer(val name: String, val bytes: Long, val at: Instant) {
+        /** It as Settings and the library page's card say it, "1 Dec · 52 MB": [at]'s day and its size. */
+        fun words(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
+            date(Named(0, at), now, zone) + " · " + CataloguesRunner.size(bytes)
+    }
 
     companion object {
         /** Settings' "Look for newer ones weekly": kv `phone:catalogues-check`, "false" for off, on otherwise. */
@@ -131,7 +138,7 @@ class CataloguesCheck(
         /** kv: the newer file a look found, `{"name", "bytes"}`. */
         const val NEWER = "catalogues:newer"
 
-        /** kv: the name of the newer file the library page last said. */
+        /** kv: the name of the newer file the library page's Not now last put away. */
         const val SAID = "catalogues:newer-said"
 
         /** At most one look in this long. */
@@ -158,10 +165,11 @@ class CataloguesCheck(
             return Newer(name, bytes, named.at)
         }
 
-        /** The newer file for the library page to say, once a file: none when there is none or it was said ([said]). */
+        /** The newer file for the library page to offer (after.js) until it is answered: none when there is none, a
+         * download that ended took it, or Not now put it away ([said]). */
         fun toSay(db: Db): Newer? = newer(db)?.takeIf { db.kvGet(SAID) != it.name }
 
-        /** The file [name] said on the library page ([SAID]): never said again. */
+        /** The file [name] put away on the library page ([SAID]): never offered there again. */
         fun said(db: Db, name: String) = db.kvSet(SAID, name)
     }
 }

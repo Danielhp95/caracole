@@ -267,7 +267,7 @@ def scenarios(cfg, songs) -> list[dict[str, Any]]:
     def a(case: str, *asked: tuple[str, list[tuple[str, str]]], limit: int = 20) -> None:
         out.append(scenario(cfg, case, list(asked), limit=limit))
 
-    # POST /songbook/make: the Select bar's songs, in the order picked
+    # POST /songbook/make: Select's songs, in the order picked
     a("make: two songs", (MAKE, [("name", "Beach"), ("songs", f"{wonder},{soda}")]))
     a("make: a song picked twice is in it once", (MAKE, [("name", "Beach"), ("songs", f"{wonder},{soda},{wonder}")]))
     a("make: the ids' spaces aside, the name's collapsed",

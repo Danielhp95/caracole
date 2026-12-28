@@ -6,11 +6,7 @@ import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.py.PyUrl
-import io.github.danielhp95.caracole.server.http.Body
-import io.github.danielhp95.caracole.server.http.LibraryName
-import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.http.Refused
-import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import java.io.File
@@ -22,10 +18,9 @@ import java.nio.file.attribute.BasicFileAttributes
 
 /**
  * What the versions page and the page of a harmonica tab's readings share (web/versions_routes.py and
- * web/harmonica_routes.py): pages.page with a head of its own (a page that follows a request reloads every
- * [REFRESH] seconds), an address read as parse_qsl reads it, the songs a library folder is, the files the phone wrote
- * for a song (WrittenPages, render.written_file's), a kept file read, and the job a page shows; each in Python's
- * words.
+ * web/harmonica_routes.py): the reload of a page that follows a request (every [REFRESH] seconds), an address read as
+ * parse_qsl reads it, the songs a library folder is, the files the phone wrote for a song (WrittenPages,
+ * render.written_file's), a kept file read, and the job a page shows; each in Python's words.
  */
 internal object Choices {
     /** pages.REFRESH: seconds between reloads of a page that follows a request while it waits or runs. */
@@ -34,25 +29,9 @@ internal object Choices {
     /** The answer the address can't be read gets, for either page. */
     val NOT_AN_ADDRESS get() = Refused(400, "Not an address", "Can't read that address.")
 
-    /** pages.page: [body] under the header, the library the phone shows in the header and the tab's title, [head]
-     * before the icon (the refresh of a page that follows a request); the message pages' style and policy, no
-     * script. */
-    fun page(status: Int, title: String, body: String, name: LibraryName, head: String = ""): Response {
-        var html = MessagePage.html(title, body, name)
-        if (head.isNotEmpty()) {
-            val at = name.icon() + "<title>"
-            html = html.replaceFirst(at, head + at)
-        }
-        return Response(status, Body.Bytes(html.toByteArray()),
-                        mutableListOf("Content-Type" to MessagePage.HTML, "Content-Security-Policy" to MessagePage.csp))
-    }
-
     /** The refresh of a page that follows [job] while it waits or runs, else none. */
     fun refresh(job: Job?): String =
         if (job != null && job.active) "<meta http-equiv=\"refresh\" content=\"$REFRESH\">\n" else ""
-
-    /** html.escape(s, quote=True). */
-    fun esc(s: String): String = PyText.escape(s)
 
     /** urllib.parse.quote(s): every byte but the letters, the digits, `_.-~` and `/` as %XX. */
     fun quote(s: String): String = PyUrl.quote(s)

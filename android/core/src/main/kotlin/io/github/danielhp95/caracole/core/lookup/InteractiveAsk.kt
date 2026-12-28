@@ -20,8 +20,8 @@ import kotlin.math.ceil
  *
  * - a provider that can't be asked now says why and sends nothing ([usable]: turned off, [blocked] or [failed]
  *   earlier in this lookup, each [Asked.Off] with get.py's words; cooling down after a block, [Asked.Cooling]);
- * - else its client, made once a lookup through [Clients.interactive] at [runId] (`lookup:` and the time, or a
- *   command's own run, `lookup:lacuerda-search:…`), runs the work: its value [Asked.Done];
+ * - else its client, made once a lookup through [Clients.interactive] at [runId] (`lookup:` and the time), runs the
+ *   work: its value [Asked.Done];
  * - a block cools the provider down ([Health.recordBlock], [Asked.Blocked] with the cooldown it began), alerts once
  *   ([Alerts.blocked]: on the phone a lookup alerts, where the computer's sends none, since the phone has no nightly
  *   run to tell) and ends its part of the lookup;

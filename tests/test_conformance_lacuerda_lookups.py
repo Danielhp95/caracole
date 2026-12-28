@@ -30,17 +30,16 @@ words>"``, or urllib's ``"ValueError: <its words>"`` (a link urlsplit refuses).
   compared.
 - lookup/lacuerda_gate.jsonl:
   - ``caracole.lacuerda_search.gate``: a database of kv records and events (``fixture``), ``kw`` the ``query``,
-    ``strong``, ``now`` and the ``provider``'s settings over config.py's defaults (``enabled``, ``lookup_requests``,
-    ``lookup_per_hour``); ``out`` null, or the gate's ``state``, ``key``, ``asked`` (the kv record, as json.loads
-    reads it), ``failure`` (``own``, ``count``, ``error``, ``until`` as ``isoformat``) and ``route``, what
-    search_routes._lacuerda_search_gate makes of it for ``/api/search`` (``state``, ``query``, ``key``, ``why``);
-  - ``query_key`` (a batch); ``record_failure`` and ``_forget_failure`` (``kw`` ``key``, ``now`` and ``error``;
-    ``out`` kv ``lacuerda:search-failed``'s text after); ``searches_used`` (``kw.now``); ``answered`` (a library and
-    an index, ``args`` ``[queries]``, ``out`` each one's answer).
+    ``strong``, ``page``, ``now`` and the ``provider``'s settings over config.py's defaults (``enabled``,
+    ``lookup_requests``, ``lookup_per_hour``); ``out`` null, or the gate's ``state``, ``key`` and ``asked`` (the kv
+    record, as json.loads reads it);
+  - ``query_key`` (a batch); ``wanted`` (an index, ``args`` ``[queries]``, ``out`` each one's
+    ``[answered, page]``, the page null or ``{"artist", "listed"}``); ``record_page`` (``kw.key``; ``out`` that
+    query's kv text after).
 - lookup/lacuerda_search.jsonl: ``caracole.lacuerda_search.search`` scenario records (tests/helpers/scenario.py),
-  ``kw.query``: the one request, the answer stored in the index, kv ``lacuerda:search:<key>`` and the failures' kv in
-  one savepoint, a cached answer younger than 30 days asked for no more, an older one asked again, one that won't
-  parse asked once more past the cache, a page cut short or a block an error that records nothing, a spent budget.
+  ``kw.query``: the one request, the answer stored in the index and kv ``lacuerda:search:<key>`` in one savepoint, a
+  cached answer younger than 30 days asked for no more, an older one asked again, one that won't parse asked once more
+  past the cache, a page cut short or a block an error that records nothing, a spent budget.
 - lookup/lacuerda_sheets.jsonl (lane lacuerda-sheets): scenario records of ``caracole.lacuerda_fetch.lacuerda_sheets``
   for a lookup's songs (``kw.only``; ``kw.rank``, the rank policy's fields that differ from ``RankPolicy()``'s), its
   stats ``{tried, errors, budget_exhausted, failures: [[song id, error's class, its words]], kept, missing, shared:
@@ -50,7 +49,7 @@ words>"``, or urllib's ``"ValueError: <its words>"`` (a link urlsplit refuses).
   page cached 30 days, a stale copy no answer once the budget is spent; misses (``lacuerda_checked_at``) and errors;
   and ``caracole.lacuerda_fetch.read_artist_page`` (``kw.artist``, its result ``[slug, songs]`` or null).
 - lookup/commands_lacuerda.jsonl (lane lacuerda-sheets): ``caracole lacuerda --artist`` and ``--search --progress``
-  (``command_record``: ``kw.command``, ``artist`` or ``query`` and ``auto``) as caracole serve queues them, each a
+  (``command_record``: ``kw.command``, ``artist`` or ``query``) as caracole serve queues them, each a
   scenario through the record's client, the command's own run's events logged into its database; ``out.result``
   ``{"lines"}``, every line it prints, its last ("Read: ", "Not found: ", "Not read: ", "Searched: ", "Found
   already: ", "Nothing found: ", "Not searched: ") the one its runner says.
@@ -670,41 +669,19 @@ def _set(conn: sqlite3.Connection, key: str, value: str) -> None:
     db.kv_set(conn, key, value)
 
 
-SEARCH_RUN = "lookup:lacuerda-search:"
-
-
 def _config(**fields: Any) -> config.Config:
     providers = dict(config.DEFAULT_PROVIDERS)
     providers["lacuerda"] = replace(providers["lacuerda"], **fields)
     return types.SimpleNamespace(provider=lambda name: providers[name])  # what gate reads of a Config
 
 
-def _route(query: str, gate: lacuerda_search.Gate | None) -> dict[str, str] | None:
-    """search_routes._lacuerda_search_gate's shaping of the gate, for ``/api/search``."""
-    if gate is None:
-        return None
-    why = {"why": gate.failure.said(f"“{query}”") + "."} if gate.failure is not None else {}
-    return {"state": gate.state, "query": query, "key": gate.key, **why}
-
-
-def gate_record(conn: sqlite3.Connection, case: str, query: str, *, strong: bool = False, now: datetime = NOW,
-                **provider: Any) -> dict[str, Any]:
+def gate_record(conn: sqlite3.Connection, case: str, query: str, *, strong: bool = False, page: bool = False,
+                now: datetime = NOW, **provider: Any) -> dict[str, Any]:
     settings = {"enabled": True, "lookup_requests": 6, "lookup_per_hour": 60, **provider}
-    said = lacuerda_search.gate(_config(**settings), conn, query, strong=strong, now=now)
-    out = None if said is None else {
-        "state": said.state, "key": said.key, "asked": said.asked,
-        "failure": None if said.failure is None else {
-            "own": said.failure.own, "count": said.failure.count, "error": said.failure.error,
-            "until": said.failure.until.isoformat()},
-        "route": _route(query, said)}
+    said = lacuerda_search.gate(_config(**settings), conn, query, strong=strong, page=page, now=now)
     return {"fn": "caracole.lacuerda_search.gate", "case": case, "fixture": dump_fixture(conn),
-            "kw": {"query": query, "strong": strong, "now": stamp(now), "provider": settings}, "out": out}
-
-
-def _failures(**at: tuple[str, Any]) -> str:
-    import json
-
-    return json.dumps({k: {"at": when, "error": error} for k, (when, error) in at.items()}, ensure_ascii=False)
+            "kw": {"query": query, "strong": strong, "page": page, "now": stamp(now), "provider": settings},
+            "out": None if said is None else {"state": said.state, "key": said.key, "asked": said.asked}}
 
 
 def gate_records(directory: Path) -> list[dict[str, Any]]:
@@ -731,12 +708,17 @@ def gate_records(directory: Path) -> list[dict[str, Any]]:
     _set(conn, lacuerda_search.KV_PREFIX + "noches", '{"songs": 1}')
     _set(conn, lacuerda_search.KV_PREFIX + "nandu", '{"at": "2026-10-20", "at": "%s"}' % ago(days=1))
     records.append(gate_record(conn, "asked within 30 days, in either order of its words", "tiza corazón"))
+    records.append(gate_record(conn, "asked, and no page of an artist then: it wants one read", "tiza corazón", page=True))
     records.append(gate_record(conn, "asked 31 days ago", "la flaca"))
     records.append(gate_record(conn, "asked 30 days ago to the second, in another zone's notation", "boca vive"))
     records.append(gate_record(conn, "a record that isn't an object", "estopa como camarón"))
     records.append(gate_record(conn, "a record whose time can't be read", "la gaviota"))
     records.append(gate_record(conn, "a record with no time", "500 noches"))
     records.append(gate_record(conn, "a record whose time is written twice", "ñandú"))
+    _set(conn, lacuerda_search.KV_PREFIX + "paez-fito", "null")
+    _set(conn, lacuerda_search.KV_PREFIX + "fito-paez",
+         '{"at": "%s", "songs": 0, "artists": 0, "stated": 0, "page": true}' % ago(days=2))
+    records.append(gate_record(conn, "asked for its artist's page too", "fito páez", page=True))
     _set(conn, "provider:lacuerda", '{"strikes": 2, "cooldown_until": "%s"}' % stamp(NOW + timedelta(days=2)))
     records.append(gate_record(conn, "asked, though cooling down: what it answered is in the index", "tiza corazón"))
 
@@ -755,121 +737,58 @@ def gate_records(directory: Path) -> list[dict[str, Any]]:
     records.append(gate_record(conn, "the hour's lookups spent, the oldest an hour ago to the second", "corazón de tiza"))
     records.append(gate_record(conn, "the hour's lookups spent, a higher limit", "corazón de tiza", lookup_per_hour=61))
 
-    conn = fresh(directory, "failed")
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        **{key: (ago(minutes=59), "lacuerda: 500: https://acordes.lacuerda.net/busca.php?exp=corazon+tiza"),
-           "flaca": (ago(minutes=61), "an hour ago and more")}))
-    records.append(gate_record(conn, "its own search failed within the hour", "tiza corazón"))
-    records.append(gate_record(conn, "another search's failure", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        a=(ago(minutes=50), "first"), b=(ago(minutes=10), "third"), c=(ago(minutes=30), "second"),
-        d=(ago(minutes=90), "gone"), e=("not a time", "unread"), f=(None, "none")))
-    records.append(gate_record(conn, "three searches failed in the hour", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        a=(ago(minutes=50), "1"), b=(ago(minutes=40), "2"), c=(ago(minutes=30), "3"), d=(ago(minutes=20), "4")))
-    records.append(gate_record(conn, "four failed: the pause until the second's hour", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        a=(ago(minutes=50), "1"), b=(ago(minutes=40), 5), c=(ago(minutes=30), ["x", 1, None, True, 1.5, {"k": "v"}])))
-    records.append(gate_record(conn, "the last error a list, read as str reads it", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        a=(ago(minutes=50), "1"), b=(ago(minutes=40), {"k": True}), c=(ago(minutes=30), 5)))
-    records.append(gate_record(conn, "the last error a number", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(flaca=(ago(minutes=5), None), b=(ago(minutes=40), 0)))
-    records.append(gate_record(conn, "its own error none", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        a=(ago(minutes=50), "1"), b=(ago(minutes=40), 1e100), c=("2026-11-03T11:05:00.250000+00:00", 2.5)))
-    records.append(gate_record(conn, "the pause's end to the microsecond", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        a=("2026-11-03T13:05:00+01:00", "zone"), b=(ago(minutes=40), "b"), c=("2026-11-03T11:30:00", "naive")))
-    records.append(gate_record(conn, "times in another zone and in none", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, '[1, 2]')
-    records.append(gate_record(conn, "failures that aren't an object", "la flaca"))
-    _set(conn, lacuerda_search.FAILED_KEY, '{"a": 1, "b": {"at": "%s"}, "c": {"at": "%s"}, "d": {"at": "%s"}}'
-         % (ago(minutes=1), ago(minutes=2), ago(minutes=3)))
-    records.append(gate_record(conn, "failures with no words", "la flaca"))
-
-    conn = fresh(directory, "button")
-    _event(conn, SEARCH_RUN + "flaca:2026-11-03T11:30:00Z", ago(minutes=30), n=19)
-    _event(conn, "lookup:2026-11-03T11:30:00Z", ago(minutes=30), n=10)
-    records.append(gate_record(conn, "19 of the page's 20 an hour", "corazón de tiza"))
-    _event(conn, SEARCH_RUN + "tiza:2026-11-03T11:40:00Z", ago(minutes=20), decision="error")
-    records.append(gate_record(conn, "the page's 20 an hour spent", "corazón de tiza"))
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(flaca=(ago(minutes=5), "a page cut short")))
-    records.append(gate_record(conn, "the page's 20 spent and its own failed", "la flaca"))
-    records.append(gate_record(conn, "the page's 20 spent, its own failure aside", "corazón de tiza"))
     return records
 
 
-def failure_records(directory: Path) -> list[dict[str, Any]]:
+def page_records(directory: Path) -> list[dict[str, Any]]:
+    """``record_page``: the page noted beside what the search answered, whatever else the record holds."""
     records = []
-
-    def rec(fn: str, case: str, conn: sqlite3.Connection, key: str, error: str | None = None,
-            now: datetime = NOW) -> None:
+    for case, kept in [("a search answered: its page noted beside it", '{"at": "%s", "songs": 0, "stated": 0}' % ago(days=1)),
+                       ("noted again", '{"at": "%s", "page": true}' % ago(days=1)),
+                       ("a record that isn't an object", '["at"]'), ("no search kept", None)]:
+        conn = fresh(directory, f"page-{len(records)}")
+        if kept is not None:
+            _set(conn, lacuerda_search.KV_PREFIX + "fito-paez", kept)
         before = dump_fixture(conn)
-        if fn == "record_failure":
-            lacuerda_search.record_failure(conn, key, now, error)
-        else:
-            lacuerda_search._forget_failure(conn, key, now)
-        kw: dict[str, Any] = {"key": key, "now": stamp(now)}
-        if error is not None:
-            kw["error"] = error
-        records.append({"fn": f"caracole.lacuerda_search.{fn}", "case": case, "fixture": before, "kw": kw,
-                        "out": {"kv": db.kv_get(conn, lacuerda_search.FAILED_KEY)}})
-
-    conn = fresh(directory, "failures")
-    rec("record_failure", "the first failure", conn, "corazon-tiza", "lacuerda: 500: https://x")
-    rec("record_failure", "another, its words' spaces collapsed", conn, "flaca", "  dos\n\tlíneas   y más ")
-    rec("record_failure", "the first again, kept at its place", conn, "corazon-tiza", "otra vez")
-    rec("record_failure", "an hour on: the old ones gone", conn, "nandu", "x" * 150 + " " + "ñ" * 100,
-        now=NOW + timedelta(minutes=61))
-    rec("record_failure", "words past 200 characters cut, by code point", conn, "boca", "😀" * 250)
-    rec("_forget_failure", "a failure forgotten", conn, "nandu", now=NOW + timedelta(minutes=61))
-    rec("_forget_failure", "one not there", conn, "otra", now=NOW + timedelta(minutes=61))
-    conn = fresh(directory, "odd")
-    _set(conn, lacuerda_search.FAILED_KEY, _failures(
-        a=(ago(minutes=5), 7), b=(ago(minutes=5), None), c=(ago(minutes=500), "gone")))
-    rec("record_failure", "errors that aren't texts read as str does", conn, "d", "")
-    conn = fresh(directory, "none")
-    rec("_forget_failure", "none ever", conn, "x")
+        lacuerda_search.record_page(conn, "fito-paez")
+        records.append({"fn": "caracole.lacuerda_search.record_page", "case": case, "fixture": before,
+                        "kw": {"key": "fito-paez"}, "out": {"kv": db.kv_get(conn, lacuerda_search.KV_PREFIX + "fito-paez")}})
     return records
 
 
-def searches_used_records(directory: Path) -> list[dict[str, Any]]:
-    conn = fresh(directory, "used")
-    _event(conn, SEARCH_RUN + "flaca:2026-11-03T11:30:00Z", ago(minutes=30), n=3)
-    _event(conn, SEARCH_RUN + "x:2026-11-03T11:00:00Z", ago(hours=1))
-    _event(conn, SEARCH_RUN + "x:2026-11-03T10:59:00Z", ago(minutes=61))
-    _event(conn, SEARCH_RUN + "y:2026-11-03T11:30:00Z", ago(minutes=30), decision="cached")
-    _event(conn, SEARCH_RUN + "y:2026-11-03T11:30:00Z", ago(minutes=30), decision="not_modified")
-    _event(conn, "lookup:2026-11-03T11:30:00Z", ago(minutes=30), n=4)
-    _event(conn, "LOOKUP:LACUERDA-SEARCH:z", ago(minutes=30))
-    fixture_ = dump_fixture(conn)
-    return [{"fn": "caracole.lacuerda_search.searches_used", "case": case, "fixture": fixture_,
-             "kw": {"now": stamp(now)}, "out": lacuerda_search.searches_used(conn, now)}
-            for case, now in [("now", NOW), ("half an hour on", NOW + timedelta(minutes=30)),
-                              ("two hours on", NOW + timedelta(hours=2))]]
-
-
-def answered_records(directory: Path) -> list[dict[str, Any]]:
-    conn = fresh(directory, "answered")
-    add_song(conn, "Soda Stereo", "De Música Ligera")
-    add_song(conn, "Los Imaginarios", "Corazón de Tiza")
-    conn.execute("UPDATE songs SET created_at = ?, updated_at = ?", ("2026-10-01T00:00:00Z", "2026-10-01T00:00:00Z"))
-    lacuerda_index.store_artists(conn, "tabs/e/index0.html", [LCArtist("estopa", "Estopa", 160),
-                                                              LCArtist("enanitos", "Enanitos Verdes", 40)])
-    lacuerda_index.store_artist_page(conn, "estopa", artist_page("Estopa", "estopa",
-                                                                 ("como_camaron", "Como Camarón", "RRT-213")))
-    lacuerda_index.store_search(conn, SearchAnswer(songs=(
-        SearchSong("bunbury", "Enrique Bunbury", lc("lady_blue", "Lady Blue", "R-1")),), stated=1))
-    queries = ["de musica ligera", "corazon de tiza", "estopa", "estopa como camaron", "como camaron",
-               "enanitos verdes", "lamento boliviano", "lady blue", "bunbury", "nadie sabe", "soda stereo", "fito"]
-    return [{"fn": "caracole.lacuerda_search.answered", "case": "a library and an index", "fixture": dump_fixture(conn),
-             "args": [queries], "out": [lacuerda_search.answered(conn, q) for q in queries]}]
+def wanted_records(directory: Path) -> list[dict[str, Any]]:
+    """``wanted``: over LaCuerda's listings read to E alone, then whole: an artist whose page is read (Estopa), one
+    whose isn't (Enanitos Verdes), one a search's answer brought (Enrique Bunbury), and two songs of yours, which are
+    no answer of LaCuerda's."""
+    queries = ["de musica ligera", "corazon de tiza", "estopa", "estopa como camaron", "como camaron", "estopa otra cosa",
+               "enanitos verdes", "enanitos verdes lamento boliviano", "los enanitos verdes", "lamento boliviano",
+               "lady blue", "bunbury", "enrique bunbury", "nadie sabe", "soda stereo", "fito", "fito páez",
+               "manu chao me gustas tu", "enanitos", "sol y luz"]
+    records = []
+    for case, whole in (("its listings read to E", False), ("its listings read whole", True)):
+        conn = fresh(directory, "whole" if whole else "part")
+        add_song(conn, "Soda Stereo", "De Música Ligera")
+        add_song(conn, "Los Imaginarios", "Corazón de Tiza")
+        conn.execute("UPDATE songs SET created_at = ?, updated_at = ?", ("2026-10-01T00:00:00Z", "2026-10-01T00:00:00Z"))
+        lacuerda_index.store_artists(conn, "tabs/e/index0.html", [LCArtist("estopa", "Estopa", 160),
+                                                                  LCArtist("enanitos", "Enanitos Verdes", 40)])
+        lacuerda_index.store_artist_page(conn, "estopa", artist_page("Estopa", "estopa",
+                                                                     ("como_camaron", "Como Camarón", "RRT-213")))
+        lacuerda_index.store_search(conn, SearchAnswer(songs=(
+            SearchSong("bunbury", "Enrique Bunbury", lc("lady_blue", "Lady Blue", "R-1")),), stated=1))
+        _set(conn, lacuerda_index.PAGES_KEY, '{"tabs/e/index0.html": {"pages": ["index0.html"]}}')
+        if whole:
+            _set(conn, lacuerda_index.COMPLETE_KEY, ago(days=2))
+        said = [lacuerda_search.wanted(conn, q) for q in queries]
+        records.append({"fn": "caracole.lacuerda_search.wanted", "case": case, "fixture": dump_fixture(conn),
+                        "args": [queries],
+                        "out": [[well, None if page is None else {"artist": page.artist, "listed": page.listed}]
+                                for well, page in said]})
+    return records
 
 
 def test_lacuerda_gate_jsonl(tmp_path):
-    records = [*gate_records(tmp_path / "gate"), *failure_records(tmp_path / "failures"),
-               *searches_used_records(tmp_path / "used"), *answered_records(tmp_path / "answered")]
+    records = [*gate_records(tmp_path / "gate"), *page_records(tmp_path / "page"), *wanted_records(tmp_path / "wanted")]
     check(LOOKUP / "lacuerda_gate.jsonl", jsonl(records, corpus="lookup/lacuerda_gate", made_by=MADE_BY))
 
 
@@ -877,10 +796,16 @@ def test_the_gate_says_each_state(tmp_path):
     records = gate_records(tmp_path)
     states = {r["out"]["state"] if r["out"] else None for r in records if r["fn"].endswith(".gate")}
     assert states == {None, *lacuerda_search.STATES}
-    assert any(r["out"] and r["out"]["failure"] and not r["out"]["failure"]["own"] for r in records
-               if r["fn"].endswith(".gate"))
-    answered = answered_records(tmp_path / "a")[0]["out"]
-    assert True in answered and False in answered
+
+
+def test_a_query_wants_nothing_an_artists_page_or_the_search(tmp_path):
+    part, whole = ({q: tuple(said) for q, said in zip(r["args"][0], r["out"])} for r in wanted_records(tmp_path))
+    enanitos = {"artist": "enanitos", "listed": True}
+    for said in (part, whole):
+        assert said["estopa"] == said["como camaron"] == said["lady blue"] == (True, None)  # answered: nothing to ask
+        assert said["enanitos verdes"] == said["enanitos verdes lamento boliviano"] == (False, enanitos)
+        assert said["corazon de tiza"][0] is False  # a song of yours is no answer of LaCuerda's
+    assert part["fito páez"] == (False, {"artist": "fito páez", "listed": False}) and whole["fito páez"] == (False, None)
 
 
 # --- the search ----------------------------------------------------------------------------------------------
@@ -911,11 +836,6 @@ def search_records(directory: Path) -> list[dict[str, Any]]:
     whole = _page(fixture_ref("lacuerda/search.html"))
     cut = _page(fixture_ref("lacuerda/search_cut.html"))
 
-    def failures(conn: sqlite3.Connection) -> None:
-        _set(conn, lacuerda_search.FAILED_KEY, _failures(
-            **{"corazon-tiza": (ago(minutes=10), "cut short"), "flaca": (ago(minutes=20), "kept"),
-               "gone": (ago(minutes=70), "old")}))
-
     def indexed(conn: sqlite3.Connection) -> None:
         lacuerda_index.store_artists(conn, "tabs/i/index0.html", [LCArtist("imaginarios", "Los Imaginarios", 40)])
         lacuerda_index.store_artist_page(conn, "imaginarios", artist_page(
@@ -926,7 +846,6 @@ def search_records(directory: Path) -> list[dict[str, Any]]:
     one = search_page(("uno", "Uno", [("tiza", "Tiza", "R-1")]), query="corazon tiza")
     return [
         search_scenario(directory, "a whole answer stored", "corazón de tiza", answer=whole),
-        search_scenario(directory, "a failure dropped and the rest kept", "tiza corazon", setup=failures, answer=whole),
         search_scenario(directory, "beside the index's rows, its keys made again first", "corazon de tiza",
                         setup=indexed, answer=whole),
         search_scenario(directory, "an answer of artists", "la gaviota", answer=_page(gaviotas)),
@@ -939,11 +858,10 @@ def search_records(directory: Path) -> list[dict[str, Any]]:
                         cached=(ago(days=31), whole["body"])),
         search_scenario(directory, "a cached answer that won't parse asked once more", "corazón de tiza",
                         cached=(ago(days=1), cut["body"]), answer=whole),
-        search_scenario(directory, "a page cut short records nothing", "corazón de tiza", setup=failures, answer=cut),
+        search_scenario(directory, "a page cut short records nothing", "corazón de tiza", answer=cut),
         search_scenario(directory, "a cached page and its fresh copy both cut short", "corazón de tiza",
                         cached=(ago(days=1), cut["body"]), answer=cut),
-        search_scenario(directory, "a block records nothing", "corazón de tiza", setup=failures,
-                        answer=_page("Forbidden", status=403)),
+        search_scenario(directory, "a block records nothing", "corazón de tiza", answer=_page("Forbidden", status=403)),
         search_scenario(directory, "a server's error", "corazón de tiza", answer=_page("x", 500)),
         search_scenario(directory, "a 404 is no answer", "corazón de tiza", answer=_page("x", 404)),
         search_scenario(directory, "no budget", "corazón de tiza", budget=0),
@@ -961,8 +879,7 @@ def test_the_search_stores_its_answer_or_records_nothing(tmp_path):
     records = search_records(tmp_path)
     stored = records[0]["out"]
     assert stored["requests"] == [f"GET {search_url('corazón de tiza')}"]
-    assert set(stored["kv"]) == {lacuerda_index.KEYS_KEY, lacuerda_search.KV_PREFIX + "corazon-tiza",
-                                 lacuerda_search.FAILED_KEY}
+    assert set(stored["kv"]) == {lacuerda_index.KEYS_KEY, lacuerda_search.KV_PREFIX + "corazon-tiza"}
     assert stored["rows"]["lacuerda_index"]
     raised = {r["case"]: r["raises"]["type"] for r in records if "raises" in r}
     assert raised == {"a page cut short records nothing": "LaCuerdaParseError",
@@ -973,8 +890,8 @@ def test_the_search_stores_its_answer_or_records_nothing(tmp_path):
     for r in records:
         if "raises" in r:
             assert not r["after"]["kv"] and not r["after"]["rows"], r["case"]
-    assert records[5]["out"]["requests"] == []
-    assert len(records[8]["out"]["requests"]) == 1
+    assert records[4]["out"]["requests"] == []
+    assert len(records[7]["out"]["requests"]) == 1
 
 
 # --- the sheets (lane lacuerda-sheets) ---------------------------------------------------------------------------
@@ -1800,10 +1717,10 @@ class _Open:
 def command_record(w: SheetWorld, case: str, command: str, answers: dict[str, dict[str, Any]] | None = None, *,
                    cache: dict[str, Any] | None = None, **kw: Any) -> dict[str, Any]:
     """``caracole lacuerda --artist NAME`` (``command`` "artist", ``kw.artist``) or ``--search QUERY --progress``
-    (``search``, ``kw.query`` and ``kw.auto``) as caracole serve queues it, at the record's now, through the record's
-    client, whose budget is the one ``make_client`` gives the command (the lookup's what this hour's lookups leave; the
-    search's one request) and whose events are logged under the command's run; ``out.result`` its ``{"lines"}``, every
-    line it prints, the last one its runner's. The computer's search first stores the artist pages its HTTP cache
+    (``search``, ``kw.query``) as caracole serve queues it, at the record's now, through the record's client, whose
+    budget is the one ``make_client`` gives the command (what this hour's lookups leave of a lookup's) and whose events
+    are logged under the command's run; ``out.result`` its ``{"lines"}``, every line it prints, the last one its
+    runner's. The computer's search first stores the artist pages its HTTP cache
     holds (``backfill_cached``), of a folder of its own here, as the phone stores each page as it reads it."""
     from contextlib import nullcontext
 
@@ -1811,15 +1728,13 @@ def command_record(w: SheetWorld, case: str, command: str, answers: dict[str, di
     from caracole.commands import lyrics as cmd
 
     cfg = types.SimpleNamespace(provider=lambda name: config.DEFAULT_PROVIDERS[name], cache_dir=w.dir / "no-cache")
-    search = command == "search"
-    run = f"{SEARCH_RUN}{NOW_STAMP}" if search else None
-    budget = 1 if search else _common.lookup_policy(cfg, w.conn, "lacuerda", NOW).budget
+    budget = _common.lookup_policy(cfg, w.conn, "lacuerda", NOW).budget
 
     def call(made):
         lines: list[str] = []
 
         def make_client(cfg_, conn, provider, run_id, *, policy=None, interactive=False):
-            assert provider == "lacuerda" and interactive and run_id == (run or f"lookup:{NOW_STAMP}"), run_id
+            assert provider == "lacuerda" and interactive and run_id == f"lookup:{NOW_STAMP}", run_id
             return _Kept(made["lacuerda"], policy or _common.lookup_policy(cfg_, w.conn, provider, NOW))
 
         with mock.patch.object(cmd, "exclusive", lambda *a, **k: nullcontext()), \
@@ -1827,14 +1742,14 @@ def command_record(w: SheetWorld, case: str, command: str, answers: dict[str, di
                 mock.patch.object(cmd, "make_client", make_client), \
                 mock.patch.object(cmd, "utcnow", lambda: NOW), \
                 mock.patch("typer.echo", lines.append):
-            if search:
-                cmd._lacuerda_search(cfg, kw["query"], auto=kw["auto"], progress=True)
+            if command == "search":
+                cmd._lacuerda_search(cfg, kw["query"], progress=True)
             else:
                 cmd._lacuerda_artist(cfg, kw["artist"])
         return {"lines": lines}
 
     return w.record(f"caracole.commands.lyrics._lacuerda_{command}", case, call, {"command": command, **kw}, answers,
-                    cache, budget, run=run, library=False)
+                    cache, budget, library=False)
 
 
 def _cooling(w: SheetWorld) -> None:
@@ -1915,82 +1830,86 @@ def command_records(directory: Path) -> list[dict[str, Any]]:
     # lacuerda --search --progress
     tiza = "corazón de tiza"
     key = lacuerda_search.query_key(tiza)
-    w = world()
-    records.append(command_record(w, "no word of four letters: nothing asked", "search", query="sol y luz", auto=True))
-    w = world()
-    records.append(command_record(w, "songs found, in the index now", "search",
-                                  {f"GET {search_url(tiza)}": whole}, query=tiza, auto=True))
-    w = world()
-    records.append(command_record(w, "more songs than it shows", "search", {f"GET {search_url(tiza)}": _page(search_page(
+
+    def search(w: SheetWorld, case: str, query: str = tiza, answers: dict[str, dict[str, Any]] | None = None, **kw: Any) -> None:
+        records.append(command_record(w, case, "search", answers, query=query, **kw))
+
+    def listed(*artists: tuple[str, str, int]) -> SheetWorld:
+        """A world where LaCuerda's listings are read whole, these artists in them."""
+        w = world()
+        w.listing(*artists)
+        _set(w.conn, lacuerda_index.COMPLETE_KEY, ago(days=2))
+        return w
+
+    search(world(), "no word of four letters: nothing asked", "sol y luz")
+    search(listed(), "songs found, in the index now", answers={f"GET {search_url(tiza)}": whole})
+    search(listed(), "more songs than it shows", answers={f"GET {search_url(tiza)}": _page(search_page(
         ("imaginarios", "Los Imaginarios", [("corazon_de_tiza", "Corazón de Tiza", "RT-12")]),
-        ("otros", "Otros", [("tiza", "Tiza", "R-1")]), stated=40, pages=3))}, query=tiza, auto=False))
-    w = world()
-    records.append(command_record(w, "a count past a 64-bit integer, said whole", "search",
-                                  {f"GET {search_url(tiza)}": _page(search_page(
-                                      ("imaginarios", "Los Imaginarios", [("corazon_de_tiza", "Corazón de Tiza", "RT-12")]),
-                                      stated=PAST_A_LONG, pages=2))}, query=tiza, auto=False))
-    w = world()
-    gaviotas = artists_search_page([("bragas_de_la_gaviota", "Las Bragas de la Gaviota", 1), ("gaviota", "Gaviota", 12)])
-    records.append(command_record(w, "artists alone", "search", {f"GET {search_url('la gaviota')}": _page(gaviotas)},
-                                  query="la gaviota", auto=True))
-    w = world()
-    records.append(command_record(w, "nothing found", "search",
-                                  {f"GET {search_url('la flaca')}": _page(search_page(query="flaca"))},
-                                  query="la flaca", auto=True))
-    w = world()
-    _set(w.conn, lacuerda_search.KV_PREFIX + key,
-         '{"at": "%s", "songs": 3, "artists": 0, "stated": 3}' % ago(days=12))
-    records.append(command_record(w, "asked within 30 days: what it answered then", "search", query="tiza corazón",
-                                  auto=True))
-    w = world()
+        ("otros", "Otros", [("tiza", "Tiza", "R-1")]), stated=40, pages=3))})
+    search(listed(), "a count past a 64-bit integer, said whole", answers={f"GET {search_url(tiza)}": _page(search_page(
+        ("imaginarios", "Los Imaginarios", [("corazon_de_tiza", "Corazón de Tiza", "RT-12")]),
+        stated=PAST_A_LONG, pages=2))})
+    gaviotas = artists_search_page([("bragas_de_la_gaviota", "Las Bragas de la Gaviota", 1), ("sirenas", "Sirenas", 12)])
+    search(listed(), "artists alone", "la gaviota", {f"GET {search_url('la gaviota')}": _page(gaviotas)})
+    search(listed(), "nothing found", "la flaca", {f"GET {search_url('la flaca')}": _page(search_page(query="flaca"))})
+    w = listed()
+    _set(w.conn, lacuerda_search.KV_PREFIX + key, '{"at": "%s", "songs": 3, "artists": 0, "stated": 3}' % ago(days=12))
+    search(w, "asked within 30 days: what it answered then", "tiza corazón")
+    w = listed()
     _set(w.conn, lacuerda_search.KV_PREFIX + key, '{"at": "%s", "songs": 1, "artists": 0, "stated": 1}' % ago(days=1))
-    records.append(command_record(w, "asked yesterday for one song", "search", query=tiza, auto=False))
-    w = world()
+    search(w, "asked yesterday for one song")
+    w = listed(("soda_stereo", "Soda Stereo", 2))
+    lacuerda_index.store_artist_page(w.conn, "soda_stereo", small_artist("Soda Stereo", ("persiana", "Persiana Americana",
+                                                                                          "RT-12")))
+    search(w, "the index answers it well already: nothing asked", "soda stereo persiana americana")
+    w = listed()
     s = w.song("Los Imaginarios", "Corazón de Tiza", lyrics=None)
     assert s
-    records.append(command_record(w, "your library answers it already: nothing asked", "search",
-                                  query="los imaginarios corazón de tiza", auto=True))
+    search(w, "a song of yours is no answer: asked", answers={f"GET {search_url(tiza)}": whole})
     w = world()
     _cooling(w)
-    records.append(command_record(w, "cooling down after a block: nothing asked", "search", query=tiza, auto=True))
+    search(w, "cooling down after a block: nothing asked")
     w = world()
     _hour_spent(w)
-    records.append(command_record(w, "this hour's lookup requests spent", "search", query=tiza, auto=False))
+    search(w, "this hour's lookup requests spent")
+    w = listed()
+    _hour_spent(w, 59)
+    search(w, "the hour's last lookup request: asked", answers={f"GET {search_url(tiza)}": whole})
+    search(listed(), "from the cache: nothing sent, no good run recorded",
+           cache={f"GET {search_url(tiza)}": cached(fixture_ref("lacuerda/search.html"), ago(days=3))})
+    search(world(), "a block: its cooldown begun, nothing recorded asked", answers={f"GET {search_url(tiza)}": _page("Forbidden", 403)})
+    search(world(), "a server's error: counted, nothing recorded asked", answers={f"GET {search_url(tiza)}": _page("x", 500)})
+    search(world(), "a page cut short is an error",
+           answers={f"GET {search_url(tiza)}": _page(fixture_ref("lacuerda/search_cut.html"))})
+    # The page of the artist the query names.
+    stereo = ("soda_stereo", "Soda Stereo", 14)
+    search(listed(stereo), "an artist it lists, unread: their page, in the search's place", "soda stereo", {f"GET {SODA}": soda})
+    search(listed(stereo), "their song, on their page: no search", "soda stereo persiana americana", {f"GET {SODA}": soda})
+    theirs = "soda stereo corazón de tiza"
+    search(listed(stereo), "a song their page lacks: the search too", theirs,
+           {f"GET {SODA}": soda, f"GET {search_url(theirs)}": whole})
+    w = listed(stereo)
+    _hour_spent(w, 59)
+    search(w, "a song their page lacks, the hour's last request spent on the page", theirs, {f"GET {SODA}": soda})
+    search(listed(stereo), "their page fails: not read, nothing recorded asked", "soda stereo", {f"GET {SODA}": _page("x", 500)})
+    nothing = _page(search_page(query="soda stereo"))
+    asked_soda = f"GET {search_url('soda stereo')}"
+    search(world(), "a name its listings don't reach: the search, then their page by that name", "soda stereo",
+           {asked_soda: nothing, f"GET {SODA}": soda})
     w = world()
-    _set(w.conn, lacuerda_search.FAILED_KEY, _failures(**{key: (ago(minutes=10), "LaCuerda failed: cut short")}))
-    records.append(command_record(w, "sent by the page: its own search failed within the hour", "search",
-                                  query=tiza, auto=True))
+    search(w, "that name has no page: what the search found, both asked", "soda stereo",
+           {asked_soda: nothing, f"GET {SODA}": soft_404("soda_stereo")})
+    search(w, "asked for both within 30 days: nothing asked", "soda stereo")
     w = world()
-    _set(w.conn, lacuerda_search.FAILED_KEY, _failures(**{key: (ago(minutes=10), "LaCuerda failed: cut short")}))
-    records.append(command_record(w, "by hand, its failure within the hour: asked, the failure gone", "search",
-                                  {f"GET {search_url(tiza)}": whole}, query=tiza, auto=False))
+    _set(w.conn, lacuerda_search.KV_PREFIX + "soda-stereo",
+         '{"at": "%s", "songs": 0, "artists": 0, "stated": 0}' % ago(days=2))
+    search(w, "searched within 30 days, no page asked for then: the page alone", "soda stereo", {f"GET {SODA}": soda})
     w = world()
-    _set(w.conn, lacuerda_search.FAILED_KEY, _failures(
-        **{"flaca": (ago(minutes=5), "one"), "gaviota": (ago(minutes=15), "two"), "nandu": (ago(minutes=25), "three")}))
-    records.append(command_record(w, "sent by the page once three searches failed within the hour", "search",
-                                  query=tiza, auto=True))
-    w = world()
-    _event(w.conn, f"{SEARCH_RUN}2026-11-03T11:40:00Z", ago(minutes=20), n=20)
-    records.append(command_record(w, "sent by the page with the hour's searches it sends by itself spent", "search",
-                                  query=tiza, auto=True))
-    w = world()
-    _event(w.conn, f"{SEARCH_RUN}2026-11-03T11:40:00Z", ago(minutes=20), n=20)
-    records.append(command_record(w, "by hand with the page's searches spent: asked", "search",
-                                  {f"GET {search_url(tiza)}": whole}, query=tiza, auto=False))
-    w = world()
-    records.append(command_record(w, "from the cache: nothing sent, no good run recorded", "search", query=tiza,
-                                  auto=True, cache={f"GET {search_url(tiza)}": cached(fixture_ref("lacuerda/search.html"),
-                                                                                      ago(days=3))}))
-    w = world()
-    records.append(command_record(w, "a block: its cooldown begun, no failure kept", "search",
-                                  {f"GET {search_url(tiza)}": _page("Forbidden", 403)}, query=tiza, auto=True))
-    w = world()
-    records.append(command_record(w, "a server's error: counted and kept an hour", "search",
-                                  {f"GET {search_url(tiza)}": _page("x", 500)}, query=tiza, auto=True))
-    w = world()
-    records.append(command_record(w, "a page cut short: an error kept an hour", "search",
-                                  {f"GET {search_url(tiza)}": _page(fixture_ref("lacuerda/search_cut.html"))},
-                                  query=tiza, auto=False))
+    search(w, "their page fails after the search: not read, the search kept", "soda stereo",
+           {asked_soda: nothing, f"GET {SODA}": _page("x", 500)})
+    # an ask of its own, never the same second's: the phone knows a command's answers by its run, which is that
+    w.conn.execute("UPDATE events SET run = 'lookup:2026-11-03T11:30:00Z', at = '2026-11-03T11:30:00Z'")
+    search(w, "asked again: the page alone", "soda stereo", {f"GET {SODA}": soda})
     return records
 
 

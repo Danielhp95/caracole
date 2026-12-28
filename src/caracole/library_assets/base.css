@@ -126,23 +126,6 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 .app a { display: inline-block; padding: 4px 0; text-decoration: none; }
 @media (hover: hover) { .app a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .app .mark { flex: none; width: auto; height: 1.5em; color: var(--text); }
-.links { display: flex; flex-wrap: wrap; gap: 8px; }
-.navlink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-b);
-  border: 1px solid var(--border); background: var(--surface); text-decoration: none; font-weight: 600; }
-.navlink:hover { border-color: var(--border-strong); }
-.navlink .n { min-width: 22px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent);
-  font-size: .78rem; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
-/* The header of the pages caracole serve writes itself (web/top.py): the logo and the name, which lead home, the page's
-   title after them, its links at the end, all one line; a muted line under it for what the page is of. On a phone the
-   mark alone leads, a thumb's target. */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 0 6px; }
-.top .app { display: inline-flex; flex: none; align-items: center; gap: 7px; margin: 0; text-decoration: none; }
-@media (hover: hover) { .top .app:hover .word { text-decoration: underline; text-underline-offset: 3px; } }
-.top .sep { flex: none; color: var(--muted); font-size: 1.3rem; line-height: 1; }
-.top h1 { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; font-size: 1.3rem; line-height: 1.25;
-  letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
-.top .links { flex: none; margin-left: auto; }
-.top .navlink { padding: 0 14px; font-size: .92rem; }
 /* Which library the page shows (library_name.py): its name after caracole's, muted, behind a thin rule, and the badge
    of a library that isn't the usual one ("Scratch library", "Demo") after it, a pill in --wanted's colours with a
    dashed edge. On a phone, with a badge, the two are a line of their own under the header; with none, the name is in
@@ -151,17 +134,9 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
   padding-left: 12px; border-left: 1px solid var(--border-strong); color: var(--muted); font-size: .95rem;
   font-weight: 600; letter-spacing: normal; line-height: 1.3; text-transform: none; }
 .libname .name { min-width: 0; max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.libname .scratch { flex: none; padding: 1px 9px; border: 1px dashed currentColor; border-radius: var(--radius-pill);
+.libname .scratch, .head .scratch { flex: none; padding: 1px 9px; border: 1px dashed currentColor; border-radius: var(--radius-pill);
   color: var(--wanted); background: var(--wanted-bg); font-size: .72rem; font-weight: 750; letter-spacing: .06em;
   line-height: 1.5; text-transform: uppercase; white-space: nowrap; }
-@media (max-width: 559px) {
-  .top .app .word, .top .libname:not(:has(.scratch)) { position: absolute; width: 1px; height: 1px; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .top .libname { order: 1; flex-basis: 100%; padding-left: 0; border-left: 0; }
-}
-@media (pointer: coarse) {
-  .top .app { min-width: 44px; min-height: 44px; justify-content: center; }
-}
 /* Every button's corners are --radius-b, filled with the accent or not. */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px;
   border-radius: var(--radius-b); border: 1px solid var(--border); background: var(--raised); color: var(--text); font: inherit;
@@ -172,6 +147,11 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
   font-weight: 650; }
 .btn.primary:hover { background-color: var(--accent-hover); border-color: var(--accent-hover); }
 .btn.small { min-height: 36px; padding: 0 11px; font-size: .85rem; }
+/* No press is words alone (the owner's picks 3A and 4D of 2026-12-28): one of a setting's kind has a thin edge (Clear,
+   Hide), one at a song's line or beside its words none, with a glyph in the accent for what it does (Undo, Fetch). */
+.btn.edge { border-color: var(--border-strong); font-weight: 600; }
+.btn.soft { gap: 6px; border-color: transparent; font-weight: 600; white-space: nowrap; }
+.btn.soft svg.glyph { flex: none; width: 1.1em; height: 1.1em; color: var(--accent); }
 .badge { padding: 2px 9px; border-radius: var(--radius-pill); font-size: .75rem; font-weight: 650; white-space: nowrap; }
 .badge.found, .badge.done { color: var(--found); background: var(--found-bg); }
 .badge.wanted, .badge.queued, .badge.running { color: var(--wanted); background: var(--wanted-bg); }
@@ -179,6 +159,14 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padd
 .badge.review { color: var(--review); background: var(--review-bg); }
 .badge.auto { color: var(--auto); background: var(--auto-bg); }
 .badge.failed { color: var(--failed); background: var(--failed-bg); }
+/* A site's mark, where a thing came from or goes to: its icon, else its letters. */
+.source { flex: none; display: inline-grid; place-items: center; width: calc(16 * var(--sp)); height: calc(16 * var(--sp));
+  border-radius: var(--radius-s); vertical-align: calc(-3 * var(--sp)); }
+/* A site with no icon (yet), or no site: a badge a little bigger than an icon, so its letters read. */
+.source.letters, .source.glyph { width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s); background: var(--raised); color: var(--text); font-size: 10px; font-weight: 750;
+  letter-spacing: -.02em; line-height: 1; vertical-align: calc(-5 * var(--sp)); }
+.source.glyph { font-size: 12px; font-weight: 600; }
 .f { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: .85rem; font-weight: 600; }
 .f em { font-style: normal; font-weight: 500; }
 .f input { width: 100%; height: 44px; padding: 0 12px; border-radius: var(--radius-b); border: 1px solid var(--control-edge);
@@ -207,5 +195,5 @@ details[open]:not(.picker, .gp-pop, .pre) > summary::after { transform: rotate(1
   .btn, .btn.small { min-height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .navlink { transition: background-color .12s, border-color .12s; }
+  .btn, .wide { transition: background-color .12s, border-color .12s; }
 }

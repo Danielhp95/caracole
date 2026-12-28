@@ -15,6 +15,7 @@ import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.Pace
 import io.github.danielhp95.caracole.core.share.ShareLinks.Linked
 import io.github.danielhp95.caracole.core.share.ShareLinks.Read
+import io.github.danielhp95.caracole.core.youtube.Thumbs
 import java.io.File
 import java.time.Instant
 
@@ -42,6 +43,22 @@ object ShareAsk {
     const val RUN = "lookup:share:"
 
     fun runId(now: Instant): String = RUN + Stamps.of(now)
+
+    /** The provider a song's cover or an artist's photo is asked of, whichever service's (config.py's "covers"). */
+    const val COVERS = "covers"
+
+    /** The statuses a picture's answer is read in: itself, or none there. */
+    val PICTURE_ACCEPT: Set<Int> = setOf(200, 404)
+
+    /** The largest picture shown, in bytes. */
+    private const val PICTURE_BYTES = 1 shl 20
+
+    /** The picture at [address] ([Read.Named.picture], [Read.Artist.picture]) as its host answered it, once: read from
+     * the cache alone, its bytes when they are a JPEG and nothing else; null for one not asked for yet, one that isn't
+     * there, or bytes that are none. */
+    fun picture(address: String, cacheDir: File): ByteArray? =
+        CachedAnswers(COVERS, cacheDir).cached(address, PICTURE_ACCEPT)?.takeIf { it.status == 200 }
+            ?.let { Thumbs.checkedJpeg(it.content, PICTURE_BYTES) }
 
     /** Why [linked]'s service can't be asked at all ([PhoneConfig.provider]'s `enabled`), or null. */
     fun off(linked: Linked, cfg: PhoneConfig): Read? {
@@ -103,7 +120,7 @@ object ShareAsk {
      * happens), through [clients] at [cfg]'s settings; a block alerts [alerts] once. */
     fun ask(db: Db, linked: Linked, clients: Clients, alerts: Alerts, cfg: PhoneConfig, now: Instant): Read {
         off(linked, cfg)?.let { return it }
-        if (linked is ShareLinks.NoSong) return ShareLinks.answer(linked) { _, _ -> error("no request for it") }
+        if (linked.requests == 0) return ShareLinks.answer(linked) { _, _ -> error("no request for it") }
         val provider = linked.service.provider
         val ask = InteractiveAsk(clients, db, runId(now), now, alerts, cfg)
         try {

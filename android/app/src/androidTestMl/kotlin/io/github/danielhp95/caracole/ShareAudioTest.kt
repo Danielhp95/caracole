@@ -136,7 +136,7 @@ class ShareAudioTest {
         share("audio/mpeg", uri("Calla Lake - River Road.mp3", clip()))
         shownAt("the audio file's page", "/share/audio?upload=")
         val upload = loaded()!!.substringAfter("upload=")
-        assertEquals("Calla Lake - River Road.mp3 · MP3 · 0:20", text(".lede"))
+        assertEquals("Calla Lake - River Road.mp3MP3 · 0:20", text(".row-name"))
         assertEquals("Calla Lake", value("form[action=\"/audio\"] input[name=artist]"))
         assertEquals("River Road", value("form[action=\"/audio\"] input[name=title]"))
         assertEquals(listOf(".upload-$upload.mp3"), staged())
@@ -203,7 +203,7 @@ class ShareAudioTest {
         Assume.assumeTrue("a phone that makes sheets with no models", why != null)
         share("audio/mpeg", uri("Calla Lake - River Road.mp3", clip()))
         shownAt("the audio file's page", "/share/audio?name=")
-        assertEquals("No sheets from audio files here: $why.", text(".message"))
+        assertEquals("No sheets from audio files here: $why.", text(".lead"))
         assertEquals(0, (evaluate("document.querySelectorAll('form[action=\"/audio\"]').length") as Number).toInt())
         assertEquals(emptyList<String>(), staged())
     }

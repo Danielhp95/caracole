@@ -1,7 +1,7 @@
 /* A message at the foot (message.js, body.html's #say): a dark box over the page's foot, in the middle, as wide as its
    words up to 560 px, the words and one action at most. The region itself lets every tap through; the box takes its
-   own. While it shows, body.saying and --say-h (its height) lift the tray above it (library.css); Select's bar, fixed
-   at the foot too, lifts it by its height (--say-lift, message.js), and it is drawn over the bar. */
+   own. While it shows, body.saying and --say-h (its height) lift the tray above it (library.css); Select's panel, fixed
+   at the foot too, lifts it by its height (--say-lift, message.js), and it is drawn over it. */
 .say { position: fixed; left: 16px; right: 16px; z-index: 11;
   bottom: calc(16px + max(var(--say-lift, 0px), env(safe-area-inset-bottom)));
   display: flex; justify-content: center; pointer-events: none; }
@@ -17,20 +17,3 @@
 @media (prefers-color-scheme: dark) {
   .say-box { --say-accent: #b4441e; }
 }
-/* A question's answers (message.js ask): buttons drawn as the action's link is. */
-button.say-go { border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }
-.say-answer + .say-answer { margin-left: 0; }
-/* A question's box (.asking, while it waits): its words have the box's width and its answers are a row under them,
-   at the box's end (the owner's ask of 2026-12-04: beside the words, two buttons took half a phone's box and left
-   the words a narrow column). */
-.say-box.asking { flex-wrap: wrap; row-gap: 0; padding-top: 8px; }
-.say-box.asking > .say-text { flex-basis: 100%; margin: 4px 12px 2px 0; }
-/* A job on its way (message.js going: a Redraw's "120 / 312 sheets redrawn"): its words, then its bar under them,
-   the box's width, library.js's progress.step-fill drawn in the action's colour on the box's. */
-.say-box.going { flex-wrap: wrap; row-gap: 6px; padding: 8px 16px 12px; }
-.say-box.going > .say-text { flex-basis: 100%; margin: 4px 0 0; }
-.say-box.going > .step-fill { display: block; flex: 0 0 100%; width: 100%; height: 4px; appearance: none; border: 0;
-  border-radius: 2px; background: color-mix(in srgb, var(--bg) 25%, transparent); color: var(--say-accent);
-  overflow: hidden; }
-.say-box.going > .step-fill::-webkit-progress-value { background: var(--say-accent); }
-.say-box.going > .step-fill::-moz-progress-bar { background: var(--say-accent); }

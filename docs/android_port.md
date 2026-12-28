@@ -265,7 +265,7 @@ Without it, a song could read in one key on the phone and another on the compute
 | Guitar Pro files from gtptabs.com, harmonica tabs, game tabs, MuseScore links | yes | part of lookups and indexing |
 | Guitar Pro files drawn and played on the phone | yes, small | alphaTab is JavaScript: ship its bundle as an asset, reuse the Guitar Pro page |
 | The whole library page: filters, cards, the Sites tab, the Requests tab | yes, medium | its JavaScript reused, the routes behind it in Kotlin |
-| Sheet versions: Keep it, Make this the one, Make this my version | yes, medium | part of a lookup, plus per-song settings |
+| Sheet versions: Keep it, Make it the default, Make this my version | yes, medium | part of a lookup, plus per-song settings |
 | LaCuerda's own search (Ask LaCuerda) | yes, small | one request, behind its gate, as on the computer |
 | Review of an uncertain match | yes, small | a page and the matcher |
 | Add, remove, and removed songs staying removed | yes, small | needed for sync anyway |
@@ -368,7 +368,8 @@ through `CorpusOnDeviceTest`, under Android's runtime (AGENTS.md, "android/", ha
   alerts on Android's notifications; backups, daily and by hand, exported and restored. And, by the owner's later
   choice (2026-11-10), a song shared from a music app, read from its text or by asking its service once: by the
   share's page itself only when the app or caracole's own page opened it (`Sec-Fetch-Site` none or same-origin, the
-  owner's choice of 2026-11-15), else by its Read the link, a form posted with the form token.
+  owner's choice of 2026-11-15), else by its Read the link, a form posted with the form token. An artist shared the same
+  way has a page too, and both their picture on top (the owner's choice of 2026-12-28).
 - **The sync redesign**: the library page's sync sheet on both sides (the computer's Sync tab, the phone's bar), its
   three parts (library, songbooks, indexes), a card for each conflict, a summary of what it did; a `.caracole` file
   exported and imported on either side; Sync on Wi-Fi by itself, which leaves each conflict for a notification; sync

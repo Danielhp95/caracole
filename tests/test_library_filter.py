@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 import pytest
 from helpers import browser, cards
 from helpers.browser import CHROMIUM_MARKS
+from helpers.looks import EDGE, look
 
 from caracole.library import keep_file, song_dir
 from caracole.library_page import build_library_page, write_library_page
@@ -150,7 +151,7 @@ def test_new_songbook_starts_picking_in_the_library_as_it_was_left(shelf, tmp_pa
         assert page.js("document.activeElement === document.querySelector('.pick-name')")  # its name, to type
         assert page.js(TITLES) == ["Hysteria", "Wonderwall"]
         page.click("#list article.line")  # a tap anywhere on a line picks it, on the filtered list
-        assert page.wait(f"{count} === '1 selected'")
+        assert page.wait(f"{count} === '1 song picked'")
         assert page.js("document.querySelector('#list article.picked h3').textContent") == "Hysteria"
         assert leave() == "tab-library"
         page.js("[...document.querySelectorAll('#list article.line')].find((l) => l.querySelector('h3').textContent === "
@@ -160,7 +161,7 @@ def test_new_songbook_starts_picking_in_the_library_as_it_was_left(shelf, tmp_pa
                 ".textContent === 'Wonderwall')).querySelectorAll('button')].find((b) => b.checkVisibility() && "
                 "/^Add to a songbook/.test(b.getAttribute('aria-label'))).id = 'add-to-book'")
         page.click("#add-to-book")
-        assert page.wait(f"document.body.classList.contains('selecting') && {count} === '2 selected'"), page.js(count)
+        assert page.wait(f"document.body.classList.contains('selecting') && {count} === '2 songs picked'"), page.js(count)
         assert leave() == "add-to-book"  # the picks stay, for when Select is on again
 
 
@@ -330,6 +331,7 @@ def test_clear_lets_every_filter_go_but_the_search(shelf, laptop):
         if clear == "#clear-all":
             laptop.click("#filter")
             assert laptop.wait(f"{PANEL}.open")
+        assert laptop.js(look(clear)) == EDGE, clear
         laptop.click(clear)
         assert laptop.wait(f"{TITLES}.length === 2"), laptop.js(TITLES)
         assert parse_qs(laptop.js("location.hash.slice(1)")) == {"q": ["dylan"]}, clear

@@ -162,18 +162,6 @@ object LaCuerda {
         return siteArtist(db, hit)
     }
 
-    /** One artist of LaCuerda's index by their name, as LaCuerda writes it or as you do (each of the name's forms
-     * too), as [lacuerdaArtist] gives them: the one the index holds most of; null for a name it has no artist by. */
-    fun lacuerdaArtistNamed(db: Db, name: String): SiteArtist? {
-        val keys = nameKeys(name)
-        if (keys.isEmpty()) return null
-        val slug = db.one("SELECT artist_slug FROM lacuerda_index WHERE artist_key IN (${keys.joinToString(", ") { "?" }}) " +
-                              "GROUP BY artist_slug ORDER BY COUNT(*) DESC, artist_slug LIMIT 1", *keys.toTypedArray()) {
-            it.text(0)!!
-        } ?: return null
-        return lacuerdaArtist(db, slug)
-    }
-
     /** The songs LaCuerda's index holds of an artist, most popular first, as LaCuerda orders them; none until caracole
      * has read their page. With [title], only those whose title it matches, best first. */
     fun lacuerdaSongs(db: Db, slug: String, title: String? = null): List<SiteHit> =

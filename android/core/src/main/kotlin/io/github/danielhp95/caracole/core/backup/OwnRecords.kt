@@ -50,7 +50,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object OwnRecords {
     /** Records kept by their whole key. */
     val KEYS: Set<String> = setOf(
-        "phone:settings", "phone:computer", "phone:behind-said", "phone:schema", "lacuerda:search-failed", "ug:link-failed",
+        "phone:settings", "phone:computer", "phone:behind-said", "phone:schema", "ug:link-failed",
         MergedIndexes.KEY, "youtube-outdated", "youtube-outdated:hits", "phone:youtube-auto", "youtube-runs",
         "phone:catalogues-check", DayBudget.BENCH,
         "ug:sitemaps", "gtptabs:sitemaps", "harptabs:sitemaps", "gametabs:sitemaps", "ireal:sitemaps", "ireal:forums",

@@ -237,7 +237,7 @@ def test_a_version_you_chose_offers_caracoles_pick_back(tmp_path):
         assert b.wait("document.querySelector('#ver-acts .cmd') !== null")
         cmd = b.js("document.querySelector('#ver-acts .cmd').textContent")
     assert shown["line"] == "Chords · Ver 6 of 13 · ★ 4.58 (180)"
-    assert shown["acts"] == [["Back to our pick", None]]
+    assert shown["acts"] == [["Let caracole pick", None]]
     assert cmd == f"caracole versions {DISPLAY} --clear"
 
 

@@ -38,8 +38,10 @@ class Response(
     var data: JsonObject? = null,
 )
 
-/** A route's refusal, which App answers as the message page, or as JSON to the page's script. */
-class Refused(val status: Int, val title: String, message: String, val reload: Boolean = false) : Exception(message)
+/** A route's refusal, which App answers as the message page, or as JSON to the page's script; [link], an address and its
+ * words, a better place to go than the library. */
+class Refused(val status: Int, val title: String, message: String, val reload: Boolean = false,
+              val link: Pair<String, String>? = null) : Exception(message)
 
 fun interface GetAnswer {
     fun answer(request: Request): Response

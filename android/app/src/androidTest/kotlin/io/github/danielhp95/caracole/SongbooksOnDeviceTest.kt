@@ -74,7 +74,7 @@ class SongbooksOnDeviceTest {
                 waitUntil("song $id's box") { js("Boolean(document.querySelector('#list [data-id=\"$id\"] .pick input'))") == true }
                 click("#list [data-id=\"$id\"] .pick input")
             }
-            assertEquals("2 selected", js("document.querySelector('.pick-count').textContent"))
+            assertEquals("2 songs picked", js("document.querySelector('.pick-count').textContent"))
             js("""(() => { const name = document.querySelector('.pick-name'); name.value = 'Beach nights';
                 name.dispatchEvent(new Event('input', {bubbles: true})); })()""")
             click(".pickbar-form button[type=submit]")

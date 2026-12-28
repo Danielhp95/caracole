@@ -29,24 +29,26 @@ object PageIcon {
 }
 
 /**
- * pages.py's message page: an error said plainly, and the way back; its style and policy from
- * caracole/page/message.json (pages.PAGE_STYLE as library_assets/' files it begins with and its own rules, and
- * PAGE_CSP). The page names the library the phone shows, with the
- * phone's badge ([PHONE_BADGE]), as caracole serve's pages name its; [link], a page to go to instead, before the way
- * back. Its data is `{"error": message}`, what a page's script reads in its place.
+ * pages.py's pages, the ones the phone writes itself: one column, an × and the page's own name over it, in the look of
+ * the library page's song card ([html]; its parts, Parts), and what a request came to when it is no page ([page]). Its
+ * style, policy and glyphs are caracole/page/message.json's (pages.STYLESHEETS, library_assets/' files; PAGE_CSP;
+ * parts.GLYPHS). The tab's title and icon name the library the phone shows, with the phone's badge ([PHONE_BADGE]).
  */
 object MessagePage {
-    /** The badge every page the phone writes itself shows beside the library's name (ServerControls.badge's). */
+    /** The badge every page the phone writes itself names its library with (ServerControls.badge's). */
     const val PHONE_BADGE = LibraryName.PHONE_BADGE
     const val HTML = "text/html; charset=utf-8"
 
     private val page: JsonObject by lazy { Json.parseToJsonElement(caracoleResource("caracole/page/message.json")).jsonObject }
 
-    /** pages.PAGE_STYLE: library_assets/' stylesheets message.json names (base.css and picker.css), then the message
-     * pages' own rules. */
+    /** pages.PAGE_STYLE: library_assets/' stylesheets message.json names (base.css, tiles.css and page.css). */
     val style: String by lazy {
-        page.getValue("stylesheets").jsonArray.joinToString("") { LibraryAssets.file(it.jsonPrimitive.content) } +
-            page.getValue("own").jsonPrimitive.content
+        page.getValue("stylesheets").jsonArray.joinToString("") { LibraryAssets.file(it.jsonPrimitive.content) }
+    }
+
+    /** parts.GLYPHS: each glyph's paths by its name. */
+    internal val glyphs: Map<String, List<String>> by lazy {
+        page.getValue("glyphs").jsonObject.mapValues { (_, paths) -> paths.jsonArray.map { it.jsonPrimitive.content } }
     }
 
     /** pages.PAGE_CSP: no script, the style by its hash (message.json's `__STYLE__`), the icon inline. */
@@ -57,42 +59,45 @@ object MessagePage {
     }
 
     /**
-     * The message page of [status]. A route answers one through App.message (or by throwing Refused), which names the
-     * library as the App is configured to (AppConfig.libraryName, read for each page); [name]'s default, the phone's
-     * badge with no library's name, is the plan's signature's (§5.2) and names no other library.
+     * pages.message_page as the answer of [status]: [message] said plainly in the middle of the page, and where to go:
+     * [link], a sheet it leads to (its address and its words), then back to the library; its data `{"error": message}`,
+     * what a page's script reads in its place. A route answers one through App.message (or by throwing Refused), which
+     * names the library as the App is configured to (AppConfig.libraryName, read for each page); [name]'s default, the
+     * phone's badge with no library's name, names no other library.
      */
     fun page(status: Int, title: String, message: String, link: Pair<String, String>? = null,
              name: LibraryName = LibraryName.phone(null)): Response {
-        val back = "<a class=\"btn\" href=\"/\">Library</a>"
-        val links = if (link != null) {
-            "<a class=\"btn\" href=\"${PyText.escape(link.first)}\">${PyText.escape(link.second)}</a> $back"
-        } else {
-            back
-        }
-        val html = page(title, "<p class=\"message\">${PyText.escape(message)}</p>\n<p>$links</p>", name)
-        return Response(status, Body.Bytes(html.toByteArray()),
-                        mutableListOf("Content-Type" to HTML, "Content-Security-Policy" to csp),
-                        JsonObject(mapOf("error" to JsonPrimitive(message))))
+        val home = Parts.wide("Back to your library", href = "/", cls = if (link != null) "second" else "")
+        val goes = (if (link != null) Parts.wide(link.second, "sheet", href = link.first) else "") + home
+        val body = "<span class=\"msg-ico\">${Parts.glyph(if (link != null) "sheet" else "info")}</span>\n" +
+            "<h1>${PyText.escape(title)}</h1>\n<p>${PyText.escape(message)}</p>\n<div class=\"wides\">$goes</div>"
+        return answer(status, html(title, body, name, heading = "", main = "in msg"),
+                      JsonObject(mapOf("error" to JsonPrimitive(message))))
     }
 
-    /** A page of the phone's own in this frame, style and policy ([csp]: no script): [body] under the header (the page
-     * of a song shared to the app, ShareRoutes'). */
-    internal fun html(title: String, body: String, name: LibraryName): String = page(title, body, name)
+    /** A page of the phone's own ([html]) as an answer under its policy ([csp]: no script), with [data] for a page's
+     * script; one with [pictures] the phone serves may show them. */
+    internal fun answer(status: Int, html: String, data: JsonObject? = null, pictures: Boolean = false): Response =
+        Response(status, Body.Bytes(html.toByteArray()), mutableListOf(
+            "Content-Type" to HTML,
+            "Content-Security-Policy" to if (pictures) csp.replace("img-src data:", "img-src 'self' data:") else csp,
+        ), data)
 
-    /** pages.page: the head, the header (top.py's) and [body]. */
-    private fun page(title: String, body: String, name: LibraryName): String =
+    /** The × at a page's corner, leading to [to]. */
+    internal fun close(to: String): String = "<a class=\"close\" href=\"${PyText.escape(to)}\" aria-label=\"Close\" " +
+        "title=\"Close\">${Parts.glyph("close")}</a>"
+
+    /** pages.page: a page of the phone's own: [title] its tab's, [heading] what its head says ("" for nothing), [close]
+     * where its × leads, [head] more of its head (a refresh), [main] its body's class; [body], markup; [top], markup in
+     * place of its head (a picture, ShareParts.hero). */
+    internal fun html(title: String, body: String, name: LibraryName, heading: String = title, close: String = "/",
+                      head: String = "", main: String = "in", top: String? = null): String =
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
             "<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"referrer\" content=\"same-origin\">\n" +
-            "${name.icon()}<title>${PyText.escape(name.title(title))}</title>\n<style>$style</style>\n</head>\n<body>\n" +
-            "<div class=\"page\">\n${top(title, name)}$body\n</div>\n</body>\n</html>\n"
-
-    /** top.py's header: the logo and caracole's name, which lead home, the library's, and the page's title. */
-    private fun top(title: String, name: LibraryName): String =
-        "<header class=\"top\">\n" +
-            "  <a class=\"app\" href=\"/\">${PageIcon.mark}<span class=\"word\">caracole</span></a>\n" +
-            "  ${name.markup()}\n" +
-            "  <span class=\"sep\" aria-hidden=\"true\">›</span>\n" +
-            "  <h1>${PyText.escape(title)}</h1>\n" +
-            "  <nav class=\"links\" aria-label=\"Pages\"><a class=\"navlink\" href=\"/\">Library</a></nav>\n</header>\n"
+            "$head${name.icon()}<title>${PyText.escape(name.title(title))}</title>\n<style>$style</style>\n</head>\n" +
+            "<body>\n<div class=\"own\">\n" +
+            (top ?: ("<header class=\"head\">${close(close)}" +
+                (if (heading.isNotEmpty()) "<h1>${PyText.escape(heading)}</h1>" else "") + name.pill() + "</header>")) +
+            "\n<main class=\"$main\">\n$body\n</main>\n</div>\n</body>\n</html>\n"
 }

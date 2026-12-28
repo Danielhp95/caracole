@@ -12,7 +12,8 @@ import io.github.danielhp95.caracole.viewer.pages.internal.PageFrame
  * (PageFrame). A library with no page yet takes it silently ([settle]: nothing to ask about); one whose pages came before
  * the tag is in design 1. While the phone draws in a newer design than that ([pending]), nothing redraws a page by itself
  * (PhoneRender.stale and owed pass over a song whose only change is the build), the mirror's pages stay served as before,
- * and the library page asks at its foot, "Redraw your N sheets?" ([question], LibraryPage's `server.redraw`):
+ * and the library page offers "Redraw N sheets" in its card over the search box ([question], LibraryPage's
+ * `server.redraw`, after.js):
  *
  * - Redraw ([accept], with PhoneRender.redraw: every song owed) takes this design, so the phone serves the computer's
  *   page of a song only while it is at least this new, and draws its own of every other;

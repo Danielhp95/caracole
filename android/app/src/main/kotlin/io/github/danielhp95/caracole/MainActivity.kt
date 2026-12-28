@@ -42,9 +42,6 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import io.github.danielhp95.caracole.mirror.Links
 import io.github.danielhp95.caracole.mirror.Route
-import io.github.danielhp95.caracole.server.jobs.Job
-import io.github.danielhp95.caracole.server.jobs.JobViews
-import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -56,6 +53,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -75,9 +73,8 @@ import kotlin.coroutines.resume
  * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
  * and shows the size it is at over the page while it lasts ([sizeLabel]). A first start opens the library like any
- * other, whose page shows its Getting started card (StartCard); its `/app/catalogues` downloads the site catalogues
- * ([catalogues], [CataloguesFlow]), the step marked done on the page when the download ends done. A newer file the
- * weekly look noted is said once at the page's foot, its Download that same `/app/catalogues` ([sayNewerCatalogues]).
+ * other, whose page shows its Getting started card (StartCard); its `/app/catalogues`, and that of the card that offers
+ * a newer file (after.js), downloads the site catalogues ([catalogues], [CataloguesFlow]), the page following the job.
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -327,8 +324,7 @@ class MainActivity : Activity() {
         pinch.set(settings.textZoom) // as Settings may have left it
         PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
-        // A share's answer nothing else could say (notifications refused) first; a newer catalogues' note next time.
-        if (pageReady) if (PageMessages.kept != null) PageMessages.sayKept() else sayNewerCatalogues()
+        if (pageReady) PageMessages.sayKept()  // a share's answer nothing else could say (notifications refused)
         if (settingsOver) {
             settingsOver = false
             checkLibrary(unasked = false)
@@ -629,57 +625,27 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The Getting started card's Download the site catalogues: asked as Settings asks it ([CataloguesFlow]: the job
-     * queued, a metered network's question over the library), the download's notification (SyncService, its bar) and
-     * the Journal following it, so nothing more is said as it goes; its end said on the page, the step marked done
-     * where it ended done ("Catalogues of 24 Nov"), else its line with Journal.
+     * The library page's Download of the site catalogues (the Getting started card's, a newer file's): asked as Settings
+     * asks it ([CataloguesFlow]: the job queued, a metered network's question over the library), and handed to the page
+     * ([followOnPage]), which says how far it has got and its end; the download's notification (SyncService, its bar)
+     * and the Journal follow it too.
      */
     private fun catalogues() {
         askToNotify()
         val flow = cataloguesFlow ?: CataloguesFlow(this, { screen }, settings, {
             withContext(Dispatchers.IO) { guarded("the phone's caracole didn't start") { Caracole.phone(applicationContext) } }.getOrNull()
-        }, say = {}) { job ->
-            val line = JobViews.line(job)
-            PageMessages.offer(if (job.state == Job.DONE && line.tone != WAITING) PageMessage(line.text, done = "catalogues")
-                               else PageMessage(line.text, "Journal", "#tab=requests"))
-        }.also { cataloguesFlow = it }
+        }, queued = ::followOnPage, full = { PageMessages.offer(PageMessage(it)) }).also { cataloguesFlow = it }
         flow.download(meteredOk = false)
+    }
+
+    /** The library page shown follows a request the app queued ([PageJob]); one that loads finds it in its data. */
+    private fun followOnPage(view: JsonObject) {
+        if (pageReady && LibraryAt.isLibrary(web.url, origin)) web.evaluateJavascript(PageJob.script(view), null)
     }
 
     /** The question the catalogues' download asks on a metered network, while it is open over the library (a device
      * test answers it). */
     internal val cataloguesAsked: AlertDialog? get() = cataloguesFlow?.asked
-
-    /** Whether a newer site catalogues' message is being read and said now ([sayNewerCatalogues]). */
-    private var sayingNewer = false
-
-    /**
-     * A newer file the weekly look noted (CataloguesCheck, CataloguesWorker), said once a file at the library page's
-     * foot as the page is in front ("Newer site catalogues are out (1 Dec · 52 MB)", Download: `/app/catalogues`,
-     * [catalogues]), recorded as said only once the page took it; nothing on any other page, never a notification.
-     */
-    private fun sayNewerCatalogues() {
-        if (sayingNewer || !LibraryAt.isLibrary(web.url, origin)) return
-        val phone = Caracole.started() ?: return
-        sayingNewer = true
-        screen.launch {
-            try {
-                val newer = withContext(Dispatchers.IO) {
-                    guarded("the newer site catalogues' note couldn't be read") {
-                        phone.parts.database.read(CataloguesCheck::toSay)
-                    }.getOrNull()
-                } ?: return@launch
-                if (!PageMessages.offer(SiteCatalogues.newerOnPage(newer))) return@launch
-                withContext(Dispatchers.IO) {
-                    guarded("the newer site catalogues' message couldn't be kept as said") {
-                        phone.parts.database.writeBlocking { db -> CataloguesCheck.said(db, newer.name) }
-                    }
-                }
-            } finally {
-                sayingNewer = false
-            }
-        }
-    }
 
     /**
      * [message] said on the library page ([PageMessage.script]), the screen in front: false unless it shows the library
@@ -864,8 +830,8 @@ class MainActivity : Activity() {
 
         /**
          * The page shown is whole (loaded, or restored): the status bar's colours from it, the WebView focused for a
-         * keyboard's keys, and the message kept for the library page said, else a newer catalogues' note. Run again
-         * for one page, it says nothing twice (the message is let go once said; [sayNewerCatalogues] keeps its own).
+         * keyboard's keys, and the message kept for the library page said. Run again for one page, it says nothing
+         * twice (the message is let go once said).
          */
         fun ready(view: WebView, url: String?) {
             pageTop()
@@ -879,8 +845,7 @@ class MainActivity : Activity() {
             val pending = pendingMessage
             pendingMessage = null
             if (pending != null && LibraryAt.isLibrary(url, origin)) view.evaluateJavascript(pending.script(), null)
-            else if (PageMessages.kept != null) PageMessages.sayKept()
-            else sayNewerCatalogues()
+            else PageMessages.sayKept()
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = backCallback()
@@ -1117,7 +1082,6 @@ class MainActivity : Activity() {
         const val SYNC = "sync"
 
         /** A catalogues job's line's tone while it waits for the go-ahead (a metered network): not done yet. */
-        private const val WAITING = "waiting"
         /** The log's tag for the sync sheet's export, which reaches the app by one way or the other. */
         private const val TAG = "caracole-export"
         /** The log's tag for the page's links to the app ([AppLinks]). */

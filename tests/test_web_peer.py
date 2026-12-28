@@ -93,13 +93,13 @@ def test_the_state_document_gives_the_asker_the_kept_answers_this_side_keeps_for
 
 def test_nothing_of_this_sides_politeness_is_in_the_state_or_a_unit(cfg, conn):
     """The owner's choice of 2026-11-03: each caracole's politeness is its own. A cooldown, the requests sent, the
-    pace's last request and the records that gate a request (LaCuerda's searches and their failures, a 30-day check,
-    an artist's UG page learned) stay on this side: the state has its members and its settings alone, a song's unit
+    pace's last request and the records that gate a request (LaCuerda's searches, a UG link that failed, a 30-day
+    check, an artist's UG page learned) stay on this side: the state has its members and its settings alone, a song's unit
     carries none of them, and none of them moves a unit's digest."""
     from datetime import UTC, datetime
 
     from caracole import health, http
-    from caracole.lacuerda_search import FAILED_KEY
+    from caracole.ug.link import FAILED_KEY
 
     song = a_song_with_a_sheet(cfg, conn)
     app = an_app(cfg)

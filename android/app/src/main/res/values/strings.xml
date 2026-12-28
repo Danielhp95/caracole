@@ -105,12 +105,14 @@
     <string name="pages_older">Sheets in an older design</string>
     <string name="pages_redraw">Redraw sheets</string>
     <string name="pages_redrawing">Redrawing your sheets: the notification shows how far. It\'s all done on this phone, no data used.</string>
-    <string name="backups_about">Each backup holds the phone\'s songs, versions, songbooks and kept files; the site catalogues are downloaded again, not backed up. A restore puts the library back as it was and keeps the phone\'s cooldowns, pace and settings; the next sync gives the restored library to the computer. A saved copy restores from its file (Restore from a file), on this phone or a new one.</string>
+    <string name="backups_about">Each backup holds your songs, their versions, your songbooks and the files caracole keeps. The site catalogues aren\'t in it: they are downloaded again.\n\nThe newest three of each kind are kept: by hand, daily (while the phone is idle) and before a sync.\n\nA restore puts the library back as it was, and the next sync gives it to the computer. The phone\'s settings stay, and so do the waits the sites asked for.\n\nTo move to a new phone, save a copy of a backup here (its ⋯) and restore it there from the file. Or Export here and Import a file there, in Settings: that takes the site catalogues too.</string>
     <string name="backup_now">Back up now</string>
-    <string name="backups_kept">Three of each kind are kept.</string>
-    <string name="backups_how">How backups work ›</string>
+    <string name="backup_go">Back up</string>
+    <string name="backup_done">Backed up</string>
+    <string name="backups_kept">Three of each kind are kept</string>
+    <string name="backups_how">How backups work</string>
+    <string name="backups_here">On this phone</string>
     <string name="backups_about_done">Done</string>
-    <string name="backups_daily_hint">While the phone is idle</string>
     <string name="backup_more">More for the backup of %1$s</string>
     <string name="backup_restore_of">Restore the backup of %1$s</string>
     <string name="backup_save_copy">Save a copy</string>
@@ -125,10 +127,10 @@
     <string name="backup_other">Backup</string>
     <string name="backup_from_file">From a file</string>
     <string name="backup_before_restore">Before a restore</string>
-    <string name="backups_new_phone">To move to a new phone, save a copy of a backup here and restore it there from the file (the library), or Export here and Import a file there, in Settings (the library and the site catalogues).</string>
     <string name="backup_restore_file">Restore from a file</string>
+    <string name="backup_restore_file_hint">From another phone, or a copy you saved</string>
     <string name="backup_taking_in">Reading the file</string>
-    <string name="backup_taken_in">The file is listed under From a file</string>
+    <string name="backup_taken_in">The file is in the list</string>
     <string name="backup_take_failed">Not taken in: %1$s</string>
     <string name="backup_restore">Restore</string>
     <string name="backup_working">Backing up the library</string>
@@ -144,11 +146,12 @@
     <string name="backup_restore_title">Restore the library of %1$s?</string>
     <string name="backup_restore_message">The songs, their versions, songbooks and kept files go back to what this backup holds. What changed since is gone from the phone, and the next sync undoes it on the computer too, unless the computer changed it since as well (then you choose). A backup of the library as it is now is made first, so you can undo this; if the phone has no room for one, the library is restored all the same, with no way back. The cooldowns, pace and settings stay as they are now.</string>
     <string name="backup_restore_yes">Restore</string>
-    <!-- Deleting backups (BackupsActivity): a row's ⋯ Delete, and Delete all under the boxes, each asked first. -->
+    <!-- Deleting backups (BackupsActivity): a row's ⋯ Delete, and Delete all under the list, each asked first. -->
     <string name="backup_delete">Delete</string>
     <string name="backup_delete_title">Delete the backup of %1$s?</string>
     <string name="backup_delete_message">It goes from the phone, with the copies of kept files no other backup holds. It can\'t be undone. Your library stays as it is.</string>
     <string name="backups_delete_all">Delete all backups</string>
+    <string name="backups_delete_all_hint">Your songs stay</string>
     <plurals name="backups_delete_all_title">
         <item quantity="one">Delete the one backup?</item>
         <item quantity="other">Delete %1$d backups?</item>

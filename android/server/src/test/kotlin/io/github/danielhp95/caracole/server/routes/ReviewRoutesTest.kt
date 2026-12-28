@@ -179,19 +179,19 @@ class ReviewRoutesTest {
         assertFalse("<script" in html)
         assertTrue("<input type=\"hidden\" name=\"csrf\" value=\"${TestApp.CSRF}\">" in html, html)
         assertTrue("<input type=\"hidden\" name=\"shown\" value=\"$SHOWN\">" in html)
-        assertTrue("value=\"radiohead/creep\" required autofocus>" in html)
+        assertTrue("<button class=\"tile-open\" type=\"submit\" name=\"pick\" value=\"radiohead/creep\">" in html, html)
         assertTrue("form-action 'self'" in page.header("content-security-policy")!!)
         assertTrue(Regex("<title>[^<]*Pick the match · caracole[^<]*</title>").containsMatchIn(html), html.take(800))
-        // The form as a browser sends it: its hidden fields, the first candidate, Fetch it now as ticked.
+        // The form as a browser sends it: its hidden fields, the first candidate's tile, which fetches it.
         val hidden = Regex("<input type=\"hidden\" name=\"([a-z]+)\" value=\"([^\"]*)\">").findAll(html)
             .map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(listOf("csrf", "song", "shown"), hidden.map { it.first })
+        assertEquals(listOf("csrf", "song", "shown", "fetch"), hidden.map { it.first })
         val pick = Regex("name=\"pick\" value=\"([^\"]*)\"").find(html)!!.groupValues[1]
         val answer = handle(
             "POST", "/review",
             mapOf("sec-fetch-site" to "same-origin", "origin" to "http://${TestApp.HOST}",
                   "content-type" to "application/x-www-form-urlencoded"),
-            TestApp.form(hidden + listOf("pick" to pick, "fetch" to "1")),
+            TestApp.form(hidden + ("pick" to pick)),
         )
         assertEquals(303, answer.status, answer.text)
         val location = answer.header("location")!!

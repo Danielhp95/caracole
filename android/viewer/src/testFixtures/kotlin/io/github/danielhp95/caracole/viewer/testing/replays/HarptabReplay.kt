@@ -344,7 +344,7 @@ object HarptabReplay : AreaReplay {
     private fun readingDigest(r: Reading): String = short(JsonArray(listOf(notationRow(r.notation), JsonPrimitive(r.source),
         PyJson.float(r.explained), PyJson.float(r.playable), PyJson.float(r.score), PyJson.float(r.margin),
         r.runner?.let(::JsonPrimitive) ?: JsonNull, JsonPrimitive(r.confident), usedRows(r.used), JsonPrimitive(r.standard),
-        JsonPrimitive(r.said()))))
+        JsonPrimitive(r.said()), JsonPrimitive(r.written()), JsonPrimitive(r.others()))))
 
     private fun lineRow(line: String): JsonElement {
         val label = HarpTabs.isLabel(line)
@@ -431,7 +431,8 @@ object HarptabReplay : AreaReplay {
                                 PyJson.float(r.playable), PyJson.float(r.score), PyJson.float(r.margin),
                                 r.runner?.let(::JsonPrimitive) ?: JsonNull, JsonPrimitive(r.confident),
                                 if (whole) used else JsonPrimitive(short(used)), JsonPrimitive(r.standard),
-                                JsonPrimitive(r.said()), HarpTabs.specOf(r)))
+                                JsonPrimitive(r.said()), JsonPrimitive(r.written()), JsonPrimitive(r.others()),
+                                HarpTabs.specOf(r)))
     }
 
     fun legendRow(l: Legend): JsonElement = JsonArray(listOf(JsonArray(l.lines.map(::JsonPrimitive)),

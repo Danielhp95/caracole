@@ -125,7 +125,7 @@ class SongbookRoutesTest {
 
     private fun page(name: String): File = File(File(File(phone.parts.store.libraryDir, Songbooks.FOLDER), name), "songbook.html")
 
-    @Test fun `Make from the Select bar makes the songbook, in the order picked, its line Made`() {
+    @Test fun `Make from Select's panel makes the songbook, in the order picked, its line Made`() {
         val id = jobOf(post("/songbook/make", "name" to "  Beach  ", "songs" to "${id("Hysteria")},${id("Wonderwall")},${id("Hysteria")}"))
         val job = done(id)
         assertEquals(Job.DONE, job.state, job.asJson().toString())

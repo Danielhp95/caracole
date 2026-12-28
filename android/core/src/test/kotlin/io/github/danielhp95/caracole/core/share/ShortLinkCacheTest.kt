@@ -34,7 +34,8 @@ class ShortLinkCacheTest {
     private val good = HttpAnswer(200, listOf("content-type" to "text/html; charset=utf-8"), Corpus.fixture("spotify/track.html"))
     private val notice = FakeTransport.answer(200, "<html><head><title>Spotify</title></head><body>One moment</body></html>")
     private val hop = HttpAnswer(307, listOf("Location" to track), ByteArray(0))
-    private val named = Read.Named(ShareLinks.SPOTIFY, "Queen", "Bohemian Rhapsody - Remastered 2011")
+    private val named = Read.Named(ShareLinks.SPOTIFY, "Queen", "Bohemian Rhapsody - Remastered 2011",
+                                   picture = "https://i.scdn.co/image/ab67616d0000b273e319baafd16e84f0408af2a0")
 
     private fun db(block: (Db, File) -> Unit): Unit = TestDb.fresh(tmp.newFolder()).use { database ->
         val cache = tmp.newFolder("cache")

@@ -122,7 +122,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, val files: LibraryF
         var response = try {
             if (letIn(request.method, request.target, request.headers)) route(request) else notThisApp()
         } catch (e: Refused) {
-            message(e.status, e.title, e.message ?: "").also { refused ->
+            message(e.status, e.title, e.message ?: "", e.link).also { refused ->
                 if (e.reload) refused.data = JsonObject(refused.data.orEmpty() + ("reload" to JsonPrimitive(true)))
             }
         }

@@ -43,9 +43,8 @@
 .tag .x { display: grid; place-items: center; width: calc(20 * var(--sp)); height: calc(20 * var(--sp)); border-radius: 50%; color: var(--accent); }
 .tag .x .glyph { width: calc(12 * var(--sp)); height: calc(12 * var(--sp)); }
 .tag:hover .x { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.clear-filters, .clear-all { min-height: calc(32 * var(--sp)); padding: 0 6px; border: 0; border-radius: var(--radius-b); background: none;
-  color: var(--accent); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
-.clear-filters:hover, .clear-all:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn.clear-filters { min-height: calc(32 * var(--sp)); }  /* as high as the tags beside it */
+.btn.clear-all { min-height: 44px; font-size: .85rem; }  /* as high as Show N songs */
 
 /* The panel Filter opens. From 720 px a popover under it, the list behind it filtering as you tap; on a phone a sheet
    from the bottom over the page dimmed, ending in Show N songs. */
@@ -141,10 +140,9 @@ dialog.audio-sheet::backdrop { background: rgb(0 0 0 / 45%); }
 }
 /* A thumb's targets: every control of the toolbar and of the panel. */
 @media (pointer: coarse) {
-  .tool, .bar-row .tool, .tag, .clear-filters, .clear-all, .fchip, .tonics button { min-height: calc(44 * var(--sp)); }
+  .tool, .bar-row .tool, .tag, .btn.clear-filters, .fchip, .tonics button { min-height: calc(44 * var(--sp)); }
   .tool#add-audio, .bar-row .tool#add-audio { min-width: calc(44 * var(--sp)); }
   .seg [role="radio"] { min-height: calc(44 * var(--sp)); }
-  .clear-filters, .clear-all { min-width: calc(44 * var(--sp)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .filter-panel:modal { animation: sheet-up .22s ease-out; }

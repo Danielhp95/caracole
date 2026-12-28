@@ -69,8 +69,8 @@ px each way at the least: buttons, folds, chips, menus, letters, a line's
 button and chevron and an artist's name; a mouse keeps the compact sizes. Fields,
 menus and the Select boxes have the ``--control-edge`` colour, 3:1 or more
 against every background (WCAG 1.4.11); boxes and dividers keep the soft
-``--border``. ``BASE_STYLE`` and ``PICKER_STYLE`` carry both to
-the pages caracole serve writes itself (web/pages.py).
+``--border``. base.css carries both to the pages caracole
+serve writes itself (web/pages.py).
 
 Each file and link, and a site's song's line, shows where it came from (icons.py): the site's own
 icon, inlined in the data as a ``data:`` URI (the CSP allows images from
@@ -117,12 +117,11 @@ where the row fits on one line (``fitCounts``), then the rest in one quiet mark,
 same in words for the line a screen reader hears); for a query
 that found nothing on the sites, a group of its own, its heading "Nothing found in
 your songs or the site catalogues" (``nothingFound``); under the results and the request
-form, a tile each, Ask LaCuerda, 1 request, for a name under a letter LaCuerda's listings
-aren't read to yet, and "Why isn't it found?" folded, from ``unseen`` (``notesLine``); and what the line under
+form, "Why isn't it found?" folded, from ``unseen`` (``whyUnseen``); and what the line under
 the search box calls the first (``meantName``: "Hotel California by Eagles"). With them
-``readArtistPage``, which asks the server to read an artist's page, by its slug
-or by a name, and ``readOutcome``, what LaCuerda answered a read that left
-nothing to list.
+``readArtistPage``, which asks the server to read an artist's page, ``readOutcome``, what
+a site answered a read that left nothing to list, and ``lacuerdaSearcher``, which asks
+LaCuerda for the query.
 
 **One bar.** The search box filters your songs as you type, here. The file can
 ask nothing of anyone: Enter shows the ``caracole search`` line to run, with
@@ -143,11 +142,9 @@ line, keyed by its identity key's two parts (the rows' ``artist_key`` and
 so that Ultimate Guitar's, LaCuerda's and gtptabs.com's rows of one song are
 one line, and a row of a song of yours is your song's line, its artist's rows
 under your artist's header. An artist the query names shows their most tabbed
-songs, then "+ 57 more by Estopa", the rest in the group fifty at a time
-(``/api/artist``); a LaCuerda artist the rest the index holds of theirs, or the
-offer to read their page (``POST /lacuerda/artist``), and a query LaCuerda's
-index has no artist by while the listing of its letter isn't read whole has Ask
-LaCuerda, under the groups. harptabs.com's harmonica tabs known by their title alone come last
+songs, then "More by Estopa · 57", the rest in the group fifty at a time
+(``/api/artist``); a LaCuerda artist "More on LaCuerda", the rest the index holds of theirs, their page read first
+where caracole never has (``POST /lacuerda/artist``). harptabs.com's harmonica tabs known by their title alone come last
 (``titleLine``, by each one's ``source``). A row for one instrument says which (``instrumentBadges``:
 Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's, Score for a score you filed;
 a song's card's ``instruments``, ``instruments_of``), and nothing is filtered by one. Under the box, in the
@@ -158,9 +155,9 @@ a screen reader's while the marks show. A query that found nothing on the sites 
 ``nothingFound``), over the request form, open by itself then, the one Request; a typo's "Did you mean" is an
 artist's band of its own, first, whose "Their 7 songs on UG ›" opens that artist's group from ``/api/artist``.
 A line's Get it (``POST /lookup``) shows its request's
-line in the line itself. Enter moves the focus to the first result and asks for no song;
-the one request it may send is LaCuerda's search, at once and by hand, as its button
-sends it, when ``/api/search``'s ``lacuerda_search`` says ``auto`` or ``button``
+line in the line itself. Enter moves the focus to the first result and asks for no song.
+LaCuerda is always asked for what its index can't answer (the owner's choice of 2026-12-28), when
+``/api/search``'s ``lacuerda_search`` says ``auto``: once the query has settled, or at once by Enter
 (rows.js ``lacuerdaSearcher``). A wanted song whose sheet you picked on LaCuerda says that tonight's
 run gets it (``lacuerda``), and isn't a song not found (``notFound``). The
 request form sits under the results, filled in from the query (where they found nothing, once Request opens it).
@@ -330,7 +327,7 @@ from caracole.inbox import SCORE_EXTENSIONS, guitar_files, harmonica_page
 from caracole.inline import json_block, json_text_block, sha256_source
 from caracole.keys import SongKey, key_name, song_key
 from caracole.library import lyrics_from, song_dir, write_atomic
-from caracole.library_assets import BASE_STYLE, PICKER_STYLE, ROWS_SCRIPT, ROWS_STYLE  # noqa: F401
+from caracole.library_assets import BASE_STYLE, ROWS_SCRIPT, ROWS_STYLE  # noqa: F401
 from caracole.library_assets import read as read_asset
 from caracole.normalize import clean_title, fold, has_han, romanize, slug_key
 from caracole.overrides import Overrides
@@ -363,8 +360,8 @@ if TYPE_CHECKING:
     from caracole.sheet_versions import SheetVersion
     from caracole.web.library_kept import Kept
 
-# Importable from here too: the style and script caracole serve's own pages share with this one (BASE_STYLE,
-# PICKER_STYLE, ROWS_STYLE, ROWS_SCRIPT: library_assets/), and the Songbooks tab's data (songbook_section.py).
+# Importable from here too: the style and script caracole serve's own pages share with this one (BASE_STYLE, ROWS_STYLE,
+# ROWS_SCRIPT: library_assets/), and the Songbooks tab's data (songbook_section.py).
 
 PAGE_NAME = "index.html"
 WRITTEN_KEY = "library_page:written"  # kv: the SHA-256 and the length of the index.html last written
@@ -446,6 +443,8 @@ class WebControls:
     ``behind``: the phone's alone, while its version and the computer's differ (core.sync.Behind) as its last sync left
     them (a comparison's answer says it anew): ``said``, the sentence the Sync sheet says at its top, and ``named``, the
     Sync button's dot for a screen reader; caracole serve's page says nothing of the phone.
+    ``catalogues``: the phone's alone too, a newer file of the site catalogues to offer over the search box (after.js;
+    CataloguesCheck.toSay): ``said``, its day and size, "1 Dec · 52 MB".
     ``page``: the served page's token (web/library_kept.py ``page_token``: its data's fingerprint and the queue's
     change count as it was served), its ``server.page``, which the page compares with ``/jobs.json?page=1``'s once
     shown again from the browser's cache; None (the conformance cases', a test's) writes none.
@@ -465,6 +464,7 @@ class WebControls:
     lyrics_search: bool = False
     start: Mapping[str, Any] | None = None
     behind: Mapping[str, str] | None = None
+    catalogues: Mapping[str, str] | None = None
     page: str | None = None
 
 
@@ -566,6 +566,8 @@ def server_member(conn: sqlite3.Connection, cfg: Config, overrides: Overrides,
         server["redraw"] = question
     if controls.behind is not None:  # the phone's: one side behind (core.sync.Behind), its sentence and dot's name
         server["behind"] = dict(controls.behind)
+    if controls.catalogues is not None:  # the phone's: a newer file of the site catalogues (after.js)
+        server["catalogues"] = dict(controls.catalogues)
     return server
 
 
@@ -1419,12 +1421,12 @@ def _haystack(texts: list[str]) -> str:
 # --- the page ---------------------------------------------------------------------------
 
 # index.html's one stylesheet and one script: the files of library_assets/, in this order (what each one
-# is: its __init__.py). BASE_STYLE, PICKER_STYLE, ROWS_STYLE and ROWS_SCRIPT, the ones caracole serve's own
+# is: its __init__.py). BASE_STYLE, ROWS_STYLE and ROWS_SCRIPT, the ones caracole serve's own
 # pages share, are importable from here too.
-STYLESHEETS = ("base.css", "picker.css", "library.css", "filter.css", "rows.css", "card.css", "steps.css",
-               "library-screens.css", "songbooks.css", "sites.css", "sync.css", "requests.css",
-               "message.css")
-SCRIPTS = ("../viewer/hold.js", "rows.js", "card.js", "message.js", "library.js", "select.js", "tabs.js",
+STYLESHEETS = ("base.css", "picker.css", "library.css", "filter.css", "rows.css", "tiles.css", "card.css",
+               "steps.css", "library-screens.css", "songbooks.css", "sites.css", "sync.css", "requests.css",
+               "message.css", "after.css")
+SCRIPTS = ("../viewer/hold.js", "rows.js", "card.js", "message.js", "library.js", "after.js", "select.js", "tabs.js",
            "songbooks.js", "sites.js",
            "sync-words.js", "sync.js", "requests.js", "drawn.js")
 _SCRIPT = read_asset("library.js")  # the page's own

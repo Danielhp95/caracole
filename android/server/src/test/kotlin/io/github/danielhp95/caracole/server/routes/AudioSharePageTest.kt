@@ -10,6 +10,7 @@ import io.github.danielhp95.caracole.core.lookup.SongPages
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.server.PhoneParts
+import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.http.Refused
 import io.github.danielhp95.caracole.server.http.Response
@@ -18,6 +19,8 @@ import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.page.MirrorPageData
 import io.github.danielhp95.caracole.server.page.PhonePageData
 import io.github.danielhp95.caracole.server.routes.share.AudioSharePage
+import io.github.danielhp95.caracole.server.routes.share.AudioShareView
+import io.github.danielhp95.caracole.server.routes.share.SharePage
 import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.header
 import io.github.danielhp95.caracole.server.testing.text
@@ -96,6 +99,52 @@ class AudioSharePageTest {
             ?: throw AssertionError("no form to $action: $html")
         return Regex("""<input (?:type="hidden" )?name="([^"]*)" value="([^"]*)"""").findAll(form.groupValues[1])
             .map { it.groupValues[1] to it.groupValues[2].replace("&amp;", "&") }.toList()
+    }
+
+    /** The page's wide buttons, in order, the filled one marked "+". */
+    private fun wides(html: String): List<String> =
+        Regex("""class="wide( second)?"[^>]*>(?:<svg.*?</svg>)?([^<]*)<""", RegexOption.DOT_MATCHES_ALL).findAll(html)
+            .map { (if (it.groupValues[1].isEmpty()) "+" else "") + it.groupValues[2] }.toList()
+
+    private fun leads(html: String): List<String> =
+        Regex("""<p class="lead">(.*?)</p>""", RegexOption.DOT_MATCHES_ALL).findAll(html).map { it.groupValues[1] }.toList()
+
+    /** The page of [view], drawn without a server. */
+    private fun drawn(view: AudioShareView): String = page(AudioSharePage.page(view, TestApp.CSRF, LibraryName.phone("")))
+
+    @Test fun `the page has the share page's look, the file in a box, what to do as wide as the page`() {
+        val app = phone()
+        val up = shared()
+        val whole = app.get("/share/audio?upload=${up.id}").text
+        assertTrue("<header class=\"head\"><a class=\"close\" href=\"/share/cancel\"" in whole, "its × leaves the share")
+        val html = whole.substringAfter("</header>")
+        assertTrue("<span class=\"row-name\">River Road.mp3<small>MP3 · 3:18</small></span>" in html, html)
+        assertEquals(listOf("+Make sheet", "Cancel"), wides(html))
+        assertEquals(emptyList(), leads(html), "a song new to the library: nothing to say of it")
+
+        val yours = AudioShareView("u1", "a.mp3", "MP3", "3:18", "Calla Lake", "River Road", song = "Calla Lake - River Road")
+        val row = { v: AudioShareView -> Regex("""row-name">Calla Lake - River Road<small>([^<]*)<""").find(drawn(v))?.groupValues?.get(1) }
+        assertEquals("In your library, with no sheet yet.", row(yours))
+        val beside = yours.copy(sheet = AudioShareView.SHEET_SITES, replaces = "youtube")
+        assertEquals("In your library. Its auto chords are made beside the sheet it has.", row(beside))
+        assertEquals(listOf("+Make auto chords", "Cancel"), wides(drawn(beside)))
+        assertEquals(listOf(AudioSharePage.REPLACES["youtube"]), leads(drawn(beside)))
+        val again = yours.copy(sheet = AudioShareView.SHEET_AUTO, heard = true)
+        assertEquals("In your library. Its auto sheet is made again from this file.", row(again))
+        assertEquals(listOf("+Make sheet", "Cancel"), wides(drawn(again)))
+        assertEquals(listOf(AudioSharePage.HEARD), leads(drawn(again)))
+
+        val kept = drawn(AudioShareView("u1", "Calla Lake - River Road", kept = "Calla Lake - River Road", journal = "/#tab=requests&job=3"))
+        assertEquals(listOf("+Open the Journal", "Done"), wides(kept))
+        assertTrue("href=\"/#tab=requests&amp;job=3\"" in kept, kept)
+        assertEquals(listOf(AudioSharePage.KEPT.replace("{song}", "Calla Lake - River Road")), leads(kept))
+        for (stopped in listOf(AudioShareView(null, "a.mp3", why = "No sheets from audio files here: no models."),
+                               AudioShareView("u1", "a.mp3", gone = "Its upload is gone."))) {
+            val said = drawn(stopped)
+            assertEquals(listOf("Close"), wides(said))
+            assertTrue("href=\"${SharePage.CANCEL}\"" in said, said)
+            assertEquals(listOf(stopped.why ?: stopped.gone), leads(said))
+        }
     }
 
     @Test fun `a shared MP3 gives the page with its guess, and Make sheet queues the audio job`() {

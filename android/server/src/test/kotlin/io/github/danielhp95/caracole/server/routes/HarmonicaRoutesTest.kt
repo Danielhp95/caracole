@@ -113,15 +113,15 @@ class HarmonicaRoutesTest {
         val page = navigate(readings())
         assertEquals(200, page.status, page.text)
         assertEquals(MessagePage.csp, page.header("Content-Security-Policy"))
-        assertTrue("from the tab&#x27;s own legend" in page.text, page.text)
-        assertEquals(6, Regex("action=\"/harmonica/pin\"").findAll(page.text).count())
+        assertTrue("4b blow, 4d draw" in page.text && "</svg>Now</span>" in page.text, page.text)
+        assertEquals(5, Regex("action=\"/harmonica/pin\"").findAll(page.text).count())
         assertTrue("name=\"csrf\" value=\"${TestApp.CSRF}\"" in page.text)
         assertFalse("<script" in page.text)
         assertEquals(404, navigate(readings("Cowboy Bebop/Spokey Dokey/harmonica-5.html")).status, "a page of no tab")
         assertEquals(403, phone.app.handle(TestApp.request("GET", readings(), emptyMap(), ByteArray(0), null)).status)
     }
 
-    @Test fun `a reading pinned writes harmonica, and back to caracole's guess takes it out`() {
+    @Test fun `a reading pinned writes harmonica, and letting caracole choose takes it out`() {
         val posted = post("/harmonica/pin", "page" to PAGE, "as" to "letters")
         assertEquals(303, posted.status, posted.text)
         val location = posted.header("Location")!!
@@ -138,8 +138,8 @@ class HarmonicaRoutesTest {
         assertTrue("\"source\":\"pinned\"" in tabPage.readText(), "the page's reading is the pin")
         database.read { db -> assertTrue(WrittenPages.current(db, spokey().id, "harmonica-1.html")) }
         val after = navigate(location)
-        assertTrue("Done · read as b blow · d draw · * bend · - joins, as you set it." in after.text, after.text)
-        assertTrue("Back to our guess" in after.text)
+        assertFalse("It isn&#x27;t read that way yet" in after.text, after.text)
+        assertTrue("Let caracole choose" in after.text)
         assertEquals(409, post("/harmonica/pin", "page" to PAGE, "as" to "letters").status, "read so already")
 
         val table = post("/harmonica/pin", "page" to "Cowboy Bebop/Spokey Dokey/harmonica-2.html",
@@ -154,7 +154,8 @@ class HarmonicaRoutesTest {
         assertEquals(303, cleared.status, cleared.text)
         done(cleared.header("Location")!!.substringAfterLast("=").toInt())
         assertFalse("harmonica-1.txt" in pinned(), "${pinned()}")
-        assertTrue("Done · we guess its reading again." in navigate(cleared.header("Location")!!).text)
+        val chosen = navigate(cleared.header("Location")!!).text
+        assertFalse("Your choice is still there" in chosen || "Let caracole choose" in chosen, chosen)
         assertEquals(409, post("/harmonica/clear", "page" to PAGE).status, "nothing pinned to take out")
     }
 

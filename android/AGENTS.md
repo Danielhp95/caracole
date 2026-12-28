@@ -114,7 +114,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     `private, no-cache` (`no-store` is never kept), stays alive under the page a press opened, and Back restores it
     with no request, at the reader's place. A restore sends `onPageStarted`, `doUpdateVisitedHistory` and
     `onPageCommitVisible`, never `onPageFinished`: the client's `ready` (the status bar's colours, the focus, the
-    message kept for the library page, else a newer catalogues' note) runs at `onPageFinished`, and at
+    message kept for the library page) runs at `onPageFinished`, and at
     `onPageCommitVisible` for a restored page (complete already, and no main-frame request for its address since the
     last commit: `mainRequested`; of the same `onPageStarted`: `pageStarts`), so `pageReady` is true again and a
     `PageMessage` offered during the restore is said.
@@ -539,8 +539,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   file of this app's schema, `download` streams it through `GZIPInputStream` into `stateDir/cache/catalogues/`, checks
   GitHub's SHA-256 and a cap of 20 times its size or 64 MiB, the larger, and says why it can't (a newer or older schema only, no release,
   the hour's share spent, no room). server/lookups' `CataloguesRunner` merges it (`IndexTransfer.merge`), kv
-  `catalogues:imported`, saying each step (`MergeProgress.words` through `Paced`), the lookups queued meanwhile let
-  go first once GitHub's list is read and once the file is in (`yieldToQueued`), never inside the merge's write; a metered network's stop waits for the go-ahead alone
+  `catalogues:imported`, saying each step (`MergeProgress.words` through `Paced`). Its download runs beside the queue's
+  worker (`JobSpec.beside`, below), how far it has got as numbers too (`JobContext.progress`); its import takes the
+  worker's turn (`JobContext.alone`: "Downloaded · importing next" while it waits, a Stop still taken), the lookups
+  queued meanwhile let go first (`yieldToQueued`), never inside the merge's write; a metered network's stop waits for the go-ahead alone
   (`PhoneKinds` CATALOGUES' `otherwise`, its `formerly` words still a wait); the file a killed import left swept as
   the phone starts (`CataloguesRunner.sweep`). It keeps the file it chose from the listing in kv `catalogues:listed`
   (`{"name", "bytes"}`), so Settings says "Download · 52 MB" before the next tap with no request of its own
@@ -548,9 +550,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   schema alone, never the file imported already). A Stop (Settings' Stop, `CataloguesFlow.stop`, `JobQueue.stop`) is allowed while it downloads alone
   (`JobContext.stoppable`, off before the merge's one write): its progress throws, Download deletes the file, the
   folder is emptied, and the job ends done in `PhoneKinds.STOPPED`'s words ("Stopped: nothing was installed", a
-  pause: no alert, no metered question after it). The app's Settings row and the library's Getting started card
-  ask natively, `CataloguesFlow` (`SiteCatalogues`; the card's row is `/app/catalogues`, its step marked done on the
-  page as the download ends done); no first-start offer. The card's data is `server.start`, `StartCard`, written on
+  pause: no alert, no metered question after it). The app's Settings row, the library's Getting started card and the
+  card that offers a newer file ask natively, `CataloguesFlow` (`SiteCatalogues`; both cards' `/app/catalogues`), which
+  hands the library page each job it queues (`PageJob`, `caracoleLibrary.track`), so the page says how far it has got
+  and its end, and marks Getting started's step done (after.js); no first-start offer. The card's data is `server.start`, `StartCard`, written on
   every page from a site's catalogue on the phone and a sync with a computer (kv `sync:peer:`).
 - The weekly look for newer ones (docs/superpowers/specs/2026-12-04-catalogues-check.md, the root AGENTS.md's
   Invariant): server/lookups' `CataloguesCheck.look`, run by the app's `CataloguesWorker` (WorkManager, daily, an
@@ -562,10 +565,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   later than `SiteCatalogues.fresh` (the app's `fresh` lambda), forgetting it otherwise; an error is silent (no note,
   no alert, the note it had kept), a `Limited` kept in `catalogues:not-before`. A download that ends done and the
   switch turned off forget the note. Settings says it under the date ("Newer ones are out (1 Dec · 52 MB)",
-  `catalogues_newer`) with the switch "Look for newer ones weekly" under the row; MainActivity's
-  `sayNewerCatalogues` says it once a file at the library page's foot (`SiteCatalogues.newerOnPage`: "Newer site
-  catalogues are out (1 Dec · 52 MB)", Download to `/app/catalogues`), kv `catalogues:newer-said` written once the
-  page took it. `phone:catalogues-check` is in OwnRecords' KEYS, the rest under `catalogues:`. CataloguesCheckTest on
+  `catalogues_newer`, `CataloguesCheck.Newer.words`) with the switch "Look for newer ones weekly" under the row; the
+  library page offers it in its card over the search box (`server.catalogues`, `{"said": "1 Dec · 52 MB"}`, after.js)
+  until it is downloaded or Not now puts it away (`Phone.keepPages`, kv `catalogues:newer-said`). `phone:catalogues-check` is in OwnRecords' KEYS, the rest under `catalogues:`. CataloguesCheckTest on
   the JVM, SettingsCardsTest on the device.
 - `core.models` (core/models/), the chord models on core.catalogues' code (`download(gzip = false)`, exact sizes;
   `CatalogueSource.Api`'s `tag`): `ModelFiles.carried()`, models.json's `Pins` or null (on the classpath of the
@@ -731,7 +733,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `SharedFolder` fails the stage in get.py's words; anything else is a bug, said in its stage and `LookupResult.bug`.
 - `InteractiveAsk` is get.py's `_ask`: `_usable`'s words, a block recorded, an error counted, a spent budget worded
   the lookup's, the hour's or kept for sheets; one client a provider a lookup (`Clients.interactive`, at the lookup's
-  run or a command's own, `lookup:lacuerda-search:`). A block alerts once (`Alerts.blocked`): on the phone a lookup
+  run). A block alerts once (`Alerts.blocked`): on the phone a lookup
   alerts, where the computer's sends none, since the phone has no nightly run to tell.
 - What a caracole with no ChordPro, no wanted.txt and no index.html says is get.py's too, recorded in the corpus and
   used by nothing on the computer: `ADDED` (the song stage), `NO_PDFS` (the pdf stage, skipped while `SongPages` is
@@ -760,7 +762,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - it asks through `c.asking`, which records a block (and alerts once) and an error: a command never records
     either itself;
   - it records its own good run where its Python does: `Health.recordOk` after `Health.answeredAny` of its run
-    (`LookupWords.lookupRunOf(c.now)`, `searchRunId` for LaCuerda's search), or after any request where versions_cmd.py
+    (`Pace.lookupRunId(c.now)`), or after any request where versions_cmd.py
     counts them; the computer's lane commands count their own client's answers since lane 6
     (`PoliteClient.answered_any`, two lookups of one second sharing a run id there), the phone, one job at a time, its
     run's;
@@ -929,10 +931,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `LaCuerda`'s store writers, lacuerda_index.py's `store_songs`, `store_artist_page`, `store_search` and
     `_replace`, each noting the page it wrote (`Reads.note`: "<slug>/", or `busca.php` for an answer with rows, at
     the store's `at`), which index-push sends;
-  - `LaCuerdaSearch`, lacuerda_search.py: `queryKey`, `asked`, `answersWell`, `answered`, the failures
-    (`recordFailure`, `forgetFailure`, `failed`, `Failure.said`), `searchesUsed`, `gate` (and its /api/search shape,
-    `SearchGate.of`, of `answersWell` over the route's own kept hits) and `search`: its one request, the answer
-    stored and its kv in one savepoint, the count it states Python's int of any size;
+  - `LaCuerdaSearch`, lacuerda_search.py: `queryKey`, `asked`, `answersWell`, `pageWanted` and `wanted` (whether the
+    index answers a query, else whose page it wants read), `gate` (of `answersWell` and `pageWanted` over the route's
+    own kept hits, or of `wanted`), `search`: its search's one request, the answer stored and its kv in one savepoint,
+    the count it states Python's int of any size, and `recordPage`, that an artist's page was asked for the query too;
   - tests/test_conformance_lacuerda_lookups.py writes vectors/sites/lacuerda_pages.jsonl and lacuerda_store.jsonl,
     vectors/lookup/lacuerda_gate.jsonl and lacuerda_search.jsonl (`LaCuerdaReplay`, area `lacuerda`).
 - LaCuerda's sheets (lacuerda-sheets):
@@ -948,8 +950,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     words for what the pass came to, and `LookupWords.end`'s for what asking came to;
   - `LaCuerdaCommands`, commands/lyrics.py's `lacuerda --artist` and `--search` (with `progress`, its default, the
     search's `--progress` lines said; the last returned), the cooldown and the gate checked as Python checks them,
-    the block and the error recorded by the asking, a good run by `LookupWords.lookupRunOf`'s run, which the runner's
-    asking logs under; the search re-keys the songs before `answered`, as `search_library`'s `list_songs` does, and
+    the block and the error recorded by the asking, a good run by `Pace.lookupRunId`'s run, which the runner's
+    asking logs under; the search asks for an artist's page and LaCuerda's search in one `ask`, in Python's order, and
     stores no cached page first (`backfill_cached`: the phone stores each page as it reads it);
   - tests/test_conformance_lacuerda_lookups.py writes vectors/lookup/lacuerda_sheets.jsonl (the pass, an artist's
     page, and get.py's stage over the record's client alone) and commands_lacuerda.jsonl (through InteractiveAsk, as
@@ -1171,6 +1173,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     index import's, not yielding) says what it waits for, the phone's own, as Python never queues one (`queuedBehind`:
     "Queued · waits for the site catalogues to finish importing (79 %)", "Queued · after backing up the library", "Queued
     · 2 requests ahead, now the sync (Updating the indexes · …)");
+  - the site catalogues' job alone runs beside the queue's worker (`JobSpec.beside`; the owner's ask of 2026-12-28, "Could
+    these 2 be done in parallel?"), so a redraw, a lookup or a backup goes on while its file downloads. What writes the
+    library's tables, its import, takes the worker's turn (`JobContext.alone`, a fair Mutex; `beside` false meanwhile):
+    nothing else runs then, as before. Only a sync or an index import asked for after it stays behind it
+    (`JobQueue.waitsFor`, `INDEXED`), as it takes the indexes the file is about to bring; what is ahead of a request, and
+    the notification's "N waiting", count by that rule (`JobQueue.ahead`; JobQueueTest, JobViewsTest);
   - the catalogues' line never carries the import's count of tabs (every row of GitHub's file, none of the request's):
     its share is the stage's `done` and `total` (`JobContext.progress`, `Stage.done`), data beside the words, left out
     while there is no total;
@@ -1890,16 +1898,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - The newer page wins: PhoneRender's `served` passes over a mirror's song whose pages are older than the phone's
     design (a tie the computer's), so the phone draws its own (`forgetSuperseded` keeps it).
   - While the design is older (`pending`), a new build redraws nothing by itself (`stale`, `owed`: a song never made,
-    or changed, alone); the served page's `server.redraw` (`{sheets, version, here: "phone"}`) asks at its foot.
+    or changed, alone); the served page's `server.redraw` (`{sheets, version, here: "phone"}`) asks in its card over the
+    search box (after.js).
   - Nothing is asked where Redraw would draw nothing (`PhoneRender.takeDesign`, after a sync and at a start that would
     ask): the computer drew its sheets anew first, so the mirror's pages are all of this design and serve every song
     the phone has files of its own of. The design is taken, and the pass a new build owes follows.
   - Redraw (`PagesRoutes` `POST /pages/redraw`, Settings' Redraw sheets in Your library: `Phone.redrawPages`) takes
     the design, forgets each record's build (`PhoneRender.redraw`) and queues the render job as PhoneKinds' `REDRAW`
     ("Redrawing sheets · 120 of 312", the foreground notification's bar, as a sync's; and as numbers,
-    `JobContext.progress`, which the view's `JobViews.redrawProgress` gives the page as jobs_routes' does: "120 / 312
-    sheets redrawn" at its foot); Not now (`/pages/not-now`,
-    `keepPages`) notes kv `pages:design-declined` at once. A redraw asks no site (PagesDesignRoutesTest).
+    `JobContext.progress`, which the view's `JobViews.howFar` gives the page as jobs_routes' does: "120 of 312" in
+    that card); Not now (`/pages/not-now`, `keepPages`) notes kv `pages:design-declined` at once, where the page asked,
+    and the newer catalogues the card offered as put away. A redraw asks no site (PagesDesignRoutesTest).
 
 ### Songbooks, versions and printing on the phone
 
@@ -2051,29 +2060,41 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   link host, words), the first link, each app's shape (`SHAPES`: Deezer's, Shazam's, SoundCloud's… as "Artist -
   Title"), else the text less its links and an app's name, with no request. tests/fixtures/share/shares.jsonl holds
   each app's shapes and where they were found (SharedTextTest).
-- A text that names no song but a link of Apple Music's, Spotify's, TIDAL's, YouTube's or YouTube Music's is read by
-  asking its service once, the owner's choice of 2026-11-10 (Politeness, "A shared link read by asking its service
-  once"):
-  - core.share's `ShareLinks.of`: what the link is, with no request (a song's id, a short link, or an album, a
-    playlist, an artist… that names no song, said so); `answer`, what the service's answer names (Apple's lookup,
-    Spotify's and TIDAL's track page, YouTube's oEmbed: a video's title and channel, read by read_names as a pasted
-    video's), a page that won't parse a `ShareParseError`, never a miss;
+- A text that names no song but a link of Apple Music's, Spotify's, TIDAL's, YouTube's or YouTube Music's, and an
+  artist's link whatever its text says, is read by asking its service once, the owner's choices of 2026-11-10 and
+  2026-12-28 (Politeness, "A shared link read by asking its service once"):
+  - core.share's `ShareLinks.of`: what the link is, with no request (a song's id, an artist's, a channel's handle, a
+    short link, or an album, a playlist… that names no song, said so); `answer`, what the service's answer names
+    (Apple's lookup, Spotify's and TIDAL's track or artist page, YouTube's oEmbed: a video's title and channel, read by
+    read_names as a pasted video's) and the address of its picture (`picture`: the service's own image host's alone), a
+    page that won't parse a `ShareParseError`, never a miss;
   - `ShareAsk`: off, the cache's answer with no request and no write, else one ask through the lookup's envelope
     (`InteractiveAsk`, run `lookup:share:…`) inside one write (server's `ShareReader`), its words one line;
-  - ShareLinksTest and ShareAskTest, over the services' answers to caracole of 2026-11-10 (tests/fixtures/itunes/,
-    spotify/, tidal/, youtube/).
-- server's `ShareRoutes` is the phone's own page, which caracole serve has none of:
-  - the names through `SongNames.readNames` (a link's service's, "Read from Spotify's page: …"), searched as
-    `/api/search` searches (`SearchRoutes.answer`);
-  - its rows on one line a song (`SongLine`, as mergeSites), the best (`best`, else the names' identity);
-  - Fetch the library page's `POST /lookup`, Open, Edit (`GET /share?artist=&title=`), in the message page's frame
-    and policy (`MessagePage.html`: no script).
+  - ShareLinksTest and ShareAskTest, over the services' answers to caracole of 2026-11-10 and 2026-12-28
+    (tests/fixtures/itunes/, spotify/, tidal/, youtube/).
+- server's `ShareRoutes` is the phone's own page, which caracole serve has none of: one look for a song's and an
+  artist's, whatever app shared it (the owner's pick of 2026-12-28, 6C of
+  docs/superpowers/specs/2026-12-28-buttons-to-be-seen.md), drawn by `SharePage` over `ShareView` in the message page's
+  frame and policy (`MessagePage.html`: no script; `img-src 'self'` for its picture), its × `/share/cancel`:
+  - **a song**: the names through `SongNames.readNames` (a link's service's too), searched as `/api/search` searches
+    (`SearchRoutes.answer`), its rows on one line a song (`SongLine`, as mergeSites), the best (`best`, else the names'
+    identity); what to do as wide as the page, the likeliest filled (Open its sheet, Make it from this video, Fetch its
+    sheet: the library page's `POST /lookup`); "What the sites have", a tile a kind (`SongLine.kinds`, as rows.js's
+    `indexLine`), each version in it to open there or to fetch (`pick(version)`); Not this song?, closed: the other
+    matches, the names to type (`GET /share?artist=&title=`), what the app sent;
+  - **an artist** (an artist's link, a whole text the search answers with `lead` "artist", or a name typed with no
+    title): See all their songs (the library page's search), their most tabbed songs over all the catalogues
+    (`SearchRoutes.theirs`, `Found.theirs`: no request), each its own page like the above and its ⬇;
+  - **neither**: what the share said, and the names to type.
+  - **Its picture** (`SharePictures`, `GET /share/picture?link=`): a video's thumbnail (`Thumbs`), else the cover or the
+    photo the service's cached answer names, asked once by the page's own `<img>` (`covers`, `ytimg`), kept in the
+    HTTP cache; a gradient and a glyph (`ShareParts.hero`, page.css `.hero`) until it comes, or where it doesn't.
   - A `GET /share` asks a link's service by itself only when the browser says no other site sent it there
     (`ShareRoutes.asks`: `Sec-Fetch-Site` `none`, the app's own loadUrl of a share, or `same-origin`, a link of
     caracole's pages), the owner's choice of 2026-11-15; else (cross-site, same-site, or no header) the cache's answer
     alone, or Read the link, a form that posts the share again to `POST /share` with the form token, which asks once.
     So no other site's page makes the phone ask a service or write (the one write with no token stays `mine=1`).
-  - A YouTube video shared (its link's id, `OverrideUrls.videoIdFromUrl`; through Edit as `youtube`): Make its sheet
+  - A YouTube video shared (its link's id, `OverrideUrls.videoIdFromUrl`; with the names typed as `youtube`): Make it
     from this video (the phone-youtube design's §5.2, `SharePage.MAKE`), a form posting the library page's `POST
     /request` with `artist`, `title`, `youtube` and the form token (YouTubeRoutes' `youtube --sheet --url` queued),
     where `YouTubeRoutes.whyNotFromVideo` offers it: the route ready (`Phone.youtubeProblem`, then a cooldown), the
@@ -2081,10 +2102,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     of 2026-12-04: the auto sheet made beside it); first and the page's main button where no site has the song's
     sheet (`SongLine.sheetOnSites`), else second to Fetch. Otherwise no button and one hint, the route's words ("No
     sheets from YouTube here: …", "… has its own audio …", `NO_NAMES`). Nothing
-    downloads before the owner presses it, a share by mistake spends no run; the names come of oEmbed still, the
-    page's one request, and Edit's names are the ones the sheet is made under.
+    downloads before the owner presses it, a share by mistake spends no run; the names come of oEmbed still, and those
+    typed are the ones the sheet is made under.
 - ShareRoutesTest and SharedLinkTest on the JVM, ShareLinkTest on the device (the WebView's loadUrl of a share and a
-  link of caracole's page both ask by themselves; a YouTube video's button or its hint).
+  link of caracole's page both ask by themselves; an artist's page; the picture there, the × over it; a YouTube video's
+  button or its hint).
 
 ### Files shared to the app
 
@@ -2102,7 +2124,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   Close; `ShareActivity.onScreen`), closed before it the library page when it is in front (`PageMessages.offer`, Open
   to `#song=<id>`, which loads the page again onto the card), else a notification on channel `shares`
   (`Notifications.shared`, false where notifications are refused or the channel is blocked, `Notifications.reaches`), else kept for the library page's next showing
-  (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole, before a newer catalogues' note);
+  (`PageMessages.keep`, said by MainActivity as it comes back or its page is whole);
   Close before the answer on Android 13+ without the right to notify asks for it first, an answer that comes meanwhile
   held until the owner answers (or the screen goes) and routed then, so a grant makes it the notification; the dialog
   counts as showing only while the screen is started (ShareRouteTest on the JVM, ShareTest on the device). The notification says Filed in {song} with Open the song (`LibraryAt`'s `#song=<id>&open=1`: the card, loaded
@@ -2112,8 +2134,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   extension under a type that says nothing) shared alone is no inbox file: its stream read once into an upload
   (`AudioRoutes.stageShared`: the store swept, `AudioStore.stage` a chunk at a time, never held whole; refused before a
   byte is read where `Phone.audioProblem` says why), then the library screen opens `GET /share/audio?upload=ID`
-  (ShareRoutes', `AudioSharePage`, the message page's frame, no script: the file, the guess, the library's song and its
-  sheet, words heard on the computer said, Make sheet the library page's `POST /audio`, Cancel `POST
+  (ShareRoutes', `AudioSharePage`, in the look of a shared song's, no script: the file, the guess, the library's song and
+  its sheet, words heard on the computer said, Make sheet the library page's `POST /audio`, Cancel `POST
   /share/audio/cancel`, the upload dropped then `/share/cancel`, which the app takes as leaving the share); opened
   again once its job kept the file (Back from the Journal), the song it is the audio of now, Open the Journal (that
   job's line) and Done, never the store's gone (`AudioRoutes.keptView`, `AudioStore.marked`); where no
@@ -2498,15 +2520,15 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     migrations first (`BackupTables.migratedCopy`: migrations.json's, as the database runs them, `.part` beside it,
     deleted after; the backup itself untouched; a migration that fails changes nothing); one of a newer schema, or of
     none, refused ("is no backup of this caracole's (schema N, not M)"); `Backup.schema` its `user_version`, which
-    the Backups screen's line names where it isn't the phone's (`BackupCards.schemaSaid`: older, newer, or none),
-    its Restore offered only where `Backups.restorable` (the restore's own rule) takes it (`BackupCards.canRestore`);
+    the Backups screen's line names where it isn't the phone's (`BackupRows.schemaSaid`: older, newer, or none),
+    its Restore offered only where `Backups.restorable` (the restore's own rule) takes it (`BackupRows.canRestore`);
     a backup made next sweeps what a killed copy left, a `.part` and its `-journal`, `-wal`, `-shm`;
   - refused whole, nothing changed, unless every kept file the backup names is held by its file now or by its blob,
     checked by its SHA-256 (`NotRestorable`), and every path of the rows is a place in the library (no link); a write
     that fails after the tables came back is `PartlyRestored` ("restore it again"), so no restore leaves a row naming
     bytes no file holds;
   - `OwnRecords`: what a restore keeps as it is now (Politeness's "Two caracoles, each its own politeness"): `provider:`,
-    `http:last_request:`, the global records that gate a request (`lacuerda:search:`, `lacuerda:search-failed`,
+    `http:last_request:`, the global records that gate a request (`lacuerda:search:`,
     `gtptabs:unusable:`, `ug:artist_url:`, `ug:pasted_tab:`, `ug:unreadable:`, `youtube-search:`,
     `youtube-outdated`, `phone:youtube-auto`, `youtube-runs` and the bench's `ytbench:runs`, the day's yt-dlp runs),
     `sync:` (so a
@@ -2527,7 +2549,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - BackupsTest on the JVM.
 - **The jobs**: server/lookups' `BackupRunner`, `backup --label LABEL` and `backup --restore NAME` (a name in
   `stateDir/backups/` alone, a `before-restore` backup made first at the runner's clock), run as jobs of the phone's own (`backup(label)`, `restore(backup)`: PhoneKinds' backup
-  and restore kinds, their words JobViews'), so on the queue's one worker, never beside a lookup's write; a restore
+  and restore kinds, their words JobViews'), so on the queue's one worker, never beside a lookup's write or the
+  catalogues' import (their download may still be on its way: it writes nothing); a restore
   owes every page again in its savepoint (`owePages`: each `render:<id>:phone` and `phone:render-build` forgotten),
   and the app then reloads the mirror, forgets the search's answers and queues the render job, after one done or one
   failed once its tables came back (`BackupsActivity.afterRestore`; a restore run again from the Requests tab leaves
@@ -2537,20 +2560,22 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `takeIn(name, key, open)`, PhoneKinds' take-in kind (no command line: the document opened as it runs), its
   outcome the backup's name (`BackupRunner.takenIn`), so it is serialized with makes, restores and syncs' backups and
   outlives the screen.
-- **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head): Back up now, then a box a kind
-  (`BackupCards`: By hand, Daily, Before a sync, a fourth for any other label), a row a backup: Restore (`RESTORE_TAG`),
+- **The app**: `BackupsActivity` (Settings' Backups row, under the pages' head; the owner's "All" of 2026-12-28): a box of
+  what can be done, Back up now with when the last one was made (`BackupRows.last`, Settings' row's words), Restore from
+  a file and How backups work (a dialog), then every backup in one list, On this phone, newest first whatever its
+  kind, which its line says (`labelOf`), a row a backup: Restore (`RESTORE_TAG`),
   asked first, and its ⋯ (`MENU_TAG`), Save a copy through `ACTION_CREATE_DOCUMENT` (`application/zip`), none for
   a backup missing files, and Delete (asked first: `Backups.delete` off the main thread, not a job: it holds the
   backups' own lock, and leaves a backup an export or restore holds; awaited in `Caracole.background`, the companion's
   `deleting`, so the screen that comes back after a rotation says it and lists the backups as they are), a
   `before-restore` one too; Delete all backups
-  under the boxes while there are any it deletes (`BackupCards.deleteAll`: every backup but `before-restore`'s, the way
+  under the list while there are any it deletes (`BackupRows.deleteAll`: every backup but `before-restore`'s, the way
   back from a restore, kept, the owner's choice of 2026-12-22; asked first, with what they hold in all), the status
   line saying what went, was freed and was kept; Restore from a file (`restore_file`) through `ACTION_OPEN_DOCUMENT` (`ZIPS`), the file
   taken in as the take-in job, awaited in `Caracole.background` (the companion's `taking`, so the screen that comes
-  back after a rotation awaits it too, and asks its Restore; one left, not turned, forgets it), listed in a From a file box (`BackupCards`, only once there is one, as Before a restore's) and
-  its Restore asked at once, beside a line on moving to a new phone (that, or Settings' Export and Import a file:
-  `allowBackup` stays false); How backups work › a dialog; `BackupWorker`, the daily backup, a periodic
+  back after a rotation awaits it too, and asks its Restore; one left, not turned, forgets it), listed as From a file and
+  its Restore asked at once (How backups work says the two ways to a new phone, that or Settings' Export and Import a file:
+  `allowBackup` stays false); `BackupWorker`, the daily backup, a periodic
   WorkManager job while the phone is idle and its battery isn't low, which queues the backup and waits for it, kept
   scheduled by `AndroidAlerts` at each start (the one start-time hook the app gives this lane). BackupsTest on the
   device.

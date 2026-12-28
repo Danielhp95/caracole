@@ -5,13 +5,13 @@ import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.py.Py
-import io.github.danielhp95.caracole.core.py.PyText
+import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.server.PhoneParts
-import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.http.GetAnswer
 import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
+import io.github.danielhp95.caracole.server.http.Parts
 import io.github.danielhp95.caracole.server.http.PostAnswer
 import io.github.danielhp95.caracole.server.http.Refused
 import io.github.danielhp95.caracole.server.http.Request
@@ -85,9 +85,7 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         if (pick.choices.isEmpty()) {
             throw Refused(409, NOTHING, "Nothing close to ${song.display} in UG's catalogue.")
         }
-        val html = page(pick, csrf, LibraryName.phone(libraryName()))
-        return Response(200, Body.Bytes(html.toByteArray(Charsets.UTF_8)),
-                        mutableListOf("Content-Type" to MessagePage.HTML, "Content-Security-Policy" to MessagePage.csp))
+        return MessagePage.answer(200, page(pick, csrf, LibraryName.phone(libraryName())))
     }
 
     /**
@@ -181,75 +179,50 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         private const val DROP = "drop"
         private val FETCH = setOf("1", "on", "yes")
 
-        /** pages.review_page: a song in review's picker on a page of its own, for the Requests tab to link to; or a
-         * song not found's, with what `caracole search` finds for it. */
+        /** pages.review_page: which of Ultimate Guitar's songs a song in review is, on a page of its own: a tile a
+         * candidate, whose press picks it and fetches its sheet, then "None of these" and "Stop asking", each posted to
+         * `/review`. Or a song not found's, with what `caracole search` finds for it: nothing proposed those, so there is
+         * nothing to turn down. */
         fun page(pick: Pick, csrf: String, name: LibraryName): String {
-            val lede = if (pick.search) {
-                "<p class=\"lede\">Nothing in UG's catalogue matched ${esc(pick.display)} closely. These are what " +
-                    "<code>caracole search</code> finds for its artist and title: pick one only if it's the song, and " +
-                    "we note it under <code>[match]</code>.</p>"
-            } else {
-                "<p class=\"lede\">Not sure which UG song ${esc(pick.display)} is. Pick it here, as " +
-                    "<code>caracole review</code> would ask.</p>"
+            val tiles = pick.choices.map { c ->
+                val ref = text(c, "ref")
+                val said = listOf(text(c, "artist"), counted(text(c, "tabs"))).filter { it.isNotEmpty() }.joinToString(" · ")
+                val get = "<button class=\"tile-get\" type=\"submit\" name=\"pick\" value=\"${Parts.esc(ref)}\" " +
+                    "tabindex=\"-1\" aria-hidden=\"true\">${Parts.glyph("download")}</button>"
+                Parts.tile("sheet", text(c, "title"), said, Parts.mark("UG", text(c, "href"),
+                    "${text(c, "artist")} – ${text(c, "title")} on Ultimate Guitar, new tab") + get, submit = "pick" to ref)
             }
-            return MessagePage.html("Pick the match", "<div class=\"pick-page\">$lede${form(pick, csrf, focus = true)}</div>",
-                                    name)
+            val held = "${tiles.size} on Ultimate Guitar"
+            val body = if (pick.search) {
+                arrayOf(Parts.section("What comes closest", Parts.tiles(tiles), held = held),
+                        Parts.lead("None matched closely. Tap one only if it's the song, and its sheet is fetched."))
+            } else {
+                arrayOf(Parts.section("Which one is it?", Parts.tiles(tiles), held = held),
+                        Parts.lead("Tap the right one and its sheet is fetched."),
+                        Parts.rows(Parts.row("search", "None of these", "Keep looking for it each night", submit = "pick" to NONE),
+                                   Parts.row("stop", "Stop asking", "No sheet for this song", submit = "pick" to DROP)))
+            }
+            val fields = listOf("csrf" to csrf, "song" to pick.songId.toString(), "shown" to pick.refs.joinToString(" "),
+                                "fetch" to "1")
+            return MessagePage.html("Pick the match", Parts.who(pick.artist, pick.title) + "\n" +
+                                                      Parts.form("/review", fields, *body), name)
         }
 
-        /** pages.picker_form: the picker's form, as the library page's script builds it on a card: a radio group of
-         * the candidates, "None of these" and "Drop the review" (not for search hits: nothing proposed them), "Fetch
-         * it now" (ticked) and Pick, posted to `/review`; [focus], its first candidate takes the focus when the page
-         * opens. */
-        fun form(pick: Pick, csrf: String, focus: Boolean = false): String {
-            val rows = ArrayList<String>()
-            for ((n, c) in pick.choices.withIndex()) {
-                val why = listOf(text(c, "why"), "score ${score(c)}", text(c, "tabs")).filter { it.isNotEmpty() }
-                    .joinToString(" · ")
-                val name = "${text(c, "artist")} – ${text(c, "title")}"
-                val href = text(c, "href")
-                val page = if (href.startsWith("https://") || href.startsWith("http://")) {
-                    "<a class=\"choice-link\" href=\"${esc(href)}\" target=\"_blank\" rel=\"noopener noreferrer\" " +
-                        "aria-label=\"${esc(name)} on UG, new tab\">UG ↗</a>"
-                } else ""
-                rows += choice(text(c, "ref"), "${text(c, "n")}. $name", why, autofocus = focus && n == 0) + page + "</div>"
-            }
-            val hint = if (pick.search) {
-                "Your pick goes in overrides.toml under [match], with no [alias]: a hit under another artist may be a " +
-                    "cover. Fetch then asks UG for it."
-            } else {
-                rows += choice(NONE, "None of these", "Drops them for good; we keep looking",
-                               cls = "choice none") + "</div>"
-                rows += choice(DROP, "Drop the review", "No match. Stop asking.", cls = "choice drop") + "</div>"
-                "Your answer goes in overrides.toml. Fetch then asks UG for the song picked; None of these and Drop " +
-                    "the review fetch nothing."
-            }
-            val shown = pick.refs.joinToString(" ")
-            val question = "Which UG song is “${pick.title}” by ${pick.artist}?"
-            return "<form class=\"pick-form\" method=\"post\" action=\"/review\">\n" +
-                "  <input type=\"hidden\" name=\"csrf\" value=\"${esc(csrf)}\">\n" +
-                "  <input type=\"hidden\" name=\"song\" value=\"${pick.songId}\">\n" +
-                "  <input type=\"hidden\" name=\"shown\" value=\"${esc(shown)}\">\n" +
-                "  <fieldset class=\"choices\"><legend>${esc(question)}</legend>\n  " + rows.joinToString("\n  ") +
-                "\n  </fieldset>\n" +
-                "  <div class=\"pick-row\"><label class=\"pick-check\"><input type=\"checkbox\" name=\"fetch\" " +
-                "value=\"1\" checked>Fetch</label><button class=\"btn primary\" type=\"submit\">Pick</button></div>\n" +
-                "  <p class=\"pick-hint\">${esc(hint)}</p>\n</form>"
-        }
+        /** pages._COUNTED: how a type's tabs are said, one and more. */
+        private val COUNTED = mapOf("Chords" to ("chords" to "{} chords"), "Tabs" to ("1 tab" to "{} tabs"),
+                                    "Ukulele Chords" to ("ukulele" to "{} ukulele"))
 
-        /** pages._choice: one radio of the picker, in its row (left open, for the row's link). */
-        private fun choice(value: String, name: String, why: String, cls: String = "choice",
-                           autofocus: Boolean = false): String =
-            "<div class=\"$cls\"><label class=\"choice-pick\"><input type=\"radio\" name=\"pick\" " +
-                "value=\"${esc(value)}\" required${if (autofocus) " autofocus" else ""}><span class=\"choice-text\">" +
-                "<span class=\"choice-name\">${esc(name)}</span><span class=\"choice-why\">${esc(why)}</span>" +
-                "</span></label>"
+        /** pages._counted: a candidate's tabs per type ("Chords ×2 · Tabs ×1", Review.choices'), as its tile says them:
+         * "2 chords, 1 tab". */
+        fun counted(tabs: String): String = tabs.split(" · ").filter { it.isNotEmpty() }.joinToString(", ") { part ->
+            val kind = part.substringBeforeLast(" ×", "")
+            val n = part.substringAfterLast(" ×")
+            val lower = PyUnicode.lower(kind)
+            val (one, more) = COUNTED[kind] ?: ("1 $lower" to "{} $lower")
+            if (n == "1") one else more.replace("{}", n)
+        }
 
         /** A choice's member as str() gives it ("" for none). */
         private fun text(c: JsonObject, name: String): String = (c[name] as? JsonPrimitive)?.contentOrNull.orEmpty()
-
-        /** `c.get('score') or 0`: the choice's score, 0 for none. */
-        private fun score(c: JsonObject): String = text(c, "score").ifEmpty { "0" }
-
-        private fun esc(s: String): String = PyText.escape(s)
     }
 }

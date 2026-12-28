@@ -328,7 +328,10 @@ ROBOTS_DISALLOW: Mapping[str, tuple[str, ...]] = {
     # (tests/fixtures/itunes/, spotify/, tidal/ and youtube/www-robots.txt). Apple's catalogue: /lookup? is open,
     # /{cc}/lookup? closed. Spotify's track pages are open, its embeds closed (its oEmbed is open, and unasked). Its
     # short links' hosts close Branch's /_r/. tidal.com's and tidal.link's close nothing. YouTube's /oembed is open;
-    # its /results and /youtubei/, which yt-dlp asks against them (the one exception), no PoliteClient ever asks.
+    # its /results and /youtubei/, which yt-dlp asks against them (the one exception), no PoliteClient ever asks. The
+    # hosts of their pictures (provider covers), read on 2026-12-28, close nothing either: i.scdn.co's allows all
+    # (tests/fixtures/spotify/images-robots.txt), and resources.tidal.com and Apple's is*-ssl.mzstatic.com publish none
+    # (both 403).
     "itunes.apple.com": (
         "/WebObjects/MZFastFinance.woa", "/WebObjects/MZFinance.woa", "/WebObjects/MZPersonalizer.woa",
         "/WebObjects/MZStoreElements.woa", "/station/idst.", "/WebObjects/*", "/search*", "/*/rss/*", "/*/lookup?",

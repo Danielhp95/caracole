@@ -8,7 +8,7 @@ and the box's **←** ends it.
 
 The sites' results read the copy of each site's catalogue that caracole keeps on your computer
 (and on the phone), so they work offline and contact no site, with the two exceptions below.
-Offline, Fetch and Ask LaCuerda wait for a network.
+Offline, Fetch waits for a network.
 
 ![The library page after searching "traditional": four songs you have and three you can get](screenshots/library.png)
 
@@ -55,9 +55,9 @@ video, or an Ultimate Guitar link to keep that exact version. caracole reads tha
 
 ## When a search does contact a site
 
-- **LaCuerda's own search** covers artists that caracole's copy doesn't list yet. The page sends
-  it by itself when your songs and the copy have no good answer: at most 20 an hour, and each
-  query once in 30 days.
+- **LaCuerda** is asked for the artists and songs that caracole's copy of it doesn't have yet. The
+  page does it by itself, with nothing to press: each search once in 30 days, within the 60 requests
+  an hour that all your lookups share.
 - **YouTube's first video** for a search no site has a sheet for, if you have
   [chords from audio](autochords.md) installed: at most 10 an hour.
 

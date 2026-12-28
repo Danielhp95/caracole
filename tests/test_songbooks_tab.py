@@ -19,6 +19,7 @@ from urllib.parse import parse_qs
 
 import pytest
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.looks import look, soft
 from helpers.songbooks import FakeChordPro, keep_sheet, render_sheets
 
 from caracole import db
@@ -287,7 +288,9 @@ def test_opening_a_songbook_shows_its_set_list_with_each_songs_setting(serve, cf
                                 ["3", "De Música Ligera", "Soda Stereo", "Am"]]
         # Creep plays where the songbook says; De Música Ligera as its own version: its line says so to a reader.
         said = page.js("Array.from(document.querySelectorAll('#songbooks .set-open')).map((c) => c.ariaLabel)")
-        assert "G Dorian" in said[0] and "own" not in said[0] and "A Minor, its own key" in said[2], said
+        assert "G Dorian" in said[0] and "original" not in said[0] and "A Minor, its original key" in said[2], said
+        titles = page.js("Array.from(document.querySelectorAll('#songbooks .plays')).map((c) => c.title)")
+        assert titles == ["Where this songbook plays it", "The original key"], titles
         page.click("#songbooks .set-line .set-open")  # a tap opens the song: its sheet, and where it plays
         assert page.js("document.querySelector('#songbooks .set-card .set-sheet').getAttribute('href')") == \
             "Radiohead/Creep/sheet.html"
@@ -385,7 +388,7 @@ def test_a_drag_the_browser_cancels_puts_the_line_back_and_sends_nothing(serve, 
 
 CREEP = '#songbooks .set-line[data-entry="Radiohead - Creep"]'
 # Where Creep plays, as its line says it, whole, to a screen reader.
-PLAYS = f"document.querySelector('{CREEP} .set-open').ariaLabel.match(/plays in (.*?)(, its own key| here)/)[1]"
+PLAYS = f"document.querySelector('{CREEP} .set-open').ariaLabel.match(/plays in (.*?)(, its original key| here)/)[1]"
 MODE = f"document.querySelector('{CREEP} .set-mode')"
 
 
@@ -425,7 +428,8 @@ def test_a_songs_card_changes_its_key_mode_and_capo_at_once(serve, cfg, library,
                                      "capo": "1"}]  # four taps, one command
         assert books_toml(cfg)[0].songs[0].setting == Setting("G", "dorian", 1)
         assert page.js(PLAYS) == "G Dorian, capo 1" and page.js(f"{MODE}.value") == "dorian"
-        # Back to the song's own key: the setting goes.
+        # Back to the original key: the setting goes.
+        assert page.js(f"document.querySelector('{CREEP} .as-own .row-name').textContent") == "Use the original key"
         page.click(f"{CREEP} .as-own")
         assert page.js(PLAYS) == "A Minor"
         assert until(lambda: books_toml(cfg)[0].songs[0].setting is None)
@@ -734,7 +738,7 @@ def test_select_makes_a_songbook_and_the_tab_opens_on_it(serve, cfg, library, tm
         assert page.js(TITLES) == ["Hysteria", "Creep"] and "book=Beach+nights" in page.js("location.hash")
         assert [b[0] for b in page.js(BOOKS)] == ["Campfire", "Road trip", "Beach nights"]
         assert not page.js("document.body.classList.contains('selecting')")
-        assert page.js("Array.from(document.querySelectorAll('.pick-into option')).map((o) => o.value)") == [
+        assert page.js("Array.from(document.querySelectorAll('.pick-into input')).map((o) => o.value)") == [
             "", "Campfire", "Road trip", "Beach nights"]
         assert posted[0][0] == "/songbook/make"
         page.js(STILL)
@@ -782,8 +786,7 @@ def test_select_adds_to_a_songbook_there_is_and_the_tab_opens_on_it(serve, cfg, 
         assert page.js(SHIFTS) and page.js(ANSWERED)
         new_songbook(page)
         page.click('#list [data-id="%d"] .pick' % library["Creep"].id)
-        page.js("(() => { const into = document.querySelector('.pick-into'); into.value = 'Road trip';"
-                " into.dispatchEvent(new Event('change')); })()")
+        page.click('.pick-into input[value="Road trip"]')
         page.click(".pickbar-form button[type=submit]")
         assert page.wait(f"{SHOWN}('#songbooks') && document.querySelector('#songbooks .book h2').textContent === "
                          "'Road trip'", timeout=10)
@@ -809,14 +812,14 @@ def test_select_refused_says_why_in_its_bar_and_keeps_the_picks(serve, cfg, libr
         assert page.wait("document.querySelector('.pick-error').textContent !== ''", timeout=10)
         assert "is there already" in page.js("document.querySelector('.pick-error').textContent")
         assert page.js("document.body.classList.contains('selecting')") and page.js(f"{SHOWN}('#list')")
-        assert page.js("document.querySelector('.pick-count').textContent") == "1 selected"
+        assert page.js("document.querySelector('.pick-count').textContent") == "1 song picked"
         assert not page.js("document.querySelector('.pickbar-form button[type=submit]').disabled")
 
 
 @PHONE
 def test_a_make_that_fails_keeps_its_songbook_says_why_and_gives_the_picks_back(serve, cfg, library, tmp_path, size):
     # Select's make, queued, then failed where it ran: songbooks.toml hasn't got the songbook, which was never deleted.
-    # Its line and its set list stay, its status line says why (with Details), and the Select bar has its ticks again.
+    # Its line and its set list stay, its status line says why (with Details), and Select's panel has its ticks again.
     why = "songbooks.toml can't be written: read-only file system."
     runner = Fake(cfg, fail={"Brand new": why})
     url, _ = serve(runner)
@@ -840,14 +843,14 @@ def test_a_make_that_fails_keeps_its_songbook_says_why_and_gives_the_picks_back(
         books = page.js(BOOKS)
         assert [b[0] for b in books] == ["Campfire", "Road trip", "Brand new"], books
         assert books[2][1] == "2 songs · not made", books
-        # Nothing on it to change but by making it again, from the Select bar (+ New songbook), which has the picks
+        # Nothing on it to change but by making it again, from Select (+ New songbook), which has the picks
         # and says why.
         assert page.js("document.querySelector('#songbooks .book .book-files .hint').textContent") == (
             "Not made. + New songbook makes it again.")
         assert page.js("document.querySelectorAll('#songbooks .book .set-line button:not([disabled]), "
                        "#songbooks .book .book-more button:not([disabled])').length") == 0
         assert page.js(f"!{SHOWN}('#songbooks .book .add-song')")
-        assert page.js("document.querySelector('.pick-count').textContent") == "2 selected"
+        assert page.js("document.querySelector('.pick-count').textContent") == "2 songs picked"
         assert page.js("document.querySelector('.pick-name').value") == "Brand new"
         assert why in page.js("document.querySelector('.pick-error').textContent")
         assert [b.name for b in books_toml(cfg)] == ["Campfire", "Road trip"]
@@ -918,7 +921,7 @@ def test_renaming_then_deleting_a_songbook_stay_on_the_tab(serve, cfg, library, 
         assert page.js("document.querySelector('#songbooks .book h2').textContent") == "Beach nights"
         assert [b[0] for b in page.js(BOOKS)] == ["Beach nights", "Road trip"]
         assert "book=Beach+nights" in page.js("location.hash")
-        assert page.js("Array.from(document.querySelectorAll('.pick-into option')).map((o) => o.value)") == [
+        assert page.js("Array.from(document.querySelectorAll('.pick-into input')).map((o) => o.value)") == [
             "", "Beach nights", "Road trip"]
         if page.js("document.querySelector('#songbooks .book-more').hidden"):
             page.click("#songbooks .book-more-open")
@@ -1044,7 +1047,7 @@ def test_one_missing_song_is_fetched_from_its_own_line_alone(serve, cfg, library
     hysteria = '#songbooks .set-line[data-entry="Muse - Hysteria"]'
     with opened(tmp_path, 1280, 800) as page:
         page.open(url + CAMPFIRE)
-        assert page.js(f"document.querySelector('{hysteria} .set-get') !== null")
+        assert page.js(look(f"{hysteria} .set-get")) == soft("download")
         assert page.js("document.querySelector('#songbooks .book form.get-missing')") is None
 
 

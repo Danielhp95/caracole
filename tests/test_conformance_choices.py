@@ -26,7 +26,7 @@ names the scene it asks over. The viewers a song has are kv ``render:files:<id>`
 - ``{"fn": "GET /versions" | "GET /harmonica", "scene", "case", "target", "job", "out"}``: the page of ``target``
   (``versions_page``, ``harmonica_page``), with ``job`` the request it names (``&job=``) as the phone holds it
   (JobViewsReplay.jobOf's shape: title, key, kind, display, fetching, note, its stages and commands each with its
-  state, detail and output), or null; ``out`` the refusal, ``{status, title, message}``, or ``{status, page}``, the
+  state, detail and output), or null; ``out`` the refusal, ``{status, title, message[, link]}``, or ``{status, page}``, the
   page's HTML with its stylesheet's text taken out (``<style></style>``: the message pages' own,
   message.json's). Pages name the library as the phone's do (``LibraryName("", "Phone")``) and carry the form token
   ``tok``.
@@ -311,7 +311,8 @@ def _page_of(response) -> str:
 
 
 def _refusal(e: Refused) -> dict[str, Any]:
-    return {"status": e.status, "title": e.title, "message": str(e)}
+    """``link``, its page's better place to go, where it has one."""
+    return {"status": e.status, "title": e.title, "message": e.message, **({"link": list(e.link)} if e.link else {})}
 
 
 def _job_out(app, response) -> dict[str, Any]:
@@ -896,21 +897,23 @@ def test_the_versions_cases_meet_what_they_name(made):
     page = out[("GET /versions", "base", "choose Ver 1064463")]
     assert page["status"] == 200 and 'action="/versions/choose"' in page["page"]
     assert 'name="csrf" value="tok"' in page["page"] and "<style></style>" in page["page"]
-    assert "Make this the one" in page["page"] and "Phone" in page["page"]
+    assert "Make it the default" in page["page"] and "<title>Phone · Another version" in page["page"]
     for case in ("keep Ver 39144", "choose Ver 1001", "choose Ver 777", "choose Ver 5555", "clear Ver none"):
         assert "<form" not in out[("GET /versions", "base", case)]["page"], case
     assert out[("GET /versions", "base", "a tab that is no number")]["status"] == 400
-    assert out[("GET /versions", "base", "a tab no version is")]["status"] == 404
+    gone = out[("GET /versions", "base", "a tab no version is")]
+    assert gone["status"] == 404 and gone["link"][1].startswith("Open ")
     assert out[("GET /versions", "base", "the sheet 'Nobody/Nothing/sheet.html'")]["status"] == 404
     assert out[("GET /versions", "base", "a job that is no number")]["status"] == 400
     assert out[("GET /versions", "base", "eleven fields")]["status"] == 400
-    assert "Fetching the version" in out[("GET /versions", "base", "keep, running")]["page"]
+    assert "Fetching it from Ultimate Guitar" in out[("GET /versions", "base", "keep, running")]["page"]
     assert 'http-equiv="refresh"' in out[("GET /versions", "base", "keep, queued")]["page"]
     assert 'http-equiv="refresh"' not in out[("GET /versions", "base", "keep, failed")]["page"]
-    assert "Done · the one now." in out[("GET /versions", "chosen", "choose, done: the one now")]["page"]
-    assert "Done · kept beside the sheet." in out[("GET /versions", "kept", "keep, done: kept")]["page"]
-    assert "noted under [pin]" in out[("GET /versions", "pinned", "choose, done: pinned, not the one yet")]["page"]
-    assert "we pick the sheet again" in out[("GET /versions", "unpinned", "clear, done: caracole picks again")][
+    assert "Open the sheet</a>" in out[("GET /versions", "chosen", "choose, done: the one now")]["page"]
+    assert "Open this version</a>" in out[("GET /versions", "kept", "keep, done: kept")]["page"]
+    assert "Noted, but not the default yet" in out[("GET /versions", "pinned", "choose, done: pinned, not the one yet")][
+        "page"]
+    assert "caracole picks the version again." in out[("GET /versions", "unpinned", "clear, done: caracole picks again")][
         "page"]
     posted = out[("POST /versions/choose", "base", "choose a version")]
     assert posted["status"] == 303 and posted["location"].startswith("/versions?") and posted["job"]["steps"]
@@ -925,11 +928,11 @@ def test_the_versions_cases_meet_what_they_name(made):
 def test_the_harmonica_cases_meet_what_they_name(made):
     out = _out(made["harmonica"])
     page = out[("GET /harmonica", "spokey", "harmonica-1")]
-    assert page["status"] == 200 and "from the tab&#x27;s own legend" in page["page"]
-    assert page["page"].count('action="/harmonica/pin"') == 6
+    assert page["status"] == 200 and "4b blow, 4d draw" in page["page"] and "best first" in page["page"]
+    assert page["page"].count('action="/harmonica/pin"') == 5
     assert out[("GET /harmonica", "spokey", "the page 'Cowboy Bebop/Spokey Dokey/harmonica-4.html'")]["status"] == 404
     assert out[("GET /harmonica", "spokey", "the page 'Cowboy Bebop/Spokey Dokey/harmonica-5.html'")]["status"] == 404
-    assert "Back to our guess" in out[("GET /harmonica", "letters", "harmonica-1")]["page"]
+    assert "Let caracole choose" in out[("GET /harmonica", "letters", "harmonica-1")]["page"]
     for case, status in (("pin no notation", 400), ("pin no JSON", 400), ("pin no meaning", 400),
                          ("clear with no pin", 409), ("pin an ignored song's tab", 409)):
         do = "clear" if case.startswith("clear") else "pin"

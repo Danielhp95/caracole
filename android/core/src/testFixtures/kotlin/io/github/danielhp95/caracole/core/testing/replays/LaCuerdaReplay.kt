@@ -19,7 +19,6 @@ import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearchSong
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSheets
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSong
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaStats
-import io.github.danielhp95.caracole.core.lacuerda.SearchGate
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.Songs
@@ -28,7 +27,7 @@ import io.github.danielhp95.caracole.core.lookup.Asking
 import io.github.danielhp95.caracole.core.lookup.Clients
 import io.github.danielhp95.caracole.core.lookup.CommandContext
 import io.github.danielhp95.caracole.core.lookup.InteractiveAsk
-import io.github.danielhp95.caracole.core.lookup.LookupWords
+import io.github.danielhp95.caracole.core.lookup.Pace
 import io.github.danielhp95.caracole.core.lookup.Pacing
 import io.github.danielhp95.caracole.core.lookup.StageContext
 import io.github.danielhp95.caracole.core.lookup.sites.LaCuerdaCommands
@@ -310,31 +309,20 @@ object LaCuerdaReplay : AreaReplay {
                         val q = r.kw.getValue("query").jsonPrimitive.content
                         val got = gateOf(LaCuerdaSearch.gate(config(r.kw.getValue("provider").jsonObject), db, q,
                                                              r.kw.getValue("strong").jsonPrimitive.boolean,
-                                                             instant(r.kw.getValue("now"))), q)
+                                                             r.kw.getValue("page").jsonPrimitive.boolean,
+                                                             instant(r.kw.getValue("now"))))
                         misses.check(got == (r.out ?: JsonNull)) { "gate, $case: $got, Python's ${r.out}" }
                     }
-                    "record_failure", "_forget_failure" -> {
+                    "record_page" -> {
                         val key = r.kw.getValue("key").jsonPrimitive.content
-                        val now = instant(r.kw.getValue("now"))
-                        if (fn == "record_failure") {
-                            LaCuerdaSearch.recordFailure(db, key, now, r.kw.getValue("error").jsonPrimitive.content)
-                        } else {
-                            LaCuerdaSearch.forgetFailure(db, key, now)
-                        }
-                        val got = str(db.kvGet(LaCuerdaSearch.FAILED_KEY))
+                        LaCuerdaSearch.recordPage(db, key)
+                        val got = db.kvGet(LaCuerdaSearch.KV_PREFIX + key)?.let { JsonPrimitive(it) } ?: JsonNull
                         val want = r.out!!.jsonObject.getValue("kv")
-                        misses.check(got == want) { "$fn, $case: $got, Python's $want" }
+                        misses.check(got == want) { "record_page, $case: $got, Python's $want" }
                     }
-                    "searches_used" -> {
-                        val got = LaCuerdaSearch.searchesUsed(db, instant(r.kw.getValue("now")))
-                        misses.check(JsonPrimitive(got) == r.out) { "searches_used, $case: $got, Python's ${r.out}" }
-                    }
-                    "answered" -> {
-                        val qs = r.args[0].jsonArray
-                        for ((i, q) in qs.withIndex()) {
-                            val got = LaCuerdaSearch.answered(db, q.jsonPrimitive.content)
-                            misses.check(JsonPrimitive(got) == r.out!!.jsonArray[i]) { "answered($q) = $got, Python's ${r.out!!.jsonArray[i]}" }
-                        }
+                    "wanted" -> for ((i, q) in r.args[0].jsonArray.withIndex()) {
+                        val got = wanted(db, q.jsonPrimitive.content)
+                        misses.check(got == r.out!!.jsonArray[i]) { "wanted($q), $case: $got, Python's ${r.out!!.jsonArray[i]}" }
                     }
                     else -> throw AssertionError("no gate record $fn")
                 }
@@ -352,19 +340,15 @@ object LaCuerdaReplay : AreaReplay {
         return base.copy(providers = base.providers + (LaCuerdaSearch.PROVIDER to p))
     }
 
-    fun gateOf(g: LaCuerdaSearch.Gate?, query: String): JsonElement {
-        if (g == null) return JsonNull
-        val route = SearchGate.of(query, g)!!
-        return JsonObject(linkedMapOf(
-            "state" to str(g.state), "key" to str(g.key), "asked" to (g.asked ?: JsonNull),
-            "failure" to (g.failure?.let { f ->
-                JsonObject(linkedMapOf("own" to JsonPrimitive(f.own), "count" to JsonPrimitive(f.count),
-                                       "error" to str(f.error), "until" to str(Stamps.isoformat(f.until))))
-            } ?: JsonNull),
-            "route" to JsonObject(linkedMapOf<String, JsonElement>(
-                "state" to str(route.state), "query" to str(route.query), "key" to str(route.key),
-            ).also { m -> route.why?.let { m["why"] = str(it) } }),
-        ))
+    fun gateOf(g: LaCuerdaSearch.Gate?): JsonElement = if (g == null) JsonNull else JsonObject(linkedMapOf(
+        "state" to str(g.state), "key" to str(g.key), "asked" to (g.asked ?: JsonNull)))
+
+    /** `lacuerda_search.wanted` as the records write it: whether the index answers it well, and the page it wants. */
+    fun wanted(db: Db, q: String): JsonElement {
+        val (answered, page) = LaCuerdaSearch.wanted(db, q)
+        return JsonArray(listOf(JsonPrimitive(answered), page?.let {
+            JsonObject(linkedMapOf("artist" to JsonPrimitive(it.artist), "listed" to JsonPrimitive(it.listed)))
+        } ?: JsonNull))
     }
 
     // --- the search ------------------------------------------------------------------------------------------
@@ -423,7 +407,7 @@ object LaCuerdaReplay : AreaReplay {
 
     /**
      * Every record of lookup/commands_lacuerda.jsonl: `caracole lacuerda --artist` (`kw.artist`) or `--search
-     * --progress` (`kw.query`, `kw.auto`) through LaCuerdaCommands, in a command's context over the record's client
+     * --progress` (`kw.query`) through LaCuerdaCommands, in a command's context over the record's client
      * ([envelope]): every line it says, then the last it returns, as Python prints them.
      */
     fun commands(misses: Misses = Misses(COMMANDS)) {
@@ -432,8 +416,7 @@ object LaCuerdaReplay : AreaReplay {
             val kw = line.getValue("kw").jsonObject
             Scenarios.replay(line, misses, events(line)) { world ->
                 val said = ArrayList<String>()
-                val search = kw.getValue("command").jsonPrimitive.content == "search"
-                val ask = envelope(world, LookupWords.lookupRunOf(world.now, search))
+                val ask = envelope(world, Pace.lookupRunId(world.now))
                 val c = object : CommandContext {
                     override val db: Db = world.db
                     override val asking: Asking = ask
@@ -445,8 +428,7 @@ object LaCuerdaReplay : AreaReplay {
                 noting(world, line, misses) {
                     said += when (val command = kw.getValue("command").jsonPrimitive.content) {
                         "artist" -> LaCuerdaCommands.artist(c, kw.getValue("artist").jsonPrimitive.content, null)
-                        "search" -> LaCuerdaCommands.search(c, kw.getValue("query").jsonPrimitive.content,
-                                                            kw.getValue("auto").jsonPrimitive.boolean)
+                        "search" -> LaCuerdaCommands.search(c, kw.getValue("query").jsonPrimitive.content)
                         else -> throw AssertionError("no command $command")
                     }
                 }
@@ -529,9 +511,8 @@ object LaCuerdaReplay : AreaReplay {
 
     /**
      * A lookup command's asking as LaCuerdaRunner gives it one (LookupJobs.context): lane lookup's InteractiveAsk at
-     * the command's run [runId] (LookupWords.lookupRunOf: the lookup's, or the search's own), at the phone's settings,
-     * over the record's client in place of the one Clients.interactive would make, given the policy the command asks
-     * with (the search's one request), else the record's own, the lookup pace's.
+     * the lookup's run [runId] (Pace.lookupRunId), at the phone's settings, over the record's client in place of the
+     * one Clients.interactive would make, at the record's own policy, the lookup pace's.
      */
     private fun envelope(world: ScenarioWorld, runId: String): InteractiveAsk {
         val pacing = Pacing(sleep = {}, draws = { low, _ -> low }, wallSeconds = { world.now.epochSecond.toDouble() },

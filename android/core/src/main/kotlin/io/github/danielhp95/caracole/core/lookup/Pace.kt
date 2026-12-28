@@ -13,8 +13,8 @@ import java.time.Instant
  * commands/_common.py's lookup pace on the phone, each count this side's own requests alone (the owner's choice of
  * 2026-11-03: two caracoles at one address may together send more than either one's limits), read from `events`:
  *
- * - [lookupRequestsUsed]: the requests every lookup of the last hour sent the provider (runs named `lookup:…`, or
- *   [run]'s, `at` ≥ an hour ago, both compared as SQLite compares text), and [lookupPolicy], a lookup's budget:
+ * - [lookupRequestsUsed]: the requests every lookup of the last hour sent the provider (runs named `lookup:…`,
+ *   `at` ≥ an hour ago, both compared as SQLite compares text), and [lookupPolicy], a lookup's budget:
  *   `lookup_requests`, or what the hour's lookups left of `lookup_per_hour`, never below none; its delay
  *   `lookup_delay`;
  * - [requestsToday] since UTC midnight, every run's, and [withinTheDay]: no more than a provider's `per_day` leaves;
@@ -36,12 +36,11 @@ object Pace {
     /** lookup_run_id: `lookup:` and the time to the second, so its requests count in the hour's. */
     fun lookupRunId(now: Instant): String = LOOKUP_RUN + Strptime.format(now)
 
-    /** lookup_requests_used: every lookup's requests to [provider] of the hour before [now], [run]'s alone when
-     * given (`lookup:lacuerda-search:`, LaCuerda's searches). */
-    fun lookupRequestsUsed(db: Db, provider: String, now: Instant, run: String = LOOKUP_RUN): Int {
+    /** lookup_requests_used: every lookup's requests to [provider] of the hour before [now]. */
+    fun lookupRequestsUsed(db: Db, provider: String, now: Instant): Int {
         val since = Strptime.format(now.minus(Duration.ofHours(1)))
         return db.one("SELECT COUNT(*) FROM events WHERE provider = ? AND run LIKE ? AND at >= ? AND $IN_SENT",
-                      provider, "$run%", since, *sent) { it.long(0) }!!.toInt()
+                      provider, "$LOOKUP_RUN%", since, *sent) { it.long(0) }!!.toInt()
     }
 
     /** lookup_policy: [provider]'s lookup pace, its budget what this hour's lookups leave of it. */

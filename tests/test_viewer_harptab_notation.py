@@ -400,6 +400,20 @@ def test_every_reading_a_tab_weighs_best_first_each_as_a_pin_writes_it():
     assert plain[:2] == ["signs", "brackets"] and "signs after" not in plain
 
 
+def test_a_reading_is_named_by_how_it_writes_the_four_blown_and_drawn():
+    from caracole.viewer.harptab import readings
+
+    found = readings(SPOKEY)
+    assert [r.written() for r in found] == ["4b blow, 4d draw", "4b blow, 4d draw", "4 blow, (4) draw", "4 blow, 4- draw",
+                                            "4+ blow, 4 draw", "4 blow, -4 draw"]
+    assert [r.others() for r in found][:3] == ["* bend · - joins · (h) hold · (w) wah", "* bend · - joins",
+                                               "b bend · - joins"]
+    [plain] = [r for r in readings("4 5 6 -6\nla la la la\n") if r.standard]
+    assert plain.written() == "4 blow, -4 draw" and plain.others() == ""
+    # by the mark it uses, not its notation's first: this one's blows are plus signs before the hole
+    assert parse("+4 +5 -4 -5 +6\nla la la la la\n").reading.written() == "+4 blow, -4 draw"
+
+
 def test_harptabs_coms_own_notation_guessed_is_the_standard_reading():
     from caracole.viewer.harptab import pinned
 

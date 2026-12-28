@@ -1,6 +1,6 @@
 // The Requests tab, on the page caracole serve serves (the file on disk has none): every request the server
 // remembers, as /requests.json gives them (web/feed.py), under a first line that counts the library's wanted songs and
-// those that need review (the list's foot's two links, library.js's statusLinks). In the song card's style (card.css):
+// those that need review (the list's foot's two links, library.js's statusLinks). In the song card's style (tiles.css):
 // a heading and a box of rows for each group. Under Needs you, what failed and still offers a next step; under Now, the
 // request that runs and those queued, each with Cancel; then what ended, newest first under Today and Earlier. A row
 // is a mark of what the request is about (``MARKS``), its artist over its title (the data's ``song``; its name whole
@@ -154,15 +154,17 @@
   empty.append(toLibrary, ".");
   empty.hidden = true;
   const groupsBox = el("div", "req-groups");
-  // The tab's first line: the library's wanted songs and those that need review, the list's foot's two links
-  // (library.js's statusLinks), each opening the Library with that Status; none when both are zero. Drawn again at
+  // The tab's first line: the library's wanted songs and those that need review, as links (library.js's
+  // statusLinks), each opening the Library with that Status; none when both are zero. Drawn again at
   // each change of the counts ("caracole:counts").
   const counts = el("p", "reqs-counts");
   const drawCounts = () => {
     if (!lib || !lib.statusLinks) return;
     const links = lib.statusLinks();
-    const words = links.map((n) => n.textContent).join("");
-    if (words !== counts.textContent) counts.replaceChildren(...links);  // unchanged: a focused link keeps it
+    const words = links.map((a) => a.textContent).join(" · ");
+    if (words !== counts.textContent) {  // unchanged: a focused link keeps it
+      counts.replaceChildren(...links.flatMap((a, i) => (i ? [" · ", a] : [a])));
+    }
     counts.hidden = !links.length;
   };
   counts.hidden = true;

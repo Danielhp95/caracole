@@ -237,7 +237,7 @@ object LyricsSearchCommands {
 
     /** The run the command's requests are logged under: the lookup's at [CommandContext.now] (`lookup_run_id`), as
      * its runner's asking logs them (LookupJobs.context). */
-    internal fun runOf(c: CommandContext): String = LookupWords.lookupRunOf(c.now)
+    internal fun runOf(c: CommandContext): String = Pace.lookupRunId(c.now)
 
     /** What a site's first ask came to: its rows so far, and LRCLIB's search's records to rank. */
     private class First(val found: Found, val listed: LinkedHashMap<String, JsonObject> = LinkedHashMap(),
@@ -472,7 +472,7 @@ object LyricsSearchCommands {
     fun lines(song: SongRow, name: Pair<String, String>, search: Search): List<String> {
         val out = ArrayList<String>()
         val audio = search.length?.takeIf { it != 0.0 }?.let { " (its audio is ${clock(it)})" } ?: ""
-        val noted = if (isOwnName(song, name)) "; the song's own name, so none is kept under [lyrics]" else "; noted under [lyrics]"
+        val noted = if (isOwnName(song, name)) "; the original name, so none is kept under [lyrics]" else "; noted under [lyrics]"
         out += "Asked as ${search.name}$audio$noted."
         for ((n, row) in search.rows.withIndex()) {
             out += "${(n + 1).toString().padStart(2)}. ${LookupWords.name(row.site).padEnd(10)} ${rowFacts(row, search.length)}" +

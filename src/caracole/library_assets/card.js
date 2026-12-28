@@ -326,7 +326,7 @@ const caracoleCard = (icons, rows) => {
     if (t.version) {  // the sheet's version in use: its rating, whole or not at all, then its number ("★ 4.8 · Ver 1")
       const from = words.appendChild(el("span", "tile-from"));
       if (t.version.stars) from.append(el("span", "tile-rated", t.version.stars + " · "));
-      from.append(el("span", "tile-ver", t.version.ver));  // what stays where the tile is narrow (card.css)
+      from.append(el("span", "tile-ver", t.version.ver));  // what stays where the tile is narrow (tiles.css)
       from.id = idFor("from");
       open.setAttribute("aria-describedby", from.id);
     } else if (t.from) {

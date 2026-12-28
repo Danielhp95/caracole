@@ -27,8 +27,7 @@ internal class Answered(val status: Int, val json: JsonObject)
 /**
  * /api/artist's three forms (search_routes.api_artist, api_lacuerda_artist, api_harptabs_artist), each over [db], with
  * your songs by the artist as your songs' rows are: an artist of UG's index by their key, [ARTIST_PAGE] songs from an
- * offset, most tabbed first; a LaCuerda artist by their page's slug or by their name, the songs its index holds of
- * theirs and whether caracole read their page; a harptabs.com artist by their page's path.
+ * offset, most tabbed first; a LaCuerda artist by their page's slug, the songs its index holds of theirs and whether caracole read their page; a harptabs.com artist by their page's path.
  */
 internal class Artists(private val db: Db, private val enabled: Set<String>, private val cards: SongCards,
                        private val forms: SongForms) {
@@ -48,9 +47,9 @@ internal class Artists(private val db: Db, private val enabled: Set<String>, pri
         ))
     }
 
-    /** search_routes.api_lacuerda_artist: by the [slug] of their page, else by their [name]. */
-    fun lacuerda(slug: String, name: String): Answered {
-        val named = (if (slug.isNotEmpty()) LaCuerda.lacuerdaArtist(db, slug) else LaCuerda.lacuerdaArtistNamed(db, name))
+    /** search_routes.api_lacuerda_artist: by the [slug] of their page. */
+    fun lacuerda(slug: String): Answered {
+        val named = LaCuerda.lacuerdaArtist(db, slug)
             ?: return Answered(404, obj("error" to "LaCuerda's catalogue has no such artist."))
         val songs = Songs.list(db)
         val rows = Rows(db, songs, cards, forms, enabled)

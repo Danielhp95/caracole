@@ -72,10 +72,10 @@ class HarmonicaRoutes(val parts: PhoneParts, private val csrf: String,
         }
         val spec = if (doing == "pin") HarmonicaPage.reading(form["as"].orEmpty()) else null
         if (doing == "pin" && spec == asked.pin) {
-            throw Refused(409, "Nothing to do", "Read that way already, as you set it.")
+            throw Refused(409, "Nothing to do", "The tab is read that way already.")
         }
         if (doing == "clear" && asked.pin == null) {
-            throw Refused(409, "Nothing to do", "We guess its reading already: no [harmonica] entry pins it.")
+            throw Refused(409, "Nothing to do", "caracole chooses how to read it already.")
         }
         LookupForms.notIgnored(asked.song, parts.database.read { db -> LookupForms.overrides(db) })
         val song = asked.song

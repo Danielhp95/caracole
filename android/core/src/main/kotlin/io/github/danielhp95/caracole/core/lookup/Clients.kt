@@ -26,9 +26,15 @@ class Clients(val cfg: PhoneConfig, val cacheDir: File, val transport: (provider
     /** [provider]'s client for the lookup [runId] (`lookup:` put before it when it has none), [onEvent] hearing each
      * event once it is logged, as make_client's `on_event`. */
     fun interactive(db: Db, provider: String, runId: String, policy: ProviderPolicy? = null,
+                    onEvent: ((Event) -> Unit)? = null): PoliteClient =
+        interactive(Writes.of(db), provider, runId, policy, onEvent)
+
+    /** The same with its database reached through [writes], so that no write is held while a request goes (a shared
+     * link's picture). */
+    fun interactive(writes: Writes, provider: String, runId: String, policy: ProviderPolicy? = null,
                     onEvent: ((Event) -> Unit)? = null): PoliteClient {
         val run = if (runId.startsWith(Pace.LOOKUP_RUN)) runId else Pace.LOOKUP_RUN + runId
-        return built(Writes.of(db), provider, run, { d, now -> policy ?: Pace.lookupPolicy(cfg, d, provider, now) }, onEvent)
+        return built(writes, provider, run, { d, now -> policy ?: Pace.lookupPolicy(cfg, d, provider, now) }, onEvent)
     }
 
     /** [provider]'s client under the run [runId] as it is, at the provider's own policy (its `budget` and `delay`,

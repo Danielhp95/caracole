@@ -28,8 +28,8 @@ there first. Each record's database starts with neither.
   url, status, decision, message]``; ``out`` the rows it wrote, ``[run, at, provider, url, status, decision,
   message]``.
 - pace/run_id.jsonl: ``{fn: "caracole.commands._common.lookup_run_id", args: [now], out}``.
-- pace/counts.jsonl: ``{fn, kw: {events, provider, now, run?}, out}``, ``fn`` ``…lookup_requests_used`` (``run``
-  given only where the record names one) or ``…requests_today``.
+- pace/counts.jsonl: ``{fn, kw: {events, provider, now}, out}``, ``fn`` ``…lookup_requests_used`` or
+  ``…requests_today``.
 - pace/policy.jsonl: ``{fn: "caracole.commands._common.lookup_policy", kw: {providers, events, provider, now}, out:
   {lookup_policy, within_the_day, bulk_within_the_day}}``: a config whose providers are ``config.DEFAULT_PROVIDERS``
   with ``providers``' fields over theirs (``{name: {field: value}}``); ``out`` the provider's lookup policy, then
@@ -381,32 +381,25 @@ COUNT_EVENTS = (
     + lookups(2, provider="megalobiz", run="2026-11-03T03:30:00Z", at_="2026-11-03T04:00:00Z")
 )
 
-COUNTS: list[tuple[str, str, str, str | None]] = [
-    ("ug within the hour", "ug", NOW, None),
-    ("ug an hour later", "ug", later(NOW, hours=1), None),
-    ("ug with microseconds", "ug", "2026-11-03T12:00:00.999999Z", None),
-    ("ug a second earlier", "ug", later(NOW, seconds=-1), None),
-    ("lacuerda's lookups", "lacuerda", NOW, None),
-    ("lacuerda's searches", "lacuerda", NOW, "lookup:lacuerda-search:"),
-    ("a run named with LIKE's signs", "ug", NOW, "lookup_"),
-    ("a run matched without case", "ug", NOW, "LOOKUP:"),
-    ("lrclib's odd times", "lrclib", NOW, None),
-    ("no event of the provider", "gtptabs", NOW, None),
-    ("megalobiz's nightly run", "megalobiz", NOW, None),
+COUNTS: list[tuple[str, str, str]] = [
+    ("ug within the hour", "ug", NOW),
+    ("ug an hour later", "ug", later(NOW, hours=1)),
+    ("ug with microseconds", "ug", "2026-11-03T12:00:00.999999Z"),
+    ("ug a second earlier", "ug", later(NOW, seconds=-1)),
+    ("lacuerda's lookups", "lacuerda", NOW),
+    ("lrclib's odd times", "lrclib", NOW),
+    ("no event of the provider", "gtptabs", NOW),
+    ("megalobiz's nightly run", "megalobiz", NOW),
 ]
 
 
 def test_counts_jsonl(conn):
     fresh(conn, COUNT_EVENTS)
     records = []
-    for case, provider, now, run in COUNTS:
-        kw: dict[str, Any] = {"events": COUNT_EVENTS, "provider": provider, "now": now}
-        if run is not None:
-            kw["run"] = run
-            used = _common.lookup_requests_used(conn, provider, at(now), run=run)
-        else:
-            used = _common.lookup_requests_used(conn, provider, at(now))
-        records.append({"fn": "caracole.commands._common.lookup_requests_used", "case": case, "kw": kw, "out": used})
+    for case, provider, now in COUNTS:
+        records.append({"fn": "caracole.commands._common.lookup_requests_used", "case": case,
+                        "kw": {"events": COUNT_EVENTS, "provider": provider, "now": now},
+                        "out": _common.lookup_requests_used(conn, provider, at(now))})
     for case, provider, now in [
         ("ug today", "ug", NOW), ("ug just before midnight", "ug", "2026-11-03T23:59:59.999999Z"),
         ("ug the day after", "ug", "2026-11-04T00:00:00Z"), ("ug the day before", "ug", "2026-11-02T23:59:59Z"),
@@ -417,7 +410,7 @@ def test_counts_jsonl(conn):
                         "kw": {"events": COUNT_EVENTS, "provider": provider, "now": now},
                         "out": _common.requests_today(conn, provider, at(now))})
     by_case = {r["case"]: r["out"] for r in records}
-    assert by_case["ug within the hour"] == 8 and by_case["lacuerda's searches"] == 2
+    assert by_case["ug within the hour"] == 8 and by_case["lacuerda's lookups"] == 3
     check(VECTORS / "pace" / "counts.jsonl", jsonl(records, corpus="pace/counts", made_by=MADE_BY))
 
 

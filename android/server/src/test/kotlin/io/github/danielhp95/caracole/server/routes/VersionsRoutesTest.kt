@@ -123,9 +123,10 @@ class VersionsRoutesTest {
         assertEquals(200, page.status, page.text)
         assertEquals(MessagePage.csp, page.header("Content-Security-Policy"))
         assertEquals("text/html; charset=utf-8", page.header("Content-Type"))
-        assertTrue("<form class=\"confirm\" method=\"post\" action=\"/versions/keep\">" in page.text, page.text)
+        assertTrue("<form method=\"post\" action=\"/versions/keep\">" in page.text, page.text)
         assertTrue("name=\"csrf\" value=\"${TestApp.CSRF}\"" in page.text)
-        assertTrue("<span class=\"scratch\"" in page.text, "the phone's badge")
+        assertTrue("<title>Phone · Another version · " in page.text, "the phone's, in the tab's title alone")
+        assertFalse("<span class=\"scratch\"" in page.text)
         assertFalse("<script" in page.text)
         // without the launch's cookie, nothing is read
         val stranger = phone.app.handle(TestApp.request("GET", versions(OTHER, "keep"), emptyMap(), ByteArray(0), null))
@@ -157,7 +158,7 @@ class VersionsRoutesTest {
         assertEquals(200, page.status)
         assertFalse("http-equiv=\"refresh\"" in page.text, "a job over reloads no more")
         // every site refused: nothing kept, said from the song's state, never from the command's exit
-        assertTrue(if (job.state == Job.DONE) "Done, not kept" in page.text else "Failed" in page.text,
+        assertTrue(if (job.state == Job.DONE) "Not kept" in page.text else "It didn&#x27;t work" in page.text,
                    page.text)
         // by the song's id, to the page's script: the job itself
         val again = post("/versions/keep", "song" to ligera().id.toString(), "tab" to OTHER, json = true)
@@ -165,7 +166,7 @@ class VersionsRoutesTest {
         assertTrue(again.json.jsonObject.getValue("job").jsonObject.getValue("id").jsonPrimitive.int > 0)
     }
 
-    @Test fun `make this the one pins the version and looks the song up, and back to caracole's pick takes the pin out`() {
+    @Test fun `made the default, a version is pinned and the song looked up, and letting caracole pick takes the pin out`() {
         val chose = post("/versions/choose", "sheet" to SHEET, "tab" to OTHER)
         assertEquals(303, chose.status, chose.text)
         val job = done(jobOf(chose.header("Location")!!))
@@ -186,7 +187,7 @@ class VersionsRoutesTest {
         assertEquals(listOf("versions", "--clear", "--progress", "--", "Soda Stereo", "De Música Ligera"),
                      back.steps.single().args)
         assertEquals(listOf(TEXT_TAB), pins(), "the sheet's pin out, the text tab's stays")
-        assertTrue("Done · we pick the sheet again." in navigate(cleared.header("Location")!!).text)
+        assertTrue("caracole picks the version again." in navigate(cleared.header("Location")!!).text)
         assertEquals(409, post("/versions/clear", "sheet" to SHEET).status, "no pin of its sheet to go back from")
     }
 
@@ -213,8 +214,8 @@ class VersionsRoutesTest {
         }
         assertTrue(File(phone.parts.store.folderOf(ligera()), page).isFile)
         val said = navigate(posted.header("Location")!!).text
-        assertTrue("Done · kept beside the sheet." in said, said)
-        assertTrue("<a class=\"btn primary\" href=\"/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/$page\">Open</a>" in said)
+        assertTrue("It&#x27;s beside your default now" in said, said)
+        assertTrue("<a class=\"wide\" href=\"/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/$page\">" in said, said)
     }
 
     @Test fun `the phone's own viewer of the song, once PhoneRender made it, names a sheet the page answers`() {

@@ -908,7 +908,7 @@ def _versions_data(conn: sqlite3.Connection, versions: list[SheetVersion], one: 
     one never scored), ``sheet``, the provider of the sheet the title
     opens ("ug", "lacuerda", "auto"; None when it keeps none), and ``pinned``, whether a ``[pin]`` of yours
     chooses it (``sheet_versions.sheet_pins``: what ``caracole versions --clear`` takes out, so the viewer
-    offers Back to our pick). None when UG lists no chords version of the song: then no viewer has a
+    offers Let caracole pick). None when UG lists no chords version of the song: then no viewer has a
     ``versions`` (and shows no switcher)."""
     if not versions:
         return None

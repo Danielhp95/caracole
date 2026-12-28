@@ -171,7 +171,7 @@ class PhoneEndToEndTest {
             val synced = syncSheet.done()
             record("synced", synced)
             assertFalse("the sync failed: $synced", synced.getString("tone") == "failed")
-            assertTrue("the summary: $synced", synced.getString("title").startsWith("Synced with: "))
+            assertTrue("what it did: $synced", synced.getString("title").startsWith("Synced with "))
             syncSheet.click("sync-go")
             waitUntil("the sheet closed") { !syncSheet.state().getBoolean("open") }
 
@@ -247,14 +247,14 @@ class PhoneEndToEndTest {
                 return JSON.stringify({label: b.getAttribute('aria-label'), line: line.textContent.slice(0, 200),
                     hit: line.dataset ? line.dataset.hit || '' : ''}); })()""") as String
             record("row", JSONObject(row))
-            // The runner's searchesLacuerda false: /api/search offers no LaCuerda search for the query, so the page
-            // (library.js, which sends one only where `lacuerda_search` says so) sends none by itself.
+            // The runner's searchesLacuerda false: /api/search's `lacuerda_search` is null for the query, so the page
+            // (rows.js, which asks LaCuerda only where it says so) asks it nothing.
             assertFalse(Caracole.searchesLacuerdaForTests)
             val (searched, said) = PhoneForms.script("/api/search?q=${URLEncoder.encode(QUERY, "UTF-8")}&box=check")
             assertEquals(said.take(500), 200, searched)
             val answer = JSONObject(said)
             record("lacuerda_search", answer.opt("lacuerda_search")?.toString() ?: "absent")
-            assertTrue("no LaCuerda search offered: ${answer.opt("lacuerda_search")}", answer.isNull("lacuerda_search"))
+            assertTrue("LaCuerda asked nothing: ${answer.opt("lacuerda_search")}", answer.isNull("lacuerda_search"))
             assertTrue("no LaCuerda search queued", Caracole.started()!!.queue.snapshot().none { it.spec.kind == "lacuerda-search" })
 
             // Its Get it: the song added on the phone.

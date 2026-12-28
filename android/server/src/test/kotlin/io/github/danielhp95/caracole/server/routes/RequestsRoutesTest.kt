@@ -331,7 +331,7 @@ class RequestsRoutesTest {
         test.use {
             val first = queue.submit(lookup("Fails", songbooks = false)).first
             val search = queue.submit(JobSpec("Search LaCuerda for x", "lacuerda-search:x", "lacuerda-search",
-                                              emptyList(), commands = JobCommands.lacuerdaSearchSteps("x", auto = true))).first
+                                              emptyList(), commands = JobCommands.lacuerdaSearchSteps("x"))).first
             assertEquals(Job.FAILED, ended(queue, first).state)
             ended(queue, search)
             ran.clear()
@@ -347,7 +347,7 @@ class RequestsRoutesTest {
             assertEquals(303, page.status)
             assertEquals("/#tab=requests", page.header("Location"))
             ended(queue, queue.snapshot().first())
-            assertEquals(listOf("lacuerda", "--search=x", "--progress"), ran.last())  // asked by hand: no --auto
+            assertEquals(listOf("lacuerda", "--search=x", "--progress"), ran.last())
         }
     }
 

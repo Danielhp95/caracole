@@ -20,11 +20,16 @@ import io.github.danielhp95.caracole.core.index.IndexTransfer
 import io.github.danielhp95.caracole.core.index.ListedIndexes
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.index.TabCounts
+import io.github.danielhp95.caracole.core.library.Kept
+import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.jobs.PhoneKinds
+import io.github.danielhp95.caracole.server.lookups.CataloguesCheck
 import io.github.danielhp95.caracole.server.lookups.CataloguesRunner
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
+import kotlinx.serialization.json.JsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,6 +49,8 @@ import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 import kotlin.concurrent.thread
 import kotlin.random.Random
@@ -60,7 +67,8 @@ import kotlin.random.Random
  * Settings (the tab row's ⋮) says their date (the file's); a second Download is Up to date. On a metered network the
  * job stops before downloading and asks "… on a metered network?": Settings, asked again by the screen a rotation
  * makes, and the library under the card's row alike; Download there is the go-ahead, which imports. A job queued by
- * no screen of the app's (the Journal's Try again) that stops so is asked about too, once.
+ * no screen of the app's (the Journal's Try again) that stops so is asked about too, once. After an update the library
+ * page's card offers a newer file and the sheets' new design together (after.js), and the two run side by side.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -96,6 +104,7 @@ class CataloguesTest {
     private val third = "indexes-s${Database.SCHEMA_VERSION}-20261208T0312Z.sqlite.gz"
     private val fourth = "indexes-s${Database.SCHEMA_VERSION}-20261215T0312Z.sqlite.gz"
     private val fifth = "indexes-s${Database.SCHEMA_VERSION}-20261218T0312Z.sqlite.gz"
+    private val sixth = "indexes-s${Database.SCHEMA_VERSION}-20261222T0312Z.sqlite.gz"
 
     @Test fun a_theGettingStartedRowDownloadsThemAndSettingsSaysTheirDate() {
         github.publish(first)
@@ -232,6 +241,60 @@ class CataloguesTest {
         }
     }
 
+    /** The card over the songs, each of its rows as [what, its line's start, whether its bar shows]. */
+    private fun card(scenario: ActivityScenario<MainActivity>): List<Triple<String, String, Boolean>> {
+        val rows = org.json.JSONArray(Pages.evaluate(scenario, "JSON.stringify([...document.querySelectorAll(" +
+            "'#after .after-row')].map((r) => [r.dataset.what, r.querySelector('.after-said').textContent, " +
+            "!r.querySelector('.how-far').hidden]))") as? String ?: "[]")
+        return (0 until rows.length()).map { rows.getJSONArray(it) }
+            .map { Triple(it.getString(0), it.getString(1).substringBefore(" · "), it.getBoolean(2)) }
+    }
+
+    @Test fun f_theSheetsAreRedrawnWhileTheCataloguesDownload() {
+        val phone = Caracole.phone(context)
+        val gp = instrumentation.context.assets.open("fixtures/guitar/synthetic.gp").use { it.readBytes() }
+        val now = "2026-12-28T00:00:00Z"
+        phone.parts.database.writeBlocking { db ->
+            val song = phone.parts.store.add(db, "caracole tests", "An Older Design", now = now)
+            val version = Versions.upsert(db, "gtptabs", "95", song.id, "guitar", "guitar-pro", 4.0, 0, 1, null,
+                                          "https://gtptabs.com/tabs/95.html", JsonObject(emptyMap()), now)
+            Kept.keepFile(db, phone.parts.store, song, version, "guitar-1.gp", gp, 1, now)
+        }
+        val drawn = phone.redrawPages()
+        waitUntil("its sheet drawn", 60_000) { phone.queue.job(drawn.id)?.state == "done" }
+        val gate = CountDownLatch(1)
+        github.publish(sixth, gate)
+        phone.parts.database.writeBlocking { db ->
+            db.kvSet(PagesDesign.DESIGN_KEY, "1")  // as an update leaves them
+            db.kvDelete(PagesDesign.DECLINED_KEY)
+            db.kvSet(CataloguesCheck.NEWER, """{"name": "$sixth", "bytes": 52000000}""")
+        }
+        fun job(kind: PhoneKinds.Kind) = phone.queue.snapshot().filter { it.spec.kind == kind.kind }.maxBy { it.id }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                waitUntil("both offered in the card", 60_000) {
+                    card(scenario) == listOf(Triple("redraw", "New design", false), Triple("catalogues", dayOf(sixth), false))
+                }
+                Pages.shot("after-offered", 1_500)
+                Pages.tapElement(scenario, "#after [data-what=catalogues] a")
+                waitUntil("the download in its row") {
+                    card(scenario).last().let { it.first == "catalogues" && it.second == "Downloading" && it.third }
+                }
+                Pages.tapElement(scenario, "#after [data-what=redraw] button")
+                waitUntil("the sheets redrawn", 60_000) { !phone.parts.database.read { PagesDesign.pending(it) } &&
+                    job(PhoneKinds.REDRAW).let { it.id != drawn.id && it.state == "done" } }
+                assertEquals("the file still on its way", "running", job(PhoneKinds.CATALOGUES).state)
+                waitUntil("the download's row alone") { card(scenario).map { it.first } == listOf("catalogues") }
+                Pages.shot("after-downloading", 1_500)
+                gate.countDown()
+                waitUntil("the catalogues imported", 60_000) { kv(Catalogues.IMPORTED) == sixth }
+                waitUntil("no card left") { Pages.evaluate(scenario, "!document.getElementById('after')") == true }
+            }
+        } finally {
+            gate.countDown()
+        }
+    }
+
     // --- the screens ------------------------------------------------------------------------------------------------
 
     /** Pages.waitUntil, its failure saying where the catalogues stand. */
@@ -344,6 +407,7 @@ class CataloguesTest {
         val base: URI = URI("http://127.0.0.1:${socket.localPort}")
         val asked = CopyOnWriteArrayList<String>()
         private val routes = ConcurrentHashMap<String, ByteArray>()
+        private val held = ConcurrentHashMap<String, CountDownLatch>()
         private val assets = mutableListOf<String>()
 
         init {
@@ -359,12 +423,14 @@ class CataloguesTest {
             }
         }
 
-        /** The release lists [name] among the files published so far, with its bytes. */
-        fun publish(name: String) {
+        /** The release lists [name] among the files published so far, with its bytes, half of them sent before
+         * [until] opens. */
+        fun publish(name: String, until: CountDownLatch? = null) {
             val gz = export()
             assets += name
             val path = "/repos/${Catalogues.REPO}/releases/assets/${assets.size}"
             routes[path] = gz
+            until?.let { held[path] = it }
             val listed = assets.mapIndexed { i, each ->
                 val bytes = routes.getValue("/repos/${Catalogues.REPO}/releases/assets/${i + 1}")
                 """{"name": "$each", "url": "$base/repos/${Catalogues.REPO}/releases/assets/${i + 1}", """ +
@@ -390,7 +456,12 @@ class CataloguesTest {
             val out = client.getOutputStream()
             out.write(("HTTP/1.1 $status\r\nContent-Length: ${bytes.size}\r\nContent-Type: application/octet-stream\r\n" +
                 "Connection: close\r\n\r\n").toByteArray(Charsets.ISO_8859_1))
-            out.write(bytes)
+            held[path]?.let {
+                out.write(bytes, 0, bytes.size / 2)
+                out.flush()
+                it.await(2, TimeUnit.MINUTES)
+                out.write(bytes, bytes.size / 2, bytes.size - bytes.size / 2)
+            } ?: out.write(bytes)
             out.flush()
         }
 

@@ -13,8 +13,10 @@
 // blocked tab, by their values. ``changed(change, side)``: "added on the phone".
 // ``sides(device, peer)``: this device's and the other side's names, as headings, as places and in sentences, and
 // their icons. ``tabs(n, signed)``: 1,503,236 and +12,130 (a minus sign for a fall), digits grouped by hand, no locale.
-// ``sizeOf(have, size)``: "1.5 of 2.1 GB", what has come of a size, in its unit. ``readOn(stamp, now)``: "today",
-// "yesterday", else the day (rows.js caracoleDay, the pages' one date form). ``indexNews(entry, where)``: what a
+// ``sizeOf(have, size)``: "1.5 of 2.1 GB", what has come of a size, in its unit; ``filled(said)``: how full a bar is by
+// what a stage says of itself, 0.6 for "9 of 15 songs", null where it counts nothing. ``readOn(stamp, now)``: "today",
+// "yesterday", else the day (rows.js caracoleDay, the pages' one date form); ``when(stamp, now)``, with its time, "today,
+// 10:30". ``indexNews(entry, where)``: what a
 // sync's merge of a site's index added (a report's ``indexes`` entry), "+231 new tabs" and "1,503,236 in all", "up to date", "1,503,236 tabs,
 // all new here", never its whole size as if it were new; ``newTabs(entries, places)``, the headline's "+1,434 new
 // tabs", or "+231 new here · +40 on Studio" taken and given; ``went(direction, there)``, "taken from Studio", "given to
@@ -127,6 +129,13 @@
     return (h / 1e6).toFixed(1) + " of " + total;
   };
 
+  // How far a count in ``said`` is, 0 to 1: a running stage's "9 of 15 songs", "600,000 of 1,367,059 tabs", "31 of 52 MB".
+  const filled = (said) => {
+    const m = /(\d[\d,.]*) of (\d[\d,.]*)/.exec(text(said));
+    const [done, total] = m ? [m[1], m[2]].map((n) => Number(n.replace(/,/g, ""))) : [0, 0];
+    return total > 0 && Number.isFinite(done) ? Math.min(done / total, 1) : null;
+  };
+
   // --- dates, in this device's time (the form itself: rows.js caracoleDay, caracoleSaid) ---------------------------
   const pad = (n) => String(n).padStart(2, "0");
   const dateOf = (stamp) => {
@@ -143,23 +152,28 @@
     const days = Math.round((start(today) - start(at)) / 86400000);
     return days === 0 ? "today" : days === 1 ? "yesterday" : caracoleDay(stamp, today);
   };
+  // When two caracoles last synced, in a sentence: "today, 10:30", "30 Oct, 19:42".
+  const when = (stamp, now) => {
+    const at = dateOf(stamp);
+    return at ? readOn(stamp, now) + ", " + pad(at.getHours()) + ":" + pad(at.getMinutes()) : "";
+  };
 
   // --- the two sides --------------------------------------------------------------------------------------------
-  // Each side's ``name`` (its button, its icon's), ``on`` (its card's heading), ``the`` (in a sentence), ``whose``
-  // and ``short`` (its version kept), and ``icon``; this device always ``here``.
-  const side = (icon, name, on, the, short) => Object.freeze({ icon, name, on, the, whose: the + "'s", short });
+  // Each side's ``name``, ``on`` (its card's heading), ``the`` (in a sentence), ``whose`` (its version kept) and
+  // ``icon`` (rows.js's glyph); this device always ``here``.
+  const side = (icon, name, on, the) => Object.freeze({ icon, name, on, the, whose: the + "'s" });
   const sides = (device, peer) => {
     const p = objOf(peer) || {};
-    const here = device === "phone" ? side("phone", "Phone", "On the phone", "the phone", "phone's")
-      : side("tower", "This computer", "On this computer", "this computer", "this computer's");
+    const here = device === "phone" ? side("phone", "Phone", "On the phone", "the phone")
+      : side("computer", "This computer", "On this computer", "this computer");
     let there;
     if (p.kind === "file") {
-      there = side("file", "File", "In the file", "the file", "file's");
+      there = side("file", "File", "In the file", "the file");
     } else if (p.kind === "computer" || device === "phone") {
-      there = side("tower", "Computer", "On the computer", "the computer", "computer's");
+      there = side("computer", "Computer", "On the computer", "the computer");
     } else {  // another caracole serve, by its library's name
       const name = text(p.name).trim() || text(p.address).trim() || "the other caracole";
-      there = side("tower", name, "On " + name, name, name + "'s");
+      there = side("computer", name, "On " + name, name);
     }
     return Object.freeze({ here, there });
   };
@@ -488,7 +502,7 @@
   };
 
   window.caracoleSyncWords = Object.freeze({
-    NONE, differ, changed, sides, tabs, counted, size, sizeOf, readOn, bookChange, ownKey, autoOf, indexNews,
-    newTabs, went, UNSETTLED, bothSides,
+    NONE, differ, changed, sides, tabs, counted, size, sizeOf, filled, readOn, when, bookChange, ownKey, autoOf,
+    indexNews, newTabs, went, UNSETTLED, bothSides,
   });
 })();

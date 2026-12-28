@@ -38,7 +38,7 @@ import java.math.BigInteger
 import java.time.Instant
 
 /**
- * The Songbooks tab's forms and the Select bar's songbook on the phone (web/songbook_routes.py, web/songbooks.py), each
+ * The Songbooks tab's forms and Select's songbook on the phone (web/songbook_routes.py, web/songbooks.py), each
  * queued as its `caracole songbook` command, which the phone's songbook runner runs (SongbookRunner):
  *
  *     POST /songbook/make     name, songs (song ids, in order)   songbook make -- NAME SONG...

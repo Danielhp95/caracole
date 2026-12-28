@@ -145,6 +145,10 @@ def test_each_change_and_number_reads_as_the_owner_reads_it(words):
       read: [W.readOn("2026-11-03T08:00:00Z", new Date(2026, 10, 3, 20)),
              W.readOn("2026-11-02T08:00:00Z", new Date(2026, 10, 3, 20)),
              W.readOn("2026-10-30T08:00:00Z", new Date(2026, 10, 3, 20))],
+      when: [[3, 10, 30], [2, 8, 5], [-3, 19, 42]].map(([day, h, m]) =>
+        W.when(new Date(2026, 10, day, h, m).toISOString(), new Date(2026, 10, 3, 20))).concat(W.when(null)),
+      filled: ["9 of 15 songs", "Merging LaCuerda: 600,000 of 1,200,000 tabs", "1.5 of 2.0 GB", "3 of 2 files",
+               "6 changes", "1 of 0 files", "", null].map(W.filled),
     })""")
     assert said["changed"] == ["added on the phone", "changed on this computer", "removed on the phone", ""]
     assert said["tabs"] == ["+12,130", "−210", "1,503,236", "0", "999", "1,000"]
@@ -157,6 +161,8 @@ def test_each_change_and_number_reads_as_the_owner_reads_it(words):
         "0.0 of 0.1 MB"]
     # The dates themselves are rows.js's (test_library_dates.py): what was read is "today", "yesterday", else its day.
     assert said["read"] == ["today", "yesterday", "30 Oct"]
+    assert said["when"] == ["today, 10:30", "yesterday, 08:05", "28 Oct, 19:42", ""]  # the last sync's, in a sentence
+    assert said["filled"] == [0.6, 0.5, 0.75, 1, None, None, None, None]  # how full a count's bar is
 
 
 def test_what_an_indexs_merge_added_is_said_as_new_tabs_up_to_date_or_all_new_never_its_whole_size(words):
@@ -236,18 +242,16 @@ def test_each_side_is_named_for_its_device_and_the_other_for_its_kind(words):
       ["phone", {kind: "file", name: "horde_logbook"}], ["computer", {kind: "file"}]].map(([d, p]) => {
         const s = W.sides(d, p);
         return [s.here.name, s.here.on, s.here.icon, s.there.name, s.there.on, s.there.the, s.there.whose,
-                s.there.short, s.there.icon];
+                s.there.icon];
       })""")
     assert said == [
-        ["This computer", "On this computer", "tower", "Studio", "On Studio", "Studio", "Studio's", "Studio's",
-         "tower"],
-        ["This computer", "On this computer", "tower", "http://10.0.0.7:8737", "On http://10.0.0.7:8737",
-         "http://10.0.0.7:8737", "http://10.0.0.7:8737's", "http://10.0.0.7:8737's", "tower"],
+        ["This computer", "On this computer", "computer", "Studio", "On Studio", "Studio", "Studio's", "computer"],
+        ["This computer", "On this computer", "computer", "http://10.0.0.7:8737", "On http://10.0.0.7:8737",
+         "http://10.0.0.7:8737", "http://10.0.0.7:8737's", "computer"],
         ["Phone", "On the phone", "phone", "Computer", "On the computer", "the computer", "the computer's",
-         "computer's", "tower"],
-        ["Phone", "On the phone", "phone", "File", "In the file", "the file", "the file's", "file's", "file"],
-        ["This computer", "On this computer", "tower", "File", "In the file", "the file", "the file's", "file's",
-         "file"]]
+         "computer"],
+        ["Phone", "On the phone", "phone", "File", "In the file", "the file", "the file's", "file"],
+        ["This computer", "On this computer", "computer", "File", "In the file", "the file", "the file's", "file"]]
     assert words("Object.isFrozen(W) && Object.isFrozen(W.sides('phone', {}).here)") is True
 
 

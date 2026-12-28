@@ -6,8 +6,8 @@ last drawn in, an integer as text. A library with no page yet takes this caracol
 is nothing to ask about); one whose pages came before the tag is in design 1. While this caracole draws in a newer
 design than that (``pending``), nothing redraws a page by itself: render.py keeps a page whose song hasn't changed as
 it is (``render._held``), and songbook.py a songbook's page whose songbook hasn't (``_make_files``' ``hold``), so a
-page changes only where what it shows did; and the library page caracole serve serves asks,
-at its foot, "Redraw your N sheets?" (``question``: library_page.py's ``server.redraw``, library.js), until it is
+page changes only where what it shows did; and the library page caracole serve serves offers "Redraw N sheets" in a
+card over its search box (``question``: library_page.py's ``server.redraw``, library_assets/after.js), until it is
 answered:
 
 - Redraw (``caracole render --redraw``, web/pages_routes.py) takes this design (``accept``) and draws every page in it;

@@ -1,5 +1,6 @@
 """caracole serve and the sheets' design (web/pages_routes.py, pages_design.py): the library page's question after an
-upgrade that draws sheets in a new design (``server.redraw``), and its two answers, each a queued ``caracole render``."""
+upgrade that draws sheets in a new design (``server.redraw``), and its two answers, each a queued ``caracole render``.
+The card that asks it: test_library_after.py."""
 
 from __future__ import annotations
 
@@ -113,12 +114,9 @@ def test_an_answer_needs_the_form_token(cfg, queue):
 
 # --- the question on the served page, in Chromium -----------------------------------------------------------------
 
-ASKED = ("This version draws sheets in a new design. Redraw your 312 sheets? "
-         "It's all done on this computer, no data used.")
-QUESTION = """(() => { const box = document.getElementById('say-box');
-  return { hidden: box.hidden, text: document.getElementById('say-text').textContent,
-    buttons: [...box.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.textContent),
-    links: [...box.querySelectorAll('a')].filter((a) => !a.hidden).length }; })()"""
+ROW = """(() => { const row = document.querySelector('#after .after-row');
+  return row && [...row.querySelectorAll('.after-name, .after-said, button')].filter((n) => n.checkVisibility())
+    .map((n) => n.textContent); })()"""
 
 
 def posted(runner, path: str, timeout: float = 10) -> list[bytes]:
@@ -130,25 +128,26 @@ def posted(runner, path: str, timeout: float = 10) -> list[bytes]:
 
 
 @in_chromium
-@pytest.mark.parametrize("answer, path", [("Redraw", "/pages/redraw"), ("Not now", "/pages/not-now")])
-def test_the_served_page_asks_at_its_foot_and_each_answer_posts_its_form(serve, cfg, conn, tmp_path,  # noqa: F811
-                                                                         answer, path):
+@pytest.mark.parametrize("press, path, said", [
+    ("[data-what=redraw] button", "/pages/redraw", None),  # its job's end, run at once here
+    (".after-no", "/pages/not-now", "Not now: your sheets keep their design.")])
+def test_the_served_page_asks_in_a_card_and_each_answer_posts_its_form(serve, cfg, conn, tmp_path,  # noqa: F811
+                                                                       press, path, said):
     add_song(conn, "Traditional", "Greensleeves")
     _older_pages(conn, 312)
     runner = FakeCaracole(cfg)
-    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 600})
+    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 60_000})
     with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
         page.open(url)
-        assert page.wait("!document.getElementById('say-box').hidden")
-        seen = page.js(QUESTION)
-        assert seen == {"hidden": False, "text": ASKED, "buttons": ["Redraw", "Not now"], "links": 0}, seen
-        assert not page.wait("document.getElementById('say-box').hidden", timeout=1.5)  # a question waits: 600 ms
-        page.js(f"[...document.querySelectorAll('#say-box button')].find((b) => b.textContent === {answer!r})"
-                ".click()")
+        assert page.wait("document.getElementById('after') !== null")
+        assert page.js(ROW) == ["Redraw 312 sheets", "New design · no data used", "Redraw"]
+        assert page.js("document.getElementById('say-box').hidden"), "nothing covers the page's foot"
+        page.click("#after " + press)
         [body] = posted(runner, path)
         assert b"csrf=tok" in body
-        assert page.wait(f"document.getElementById('say-text').textContent !== {ASKED!r}")
-        assert page.js(QUESTION)["buttons"] == []
+        assert page.wait("!document.getElementById('after')"), page.js(ROW)
+        assert page.wait("!document.getElementById('say-box').hidden")
+        assert said is None or page.js(FOOT) == said
 
 
 @in_chromium
@@ -156,7 +155,7 @@ def test_no_question_without_one(serve, cfg, conn, tmp_path):  # noqa: F811
     url = serve(FakeCaracole(cfg), "(() => {})();\n", timers={"poll": 100, "say": 600})
     with browser.Browser(tmp_path / "chrome", width=1280, height=900) as page:
         page.open(url)
-        assert not page.wait("!document.getElementById('say-box').hidden", timeout=1)
+        assert not page.wait("document.getElementById('after') !== null", timeout=1)
 
 
 def test_redraws_job_shows_its_stage_from_the_commands_progress_lines(cfg, queue):
@@ -194,7 +193,7 @@ def test_a_redraws_view_counts_the_sheets_drawn_as_its_command_reports_them(cfg,
     queue.run_pending()
     assert [v["kind"] for v in seen] == ["redraw"] * 3
     assert [(v["steps"][0]["done"], v["steps"][0]["total"], v["count"]) for v in seen] == [
-        (None, None, None), (1, 3, "1 / 3 sheets redrawn"), (2, 3, "2 / 3 sheets redrawn")]
+        (None, None, None), (1, 3, "1 of 3"), (2, 3, "2 of 3")]
 
 
 class Redrawing(FakeCaracole):
@@ -229,34 +228,39 @@ class Redrawing(FakeCaracole):
 FOOT = "document.getElementById('say-text').textContent"
 
 
+SAID = "(document.querySelector('#after .after-said') || {}).textContent"
+BAR = "document.querySelector('#after .how-far > i').style.width"
+
+
 @in_chromium
 def test_a_redraw_shows_how_far_it_has_got_where_it_was_asked_then_its_end(serve, cfg, conn, tmp_path):  # noqa: F811
-    """Redraw answered, the question's place follows the job: its view's count as it goes (jobs_routes.redraw_progress),
-    then its end, the job's line; a page loaded while it runs follows it too."""
+    """Redraw answered, its row follows the job: its view's count as it goes (jobs_routes.redraw_progress), with another
+    message at the foot beside it (a sync's end with its Choose, Link copied); then its end, the job's line, at the
+    foot. A page loaded while it runs follows it too."""
     from caracole.web.jobs_routes import REDRAW_KIND
 
     add_song(conn, "Traditional", "Greensleeves")
     _older_pages(conn, 3)
     runner = Redrawing(cfg)
-    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 600})
+    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 60_000})
     with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
         page.open(url)
-        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
-        page.js("[...document.querySelectorAll('#say-box button')].find((b) => b.textContent === 'Redraw').click()")
+        assert page.wait("document.getElementById('after') !== null")
+        page.click("#after [data-what=redraw] button")
         for n in (1, 2):
             runner.go.release()
-            counted = f"{n} / 3 sheets redrawn"
-            assert page.wait(f"{FOOT} === {counted!r}"), page.js(FOOT)
-            assert page.js("document.querySelector('#say-box progress').value") == pytest.approx(n / 3)
+            assert page.wait(f"{SAID} === '{n} of 3 · no data used'"), page.js(SAID)
+            assert page.js(BAR) == f"{round(n / 3 * 100)}%"
+            # As sync.js says a sync's end that left differences to choose (foot.say(…, "Choose", "#sheet=sync")).
+            page.js("window.caracoleMessage.say('Synced · 2 differences to choose', 'Choose', '#sheet=sync')")
+        assert page.js(FOOT) == "Synced · 2 differences to choose"
         page.open(url)  # loaded again mid-way: the server's jobs name the Redraw
-        assert page.wait(f"{FOOT} === '2 / 3 sheets redrawn'"), page.js(FOOT)
+        assert page.wait(f"{SAID} === '2 of 3 · no data used'"), page.js(SAID)
         assert page.js("JSON.parse(document.getElementById('songs').textContent).server.jobs[0].kind") == REDRAW_KIND
-        page.js("window.said = []; new MutationObserver(() => said.push(" + FOOT + "))"
-                ".observe(document.getElementById('say'), { subtree: true, childList: true, characterData: true })")
         runner.go.release()
         runner.go.release()
-        assert page.wait("said.includes('Sheets redrawn · 3 songs')"), page.js("said")
-        assert not page.js("!!document.querySelector('#say-box progress')")
+        assert page.wait(f"{FOOT} === 'Sheets redrawn · 3 songs'"), page.js(FOOT)
+        assert page.js("document.getElementById('after')") is None
 
 
 def test_the_journal_says_what_a_finished_redraw_did(cfg, queue):
@@ -282,35 +286,9 @@ def test_the_journal_says_what_a_finished_redraw_did(cfg, queue):
 
 
 @in_chromium
-def test_a_message_with_an_action_said_during_a_redraw_stays_to_be_read(serve, cfg, conn, tmp_path):  # noqa: F811
-    """While a Redraw runs, another message at the foot (a sync's end with its Choose, Link copied) stays its time,
-    the count coming back after it, rather than taking its place at the next poll."""
-    add_song(conn, "Traditional", "Greensleeves")
-    _older_pages(conn, 3)
-    runner = Redrawing(cfg)
-    url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 3000})
-    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
-        page.open(url)
-        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
-        page.js("[...document.querySelectorAll('#say-box button')].find((b) => b.textContent === 'Redraw').click()")
-        runner.go.release()
-        assert page.wait(f"{FOOT} === '1 / 3 sheets redrawn'")
-        # As sync.js says a sync's end that left differences to choose (foot.say(…, "Choose", "#sheet=sync")).
-        page.js("window.caracoleMessage.say('Synced · 2 differences to choose', 'Choose', '#sheet=sync')")
-        page.wait("false", timeout=1.0)  # a third of its time
-        try:
-            assert page.js(FOOT) == "Synced · 2 differences to choose", page.js(FOOT)
-            page.js("document.getElementById('say-go').click()")  # gone: the count comes back
-            assert page.wait(f"/sheets redrawn$/.test({FOOT})")
-        finally:
-            for _ in range(4):
-                runner.go.release()
-
-
-@in_chromium
 def test_a_redraw_found_running_as_the_page_loads_is_left_out_of_the_list_of_requests(serve, cfg, conn, tmp_path):  # noqa: F811
-    """A Redraw is the foot's to follow, left out of the tray (the list of requests, from two), found running as the
-    page loads as when it was answered: one song asked for beside it, and there is no tray."""
+    """A Redraw has its row over the search box, left out of the tray (the list of requests, from two), found running
+    as the page loads as when it was answered: one song asked for beside it, and there is no tray."""
     from test_web_page_made import request
 
     add_song(conn, "Traditional", "Greensleeves")
@@ -319,12 +297,12 @@ def test_a_redraw_found_running_as_the_page_loads_is_left_out_of_the_list_of_req
     url = serve(runner, "(() => {})();\n", timers={"poll": 100, "say": 600})
     with browser.Browser(tmp_path / "chrome", width=1280, height=800) as page:
         page.open(url)
-        assert page.wait("document.querySelectorAll('#say-box button').length === 2")
-        page.js("[...document.querySelectorAll('#say-box button')].find((b) => b.textContent === 'Redraw').click()")
+        assert page.wait("document.getElementById('after') !== null")
+        page.click("#after [data-what=redraw] button")
         runner.go.release()
-        assert page.wait(f"{FOOT} === '1 / 3 sheets redrawn'")
+        assert page.wait(f"{SAID} === '1 of 3 · no data used'")
         page.open(url)  # loaded again mid-way
-        assert page.wait(f"{FOOT} === '1 / 3 sheets redrawn'")
+        assert page.wait(f"{SAID} === '1 of 3 · no data used'")
         request(page, "Muse", "Uprising")
         assert page.wait("document.querySelectorAll('#requested-list article').length === 1")
         page.wait("false", timeout=0.6)

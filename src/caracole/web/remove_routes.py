@@ -43,6 +43,7 @@ def remove(app: WebApp, form: dict[str, str]) -> Response:
     down to Undo; the confirmation, the job, whose line its card shows: the
     page stays where it is. The question page is for a browser without it.
     """
+    from caracole.normalize import clean_title
     from caracole.removal import brief, describe, plan_removal
     from caracole.songs import get_song
 
@@ -55,7 +56,8 @@ def remove(app: WebApp, form: dict[str, str]) -> Response:
         plan = None if confirmed else plan_removal(conn, app.cfg, song)
     if plan is not None:
         goes, stays, notes = describe(plan, app.cfg)
-        question = html_response(200, pages.remove_page(song.display, song.id, song.key, app.csrf, goes, stays,
+        question = html_response(200, pages.remove_page(song.display, song.artist, clean_title(song.title), song.id,
+                                                        song.key, app.csrf, goes, stays,
                                                         notes, waiting=app.queue.active_count(), back=back,
                                                         library=_library_at(back, song.id),
                                                         library_name=app.library_name))

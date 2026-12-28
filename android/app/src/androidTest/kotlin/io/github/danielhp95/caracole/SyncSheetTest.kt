@@ -90,9 +90,9 @@ class SyncSheetTest {
             val card = sheet.card()
             record("card", card)
             assertTrue(card.toString(), song.title in card.getString("name"))
-            assertEquals("Phone", card.getString("here"))
-            assertEquals("Computer", card.getString("there"))
-            // Cancel: nothing taken or given, the conflict left for another time.
+            assertEquals("On the phone", card.getString("hereOn"))
+            assertEquals("On the computer", card.getString("thereOn"))
+            // The ×: nothing taken or given, the conflict left for another time.
             sheet.click("sync-cancel")
             waitUntil("the sheet closed") { !sheet.state().getBoolean("open") }
         } finally {
@@ -148,17 +148,21 @@ internal class SyncSheet(private val js: (String) -> Any?) {
         js("document.readyState === 'complete' && !!document.getElementById('sync-sheet')") == true
     }
 
-    /** Where the sheet is: open, its view and flow, its title, status, buttons and counts. */
+    /** Where the sheet is: open, its view and flow, its title, status and buttons, what waits in each part, and from
+     * those words how many changes are to take, to give and changed on both. */
     fun state(): JSONObject = JSONObject(js("""(() => {
         const s = document.getElementById('sync-sheet'), go = document.getElementById('sync-go');
         const cancel = document.getElementById('sync-cancel'), st = document.getElementById('sync-status');
-        const n = (k) => Number(((document.querySelector('#sync-counts .' + k + ' .n') || {}).textContent) || 0);
+        const both = document.getElementById('sync-both');
+        const parts = Array.from(document.querySelectorAll('#sync-parts .sync-part'));
+        const count = (text, what) => Number((new RegExp('([\\d,]+) ' + what).exec(text) || ['', '0'])[1].replace(/,/g, ''));
+        const n = (what) => parts.reduce((sum, p) => sum + count(p.querySelector('.sync-part-said').textContent, what), 0);
         return JSON.stringify({open: !!(s && s.open), view: s ? s.dataset.view || '' : '', flow: s ? s.dataset.flow || '' : '',
           title: document.getElementById('sync-title').textContent, sub: document.getElementById('sync-sub').textContent,
           go: go.textContent, goDisabled: go.disabled, goHidden: go.hidden, cancelHidden: cancel.hidden,
-          status: st.textContent, tone: st.dataset.tone || '', countsHidden: document.getElementById('sync-counts').hidden,
-          take: n('take'), give: n('give'), both: n('both'),
-          parts: Array.from(document.querySelectorAll('#sync-parts .sync-part')).map((p) =>
+          status: st.textContent, tone: st.dataset.tone || '', take: n('to take'), give: n('to give'),
+          both: both.hidden ? 0 : count(both.textContent, '(?:songs? )?changed on both'),
+          parts: parts.map((p) =>
             p.dataset.part + (p.querySelector('input').checked ? '+' : '-') + (p.querySelector('input').disabled ? ' off' : '') + ': '
             + p.querySelector('.sync-part-said').textContent)});
       })()""") as String)
@@ -169,14 +173,14 @@ internal class SyncSheet(private val js: (String) -> Any?) {
         waitUntil("the comparison", timeoutMs) {
             last = state()
             last.getBoolean("open") && last.getString("view") == "what" && !last.getBoolean("goDisabled") &&
-                !last.getBoolean("countsHidden") || last.getString("tone") == "failed"
+                last.getString("go") == "Sync" || last.getString("tone") == "failed"
         }
         assertFalse("the comparison failed: $last", last.getString("tone") == "failed")
         assertEquals(last.toString(), "Sync", last.getString("go"))
         return last
     }
 
-    /** The conflict's card shown: its unit's name, "1 of N", each side's button and heading, and its lines' state
+    /** The conflict's card shown: its unit's artist and name, "1 of N", each side's heading, and its lines' state
      * ("reading" until both versions are read, "" then). */
     fun card(): JSONObject {
         waitUntil("a conflict's card") { state().getString("view") == "conflict" }
@@ -184,25 +188,27 @@ internal class SyncSheet(private val js: (String) -> Any?) {
             const t = (id) => document.getElementById(id).textContent;
             const head = (id) => document.querySelector('#' + id + ' .sync-side-head').textContent;
             const lines = Array.from(document.querySelectorAll('#sync-conflict .sync-lines'));
-            return JSON.stringify({name: t('sync-card-name'), at: t('sync-card-at'), here: t('sync-keep-here'),
-              there: t('sync-keep-there'), hereOn: head('sync-card-here'), thereOn: head('sync-card-there'),
+            return JSON.stringify({artist: t('sync-card-by'), name: t('sync-card-name'), at: t('sync-card-at'),
+              hereOn: head('sync-card-here'), thereOn: head('sync-card-there'),
               same: !document.getElementById('sync-same-row').hidden,
               lines: lines.map((l) => l.dataset.state || '').filter(Boolean).join(' '),
               shown: lines.map((l) => l.textContent).join(' | ')});
           })()""") as String)
     }
 
-    /** The sync over, its summary shown ("Synced with: …", a section for each kind of change), within [timeoutMs]. */
+    /** The sync over, what it did shown ("Synced with …", a row a part, and the lists each opens on), within
+     * [timeoutMs]. */
     fun done(timeoutMs: Long = 5 * 60_000): JSONObject {
-        waitUntil("the sync's summary", timeoutMs) { state().getString("view") == "done" }
+        waitUntil("what the sync did", timeoutMs) { state().getString("view") == "done" }
         return JSONObject(js("""(() => {
-            const sections = Array.from(document.querySelectorAll('#sync-sections .sync-section')).map((s) => ({
-              kind: s.dataset.kind, said: s.querySelector('.sync-lane-said').textContent,
-              rows: Array.from(s.querySelectorAll('.sync-rows li')).map((li) => li.textContent)}));
+            const parts = Array.from(document.querySelectorAll('#sync-rows .sync-item')).map((p) => ({
+              part: p.dataset.part, state: p.dataset.state, said: p.querySelector('.sync-line').textContent}));
+            const lists = Array.from(document.querySelectorAll('#sync-rows .sync-list')).map((l) => ({
+              kind: l.dataset.kind, head: l.querySelector('h3').textContent,
+              rows: Array.from(l.querySelectorAll('li')).map((li) => li.textContent)}));
             const st = document.getElementById('sync-status');
             return JSON.stringify({title: document.getElementById('sync-title').textContent,
-              sub: document.getElementById('sync-sub').textContent, sections,
-              note: (document.querySelector('#sync-sections .sync-note') || {}).textContent || '',
+              sub: document.getElementById('sync-sub').textContent, parts, lists,
               fileNote: !document.getElementById('sync-file-note').hidden, status: st.textContent,
               tone: st.dataset.tone || '', go: document.getElementById('sync-go').textContent});
           })()""") as String)

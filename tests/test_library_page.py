@@ -9,6 +9,7 @@ from urllib.parse import quote, unquote
 import pytest
 from helpers import browser, cards
 from helpers.browser import in_chromium
+from helpers.looks import look, soft
 from typer.testing import CliRunner
 
 from caracole import db
@@ -1296,7 +1297,7 @@ def test_the_pages_fold_is_normalize_folds_for_every_mark(conn, cfg, driven):
 @in_chromium
 def test_the_commands_the_file_names_quote_each_word_so_no_shell_expands_it(conn, cfg, tmp_path):
     # bash and zsh expand ! even in double quotes ("event not found"): each word goes in single quotes, each '
-    # written '\'', as the Select bar's command writes them.
+    # written '\'', as Select's command writes them.
     import html as html_module
     import shlex
 
@@ -1479,6 +1480,19 @@ PROGRESSIONS = {
 
 
 @in_chromium
+def test_pick_the_match_is_a_button_to_be_seen(conn, cfg, tmp_path):
+    from caracole.library_page import WebControls
+
+    index_tabs(conn, (1, "radiohead", "creep", "chords"))
+    s = in_review(conn)
+    controls = WebControls(csrf="tok", held=frozenset({s.id}))
+    served = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW, controls=controls))
+    with browser.Browser(tmp_path / "chrome", width=1280, height=900) as b:
+        b.open(served.as_uri())
+        assert b.js(look(".line-action .line-pick")) == soft("check", "--review")  # in what needs you's colour
+
+
+@in_chromium
 def test_the_served_page_picks_a_candidate_with_a_form_in_place_of_review_first(conn, cfg, tmp_path):
     from caracole.library_page import WebControls
 
@@ -1492,7 +1506,8 @@ def test_the_served_page_picks_a_candidate_with_a_form_in_place_of_review_first(
     card = line_with_card(dom, "Crep")
     assert "Review first" not in card and "/fetch" not in card
     # Its button opens the picker, under its "⋯", folded as "3 candidates".
-    assert re.search(r'<div class="line-action"><button class="btn small line-pick"[^>]*>Pick the match</button>', card)
+    assert re.search(r'<div class="line-action"><button class="btn small soft line-pick"[^>]*><svg [^>]*glyph-check.*?</svg>'
+                     r'Pick the match</button>', card)
     assert re.search(r'<summary class="picker-open"[^>]*>3 candidates</summary>', cards.card_of(dom, "Crep"))
     form = re.search(r'<form[^>]*action="/review"[^>]*>(.*?)</form>', card, re.S)
     assert form and 'method="post"' in form.group(0)

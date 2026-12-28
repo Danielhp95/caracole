@@ -1,4 +1,4 @@
-/* The Requests tab (requests.js), in the song card's style (card.css: .card-sect, .card-label, .card-rows, .card-row,
+/* The Requests tab (requests.js), in the song card's style (tiles.css: .card-sect, .card-label, .card-rows, .card-row,
    .tile-ico): a box of rows a group. A row: its mark, its artist over its title, how it stands over when, its chevron;
    open, a line under it, then its steps (steps.css), its reason with its buttons (Output, Export, its next steps), and
    its Output. */

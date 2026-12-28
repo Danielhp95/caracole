@@ -23,8 +23,8 @@ count]``; a notation is ``"preset:<name>"`` for one of the presets, ``"star bend
 over, button]``; a group ``[holes, kind, col, digit, text, hold, effects, join]`` (columns in code points, as
 Python's); a scan ``[groups, coverage, unknown, label, used, free, prose, run, tokens, [is_row, missed, holey,
 explained]]``, its ``used`` ``[[text, means, at, count, times], …]`` in the order it counted them; a reading
-``[notation, source, explained, playable, score, margin, runner, confident, used, standard, said, spec]`` (its
-notation the place of the tab's candidate it is, where it is one; ``spec``, ``spec_of``'s); a legend ``[lines,
+``[notation, source, explained, playable, score, margin, runner, confident, used, standard, said, written, others,
+spec]`` (its notation the place of the tab's candidate it is, where it is one; ``spec``, ``spec_of``'s); a legend ``[lines,
 symbols, at]``. A value kept by its digest is the first 16 hex digits of the SHA-256 of ``json.dumps(value,
 ensure_ascii=False, separators=(",", ":"))`` (``short``). An answer that raised is ``{"err": its type's name,
 "message": its words}``. Floats are Python's repr, compared to the bit. Each record is one of:
@@ -259,7 +259,8 @@ def notation_ref(n: Notation, candidates: list[tuple[Notation, str]]) -> Any:
 def reading_row(r: Reading, candidates: list[tuple[Notation, str]], whole: bool = True) -> dict:
     used = [[*key, times] for key, times in r.used]
     return [notation_ref(r.notation, candidates), r.source, r.explained, r.playable, r.score, r.margin, r.runner,
-            r.confident, used if whole else short(used), r.standard, r.said(), harptab.spec_of(r)]
+            r.confident, used if whole else short(used), r.standard, r.said(), r.written(), r.others(),
+            harptab.spec_of(r)]
 
 
 def legend_row(found: harptab.Legend) -> list:
@@ -867,7 +868,7 @@ def item_row(item: Any) -> list:
 def reading_digest(r: Reading) -> str:
     """A tab's reading by its digest: its notation as ``notation_row`` writes it, and the rest of ``reading_row``."""
     return short([notation_row(r.notation), r.source, r.explained, r.playable, r.score, r.margin, r.runner,
-                  r.confident, [[*key, times] for key, times in r.used], r.standard, r.said()])
+                  r.confident, [[*key, times] for key, times in r.used], r.standard, r.said(), r.written(), r.others()])
 
 
 def tab_layout(t: harptab.Tab, kinds: str, above: bool) -> dict:

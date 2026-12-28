@@ -286,13 +286,13 @@ class LibraryRoutesTest {
         val page = app.post("/remove", listOf("song" to wonderwall.id.toString(), "back" to "#tab=requests"))
         assertEquals(200, page.status)
         val html = page.text
-        val form = assertNotNull(Regex("""<form class="confirm" method="post" action="/remove">(.*?)</form>""",
+        val form = assertNotNull(Regex("""<form method="post" action="/remove">(.*?)</form>""",
                                        RegexOption.DOT_MATCHES_ALL).find(html), html).groupValues[1]
         val fields = Regex("""<input type="hidden" name="([^"]+)" value="([^"]*)">""").findAll(form)
             .map { it.groupValues[1] to it.groupValues[2] }.toList()
         assertEquals(listOf("csrf" to TestApp.CSRF, "song" to wonderwall.id.toString(), "key" to wonderwall.key,
                             "confirm" to "1", "back" to "tab=requests"), fields)
-        assertTrue("""<a class="btn" href="/#tab=requests&amp;song=${wonderwall.id}">Keep</a>""" in form, form)
+        assertTrue("""<a class="wide second" href="/#tab=requests&amp;song=${wonderwall.id}">Keep it</a>""" in form, form)
         assertNotNull(song("Oasis", "Wonderwall"), "the question changes nothing")
         val confirmed = app.post("/remove", fields.filter { it.first != "csrf" })
         assertEquals(303, confirmed.status)

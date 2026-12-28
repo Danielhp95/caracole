@@ -196,7 +196,7 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     its head (its ×) is sticky at every width (test_viewer_versions.py's short window, rails and resize tests).
   - The list is a tile a kind (`#kind-groups`, `section.kind-group[data-kind]`, its `h3`'s button `.kind-head` opening
     its `.kind-rows`, this page's kind open at first), in the song card's look (viewer.css's copies of
-    library_assets/card.css's `.tile-*`, `.card-label`, `.card-rows`): Chords first (`#ver-items`: every version UG
+    library_assets/tiles.css's `.tile-*`, `.card-label`, `.card-rows`): Chords first (`#ver-items`: every version UG
     has, or the chord sheet alone, the one being read tinted; a row's end ✓ Default on the song's sheet, Use where
     caracole serve can make it that, Default on caracole's pick while a `[pin]` chooses another, Keep on one not kept;
     `#ver-acts` under them holds what no row can offer, from a file the commands to copy), then each other kind in the card's
@@ -266,8 +266,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   section none of whose rows shows hidden (viewer.js, after the volumes); Text first, one line (`#text-line`: the
   size's A−, `#fs-now` and A+ at the left, the theme's Auto, Light and Dark at the right, no label but the heading,
   each button 44 px; Export's command box goes before it, `_SHEET_CONTROLS`), so ⋯ shows on every sheet, on one with no chords Text, Screen and Show's rows for the words alone (Key's rows,
-  the chord names, Role colours, All chord shapes and Strum volume hidden: test_viewer_bar.py); Mode a menu (`#mode-pick`, the song's own
-  "· the song's own", what the mode sounds like its title and description); Role colours' legend in its title and
+  the chord names, Role colours, All chord shapes and Strum volume hidden: test_viewer_bar.py); Mode a menu (`#mode-pick`, the song's marked
+  "· original", what the mode sounds like its title and description); Role colours' legend in its title and
   description (`#roles-said`); the Guitar Pro row (`_GUITAR_ROW`) in Show after `_GUITAR_AFTER` (`_with_guitar`,
   SheetPage.kt `withGuitar`); Reset all at the foot. The instruments plan edits this panel: keep it plain.
 - **The key list** (page.py `_KEY_LIST`, `#key-list`): the bar's key is a button (`#key-now`, `aria-expanded`;

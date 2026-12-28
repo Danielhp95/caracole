@@ -180,7 +180,7 @@ def queue_at_work() -> tuple[str, list[tuple[Job, SongFacts | None, int | None]]
                 started="2026-10-20T08:00:01+00:00", finished="2026-10-20T08:01:00+00:00",
                 stages={**DONE_LOOKUP, "sheet": ("skipped", "needs review first")}),
          SongFacts(review=True, picker="review?song=1"), 1),
-        (job(8, lacuerda_search_steps("de musica ligera", auto=True), title="Search LaCuerda for de musica ligera",
+        (job(8, lacuerda_search_steps("de musica ligera"), title="Search LaCuerda for de musica ligera",
              key="lacuerda-search:de ligera musica", state="done", queued="2026-11-03T21:00:00+00:00",
              started="2026-11-03T21:00:01+00:00", finished="2026-11-03T21:00:03+00:00",
              steps_said=[("done", ["Searched: 3 songs of LaCuerda's for de musica ligera"], 0)]), None, None),
@@ -347,7 +347,7 @@ def failures() -> tuple[str, list[tuple[Job, SongFacts | None, int | None]], dic
              "A - B - C"),
         78: ("Redraw the sheets", "pages:redraw", [("Redrawing", ("render", "--redraw", "--progress"))], "done",
              "Redraw the sheets"),
-        77: ("Search LaCuerda", "lacuerda-search:x", lacuerda_search_steps("x", auto=False), "failed", "“x” on LaCuerda"),
+        77: ("Search LaCuerda", "lacuerda-search:x", lacuerda_search_steps("x"), "failed", "“x” on LaCuerda"),
     }
     found = []
     for job_id, (title, key, made, state, display) in asked.items():

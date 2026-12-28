@@ -117,18 +117,18 @@ def test_the_library_page_is_served_with_its_forms(app, conn):
 
 
 NAV = re.compile(r'<nav class="links" aria-label="Pages">(.*?)</nav>', re.S)
-NAVLINK = re.compile(r'<a class="navlink" href="([^"]*)">([^<]*)')
+CLOSE = re.compile(r'<a class="close" href="([^"]*)"')
 
 
-def test_the_served_mastheads_link_no_to_do_page(app, conn):
-    # No page's masthead links _todo.md, which the nightly run still writes. The library page links no page at all: its
-    # requests are its last tab.
+def test_the_served_pages_link_no_to_do_page(app, conn):
+    # No page links _todo.md, which the nightly run still writes. The library page links no page at all: its requests are
+    # its last tab. A small page's × leads to the library.
     add_song(conn, "Radiohead", "Creep")
     library = text(get(app, "/"))
     assert NAV.search(library) is None and 'id="tab-requests"' in library
     pages = ("/review?song=999", "/review?song=1", "/nothing.pdf")
     for page in (get(app, path) for path in pages):
-        assert NAVLINK.findall(NAV.search(text(page)).group(1)) == [("/", "Library")], page.status
+        assert CLOSE.findall(text(page)) == ["/"] and "_todo" not in text(page), page.status
 
 
 def test_every_answer_keeps_the_page_to_itself(app, conn):
@@ -427,7 +427,9 @@ def test_remove_asks_first_on_a_page_that_says_what_goes_and_what_stays(app, con
     assert form and 'method="post"' in form.group(0)
     for name, value in (("csrf", "tok"), ("song", str(creep.id)), ("key", creep.key), ("confirm", "1")):
         assert f'name="{name}" value="{value}"' in form.group(1), name
-    assert 'href="/"' in text(response)  # keep it
+    # keep it: back to the library at the song's card, as the × is
+    assert f'<a class="wide second" href="/#song={creep.id}">Keep it</a>' in text(response)
+    assert f'<a class="close" href="/#song={creep.id}"' in text(response)
     assert header(response, "content-security-policy").startswith("default-src 'none'")
     assert cfg.wanted_file.read_text(encoding="utf-8") == "Radiohead - Creep\n"
 
@@ -551,7 +553,7 @@ def test_removing_goes_back_to_the_library_as_you_left_it(app, conn, cfg, queue,
     want = address.format(id=creep.id)
     asked = text(post(app, "/remove", {"song": str(creep.id), "back": back}))
     form = re.search(r'<form[^>]*action="/remove"[^>]*>(.*?)</form>', asked, re.S).group(1)
-    keep = re.search(r'<a class="btn" href="([^"]*)">Keep</a>', form).group(1)
+    keep = re.search(r'<a class="wide second" href="([^"]*)">Keep it</a>', form).group(1)
     assert keep.replace("&amp;", "&") == want
     kept = re.search(r'name="back" value="([^"]*)"', form)
     assert (kept.group(1).replace("&amp;", "&") if kept else "") == want.removeprefix("/#").removesuffix(
@@ -1126,9 +1128,15 @@ def test_a_pick_from_anywhere_but_the_page_is_refused(app, conn, queue, csrf, he
 
 
 def picker_of(body: str) -> str:
-    found = re.search(r'<form class="pick-form" method="post" action="/review">(.*?)</form>', body, re.S)
+    found = re.search(r'<form method="post" action="/review">(.*?)</form>', body, re.S)
     assert found, body[-2000:]
     return found.group(1)
+
+
+def picks_of(form: str) -> list[tuple[str, str]]:
+    """Each press of the page's: what it picks, and its words ("" for a tile's ⬇, which repeats the tile's)."""
+    return [(value, shown_text(inner)) for value, inner in
+            re.findall(r'<button [^>]*name="pick" value="([^"]*)"[^>]*>(.*?)</button>', form, re.S)]
 
 
 def tab_requests(app, opened: str = "") -> list[dict]:
@@ -1157,16 +1165,25 @@ def test_the_picker_has_a_page_of_its_own_with_no_script(app, conn):
     assert '<input type="hidden" name="csrf" value="tok">' in form
     assert f'<input type="hidden" name="song" value="{creep.id}">' in form
     assert f'<input type="hidden" name="shown" value="{SHOWN}">' in form
-    radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)" required', form)
-    assert radios == ["radiohead/creep", "radiohead/creep-acoustic", "none", "drop"]
-    assert re.search(r'value="radiohead/creep" required autofocus>', form)  # the page is for this alone
-    assert re.search(r'<div class="choice drop">.*?<span class="choice-name">Drop the review</span>'
-                     r'<span class="choice-why">No match. Stop asking.</span>', form)
-    assert "None of these and Drop the review fetch nothing." in form
-    assert "<legend>Which UG song is “Creep” by Radiohead?</legend>" in shown(response)
-    assert '<span class="choice-name">1. Radiohead – Creep</span>' in form
-    assert 'href="https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-7"' in form
-    assert '<input type="checkbox" name="fetch" value="1" checked>' in form and ">Pick</button>" in form
+    assert '<input type="hidden" name="fetch" value="1">' in form  # a tap fetches the sheet too
+    assert picks_of(form) == [
+        ("radiohead/creep", "Creep Radiohead · chords"), ("radiohead/creep", ""),
+        ("radiohead/creep-acoustic", "Creep Acoustic Radiohead"), ("radiohead/creep-acoustic", ""),
+        ("none", "None of these Keep looking for it each night"), ("drop", "Stop asking No sheet for this song")]
+    said = shown_text(text(response))
+    assert "Radiohead Creep Which one is it? 2 on Ultimate Guitar" in said
+    assert "Tap the right one and its sheet is fetched." in said
+    # The mark of the site is the way to look at one first.
+    assert 'href="https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-7" target="_blank"' in form
+
+
+@pytest.mark.parametrize("counts, said", [("", ""), ("Chords ×1", "chords"), ("Chords ×2 · Tabs ×1", "2 chords, 1 tab"),
+                                          ("Tabs ×12 · Ukulele Chords ×1", "12 tabs, ukulele"),
+                                          ("Ukulele Chords ×3", "3 ukulele"), ("bass ×2", "2 bass")])
+def test_a_candidates_tabs_are_said_in_words(counts, said):
+    from caracole.web.pages import _counted
+
+    assert _counted(counts) == said
 
 
 def test_the_pickers_page_escapes_every_name(app, conn):
@@ -1262,13 +1279,12 @@ def test_the_pickers_page_of_a_song_not_found_offers_caracole_searchs_hits(app, 
     crep = not_found(conn)
     response = get(app, f"/review?song={crep.id}")
     assert response.status == 200
-    body = shown(response)
-    assert "caracole search" in body and "[match]" in body
+    body = shown_text(text(response))
+    assert "What comes closest 2 on Ultimate Guitar" in body and "Tap one only if it's the song" in body
     form = picker_of(text(response))
-    radios = re.findall(r'<input type="radio" name="pick" value="([^"]*)" required', form)
-    assert radios == ["radiohead/creep", "radiohead/high-and-dry"]  # and no "None of these": nothing to reject
+    # and no "None of these": nothing proposed them
+    assert [pick for pick, words in picks_of(form) if words] == ["radiohead/creep", "radiohead/high-and-dry"]
     assert f'name="shown" value="{HITS}"' in form
-    assert "a caracole search hit for its artist and title" in form
 
 
 def test_a_song_not_found_with_no_search_hit_has_nothing_to_pick(app, conn):
@@ -2357,13 +2373,25 @@ def test_reading_a_lacuerda_artists_page_is_one_command_in_the_queue(app, conn, 
     assert line["text"] == "Done" and line["details"]  # what LaCuerda answered is in its output
 
 
-def test_the_search_offers_to_read_the_page_of_a_name_lacuerda_hasnt_listed_yet(app, conn):
+def unlisted(conn, q):
+    """The name whose page on LaCuerda a search for ``q`` reads too, its listings not reaching it yet
+    (``lacuerda_search.page_wanted``); None for none, or for a page they name."""
+    from caracole.lacuerda_search import wanted
+
+    page = wanted(conn, q)[1]
+    return page.artist if page is not None and not page.listed else None
+
+
+def test_a_search_reads_the_page_of_a_name_lacuerda_hasnt_listed_yet(conn):
     # The owner's "estopa", with E not read yet: no artist of theirs in the index is no sign LaCuerda lacks them.
+    from caracole.lacuerda_search import Page, wanted
+
     lacuerda_index(conn)  # E and J read whole
-    data = as_json(get(app, "/api/search?q=caifanes"))
-    assert data["lacuerda_artists"] == [] and data["lacuerda_unlisted"] == {"name": "caifanes", "letter": "C"}
-    assert as_json(get(app, "/api/search?q=estopa"))["lacuerda_unlisted"] is None  # listed: their row says it
-    assert as_json(get(app, "/api/search?q=enrique%20bunbury"))["lacuerda_unlisted"] is None  # E is read whole
+    assert unlisted(conn, "caifanes") == "caifanes"
+    assert wanted(conn, "estopa") == (True, None)  # listed, and their page read
+    assert wanted(conn, "joaquin sabina") == (False, Page("joaquin_sabina", True))  # listed: that page
+    assert wanted(conn, "joaquin sabina nos sobran los motivos")[1] == Page("joaquin_sabina", True)  # by a title too
+    assert unlisted(conn, "enrique bunbury") is None  # E is read whole
     # A title on Ultimate Guitar is no name to read; the artist the query names there is the one.
     from caracole.ug.index import upsert_rows
 
@@ -2371,41 +2399,37 @@ def test_the_search_offers_to_read_the_page_of_a_name_lacuerda_hasnt_listed_yet(
     upsert_rows(conn, [(3003, "caifanes", "afuera", "chords", "caifanes/afuera-chords-3003")], "1",
                 datetime(2026, 10, 19, tzinfo=UTC))
     conn.commit()
-    assert as_json(get(app, "/api/search?q=creep"))["lacuerda_unlisted"] is None
-    assert as_json(get(app, "/api/search?q=caifanes%20afuera"))["lacuerda_unlisted"] == {
-        "name": "Caifanes", "letter": "C"}
+    assert unlisted(conn, "creep") is None
+    assert unlisted(conn, "caifanes afuera") == "Caifanes"
     # An artist only near the name is no answer: Bomba Estereo, for "soda stereo".
     from caracole import lacuerda_index as li
     from caracole.lacuerda import LCArtist
 
     li.store_artists(conn, "tabs/b/index0.html", [LCArtist("bomba_estereo", "Bomba Estereo", 5)])
     conn.commit()
-    data = as_json(get(app, "/api/search?q=soda%20stereo"))
-    assert [a["artist"] for a in data["lacuerda_artists"]] == ["Bomba Estereo"]
-    assert data["lacuerda_unlisted"] == {"name": "soda stereo", "letter": "S"}
+    assert unlisted(conn, "soda stereo") == "soda stereo"
 
 
-def test_the_search_offers_no_page_lacuerdas_own_answer_already_names(app, conn):
+def test_a_search_reads_no_page_lacuerdas_own_answer_already_names(app, conn):
     # E's listing not read whole, Estopa's page read: LaCuerda's strong songs say who the query names, and no page
-    # that can't exist ("estopa_como_camaron", "como_camaron") is offered.
+    # that can't exist ("estopa_como_camaron", "como_camaron") is asked for.
     from caracole.ug.index import mark_built, upsert_rows
 
     lacuerda_index(conn, letters=("j",))
     for q in ("estopa%20como%20camaron", "como%20camaron"):
         data = as_json(get(app, f"/api/search?q={q}"))
         assert [h["title"] for h in data["lacuerda"]][:1] == ["Como Camarón"], q
-        assert data["lacuerda_unlisted"] is None, q
+        assert data["lacuerda_search"] is None and unlisted(conn, q.replace("%20", " ")) is None, q
     # Ultimate Guitar's songs by part of an artist's name name them: Enrique Bunbury's E, for "bunbury".
     when = datetime(2026, 10, 19, tzinfo=UTC)
     upsert_rows(conn, [(3101, "enrique-bunbury", "lady-blue", "chords", "enrique-bunbury/lady-blue-chords-3101")],
                 "1", when)
     mark_built(conn, when)
     conn.commit()
-    assert as_json(get(app, "/api/search?q=bunbury"))["lacuerda_unlisted"] == {"name": "Enrique Bunbury", "letter": "E"}
+    assert unlisted(conn, "bunbury") == "Enrique Bunbury"
 
 
-def test_ask_lacuerda_offers_the_artist_part_of_a_query_never_a_name_ultimate_guitar_only_holds_its_words_of(app,
-                                                                                                          conn):
+def test_a_search_reads_the_page_of_a_querys_artist_never_a_name_ultimate_guitar_only_holds_its_words_of(conn):
     from caracole.ug.index import mark_built, upsert_rows
 
     lacuerda_index(conn)  # E and J read whole
@@ -2418,27 +2442,24 @@ def test_ask_lacuerda_offers_the_artist_part_of_a_query_never_a_name_ultimate_gu
     mark_built(conn, when)
     conn.commit()
 
-    def unlisted(q):
-        return as_json(get(app, "/api/search?q=" + quote(q)))["lacuerda_unlisted"]
-
     # A title an index knows ends the query: the rest is the artist, as typed.
-    assert unlisted("héroes del silencio entre dos tierras") == {"name": "héroes del silencio", "letter": "H"}
-    assert unlisted("mana rayando el sol") == {"name": "mana", "letter": "M"}
+    assert unlisted(conn, "héroes del silencio entre dos tierras") == "héroes del silencio"
+    assert unlisted(conn, "mana rayando el sol") == "mana"
     # A title of one word is no proof: "sabina" is a title, and "joaquin sabina" a name all the same.
     from caracole.db import kv_set_json
     from caracole import lacuerda_index as li
 
     kv_set_json(conn, li.PAGES_KEY, {"tabs/e/index0.html": {"pages": ["index0.html"]}})  # J no longer read whole
     conn.commit()
-    assert unlisted("joaquin sabina") is None  # LaCuerda lists them: Joaquín Sabina's J read in part
+    assert unlisted(conn, "joaquin sabina") is None  # LaCuerda lists them: Joaquín Sabina's J read in part
     li.store_artists(conn, "tabs/j/index0.html", [])
     conn.commit()
-    assert unlisted("joaquín sabina") == {"name": "joaquín sabina", "letter": "J"}  # an answer not kept yet
+    assert unlisted(conn, "joaquín sabina") == "joaquín sabina"
     # An artist on Ultimate Guitar whose name puts another word between the query's is someone else.
-    assert unlisted("silvio rodriguez") == {"name": "silvio rodriguez", "letter": "S"}
+    assert unlisted(conn, "silvio rodriguez") == "silvio rodriguez"
 
 
-def test_ask_lacuerda_never_offers_an_artist_lacuerda_lists_under_another_name(app, conn):
+def test_a_search_reads_no_page_by_a_name_lacuerda_lists_the_artist_under_another_of(conn):
     from caracole import lacuerda_index as li
     from caracole.lacuerda import LCArtist
     from caracole.ug.index import mark_built, upsert_rows
@@ -2457,15 +2478,12 @@ def test_ask_lacuerda_never_offers_an_artist_lacuerda_lists_under_another_name(a
     mark_built(conn, when)
     conn.commit()
 
-    def unlisted(q):
-        return as_json(get(app, "/api/search?q=" + quote(q)))["lacuerda_unlisted"]
-
     # Ultimate Guitar's "Los Enanitos Verdes" and "Fito Fitipaldis" are LaCuerda's Enanitos Verdes and Fito &
     # Fitipaldis, whom its listings name: no page to read under L, nor under F.
-    assert unlisted("enanitos verdes lamento boliviano") is None
-    assert unlisted("fito & fitipaldis por la boca vive el pez") is None
+    assert unlisted(conn, "enanitos verdes lamento boliviano") is None
+    assert unlisted(conn, "fito & fitipaldis por la boca vive el pez") is None
     # LaCuerda's Chao is no Manu Chao: Ultimate Guitar's artist is still the name to read.
-    assert unlisted("manu chao me gustas tu") == {"name": "Manu Chao", "letter": "M"}
+    assert unlisted(conn, "manu chao me gustas tu") == "Manu Chao"
 
 
 def test_lacuerda_leads_with_the_artist_the_query_names_when_ultimate_guitar_has_nothing_strong(app, conn):
@@ -2521,41 +2539,39 @@ def test_api_search_looks_for_no_close_spelling_when_a_song_of_yours_is_the_quer
     assert data["suggest"] == [] and data["library"]
 
 
-def test_a_page_read_by_name_is_searched_at_once_and_its_request_says_what_lacuerda_answered(cfg, conn):
+def test_a_page_read_is_searched_at_once_and_its_request_says_what_lacuerda_answered(cfg, conn):
     from helpers.lacuerda_site import artist_page
 
     from caracole import db
     from caracole import lacuerda_index as li
 
-    lacuerda_index(conn)  # E and J read whole: C, Caifanes', isn't
+    lacuerda_index(conn)
 
     def read(args, emit):  # caracole lacuerda --artist, as it takes the page in
         c = db.connect(cfg.db_path)
         try:
-            li.store_artist_page(c, "caifanes", artist_page("Caifanes", "caifanes", ("afuera", "Afuera", "R-1")))
+            li.store_artist_page(c, "joaquin_sabina", artist_page(
+                "Joaquín Sabina", "joaquin_sabina", ("contigo", "Contigo", "R-1")))
             c.commit()
         finally:
             c.close()
-        emit("Read: LaCuerda's page of Caifanes lists 1 song, in the index now.")
+        emit("Read: LaCuerda's page of Joaquín Sabina lists 1 song.")
         return 0
 
     queue = JobQueue(read)
     app = WebApp(cfg, queue, allowed=ALLOWED, csrf="tok")
-    assert as_json(get(app, "/api/search?q=caifanes"))["lacuerda_artists"] == []  # an answer kept a few minutes
-    data = as_json(post(app, "/lacuerda/artist", {"name": "  caifanes "}, accept="application/json"))
-    [job] = queue.snapshot()
-    assert job.steps[0].args == ("lacuerda", "--artist=caifanes") and job.display == "caifanes on LaCuerda"
+    [sabina] = as_json(get(app, "/api/search?q=joaquin%20sabina"))["lacuerda_artists"]  # an answer kept a few minutes
+    assert sabina["known"] == 0
+    data = as_json(post(app, "/lacuerda/artist", {"slug": "joaquin_sabina"}, accept="application/json"))
     queue.run_pending()
-    after = as_json(get(app, "/api/search?q=caifanes"))  # the read's over: no answer kept from before it
-    assert [a["artist"] for a in after["lacuerda_artists"]] == ["Caifanes"] and after["lacuerda_unlisted"] is None
-    page = as_json(get(app, "/api/artist?lacuerda_name=caifanes"))
-    assert (page["slug"], page["read"], [h["title"] for h in page["songs"]]) == ("caifanes", True, ["Afuera"])
+    [sabina] = as_json(get(app, "/api/search?q=joaquin%20sabina"))["lacuerda_artists"]  # no answer kept from before it
+    assert (sabina["known"], [t["title"] for t in sabina["top"]]) == (1, ["Contigo"])
+    page = as_json(get(app, "/api/artist?lacuerda=joaquin_sabina"))
+    assert (page["read"], [h["title"] for h in page["songs"]]) == (True, ["Contigo"])
     assert as_json(get(app, data["url"]))["line"] == {
-        "tone": "added", "text": "Read: LaCuerda's page of Caifanes lists 1 song, in the index now.", "link": None,
-        "details": None}
-    assert get(app, "/api/artist?lacuerda_name=nobody%20at%20all").status == 404
-    for name in ("!!!", "", "x" * 201):
-        assert post(app, "/lacuerda/artist", {"name": name}).status == 400, name
+        "tone": "added", "text": "Read: LaCuerda's page of Joaquín Sabina lists 1 song.", "link": None, "details": None}
+    for form in ({"name": "Joaquín Sabina"}, {"slug": ""}, {}):  # by the slug of a page LaCuerda lists, alone
+        assert post(app, "/lacuerda/artist", form).status == 400, form
     assert len(queue.snapshot()) == 1
 
 
@@ -3267,38 +3283,46 @@ def lacuerda_events(conn, run_name, n):
     conn.commit()
 
 
-def test_the_search_says_whether_lacuerdas_search_would_be_sent(app, conn):
-    from caracole.db import kv_set_json
+def test_the_search_says_whether_lacuerda_would_be_asked(app, conn):
+    from helpers.lacuerda_site import artist_page
+
+    from caracole import lacuerda_index as li
+    from caracole.db import kv_set, kv_set_json
     from caracole.health import record_block
 
     lacuerda_index(conn)
+    kv_set(conn, li.COMPLETE_KEY, "2026-10-19T03:00:00Z")  # its listings read whole: every artist it has
+    conn.commit()
 
     def said(q):
         return as_json(get(app, "/api/search?q=" + quote(q)))["lacuerda_search"]
 
-    # A query with a word LaCuerda's search reads, whose song its index lacks: the page sends it by itself.
+    # A query with a word LaCuerda reads, whose song its index lacks: the page asks by itself.
     assert said("Corazón de tiza") == {"state": "auto", "query": "Corazón de tiza", "key": "corazon-tiza"}
     assert said("el sol y tu") is None  # no word of four letters: LaCuerda's search reads none
     assert said("como camaron") is None  # LaCuerda's catalogue has the song, strong
     assert said("estopa") is None  # and the artist the query names, whose page caracole read: all their songs
-    assert said("joaquin sabina")["state"] == "auto"  # their page not read: the search brings some
-    # Letters inside a word are no strong song: "mana" of "Mañana Clara" leaves Maná to LaCuerda's search.
-    from helpers.lacuerda_site import artist_page
-
-    from caracole import lacuerda_index as li
-
+    assert said("joaquin sabina")["state"] == "auto"  # their page not read: it is, and brings them all
+    # Letters inside a word are no strong song: "mana" of "Mañana Clara" leaves Maná to LaCuerda.
     li.store_artist_page(conn, "estopa", artist_page("Estopa", "estopa", ("manana_clara", "Mañana Clara", "R-1")))
     conn.commit()
     assert said("maná")["state"] == "auto"
     # Asked within 30 days: it answered, and the index holds it.
-    kv_set_json(conn, "lacuerda:search:corazon-tiza", {"at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                                        "songs": 2, "artists": 0, "stated": 2})
+    now = {"at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "songs": 2, "artists": 0, "stated": 2}
+    kv_set_json(conn, "lacuerda:search:corazon-tiza", now)
     conn.commit()
     assert said("corazon tiza")["state"] == "asked"
-    # The page's own share of the hour's lookups spent: a button, which asks by hand, within the hour's lookups.
-    lacuerda_events(conn, "lookup:lacuerda-search:x", 20)
-    assert said("corazon de papel")["state"] == "button"
-    lacuerda_events(conn, "lookup:x", 40)  # the hour's 60 lookup requests to LaCuerda
+    # An artist's query searched by a caracole that read no page: their page is still to be asked for, once.
+    kv_set_json(conn, "lacuerda:search:joaquin-sabina", now)
+    conn.commit()
+    assert said("joaquin sabina")["state"] == "auto"
+    kv_set_json(conn, "lacuerda:search:joaquin-sabina", {**now, "page": True})
+    conn.commit()
+    assert said("joaquin sabina")["state"] == "asked"
+    # The owner's "always ask la cuerda" (2026-12-28): the hour's lookups are the one limit, and a block's pause.
+    lacuerda_events(conn, "lookup:x", 59)
+    assert said("corazon de papel")["state"] == "auto"
+    lacuerda_events(conn, "lookup:x", 1)
     assert said("corazon de papel")["state"] == "spent"
     conn.execute("DELETE FROM events")
     record_block(conn, "lacuerda", datetime.now(UTC), "HTTP 403")
@@ -3343,11 +3367,11 @@ def test_lacuerdas_search_is_one_command_in_the_queue_and_its_rows_are_searched_
     data = as_json(response)
     assert data["url"] == f"/api/jobs/{data['job']}"
     [job] = queue.snapshot()
-    assert [s.args for s in job.steps] == [("lacuerda", "--search=corazon de tiza", "--progress", "--auto")]
+    assert [s.args for s in job.steps] == [("lacuerda", "--search=corazon de tiza", "--progress")]
     assert job.song_key == "lacuerda-search:corazon-tiza" and job.display == "“corazon de tiza” on LaCuerda"
     assert [s.name for s in job.stages] == ["search"]
-    # Asked again, under any spelling LaCuerda reads the same, or by hand: that job.
-    for fields in ({"q": "corazon tiza"}, {"q": "corazón de tiza", "by_hand": "1"}):
+    # Asked again, under any spelling LaCuerda reads the same: that job.
+    for fields in ({"q": "corazon tiza"}, {"q": "corazón de tiza"}):
         assert as_json(post(app, "/lacuerda/search", fields, accept="application/json"))["job"] == data["job"]
     assert len(queue.snapshot()) == 1
     assert post(app, "/lacuerda/search", {"q": "corazon de tiza"}, csrf="old").status == 403
@@ -3359,15 +3383,17 @@ def test_lacuerdas_search_is_one_command_in_the_queue_and_its_rows_are_searched_
         "link": None, "details": None}
     line = as_json(get_json(app, "/jobs.json"))["jobs"][0]["line"]
     assert line["text"].startswith("Searched: ")
-    # Try again on the requests page is asked by hand: past the share of the searches the page sends by itself.
+    # Try again on the requests page sends the same.
     assert post(app, "/jobs/again", {"job": str(data["job"])}).status == 303
-    assert queue.snapshot()[0].steps[0].args == ("lacuerda", "--search=corazon de tiza", "--progress")
+    assert queue.snapshot()[0].steps == job.steps
 
 
-def test_lacuerdas_search_route_refuses_what_its_gates_refuse(app, conn, queue):
-    from caracole.db import kv_set_json
+def test_lacuerdas_search_route_refuses_what_its_gate_refuses(app, conn, queue):
+    from caracole import lacuerda_index as li
+    from caracole.db import kv_set, kv_set_json
 
     lacuerda_index(conn)
+    kv_set(conn, li.COMPLETE_KEY, "2026-10-19T03:00:00Z")
 
     def refused(fields):
         response = post(app, "/lacuerda/search", fields, accept="application/json")
@@ -3375,72 +3401,39 @@ def test_lacuerdas_search_route_refuses_what_its_gates_refuse(app, conn, queue):
 
     assert refused({"q": "el sol"})[0] == 400  # no word LaCuerda reads
     assert refused({"q": ""})[0] == 400 and refused({"q": "x" * 201})[0] == 400
-    assert refused({"q": "como camaron"})[0] == 409  # its index has the song
+    status, error = refused({"q": "como camaron"})  # its index has the song
+    assert (status, error) == (409, "LaCuerda's catalogue has “como camaron” already: no ask needed.")
     kv_set_json(conn, "lacuerda:search:corazon-tiza", {"at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                                         "songs": 2, "artists": 0, "stated": 2})
     conn.commit()
     status, error = refused({"q": "corazon de tiza"})
     assert status == 409 and "within 30 days" in error
-    lacuerda_events(conn, "lookup:lacuerda-search:x", 20)
-    status, error = refused({"q": "corazon de papel"})  # the page's share spent: not by itself
-    assert status == 429 and "Ask LaCuerda asks anyway" in error
-    assert queue.snapshot() == []
-    response = post(app, "/lacuerda/search", {"q": "corazon de papel", "by_hand": "1"}, accept="application/json")
-    assert response.status == 202  # by hand, the button: within the hour's lookups
-    [job] = queue.snapshot()
-    assert job.steps[0].args == ("lacuerda", "--search=corazon de papel", "--progress")
-    lacuerda_events(conn, "lookup:x", 40)
-    assert refused({"q": "corazon de cristal", "by_hand": "1"})[0] == 429
+    lacuerda_events(conn, "lookup:x", 60)
+    assert refused({"q": "corazon de cristal"})[0] == 429 and queue.snapshot() == []
 
 
-def test_a_search_that_failed_lately_is_offered_by_hand_and_never_sent_by_the_page(app, conn, queue):
-    from datetime import timedelta
-
-    from caracole.lacuerda_search import record_failure
-
+def test_a_search_that_failed_may_be_sent_again(cfg, conn):
     lacuerda_index(conn)
-    now = datetime.now(UTC)
-    record_failure(conn, "corazon-tiza", now - timedelta(minutes=3), "LaCuerda failed: HTTP 500")
-    conn.commit()
 
-    def said(q):
-        return as_json(get(app, "/api/search?q=" + quote(q)))["lacuerda_search"]
+    def failing(args, emit):
+        emit("Not searched: LaCuerda failed (HTTP 500). Try again later.")
+        return 0
 
-    # Its words in any order are one query, as LaCuerda's search reads them.
-    tiza = said("tiza corazón")
-    assert (tiza["state"], tiza["key"], tiza["query"]) == ("failed", "corazon-tiza", "tiza corazón")
-    assert tiza["why"].startswith("LaCuerda's search for “tiza corazón” failed within the hour "
-                                  "(LaCuerda failed: HTTP 500); not sent by itself before ")
-    response = post(app, "/lacuerda/search", {"q": "corazon de tiza"}, accept="application/json")
-    assert response.status == 429 and "Ask LaCuerda asks anyway" in as_json(response)["error"]
-    assert queue.snapshot() == []
-    response = post(app, "/lacuerda/search", {"q": "corazon de tiza", "by_hand": "1"}, accept="application/json")
-    assert response.status == 202  # by hand: a person asks
-    # Three failed in the last hour: the page sends no query by itself, and offers each by hand.
-    record_failure(conn, "corazon-papel", now - timedelta(minutes=2), "LaCuerda failed: HTTP 502")
-    record_failure(conn, "cristal", now - timedelta(minutes=1), "LaCuerda failed: cut short")
-    conn.commit()
-    miel = said("luna de miel")
-    assert miel["state"] == "failed" and miel["why"].startswith(
-        "3 LaCuerda searches failed this hour (last: LaCuerda failed: cut short); none sent by itself before ")
-    # An hour on, they are forgotten.
-    from caracole.db import kv_get_json, kv_set_json
-
-    old = (now - timedelta(minutes=61)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    kv_set_json(conn, "lacuerda:search-failed", {k: {**v, "at": old}
-                                                 for k, v in kv_get_json(conn, "lacuerda:search-failed").items()})
-    conn.commit()
-    assert said("luna de miel") == {"state": "auto", "query": "luna de miel", "key": "luna-miel"}
+    queue = JobQueue(failing)
+    app = WebApp(cfg, queue, allowed=ALLOWED, csrf="tok")
+    for n in range(1, 5):  # no hour's pause after a failure, however many failed
+        assert as_json(get(app, "/api/search?q=corazon%20de%20tiza"))["lacuerda_search"]["state"] == "auto"
+        assert post(app, "/lacuerda/search", {"q": "corazon de tiza"}, accept="application/json").status == 202
+        queue.run_pending()
+        assert len(queue.snapshot()) == n
 
 
-def test_a_query_your_library_answers_well_sends_no_lacuerda_search(app, conn, queue):
+def test_lacuerda_is_asked_for_a_query_your_library_answers_too(app, conn, queue):
     lacuerda_index(conn)
     add_song(conn, "Oasis", "Wonderwall")
     for q in ("oasis", "oasis wonderwall", "wonderwall"):  # your songs, by their artist or their title
-        assert as_json(get(app, "/api/search?q=" + quote(q)))["lacuerda_search"] is None, q
-    response = post(app, "/lacuerda/search", {"q": "oasis", "by_hand": "1"}, accept="application/json")
-    assert response.status == 409 and queue.snapshot() == []
-    assert as_json(get(app, "/api/search?q=" + quote("oasis live forever")))["lacuerda_search"]["state"] == "auto"
+        assert as_json(get(app, "/api/search?q=" + quote(q)))["lacuerda_search"]["state"] == "auto", q
+    assert post(app, "/lacuerda/search", {"q": "oasis"}, accept="application/json").status == 202
 
 
 def test_an_artist_whose_songs_came_from_a_search_alone_still_offers_to_read_their_page(app, conn):
@@ -3469,4 +3462,4 @@ def test_a_harmonica_page_of_thousands_of_digits_is_404_never_500(app):
 def test_a_message_pages_way_back_is_library(app):
     response = get(app, "/no-such-page")
     assert response.status == 404
-    assert '<a class="btn" href="/">Library</a>' in text(response)
+    assert re.search(r'<a class="wide" href="/">[^<]*Back to your library</a>', text(response))

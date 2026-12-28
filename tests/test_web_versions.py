@@ -1,4 +1,4 @@
-"""caracole serve's versions page: Make this the one, Keep it and back to caracole's pick, each a command queued;
+"""caracole serve's versions page: Make it the default, Keep it and back to caracole's pick, each a command queued;
 and a kept version's page, served as a sheet viewer is."""
 
 import re
@@ -45,7 +45,8 @@ def app(cfg, queue):
 
 
 def shown(response):
-    return " ".join(unescape(re.sub(r"<[^>]+>", " ", text(response))).split())
+    """The page's words, its style's text left out."""
+    return " ".join(unescape(re.sub(r"<style>.*?</style>|<[^>]+>", " ", text(response), flags=re.S)).split())
 
 
 def chords(conn, song, tab, *, rating, votes, number, coverage=None, note=None):
@@ -140,13 +141,13 @@ def test_the_versions_page_names_the_version_and_offers_the_one_form(app, conn, 
     page = get(app, versions_url(OTHER, "choose"))
     assert page.status == 200
     body = shown(page)
-    assert DISPLAY in body and "Ver 3 of 4 · 4.86★ (408)" in body
-    assert "The one now: Ver 1 · 4.5★ (10)" in body
+    assert "Another version Soda Stereo De Música Ligera This version Version 3 ★ 4.86 · 408 votes UG" in body
+    assert "Your default now Version 1 ★ 4.5 · 10 votes UG" in body
     assert text(page).count("<form") == 1 and 'action="/versions/choose"' in text(page)
-    assert ">Make this the one<" in text(page)
+    assert "Make it the default</button>" in text(page)
     for name, value in (("csrf", "tok"), ("sheet", SHEET), ("tab", OTHER)):
         assert f'name="{name}" value="{value}"' in text(page), name
-    assert f'href="/{quote(SHEET)}"' in text(page)  # back to the sheet it came from
+    assert f'<a class="close" href="/{quote(SHEET)}"' in text(page)  # back to the sheet it came from
     csp = header(page, "content-security-policy")
     assert "default-src 'none'" in csp and "script-src" not in csp and "sandbox" not in csp
     assert "<script" not in text(page)
@@ -155,14 +156,14 @@ def test_the_versions_page_names_the_version_and_offers_the_one_form(app, conn, 
 def test_the_tabbers_note_shows_with_its_version(app, conn, cfg):
     versioned_song(conn, cfg)
     body = shown(get(app, versions_url(KEPT, "choose")))
-    assert "Ver 2 of 4 · 4.85★ (12,629)" in body and "the version they play live in 2007" in body
+    assert "Version 2 ★ 4.85 · 12,629 votes UG the version they play live in 2007" in body
 
 
 def test_the_page_may_come_from_a_kept_versions_own_page(app, conn, cfg):
     versioned_song(conn, cfg)
     page = get(app, versions_url(KEPT, "choose", sheet=f"{FOLDER}/version-{KEPT}.html"))
     assert page.status == 200 and 'action="/versions/choose"' in text(page)
-    assert f'href="/{quote(f"{FOLDER}/version-{KEPT}.html")}"' in text(page)
+    assert f'<a class="close" href="/{quote(f"{FOLDER}/version-{KEPT}.html")}"' in text(page)
 
 
 def test_make_this_the_one_looks_the_song_up_with_that_tab(app, queue, recorder, conn, cfg):
@@ -171,8 +172,10 @@ def test_make_this_the_one_looks_the_song_up_with_that_tab(app, queue, recorder,
     assert made.status == 303
     where = header(made, "location")
     assert where.startswith("/versions?") and "job=" in where and "do=choose" in where
-    assert "Queued" in shown(get(app, where))
-    assert 'http-equiv="refresh"' in text(get(app, where))
+    waits = get(app, where)
+    assert "Version 2 Waiting for its turn UG" in shown(waits) and "It goes on by itself." in shown(waits)
+    assert '<span class="bar"' in text(waits) and "<form" not in text(waits)
+    assert 'http-equiv="refresh"' in text(waits)
     from caracole.get import STAGES
 
     assert [stage.name for stage in queue.job(1).stages] == [name for name, _ in STAGES]  # it runs a lookup
@@ -182,8 +185,9 @@ def test_make_this_the_one_looks_the_song_up_with_that_tab(app, queue, recorder,
                                "De Música Ligera"]]
     done = get(app, where)
     assert 'http-equiv="refresh"' not in text(done)
-    assert "it is the one now" not in shown(done)  # the fake command changed nothing: the page says so
-    assert "Done, but not the one" in shown(done) and 'href="/#tab=requests&amp;job=1"' in text(done)
+    # the fake command changed nothing: the page says so, and offers it again
+    assert "Still not the default See what it did" in shown(done) and 'href="/#tab=requests&amp;job=1"' in text(done)
+    assert 'action="/versions/choose"' in text(done)
 
 
 def test_make_this_the_one_says_its_the_one_only_once_the_sheet_is_that_version(app, queue, recorder, conn, cfg):
@@ -196,29 +200,30 @@ def test_make_this_the_one_says_its_the_one_only_once_the_sheet_is_that_version(
     queue.run_pending()
     add_pin(cfg.overrides_file, DISPLAY, [SLUGGED.format(OTHER)])  # what get --tab writes before it fetches
     waits = shown(get(app, where))
-    assert "it is the one now" not in waits and "The one now: Ver 1 · 4.5★ (10)" in waits
-    assert "noted under [pin]" in waits and "tonight's run" in waits
+    assert "Your default now Version 1 ★ 4.5 · 10 votes" in waits
+    assert "Noted, but not the default yet The next fetch makes it the default" in waits
     assert 'href="/#tab=requests&amp;job=1"' in text(get(app, where))
     other = chords(conn, song, OTHER, rating=4.86, votes=408, number=3)
     keep_file(conn, cfg.library_dir, song=song, version_id=other, name="sheet.txt", data=b"[G]Otra\n", rank=1)
     done = get(app, where)
-    assert "Done · the one now." in shown(done) and "The one now: Ver 3 · 4.86★ (408)" in shown(done)
-    assert f'href="/{quote(SHEET)}"' in text(done) and "Open sheet" in shown(done)
+    assert "Version 3 ★ 4.86 · 408 votes UG Default" in shown(done) and "Your default now" not in shown(done)
+    assert f'<a class="wide" href="/{quote(SHEET)}">' in text(done) and "Open the sheet" in shown(done)
     assert "<form" not in text(done)
 
 
 def test_keep_it_fetches_that_version_and_keeps_it_beside_the_sheet(app, queue, recorder, conn, cfg):
     song = versioned_song(conn, cfg)
     page = get(app, versions_url(OTHER, "keep"))
-    assert page.status == 200 and 'action="/versions/keep"' in text(page) and ">Keep<" in text(page)
+    assert page.status == 200 and 'action="/versions/keep"' in text(page) and "Keep this version" in shown(page)
     where = header(post(app, "/versions/keep", {"sheet": SHEET, "tab": OTHER}), "location")
     queue.run_pending()
     assert recorder.calls == [["versions", f"--keep={OTHER}", "--progress", "--", *NAMES]]
     done = get(app, where)
-    assert "Done, not kept" in shown(done)  # the fake command kept nothing
+    assert "Not kept See what it did" in shown(done)  # the fake command kept nothing
     keep_version(conn, cfg, song, chords(conn, song, OTHER, rating=4.86, votes=408, number=3), OTHER, rank=3)
     done = get(app, where)
-    assert f'href="/{quote(f"{FOLDER}/version-{OTHER}.html")}"' in text(done) and "Open" in shown(done)
+    assert f'<a class="wide" href="/{quote(f"{FOLDER}/version-{OTHER}.html")}">' in text(done)
+    assert "UG Kept" in shown(done) and "Open this version" in shown(done)
 
 
 @pytest.mark.parametrize("do,form", [("keep", {"tab": OTHER}), ("choose", {"tab": KEPT}), ("clear", {})])
@@ -233,9 +238,9 @@ def test_a_version_cancelled_on_the_requests_page_says_so_and_waits_no_more(app,
     ran = list(recorder.calls)
     assert post(app, "/jobs/cancel", {"job": job}).status == 303
     page = get(app, where)
-    assert "Cancelled before it ran." in shown(page), shown(page)
+    assert "Cancelled It never ran" in shown(page), shown(page)
     assert 'http-equiv="refresh"' not in text(page)
-    assert not any(running in shown(page) for running in ("Making it the one", "Fetching the version", "Going back"))
+    assert not any(running in shown(page) for running in ("Fetching it", "Picking again", "Waiting for its turn"))
     queue.run_pending()
     assert recorder.calls == ran
 
@@ -244,20 +249,20 @@ def test_back_to_caracoles_pick_takes_the_pin_out(app, queue, recorder, conn, cf
     versioned_song(conn, cfg)
     page = get(app, versions_url("", "clear"))
     assert page.status == 200 and "<form" not in text(page)  # no pin: caracole picks the sheet already
-    assert "We pick" in shown(page)
+    assert f"caracole picks {DISPLAY}'s version already." in shown(page)
     assert post(app, "/versions/clear", {"sheet": SHEET}).status == 409
     cfg.overrides_file.parent.mkdir(parents=True, exist_ok=True)
     cfg.overrides_file.write_text(f'[pin]\n"{DISPLAY}" = ["{SLUGGED.format(KEPT)}"]\n', encoding="utf-8")
     page = get(app, versions_url("", "clear"))
-    assert 'action="/versions/clear"' in text(page) and ">Back to our pick<" in text(page)
+    assert 'action="/versions/clear"' in text(page) and "Let caracole pick</button>" in text(page)
     where = header(post(app, "/versions/clear", {"sheet": SHEET}), "location")
     queue.run_pending()
     assert recorder.calls == [["versions", "--clear", "--progress", "--", *NAMES]]
     # the fake command took nothing out: the pin is still there, and the page says so
-    assert "caracole picks the sheet again" not in shown(get(app, where))
-    assert "Done, but the [pin] remains" in shown(get(app, where))
+    assert "caracole picks the version again." not in shown(get(app, where))
+    assert "Your choice is still there" in shown(get(app, where))
     cfg.overrides_file.write_text("", encoding="utf-8")
-    assert "Done · we pick the sheet again." in shown(get(app, where))
+    assert "caracole picks the version again." in shown(get(app, where))
 
 
 def test_only_a_chords_pin_is_one_to_go_back_from(app, conn, cfg):
@@ -270,7 +275,7 @@ def test_only_a_chords_pin_is_one_to_go_back_from(app, conn, cfg):
     cfg.overrides_file.write_text(f'[pin]\n"{DISPLAY}" = ["{SLUGGED.format(301).replace("chords", "tabs")}"]\n',
                                   encoding="utf-8")
     page = get(app, versions_url("", "clear"))
-    assert "<form" not in text(page) and "We pick" in shown(page)
+    assert "<form" not in text(page) and "version already." in shown(page)
     assert post(app, "/versions/clear", {"sheet": SHEET}).status == 409
 
 
@@ -341,10 +346,11 @@ def test_what_cant_be_done_is_refused_before_anything_is_queued(app, queue, reco
 def test_the_page_of_a_version_that_cant_be_done_says_why_and_offers_no_form(app, conn, cfg):
     versioned_song(conn, cfg)
     kept = get(app, versions_url(KEPT, "keep"))
-    assert "<form" not in text(kept) and "Kept already" in shown(kept)
+    assert "<form" not in text(kept) and "You have it already, beside your default." in shown(kept)
+    assert "UG Kept" in shown(kept)
     assert f'href="/{quote(f"{FOLDER}/version-{KEPT}.html")}"' in text(kept)
     gone = get(app, versions_url(GONE, "choose"))
-    assert "<form" not in text(gone) and "Gone from UG" in shown(gone)
+    assert "<form" not in text(gone) and "Ultimate Guitar doesn't have it any more." in shown(gone)
 
 
 def test_an_ignored_song_has_nothing_to_choose(app, queue, conn, cfg):
@@ -361,7 +367,7 @@ def test_a_job_of_another_version_is_not_shown_here(app, conn, cfg):
     where = header(post(app, "/versions/keep", {"sheet": SHEET, "tab": OTHER}), "location")
     job = re.search(r"job=(\d+)", where).group(1)
     other = get(app, versions_url(KEPT, "choose", extra=f"&job={job}"))
-    assert other.status == 200 and "Queued" not in shown(other)
+    assert other.status == 200 and "Waiting for its turn" not in shown(other) and "<form" in text(other)
 
 
 # --- the song's jobs ---------------------------------------------------------------------------
@@ -381,7 +387,7 @@ def test_two_versions_kept_are_two_commands_and_the_same_one_twice_is_one(app, q
 
 
 def test_a_version_asked_for_while_the_songs_lookup_waits_joins_it(app, queue, recorder, conn, cfg):
-    # The song's own job, as a lookup's: Keep it goes after the lookup waiting, and Make this the one, which runs a
+    # The song's own job, as a lookup's: Keep it goes after the lookup waiting, and Make it the default, which runs a
     # lookup with that tab, takes the lookup's place, as a tab picked in a search does.
     song = versioned_song(conn, cfg)
     assert post(app, "/fetch", {"song": str(song.id)}).status == 303  # the card's Fetch now: a lookup waits
@@ -445,7 +451,7 @@ def test_a_versions_progress_is_its_jobs_stages_as_a_lookups_is(conn, cfg):
     kept = queue.job(1)
     assert next(s for s in kept.stages if s.name == "version").detail == "budget spent; nothing kept"
     assert kept.steps[0].output == ["Took tab 1 out of [pin]"]  # progress lines are data, not output
-    assert "Done, not kept: budget spent; nothing kept. See the output" in shown(get(app, where))
+    assert "Not kept budget spent; nothing kept" in shown(get(app, where))
 
 
 # --- posts by song, from the library page's card -----------------------------------------------
@@ -582,7 +588,7 @@ def test_an_export_from_a_kept_versions_page_is_refused_and_says_what_to_do(app,
     versioned_song(conn, cfg)
     page = f"{FOLDER}/version-{KEPT}.html"
     refused = get(app, f"/export.pdf?sheet={quote(page)}&t=2")
-    assert refused.status == 409 and "make this one the one first" in shown(refused)
+    assert refused.status == 409 and "make this one the default first" in shown(refused)
     assert get(app, f"/export.pdf?sheet={quote(page)}&t=2&mine=1").status == 409
     assert get(app, f"/export.pdf?sheet={quote(SHEET)}&t=2").status == 200
     assert queue.active_count() == 0

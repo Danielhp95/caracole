@@ -101,7 +101,7 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
         }
         val facts = songs.mapValues { it.value.second }
         val lines = jobs.associate { job ->
-            job.id to JobViews.line(job, ahead(jobs, job), facts[job.id], songbookPage = books[job.id],
+            job.id to JobViews.line(job, JobQueue.ahead(job, jobs), facts[job.id], songbookPage = books[job.id],
                                     behind = JobViews.behind(job, jobs))
         }
         val outcomes = jobs.filter { !it.active }.associate { job ->
@@ -170,7 +170,7 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
     private fun view(job: Job): JsonObject = try {
         parts.database.read { db ->
             val (songId, facts) = ended.songOf(db, job, parts.cards, clock())
-            JobViews.view(job, if (job.state == Job.QUEUED) queue.ahead(job) else 0, songId, facts = facts,
+            JobViews.view(job, queue.ahead(job), songId, facts = facts,
                           songbookPage = JobsRoutes.songbookPage(db, job),
                           behind = JobViews.behind(job, queue.snapshot()))
         }
@@ -193,9 +193,6 @@ class RequestsRoutes(val parts: PhoneParts, val clock: () -> Instant = { Instant
                                                          "from the library.")
 
     private fun notOver() = Refused(409, "Not over yet", "Still queued or running.")
-
-    /** How many jobs wait or run before a queued one (jobs_routes._ahead). */
-    private fun ahead(jobs: List<Job>, job: Job): Int = jobs.count { it.active && it.id < job.id }
 
     companion object {
         /** Python's `(sqlite3.Error, OSError)`, which caracole serve's routes catch reading the library: the bundled

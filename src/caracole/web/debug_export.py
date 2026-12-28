@@ -64,7 +64,7 @@ KNOWN_ROWS = 200  # rows of a table ``known`` and ``song`` give at most
 SIDES = ("computer", "phone")
 # config.py's providers, in its order (DEFAULT_PROVIDERS): the phone's PhoneConfig knows the same
 PROVIDERS = ("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "harptabs", "gametabs", "ireal",
-             "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed")
+             "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed", "covers")
 # What this device's indexes hold for a song (``known``): a name, its table, which rows (``artists``: the artist's
 # keys; ``songs``: the song's; ``compact``: the song's without their hyphens too), and who reads them, a lookup's fetch
 # or a search alone.

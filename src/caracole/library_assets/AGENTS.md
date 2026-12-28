@@ -49,9 +49,8 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   "‹ Your songs only" sits over them, the owner's ask of 2026-12-01, one way each). An
   artist's name pressed, or `#by=`/`#artist=`, lists your songs of theirs alone. In the sites' results every song of
   yours that matches comes first under its artist, none cut (no `MINE_SHOWN`). Offline as the browser says it (`navigator.onLine`, `markOffline`, `body.offline`), the results
-  still list (the indexes are local), a line's Fetch and Ask LaCuerda are
-  `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda's search nor YouTube's suggestion
-  goes by itself (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).
+  still list (the indexes are local), a line's Fetch is
+  `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda nor YouTube is asked by itself (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).
 - **On device** (docs/superpowers/specs/2026-12-04-filter-on-device.md): the Filter's fifth Status (`show=device`,
   library.js `SHOWS.device`), the songs whose files hold something a tile opens (card.js `opensHere`: a sheet, a tab,
   a Guitar Pro file, a harmonica or game tab, a score; lyrics aside), never an ignored or removed one; each side's
@@ -62,7 +61,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
 - **Enter in a search box never spends a request on a guess**:
   - Enter in your songs enters the sites' results (`/api/search`, which asks no site), and in
     them it only moves the focus to the first result;
-  - the exceptions are LaCuerda's search, which Enter sends when its gate allows, and YouTube's suggestion, below.
+  - the exceptions are LaCuerda, which Enter asks at once when its gate allows, and YouTube's suggestion, below.
 - **YouTube's first video**: a served library page's search with no sheet on the sites
   (`youtube_search.sheet_on_screen`) asks YouTube for its first video once the query has settled (1.5 s; Enter at
   once), when `/api/search`'s `youtube` says `auto` (`youtube_search.gate`).
@@ -96,25 +95,20 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     are search lines (rows.js `indexLine`);
   - `/api/search` given a link (a UG page's or a video's) answers no `unseen`, `hint`, `lacuerda_search` or `youtube`
     (search_routes.py `is_link`).
-- **LaCuerda's own search** is one of the two requests a search may bring.
-  - The page sends it by itself (`POST /lacuerda/search`, a queued `caracole lacuerda --search --auto`) once the
-    query has settled, the box unchanged for 1.5 s, when `/api/search`'s `lacuerda_search` says `auto`.
-  - Enter sends it at once, by hand as the button does (no `--auto`), when it says `auto` or `button` (for the query's
-    answer on the screen, else with the answer on its way, unless Escape leaves the results first; the settle's timer
-    then sends nothing).
-  - Never twice for a query in a page.
-  - `button` (the hour's share of such searches spent) and `failed` (it failed within the hour, or three did) offer it
-    by hand, a line under the results (rows.js `lacuerdaSearcher`).
-  - Its rows come with the search asked again once the job is over, the focus Enter moved to a result staying on it,
-    and a search refused or failed has the button its
-    words name: test_web_page_lacuerda_search.py.
-  - One LaCuerda button on the screen at a time, worded Ask LaCuerda:
-    - the search's own (both the tile rows.js `askTile`, its name over "“…” · 1 request"), only where the
-      results offer no name's page;
-    - where they do (`lacuerda_unlisted`), Ask LaCuerda's in
-      `notesLine` stands for both, sending the search while its gate says `auto` or `button` (the searcher's `ask`,
-      which the pages' `does.ask` tries first) and reading the name's page else, the search's line then its words
-      alone.
+- **LaCuerda is always asked** (the owner's choice of 2026-12-28; no button and no offer asks for it), one of the two
+  requests a search may bring.
+  - The page sends it by itself (`POST /lacuerda/search`, a queued `caracole lacuerda --search`) once the query has
+    settled, the box unchanged for 1.5 s, when `/api/search`'s `lacuerda_search` says `auto`; Enter sends it at once
+    (for the query's answer on the screen, else with the answer on its way, unless Escape leaves the results first; the
+    settle's timer then sends nothing).
+  - Never twice for a query in a page, but by Enter once one failed.
+  - A line under the results (rows.js `lacuerdaSearcher`, library.js `lcBox`) says how it goes, and why it waits when
+    the gate says `spent`.
+  - Its rows come with the search asked again once the job is over, the focus Enter moved to a result staying on it:
+    test_web_page_lacuerda_search.py.
+  - An artist whose page caracole hasn't read has the same foot row as one it has, "More on LaCuerda", which reads the
+    page and lists their songs in one press (`readLaCuerda`); a "Did you mean" of one opens the same way
+    (test_web_page_lacuerda.py).
   - A test that drives the pages for something else passes `WebApp(searches_lacuerda=False)`, which caracole serve
     never does.
 - **A row for one instrument says which**, a badge as a source has its mark, on both pages (rows.js
@@ -125,7 +119,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     ("search yoko kanno while looking only for harmonica songs"): a site's song by what its rows have something for
     (library.js `rowHas`, `itemHas`: UG's chords, tabs or Ukulele Chords by its counts, LaCuerda's chords, iReal Pro's
     chart, gtptabs.com's Guitar Pro file, gametabs.net's tab by its instruments, harptabs.com's harmonica tab),
-    a group's "+ N more" and read offers and a title alone by what its site has (`SITE_HAS`,
+    a group's More by… rows and read offers and a title alone by what its site has (`SITE_HAS`,
     `siteKeeps`), your songs as in the list (`instOf`, a line's holds read the same way). Status, Key and a progression
     keep to your songs alone: a site's song has no status and no key its index knows. The panel is the search bar's
     (body.html), so it opens over the results, under Filter, and stays open as you tap (the bar over the list of
@@ -143,7 +137,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     (rows.js `harpTabsOf`), each Fetch a lookup that keeps that tab (`harptabs`, `caracole get --harptabs`,
     `[harptabs]`);
   - a tab no page read names is a title alone, apart.
-  - An artist's group ends with "+ N more by … on harptabs.com" (`/api/artist?harptabs=`) or, for a page never read,
+  - An artist's group ends with "More on harptabs.com · N" (`/api/artist?harptabs=`) or, for a page never read,
     the offer to read it (`POST /harptabs/artist`, `caracole harptabs --artist` queued, a job of no song's,
     `jobs.INDEX_READS`).
   - Its `looked` mark says how far its artist index has got ("harptabs.com: 1,204 of 10,428 artists", its name and
@@ -199,7 +193,7 @@ It is rows.js's, shared by both pages:
 - `countMarks`: under the box, in the bar kept at the top, what each site found:
   - your songs' count by the page's logo, then a mark of `looked`'s and a count for each site that found something, in
     `looked`'s order, its songs as the lines show them (`foundOn`; the library page's, library.js `foundNow`, with those
-    "+ N more" listed since), its name in full (`.count-name`, from 720 px), a state in a colour and a glyph, never a
+    More by… listed since), its name in full (`.count-name`, from 720 px), a state in a colour and a glyph, never a
     colour alone, no control;
   - then one quiet mark for every other site, whatever its state (a blocked or turned-off one is searched nowhere: its
     0 is one of them), `li.count-mark.rest`, "0 on N more", each one's name and state for a screen reader
@@ -216,12 +210,12 @@ It is rows.js's, shared by both pages:
 - `nothingFound`: a query that found nothing on the sites, a group of its own, last (`section.nothing`, the owner's
   pick 3B of 2026-12-19): its heading alone, "Nothing found in your songs or the site catalogues", or "… in the site
   catalogues" where songs of yours show, under "In your songs · N" (library.js `drawGroups`, `p.yours-head`).
-- Under every answer, the same three tiles in the same order, `#found`'s:
+- Under every answer, the same three things in the same order, `#found`'s:
   - the request form (request.html, `#request-box`, moved there by library.js), the one Request on the screen: open by
     itself once a query where neither your songs nor the sites have anything (`openRequest`), the focus left in the
     box; folded again by an answer that found something, unless you are in it or typed in it;
-  - Ask LaCuerda, and under it what LaCuerda's search or its page's read says (`lcBox`);
-  - `unseen`, "Why isn't it found?", folded (`notesLine`, library.js `drawNotes`; tests/test_web_page_search.py).
+  - what asking LaCuerda came to (`lcBox`);
+  - `unseen`, "Why isn't it found?", folded (`whyUnseen`, library.js `drawNotes`; tests/test_web_page_search.py).
 - The library page draws a suggestion as an artist's band of its own, first, a song suggested a line in it
   (`indexLine`, or your own line), which leaves the miss's line in place (library.js `mergeSites`, `foundNothing`,
   `tailOf`); the line under the box names the first (`meantName`).
@@ -243,7 +237,7 @@ It is rows.js's, shared by both pages:
   add a song"; the file shows no card and keeps its wanted.txt hint (test_library_start.py).
 - **Bands and folding**, by what a group holds as each draw makes it (library.js `artistGroup(artist, items, counts)`):
   - an artist of two lines or more is a 34 px band over them (`--band-h`), the group's tail under them
-    (`artist.tail`, `tailOf`'s: "+ N more", Their songs, a page's read offered);
+    (`artist.tail`, `tailOf`'s: More by… and More on…, Their songs, a page's read offered);
   - an artist of one line and nothing else (no tail, no "Did you mean", a group that names an artist: never
     harptabs.com's) folds into it (`section.artist.folded`), in the list and the results alike: its heading
     a screen reader's alone, the name in it no button, and the line's `.line-by` its overline, the name that searches
@@ -345,7 +339,7 @@ It is rows.js's, shared by both pages:
     at <part>"; where every part plays it, as today. Lines are cached: `lensDrawn` (by the line's title, which a line
     drawn again has anew) draws them once a lens, and takes them off as the lens goes (test_library_page.py).
     Named `lensPartsOf`, not the plan's `partsOf`, which library.js has already (a line's parts: it and its card).
-- A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as "+ N more" does.
+- A "Did you mean" band's "Their 7 songs on UG ›" opens that artist's group from `/api/artist`, as More by… does.
 - **The picker** (library.js `makePicker`, a song in review's candidates on its card): served and free (`canPick`: a
   song in review with candidates, `reviewFree`, no request of it waiting or running, nor a removal of it queued
   or running, `server.removing`, never the five seconds with Undo), a form to `POST /review`, its
@@ -409,45 +403,50 @@ It is rows.js's, shared by both pages:
     (`undidLeaving`, below) (test_library_restore.py);
   - the live region says Removed once, on the line; its leaving says nothing more (`tell` writes a count only when it
     changes) (test_library_remove.py).
-- **The list's foot** (`#lib-foot`, body.html's last child of `.lib-main`; library.js `summarize`, `statusLinks`,
-  `showStatus`): "**145** songs · 14 wanted · 11 need review · 3 ignored" ("1 song", "1 needs review"), right above
-  the page's last line, on the Library tab alone. A count of zero is left out, "N ignored" is plain text, and a
-  library with no song has no line (`hidden`). Its numbers are library-wide, less the removed: "N songs" the songs the
+- **The page's foot, About this library** (`#lib-about`, body.html; library.js `summarize`, `statusLinks`,
+  `showStatus`; the owner's ask of 2026-12-28, "a visual separation and a more kind of row by row structured
+  information"), on every tab: a rule, its heading (`.card-label`), then `dl.about`, a row a fact as a song's card has
+  its About (`factsOf`, both): Songs 145, Wanted 14, Need review 11, Ignored 3, Updated 4 Dec, 10:43, Version 0.9.9.
+  A count of zero is left out, as is the version of a page an older caracole wrote (the data's `caracole`,
+  build_library_page's `__version__`, beside its `generated`; the phone's page the app's version, PhonePageData's,
+  never the mirror's computer's). Its numbers are library-wide, less the removed: Songs the songs the
   page has and those that arrived since (drawn under the bar), the ignored among them; wanted by `SHOWS.wanted` and
   review by `SHOWS.review` (the Filter panel's own predicates) of the songs the list can show alone (`listSongs`), so
-  that a count pressed with no other filter shows that many lines: no query, Key or Matches narrows them. "N wanted"
-  and "N need review" are real links (`#show=wanted`, `#show=review`, a thumb's 44 px), whose press takes the panel's
+  that a count pressed with no other filter shows that many lines: no query, Key or Matches narrows them. The wanted
+  and need review counts are real links (`#show=wanted`, `#show=review`, named "14 wanted" to a screen reader, a
+  thumb's 44 px), whose press takes the panel's
   own path (`chooseShow`: the query kept, the Status replaced, its tag and the address as a press in the panel; the
   sites' search left, `leaveAll`, where the panel's buttons keep it), then brings the list's top into view and puts
   the focus on its first line (`focusList`); Enter does what a click does, and a click with Ctrl, Meta, Shift or Alt
-  held, or of another button, is left to the browser (a new tab). Hidden while the sites' results take the list's
-  place (`searching-all`), where the footer keeps its gap above. The line is drawn again only when its words change,
+  held, or of another button, is left to the browser (a new tab). It is drawn again only when its words change,
   so a link the focus rests on keeps it. `summarize` ends with `document`'s `"caracole:counts"`. The header has had no
   count since 2026-12-10 (the owner's pick; test_library_wanted_count.py).
-- **The page's last line** (`#updated`, library.js `summarize`): which caracole wrote the page and when, "Updated by
-  caracole 0.9.9 · 4 Dec, 10:43." (the data's `caracole`, build_library_page's `__version__`, beside its `generated`;
-  the phone's page the app's version, PhonePageData's, never the mirror's computer's); a page an older caracole wrote
-  names none: "Updated by caracole 4 Dec, 10:43.".
 - **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
   one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
   after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
   (`caracole:song`, library.js `openSong`: only the app says one, a share's answer, so the page loads again at
   `#song=<id>&open=1`, no search or filter, the card holding what was filed); the address `#song=<id>&open=1` reached
   on the page already shown (a share's notification's Open the song, `LibraryAt`) loads it again the same way; the
-  tray rises above it (`body.saying`, `--say-h`), and it rises above Select's bar, drawn over it (`--say-lift`). A status region always in the page, never a `<dialog>`
+  tray rises above it (`body.saying`, `--say-h`), and it rises above Select's panel, drawn over it (`--say-lift`). A status region always in the page, never a `<dialog>`
   (test_library_message.py).
-  - `window.caracoleMessage.ask(text, [{label, act}, …])`: a question, a `button.say-go.say-answer` an answer, made
-    with `createElement`, no timer, gone when one is pressed or another message comes. library.js asks one alone: the
-    sheets' design (`server.redraw`: `{sheets, version, here}`, pages_design.py, the phone's PagesDesign), Redraw or
-    Not now, each posted to `/pages/redraw` or `/pages/not-now` with the form token, its words naming `here` ("this
-    phone" adds "You can also do it later in Settings."); the file never asks (test_web_pages_design.py).
-  - `window.caracoleMessage.going(text, bar)`: a job on its way, its words and a bar under them (`.going`), no timer,
-    changed in place; a say or an ask takes its place for as long as it shows, the job's words coming back once it
-    leaves, and `going(null)` ends the job before its end is said. Redraw answered (or a Redraw waiting or running as the
-    page loads: `server.jobs`, kind `redraw`, which then asks nothing), library.js follows its job on `/jobs.json`
-    (`followRedraw`, tracked quiet; the tray leaves out kind `redraw`, found as the page loads too), saying its view's `count` ("120 / 312 sheets redrawn": `jobs_routes.redraw_progress`,
-    the phone's `JobViews.redrawProgress`, from its stage's `done` and `total`) over `fillOf`'s bar of its one step,
-    then its line once over ("Sheets redrawn · 312 songs") with the Journal.
+- **What an update leaves to do** (after.js, after.css; the owner's pick 5D of 2026-12-28,
+  docs/superpowers/specs/2026-12-28-buttons-to-be-seen.md; test_library_after.py, test_web_pages_design.py): a card over
+  the search box, first in `#library-view`, which covers nothing and stays until each row is done or put away. The file
+  on disk has none.
+  - A row each, asked by the served data: the sheets' design (`server.redraw`: `{sheets, version, here}`,
+    pages_design.py, the phone's PagesDesign), Redraw posted to `/pages/redraw`; and a newer file of the site catalogues
+    (`server.catalogues`: `{said}`, "1 Dec · 52 MB", the phone's alone, CataloguesCheck), Download the app's link
+    `/app/catalogues`. Its heading: "After the update" with the first, "New to download" with the second alone.
+  - Not now (`/pages/not-now`) puts away every row not running; the phone notes both answers.
+  - A row whose job waits or runs says how far it has got over a bar (tiles.css `.how-far`, the Sync sheet's too):
+    `redraw`'s view's `count` ("84 of 150", jobs_routes.redraw_progress), `catalogues`' own line ("Downloading · 31 of
+    52 MB"), and the bar its one step's `done` and `total`, moving where there is no total yet. The two run side by
+    side on the phone (JobQueue's `beside`), so both rows may go at once.
+  - It hears of a job as `caracole:job` (library.js `track`, quiet: the tray leaves out both kinds), whoever asked: this
+    page, the app (PageJob), another page, or one found running as the page loads (`server.jobs`).
+  - Every end of either is said at the foot with the Journal, a first download's too, which has no row (and marks
+    Getting started's step done). Done, its row goes; failed, stopped or waiting for a metered network's go-ahead, it is
+    offered again, and those words leave the foot as it goes again (`caracoleMessage.unsay`).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
     another song's identity under its id (the view's `identity`, `jobs_routes.view`);
@@ -498,8 +497,8 @@ It is rows.js's, shared by both pages:
   with `download` to `GET api/journal/export?export=` clicked, as the sync's Export does: the browser saves the file,
   the phone's download listener hands it to Android's share sheet as JSON (Exports, `JOURNAL_PATH`). Its words are the
   page's own; the routes and the file are web/AGENTS.md's (journal_export_routes.py) (test_requests_tab.py).
-  - The tab's first line (`p.reqs-counts`, requests.js `drawCounts`, requests.css): the list's foot's two
-    links alone, "14 wanted · 11 need review" (`caracoleLibrary.statusLinks`, fresh nodes), drawn again on
+  - The tab's first line (`p.reqs-counts`, requests.js `drawCounts`, requests.css): the wanted and need
+    review counts as links, "14 wanted · 11 need review" (`caracoleLibrary.statusLinks`, fresh ones), drawn again on
     `document`'s `"caracole:counts"` when its words change, `hidden` when both are zero. A press opens the Library tab
     with that Status (library.js `showStatus`): where tabs.js took the step out of the library back
     (`caracoleTabs.show` answers `true`), the Status waits for the next `popstate`, after library.js's own handler
@@ -523,35 +522,43 @@ It is rows.js's, shared by both pages:
   goes to `app/settings`, which the app answers by closing that screen. Kept in sessionStorage for the tab with the flow
   open, so a reload there (a new form token, the page shown again) stays alone: a sync on its way followed, else that
   flow opened again from its start, a file chosen again (test_sync_sheet.py).
+- Its look (the owner's "All" of 2026-12-28, docs/superpowers/specs/2026-12-28-buttons-to-be-seen.md): a box of rows of the
+  song card's kind (tiles.css `.card-rows`, `.card-row`, `.tile-ico`), its title over a muted line, a round × (`#sync-cancel`,
+  library.css `.sheet-top`, `.sheet-x`) and one wide button (`#sync-go`, tiles.css `.wide`). Its glyphs are rows.js's
+  (`data-icon` in its templates).
 - **What to sync**: it compares as it opens (`POST /sync/compare`, or `/sync/import/compare` for a file), then the three
-  parts, Library, Songbooks and Site catalogues, ticked, each with what waits in it, and above them ↓ to take, ↑ to give,
-  ⚠ changed on both, counted in the parts ticked as `peer_sync.in_scope` counts them for `POST /sync/apply` (sync.js
-  `inScope`, with `_removes`: a song a songbook lists comes along with Songbooks, but a removal of it is the
-  library's), and the chips Compared, Your choice and the parts. A part a file doesn't hold: "Not in this file".
-  A removal there of a song this side gives (proposed so, or a conflict chosen here) is that answer, never to take
-  (sync.js `answeredByItsSong`, `peer_sync.answered_by_its_song`'s, held to kept.jsonl's cases by test_sync_sheet.py),
-  counted again once its song is chosen there.
+  parts, Library, Songbooks and Site catalogues, a row each with its switch and what waits in it (sync.js `waiting`): "12
+  to take · 3 to give", "Newer on Desk · read today", "Up to date"; a part a file doesn't hold "Not in this file".
+  - Counted as `peer_sync.in_scope` counts for `POST /sync/apply` (sync.js `inScope`, with `_removes`: a song a songbook
+    lists comes along with Songbooks, counted there while Library is off, but a removal of it is the library's), a song
+    removed being one change with its removal's record (`apart`), so a removal there of a song given here is never to
+    take (`peer_sync.answered_by_its_song`'s rule, held to kept.jsonl's cases by test_sync_sheet.py).
+  - **What changed on both** in the parts switched on is a row of its own, in amber (`#sync-both`, "2 songs changed on both",
+    "You pick which version to keep"): it opens the cards of them all, to pick before Sync, and comes back to the panel,
+    each pick then counted on its side; "Picked · pick again" opens them again. Sync asks only what no pick has settled.
   Pages aren't compared: where nothing differs, the phone's sheet adds that Sync still brings the pages the computer
   drew again.
   With a caracole of another schema, Site catalogues says why none goes, in the server's words (the comparison's
   `indexes_skipped`), there alone: the done view adds nothing of it, and it is no failure.
-- **A card for each conflict** in those parts: its two documents (`GET /api/sync/unit`, once a card; a file's read from
-  the file) told apart by sync-words.js's `differ`, this device on the left; a button for each side, named for it
-  (Phone and Computer, This computer and the server's name, File: `#sync-keep-here`, `#sync-keep-there`), and Same
-  for the other N, `#sync-same`, a checkbox the next side pressed applies to every conflict left. No Skip, and nothing
+- **A card for each conflict** in those parts, "Which version to keep?": its two documents (`GET /api/sync/unit`, once a
+  card; a file's read from the file) told apart by sync-words.js's `differ`, a row a side, this device's first, each with
+  its Keep (`#sync-keep-here`, `#sync-keep-there`, named "Keep the version on the phone"), and Same for the other N,
+  `#sync-same`, a switch the next Keep pressed applies to every conflict left. No Skip, and nothing says
   who changed what, or when. A song's auto sheet is a line of its own, "Its auto sheet" (`autoOf`, from the auto
   version's raw the document carries whole: "made on the phone from “song.mp3”, chords over LRCLIB's timed lyrics",
   "none"): its maker named by sync id as the sides are (sync.js `makersNow`: GET /api/sync's `server`, the peer's, a
   file's by its library's name; "another caracole" only with both ids known, else no maker guessed), its audio's name
   as text, control and format characters out, cut at 60 characters, the words' site the song's own found lyrics'
   where they hold the kind the sheet was laid over; no unit, digest or route changes for it.
-- **Cancel queues nothing**, at any step before Sync goes, and forgets every side chosen on a card; Escape is Cancel
-  before it and Done after it. Sync posts the parts and each conflict's side in one field (`POST /sync/apply`); a 409
+- **The × queues nothing**, at any step before Sync goes, and forgets every side picked; Escape is the × before it and
+  Done after it. Sync posts the parts and each conflict's side in one field (`POST /sync/apply`); a 409
   says the server's words and compares again, keeping, within that opening, the side of each conflict as it was.
 - **A sync on its way** (the page's, or the server's `jobs` as it loads: a reload, a second tab, the phone's
   notification) is followed quietly (`caracoleLibrary.track`), never started again; the sheet opened meanwhile shows
-  it. Once `POST /sync/apply` is sent its answer is followed whatever the sheet does meanwhile (`posting`: Escape, as
-  Hide, only hides it).
+  it: a row a part (`#sync-rows`, sync.js `drawGoing`), the one it is at with its stage's words and a bar, as full as they
+  count (sync-words.js `filled`: "9 of 15 songs"), else moving; a ✓ on each that is up to date; the catalogues waiting
+  for their stage. The × only hides it, and so does Escape. Once `POST /sync/apply` is sent its answer is followed
+  whatever the sheet does meanwhile (`posting`).
   Over while its sheet is closed, it is said at the foot (message.js, sync.js `showJob`): its changes left on both
   sides (`W.bothSides`, kept.jsonl's `UNSETTLED`) with Choose, `#sheet=sync`, which compares afresh (the sync over
   forgotten, as Done leaves it), else its line with Journal, `#tab=requests&job=<id>`; nothing while the sheet is
@@ -564,25 +571,26 @@ It is rows.js's, shared by both pages:
   the computer (`#sync-behind`, sync.js `drawWhat`); a sheet-started sync whose outcome names `behind` adds it after
   its words at the foot ("Synced. Desk's caracole is older (0.9.0). Update it."), Details opening the app's Settings
   at the computer's card where it would say Journal; Choose keeps its action (test_sync_sheet.py).
-- **What it did**: "Synced with:" and the other side's name (the summary's one bold text), when, the two sides as icons,
-  and a section a kind of change (`.sync-section[data-kind=taken|given|conflicts|songbooks|indexes|pages|left]`, `left`
+- **What it did**: "Synced with" and the other side's name, when ("Just now"), and the same rows, one for each part it
+  synced (`.sync-item[data-part]`), saying what came of it ("12 taken · 3 given", "Nothing new", "Updated · 1 Dec") with
+  its ✓, and opening on its lists (`.sync-list[data-kind=taken|given|kept|left|pages|indexes]`; `left`
   the units the sync left as they were, with why, never a removal whose song is here, `peer_sync.SONG_HERE`: the view's
   outcome leaves it out, `status.changes_left`, as the Journal's line and outcome count none of it, and so do the
   phone's Status, Outcomes, JobViews and `SyncOutcome.changesLeft`, its "Left as it was:" lines too, one rule,
-  `Take.isChangeLeft`), each a button that
-  opens its rows, closed at first; drawn from the comparison, the choices and the cards' documents the sheet sent, and
-  the view's `outcome` and its `report` (§3.5), from the outcome alone for a sync the page didn't start. A file's has no
-  given section. Its indexes say what each merge added, never a site's whole size as if new (sync-words.js `indexNews`,
+  `Take.isChangeLeft`), closed at first; drawn from the comparison, the choices and the cards' documents the sheet sent,
+  and the view's `outcome` and its `report` (§3.5), from the outcome alone for a sync the page didn't start. A file takes
+  nothing: none given, and `kept` lists the versions kept here over its own. The catalogues' list says what each
+  merge added, never a site's whole size as if new (sync-words.js `indexNews`,
   `newTabs`): "+231 new tabs" and "1,503,236 in all", "up to date", "1,503,236 tabs, all new here" for a side that had
   none, a fall in red; the headline the sites (each once, one taken and given too) and their new tabs, each side's apart
   when it took and gave ("+231 new here · +40 on Studio", never one sum), each row then saying which way it went
   (`went`: "taken from Studio", "given to Studio"); a side whose tabs only fell said too ("−210 tabs here · +40 on
-  Studio"); a site given with nothing new "nothing new for Studio". A conflict is listed as kept only where its side
-  came: chosen there and taken, chosen here and given (a file's here once its job is done), so a sync refused before any
-  change says "Nothing was taken or given.". A stage that failed though the sync went on past it (the phone's indexes or
-  its copy of the computer's pages, its job done; the computer's indexes, its job failed) is said in its words, with no
-  tick, the title "Synced with:" where changes were taken or given ("Not synced with:" only where none was), and a row
-  of its own (`indexes` "Indexes not brought up to date", `pages` "Pages not brought up to date"). The Journal's outcome
+  Studio"); a site given with nothing new "nothing new for Studio". A conflict's row, among what was taken or given, says
+  whose version was kept and what of it differed, only where its side came: chosen there and taken, chosen here and given
+  (a file's here once its job is done); a sync refused before any change says "Nothing taken or given". A stage that failed though the sync went on past it (the phone's indexes or
+  its copy of the computer's pages, its job done; the computer's indexes, its job failed) is said in its words, its
+  part alone without its ✓ (any other failure leaves every part without), the title "Synced with" where changes were taken
+  or given ("Not synced with" only where none was), and its list says it (`indexes`, `pages`, "… not brought up to date"). The Journal's outcome
   agrees with that title for any sync that took or gave changes and then failed, whatever stage (the give or one of its
   pushes, the agreement, the pages, the indexes) or the server stopping it: what was shared first, then the failure
   ("Failed" where the job failed, "Synced" waiting where it is done but a stage failed, "Interrupted", which ends
@@ -592,15 +600,15 @@ It is rows.js's, shared by both pages:
   stopped after a push counts it in its own words, "1 given in the first push of 3", so the lead then says what was
   taken alone, `_GIVEN_SO_FAR`, reading commands/peer.py's `given_so_far`); with nothing shared the failure alone
   (outcome.py `_peer_outcome`, `Outcomes.peerOutcome`). Indexes skipped for the other's database of another schema
-  (the report's `indexes_skipped`, commands/peer.py's and SyncEngine's) are its indexes row, "Indexes not synced". The
+  (the report's `indexes_skipped`, commands/peer.py's and SyncEngine's) are the catalogues' row in those words. The
   headline's tone is the one its sides share, none when they differ. Sending a file says both numbers in the size's
   unit (sync-words.js `sizeOf`, "1.5 of 2.1 GB", the phone's `Sizes.of`).
-- **Export**: `GET /api/sync/sizes`, the parts with their sizes, Site catalogues unticked; `POST /sync/export`, then the
+- **Export**: `GET /api/sync/sizes`, the parts with their sizes, Site catalogues off; `POST /sync/export`, then the
   file's link (`a[download]` to `api/sync/export?export=ID`), clicked once by the page: the browser saves it, the
   phone's `DownloadListener` shares it; clicked again it says the file was sent once (caracole serve answers 404
   after). **Import a file**: `#sync-file` (`accept=".caracole,.sqlite"`, the phone's picker), sent in parts of 8 MiB,
   one at a time (`POST /sync/import/open`, `/sync/import/part`, `Blob.slice`), then the sheet as a sync with the file;
-  a file no Sync took (a Cancel, the sheet closed after its comparison, an upload that failed) is dropped at once
+  a file no Sync took (the sheet closed as it is sent or after its comparison, an upload that failed) is dropped at once
   (`POST /sync/import/drop`), so that the next one needn't wait: caracole serve stages one at a time.
 - Where it departs from §3.7's words: an override's line says its value where it is a text or a list (a pin's
   address), "set" else, so that two sides holding it differently read apart; an own key names the instrument it is
@@ -636,7 +644,13 @@ It is rows.js's, shared by both pages:
 - library.js lends it `window.caracoleLibrary` (`track`, `showLine`, `focusOn`, and `fold`, the search's
   normalize.fold, for Add a song; and `stepList`, requests.js's) and tells it every job's view (`caracole:job`) and
   the songbooks (`caracole:songbooks`).
-- library.js posts the Select bar's songbook too, and gives the bar its ticks back when that make fails
+- **The panel of the songs picked** (select.js `.pickbar`; the owner's "All" of 2026-12-28): the Library tab's alone, over
+  the list, which stays to be picked from, never dimmed; a sheet at a phone's foot, which its handle (`.pick-fold`) or
+  Escape folds to its head, else a card in the page's lower right corner, from 1200 px where the song's pane is out of
+  Select. "3 songs picked", Clear (once there is one) and a × that leaves the picks; a segment a songbook, the new one's
+  first (`.pick-into`, radios of no form); its name, the request form's row; one wide button. The list keeps its room
+  (`--pick-room`, its height).
+- songbooks.js posts Select's songbook too, and gives the panel its ticks back when that make fails
   (`caracole:unmade`; the songbook stays on the tab until it is made, under its name or with those ticks under
   another, or its Forget is pressed: songbooks.js `letGo`).
 - A tap on a song opens it as a card in the list (songbooks.js `makeCard`, card.css's rows). A change of where it plays
@@ -645,7 +659,7 @@ It is rows.js's, shared by both pages:
   left or the songbook renamed (`flush`), and a failed one is said on the song, which shows what the songbook has.
   - It sends the capo with the key and the mode (`/songbook/set`, as `caracole songbook set` keeps it), and the
     instrument once it changes (on one with no capo, the key it sounds in, with no capo to set).
-  - "Use the song's own key" names where the song plays without its setting, the data's `home`
+  - "Use the original key" names where the song plays without its setting, the data's `home`
     (songbook_section.py `_home`, SongbookSection.kt).
   - While a card is open, the line drawn again paints its controls where they are (`openCard`), so a tap under way lands.
 - Add a song looks a song the library hasn't got up first (`/songbook/add-song`: `search_routes.lookup_request`, then
@@ -928,7 +942,7 @@ It is rows.js's, shared by both pages:
     `inItem(item, selector)`, which the forms posted in place, a removal's held buttons and focus, `paint`, the picker
     and Recently opened go through;
   - the pane's own rules, library.css's `#card-pane …` (its card's padding and gap, its head, the steps), the one way lane 1 names a card's part; what is inside the tiles is laid out by the card's
-    width, never the window's (card.css: `.tiles` a container, `container: tiles / inline-size`, its `@container
+    width, never the window's (tiles.css: `.tiles` a container, `container: tiles / inline-size`, its `@container
     tiles` rules: a version's four columns from a card 560 px wide, stacked below), so the card reads the same in the
     pane's 400–480 px as under its line (test_library_card.py);
   - a tile for each thing to play from, every one alike, one row at every width (its body, its sources' marks, its

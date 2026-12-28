@@ -150,9 +150,13 @@ class CataloguesRunnerTest {
     }
 
     /** A job's context that keeps what it is told, in order: each stage's state and words, and each yield to the
-     * lookups queued (`yield`). */
+     * lookups queued (`yield`); and the counts it says as numbers, each once ([counted]). */
     private class Told : JobContext {
         val said = CopyOnWriteArrayList<String>()
+        val counted = CopyOnWriteArrayList<Pair<Long?, Long?>>()
+        override fun progress(name: String, done: Long?, total: Long?) {
+            if (counted.lastOrNull() != done to total) counted += done to total
+        }
         override fun stage(name: String, state: String, detail: String) { said += "$state $detail" }
         override fun say(line: String) {}
         override fun outcome(value: JsonObject) {}
@@ -178,12 +182,13 @@ class CataloguesRunnerTest {
         assertEquals(emptyList(), spec.commands)
         assertEquals(false, spec.join)
         assertEquals("catalogues:go", phone.runner.spec(true).key)
+        assertEquals(listOf(true, true), listOf(spec, phone.runner.spec(true)).map { it.beside })
     }
 
     @Test fun aGoAheadTappedWhileAPlainJobWaitsIsAJobOfItsOwn() {
         val phone = phone()
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-        phone.queue.submit(JobSpec("Hold the queue", "hold", "add", emptyList()) { gate.await() })
+        phone.queue.submit(JobSpec("Hold the jobs beside", "hold", "add", emptyList(), beside = true) { gate.await() })
         val plain = phone.queue.submit(phone.runner.spec(false)).first
         assertEquals(plain.id, phone.queue.submit(phone.runner.spec(false)).first.id, "one at a time")
         val go = phone.queue.submit(phone.runner.spec(true)).first
@@ -491,17 +496,15 @@ class CataloguesRunnerTest {
 
     @Test fun theDownloadSaysHowFarItHasGot() {
         val phone = phone()
-        publish(newest to export())
-        val said = CopyOnWriteArrayList<String>()
-        val context = object : JobContext {
-            override fun stage(name: String, state: String, detail: String) { said += "$state $detail" }
-            override fun say(line: String) {}
-            override fun outcome(value: JsonObject) {}
-            override val isCancelled: Boolean = false
-        }
-        runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), context) }
-        assertTrue(said.any { it.startsWith("running Downloading · ") && it.endsWith(" MB") }, "$said")
-        assertEquals("done Catalogues of 24 Nov", said.last())
+        val gz = export()
+        publish(newest to gz)
+        val told = Told()
+        runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), told) }
+        assertTrue(told.running().any { it.startsWith("Downloading · ") && it.endsWith(" MB") }, "${told.said}")
+        assertEquals("done Catalogues of 24 Nov", told.said.last())
+        // and as numbers, the bar of the library page's row: the bytes that came, none once the import has begun
+        val all = gz.size.toLong()
+        assertEquals(listOf<Pair<Long?, Long?>>(all to all, null to null), told.counted.takeLast(2))
         assertEquals("Downloading · 31 of 52 MB", CataloguesRunner.downloading(31_000_000, 52_000_000))
         assertEquals("Downloading · 0.4 of 1.2 GB", CataloguesRunner.downloading(400_000_000, 1_196_000_000))
     }
@@ -543,33 +546,62 @@ class CataloguesRunnerTest {
         assertEquals(running, running.distinct(), "nothing said twice")
     }
 
-    @Test fun theLookupsQueuedMeanwhileGoFirstBetweenItsStepsNeverInsideTheMerge() {
+    @Test fun theLookupsQueuedAsItEndsGoFirstNeverInsideTheMerge() {
         val phone = phone()
         publish(newest to bigExport(12))
         val told = Told()
         runBlocking { phone.runner.run(listOf(CataloguesRunner.COMMAND), told) }
         val said = told.said.toList()
-        val yields = said.indices.filter { said[it] == "yield" }
-        assertEquals(2, yields.size, "$said")
-        // Once GitHub's list is read, before the download; once the download is in, before the merge.
-        assertEquals("running Asking GitHub for the catalogues", said[yields[0] - 1])
-        assertEquals("running Downloading · 0.3 of 0.3 MB", said[yields[1] - 1], "the download's last count first")
-        assertEquals("running Comparing with the phone's catalogues", said[yields[1] + 1])
-        // A job of the queue's: a lookup queued as GitHub lists the release runs before anything is downloaded, one
-        // queued as the file comes before anything is merged.
-        val other = phone()
+        val at = said.indexOf("yield")
+        assertEquals(1, said.count { it == "yield" }, "$said")  // once the download is in, before the merge
+        assertEquals("running Downloading · 0.3 of 0.3 MB", said[at - 1], "the download's last count first")
+        assertEquals("running Comparing with the phone's catalogues", said[at + 1])
+    }
+
+    /** The owner's question of 2026-12-28: the sheets redrawn while the catalogues download, not after. What is asked
+     * for as the file comes runs at once beside it, a redraw and a lookup alike, and is over before anything is merged. */
+    @Test fun whatIsAskedForWhileItDownloadsRunsMeanwhile() {
+        val phone = phone()
         val log = CopyOnWriteArrayList<String>()
-        other.runners["get"] = CommandRunner { args, _ -> log += "${args.last()} after ${asked().size} asked, ${other.tabs()} tabs" }
-        val gz = bigExport(12)
+        phone.runners["get"] = CommandRunner { args, _ -> log += "get ${args.last()}" }
+        val gz = export()
         publish(newest to gz)
-        val list = github.routes.getValue(release)
-        github.routes[release] = { other.queue.submit(lookupSpec("A", "1")); list() }
-        github.routes[asset(newest)] = { other.queue.submit(lookupSpec("B", "2")); FakeGitHub.Reply(200, gz) }
-        github.asked.clear()
-        val job = run(other)
+        github.routes[asset(newest)] = {  // GitHub's answer waits for both
+            val asked = listOf(JobSpec("Redraw the sheets", "redraw:", "redraw", emptyList()) { log += "redrawn" },
+                               lookupSpec("A", "1")).map { phone.queue.submit(it).first.id }
+            runBlocking { withTimeout(20_000) { asked.forEach { phone.queue.await(it) } } }
+            log += "${phone.tabs()} tabs"
+            FakeGitHub.Reply(200, gz)
+        }
+        val job = run(phone)
         assertEquals(Job.DONE, job.state, job.asJson().toString())
-        assertEquals(listOf("1 after 1 asked, 0 tabs", "2 after 2 asked, 0 tabs"), log.toList())
-        assertEquals(4L, other.tabs())
+        assertEquals(listOf("redrawn", "get 1", "0 tabs"), log.toList())
+        assertEquals(4L, phone.tabs())
+    }
+
+    /** The import is one long write, so it waits for the request the queue runs to end, and says so; a Stop asked
+     * meanwhile ends it there, nothing imported. */
+    @Test fun theImportWaitsForItsTurnAndAStopEndsTheWait() {
+        for (stop in listOf(false, true)) {
+            val phone = phone()
+            publish(newest to export())
+            val drawn = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val redraw = phone.queue.submit(JobSpec("Redraw the sheets", "redraw:", "redraw", emptyList()) { drawn.await() }).first
+            val job = phone.queue.submit(phone.runner.spec(false)).first
+            runBlocking {
+                withTimeout(20_000) {
+                    while (detail(phone.queue.job(job.id)!!) != "Downloaded · importing next") kotlinx.coroutines.delay(10)
+                }
+                assertEquals(0L, phone.tabs())
+                if (stop) assertTrue(phone.queue.stop(job.id)) else drawn.complete(Unit)
+                val over = withTimeout(20_000) { phone.queue.await(job.id) }
+                assertEquals(Job.DONE to (if (stop) PhoneKinds.STOPPED else "Catalogues of 24 Nov"), over.state to detail(over))
+                assertEquals(if (stop) 0L else 4L, phone.tabs())
+                assertEquals(emptyList(), phone.cache.listFiles().orEmpty().toList())
+                drawn.complete(Unit)
+                assertEquals(Job.DONE, withTimeout(20_000) { phone.queue.await(redraw.id) }.state)
+            }
+        }
     }
 
     private fun lookupSpec(artist: String, title: String) = JobSpec(

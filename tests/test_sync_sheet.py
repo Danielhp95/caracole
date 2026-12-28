@@ -430,35 +430,58 @@ def test_the_sheet_asks_nothing_of_another_site():
 # --- the flow, driven as the owner drives it --------------------------------------------------------------------
 
 SHEET = "document.getElementById('sync-sheet')"
+GO = "document.getElementById('sync-go')"
+COMPARED = f"!{GO}.disabled && {GO}.textContent === 'Sync'"  # the comparison drawn: Sync offered
+HEAD = "['sync-title', 'sync-sub'].map((id) => document.getElementById(id).textContent)"
 PARTS_SAID = """Array.from(document.querySelectorAll('#sync-parts .sync-part')).map((p) => [
   p.querySelector('.sync-part-name').textContent + ' · ' + p.querySelector('.sync-part-said').textContent,
   p.querySelector('input').checked, p.querySelector('input').disabled])"""
-COUNTS = ("Array.from(document.querySelectorAll('#sync-counts li')).filter((li) => !li.hidden)"
-          ".map((li) => [li.className, li.textContent.trim().replace(/\\s+/g, ' ')])")
-CHIPS = "Array.from(document.querySelectorAll('#sync-chips li')).map((li) => [li.textContent, li.dataset.state || ''])"
+WAITS = """Object.fromEntries(Array.from(document.querySelectorAll('#sync-parts .sync-part'), (p) => [
+  p.dataset.part, p.querySelector('.sync-part-said').textContent]))"""
+# The row of what changed on both, its two lines; null where nothing did in the parts switched on.
+BOTH = """(() => { const row = document.getElementById('sync-both');
+  return row.hidden ? null : [row.querySelector('.row-name').textContent, row.querySelector('.sync-line').textContent];
+})()"""
 CARD = """(() => {
+  const text = (id) => document.getElementById(id).textContent;
   const lines = (id) => Array.from(document.querySelectorAll('#' + id + ' .sync-lines > *')).map((n) => n.textContent);
   const head = (id) => document.querySelector('#' + id + ' .sync-side-head').textContent;
-  return {name: document.getElementById('sync-card-name').textContent,
-          at: document.getElementById('sync-card-at').textContent,
+  const keep = (id) => [text(id), document.getElementById(id).getAttribute('aria-label')];
+  return {by: text('sync-card-by'), name: text('sync-card-name'), at: text('sync-card-at'),
           heads: [head('sync-card-here'), head('sync-card-there')],
           here: lines('sync-card-here'), there: lines('sync-card-there'),
-          keep: [document.getElementById('sync-keep-here').textContent,
-                 document.getElementById('sync-keep-there').textContent],
-          same: document.getElementById('sync-same-row').hidden ? null
-            : document.getElementById('sync-same-said').textContent};
+          keep: [keep('sync-keep-here'), keep('sync-keep-there')],
+          same: document.getElementById('sync-same-row').hidden ? null : text('sync-same-said')};
 })()"""
-SUMMARY = """Array.from(document.querySelectorAll('#sync-done .sync-section')).map((s) => ({
-  kind: s.dataset.kind, said: s.querySelector('.sync-lane-said').textContent,
-  open: s.querySelector('.sync-lane').getAttribute('aria-expanded'), hidden: s.querySelector('.sync-rows').hidden,
-  way: s.querySelector('.sync-arrow').dataset.way,
-  rows: Array.from(s.querySelectorAll('.sync-rows li')).map((li) => Array.from(li.children).map((c) => c.textContent))}))"""
+# A sync on its way or over, a row a part: its state (now, done, waiting, failed, or "" for one that came in part),
+# what is said of it, how full its bar is ("moving" where no count says) while it runs, and the lists it opens on.
+ROWS = """Array.from(document.querySelectorAll('#sync-rows .sync-item')).map((r) => {
+  const bar = r.querySelector('.sync-bar'), shown = bar && bar.getClientRects().length > 0;
+  const tick = r.querySelector('.sync-ok');
+  return {part: r.dataset.part, name: r.querySelector('.row-name').textContent, state: r.dataset.state,
+          said: r.querySelector('.sync-line').textContent, tick: tick.getClientRects().length > 0,
+          bar: !shown ? null : bar.classList.contains('moving') ? 'moving' : bar.firstElementChild.style.width,
+          open: r.tagName === 'DETAILS' ? r.open : null,
+          lists: Array.from(r.querySelectorAll('.sync-list')).map((l) => ({
+            kind: l.dataset.kind, head: l.querySelector('h3').textContent,
+            rows: Array.from(l.querySelectorAll('li')).map((li) => Array.from(li.children).map((c) => c.textContent))}))};
+})"""
 STATUS = "document.getElementById('sync-status').textContent"
 
 
 def at_view(page: Browser, view: str, timeout: float = 10.0) -> None:
     assert page.wait(f"{SHEET}.open && {SHEET}.dataset.view === '{view}'", timeout), (
         page.js(f"[{SHEET}.open, {SHEET}.dataset.view, {STATUS}]"))
+
+
+def rows(page: Browser) -> dict:
+    """A sync on its way or over: each part's row (``ROWS``), by its part."""
+    return {row["part"]: row for row in page.js(ROWS)}
+
+
+def lists(row: dict) -> dict:
+    """What a part's row opens on: each list's rows, by its kind."""
+    return {found["kind"]: found["rows"] for found in row["lists"]}
 
 
 def at_card(page: Browser) -> None:
@@ -494,23 +517,23 @@ def test_a_conflict_stops_it_card_by_card_with_each_sides_lines_and_the_sides_na
         assert page.wait("!document.getElementById('sync-go').disabled")
         page.click("#sync-go")
         at_card(page)
-        here, there = ("This computer", "Studio") if device == "computer" else ("Phone", "Computer")
+        assert page.js(HEAD) == ["Which version to keep?", "Both sides changed it"]
         on = ("On this computer", "On Studio") if device == "computer" else ("On the phone", "On the computer")
         assert page.js(CARD) == {
-            "name": "Eagles · Hotel California", "at": "1 of 2", "heads": list(on),
+            "by": "Eagles", "name": "Hotel California", "at": "1 of 2", "heads": list(on),
             "here": ["Its own key", "A minor, capo 2", "Its sheet", "UG · tab 1234567"],
             "there": ["Its own key", "as the sheet's", "Its sheet", "UG · tab 7654321"],
-            "keep": [here, there], "same": "Same for the other 1"}
+            "keep": [["Keep", f"Keep the version {side[0].lower()}{side[1:]}"] for side in on],
+            "same": "Same for the other 1"}
         assert fake.gets("/api/sync/unit") == ["/api/sync/unit?comparison=5a1c0ffee0ddba11&id=song%2Feagles%2Fhotel%20"
                                                "california"]
-        assert page.js(CHIPS)[:2] == [["Compared", "done"], ["Your choice", "now"]]
         assert page.js("document.querySelector('#sync-conflict').textContent").count("Skip") == 0  # no Skip
         page.click("#sync-keep-here")
         assert page.wait("document.getElementById('sync-card-at').textContent === '2 of 2'")
         assert page.wait("document.querySelector('#sync-card-here .sync-lines').dataset.state === ''")
         card = page.js(CARD)
-        assert (card["name"], card["here"], card["there"], card["same"]) == (
-            "Oasis · Wonderwall", ["Its lyrics", "missing"], ["Its lyrics", "found"], None)
+        assert (card["by"], card["name"], card["here"], card["there"], card["same"]) == (
+            "Oasis", "Wonderwall", ["Its lyrics", "missing"], ["Its lyrics", "found"], None)
         assert fake.posted("/sync/apply") == []  # nothing sent until the last card is answered
 
 
@@ -561,8 +584,8 @@ def test_same_for_the_other_n_settles_every_conflict_left_and_sync_posts_one_fie
                         "choices": ["here\tsong/eagles/hotel california\nhere\tsong/oasis/wonderwall"],
                         "parts": ["library,songbooks,indexes"]}
         assert len(fake.gets("/api/sync/unit")) == 1  # the one card shown
-        assert page.js("document.getElementById('sync-title').textContent") == "Syncing with Studio"
-        assert page.wait("document.activeElement.id === 'sync-going-line'")
+        assert page.js(HEAD) == ["Syncing with Studio", "You can close this. It goes on."]
+        assert page.wait("document.activeElement.id === 'sync-title'")  # what it is doing now, read out
 
 
 @in_chromium
@@ -586,7 +609,7 @@ def test_cancel_on_a_card_queues_nothing(served, tmp_path):
         assert len(fake.posted("/sync/compare")) == 2
         page.click("#sync-go")
         at_card(page)
-        assert page.js(CARD)["name"] == "Eagles · Hotel California" and page.js(CARD)["at"] == "1 of 2"
+        assert page.js(CARD)["name"] == "Hotel California" and page.js(CARD)["at"] == "1 of 2"
         page.press("Escape")  # Escape on a card is Cancel too
         assert page.wait(f"!{SHEET}.open")
         assert fake.posted("/sync/apply") == []
@@ -598,11 +621,14 @@ def test_unticked_parts_are_sent_and_their_differences_counted_out(served, tmp_p
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         at_view(page, "what")
         assert page.wait("!document.getElementById('sync-go').disabled")
+        assert page.js(WAITS) == {"library": "3 to take · 2 to give", "songbooks": "2 to take",
+                                  "indexes": f"Newer on Studio · read 3 Nov{Y}"}
+        assert page.js(BOTH) == ["2 songs changed on both", "You pick which version to keep"]
         page.click(".sync-part[data-part=library] input")
         page.click(".sync-part[data-part=indexes] input")
         # Songbooks alone: its two songbooks, and the songs they list, which come along with them.
-        assert page.js(COUNTS) == [["take", "3 to take"], ["give", "0 to give"], ["both", "1 changed on both"]]
-        assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", ""], ["Songbooks", ""]]
+        assert page.js(WAITS)["songbooks"] == "3 to take"
+        assert page.js(BOTH) == ["1 song changed on both", "You pick which version to keep"]
         page.click(".sync-part[data-part=songbooks] input")
         assert page.js("document.getElementById('sync-go').disabled") is True  # nothing ticked, nothing to sync
         page.click(".sync-part[data-part=songbooks] input")
@@ -637,18 +663,21 @@ def test_a_song_a_songbook_lists_comes_along_with_songbooks_but_is_never_removed
         at_view(page, "what")
         assert page.wait("!document.getElementById('sync-go').disabled")
         # Every part: both removals counted, the conflict among them.
-        assert page.js(COUNTS) == [["take", "4 to take"], ["give", "4 to give"], ["both", "1 changed on both"]]
+        assert page.js(WAITS)["library"] == "2 to take · 4 to give" and page.js(WAITS)["songbooks"] == "2 to take"
+        assert page.js(BOTH)[0] == "1 song changed on both"
         page.click(".sync-part[data-part=library] input")
         page.click(".sync-part[data-part=indexes] input")
         # Songbooks alone: its two songbooks taken and Wonderwall given; neither removal.
-        assert page.js(COUNTS) == [["take", "2 to take"], ["give", "1 to give"], ["both", "0 changed on both"]]
+        assert page.js(WAITS)["songbooks"] == "2 to take · 1 to give" and page.js(BOTH) is None
         fake.auto = True
         page.click("#sync-go")
         at_view(page, "done", timeout=15)  # no card: the one conflict is out of these parts
         [form] = fake.awaited("/sync/apply")
         assert form["parts"] == ["songbooks"] and form["choices"] == [""]
         assert fake.gets("/api/sync/unit") == []
-        assert "conflicts" not in [s["kind"] for s in page.js(SUMMARY)]
+        # A row for the one part synced, and nothing in it kept over the other side's.
+        assert [r["part"] for r in page.js(ROWS)] == ["songbooks"]
+        assert "version kept" not in json.dumps(page.js(ROWS))
 
 
 @in_chromium
@@ -682,10 +711,9 @@ def test_a_refusal_says_the_servers_words_and_compares_again(served, tmp_path):
         assert page.wait(f"{STATUS} === \"The caracole at http://10.0.0.7:8737 can't be reached.\"")
         assert page.js("document.getElementById('sync-go').textContent") == "Compare again"
         page.click("#sync-go")
-        assert page.wait("!document.getElementById('sync-counts').hidden")
-        assert page.js("document.getElementById('sync-go').textContent") == "Sync"
+        assert page.wait(COMPARED)
 
-# A removal there of a song kept here (peer_sync.answered_by_its_song): the sheet counts it as the sync takes it.
+# A song removed on one side is two units, the song gone and its removal's record: one change, as a person counts it.
 
 def answered_by_its_song_cases() -> list[dict]:
     """vectors/sync/kept.jsonl's answered_by_its_song records, which peer_sync and the phone's Compare answer."""
@@ -703,10 +731,10 @@ def unit_difference(d: dict, proposal: str) -> dict:
 
 
 @in_chromium
-def test_a_removal_there_of_a_song_given_here_is_never_counted_to_take_as_the_shared_vectors_say(served, tmp_path):
+def test_a_removal_is_counted_with_its_song_and_never_to_take_where_its_song_is_given(served, tmp_path):
     """Each answered_by_its_song case of kept.jsonl, its ``kept`` a proposed give (``decide``'s second list) and its
-    ``take`` to take: the sheet's ↓ counts the take less the removals its song's give answers, as the sync takes
-    them."""
+    ``take`` to take: the panel counts no removal its song's give answers, as the sync takes none, and one taken with
+    its song as that one change."""
     cases = answered_by_its_song_cases()
     assert len(cases) >= 12, len(cases)
     fake = FakeSync()
@@ -717,93 +745,86 @@ def test_a_removal_there_of_a_song_given_here_is_never_counted_to_take_as_the_sh
                 *(unit_difference(d, "mine") for d in kept), *(unit_difference(d, "theirs") for d in take)])
             page.js("location.hash = '#sheet=sync'")
             at_view(page, "what")
-            assert page.wait("!document.getElementById('sync-counts').hidden")
-            counts = dict(page.js(COUNTS))
-            assert counts["take"] == f"{len(take) - len(case['out'])} to take", (case["case"], counts)
-            assert counts["give"] == f"{len(kept)} to give", (case["case"], counts)
-            # The Library part's line agrees with the counts: a removal its song's give answers is no change there.
-            library = [d for d in take if not d["id"].startswith("songbook/")]
-            there = len(library) - len(case["out"])
-            here = len([d for d in kept if not d["id"].startswith("songbook/")])
-            said = ", ".join(([f"{there} changed on Studio"] if there else [])
-                             + ([f"{here} changed on this computer"] if here else []))
-            assert page.js(PARTS_SAID)[0][0] == "Library · Your songs, their sheets and pages, both ways" + (
-                f" · {said}" if said else ""), case["case"]
+            assert page.wait(COMPARED)
+            ids = {d["id"] for d in [*take, *kept]}
+            with_song = {i for i in ids if i.startswith("removed/") and "song/" + i.partition("/")[2] in ids}
+            answered = {d["id"] if isinstance(d, dict) else d for d in case["out"]}
+            assert answered <= with_song, case["case"]  # what the sync itself leaves out, and those its song brings
+            for part, book in (("library", False), ("songbooks", True)):
+                there, here = (len([d for d in found if d["id"].startswith("songbook/") == book
+                                    and d["id"] not in with_song]) for found in (take, kept))
+                said = " · ".join([f"{there} to take"] * bool(there) + [f"{here} to give"] * bool(here))
+                assert page.js(WAITS)[part] == (said or "Up to date"), (case["case"], part)
             page.press("Escape")
             assert page.wait(f"!{SHEET}.open")
 
 
+REMOVED_THERE = [
+    song("song/oasis/wonderwall", "Oasis", "Wonderwall", "conflict", ("changed", "gone")),
+    difference("removed/oasis/wonderwall", "Oasis - Wonderwall (removed)", "theirs",
+               "removed there since the last sync", (None, "new")),
+    song("song/eagles/hotel california", "Eagles", "Hotel California", "conflict", ("changed", "changed")),
+    song("song/the beatles/let it be", "The Beatles", "Let It Be", "theirs", (None, "new")),
+]
+
+
 @in_chromium
 @pytest.mark.parametrize("device", ["computer", "phone"])
-def test_a_removal_there_of_a_song_changed_on_both_is_counted_to_take_only_once_there_is_chosen(served, tmp_path,
-                                                                                               device):
-    """Wonderwall changed here and removed there: a conflict, and its removal to take. Before any choice the removal
-    counts to take; its song kept here, it is that answer, no take (the next card's counts say so); taken from there,
-    it is taken with the song."""
-    differences = [
-        song("song/oasis/wonderwall", "Oasis", "Wonderwall", "conflict", ("changed", "gone")),
-        difference("removed/oasis/wonderwall", "removed Oasis - Wonderwall", "theirs",
-                   "removed there since the last sync", (None, "new")),
-        song("song/eagles/hotel california", "Eagles", "Hotel California", "conflict", ("changed", "changed")),
-        song("song/the beatles/let it be", "The Beatles", "Let It Be", "theirs", (None, "new")),
-    ]
+def test_what_changed_on_both_can_be_picked_before_sync_and_picked_again(served, tmp_path, device):
+    """The amber row opens the cards and comes back to the panel, whose lines count each pick on its side (Wonderwall,
+    changed here and removed there: its removal goes with it); picked again, the other way; Sync then goes at once,
+    with what was picked, no card asked again."""
     fake = FakeSync(state=PHONE_STATE if device == "phone" else STATE,
-                    comparison=dict(copy.deepcopy(COMPARISON), indexes=[], songbooks={}, differences=differences))
+                    comparison=dict(copy.deepcopy(COMPARISON), indexes=[], songbooks={}, differences=REMOVED_THERE))
     size = {"width": 390, "height": 844, "mobile": True} if device == "phone" else {}
-    url = served(fake, sync="sheet" if device == "phone" else "tab")
-    with opened(tmp_path, url, **size) as page:
-        for side, then in (("here", "1 to take"), ("there", "2 to take")):
-            page.js("location.hash = '#sheet=sync'")
+    with opened(tmp_path, served(fake, sync="sheet" if device == "phone" else "tab") + "#sheet=sync", **size) as page:
+        at_view(page, "what")
+        assert page.wait(COMPARED)
+        assert page.js(WAITS)["library"] == "1 to take"  # Let It Be: the rest is asked
+        assert page.js(BOTH) == ["2 songs changed on both", "You pick which version to keep"]
+        for side, then in (("here", "1 to take · 2 to give"), ("there", "3 to take")):
+            page.click("#sync-both")
+            for at in ("1 of 2", "2 of 2"):
+                assert page.wait(f"document.getElementById('sync-card-at').textContent === '{at}'")
+                at_card(page)
+                page.click(f"#sync-keep-{side}")
             at_view(page, "what")
-            assert page.wait("!document.getElementById('sync-go').disabled")
-            assert page.js(COUNTS) == [["take", "2 to take"], ["give", "0 to give"], ["both", "2 changed on both"]]
-            page.click("#sync-go")
-            at_card(page)
-            assert page.js(CARD)["name"] == "Oasis · Wonderwall"
-            page.click(f"#sync-keep-{side}")
-            assert page.wait("document.getElementById('sync-card-at').textContent === '2 of 2'")
-            assert page.js(COUNTS)[0] == ["take", then], side
-            at_card(page)
-            page.click("#sync-cancel")  # queues nothing; opened again, it compares afresh
-            assert page.wait(f"!{SHEET}.open")
-        assert fake.posted("/sync/apply") == []
+            assert page.js(WAITS)["library"] == then, side
+            assert page.js(BOTH) == ["2 songs changed on both", "Picked · pick again"]
+        assert fake.posted("/sync/apply") == [] and len(fake.posted("/sync/compare")) == 1  # nothing sent by a pick
+        page.click("#sync-go")
+        at_view(page, "going")
+        [form] = fake.awaited("/sync/apply")
+        assert form["choices"] == ["there\tsong/oasis/wonderwall\nthere\tsong/eagles/hotel california"]
 
 
 @in_chromium
 @pytest.mark.parametrize("side", ["here", "there"])
-def test_what_the_sheet_counts_to_take_is_what_the_done_view_says_the_sync_took(served, tmp_path, side):
-    """Wonderwall changed here and removed there, its removal to take, Hotel California changed on both, Let It Be
-    there alone: each conflict kept ``side``, the ↓ the sheet counts as Sync goes, with the conflicts chosen there, is
-    what peer_sync.decide and answered_by_its_song take over the choices posted. The done view is fed that take
-    itself (no server takes anything here): this guards the sheet's count against those rules, and that the done
-    view shows each unit of it, never the server's own take."""
+def test_what_the_panel_counts_is_what_the_done_view_says_the_sync_took_and_gave(served, tmp_path, side):
+    """Each conflict picked ``side``: what the panel counts to take and to give as Sync goes is what peer_sync.decide
+    and answered_by_its_song take and give over the choices posted, as the done view counts them. The done view is fed
+    that take itself (no server takes anything here): this guards the panel's count against those rules, and that the
+    done view shows each unit of it, never the server's own take."""
     from types import SimpleNamespace
 
     from caracole import peer_sync as sync
 
-    differences = [
-        song("song/oasis/wonderwall", "Oasis", "Wonderwall", "conflict", ("changed", "gone")),
-        difference("removed/oasis/wonderwall", "Oasis - Wonderwall (removed)", "theirs",
-                   "removed there since the last sync", (None, "new")),
-        song("song/eagles/hotel california", "Eagles", "Hotel California", "conflict", ("changed", "changed")),
-        song("song/the beatles/let it be", "The Beatles", "Let It Be", "theirs", (None, "new")),
-    ]
-    fake = FakeSync(comparison=dict(copy.deepcopy(COMPARISON), indexes=[], songbooks={}, differences=differences))
+    fake = FakeSync(comparison=dict(copy.deepcopy(COMPARISON), indexes=[], songbooks={}, differences=REMOVED_THERE))
     held = fake.hold_on("/sync/apply")
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         at_view(page, "what")
-        assert page.wait("!document.getElementById('sync-go').disabled")
-        page.click("#sync-go")
-        for _ in range(2):
+        assert page.wait(COMPARED)
+        page.click("#sync-both")
+        for at in ("1 of 2", "2 of 2"):
+            assert page.wait(f"document.getElementById('sync-card-at').textContent === '{at}'")
             at_card(page)
-            before = page.js("document.getElementById('sync-card-at').textContent")
             page.click(f"#sync-keep-{side}")
-            assert page.wait(f"document.getElementById('sync-card-at').textContent !== {json.dumps(before)} || "
-                             f"{SHEET}.dataset.view !== 'conflict'")
+        at_view(page, "what")
+        counted = page.js(WAITS)["library"]
+        page.click("#sync-go")
         [form] = fake.awaited("/sync/apply")
-        counted = int(page.js("document.querySelector('#sync-counts .take').dataset.n"))
         chosen = dict(reversed(line.split("\t")) for line in form["choices"][0].splitlines())
-        found = [SimpleNamespace(id=d["id"], proposal=d["proposal"]) for d in differences]
+        found = [SimpleNamespace(id=d["id"], proposal=d["proposal"]) for d in REMOVED_THERE]
         take, give = sync.decide(found, None, lambda d: {"here": sync.MINE, "there": sync.THEIRS}[chosen[d.id]])
         took = [d for d in take if d not in sync.answered_by_its_song(take, give)]
         over = sync_view("done", {"compare": ("done", "4 differences"), "take": ("done", f"took {len(took)}"),
@@ -812,16 +833,13 @@ def test_what_the_sheet_counts_to_take_is_what_the_done_view_says_the_sync_took(
         fake.views = [over]
         held.set()
         at_view(page, "done", timeout=15)
-        there = [d for d in differences if d["proposal"] == "conflict" and chosen[d["id"]] == "there"]
-        assert counted + len(there) == len(took) and counted == {"here": 1, "there": 2}[side], (counted, took)
-        # The done view says each of them came: a song taken, or a conflict whose version there was kept (a removal
-        # taken with its song on that song's row).
-        summary = {s["kind"]: s for s in page.js(SUMMARY)}
-        came = [r[0] for r in summary["taken"]["rows"]] + [
-            r[0] for r in summary.get("conflicts", {"rows": []})["rows"] if "Studio's version kept" in r[1]]
+        library = rows(page)["library"]
+        assert library["said"] == counted.replace("to take", "taken").replace("to give", "given")
         names = {"oasis/wonderwall": "Wonderwall – Oasis", "eagles/hotel california": "Hotel California – Eagles",
                  "the beatles/let it be": "Let It Be – The Beatles"}
-        assert sorted(came) == sorted({names[d.id.partition("/")[2]] for d in took}), summary
+        for kind, units in (("taken", took), ("given", give)):
+            shown = [r[0] for r in lists(library).get(kind, [])]
+            assert sorted(shown) == sorted({names[d.id.partition("/")[2]] for d in units}), kind
 
 
 # --- following it, and what it did ------------------------------------------------------------------------------
@@ -849,25 +867,98 @@ def test_a_sync_on_its_way_as_the_page_loads_is_followed_to_its_summary(served, 
     url = served(fake, sync="sheet", jobs=(VIEWS[1],)) + "#sheet=sync"
     with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
         at_view(page, "going")
-        assert page.js("document.getElementById('sync-going-line').textContent") == "Taking their entries"
-        assert page.js("document.getElementById('sync-title').textContent") == "Syncing with Studio"
-        assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", "done"], ["Library", "now"],
-                                  ["Songbooks", "now"], ["Catalogues", ""]]
+        assert page.js("document.getElementById('sync-going-line').textContent") == "Taking their entries"  # read out
+        assert page.js(HEAD) == ["Syncing with Studio", "You can close this. It goes on."]
+        assert [(r["part"], r["state"], r["said"], r["bar"], r["tick"]) for r in page.js(ROWS)] == [
+            ("library", "now", "Taking 6 changes", "moving", False), ("songbooks", "waiting", "Waiting", None, False),
+            ("indexes", "waiting", "Waiting", None, False)]
+        assert page.js(f"{GO}.hidden") is True  # nothing to press but the ×
         # Hidden, it goes on; opened again, it is that sync, never another.
-        page.click("#sync-go")
+        page.click("#sync-cancel")
         assert page.wait(f"!{SHEET}.open")
         page.js("location.hash = '#sheet=sync'")
         at_view(page, "going")
+        fake.at = 2
+        assert page.wait("document.querySelector('#sync-rows .sync-line').textContent === 'Giving 3 changes'")
         fake.at = 3
         at_view(page, "done", timeout=15)
         assert fake.posted("/sync/compare") == [] and fake.posted("/sync/apply") == []
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        summary = page.js(SUMMARY)
-        assert [(s["kind"], s["said"]) for s in summary] == [
-            ("taken", "4 songs taken"), ("given", "2 songs and 1 other change given"), ("songbooks", "2 songbooks taken"),
-            ("indexes", "2 catalogues taken · +12,340 new tabs")]
+        assert page.js(HEAD) == ["Synced with Studio", f"3 Nov{Y}, 19:42"]
+        found = page.js(ROWS)
+        assert [(r["name"], r["state"], r["said"], r["tick"], r["open"]) for r in found] == [
+            ("Library", "done", "4 taken · 3 given", True, False), ("Songbooks", "done", "2 taken", True, False),
+            ("Site catalogues", "done", f"Updated · 3 Nov{Y}", True, False)]
+        assert [[(one["kind"], one["head"]) for one in r["lists"]] for r in found] == [
+            [("taken", "Taken from Studio"), ("given", "Given to Studio")], [("taken", "Taken from Studio")],
+            [("indexes", "2 catalogues taken · +12,340 new tabs")]]
         # Names from the library's own cards where it has them, else the song's key.
-        assert summary[0]["rows"][0] == ["let it be – the beatles"]
+        assert lists(found[0])["taken"][0] == ["let it be – the beatles"]
+        page.click("#sync-rows .sync-item[data-part=library] > summary")
+        assert page.js(ROWS)[0]["open"] is True
+
+
+def under_way(stages: dict[str, tuple[str, str]]) -> dict:
+    return sync_view("running", stages)
+
+
+@in_chromium
+def test_a_sync_under_way_says_how_far_it_is_as_a_bar_and_ticks_each_part_that_is_up_to_date(served, tmp_path):
+    """The running stage's own count fills its part's bar ("9 of 15 songs"); a part with nothing to bring is ticked from
+    the start, the catalogues wait until their stage; the library done, it is ticked too."""
+    compared = ("done", "2 differences")
+    fake = FakeSync(state=PHONE_STATE, comparison=dict(COMPARISON, songbooks={}, differences=DIFFERENCES[:2]), views=[
+        sync_view("queued", {}),
+        under_way({"compare": compared, "take": ("running", "9 of 15 songs")}),
+        under_way({"compare": compared, "take": ("done", "took 2"), "give": ("skipped", ""), "agree": ("done", "9 units"),
+                   "index": ("running", "Merging Ultimate Guitar: 600,000 of 1,200,000 tabs")}), PHONE_VIEWS[-1]])
+    with opened(tmp_path, served(fake, sync="sheet") + "#sheet=sync", width=390, height=844, mobile=True) as page:
+        at_view(page, "what")
+        assert page.wait(COMPARED)
+        assert page.js(WAITS) == {"library": "2 to take", "songbooks": "Up to date",
+                                  "indexes": f"Newer on Studio · read 3 Nov{Y}"}
+        assert page.js(BOTH) is None
+        page.click("#sync-go")
+        at_view(page, "going")
+        fake.at = 1
+        assert page.wait("document.querySelector('#sync-rows .sync-line').textContent === '9 of 15 songs'")
+        seen = {part: (r["state"], r["said"], r["bar"], r["tick"]) for part, r in rows(page).items()}
+        assert seen == {"library": ("now", "9 of 15 songs", "60%", False), "songbooks": ("done", "Up to date", None, True),
+                        "indexes": ("waiting", "Waiting", None, False)}
+        fake.at = 2
+        assert page.wait("document.querySelector('#sync-rows [data-part=indexes]').dataset.state === 'now'")
+        seen = {part: (r["state"], r["said"], r["bar"], r["tick"]) for part, r in rows(page).items()}
+        assert seen == {"library": ("done", "Up to date", None, True), "songbooks": ("done", "Up to date", None, True),
+                        "indexes": ("now", "Merging Ultimate Guitar: 600,000 of 1,200,000 tabs", "50%", False)}
+
+
+@in_chromium
+def test_the_panel_is_rows_in_a_box_over_one_wide_button_at_a_phones_width(served, tmp_path):
+    """The approved look (docs/superpowers/specs/2026-12-28-buttons-to-be-seen.md): each part a row of the song card's
+    kind, its glyph in a square, its switch at the end; what changed on both a row of its own; Sync as wide as they
+    are; the × a thumb's; nothing wider than the screen."""
+    fake = FakeSync(state=PHONE_STATE)
+    with opened(tmp_path, served(fake, sync="sheet") + "#sheet=sync", width=390, height=844, mobile=True) as page:
+        at_view(page, "what")
+        assert page.wait(COMPARED)
+        assert page.js(HEAD) == ["Sync with Studio", f"Last synced 2 Nov{Y}, 22:04"]
+        looks = page.js("""(() => {
+          const box = (s) => { const r = document.querySelector(s).getBoundingClientRect();
+                               return [r.left, r.right, r.width, r.height].map(Math.round); };
+          const parts = Array.from(document.querySelectorAll('#sync-parts .sync-part'));
+          const style = (s, p) => getComputedStyle(document.querySelector(s))[p];
+          return {parts: box('#sync-parts'), both: box('#sync-both'), go: box('#sync-go'), x: box('#sync-cancel'),
+                  rows: parts.map((p) => Math.round(p.getBoundingClientRect().height)),
+                  switches: parts.map((p) => { const r = p.querySelector('input').getBoundingClientRect();
+                                               return r.width > r.height && r.right > p.getBoundingClientRect().right - 20; }),
+                  glyphs: parts.every((p) => p.querySelector('.tile-ico svg.glyph') !== null),
+                  amber: style('#sync-both .sync-line', 'color') !== style('.sync-part-said', 'color'),
+                  own: style('#sync-sheet', 'backgroundColor') !== style('#sync-parts', 'backgroundColor'),
+                  over: document.getElementById('sync-sheet').scrollWidth - document.getElementById('sync-sheet').clientWidth};
+        })()""")
+        assert looks["parts"][:3] == looks["both"][:3] == looks["go"][:3], looks
+        assert looks["parts"][0] >= 12 and looks["parts"][1] <= 378 and looks["over"] == 0, looks
+        assert min(looks["rows"]) >= 54 and looks["go"][3] >= 48 and min(looks["x"][2:]) >= 40, looks
+        assert looks["switches"] == [True, True, True] and looks["glyphs"] and looks["amber"] and looks["own"], looks
 
 
 @in_chromium
@@ -886,7 +977,7 @@ def test_the_list_has_what_a_sync_brought_once_it_is_over(served, conn, tmp_path
         page.click("#sync-go")
         at_view(page, "going")
         if how == "hidden":
-            page.click("#sync-go")
+            page.click("#sync-cancel")
             assert page.wait(f"!{SHEET}.open")
         add_song(conn, "The Beatles", "Let It Be")
         conn.commit()
@@ -918,10 +1009,10 @@ def test_export_offers_the_parts_with_their_sizes_indexes_unticked_and_downloads
         assert page.js("[document.getElementById('sync-title').textContent, "
                        "document.getElementById('sync-sub').textContent]") == ["Export this library",
                                                                                f"Laptop · 111 songs · 3 Nov{Y}"]
-        assert page.js(PARTS_SAID) == [["Library · Your songs, their sheets and pages · 34 MB", True, False],
+        assert page.js(PARTS_SAID) == [["Library · Your songs and their sheets · 34 MB", True, False],
                                        ["Songbooks · 2 songbooks", True, False],
                                        ["Site catalogues · For searching offline · 207 MB", False, False]]
-        assert page.js("document.getElementById('sync-counts').hidden && document.getElementById('sync-chips').hidden")
+        assert page.js(BOTH) is None
         assert page.js("document.getElementById('sync-go').textContent") == "Export"
         page.click("#sync-go")
         link = "document.querySelector('#sync-status a[download]')"
@@ -990,7 +1081,7 @@ def test_import_sends_the_file_in_parts_then_syncs_as_with_a_file_with_no_arrow_
         assert page.wait("document.getElementById('sync-address').value !== ''")
         choose_file(page, picked)
         at_view(page, "what")
-        assert page.wait("!document.getElementById('sync-counts').hidden", 20)
+        assert page.wait(COMPARED, 20)
         assert fake.posted("/sync/import/open") == [{"size": 20 * MIB, "name": "Phone-03-11-26.caracole"}]
         assert fake.posted("/sync/import/part") == [{"at": 0, "size": 8 * MIB, "import": "fedcba9876543210"},
                                                     {"at": 8 * MIB, "size": 8 * MIB, "import": "fedcba9876543210"},
@@ -998,20 +1089,17 @@ def test_import_sends_the_file_in_parts_then_syncs_as_with_a_file_with_no_arrow_
         assert bytes(fake.received) == picked.read_bytes()
         assert fake.posted("/sync/import/compare") == [{"csrf": ["tok"], "import": ["fedcba9876543210"]}]
         assert page.js("document.getElementById('sync-title').textContent") == "Sync with a file from Phone"
-        assert page.js("document.querySelector('#sync-title .sync-name').textContent") == "Phone"
         assert page.js("document.getElementById('sync-sub').textContent").startswith(
             f"Phone-03-11-26.caracole · exported 3 Nov{Y}, 21:10")
-        assert page.js(PARTS_SAID) == [
-            ["Library · Its songs, sheets and pages · it takes nothing back · 5 changed in the file", True, False],
-            ["Songbooks · Its songbooks and their set lists · 2 changed in the file", True, False],
-            ["Site catalogues · Not in this file", False, True]]
-        assert page.js(COUNTS) == [["take", "5 to take"], ["both", "2 changed on both"]]  # no arrow out
-        assert page.js(CHIPS) == [["Compared", "done"], ["Your choice", ""], ["Library", ""], ["Songbooks", ""]]
+        assert page.js(PARTS_SAID) == [["Library · 3 to take", True, False], ["Songbooks · 2 to take", True, False],
+                                       ["Site catalogues · Not in this file", False, True]]  # nothing to give
+        assert page.js(BOTH) == ["2 songs changed on both", "You pick which version to keep"]
         fake.auto = True
         page.click("#sync-go")
         at_card(page)
         assert page.js(CARD)["heads"] == ["On this computer", "In the file"]
-        assert page.js(CARD)["keep"] == ["This computer", "File"]
+        assert [label for _, label in page.js(CARD)["keep"]] == ["Keep the version on this computer",
+                                                                 "Keep the version in the file"]
         assert (page.js(CARD)["here"], page.js(CARD)["there"]) == (
             ["Its auto sheet", "made on this computer from “song.mp3”, chords only"],
             ["Its auto sheet", "made on Phone from “song.mp3”, chords only"])
@@ -1019,18 +1107,46 @@ def test_import_sends_the_file_in_parts_then_syncs_as_with_a_file_with_no_arrow_
         page.click("#sync-keep-here")
         at_view(page, "done", timeout=15)
         assert fake.posted("/sync/apply")[0]["parts"] == ["library,songbooks"]
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Phone"
-        summary = page.js(SUMMARY)
-        assert [s["kind"] for s in summary] == ["taken", "conflicts", "songbooks", "left"]  # nothing given
-        # A conflict it left as it was (changed since) is no conflict settled: said with why, apart.
-        assert (summary[1]["said"], summary[1]["way"]) == ("1 conflict · this computer's kept", "left")
-        assert summary[3]["said"] == "1 change left as it was"
-        assert summary[3]["rows"] == [["Hotel California – Eagles", "kept here"]]
-        assert page.js("Array.from(document.querySelectorAll('#sync-devs .sync-dev')).map((d) => d.textContent)") == [
-            "This computer", "File"]
+        assert page.js("document.getElementById('sync-title').textContent") == "Synced with a file from Phone"
+        found = rows(page)
+        assert {part: (r["said"], r["tick"]) for part, r in found.items()} == {
+            "library": ("4 taken · 1 left", True), "songbooks": ("2 taken", True)}  # nothing given
+        assert [one["head"] for one in found["library"]["lists"]] == ["Taken from the file", "Left as it was"]
+        # A conflict it left as it was (changed since) is no version kept: said with why, apart; the other, kept here
+        # and taken all the same (this fake's sync), says whose version it is.
+        assert lists(found["library"])["left"] == [["Hotel California – Eagles", "kept here"]]
+        assert [r for r in lists(found["library"])["taken"] if "version kept" in json.dumps(r)] == []
         assert page.js("document.getElementById('sync-file-note').hidden") is False
         assert page.js("document.getElementById('sync-file-note').textContent").split() == (
-            'A file takes nothing back: no "given" arrow. To give your changes, export a file of your own.'.split())
+            "A file takes nothing back. To give your changes, export a file of your own.".split())
+
+
+@in_chromium
+def test_a_version_kept_here_over_a_files_is_said_though_a_file_takes_nothing(served, tmp_path):
+    """Both conflicts kept here at an import: the file takes nothing back, so neither is taken nor given; the row says
+    how many were kept, and its list whose version each is."""
+    over = sync_view("done", {"compare": ("done", "6 differences"), "take": ("done", "took 5"),
+                              "agree": ("done", "300 units the two agree on")},
+                     [u for u in TAKEN_GIVEN if u[1] == "taken" and u[0] != "song/oasis/wonderwall"], FILE_REPORT)
+    fake = FakeSync(views=[sync_view("queued", {}), over])
+    picked = tmp_path / "Phone-03-11-26.caracole"
+    picked.write_bytes(b"PK\x03\x04 a small file")
+    with opened(tmp_path, served(fake) + "#sheet=import") as page:
+        at_view(page, "what")
+        choose_file(page, picked)
+        assert page.wait(COMPARED, 20)
+        fake.auto = True
+        page.click("#sync-go")
+        at_card(page)
+        page.click("#sync-same")
+        page.click("#sync-keep-here")
+        at_view(page, "done", timeout=15)
+        library = rows(page)["library"]
+        assert library["said"] == "3 taken · 2 kept" and library["tick"]
+        assert lists(library)["kept"] == [
+            ["Hotel California – Eagles", "Changed on both, this computer's version kept: its own key A minor, capo 2; "
+                                          "its sheet UG · tab 1234567"],
+            ["Wonderwall – Oasis", "Changed on both, this computer's version kept"]]  # its card was never read
 
 
 @in_chromium
@@ -1058,7 +1174,7 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
             page.js("location.hash = '#sheet=import'")
             at_view(page, "what")
             choose_file(page, small)
-            assert page.wait("!document.getElementById('sync-counts').hidden", 20), page.js(STATUS)
+            assert page.wait(COMPARED, 20), page.js(STATUS)
             if shut:
                 page.click(shut)
                 assert page.wait(f"!{SHEET}.open")
@@ -1075,7 +1191,7 @@ def test_a_file_cancelled_left_or_refused_is_let_go_so_the_next_one_is_sent_at_o
         choose_file(page, small)
         assert page.wait(f"{STATUS} === {json.dumps(older)}")
         choose_file(page, small)
-        assert page.wait("!document.getElementById('sync-counts').hidden", 20), page.js(STATUS)
+        assert page.wait(COMPARED, 20), page.js(STATUS)
         assert len(fake.posted("/sync/import/open")) == 5 and fake.posted("/sync/apply") == []
 
 
@@ -1145,16 +1261,18 @@ def test_a_sync_whose_indexes_or_pages_failed_says_so_with_no_tick_and_a_row_of_
     with opened(tmp_path, url, width=390 if phone else 1280, height=844, mobile=phone) as page:
         sync_through(page, fake)
         # Its changes were taken and given: synced, on either device, though a later stage failed.
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        assert page.js("document.getElementById('sync-check').hidden") is True, "no tick over a failure"
+        assert page.js("document.getElementById('sync-title').textContent") == "Synced with Studio"
         assert page.js(STATUS) == words + "."
         assert page.js("document.getElementById('sync-status').dataset.tone") == "failed"
-        summary = page.js(SUMMARY)
-        assert [s["kind"] for s in summary] == ["taken", "given", "conflicts", "songbooks",
-                                                "pages" if mirror else "indexes"]
-        assert (summary[4]["said"], summary[4]["rows"]) == (
-            ("Pages not brought up to date", [["Copy", words]]) if mirror
-            else ("Catalogues not brought up to date", [["Catalogues", words]]))
+        found = rows(page)
+        assert {part: r["tick"] for part, r in found.items()} == {
+            "library": not mirror, "songbooks": True, "indexes": mirror}, "no tick over a failure, one where all came"
+        assert found["library"]["said"] == "4 taken · 3 given" and found["songbooks"]["said"] == "2 taken"
+        if mirror:
+            assert lists(found["library"])["pages"] == [["Copy", words]] and found["indexes"]["said"] == "Nothing new"
+        else:
+            assert (found["indexes"]["said"], found["indexes"]["state"]) == ("Not brought up to date", "failed")
+            assert lists(found["indexes"])["indexes"] == [["Catalogues", words]]
 
 
 @in_chromium
@@ -1166,9 +1284,11 @@ def test_a_sync_refused_before_any_change_lists_no_conflict_as_kept(served, tmp_
     fake = FakeSync(views=[sync_view("queued", {}), over])
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
-        assert page.js("document.getElementById('sync-title').textContent") == "Not synced with: Studio"
-        assert page.js(SUMMARY) == []
-        assert page.js("document.querySelector('#sync-done .sync-note').textContent") == "Nothing was taken or given."
+        assert page.js("document.getElementById('sync-title').textContent") == "Not synced with Studio"
+        assert [(r["part"], r["said"], r["state"], r["tick"], r["lists"]) for r in page.js(ROWS)] == [
+            ("library", "Nothing taken or given", "failed", False, []),
+            ("songbooks", "Nothing taken or given", "failed", False, []),
+            ("indexes", "Not brought up to date", "failed", False, [])]
 
 
 @in_chromium
@@ -1181,12 +1301,10 @@ def test_a_conflict_is_kept_only_where_its_side_was_taken_or_given(served, tmp_p
     fake = FakeSync(views=VIEWS[:-1] + [over])
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
-        conflicts = [s for s in page.js(SUMMARY) if s["kind"] == "conflicts"]
-        chosen = {d["id"]: side for d, side in zip([d for d in DIFFERENCES if d["proposal"] == "conflict"],
-                                                   ("here", "there"))}
-        kept = [u for u, side in chosen.items() if side == "there" and u in {t[0] for t in units}]
-        assert len(conflicts) == 1 and len(conflicts[0]["rows"]) == len(kept) == 1
-        assert conflicts[0]["said"] == "1 conflict · Studio's kept"
+        library = rows(page)["library"]
+        kept = [r for one in library["lists"] for r in one["rows"] if "version kept" in json.dumps(r)]
+        assert kept == [["Wonderwall – Oasis", "Changed on both, Studio's version kept: its lyrics found"]]
+        assert library["said"] == "4 taken" and library["tick"] is False
 
 
 @in_chromium
@@ -1199,8 +1317,10 @@ def test_a_sync_that_took_and_gave_nothing_before_its_indexes_failed_is_not_sync
     url = served(fake, sync="sheet" if phone else "tab") + "#sheet=sync"
     with opened(tmp_path, url, width=390 if phone else 1280, height=844, mobile=phone) as page:
         sync_through(page, fake)
-        assert page.js("document.getElementById('sync-title').textContent") == "Not synced with: Studio"
-        assert page.js("document.getElementById('sync-check').hidden") is True
+        assert page.js("document.getElementById('sync-title').textContent") == "Not synced with Studio"
+        assert {part: (r["said"], r["tick"]) for part, r in rows(page).items()} == {
+            "library": ("Nothing new", True), "songbooks": ("Nothing new", True),
+            "indexes": ("Not brought up to date", False)}
         assert page.js(STATUS) == INDEX_FAILED + "."
 
 
@@ -1233,8 +1353,8 @@ def test_a_sync_whose_give_failed_after_its_take_is_synced_on_the_sheet_and_shar
     url = served(fake, sync="sheet" if phone else "tab") + "#sheet=sync"
     with opened(tmp_path, url, width=390 if phone else 1280, height=844, mobile=phone) as page:
         sync_through(page, fake)
-        assert page.js("document.getElementById('sync-title').textContent") == "Synced with: Studio"
-        assert page.js("document.getElementById('sync-check').hidden") is True
+        assert page.js("document.getElementById('sync-title').textContent") == "Synced with Studio"
+        assert not any(r["tick"] for r in page.js(ROWS))
 
 
 @in_chromium
@@ -1246,7 +1366,7 @@ def test_a_sync_whose_give_failed_with_nothing_shared_is_not_synced_on_the_sheet
     fake = FakeSync(views=VIEWS[:-1] + [over])
     with opened(tmp_path, served(fake) + "#sheet=sync") as page:
         sync_through(page, fake)
-        assert page.js("document.getElementById('sync-title').textContent") == "Not synced with: Studio"
+        assert page.js("document.getElementById('sync-title').textContent") == "Not synced with Studio"
 
 
 # --- one side behind (docs/superpowers/specs/2026-12-04-behind-and-starting.md, part 1) ------------------------------

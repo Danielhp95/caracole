@@ -1951,21 +1951,6 @@ def lacuerda_artist(conn: sqlite3.Connection, slug: str) -> SiteArtist | None:
     return _lacuerda_artist(conn, hit)
 
 
-def lacuerda_artist_named(conn: sqlite3.Connection, name: str) -> SiteArtist | None:
-    """One artist of LaCuerda's index by their name, as LaCuerda writes it or as you do (``lacuerda_index.name_key``,
-    of each of the name's forms too), as ``lacuerda_artist`` gives them: the one the index holds most of; None
-    for a name it has no artist by."""
-    from caracole.lacuerda_index import name_key
-
-    keys = [k for k in dict.fromkeys([name_key(name), *(name_key(f) for f in name_forms(name))]) if k]
-    if not keys:
-        return None
-    marks = ", ".join("?" for _ in keys)
-    row = conn.execute(f"SELECT artist_slug FROM lacuerda_index WHERE artist_key IN ({marks}) GROUP BY artist_slug "
-                       "ORDER BY COUNT(*) DESC, artist_slug LIMIT 1", keys).fetchone()
-    return lacuerda_artist(conn, row[0]) if row is not None else None
-
-
 def lacuerda_songs(conn: sqlite3.Connection, slug: str, *, title: str | None = None) -> list[SiteHit]:
     """The songs LaCuerda's index holds of an artist, most popular first, as LaCuerda orders them; none
     until caracole has read their page. With ``title``, only those whose title it matches, best first."""

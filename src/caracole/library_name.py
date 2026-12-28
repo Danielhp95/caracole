@@ -41,6 +41,7 @@ LABEL_LIMIT = 40  # characters of a badge
 TEMPORARY = ("/tmp", "/var/tmp", "/dev/shm")
 TEMPORARY_VARIABLES = ("TMPDIR", "TEMP", "TMP")
 BADGE_TITLE = "Scratch"  # the badge's tooltip
+PHONE = "Phone"  # the badge the phone's own pages name their library with (LibraryName.kt): in the tab's title alone
 SCRATCH_COLOUR = "#7a4c00"  # base.css's --wanted, light: the badge's colour, and its icon's
 # The tab's icon of a library with a badge: the logo in white and gold on the badge's colour.
 SCRATCH_LINK = page_icon.link(page_icon.icon(SCRATCH_COLOUR, "#fff", "#f2b35a"))
@@ -60,9 +61,16 @@ class LibraryName:
 
     def markup(self, tag: str = "span") -> str:
         """The name, and the badge after it, for a page's header (base.css's ``.libname``), escaped."""
-        badge = (f' <span class="scratch" title="{BADGE_TITLE}">{escape(self.badge, quote=True)}</span>'
-                 if self.badge else "")
+        badge = f" {self._scratch()}" if self.badge else ""
         return f'<{tag} class="libname"><span class="name">{escape(self.name, quote=True)}</span>{badge}</{tag}>'
+
+    def pill(self) -> str:
+        """The badge alone, for a small page's head (web/pages.py), escaped; none for the phone's, which every one of
+        its pages would say."""
+        return self._scratch() if self.badge and self.badge != PHONE else ""
+
+    def _scratch(self) -> str:
+        return f'<span class="scratch" title="{BADGE_TITLE}">{escape(self.badge or "", quote=True)}</span>'
 
     def icon(self) -> str:
         """The page's icon, for its head: caracole's, or, with a badge, the same logo on the badge's colour."""

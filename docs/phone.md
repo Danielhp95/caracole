@@ -60,8 +60,8 @@ Without a computer the app works [by itself](#without-a-computer). With caracole
 The app has no title bar: the library page's tabs end in **Sync** and **⋮** (Settings), and the
 library's name is the page's title (the computer's, once a sync gave it).
 
-The phone and the computer have one version number. The library page's last line names the
-caracole that made it ("Updated by caracole 0.9.9 · 4 Dec, 10:43."), on either side. Settings
+The phone and the computer have one version number. The library page's foot, **About this
+library**, names the caracole that made it (Version 0.9.9, Updated 4 Dec, 10:43), on either side. Settings
 shows the app's version at its foot, and, under the computer's address once a sync has asked it,
 the computer's ("Desk · caracole 0.9.9").
 
@@ -82,8 +82,10 @@ same download as its first row. On mobile data it asks first.
 The catalogues are made on the author's computer and published once a week, so a download is
 usually a week old at most. Settings shows the date of the ones you have. Tap again to
 get newer ones; it says "Up to date" when there are none. Once you have them, the app looks once
-a week, on Wi-Fi, whether newer ones are out, and says so in Settings and once on the library page;
+a week, on Wi-Fi, whether newer ones are out, and says so in Settings and in a card at the top of the
+library page, with **Download** and **Not now**;
 nothing downloads until you tap, and Settings' **Look for newer ones weekly** turns the look off.
+You can go on using the app while they download, and look songs up or redraw your sheets meanwhile.
 Otherwise nothing is asked of GitHub until you tap. If the newest file is for a different version of the app, it says so: update the app, or
 wait for new catalogues. Your own songs, sheets and lookups don't depend on them.
 
@@ -178,8 +180,8 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   Output) hand a JSON file to Android's share sheet, to send to whoever is helping: the requests,
   what each asked which site, and this phone's records of the song, the same file the computer
   saves ([usage](usage.md#journal)). The form token and the computer's address are left out.
-- Sharing to caracole from another app: a song from Spotify, Apple Music, TIDAL, YouTube, Deezer
-  or Shazam to look it up, or a Guitar Pro file or score to file under its song.
+- Sharing to caracole from another app: a song or an artist from Spotify, Apple Music, TIDAL,
+  YouTube, Deezer or Shazam to look them up, or a Guitar Pro file or score to file under its song.
 - Backups, daily and before each sync (Settings › Backups).
 - Pinch to change the text size, or use − and + beside Text size in Settings.
 - On an arm64 phone, a search with no sheet on the sites suggests YouTube's first video, as the
@@ -212,7 +214,7 @@ the app says "this phone's caracole has no yt-dlp") and the chord models: Settin
 audio** downloads them.
 
 Paste the video into the request form's YouTube field, or into a song's card and tap **Make
-sheet**, or share it from the YouTube app and tap **Make its sheet from this video**. The phone
+sheet**, or share it from the YouTube app and tap **Make it from this video**. The phone
 downloads the audio with yt-dlp, asks the lyrics sites for the words, works out the chords and
 keeps the sheet, with the audio as the song's recording (about 1 MB a minute): the sheet plays it,
 and **Remove** on the song's card deletes it. It works on Wi-Fi or mobile data. A song that has a sheet

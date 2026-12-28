@@ -7,7 +7,7 @@ import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaFind
 import io.github.danielhp95.caracole.core.py.Py
 
 /**
- * search.lacuerda_unlisted on the phone (/api/search's `lacuerda_unlisted`, the server's Found): for a query
+ * search.lacuerda_unlisted on the phone (the page LaCuerdaSearch.pageWanted reads by a name): for a query
  * LaCuerda's index has no artist by, while it hasn't read whole the listing of the letter their name would be in
  * (LaCuerda.unreadLetter), the name whose page can tell whether LaCuerda has them, and that letter as LaCuerda's menu
  * names it ("E"); null when the index can tell.
@@ -21,8 +21,8 @@ import io.github.danielhp95.caracole.core.py.Py
  * name starts or ends the query ([namedAtAnEnd]); else the query less a title an index knows at its end or its start
  * ([lessATitle]); else the query. With `artist` (`caracole search --artist NAME`'s) the query is the name. A name
  * LaCuerda's listings give, under any of its spellings, is no page to read (LaCuerda.artistSlugs).
- * vectors/web/api_search.jsonl and api_search_gate.jsonl hold it to Python's answers
- * (tests/test_conformance_search.py, tests/test_conformance_lookup_routes.py).
+ * vectors/search/lacuerda.jsonl and vectors/lookup/lacuerda_gate.jsonl hold it to Python's answers
+ * (tests/test_conformance_search.py, tests/test_conformance_lacuerda_lookups.py).
  */
 object LaCuerdaUnlisted {
     /** search.TITLE_WORDS: a title at a query's end that leaves the rest as its artist is two words at least. */

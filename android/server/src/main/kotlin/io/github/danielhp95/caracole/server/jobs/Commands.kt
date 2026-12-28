@@ -268,11 +268,10 @@ object JobCommands {
     fun lacuerdaArtistSteps(slug: String, name: String): List<Command> =
         listOf(Command("Reading $name's page on LaCuerda", listOf("lacuerda", "--artist=$slug")))
 
-    /** Ask LaCuerda's search for a query's songs now: `caracole lacuerda --search --progress`, one request; [auto],
-     * sent by the page by itself (`--auto`). */
-    fun lacuerdaSearchSteps(query: String, auto: Boolean): List<Command> =
-        listOf(Command("Searching LaCuerda",
-                       listOf("lacuerda", "--search=$query", "--progress") + if (auto) listOf("--auto") else emptyList()))
+    /** Ask LaCuerda for what a query wants now, an artist's page or its search of the songs: `caracole lacuerda
+     * --search --progress` (LaCuerdaSearch). */
+    fun lacuerdaSearchSteps(query: String): List<Command> =
+        listOf(Command("Searching LaCuerda", listOf("lacuerda", "--search=$query", "--progress")))
 
     /** Look a song's lyrics up now under [name] ("Artist - Title", the one typed): `caracole lyrics --song --as`,
      * no `--progress` and no stages, its line its last line (jobs.lyrics_search_steps). */

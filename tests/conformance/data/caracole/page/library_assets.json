@@ -5,6 +5,7 @@
   "card.js",
   "message.js",
   "library.js",
+  "after.js",
   "select.js",
   "tabs.js",
   "songbooks.js",
@@ -20,6 +21,7 @@
   "library.css",
   "filter.css",
   "rows.css",
+  "tiles.css",
   "card.css",
   "steps.css",
   "library-screens.css",
@@ -27,7 +29,8 @@
   "sites.css",
   "sync.css",
   "requests.css",
-  "message.css"
+  "message.css",
+  "after.css"
  ],
  "TEMPLATES": [
   "head.html",

@@ -96,7 +96,7 @@ object QueueReplay : AreaReplay {
                                                           (kw["seen"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList(),
                                                           b("drop", false))
                 "lacuerda_artist_steps" -> JobCommands.lacuerdaArtistSteps(a[0], a[1])
-                "lacuerda_search_steps" -> JobCommands.lacuerdaSearchSteps(a[0], b("auto", false))
+                "lacuerda_search_steps" -> JobCommands.lacuerdaSearchSteps(a[0])
                 "harptabs_artist_steps" -> JobCommands.harptabsArtistSteps(a[0], a[1])
                 "ug_link_steps" -> JobCommands.ugLinkSteps(a[0])
                 else -> throw IllegalArgumentException("no builder ${r.fn}")

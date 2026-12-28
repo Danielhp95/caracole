@@ -411,6 +411,29 @@ class Reading:
         """The symbols the tab was read by, as it writes them: "b blow · d draw · * bend · (w) wah"."""
         return " · ".join(f"{text} {word}" for text, word in self.symbols())
 
+    def written(self) -> str:
+        """How it writes a hole blown and a hole drawn, the 4: "4 blow, -4 draw", each by the mark the tab uses most for
+        it, else its notation's own."""
+        return ", ".join(f"{on} {breath}" for breath in BREATHS if (on := self._on_four(breath)))
+
+    def _on_four(self, breath: str) -> str:
+        used: Counter[tuple[str, str]] = Counter()
+        for (text, means, at, _), times in self.used:
+            if means == breath:
+                used[text, at] += times
+        if used:
+            text, at = max(used.items(), key=lambda kv: kv[1])[0]
+        elif self.notation.bare == breath:
+            return "4"
+        else:
+            text, at = next(((s.text, s.at) for s in self.notation.symbols if s.means == breath), ("", ""))
+        return {"bare": "4", "before": f"{text}4", "around": f"{text[:1]}4{text[1:]}", "after": f"4{text}",
+                "between": f"4{text}4"}.get(at, "")
+
+    def others(self) -> str:
+        """The symbols the tab was read by that say no breath: "* bend · (w) wah"."""
+        return " · ".join(f"{text} {word}" for text, word in self.symbols() if word not in BREATHS)
+
     def symbols(self) -> list[tuple[str, str]]:
         """The symbols the tab was read by, each as it writes it most, and what it means in words: ``("b",
         "blow")``, ``("' or b", "bend")``, ``("4", "blow")`` for a hole written alone, ``("(4)", "draw")`` for one in

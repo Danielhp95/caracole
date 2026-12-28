@@ -1,7 +1,7 @@
 """A search lists your songs first, the sites when you ask: the owner's choice of 2026-11-30.
 
-Typing lists your songs alone and asks nothing, not even /api/search (a local read): one button under them ("More by
-… on the sites" when the query is an artist's name, else "Search the sites for …"), or Enter, brings the sites'
+Typing lists your songs alone and asks nothing, not even /api/search (a local read): one tile under them ("More by …"
+when the query is an artist's name, else "Search the sites", over the query), or Enter, brings the sites'
 results; a query none of yours match goes there by itself, so a request still takes one search. In the sites' results
 every song of yours that matches comes before the sites' songs, and Escape goes back, keeping the query. Offline, the sites' results still list (the indexes are
 local), and a site's Fetch waits for a network.
@@ -10,9 +10,11 @@ local), and a site's Fetch waits for a network.
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 
+import pytest
 from helpers.browser import CHROMIUM_MARKS
-from helpers.library_search import IN_SITES, SITES_LINE, into_sites
+from helpers.library_search import IN_SITES, MORE_LINE, SITES_LINE, into_sites
 
 
 from test_web_page_search import (  # noqa: F401  (fixtures)
@@ -21,6 +23,11 @@ from test_web_page_search import (  # noqa: F401  (fixtures)
 pytestmark = CHROMIUM_MARKS
 
 EAGLES = [("eagles", "hotel-california", 3), ("eagles", "take-it-easy", 2)]
+
+
+def tile(button):
+    """A tile's name and the line under it."""
+    return f"[...{button}.querySelector('.tile-words').children].map((c) => c.textContent)"
 
 
 def quiet(page, seconds=2.0):
@@ -42,7 +49,52 @@ def test_typing_lists_your_songs_alone_and_asks_no_search(cfg, live, browser):  
     assert browser.js("[...document.querySelectorAll('#list article h3')].map((h) => h.textContent)") == [
         "Hotel California"]
     assert browser.js(STATUS) == "Your songs only · Enter searches the sites too"
-    assert browser.js(f"{SITES_LINE}.textContent") == "Search the sites for “hotel” ›"
+    assert browser.js(tile(SITES_LINE)) == ["Search the sites", "“hotel” · 6 sites"]
+
+
+# A tile as a song's own play tiles: on the card's surface, its glyph in its square, a chevron at its end, the list's
+# whole width, 54 px high or more.
+LOOKS = """(() => { const b = %s, s = getComputedStyle(b), box = b.getBoundingClientRect();
+  return { classes: b.className, glyph: Boolean(b.querySelector('.tile-ico svg.glyph')),
+           chevron: b.lastElementChild.matches('svg.glyph'), filled: s.backgroundColor !== 'rgba(0, 0, 0, 0)',
+           wide: Math.round(box.width) >= Math.round(document.querySelector('#list .lines').getBoundingClientRect().width),
+           tall: box.height >= 54 }; })()"""
+TILE = {"classes": "card-row search-tile", "glyph": True, "chevron": True, "filled": True, "wide": True, "tall": True}
+
+
+def test_the_way_to_the_sites_is_a_tile(cfg, live, browser):  # noqa: F811
+    # The owner's pick 1B of 2026-12-28: it was the accent's words alone, no button to be seen.
+    base, _, asked = live
+    sites(cfg, ug=EAGLES)
+    library(cfg, ("Eagles", "Hotel California"), ("Radiohead", "Creep"))
+    browser.open(base)
+    search(browser, "hotel")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    assert browser.js(LOOKS % SITES_LINE) == TILE
+    # An artist's name: the same tile ends their group, for their songs on the sites; one tile, never both.
+    search(browser, "eagles")
+    assert browser.wait(f"{MORE_LINE} !== null")
+    assert browser.js(tile(MORE_LINE)) == ["More by Eagles", "On 6 sites"]
+    assert browser.js(LOOKS % MORE_LINE) == TILE and browser.js(f"{SITES_LINE}") is None
+    assert asked.queries() == []
+    browser.click("#list .more-sites button")
+    assert browser.wait(IN_SITES)
+
+
+@pytest.mark.parametrize("off, count", [(("ireal", "gametabs"), "4 sites"),
+                                        (("ireal", "gametabs", "gtptabs", "harptabs", "lacuerda"), "1 site")])
+def test_the_tile_counts_the_sites_that_are_on(cfg, live, browser, off, count):  # noqa: F811
+    base, _, _ = live
+    for site in off:
+        cfg.providers[site] = replace(cfg.providers[site], enabled=False)
+    library(cfg, ("Eagles", "Hotel California"))
+    browser.open(base)
+    search(browser, "hotel")
+    assert browser.wait(f"{SITES_LINE} !== null")
+    assert browser.js(tile(SITES_LINE))[1] == f"“hotel” · {count}"
+    search(browser, "eagles")
+    assert browser.wait(f"{MORE_LINE} !== null")
+    assert browser.js(tile(MORE_LINE))[1] == f"On {count}"
 
 
 def test_every_song_of_yours_comes_before_the_sites(cfg, live, browser):  # noqa: F811

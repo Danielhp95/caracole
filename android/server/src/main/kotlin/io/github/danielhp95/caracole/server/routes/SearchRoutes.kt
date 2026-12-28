@@ -32,16 +32,16 @@ import java.time.Instant
  * own database, so that the library page's search box works with the computer off.
  *
  *     GET /api/search?q=&box=  your library and the site catalogues, as JSON, for a search box (`box`, the id its
- *                              page made): search_routes.py's answer, key for key, with the LaCuerda page to read
- *                              (`lacuerda_unlisted`), the artists UG's artist directory names whose page caracole
- *                              hasn't read (`ug_directory`, each with whether Read their page on UG, `POST /ug/link`,
- *                              may go now) and whether LaCuerda's own search may be sent (`lacuerda_search`,
- *                              its gate at [clock]'s time; null with [searchesLacuerda] false), the `progression`
+ *                              page made): search_routes.py's answer, key for key, with the artists UG's artist
+ *                              directory names whose page caracole hasn't read (`ug_directory`, each with whether Read
+ *                              their page on UG, `POST /ug/link`, may go now) and whether LaCuerda may be asked for it
+ *                              (`lacuerda_search`, its gate at [clock]'s time; null with [searchesLacuerda] false),
+ *                              the `progression`
  *                              the query types or names (the songs' progressions' records), and YouTube's first
  *                              video for a query with no sheet on the sites (`youtube`, its gate read as [youtube]
  *                              says, null with none: `names` then read with the video's title and channel)
  *     GET /api/artist?key=     an artist of the offline index: their songs, most tabbed first, 50 from `offset`, and
- *                              yours by them; `?lacuerda=SLUG` (`?lacuerda_name=NAME`), a LaCuerda artist's songs the
+ *                              yours by them; `?lacuerda=SLUG`, a LaCuerda artist's songs the
  *                              index holds; `?harptabs=PATH`, a harptabs.com artist's
  *
  * A query is its words joined by one space, cut at 200 code points; one of fewer than three letters or digits (two
@@ -76,7 +76,7 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
     override val routes: List<Route> = listOf(
         Route("GET", "/api/search", "your library and the site catalogues, as JSON, for a search box (box)",
               get = GetAnswer { search(PyUrl.query(it.target)) }),
-        Route("GET", "/api/artist", "an artist of an offline catalogue (key, lacuerda, lacuerda_name, harptabs): their " +
+        Route("GET", "/api/artist", "an artist of an offline catalogue (key, lacuerda, harptabs): their " +
                   "songs, and yours by them", get = GetAnswer { artist(PyUrl.query(it.target)) }),
     )
 
@@ -114,12 +114,17 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
      * phone's own that shows a search (ShareRoutes' page of a song shared to the app): the same answer, read alone,
      * with no search of a box beside it and none to stop it. Refused (503) when the database can't be read.
      */
-    internal fun answer(q: String): JsonObject = searches.alone {
+    internal fun answer(q: String): JsonObject = alone(youtube) { it.answer(q) }
+
+    /** What the catalogues hold of the artist [name] names ([Found.theirs]), read as [answer] is. */
+    internal fun theirs(name: String): JsonObject = alone({ null }) { it.theirs(name) }
+
+    private fun alone(asked: () -> YouTubeAsked?, read: (Found) -> JsonObject): JsonObject = searches.alone {
         try {
-            val yt = youtube()
+            val yt = asked()
             database.read { db ->
                 val config = PhoneConfig.read(db)
-                Found(db, on(config), cards, forms, answers, {}, config, searchesLacuerda, clock(), cacheDir, yt).answer(q)
+                read(Found(db, on(config), cards, forms, answers, {}, config, searchesLacuerda, clock(), cacheDir, yt))
             }
         } catch (e: Exception) {
             if (!unreadable(e)) throw e
@@ -130,9 +135,7 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
     /** search_routes._artist: harptabs.com's before LaCuerda's, LaCuerda's before UG's; each field stripped. */
     private fun artist(asked: Map<String, String>): Response {
         if ("harptabs" in asked) return harptabsArtist(Py.strip(asked.getValue("harptabs")))
-        if ("lacuerda" in asked || "lacuerda_name" in asked) {
-            return lacuerdaArtist(Py.strip(asked["lacuerda"] ?: ""), Py.split(asked["lacuerda_name"] ?: "").joinToString(" "))
-        }
+        if ("lacuerda" in asked) return lacuerdaArtist(Py.strip(asked.getValue("lacuerda")))
         return ugArtist(Py.strip(asked["key"] ?: ""), Py.strip(asked["offset"] ?: "0"))
     }
 
@@ -146,9 +149,9 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
     }
 
     /** search_routes.api_lacuerda_artist. */
-    private fun lacuerdaArtist(slug: String, name: String): Response {
-        if (slug.isEmpty() && name.isEmpty()) return jsonResponse(400, obj("error" to "Which artist? The address names none."))
-        return artistAlone { it.lacuerda(slug, name) }
+    private fun lacuerdaArtist(slug: String): Response {
+        if (slug.isEmpty()) return jsonResponse(400, obj("error" to "Which artist? The address names none."))
+        return artistAlone { it.lacuerda(slug) }
     }
 
     /** search_routes.api_harptabs_artist. */

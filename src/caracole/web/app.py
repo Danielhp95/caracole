@@ -9,7 +9,7 @@ Fetch now), review_routes.py (the picker), jobs_routes.py (the Requests tab's da
 search_routes.py (search as you type, a song looked up now, a LaCuerda artist's page
 read, LaCuerda's own search), remove_routes.py (Remove), songbook_routes.py (the songbook forms), export_routes.py (a
 sheet's PDF in the version its viewer was left in, downloaded at once, and Make this my version), versions_routes.py
-(a sheet's Ultimate Guitar versions: Make this the one, Keep it, back to caracole's pick), harmonica_routes.py (how
+(a sheet's Ultimate Guitar versions: Make it the default, Keep it, back to caracole's pick), harmonica_routes.py (how
 a harmonica tab is read: its readings, one pinned, back to caracole's guess), guitar_routes.py
 (a song's Guitar Pro file in the browser, and alphaTab's bundle), offline_routes.py (what caracole's Android
 app copies of the library, and the library page it starts from), peer_routes.py (this library's units, for another
@@ -230,10 +230,11 @@ def html_response(status: int, html: str, *, csp: str = pages.PAGE_CSP) -> Respo
     return Response(status, html.encode("utf-8"), [("Content-Type", HTML), ("Content-Security-Policy", csp)])
 
 
-def message_response(status: int, title: str, message: str, *, library_name: LibraryName | None = None) -> Response:
-    """A message page (pages.py's), and the message as data for a page's script; ``library_name``, the library the
-    server shows, on the page."""
-    response = html_response(status, pages.message_page(title, message, library_name=library_name))
+def message_response(status: int, title: str, message: str, *, link: tuple[str, str] | None = None,
+                     library_name: LibraryName | None = None) -> Response:
+    """A message page (pages.py's), with ``link``, where else to go, and the message as data for a page's script;
+    ``library_name``, the library the server shows, on the page."""
+    response = html_response(status, pages.message_page(title, message, link=link, library_name=library_name))
     response.data = {"error": message}
     return response
 
@@ -347,15 +348,15 @@ class WebApp:
         # The library page's data, kept between requests until anything it reads changes (library_kept.py)
         self.library = KeptLibrary()
 
-    def message(self, status: int, title: str, message: str) -> Response:
+    def message(self, status: int, title: str, message: str, link: tuple[str, str] | None = None) -> Response:
         """``message_response``, its page saying the library the server shows."""
-        return message_response(status, title, message, library_name=self.library_name)
+        return message_response(status, title, message, link=link, library_name=self.library_name)
 
     def handle(self, request: Request) -> Response:
         try:
             response = self._route(request)
         except Refused as e:  # a route's refusal: its page, or, to the page's script, data
-            response = self.message(e.status, e.title, e.message)
+            response = self.message(e.status, e.title, e.message, e.link)
         return self._answered(request, response)
 
     def _answered(self, request: Request, response: Response) -> Response:

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.lookups.CataloguesRunner
 import kotlinx.coroutines.CoroutineScope
@@ -11,16 +12,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 
 /**
- * The site catalogues' download as a screen asks it (Settings' row, the library's Getting started card), one way for
+ * The site catalogues' download as a screen asks it (Settings' row, the library page's Download), one way for
  * both: the job queued ([download]: the go-ahead on a metered network with `meteredOk`), its line said as it goes
  * ([say]: "Downloading · 31 of 52 MB"), its end handed over ([ended]), and the question a metered network's stop asks
  * ("52 MB on a metered network?", SiteCatalogues.question), whoever queued the job, until it is answered
  * ([Settings.cataloguesAnswered]). [follow] picks up the newest catalogues job (the Journal's Try again, a tap before
  * the screen was left); [close] takes the question's window away unanswered, so the next screen asks it again.
- * [canStop] is told whether the job followed may be stopped now (its download: Job.stoppable), and [stop] asks it to
- * (JobQueue.stop): it ends "Stopped: nothing was installed", its file deleted, and the next tap downloads again.
+ * [queued] is given the job as the pages follow one (JobViews.view), the go-ahead's too: the library page's row.
+ * [full] says a queue with no room for it, [say]'s by default. [canStop] is told whether the job followed may be
+ * stopped now (its download: Job.stoppable), and [stop] asks it to (JobQueue.stop): it ends "Stopped: nothing was
+ * installed", its file deleted, and the next tap downloads again.
  * [scope] is the screen's scope as it is now (Settings makes a new one at each start).
  */
 class CataloguesFlow(
@@ -28,9 +32,11 @@ class CataloguesFlow(
     private val scope: () -> CoroutineScope,
     private val settings: Settings,
     private val phone: suspend () -> Phone?,
-    private val say: (String) -> Unit,
+    private val say: (String) -> Unit = {},
     private val canStop: (Boolean) -> Unit = {},
-    private val ended: (Job) -> Unit,
+    private val queued: (JsonObject) -> Unit = {},
+    private val full: (String) -> Unit = say,
+    private val ended: (Job) -> Unit = {},
 ) {
     /** The catalogues' job followed now, if any. */
     private var following: kotlinx.coroutines.Job? = null
@@ -48,8 +54,9 @@ class CataloguesFlow(
             val phone = phone() ?: return@launch
             val job = withContext(Dispatchers.IO) { SiteCatalogues.queue(phone, meteredOk) }
             if (job == null) {
-                say(activity.getString(R.string.catalogues_queue_full))
+                full(activity.getString(R.string.catalogues_queue_full))
             } else {
+                queued(JobViews.view(job, phone.queue))
                 follow(job.id)
             }
         }
@@ -155,8 +162,7 @@ class CataloguesFlow(
      * behind ("Queued · after the sync (Updating the catalogues · …)", JobViews.behind). */
     private fun lineOf(phone: Phone, job: Job): String {
         val jobs = phone.queue.snapshot()
-        val ahead = if (job.state == Job.QUEUED) jobs.count { it.active && it.id < job.id } else 0
-        return JobViews.line(job, ahead, behind = JobViews.behind(job, jobs)).text
+        return JobViews.line(job, JobQueue.ahead(job, jobs), behind = JobViews.behind(job, jobs)).text
     }
 
     private companion object {

@@ -123,7 +123,7 @@
   const SAYS = {
     keep: "it fetches this version from UG and keeps it beside the sheet.",
     choose: "this version becomes the song's sheet, PDF and songbook entry.",
-    clear: "the song goes back to our pick, the best rated version with lyrics.",
+    clear: "caracole picks the version again, the best rated one with lyrics.",
   };
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -405,9 +405,9 @@
         todo.hidden = todo.children.length === 0;
         items.appendChild(li);
       }
-      if (!served && vHere && !vHere.chosen && !vHere.gone) vAction(acts, "Make this the one", "choose", vHere.tab);
+      if (!served && vHere && !vHere.chosen && !vHere.gone) vAction(acts, "Make it the default", "choose", vHere.tab);
       // Where no row above offers it: from a file, or served with caracole's pick the one in use, not kept or gone.
-      if (pinned && !(served && pick && pick.page && !pick.chosen)) vAction(acts, "Back to our pick", "clear", null);
+      if (pinned && !(served && pick && pick.page && !pick.chosen)) vAction(acts, "Let caracole pick", "clear", null);
       acts.hidden = acts.children.length === 0;
       if (!items.children.length) chords.remove();  // no sheet and no version: a page of another kind's
       // Then each other kind the song keeps, a row a file or a page, named as the card names it.

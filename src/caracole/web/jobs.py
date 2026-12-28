@@ -514,10 +514,10 @@ YOUTUBE_SEARCH_STAGES = (("video", "Search YouTube"), ("thumbnail", "Thumbnail")
 UG_LINK_STAGES = (("tab", "Tab page"), ("artist", "Artist page"))  # ``caracole ug --link --progress``'s; an artist's: the second
 
 
-def lacuerda_search_steps(query: str, *, auto: bool) -> list[tuple[str, tuple[str, ...]]]:
-    """Ask LaCuerda's search for a query's songs now: ``caracole lacuerda --search --progress``, one request;
-    ``auto``, sent by the page by itself, within its share of the hour's lookups (``--auto``)."""
-    return [("Searching LaCuerda", ("lacuerda", f"--search={query}", "--progress", *(("--auto",) if auto else ())))]
+def lacuerda_search_steps(query: str) -> list[tuple[str, tuple[str, ...]]]:
+    """Ask LaCuerda for what a query wants now, an artist's page or its search of the songs: ``caracole lacuerda
+    --search --progress`` (lacuerda_search.py)."""
+    return [("Searching LaCuerda", ("lacuerda", f"--search={query}", "--progress"))]
 
 
 def youtube_search_steps(query: str) -> list[tuple[str, tuple[str, ...]]]:

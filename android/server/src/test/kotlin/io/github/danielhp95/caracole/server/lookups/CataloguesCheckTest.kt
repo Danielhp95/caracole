@@ -258,21 +258,30 @@ class CataloguesCheckTest {
         assertEquals(listOf(release, release), asked())
     }
 
-    @Test fun thePageSaysEachNewerFileOnce() {
+    /** Settings' line and the library page's card say a newer file by its day and its size, in the phone's zone. */
+    @Test fun aNewerFileIsSaidByItsDayAndItsSize() {
+        val newer = CataloguesCheck.Newer(newest, 52_000_000L, Instant.parse("2026-12-01T03:12:00Z"))
+        val now = Instant.parse("2026-12-04T09:00:00Z")
+        assertEquals("1 Dec · 52 MB", newer.words(now, java.time.ZoneOffset.UTC))
+        assertEquals("30 Nov · 52 MB", newer.words(now, java.time.ZoneId.of("America/New_York")))
+        assertEquals("1 Dec 2026 · 52 MB", newer.words(now.plus(Duration.ofDays(60)), java.time.ZoneOffset.UTC))
+    }
+
+    @Test fun thePageOffersEachNewerFileUntilItIsPutAway() {
         val phone = phone()
         publish(newest to 52_000_000L)
         phone.look()
         fun toSay() = phone.parts.database.read { CataloguesCheck.toSay(it) }
         fun said(name: String) = phone.parts.database.writeBlocking { CataloguesCheck.said(it, name) }
         assertEquals(newest, toSay()?.name)
-        assertEquals(newest, toSay()?.name, "until the page took it")
+        assertEquals(newest, toSay()?.name, "until it is answered")
         said(newest)
-        assertNull(toSay(), "said once")
+        assertNull(toSay(), "put away")
         val later = "indexes-s$schema-20261208T0312Z.sqlite.gz"
         now = now.plus(Duration.ofDays(8))
         publish(later to 53_000_000L)
         phone.look()
-        assertEquals(later, toSay()?.name, "a newer file said once too")
+        assertEquals(later, toSay()?.name, "a newer file offered too")
         said(later)
         assertNull(toSay())
     }

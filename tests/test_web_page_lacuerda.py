@@ -4,8 +4,8 @@ A real ``caracole serve`` (as test_web_page_search.py's ``live``) serves the pag
 type and puts LaCuerda's artists and songs in the artist groups with the other sites'; its queue runs
 ``FakeCaracole``: ``caracole get`` as ``FakeGet`` does it, and ``caracole lacuerda --artist`` as
 the index would take the artist's page in, with no request. LaCuerda's index holds Estopa, whose
-page caracole has read, and Joaquín Sabina, whose page it hasn't; a name under a letter its
-listings aren't read to yet (Bunbury's B) is read by name, and Caifanes has no page. The file on
+page caracole has read, and Joaquín Sabina, whose page it hasn't. The page asks LaCuerda nothing by
+itself here (``searches_lacuerda``: test_web_page_lacuerda_search.py's). The file on
 disk, which can ask nothing, names the line to run, which searches LaCuerda's index too, and a
 song picked on LaCuerda says on its card that tonight's run gets that sheet.
 """
@@ -41,29 +41,28 @@ BUNBURY = artist_page("Bunbury", "bunbury", ("lady_blue", "Lady Blue", "R-1"), (
 
 class FakeCaracole(FakeGet):
     """The queue's caracole: ``get`` as FakeGet does it; ``lacuerda --artist`` takes Joaquín Sabina's page into the
-    index, as the command does, with no request."""
+    index, as the command does, with no request; or says that LaCuerda has none (``missing``)."""
 
     def __init__(self, cfg):
         super().__init__(cfg)
         self.ran: list[tuple[str, ...]] = []
+        self.missing = False
 
     def __call__(self, args, emit):
         self.ran.append(tuple(args))
         if args[0] == "lacuerda":
+            assert args == ("lacuerda", "--artist=joaquin_sabina"), args
             time.sleep(0.3)  # long enough for the page to say it reads
-            if args[1] == "--artist=caifanes":  # the page LaCuerda doesn't have
-                emit("Not found: LaCuerda has no artist page for caifanes.")
+            if self.missing:
+                emit("Not found: LaCuerda has no artist page for joaquin_sabina.")
                 return 0
             conn = db.connect(self.cfg.db_path)
             try:
-                if args[1] == "--artist=joaquin_sabina":
-                    li.store_artist_page(conn, "joaquin_sabina", SABINA)
-                else:  # a page read by name: Bunbury's, whose B LaCuerda's listings haven't reached
-                    li.store_artist_page(conn, "bunbury", BUNBURY)
+                li.store_artist_page(conn, "joaquin_sabina", SABINA)
                 conn.commit()
             finally:
                 conn.close()
-            emit("Read: LaCuerda's page lists 2 songs, in the index now.")
+            emit("Read: LaCuerda's page of Joaquín Sabina lists 2 songs.")
             return 0
         if args[0] == "add":
             return 0
@@ -142,58 +141,56 @@ def test_estopa_is_lacuerdas_artist_with_their_songs_whose_get_it_keeps_that_she
     assert browser.wait("document.querySelector('#results .progress').dataset.tone === 'ready'", timeout=20)
 
 
-def test_an_artist_whose_page_caracole_never_read_is_read_on_asking_then_listed_in_their_group(cfg, live, browser):
+def test_the_songs_of_an_artist_whose_page_caracole_never_read_are_a_press_away(cfg, live, browser):
+    # The page asks LaCuerda for the artist a query names by itself (test_web_page_lacuerda_search.py; off here); any
+    # other artist listed has the row that lists more of their songs, as those whose page caracole read have.
     base, queue, runner = live
     sites(cfg, ug=[("radiohead", "creep", 4)])
     lacuerda(cfg, complete=False)
     search(browser, base, "joaquin sabina")
-    assert browser.wait(f"{answer_to('joaquin sabina')} && "
-                        "!!document.querySelector('#results section.artist .read-page button')")
+    more = "#results section.artist .more-by"
+    assert browser.wait(f"{answer_to('joaquin sabina')} && !!document.querySelector('{more}')")
     assert browser.js(GROUPS) == ["Joaquín Sabina · LaCuerda 241"]
     mark = browser.js("(() => { const c = document.querySelector('#bar-counts li[data-state=partial]'); "
                       "return [c.dataset.source, c.firstElementChild.getAttribute('aria-label'), c.title]; })()")
     assert mark[:2] == ["lacuerda", "1 on LaCuerda · catalogue in part, E, J only"] and "being read" in mark[2]
     assert "E, J read whole" in mark[2]
-    assert "241 songs" in browser.js("document.querySelector('#results .read-page').textContent")
-    assert queue.snapshot() == []  # the search asks nothing: reading their page is a button of its own
-    browser.click("#results .read-page button")
+    assert browser.js(f"[...document.querySelectorAll('{more}')].map((b) => b.textContent)") == ["More on LaCuerda241"]
+    assert browser.js("document.querySelector('#results .read-page')") is None  # the one way: no button of its own
+    assert queue.snapshot() == []
+    browser.click(more)
     assert browser.wait(f"{TITLES}.length === 2", timeout=20)
-    assert ("lacuerda", "--artist=joaquin_sabina") in runner.ran
+    assert runner.ran == [("lacuerda", "--artist=joaquin_sabina")]
     assert sorted(browser.js(TITLES)) == ["19 Días y 500 Noches", "Y Nos Dieron Las Diez"]
-    assert browser.js(GROUPS) == ["Joaquín Sabina · LaCuerda 241"]  # in their group, the offer gone
-    assert browser.js("document.querySelector('#results .read-page')") is None
+    assert browser.js(GROUPS) == ["Joaquín Sabina · LaCuerda 241"]  # in their group, the row gone
+    assert browser.js(f"document.querySelector('{more}')") is None
     assert "2 songs on LaCuerda" in browser.js("document.getElementById('bar-status').textContent")
 
 
-def test_a_name_under_a_letter_lacuerda_hasnt_listed_yet_is_read_on_asking_then_listed(cfg, live, browser):
-    # The owner's "estopa", with LaCuerda's listings read as far as E and J only: the index can't tell, the page can.
-    base, queue, runner = live
-    sites(cfg, ug=[("radiohead", "creep", 4)], gtptabs=["https://gtptabs.com/tabs/2/bunbury/el-extranjero.html"])
-    lacuerda(cfg, complete=False)
-    search(browser, base, "bunbury")
-    ask = "#results .notes-line .ask-lacuerda"  # gtptabs.com has a song of theirs: under the results
-    assert browser.wait(f"{answer_to('bunbury')} && !!document.querySelector('{ask}')")
-    offer = browser.js(f"document.querySelector('{ask}').title")
-    assert offer.startswith("LaCuerda's list doesn't reach B yet") and "“bunbury”" in offer
-    assert browser.js(f"document.querySelector('{ask}').textContent") == "Ask LaCuerda “bunbury” · 1 request"
-    assert queue.snapshot() == []  # the search asked nothing: reading the page is the button's
-    browser.click(ask)
+def test_an_unread_artist_a_misspelled_name_may_mean_is_read_by_the_one_press_that_opens_them(cfg, live, browser):
+    base, _, runner = live
+    lacuerda(cfg)
+    search(browser, base, "joaqin sabyna")
+    their = "#results section.meant .their-songs"
+    assert browser.wait(f"{answer_to('joaqin sabyna')} && !!document.querySelector('{their}')")
+    browser.click(their)  # "Their songs on LaCuerda": nothing more to press
     assert browser.wait(f"{TITLES}.length === 2", timeout=20)
-    assert ("lacuerda", "--artist=bunbury") in runner.ran
-    assert sorted(browser.js(TITLES)) == ["Infinito", "Lady Blue"]
-    header = browser.js(GROUPS)[0]  # a group of their own, first, which counts their songs on gtptabs.com too
-    assert header.startswith("Bunbury · LaCuerda") and header.endswith(" · Guitar Pro 1"), header
-    assert browser.js("document.querySelector('#results .ask-lacuerda')") is None
-    # A name LaCuerda has no page for, which nothing else has either: Ask LaCuerda, under the request form,
-    # says what LaCuerda answered, there, and rests.
-    search(browser, base, "caifanes")
-    ask = "#results:has(.nothing) .ask-lacuerda"
-    assert browser.wait(f"{answer_to('caifanes')} && !!document.querySelector('{ask}')")
-    browser.click(ask)
-    assert browser.wait("!!document.querySelector('#results .notes-line .read-outcome')", timeout=20)
+    assert runner.ran == [("lacuerda", "--artist=joaquin_sabina")]
+    assert browser.js(GROUPS)[0] == "Did you mean Joaquín Sabina · LaCuerda 241"
+
+
+def test_an_artists_page_lacuerda_doesnt_give_says_why_under_their_row(cfg, live, browser):
+    base, _, runner = live
+    lacuerda(cfg, complete=False)
+    runner.missing = True
+    search(browser, base, "joaquin sabina")
+    more = "#results section.artist .more-by"
+    assert browser.wait(f"{answer_to('joaquin sabina')} && !!document.querySelector('{more}')")
+    browser.click(more)
+    assert browser.wait("!!document.querySelector('#results section.artist .read-outcome')", timeout=20)
     said = browser.js("document.querySelector('#results .read-outcome').textContent")
-    assert said.startswith("Not found: LaCuerda has no artist page for caifanes.") and "See it in the Journal" in said
-    assert browser.js(f"document.querySelector('{ask}').disabled")
+    assert said.startswith("Not found: LaCuerda has no artist page for joaquin_sabina.") and "See it in the Journal" in said
+    assert browser.js(f"document.querySelector('{more}').disabled")  # asked again, it finds none either
 
 
 def test_a_lacuerda_songs_fetch_keeps_that_sheet_and_yours_is_your_own_line(cfg, live, browser):

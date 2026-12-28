@@ -13,8 +13,15 @@ file, and none of it loads anything from the network.
   never the browser's triangle or a "›" (viewer/viewer.css holds the same rule). Four corner radii, ``--radius-s`` 4 px (marks, ``code``), ``--radius-m`` 8 px
   (buttons, fields, chips), ``--radius-l`` 12 px (boxes, panels, sheets) and ``--radius-pill``, are every stylesheet's
   (square and 50 % besides); a stylesheet writes no other.
-- picker.css (``PICKER_STYLE``): the picker of a song in review's candidates, under a song's "⋯" and on
-  the pages caracole serve writes itself (web/pages.py), which build the same markup.
+  It holds the mark of where a thing came from too (``.source``: a site's icon, its letters, a glyph).
+- picker.css: the picker of a song in review's candidates, on its open card (library.js builds it; the picker's page of
+  its own, web/pages.py's, is tiles).
+- tiles.css: a thing as a tile (``.tile``: a glyph in a square, a name over a muted line, then marks and what to do with
+  it), a box of rows (``.card-rows``), a section's heading, and a tile's drawer: the open card's (card.js) and the small
+  pages' (web/parts.py), the same markup.
+- page.css: the frame of the pages caracole serve writes itself (web/pages.py: a version, a harmonica tab's readings, the
+  match to pick, a removal's question, a message; the phone's share screens too): a column with an × and a name over it,
+  its wide buttons, and what a tile says there that a card's doesn't. After base.css and tiles.css; not index.html's.
 - steps.css (``STEPS_STYLE``): a request's steps (web/outcome.py's) on index.html: a song's line, a bar of them while its lookup runs, frozen under the line once it ended otherwise than Ready, and
   the list of them (library.js ``stepList``, a line a step) under the song's open card and in the Requests tab, the
   running request's and every finished one's (requests.js), the same markup.
@@ -56,16 +63,16 @@ file, and none of it loads anything from the network.
   first, a song removed since left out; a press on one keeps the box's focus.
 - songbooks.css, select.js and songbooks.js: the Songbooks tab, and the Select mode that makes a songbook.
   select.js runs after library.js: it finds the songs' lines by their song's id (any element of
-  ``#list`` with a ``data-id``), puts a box on each and a bar to name the songbook, and builds
+  ``#list`` with a ``data-id``), puts a box on each and a panel to name the songbook over them, and builds
   everything with createElement and textContent, as the page does. The Songbooks tab's "+ New songbook"
   turns it on ("caracole:new-songbook"), and a line's "Add to a songbook" with that song picked
   ("caracole:pick"): the library's toolbar has no button for it. While it is on, a tap anywhere
   on a line picks it (the stylesheet puts its action and its chevron away, and lets the taps through to
-  the line); the bar's × turns it off, the focus back where it began (else on the Library tab). The
-  bar is one line: on a phone, "2 selected · Make songbook", which unfolds the menu and the name
-  field. On caracole serve songbooks.js posts the bar's songbook (the server's token, the songs' ids in
+  the line); the panel's × turns it off, the focus back where it began (else on the Library tab). The
+  panel says how many are picked, and offers a new songbook, its name to type, and each there is; on a
+  phone its handle folds it to its head. On caracole serve songbooks.js posts its songbook (the server's token, the songs' ids in
   the order picked; its "caracole:sent" says how the server answered: on its way, the picks go and the
-  mode ends; refused, the bar says why), and its menu follows the songbooks once a request is over
+  mode ends; refused, the panel says why), and it follows the songbooks once a request is over
   ("caracole:songbooks"); on the file on disk it shows the caracole songbook command to run instead,
   folded beside Copy.
   songbooks.js runs after select.js and tabs.js: the Songbooks tab (``book=`` in the address), drawn from the
@@ -104,6 +111,9 @@ file, and none of it loads anything from the network.
 - message.css and message.js, before library.js: a message at the foot (body.html's ``#say``), what a share or a
   sync came to, a few seconds, with one action at most, a link to this page or the phone's app's
   (``window.caracoleMessage.say``); library.js sets its timer and opens a song's card for its Open.
+- after.css and after.js, after library.js: what an update leaves to do, a card over the search box on the served page
+  (the sheets drawn in a newer design, and on the phone a newer file of the site catalogues), a row each with its
+  button, and how far each has got once it runs, side by side.
 
 - sync.css, sync-words.js, sync.js, sync-tab.html, sync-panel.html and sync-sheet.html: the sync with another
   caracole, one flow written once for both devices (``WebControls.sync``). On caracole serve's page, the Sync tab
@@ -113,7 +123,7 @@ file, and none of it loads anything from the network.
   flow (and ``#tab=sync`` on a page with no Sync tab; with ``alone=1`` on the phone's, the sheet alone over the app's
   Settings, its close back to ``app/settings``): what to sync (Library, Songbooks, Site catalogues, what waits in
   each), a card for each conflict (each side's version, as sync-words.js tells two unit documents apart), the sync
-  followed to its end, and what it did, a section a kind of change. Export makes the library's file and downloads it;
+  followed to its end and what it did, a row a part that opens on it. Export makes the library's file and downloads it;
   Import a file sends one in parts, then syncs with it as with another caracole. sync-words.js
   (``window.caracoleSyncWords``) answers texts alone: how two versions differ, each change, the numbers and dates.
   The templates are put in as they are, so the page is the same pure function of these files on the computer and on
@@ -149,7 +159,6 @@ def read(name: str) -> str:
 
 
 BASE_STYLE = read("base.css")
-PICKER_STYLE = read("picker.css")
 STEPS_STYLE = read("steps.css")
 ROWS_STYLE = read("rows.css")
 ROWS_SCRIPT = read("rows.js")

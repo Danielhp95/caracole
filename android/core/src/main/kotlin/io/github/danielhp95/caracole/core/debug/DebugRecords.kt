@@ -29,7 +29,7 @@ object DebugRecords {
 
     /** debug_export.PROVIDERS: config.py's providers, in its order. */
     val PROVIDERS = listOf("ug", "lrclib", "megalobiz", "azlyrics", "lacuerda", "gtptabs", "harptabs", "gametabs",
-                           "ireal", "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed")
+                           "ireal", "youtube", "ytimg", "itunes", "spotify", "tidal", "youtube-oembed", "covers")
 
     /** debug_export.KNOWN: a name, its table, which rows (its marks: `artists`, `songs`, `compact`), who reads them. */
     class Known(val name: String, val table: String, val where: String, val readBy: String)

@@ -25,7 +25,7 @@
                           it takes at most and whether the read may go now; Read their page on UG posts
                           ``/ug/link``, by hand alone)
     GET  /api/artist?key= an artist of the offline index: their songs, most tabbed first, 50 from
-                          ``offset``, and yours by them; ``?lacuerda=SLUG`` (``?lacuerda_name=NAME``),
+                          ``offset``, and yours by them; ``?lacuerda=SLUG``,
                           a LaCuerda artist's songs the index holds, and whether caracole read their page
                           (and ``gtptabs``, as the search gives it); ``?harptabs=PATH``, a
                           harptabs.com artist's songs the index holds (their page's path), and whether
@@ -35,11 +35,10 @@
                           tab (``gametabs``) or the iReal Pro chart (``ireal``), you picked; a song by its
                           ``artist`` and ``title``, or one text,
                           ``q``, read as song_names.py reads it
-    POST /lacuerda/artist read a LaCuerda artist's page into its index, by ``slug`` or ``name``:
-                          ``caracole lacuerda --artist`` queued, a request per slug tried, usually one
-    POST /lacuerda/search ask LaCuerda's search for the songs of a query (``q``) and put them into its index:
-                          ``caracole lacuerda --search --progress`` queued, one request; ``by_hand``, the
-                          button's (and Enter's), past the share of the searches the page sends by itself
+    POST /lacuerda/artist read a LaCuerda artist's page into its index, by its ``slug``:
+                          ``caracole lacuerda --artist`` queued, one request
+    POST /lacuerda/search ask LaCuerda for what a query (``q``) wants, the page of the artist it names or its
+                          search of the songs, into its index: ``caracole lacuerda --search --progress`` queued
     POST /harptabs/artist read a harptabs.com artist's page into its index, by its ``path``: ``caracole
                           harptabs --artist`` queued, one request
 
@@ -98,11 +97,8 @@ pages' marks show it (``_looked``: a state, a short label, a line of detail), an
 ``unseen`` (``search.bare_id_unseen``) what ``hint`` says of an artist UG's
 sitemaps may list only by a bare id, as facts the pages word themselves.
 LaCuerda's index holds every artist it has read, but the songs only of the
-artists whose page caracole has read: an artist's Songs offers to read it
-(``POST /lacuerda/artist``), a job like the others; and while the nightly run
-hasn't read the listing of a letter whole, a query it has no artist by under
-that letter offers to read the page of that name (``lacuerda_unlisted``), never
-a page LaCuerda's own songs or artists already name. Once such a read is over,
+artists whose page caracole has read: opening an artist's songs reads it
+(``POST /lacuerda/artist``), a job like the others. Once such a read is over,
 the answers kept are dropped, so a search finds their songs at once. LaCuerda's
 group leads (``lacuerda_leads``) when it has the artist the query names and
 Ultimate Guitar's index has nothing strong; an Ultimate Guitar artist a word of
@@ -115,22 +111,18 @@ their page (``POST /harptabs/artist``), a job like LaCuerda's, whose end drops t
 answers kept too. A song's Get it on a harptabs.com row looks the song up and keeps
 that tab (``harptabs``: ``caracole get --harptabs``, recorded under ``[harptabs]``).
 
-LaCuerda's own search answers what its index can't: the songs of an artist
-whose page caracole hasn't read. ``lacuerda_search`` says, with no request and
-no lock, what sending it would be (lacuerda_search.py's ``gate``): None for a
-query LaCuerda reads no word of, or that LaCuerda's index answers well (a
-strong song, or the artist the query names, whose page caracole has read);
-else its ``state``, ``auto`` (the library page sends it by
-itself once the query has settled), ``button`` (the share of the hour's
-lookups such searches have is spent: the page offers Ask LaCuerda, which
-asks by hand), ``failed`` (its search failed within the hour, or three did:
-the page says ``why`` and offers the button), ``asked`` (within 30 days) or
-``spent`` (a cooldown, or the hour's lookups to LaCuerda), with the ``query``
-and its ``key``. A strong song of your library makes it None too: you are
-looking through your songs. ``POST
-/lacuerda/search`` queues it (``LACUERDA_SEARCH`` and the key, so asking again
-joins it), refusing what that gate refuses, and its end drops the answers
-kept, as a read's does.
+LaCuerda itself answers what its index can't, the songs of an artist whose
+page caracole hasn't read, and it is always asked (the owner's choice of
+2026-12-28; lacuerda_search.py). ``lacuerda_search`` says, with no request and
+no lock, what asking would be (its ``gate``): None for a query LaCuerda reads
+no word of, or that its index answers well (a strong song, or the artist the
+query names, whose page caracole has read; never a song of yours, as the sites
+are searched because you went on to them); else its ``state``, ``auto`` (the
+library page asks by itself once the query has settled), ``asked`` (within 30
+days) or ``spent`` (a cooldown, or the hour's lookups to LaCuerda), with the
+``query`` and its ``key``. ``POST /lacuerda/search`` queues it
+(``LACUERDA_SEARCH`` and the key, so asking again joins it), refusing what
+that gate refuses, and its end drops the answers kept, as a read's does.
 """
 
 from __future__ import annotations
@@ -166,7 +158,6 @@ from caracole.web.jobs import (
     lookup_steps,
 )
 from caracole.web.library_routes import (
-    LIMITS,
     PICK_LIMITS,
     gametabs_field,
     harptabs_field,
@@ -208,9 +199,8 @@ def _artist(app: WebApp, request: Request) -> Response:
     asked = query(request)
     if "harptabs" in asked:
         return api_harptabs_artist(app, asked.get("harptabs", [""])[0].strip())
-    if "lacuerda" in asked or "lacuerda_name" in asked:
-        return api_lacuerda_artist(app, asked.get("lacuerda", [""])[0].strip(),
-                                   name=" ".join(asked.get("lacuerda_name", [""])[0].split()))
+    if "lacuerda" in asked:
+        return api_lacuerda_artist(app, asked["lacuerda"][0].strip())
     return api_artist(app, asked.get("key", [""])[0].strip(), asked.get("offset", ["0"])[0].strip())
 
 
@@ -425,9 +415,8 @@ def _found_for(app: WebApp, conn: sqlite3.Connection, q: str) -> dict[str, Any]:
             "ug_directory": [_directory_json(app, conn, d) for d in kept.directory],
             "lacuerda_artists": [{**_lacuerda_artist_json(app, conn, a, songs),
                                   "gtptabs": _gtptabs_songs(app, conn, a.artist)} for a in kept.lc_artists],
-            "lacuerda_unlisted": _lacuerda_unlisted(conn, q, kept.index_found, kept.lc_artists, kept.lacuerda),
             "lacuerda_leads": leads,
-            "lacuerda_search": (_lacuerda_search_gate(app, conn, q, kept.lc_artists, kept.lacuerda, mine)
+            "lacuerda_search": (_lacuerda_search_gate(app, conn, q, kept.lc_artists, kept.lacuerda, kept.index_found)
                                 if app.searches_lacuerda and not linked else None),
             # YouTube's first video for a query with no sheet on the sites, suggested (youtube_routes.py)
             "youtube": youtube,
@@ -986,19 +975,19 @@ def api_artist(app: WebApp, key: str, offset: str) -> Response:
             return json_response(503, {"error": f"Can't read the database: {e}"})
 
 
-def api_lacuerda_artist(app: WebApp, slug: str, *, name: str = "") -> Response:
+def api_lacuerda_artist(app: WebApp, slug: str) -> Response:
     """A LaCuerda artist, for the pages: the songs LaCuerda's index holds of theirs, most popular first, and
     yours by them; ``read`` says whether it holds any, which it does once caracole has read their page. By the
-    slug of their page, or by their ``name``, as a page read by name (``POST /lacuerda/artist``) left them."""
-    from caracole.search import LibraryHit, lacuerda_artist, lacuerda_artist_named, lacuerda_songs, library_by_artist
+    slug of their page."""
+    from caracole.search import LibraryHit, lacuerda_artist, lacuerda_songs, library_by_artist
     from caracole.songs import list_songs
 
-    if not slug and not name:
+    if not slug:
         return json_response(400, {"error": "Which artist? The address names none."})
     with app._searching:
         try:
             with closing(app.connect()) as conn:
-                named = lacuerda_artist(conn, slug) if slug else lacuerda_artist_named(conn, name)
+                named = lacuerda_artist(conn, slug)
                 if named is None:
                     return json_response(404, {"error": "LaCuerda's catalogue has no such artist."})
                 songs = list_songs(conn)
@@ -1063,29 +1052,20 @@ def harptabs_read(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Res
 
 
 def lacuerda_read(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Response:
-    """A LaCuerda artist's page read into the index: ``caracole lacuerda --artist`` queued, a job of its own
-    (at the lookup pace: one request for an artist the index lists, one per spelling of a ``name`` tried,
-    usually one); asked again while it waits or runs, that job. By the ``slug`` of a page the index lists,
-    or by a ``name``, for an artist under a letter of LaCuerda's listings not read yet."""
-    from caracole.lacuerda import artist_slug_candidates
-    from caracole.lacuerda_index import name_key
+    """A LaCuerda artist's page read into the index: ``caracole lacuerda --artist`` queued, a job of its own (one
+    request, at the lookup pace); asked again while it waits or runs, that job. By the ``slug`` of a page the index
+    lists."""
     from caracole.search import lacuerda_artist
 
-    slug, name = form.get("slug", "").strip(), " ".join(form.get("name", "").split())
-    if name and not slug:
-        if len(name) > LIMITS["artist"] or not artist_slug_candidates(name):
-            raise Refused(400, "Not an artist", "That name makes no LaCuerda artist page.")
-        display, key, who = name, LACUERDA_ARTIST + "name:" + name_key(name), name
-    else:
-        if not _SLUG.fullmatch(slug):
-            raise Refused(400, "Not an artist", "Which artist? The form names no LaCuerda artist page.")
-        with app.db() as conn:
-            named = lacuerda_artist(conn, slug)
-        if named is None:
-            raise Refused(404, "No such artist", "LaCuerda's catalogue has no such artist.")
-        display, key, who = named.artist, LACUERDA_ARTIST + slug, slug
-    job, _ = app.submit(f"Read {display}'s page on LaCuerda", key, lacuerda_artist_steps(who, display),
-                        display=f"{display} on LaCuerda")
+    slug = form.get("slug", "").strip()
+    if not _SLUG.fullmatch(slug):
+        raise Refused(400, "Not an artist", "Which artist? The form names no LaCuerda artist page.")
+    with app.db() as conn:
+        named = lacuerda_artist(conn, slug)
+    if named is None:
+        raise Refused(404, "No such artist", "LaCuerda's catalogue has no such artist.")
+    job, _ = app.submit(f"Read {named.artist}'s page on LaCuerda", LACUERDA_ARTIST + slug,
+                        lacuerda_artist_steps(slug, named.artist), display=f"{named.artist} on LaCuerda")
     with app._searching:
         app._reads.add(job.id)
     if wants_json:
@@ -1094,21 +1074,19 @@ def lacuerda_read(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Res
 
 
 def _lacuerda_search_gate(app: WebApp, conn: sqlite3.Connection, q: str, lc_artists: Sequence[SiteArtist],
-                          lc_songs: Sequence[SiteHit], mine: Sequence[LibraryHit]) -> dict[str, str] | None:
-    """What sending LaCuerda's search for ``q`` would be (lacuerda_search.py's ``gate``), with no request: None, or
-    its ``state``, the ``query`` and its ``key``, and, ``failed``, why the page doesn't send it by itself (``why``).
-    ``lc_artists``, ``lc_songs``: LaCuerda's index's answer for it, and ``mine`` your library's, which make it none
-    when they answer well already (``lacuerda_search.answers_well``): a strong song, an artist the query names,
-    whole, whose page caracole has read, or a strong song of yours."""
+                          lc_songs: Sequence[SiteHit], ug: IndexFound | None = None) -> dict[str, str] | None:
+    """What asking LaCuerda for ``q`` would be (lacuerda_search.py's ``gate``), with no request: None, or its
+    ``state``, the ``query`` and its ``key``. ``lc_artists``, ``lc_songs``: LaCuerda's index's answer for it, which
+    makes it none when it answers well already (``lacuerda_search.answers_well``), and which says, with Ultimate
+    Guitar's (``ug``, searched when it isn't given), whose page it wants read too (``page_wanted``)."""
     from datetime import UTC, datetime
 
-    from caracole.lacuerda_search import answers_well, gate
+    from caracole.lacuerda_search import answers_well, gate, page_wanted
 
-    said = gate(app.cfg, conn, q, strong=answers_well(lc_artists, lc_songs, mine), now=datetime.now(UTC))
-    if said is None:
-        return None
-    why = {"why": said.failure.said(f"“{q}”") + "."} if said.failure is not None else {}
-    return {"state": said.state, "query": q, "key": said.key, **why}
+    strong = answers_well(lc_artists, lc_songs)
+    page = not strong and page_wanted(conn, q, lc_artists, lc_songs, ug) is not None
+    said = gate(app.cfg, conn, q, strong=strong, page=page, now=datetime.now(UTC))
+    return {"state": said.state, "query": q, "key": said.key} if said is not None else None
 
 
 def _youtube_suggestion(app: WebApp, conn: sqlite3.Connection, q: str, mine: Sequence[LibraryHit],
@@ -1125,40 +1103,31 @@ def _youtube_suggestion(app: WebApp, conn: sqlite3.Connection, q: str, mine: Seq
 
 
 def lacuerda_search(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Response:
-    """LaCuerda's search for a query (``q``), its rows read into the index: ``caracole lacuerda --search --progress``
-    queued, a job of its own (one request, at the lookup pace), ``--auto`` unless asked ``by_hand`` (the button, Enter);
-    asked again while it waits or runs, under any spelling LaCuerda reads the same, that job. Refused as its gate
-    refuses it (``_lacuerda_search_gate``): no word LaCuerda reads (400), LaCuerda's index or your library has the
-    song or the query was asked within 30 days (409), a cooldown or the hour's lookups spent, or, without
-    ``by_hand``, the page's share of them spent or a search that failed lately (429)."""
-    from caracole.lacuerda_search import SEARCHES_PER_HOUR, query_key
-    from caracole.search import search_lacuerda, search_library
+    """LaCuerda asked for a query (``q``), what it answers read into the index: ``caracole lacuerda --search
+    --progress`` queued, a job of its own (at the lookup pace); asked again while it waits or runs, under any spelling
+    LaCuerda reads the same, that job. Refused as its gate refuses it (``_lacuerda_search_gate``): no word LaCuerda
+    reads (400), its index has the song or the query was asked within 30 days (409), a cooldown or the hour's lookups
+    spent (429)."""
+    from caracole.lacuerda_search import query_key
+    from caracole.search import search_lacuerda
 
     q = " ".join(form.get("q", "").split())
-    by_hand = form.get("by_hand", "") == "1"
     if not q or len(q) > QUERY_LIMIT:
         raise Refused(400, "Not a query", f"Which query? 1 to {QUERY_LIMIT} characters.")
     if not query_key(q):
         raise Refused(400, "Not a query", f"LaCuerda's search reads words of 4 letters or more: “{q}” has none.")
     with app.db() as conn:
         artists, songs = search_lacuerda(conn, q, songs=SITE_HITS)
-        mine = search_library(conn, q, LIBRARY_HITS)
-        said = _lacuerda_search_gate(app, conn, q, artists, songs, mine) if app.searches_lacuerda else None
+        said = _lacuerda_search_gate(app, conn, q, artists, songs) if app.searches_lacuerda else None
     if said is None:
-        raise Refused(409, "Found already", f"Your library or LaCuerda's catalogue has “{q}” already: no search "
-                                            "needed.")
+        raise Refused(409, "Found already", f"LaCuerda's catalogue has “{q}” already: no ask needed.")
     if said["state"] == "asked":
         raise Refused(409, "Searched already", f"LaCuerda was asked for “{q}” within 30 days: its answer is in "
                                                "the catalogue.")
     if said["state"] == "spent":
         raise Refused(429, "Not now", "LaCuerda turned us back, or no more asks this hour. Ask again later.")
-    if said["state"] == "failed" and not by_hand:
-        raise Refused(429, "Not by itself", f"{said['why'].removesuffix('.')}. Ask LaCuerda asks anyway.")
-    if said["state"] == "button" and not by_hand:
-        raise Refused(429, "Not by itself", f"This hour's {SEARCHES_PER_HOUR} automatic searches are spent. Ask "
-                                            "LaCuerda asks anyway.")
-    job, _ = app.submit(f"Search LaCuerda for “{q}”", LACUERDA_SEARCH + said["key"],
-                        lacuerda_search_steps(q, auto=not by_hand), display=f"“{q}” on LaCuerda")
+    job, _ = app.submit(f"Search LaCuerda for “{q}”", LACUERDA_SEARCH + said["key"], lacuerda_search_steps(q),
+                        display=f"“{q}” on LaCuerda")
     with app._searching:
         app._reads.add(job.id)
     if wants_json:
@@ -1188,18 +1157,6 @@ def _lacuerda_artist_json(app: WebApp, conn: sqlite3.Connection, a: SiteArtist, 
     return {"source": a.source, "artist": a.artist, "slug": a.slug, "url": a.url, "songs": a.songs, "known": a.known,
             "score": a.score, "via": a.via, "group_key": _group_key(a.artist),
             "top": _lacuerda_rows(app, conn, a.top, songs)}
-
-
-def _lacuerda_unlisted(conn: sqlite3.Connection, q: str, ug: IndexFound, lc_artists: Sequence[SiteArtist],
-                       lc_songs: Sequence[SiteHit]) -> dict[str, str] | None:
-    """A query LaCuerda's index has no artist by (none it found is a strong match, as "Bomba Estereo" isn't for
-    "soda stereo", nor a song: "como camaron" is Estopa's title), under a letter of its listings not read yet
-    (``search.lacuerda_unlisted``, with the Ultimate Guitar index's answer ``ug`` and LaCuerda's): the name whose
-    page Read LaCuerda's page reads, and the letter."""
-    from caracole.search import lacuerda_unlisted
-
-    found = lacuerda_unlisted(conn, q, ug.artists, ug.songs, ug.lead, lacuerda=[*lc_artists, *lc_songs])
-    return {"name": found[0], "letter": found[1]} if found is not None else None
 
 
 FORMS_KEPT = 10_000  # songs whose name forms _Mine keeps between two searches

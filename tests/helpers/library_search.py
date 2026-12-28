@@ -1,7 +1,7 @@
 """The library page's search, driven into the sites' results as the owner does it.
 
 Since 2026-11-30 typing lists your songs alone (the owner's choice): a query that matches a song of yours reaches the
-sites' results by its one search button ("Search the sites for …", or "More by …" when the query is an artist's name)
+sites' results by its one search tile ("Search the sites", or "More by …" when the query is an artist's name)
 or Enter; one that matches none of yours goes there by itself. A test about the sites' results types its query with ``into_sites``, which takes whichever way the page
 offers, then waits for the query's answer to be drawn.
 """

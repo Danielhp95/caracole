@@ -8,11 +8,10 @@ two, its sheets and its listings of every artist, are ``caracole lacuerda`` and
 ``caracole lacuerda --artist NAME`` reads one artist's page into that index now,
 at the lookup pace (as ``caracole get`` asks: a lookup's budgets, no ntfy alert):
 what caracole serve's Songs of a LaCuerda artist runs. ``caracole lacuerda
---search QUERY`` asks LaCuerda's search for the songs of a query, one request at
-the same pace (lacuerda_search.py), and puts what it answers into the index: what
-caracole serve's search bar sends once a query has settled (``--auto``, within its
-share of the hour's lookups), and its Ask LaCuerda button (``--progress``, a
-JSON line per event for the request's stages).
+--search QUERY`` asks LaCuerda for what a query wants, at the same pace
+(lacuerda_search.py): the page of the artist it names, its search of the songs, or
+both, whose answers go into the index: what caracole serve's search bar sends once
+a query has settled (``--progress``, a JSON line per event for the request's stages).
 As in the run,
 each says how far its client is into its budget while it goes (progress.py), and
 a provider cooling down after a block is left alone, and a block starts (or
@@ -83,10 +82,11 @@ if TYPE_CHECKING:
     from caracole.gtptabs_fetch import GtpTabsStats
     from caracole.harptabs_fetch import HarpTabsStats
     from caracole.harptabs_index import ArtistPassStats, IndexState
-    from caracole.http import Client
+    from caracole.http import Client, PoliteClient
     from caracole.ireal_fetch import IRealStats
     from caracole.ireal_index import IndexState as IRealIndexState
     from caracole.ireal_index import PlaylistStats
+    from caracole.lacuerda import SearchAnswer
     from caracole.lacuerda_fetch import LaCuerdaStats
     from caracole.lacuerda_index import IndexStats
     from caracole.lyrics import LyricsStats
@@ -95,7 +95,6 @@ if TYPE_CHECKING:
 # Each provider's command, for the lock.
 _COMMANDS = {"lrclib": "lyrics", "megalobiz": "lyrics", "azlyrics": "lyrics", "lacuerda": "lacuerda", "gtptabs": "gtptabs",
              "harptabs": "harptabs", "gametabs": "gametabs", "ireal": "ireal"}
-LACUERDA_SEARCHES_PER_HOUR = 20  # lacuerda_search.SEARCHES_PER_HOUR, for the help, which imports no pass
 
 
 def register(app: typer.Typer) -> None:
@@ -164,13 +163,8 @@ def register(app: typer.Typer) -> None:
         ),
         search: str | None = typer.Option(
             None, "--search", metavar="QUERY",
-            help="Instead, ask LaCuerda's search for the songs of QUERY now, one request at the lookup pace, at "
-                 "most once in 30 days a query, and put what it answers into the index.",
-        ),
-        auto: bool = typer.Option(
-            False, "--auto",
-            help="With --search: a search the page sent by itself, within its share of the hour's lookups "
-                 f"({LACUERDA_SEARCHES_PER_HOUR} searches).",
+            help="Instead, ask LaCuerda for QUERY now, at the lookup pace: the page of the artist it names, its "
+                 "search of the songs, or both, at most once in 30 days a query, into the index.",
         ),
         progress: bool = typer.Option(
             False, "--progress", help="With --search: a JSON line per event, for caracole serve's request page.",
@@ -181,10 +175,10 @@ def register(app: typer.Typer) -> None:
         if sum((index, artist is not None, search is not None)) > 1:
             _common.fail("--index reads every artist's listing, --artist one artist's page and --search one query "
                          "of LaCuerda's search: give one of them", 2)
-        if (auto or progress) and search is None:
-            _common.fail("--auto and --progress go with --search", 2)
+        if progress and search is None:
+            _common.fail("--progress goes with --search", 2)
         if search is not None:
-            _lacuerda_search(cfg, " ".join(search.split()), auto=auto, progress=progress)
+            _lacuerda_search(cfg, " ".join(search.split()), progress=progress)
         elif artist is not None:
             _lacuerda_artist(cfg, " ".join(artist.split()))
         elif index:
@@ -347,7 +341,7 @@ def _lyrics_as(cfg: Config, display: str, typed: str) -> None:
         song = _common.song_named(conn, display, overrides)
         found = search_lyrics(cfg, conn, song, name, now=utcnow())
     audio = f" (its audio is {clock(found.length)})" if found.length else ""
-    noted = ("; the song's own name, so none is kept under [lyrics]" if is_own_name(song, name)
+    noted = ("; the original name, so none is kept under [lyrics]" if is_own_name(song, name)
              else "; noted under [lyrics]")
     typer.echo(f"Asked as {found.name}{audio}{noted}.")
     for n, row in enumerate(found.rows, 1):  # each row as the card lists it too (row_facts), its best fit said
@@ -561,79 +555,79 @@ def _lacuerda_artist(cfg: Config, artist: str) -> None:
     Its last line starts with what LaCuerda answered, which caracole serve's request line shows
     (web/status.py): "Read: " (the page, in the index now), "Not found: " (no artist page by that
     name or slug) or "Not read: " (a cooldown, a block, a spent budget or an error: nothing changed)."""
-    from caracole.health import record_error
-    from caracole.http import BudgetExhausted, ProviderBlocked, ProviderError
+    from caracole.http import BudgetExhausted, ProviderError
     from caracole.lacuerda_fetch import read_artist_page
 
     with exclusive(cfg, f"lacuerda --artist {artist}", lane=True), closing(open_db(cfg)) as conn:
         now = utcnow()
         if is_cooling(conn, "lacuerda", now):
-            typer.echo(f"{NOT_READ}waiting out LaCuerda until "
-                       f"{said_soon(get_state(conn, 'lacuerda').cooldown_until, '?')}.")
+            typer.echo(f"{NOT_READ}{_waiting_out(conn)}")
             return
-        run_id = _common.lookup_run_id(now)
-        client = make_client(cfg, conn, "lacuerda", run_id, interactive=True)
+        client = make_client(cfg, conn, "lacuerda", _common.lookup_run_id(now), interactive=True)
         try:
             found = read_artist_page(conn, client, artist, now)
-        except ProviderBlocked as e:
-            state = record_block(conn, "lacuerda", now, str(e))
-            typer.echo(f"{NOT_READ}LaCuerda turned us back ({e}); no asks until "
-                       f"{said_soon(state.cooldown_until, '?')}.")
-            return
-        except BudgetExhausted:
-            p = cfg.provider("lacuerda")
-            spent = (f"no more asks of LaCuerda this hour ({p.lookup_per_hour} spent)"
-                     if client.policy.budget < p.lookup_requests else
-                     f"this fetch's {p.lookup_requests} asks of LaCuerda are spent")
-            typer.echo(f"{NOT_READ}{spent}. Ask again later.")
-            return
-        except ProviderError as e:
-            record_error(conn, "lacuerda", now, str(e))
-            typer.echo(f"{NOT_READ}LaCuerda failed ({e}). Try again later.")
+        except (ProviderError, BudgetExhausted) as e:
+            typer.echo(f"{NOT_READ}{_no_answer(cfg, conn, client, e, now)}")
             return
         finally:
             client.close()
         if client.answered_any():  # its own client's answers, never another lookup's of the same second
             record_ok(conn, "lacuerda", now)
-        row = found and conn.execute("SELECT artist FROM lacuerda_index WHERE artist_slug = ? LIMIT 1",
-                                     (found[0],)).fetchone()
-    if not found:
-        typer.echo(f"Not found: LaCuerda has no page for {artist}.")
-        return
-    typer.echo(f"Read: LaCuerda's page of {row[0] if row else artist} lists {plural(found[1], 'song')}.")
+        typer.echo(_page_read(conn, found) if found else f"Not found: LaCuerda has no page for {artist}.")
+
+
+def _waiting_out(conn: sqlite3.Connection) -> str:
+    """LaCuerda left alone after a block, as a line ends."""
+    return f"waiting out LaCuerda until {said_soon(get_state(conn, 'lacuerda').cooldown_until, '?')}."
+
+
+def _no_answer(cfg: Config, conn: sqlite3.Connection, client: PoliteClient, e: Exception, now: datetime) -> str:
+    """Why LaCuerda answered a lookup nothing (a block, which starts its cooldown, a spent budget, an error, counted),
+    as a line ends."""
+    from caracole.health import record_error
+    from caracole.http import BudgetExhausted, ProviderBlocked
+
+    if isinstance(e, ProviderBlocked):
+        state = record_block(conn, "lacuerda", now, str(e))
+        return f"LaCuerda turned us back ({e}); no asks until {said_soon(state.cooldown_until, '?')}."
+    if isinstance(e, BudgetExhausted):
+        p = cfg.provider("lacuerda")
+        spent = (f"no more asks of LaCuerda this hour ({p.lookup_per_hour} spent)"
+                 if client.policy.budget < p.lookup_requests else
+                 f"this fetch's {p.lookup_requests} asks of LaCuerda are spent")
+        return f"{spent}. Ask again later."
+    record_error(conn, "lacuerda", now, str(e))
+    return f"LaCuerda failed ({e}). Try again later."
+
+
+def _page_read(conn: sqlite3.Connection, found: tuple[str, int]) -> str:
+    """The line of an artist's page read into the index: ``found``, its slug and its songs (``read_artist_page``)."""
+    slug, songs = found
+    row = conn.execute("SELECT artist FROM lacuerda_index WHERE artist_slug = ? LIMIT 1", (slug,)).fetchone()
+    return f"Read: LaCuerda's page of {row[0] if row else slug} lists {plural(songs, 'song')}."
 
 
 NOT_SEARCHED = "Not searched: "  # how a search that asked nothing, or got no answer, ends
 
 
-def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> None:
-    """Ask LaCuerda's search for the songs of ``query`` now, at the lookup pace, and say what it answered. A query
-    asked within 30 days, a cooldown, a block, a spent share or budget, or an error says so and exits 0.
+def _lacuerda_search(cfg: Config, query: str, *, progress: bool) -> None:
+    """Ask LaCuerda for what ``query`` wants now, at the lookup pace (lacuerda_search.py): the page of an artist it
+    lists, all of whose songs come with it, then, for what that leaves, its search of the songs, then the page of the
+    artist the query still names. A query asked within 30 days, a cooldown, a block, a spent budget or an error says
+    so and exits 0.
 
-    Its last line starts with what LaCuerda answered, which caracole serve's request line shows (web/status.py):
-    "Searched: " (its songs, in the index now, or asked within 30 days), "Found already: " (your library or the
-    index answers it well, once the artist pages the HTTP cache holds are in the index: no request), "Nothing
-    found: " (no song) or "Not searched: " (no word LaCuerda reads, a cooldown, a block, a spent share or budget,
-    an error, or, ``auto``, a search that failed lately: nothing changed). An error is remembered for an hour
-    (``lacuerda_search.record_failure``), in which the page doesn't send the query by itself again.
-    With ``progress``, that line is also the detail of its one stage's last JSON line (get.py's), "search"."""
-    from dataclasses import replace
-
+    Its last line says the last thing done, and starts with what LaCuerda answered, which caracole serve's request
+    line shows (web/status.py): "Read: " (an artist's page) or "Searched: " (its search's songs), in the index now, or
+    asked within 30 days; "Found already: " (the index answers it well, once the artist pages the HTTP cache holds
+    are in it: no request); "Nothing found: " (no song); "Not searched: " or "Not read: " (no word LaCuerda reads, a
+    cooldown, a block, a spent budget or an error: nothing changed by that ask). A name with no page of its own leaves
+    the search's line. With ``progress``, that line is also the detail of its one stage's last JSON line (get.py's),
+    "search"."""
     from caracole.get import progress_line
-    from caracole.health import record_error
-    from caracole.http import BudgetExhausted, CachedAnswers, ProviderBlocked, ProviderError
+    from caracole.http import BudgetExhausted, CachedAnswers, ProviderError
+    from caracole.lacuerda_fetch import read_artist_page
     from caracole.lacuerda_index import backfill_cached
-    from caracole.lacuerda_search import (
-        RUN,
-        SEARCHES_PER_HOUR,
-        answered,
-        asked,
-        failed,
-        query_key,
-        record_failure,
-        search,
-        searches_used,
-    )
+    from caracole.lacuerda_search import asked, query_key, record_page, search, wanted
 
     def say(state: str, detail: str) -> None:
         if progress:
@@ -652,64 +646,62 @@ def _lacuerda_search(cfg: Config, query: str, *, auto: bool, progress: bool) -> 
     with exclusive(cfg, f"lacuerda --search {query}", lane=True), closing(open_db(cfg)) as conn:
         now = utcnow()
         backfill_cached(conn, CachedAnswers("lacuerda", cfg.cache_dir))  # the artist pages it holds: no request
+        answered, page = wanted(conn, query)  # what the page's gate saw may be older than what the cache just gave
         was = asked(conn, key, now)
-        if was is not None:
-            end(f"Searched: LaCuerda, asked for {shown_query} on {said(stamps_parse(was.get('at')), now, '?')}: "
-                f"{plural(int(was.get('songs') or 0), 'song')}.", "done")
+        line = "" if was is None else (
+            f"Searched: LaCuerda, asked for {shown_query} on {said(stamps_parse(was.get('at')), now, '?')}: "
+            f"{plural(int(was.get('songs') or 0), 'song')}.")
+        if was is not None and (page is None or was.get("page")):
+            end(line, "done")
             return
-        if answered(conn, query):  # what the page's gate saw may be older than what the cache just gave
-            end(f"Found already: {shown_query} is in your library or LaCuerda's catalogue. "
-                "No ask sent.", "done")
+        if answered:
+            end(f"Found already: {shown_query} is in LaCuerda's catalogue. No ask sent.", "done")
             return
-        p = cfg.provider("lacuerda")
         if is_cooling(conn, "lacuerda", now):
-            end(f"{NOT_SEARCHED}waiting out LaCuerda until "
-                f"{said_soon(get_state(conn, 'lacuerda').cooldown_until, '?')}.")
+            end(f"{NOT_SEARCHED}{_waiting_out(conn)}")
             return
-        policy = _common.lookup_policy(cfg, conn, "lacuerda", now)
-        if policy.budget < 1:
-            end(f"{NOT_SEARCHED}no more asks of LaCuerda this hour ({p.lookup_per_hour} spent). Ask again "
-                "later.")
+        if _common.lookup_policy(cfg, conn, "lacuerda", now).budget < 1:
+            end(f"{NOT_SEARCHED}no more asks of LaCuerda this hour ({cfg.provider('lacuerda').lookup_per_hour} spent). "
+                "Ask again later.")
             return
-        failure = failed(conn, key, now) if auto else None
-        if failure is not None:
-            end(f"{NOT_SEARCHED}{failure.said(shown_query)}. Ask LaCuerda or Try again "
-                "asks now.")
-            return
-        if auto and searches_used(conn, now) >= SEARCHES_PER_HOUR:
-            end(f"{NOT_SEARCHED}this hour's {SEARCHES_PER_HOUR} automatic searches are "
-                "spent. Ask LaCuerda asks anyway.")
-            return
-        run_id = _common.LOOKUP_RUN + RUN + run_id_for(now)
-        client = make_client(cfg, conn, "lacuerda", run_id, policy=replace(policy, budget=1), interactive=True)
+        client = make_client(cfg, conn, "lacuerda", _common.lookup_run_id(now), interactive=True)
+        asking = NOT_SEARCHED
+        read = False  # an artist's page asked for, and answered: its songs, or none by that name
         try:
-            answer = search(conn, client, query, now)
-        except ProviderBlocked as e:
-            state = record_block(conn, "lacuerda", now, str(e))
-            end(f"{NOT_SEARCHED}LaCuerda turned us back ({e}); no asks until "
-                f"{said_soon(state.cooldown_until, '?')}.")
-            return
-        except BudgetExhausted:
-            end(f"{NOT_SEARCHED}the search's one ask is spent. Ask again later.")
-            return
-        except ProviderError as e:
-            record_error(conn, "lacuerda", now, str(e))
-            record_failure(conn, key, now, f"LaCuerda failed: {e}")  # not sent by the page by itself for an hour
-            end(f"{NOT_SEARCHED}LaCuerda failed ({e}). Try again later.")
+            if page is not None and (page.listed or was is not None):  # all their songs, in the search's place
+                asking = NOT_READ
+                found = read_artist_page(conn, client, page.artist, now)
+                read, line = True, _page_read(conn, found) if found else line
+                answered = wanted(conn, query)[0]
+            if was is None and not answered:
+                asking = NOT_SEARCHED
+                line = _searched(search(conn, client, query, now), shown_query)
+                page = None if read else wanted(conn, query)[1]
+                if page is not None:
+                    asking = NOT_READ
+                    found = read_artist_page(conn, client, page.artist, now)
+                    read, line = True, _page_read(conn, found) if found else line
+            if read:
+                record_page(conn, key)
+        except (ProviderError, BudgetExhausted) as e:
+            end(f"{asking}{_no_answer(cfg, conn, client, e, now)}")
             return
         finally:
             client.close()
         if client.answered_any():  # its own client's answers, never another lookup's of the same second
             record_ok(conn, "lacuerda", now)
+        end(line, "done")
+
+
+def _searched(answer: SearchAnswer, shown_query: str) -> str:
+    """The line of what LaCuerda's search answered: its songs, the artists it names in their place, or nothing."""
     if answer.songs:
         some = (f"{plural(answer.stated, 'song')} for {shown_query}; the first {len(answer.songs)} are"
                 if answer.stated > len(answer.songs) else f"{plural(len(answer.songs), 'song')} for {shown_query},")
-        end(f"Searched: LaCuerda has {some} in the catalogue.", "done")
-    elif answer.artists:
-        end(f"Searched: LaCuerda names {plural(len(answer.artists), 'artist')} for {shown_query}.",
-            "done")
-    else:
-        end(f"Nothing found: LaCuerda has no song for {shown_query}.", "done")
+        return f"Searched: LaCuerda has {some} in the catalogue."
+    if answer.artists:
+        return f"Searched: LaCuerda names {plural(len(answer.artists), 'artist')} for {shown_query}."
+    return f"Nothing found: LaCuerda has no song for {shown_query}."
 
 
 def _gtptabs(cfg: Config) -> None:

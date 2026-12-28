@@ -496,9 +496,9 @@
   // ROWS_SCRIPT's (a site's song's artist searches for them, as a line's name does); and a song's card (card.js), drawn
   // with them.
   const rowKit = caracoleRows(ICONS, { searchArtist: (name) => searchFor(name) });
-  const { sourceMark, glyph, link, resultRow, artistSearch, button, fetchIcon, many, dayLong,
+  const { sourceMark, glyph, link, resultRow, artistSearch, button, softButton, fetchIcon, searchTile, many, dayLong,
     shortKey, indexLine, titleLine,
-    readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, notesLine, drawCountMarks,
+    readArtistPage, lacuerdaSearcher, readOutcome, songsOn, meantName, nothingFound, whyUnseen, drawCountMarks,
     countsSaid } = rowKit;
   const card = caracoleCard(ICONS, rowKit);
 
@@ -1787,10 +1787,8 @@
     shown.append("Removing in ", el("span", "left", r.left), " s");
     const dot = el("span", "dot", "·");
     dot.setAttribute("aria-hidden", "true");
-    const undo = el("button", "undo", "Undo");
-    undo.type = "button";
-    undo.setAttribute("aria-label", "Undo: keep " + String(s.title) + " by " + String(s.artist));
-    undo.addEventListener("click", () => undoRemoval(Number(s.id)));
+    const undo = softButton("undo", "Undo", "undo", () => undoRemoval(Number(s.id)),
+      "Undo: keep " + String(s.title) + " by " + String(s.artist));
     p.append(shown, el("span", "visually-hidden", "Removing " + String(s.title) + " in " + REMOVE_WAIT +
       " seconds."), dot, undo, el("span", "goes", r.brief));
     for (const part of partsOf(item)) holdForms(part, r);
@@ -1952,15 +1950,12 @@
   // (POST /jobs/cancel, the Journal's), never one that runs. Answered, the line says Cancelled, as the next view does;
   // refused or unanswered, what went wrong, and the next view draws the line again.
   const cancelButton = (p, view) => {
-    const b = el("button", "cancel", "Cancel");
-    b.type = "button";
-    b.setAttribute("aria-label", "Cancel " + String(view.display || "request"));
-    b.addEventListener("click", () => {
+    const b = softButton("close", "Cancel", "cancel", () => {
       b.disabled = true;
       postTo("/jobs/cancel", new URLSearchParams({ csrf: String(server.csrf || ""), job: String(view.id) })).then(
         (answer) => showLine(p, answer.ok ? { line: { tone: "cancelled", text: "Cancelled" } } : failure(answer), true),
         () => showLine(p, UNREACHABLE, true));
-    });
+    }, "Cancel " + String(view.display || "request"));
     return b;
   };
   const showLine = (p, view, onLine) => {
@@ -2021,18 +2016,6 @@
       segs.appendChild(el("i", "seg " + state, state === "failed" ? "!" : null));
     }
     return segs;
-  };
-  // The same as one thin bar (``progress.step-fill``, message.css's), which the foot draws for a Redraw (showRedraw):
-  // the steps over, and half of the one that runs, of them all, or its share where it counts (a step's ``done`` of
-  // ``total``: a Redraw's sheets, none counted yet nothing). For the eye alone too.
-  const runShare = (c) => (!("total" in c) ? 0.5 : Number(c.total) > 0 ? Math.min(1, Number(c.done) / Number(c.total) || 0) : 0);
-  const fillOf = (chips) => {
-    const bar = el("progress", "step-fill");
-    bar.max = Math.max(1, chips.length);
-    bar.value = chips.reduce((n, c) => n + (stepState(c) === "running" ? runShare(c)
-      : { done: 1, plain: 1, skipped: 1, failed: 1 }[stepState(c)] || 0), 0);
-    bar.setAttribute("aria-hidden", "true");
-    return bar;
   };
   // The words beside the bar: the step in hand (the view's ``at``), its site, its place among them all (``count``,
   // "3 of 7"), and what it says it does, a long step running (``doing``: "1:20 of 3:45", outcome.py's); none when
@@ -2655,11 +2638,9 @@
       if ((job && isActive(job)) || busy.has(Number(s.id))) return held(null);
       if (s.fetchable === false && pickable) {
         // caracole fetch would refuse it until the match is picked: this opens the line's card, then its picker.
-        const pick = el("button", "btn small line-pick", "Pick the match");
-        pick.type = "button";
-        pick.setAttribute("aria-label", "Pick the match for " + String(s.title) + " by " + String(s.artist));
+        const pick = softButton("check", "Pick the match", "line-pick", () => showPicker(pick.closest("article")),
+          "Pick the match for " + String(s.title) + " by " + String(s.artist));
         pick.title = "Which UG song is this";
-        pick.addEventListener("click", () => showPicker(pick.closest("article")));
         return held(pick);
       }
       if (s.fetchable === false) return held(reviewFirst("btn small"));
@@ -2721,27 +2702,27 @@
   // were heard from, and every site's mark (card.js sites). None: null.
   const LYRICS_STATE = { pending: "Pending", missing: "Not found", instrumental: "Instrumental" };
   const aboutOf = (s, sites) => {
+    const shift = Number(s.transpose) || 0;
+    const video = chordsVideo(s);
+    return factsOf([["With", listOf(s.artists).slice(1).map(String).join(", ")],
+      ["PDF transposed", shift && (shift > 0 ? "up " : "down ") + plural(Math.abs(shift), "semitone")],
+      ["Lyrics", label(LYRICS_STATE, s.lyrics)],
+      ["Added", s.added && rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "added")],
+      ["Chords from", video && link(video, null, true)], ["Sites", sites]]);
+  };
+  // Facts, a row each, its name at the left and its value, words or a node, at the right (tiles.css .about): those that
+  // have a value; none: null.
+  const factsOf = (facts) => {
     const box = el("dl", "about");
-    const add = (name, value) => {
+    for (const [name, value] of facts) {
+      if (!value) continue;
       const dd = el("dd");
       dd.append(value);
       box.append(el("dt", null, name), dd);
-    };
-    const others = listOf(s.artists).slice(1).map(String);
-    if (others.length) add("With", others.join(", "));
-    const shift = Number(s.transpose) || 0;
-    if (shift) {
-      add("PDF transposed", (shift > 0 ? "up " : "down ") + Math.abs(shift) + " semitone" +
-        (Math.abs(shift) === 1 ? "" : "s"));
     }
-    if (label(LYRICS_STATE, s.lyrics)) add("Lyrics", label(LYRICS_STATE, s.lyrics));
-    if (s.added) add("Added", rowKit.tapTip(caracoleDay(s.added), "Added " + dayLong(s.added), "added"));
-    const video = chordsVideo(s);
-    if (video) add("Chords from", link(video, null, true));
-    if (sites) add("Sites", sites);
     return box.childNodes.length ? box : null;
   };
-  // A card's section: its heading (card.css .card-label) over its parts, those there are; none: null.
+  // A card's section: its heading (tiles.css .card-label) over its parts, those there are; none: null.
   const section = (name, parts) => {
     const shown = listOf(parts).filter(Boolean);
     if (!shown.length) return null;
@@ -3438,7 +3419,7 @@
   // name searches for them, served or from a file (searchFor; not a group that names no artist, ``artist.search``
   // false: a site's titles alone). An artist a search may have meant (``artist.meant``, a typo's "Did you mean") says so to a
   // screen reader, and their songs on the site that names them come first in the counts (``counts.theirs``: "7 songs
-  // on UG"). Under the lines, the group's tail (``artist.tail``, tailOf's: "+ 57 more by Estopa"), if any.
+  // on UG"). Under the lines, the group's tail (``artist.tail``, tailOf's: "More by Estopa · 57"), if any.
   // An artist of one line and nothing else (no tail, no typo's, a group that names an artist) folds into it
   // (``folded``, library.css): no band, their name the line's overline, which searches for them; the heading stays, a
   // screen reader's alone, the name in it no button.
@@ -3694,23 +3675,26 @@
     applyShow(show);
   };
   const STATUS_LINKS = {
-    wanted: { words: (n) => n + " wanted", title: "Show the wanted songs" },
+    wanted: { name: "Wanted", words: (n) => n + " wanted", title: "Show the wanted songs" },
     review: {
+      name: "Need review",
       words: (n) => n + (n === 1 ? " needs review" : " need review"),
       title: "Show the songs that need review",
     },
   };
-  // The links of the wanted songs and of those that need review, fresh nodes each call, joined by " · "; a count of
-  // zero left out, none when both are. Each a real link (#show=…, the page's own address of that Status): a click with
-  // Ctrl, Meta, Shift or Alt held, or of another button, is left to the browser, as tabs.js leaves one. ``every``:
-  // the songs counted, when the caller has them (summarize), else listSongs(): the list's, so that a count pressed
-  // shows that many lines.
-  const statusLinks = (every = listSongs()) => {
-    const nodes = [];
-    for (const show of ["wanted", "review"]) {
+  // The links of the wanted songs and of those that need review, fresh ones each call, a count of zero left out: the
+  // count alone where ``short`` (the page's About, whose row names it), else its words. Each a real link (#show=…,
+  // the page's own address of that Status): a click with Ctrl, Meta, Shift or Alt held, or of another button, is left
+  // to the browser, as tabs.js leaves one. The list's songs are counted (listSongs), so that a count pressed shows
+  // that many lines.
+  const statusLinks = (short) => {
+    const links = [], every = listSongs();
+    for (const show of Object.keys(STATUS_LINKS)) {
       const n = every.filter((s) => SHOWS[show](s)).length;
       if (!n) continue;
-      const link = el("a", "status-link", STATUS_LINKS[show].words(n));
+      const words = STATUS_LINKS[show].words(n);
+      const link = el("a", "status-link", short ? String(n) : words);
+      if (short) link.setAttribute("aria-label", words);
       link.href = "#show=" + show;
       link.dataset.status = show;
       link.title = STATUS_LINKS[show].title;
@@ -3719,40 +3703,30 @@
         e.preventDefault();
         showStatus(show);
       });
-      if (nodes.length) nodes.push(document.createTextNode(" · "));
-      nodes.push(link);
+      links.push(link);
     }
-    return nodes;
+    return links;
   };
-  // The list's foot line (body.html #lib-foot), right above "Updated by caracole …": "145 songs · 14 wanted · 11 need
-  // review · 3 ignored", its wanted and review counts links (statusLinks), a count of zero left out, no line for a
-  // library with no song. Its numbers are the Filter panel's predicates (SHOWS), library-wide: no query, Key or
-  // Matches narrows them. "N songs" counts the ignored, as the box's placeholder does, and the songs just asked for;
-  // the links, the list's songs alone (statusLinks). Drawn again only when its words change, so a link the focus
-  // rests on keeps it.
+  // The page's foot, About this library (body.html #lib-about; the owner's ask of 2026-12-28), a row a fact as a song's
+  // card has its own (factsOf): its Songs, those Wanted and those that Need review, each a link (statusLinks), the
+  // Ignored, a count of zero left out; when caracole Updated the page, and which Version (none named by a page an older
+  // one wrote). Its numbers are the Filter panel's predicates (SHOWS), library-wide: no query, Key or Matches narrows
+  // them. Songs counts the ignored, as the box's placeholder does, and the songs just asked for; the links, the list's
+  // songs alone. Drawn again only when its words change, so a link the focus rests on keeps it.
   const summarize = () => {
     const every = everySong();
-    const ignored = every.filter((s) => s.status === "ignored").length;
-    const foot = byId("lib-foot");
-    const line = document.createDocumentFragment();
-    if (every.length) {
-      line.append(el("b", null, every.length), every.length === 1 ? " song" : " songs");
-      const links = statusLinks();
-      if (links.length) line.append(" · ", ...links);
-      if (ignored) line.append(" · " + ignored + " ignored");
-    }
-    if (foot.textContent !== line.textContent || !foot.childNodes.length) foot.replaceChildren(line);
-    foot.hidden = !every.length;
+    const facts = factsOf([["Songs", every.length],
+      ...statusLinks(true).map((link) => [STATUS_LINKS[link.dataset.status].name, link]),
+      ["Ignored", every.filter((s) => s.status === "ignored").length], ["Updated", caracoleSaid(data.generated)],
+      ["Version", typeof data.caracole === "string" ? data.caracole : ""]]);
+    const about = byId("about");
+    if (facts && about.textContent !== facts.textContent) about.replaceChildren(...facts.childNodes);
+    byId("lib-about").hidden = !facts;
     // Served on a wide screen, the box says it takes a link too (a video's, a UG page's: youtubeVideo, ugLink); a
     // phone, and the file, which reads no link, count the songs it searches.
     input.placeholder = server && !every.length ? "Search or add a song"
       : server && !(narrow && narrow.matches) ? "Search, or paste a link"
         : "Search " + plural(every.length, "song");
-    // Which caracole wrote the page, and when: "Updated by caracole 0.9.9 · 4 Dec, 10:43." (a page an older one
-    // wrote names no version: "Updated by caracole 4 Dec, 10:43.").
-    const when = caracoleSaid(data.generated);
-    const maker = typeof data.caracole === "string" && data.caracole ? data.caracole + " · " : "";
-    if (when) byId("updated").textContent = "Updated by caracole " + maker + when + ". ";
     document.dispatchEvent(new CustomEvent("caracole:counts"));  // the Journal's line follows the foot
   };
   if (narrow && narrow.addEventListener) narrow.addEventListener("change", () => summarize());
@@ -3823,14 +3797,8 @@
     const head = el("h2", null, "Getting started");
     head.id = "start-head";
     const count = el("p", "start-count");
-    count.appendChild(el("span", null, done.length + " of " + steps.length));
-    const dot = el("span", null, " · ");
-    dot.setAttribute("aria-hidden", "true");
-    count.appendChild(dot);
-    const hide = el("button", "start-hide", "Hide");
-    hide.type = "button";
-    hide.addEventListener("click", () => putStartAway(true));
-    count.appendChild(hide);
+    const hide = button("Hide", "small edge start-hide", () => putStartAway(true));
+    count.append(el("span", null, done.length + " of " + steps.length), hide);
     top.append(head, count);
     const rows = el("ol", "start-steps");
     const go = start.go && typeof start.go === "object" ? start.go : {};
@@ -4464,7 +4432,7 @@
         }
         foldsEnd();
         if (items.length <= BIG_GROUP) {
-          unlaid(group, { bands: more ? 2 : 1, lines: items.length,  // More by…'s tail about a band's height
+          unlaid(group, { bands: more ? 3 : 1, lines: items.length,  // More by…'s tile about two bands' height
             parts: partsRows(Array.from(group.querySelectorAll(":scope > .lines > .line"))) });
         } else {  // its band always laid out, its lines in runs
           const box = group.querySelector(":scope > .lines");
@@ -4567,18 +4535,23 @@
   // Whether a query names an artist: the same words, case, accents and punctuation aside.
   const nameWords = (text) => fold(normal(text)).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const sameName = (artist, query) => Boolean(nameWords(query)) && nameWords(artist) === nameWords(query);
-  // An artist of yours, searching: their group's tail, the sites' results for their name (searchFor's ``sites``),
-  // their songs of yours first.
+  // How many sites a search asks for (FOUND_SITES): the Sites tab's data says which of them are off.
+  const sitesOn = () => {
+    const off = new Set(objects(data.sites && data.sites.list).filter((s) => s.status && s.status.state === "off")
+      .map((s) => s.key));
+    return many(FOUND_SITES.filter((key) => !off.has(key)).length, "site");
+  };
+  // An artist of yours, searching: their group's tail, a tile (searchTile, the owner's pick 1B of 2026-12-28), the
+  // sites' results for their name (searchFor's ``sites``), their songs of yours first.
   const moreOnSites = (artist, shown) => {
     const tail = el("div", "group-tail more-sites");
-    tail.appendChild(button("More by " + shown + " on the sites \u203a", "more-by",
-      () => searchFor(artist, { sites: true })));
+    tail.appendChild(searchTile("More by " + shown, "On " + sitesOn(), () => searchFor(artist, { sites: true })));
     return tail;
   };
-  // The line under your songs that match a query: the sites' results for it, as Enter in the box brings them.
+  // The tile under your songs that match a query: the sites' results for it, as Enter in the box brings them.
   const sitesLine = () => {
-    const line = el("p", "search-sites");
-    line.appendChild(button("Search the sites for \u201c" + normal(state.q) + "\u201d \u203a", "more-by", () => {
+    const line = el("div", "search-sites");
+    line.appendChild(searchTile("Search the sites", "\u201c" + normal(state.q) + "\u201d \u00b7 " + sitesOn(), () => {
       enterAll();
       input.focus({ preventScroll: true });
     }));
@@ -5045,11 +5018,10 @@
   // match, then what caracole's offline indexes hold of Ultimate Guitar, LaCuerda, gtptabs.com and the other sites
   // (/api/search), under the same artist headers (mergeSites), the newest query's answer alone, the older one staying
   // until it comes. Enter moves the focus to the first result: it never asks for a song, only a result's Get it
-  // does. LaCuerda's own search, which finds the songs of artists whose page caracole hasn't read, is one request:
-  // sent by itself once the query has settled, when /api/search says so (``lacuerda_search``), at once by Enter
-  // when its gate sends one, or offered as a button, a line under the results (rows.js lacuerdaSearcher, lcBox), or by
-  // Ask LaCuerda's, the one LaCuerda button, where the results offer a name's page too; its rows come in a new answer
-  // once it is over. On the file, which can ask nothing, Enter shows the line that searches the sites.
+  // does. LaCuerda is asked too, always, for a query its catalogue doesn't answer (``lacuerda_search``): by itself once
+  // the query has settled, or at once by Enter; a line under the results says how it goes (rows.js lacuerdaSearcher,
+  // lcBox), and its rows come in a new answer once it is over. On the file, which can ask nothing, Enter shows the line
+  // that searches the sites.
   // The line under the box: words, a live region, which the box is described by. ``marks``: the marks beside them
   // say it (the counts, "Searching sites" while an answer's marks show), so the words are a screen reader's, as they
   // are where every count is 0 and no mark shows (the list's line says so); anything else shows, after the marks
@@ -5066,7 +5038,7 @@
   // What each site found, as marks under the box (rows.js drawCountMarks: none where every count is 0), your songs
   // the results show (``mine``) first, drawn by drawGroups: the answer on the screen's, while the sites' results show
   // and the box holds no link, and dimmed while the next answer comes (searching); each site's count its songs as the
-  // lines show them (foundNow), those "+ N more" and Their songs listed since too. The same in words, and the artist
+  // lines show them (foundNow), those More by… and Their songs listed since too. The same in words, and the artist
   // or the song it may have meant, said again once they change, unless what follows the answer is said ("Estopa: 60
   // songs on Ultimate Guitar"), which stays until the next. Called with nothing, it only takes them away where they
   // can't show.
@@ -5115,7 +5087,7 @@
     else if (state.all) say("The sites need caracole serve · run the line below", false, true);
     else say("Search sites", false, true);
   };
-  // Each word in single quotes, as the Select bar copies its command: on the file, Copy selects it too.
+  // Each word in single quotes, as Select's panel copies its command: on the file, Copy selects it too.
   const copyText = (code, copy) => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code.textContent).then(() => { copy.textContent = "Copied"; }, () => {});
@@ -5160,8 +5132,9 @@
   // page's (another person searching at once is answered too: web/search_routes.py).
   const SEARCH_BOX = Math.random().toString(36).slice(2, 12) || "bar";
   const groupsBox = el("div", "groups");
-  const lcBox = el("div", "lacuerda-search-box");  // LaCuerda's own search, under the results
+  const lcBox = el("div", "lacuerda-search-box");  // LaCuerda asked for the query: how it goes, under the results
   const notesBox = el("div", "notes");
+  notesBox.appendChild(lcBox);  // in the page all along: a live region
   let asking = null;  // the search of the sites on its way, to abort
   let asked = 0;  // the newest search sent: an older one's answer is dropped
   let askTimer = 0;
@@ -5231,9 +5204,7 @@
     const ireal = objects(data.ireal).filter((h) => !alone(h));
     const model = { groups: new Map(), order: [], items: new Map(), lines: new Map(), alias: new Map(),
       harps: objects(data.harptabs).filter((h) => !h.artist),
-      threads: objects(data.ireal).filter(alone),
-      unlisted: data.lacuerda_unlisted && typeof data.lacuerda_unlisted === "object"
-        ? data.lacuerda_unlisted : null, meant: [], card: undefined, line: undefined };
+      threads: objects(data.ireal).filter(alone), meant: [], card: undefined, why: undefined };
     const ugArtists = objects(data.artists);
     const lcArtists = objects(data.lacuerda_artists);
     const htArtists = objects(data.harptabs_artists);
@@ -5385,16 +5356,26 @@
     return model.lines.get(item.key);
   };
 
-  // An artist's group's foot, made once: "+ 57 more by Estopa" (the rest of their songs on Ultimate Guitar, fifty at a
-  // time, from /api/artist), "+ 3 more by Estopa on LaCuerda" (the rest the index holds of theirs), the same on
-  // harptabs.com, or, for an artist whose page caracole has never read there, the offer to read it; for an artist the
-  // query may have meant, until their songs are listed, "Their 7 songs on UG ›" (openSuggested); for an artist UG's
-  // artist directory names whose page caracole hasn't read, Read their page on UG (ugOffer), the group's tail as
-  // "+ N more" is (a group with a tail never folds); each while the Matches chosen keep what its site has (SITE_HAS:
-  // no "+ N more by Estopa" on UG with Harmonica on). None when there is nothing more: null.
+  // An artist's group's foot, made once: a box of rows, each what it lists and how many at its end (footRow; the
+  // owner's pick 2C, with 2D's icons, of 2026-12-28), "More by Estopa · 57" (the rest of their songs on Ultimate Guitar,
+  // fifty at a time, from /api/artist), "More on LaCuerda · 3" (the rest the index holds of theirs), the same on
+  // harptabs.com, and, for an artist the query may have meant, until their songs are listed, "Their songs on UG · 7"
+  // (openSuggested); then the offers to read their page: on harptabs.com where caracole never has, on UG for an artist
+  // its artist directory names (ugOffer). LaCuerda's row reads a page caracole never has (readLaCuerda). A group with a foot never folds; each shows while the Matches chosen
+  // keep what its site has (SITE_HAS: no "More by Estopa" on UG with Harmonica on). None when there is nothing more: null.
+  const footRow = (icon, name, onclick) => {
+    const go = cardRow(el("button"), icon, name);
+    go.type = "button";
+    go.classList.add("more-by");
+    go.appendChild(el("span", "row-count"));
+    go.addEventListener("click", onclick);
+    return go;
+  };
   const tailOf = (m) => {
     if (!m.tail) {
-      m.tail = { box: el("div", "group-tail"), ug: null, lc: null, offer: null, ht: null, htOffer: null, ugOffer: null };
+      const rows = el("div", "card-rows");
+      m.tail = { box: el("div", "group-tail"), ug: null, lc: null, ht: null, htOffer: null, ugOffer: null };
+      m.tail.box.appendChild(rows);
       if (m.directory && !m.ug) {
         m.tail.ugOffer = ugOffer(m);
         m.tail.box.appendChild(m.tail.ugOffer);
@@ -5402,57 +5383,54 @@
       if (m.meant && !m.ug && !m.lacuerda && !m.harptabs) {
         const model = answer.model;
         const s = m.meant;
-        const go = button("Their " + songsOn(s), "small more-by their-songs", (e) => openSuggested(model, s,
+        const go = footRow("search", "Their " + songsOn({ source: s.source }), (e) => openSuggested(model, s,
           e.currentTarget));
-        const arrow = el("span", "their-arrow", "›");
-        arrow.setAttribute("aria-hidden", "true");
-        go.appendChild(arrow);
-        m.tail.box.appendChild(go);
+        go.classList.add("their-songs");
+        go.lastChild.textContent = Number(s.songs) ? Number(s.songs).toLocaleString("en") : "";
+        go.setAttribute("aria-label", "List their " + songsOn(s));
+        rows.appendChild(go);
         m.tail.their = go;
       }
       if (m.ug) {
-        m.tail.ug = button("", "small more-by", () => moreOf(m, "ug"));
-        m.tail.box.appendChild(m.tail.ug);
+        m.tail.ug = footRow("plus", "More by " + m.name, () => moreOf(m, "ug"));
+        rows.appendChild(m.tail.ug);
       }
-      if (m.lacuerda && Number(m.lacuerda.known) > 0) {
-        m.tail.lc = button("", "small more-by", () => moreOf(m, "lacuerda"));
-        m.tail.box.appendChild(m.tail.lc);
-      } else if (m.lacuerda) {
-        m.tail.offer = readOffer(m);
-        m.tail.box.appendChild(m.tail.offer);
+      if (m.lacuerda) {
+        m.tail.lc = footRow("plus", "More on LaCuerda", () => (Number(m.lacuerda.known) > 0 ? moreOf(m, "lacuerda")
+          : readLaCuerda(m)));
+        rows.appendChild(m.tail.lc);
       }
       if (m.harptabs && Number(m.harptabs.known) > 0) {
-        m.tail.ht = button("", "small more-by", () => moreOf(m, "harptabs"));
-        m.tail.box.appendChild(m.tail.ht);
+        m.tail.ht = footRow("plus", "More on harptabs.com", () => moreOf(m, "harptabs"));
+        rows.appendChild(m.tail.ht);
       } else if (m.harptabs && !m.harptabs.read) {  // a page read that lists no tab is offered no read again
         m.tail.htOffer = harpOffer(m);
         m.tail.box.appendChild(m.tail.htOffer);
       }
     }
     const listed = (source) => m.items.filter((item) => item[source]).length;
-    const more = (go, left, text, aria) => {
+    const more = (go, left, site) => {  // ``left`` null: how many more, only the site knows
       if (!go) return;
-      if (left <= 0) {
+      if (left !== null && left <= 0) {
         go.remove();
         return;
       }
-      go.textContent = "+ " + left.toLocaleString("en") + " more by " + text;
-      go.setAttribute("aria-label", aria(left));
+      go.lastChild.textContent = left === null ? "" : left.toLocaleString("en");
+      go.setAttribute("aria-label", "List " + (left === null ? "more songs" : many(left, "more song")) + " by " + m.name +
+        " on " + site);
     };
-    more(m.tail.ug, Number(m.ug && m.ug.songs) - m.ugListed, m.name, (n) => "List " + n + " more songs by " + m.name +
-      " on UG");
-    more(m.tail.lc, m.lcListed ? 0 : Number(m.lacuerda && m.lacuerda.known) - listed("lacuerda"), m.name + " on LaCuerda",
-      (n) => "List " + n + " more songs by " + m.name + " on LaCuerda");
-    more(m.tail.ht, m.htListed ? 0 : Number(m.harptabs && m.harptabs.held) - listed("harptabs"),
-      m.name + " on harptabs.com", (n) => "List " + n + " more songs by " + m.name + " on harptabs");
+    const onLaCuerda = m.lacuerda ? Number(m.lacuerda.known) || Number(m.lacuerda.songs) || null : 0;
+    more(m.tail.ug, Number(m.ug && m.ug.songs) - m.ugListed, "UG");
+    more(m.tail.lc, m.lcListed ? 0 : onLaCuerda && onLaCuerda - listed("lacuerda"), "LaCuerda");
+    more(m.tail.ht, m.htListed ? 0 : Number(m.harptabs && m.harptabs.held) - listed("harptabs"), "harptabs");
     const their = m.meant && (m.meant.source === "lacuerda" || m.meant.source === "harptabs") ? m.meant.source : "ug";
     for (const [go, source] of [[m.tail.ugOffer, "ug"], [m.tail.their, their], [m.tail.ug, "ug"], [m.tail.lc, "lacuerda"],
-      [m.tail.offer, "lacuerda"], [m.tail.ht, "harptabs"], [m.tail.htOffer, "harptabs"]]) {
+      [m.tail.ht, "harptabs"], [m.tail.htOffer, "harptabs"]]) {
       if (go) go.hidden = !siteKeeps(source);
     }
-    return Array.from(m.tail.box.children).some((x) => !x.hidden) ? m.tail.box : null;
+    return m.tail.box.querySelector(".more-by:not([hidden]), .read-page:not([hidden])") ? m.tail.box : null;
   };
-  // "+ N more": the artist's next songs, in their group, each a line as the others are; the focus stays on the button,
+  // More by…: the artist's next songs, in their group, each a line as the others are; the focus stays on the row,
   // or, once it is gone, goes to the first song it listed.
   const moreOf = (m, source) => {
     const was = answer;
@@ -5488,10 +5466,6 @@
   const listLaCuerda = (m, page) => {
     for (const h of objects(page.songs)) addSong(answer.model, "lacuerda", h, m).meant = false;
     m.lcListed = true;
-    if (m.tail && m.tail.offer) {
-      m.tail.offer.remove();
-      m.tail.offer = null;
-    }
     say(String(page.artist) + ": " + many(page.total, "song") + " on LaCuerda");
   };
   // A harptabs.com artist's songs the index holds (/api/artist?harptabs=), all of them, in their group.
@@ -5541,7 +5515,7 @@
           for (const h of got) addSong(was.model, "ug", h, m).meant = false;  // listed now: found, no guess
           m.ugOffset = got.length;
           m.ugListed = got.length;
-          m.tail = null;  // made again: the rest of their songs, "+ N more"
+          m.tail = null;  // made again: the rest of their songs, More by…
           drawGroups();
           say(String(page.artist) + ": " + many(page.total, "song") + " on UG");
           return;
@@ -5568,36 +5542,16 @@
       }), "Read " + name + "'s page on harptabs"));
     return box;
   };
-  // An artist whose page caracole has never read: how many songs LaCuerda lists, and the button that reads it (a
-  // request, a job of its own), then lists them in their group.
-  const readOffer = (m) => {
-    const name = String(m.lacuerda.artist || m.name);
-    const box = el("div", "read-page");
-    box.appendChild(el("p", null, name + "'s page on LaCuerda not read yet: " +
-      many(m.lacuerda.songs, "song") + " listed. Reading it costs 1 request."));
-    box.appendChild(button("Read page", "small primary", (e) => readThenShow({ slug: String(m.lacuerda.slug || "") },
-      e.currentTarget, box, (page) => {
-        listLaCuerda(m, page);
-        drawGroups();
-      }), "Read " + name + "'s page on LaCuerda"));
-    return box;
-  };
-  // A name LaCuerda's index has no artist by, read by that name (Ask LaCuerda, under the groups or on the card of a
-  // search that found nothing): their group, first; Ask LaCuerda gone.
-  const readByName = (model) => (page) => {
-    const g = groupOf(model, String(page.group_key || ""), page.artist);
-    g.lacuerda = { artist: page.artist, slug: page.slug, songs: page.listed, known: page.total, gtptabs: page.gtptabs };
-    model.order.splice(model.order.indexOf(g.key), 1);
-    model.order.unshift(g.key);
-    listLaCuerda(g, page);
-    model.unlisted = null;
-    model.card = model.line = undefined;
+  // The songs of a LaCuerda artist whose page caracole has never read: the page read now (one request, a job of its own),
+  // then listed in their group.
+  const readLaCuerda = (m) => readThenShow({ slug: String(m.lacuerda.slug || "") }, m.tail.lc, m.tail.box, (page) => {
+    listLaCuerda(m, page);
     drawGroups();
-  };
+  });
   // An artist the answer suggests ("Did you mean Lynyrd Skynyrd?"), or the artist of a song it does, opened: their
   // songs (/api/artist, fifty, or those LaCuerda's or harptabs.com's index holds, or the offer to read their page), in
-  // their group, first, as an artist the query names is; the focus to it. It reads the indexes alone: no site is asked
-  // anything.
+  // their group, first, as an artist the query names is; the focus to it. It reads the indexes alone, but for an artist
+  // of LaCuerda's whose page caracole hasn't read, read now.
   const openSuggested = (model, s, go) => {
     const was = answer;
     const ug = s.source !== "lacuerda" && s.source !== "harptabs";
@@ -5631,6 +5585,7 @@
       drawGroups();
       const section = Array.from(groupsBox.querySelectorAll("section.artist")).find((x) => x.dataset.artist === g.key);
       if (section) section.focus();
+      if (s.source === "lacuerda" && !page.read && g.tail && g.tail.lc) readLaCuerda(g);
     });
   };
 
@@ -5812,10 +5767,10 @@
     groupsBox.hidden = !groupsBox.childNodes.length;  // no empty box: nothing matches yet
     rejoin();  // a line made since the page loaded, with its artist's songs here
     if (model) openRequest(missed && !yoursNow);
-    drawNotes(model, missed);
+    drawNotes(model);
     if (had && had !== document.activeElement) {
       const lines = Array.from(groupsBox.querySelectorAll("article"));
-      const same = hadLine ? null  // the same control of the notes, drawn again: Ask LaCuerda, the fold's
+      const same = hadLine ? null  // the same control of the notes, drawn again: the fold's
         : Array.from(notesBox.querySelectorAll(had.tagName)).find((x) => x.className === had.className);
       const back = found.contains(had) ? had : same ? same
         : hadLine ? (hadHit && lines.find((a) => String(a.dataset.hit || "") === hadHit)) || lines[0] : null;
@@ -5835,41 +5790,18 @@
     keepSelected();
     placePlays();
   };
-  // What the search says beside its results (rows.js), each made once an answer, Ask LaCuerda's state kept from one
-  // draw to the next. Ask LaCuerda is the one LaCuerda button: it sends LaCuerda's search while its gate lets one go
-  // by hand (the searcher's ``ask``), else reads the name's page.
-  const saysOf = (model) => {
-    const q = answer.q;
-    return {
-      data: Object.assign({}, answer.data, { lacuerda_unlisted: model.unlisted }),
-      does: {
-        ask: (go) => {
-          if (searcher && searcher.ask(q, go)) return;
-          readThenShow({ name: String(model.unlisted.name || "") }, go, lcBox, readByName(model));
-        },
-      },
-    };
-  };
-  // Under the results and the request form, what may find more: Ask LaCuerda, what LaCuerda's own search says (lcBox,
-  // in the page all along: a live region), why caracole may not see an artist (notesLine), each left where it is while
-  // it is the same. The fold open for this query stays so, drawn again.
-  const drawNotes = (model, missed) => {
-    if (model && model.line === undefined) {
-      const says = saysOf(model);
+  // Under the results and the request form: LaCuerda's answer (lcBox), then why caracole may not see an artist (rows.js
+  // whyUnseen), made once an answer; open for this query, it stays so, drawn again.
+  const drawNotes = (model) => {
+    if (model && model.why === undefined) {
       const was = notesBox.querySelector("details.why-unseen[open]");
-      model.line = notesLine(says.data, answer.q, Object.assign(says.does, { quiet: missed,
-        unfolded: Boolean(was && notesBox.dataset.query === answer.q) }));
+      model.why = whyUnseen(answer.data.unseen, answer.q);
+      if (model.why) model.why.open = Boolean(was && notesBox.dataset.query === answer.q);
       notesBox.dataset.query = answer.q;
     }
-    const line = (model && model.line) || null;
-    const ask = line && line.querySelector(".ask-lacuerda");
-    for (const old of Array.from(notesBox.children)) if (old !== line && old !== lcBox) old.remove();
-    if (line && line.parentNode !== notesBox) notesBox.appendChild(line);
-    // After Ask LaCuerda, which it answers, else first.
-    if (line && (lcBox.parentNode !== line || lcBox.previousElementSibling !== ask)) {
-      if (ask) ask.after(lcBox);
-      else line.prepend(lcBox);
-    } else if (!line && lcBox.parentNode !== notesBox) notesBox.prepend(lcBox);
+    const why = (model && model.why) || null;
+    for (const old of Array.from(notesBox.children)) if (old !== why && old !== lcBox) old.remove();
+    if (why && why.parentNode !== notesBox) notesBox.appendChild(why);
   };
   // The request form under the results: open by itself, once a query, where a search found nothing at all (the one
   // Request on the screen), filled in from the query (prefill), the focus left in the box; folded again once a search
@@ -5907,13 +5839,13 @@
     askSources(false);
   };
 
-  // LaCuerda's own search (rows.js): ``current()`` the query the box holds, ``done`` asks the sites again once it is
-  // over, for the rows it put into LaCuerda's index.
+  // LaCuerda asked by itself (rows.js): ``current()`` the query the box holds, ``done`` searches again once it is over,
+  // for the rows it put into LaCuerda's index.
   // Offline, as the browser says it (navigator.onLine, its online and offline events; the phone's WebView follows the
   // phone's network): the sites' results still list, from the indexes caracole keeps, but what asks a site waits for
-  // a network: a line's Fetch and Ask LaCuerda, said "needs a network" and pressing nothing; and neither LaCuerda's
-  // search nor YouTube's suggestion goes by itself (ytSend, rows.js's settle).
-  const NEEDS_NET = "#found .line-action button, #found .lacuerda-search-go, #found .ask-lacuerda";
+  // a network: a line's Fetch, said "needs a network" and pressing nothing; and neither LaCuerda nor YouTube is asked
+  // (rows.js's settle, ytSend).
+  const NEEDS_NET = "#found .line-action button";
   const offline = () => navigator.onLine === false;
   const markOffline = () => {
     const off = offline();
@@ -6437,8 +6369,8 @@
     }
     drawGroups();
     if (going.size) settleSpots(true);
-    // Sent, if Enter came first; with no button of its own beside Ask LaCuerda's, which sends it then.
-    const lcLine = searcher && !data.short ? searcher.show(data.lacuerda_search, q, Boolean(answer.model.unlisted)) : null;
+    // Asked now, if Enter came first.
+    const lcLine = searcher && !data.short ? searcher.show(data.lacuerda_search, q) : null;
     lcBox.replaceChildren(...(lcLine ? [lcLine] : []));
     // YouTube's: its line, and the video it found for this query in the request form, picked (none found: none).
     const tube = server && !data.short && data.youtube && typeof data.youtube === "object" ? data.youtube : null;
@@ -6467,7 +6399,7 @@
     if (first) first.focus();
   };
 
-  // An artist's songs on Ultimate Guitar, fifty from ``offset`` (/api/artist), for their group's "+ N more".
+  // An artist's songs on Ultimate Guitar, fifty from ``offset`` (/api/artist), for their group's "More by …".
   const artistPage = (key, offset) => fetch("api/artist?key=" + encodeURIComponent(key) + "&offset=" + offset,
     { headers: { Accept: "application/json" } })
     .then((r) => r.json().catch(() => null).then((body) => ({ ok: r.ok, status: r.status, body })))
@@ -6482,11 +6414,9 @@
       return null;
     });
   // A LaCuerda artist's songs the index holds (/api/artist?lacuerda=): ``who`` names them by the slug of their page
-  // ({ slug }) or by a name ({ name }: a page read by name); a harptabs.com artist's (?harptabs=), by their page's path
-  // ({ harptabs }); ``quiet``, a 404 isn't said.
+  // ({ slug }); a harptabs.com artist's (?harptabs=), by their page's path ({ harptabs }); ``quiet``, a 404 isn't said.
   const sitePage = (who) => fetch("api/artist?" + (who.harptabs ? "harptabs=" + encodeURIComponent(String(who.harptabs))
-    : who.slug ? "lacuerda=" + encodeURIComponent(String(who.slug))
-    : "lacuerda_name=" + encodeURIComponent(String(who.name || ""))),
+    : "lacuerda=" + encodeURIComponent(String(who.slug || ""))),
     { headers: { Accept: "application/json" } })
     .then((r) => r.json().catch(() => null).then((body) => ({ ok: r.ok, status: r.status, body })))
     .then((reply) => {
@@ -6499,8 +6429,7 @@
       say(UNREACHABLE.line.text);
       return null;
     });
-  // Read a LaCuerda page (``who``: { slug } or { name }), or a harptabs.com one ({ harptabs }), from the button ``go`` in
-  // ``offer``, then ``done(page)`` with the artist's songs; a read that leaves none to list says what the site
+  // Read a LaCuerda page (``who``: { slug }), or a harptabs.com one ({ harptabs }), from the button ``go`` in ``offer``, then ``done(page)`` with the artist's songs; a read that leaves none to list says what the site
   // answered, under the offer.
   const readThenShow = (who, go, offer, done) => {
     const was = answer;
@@ -6633,8 +6562,8 @@
   let trayClosed = false;
   // The list of requests, once there are two or more: one line each, not read out (the songs' lines are), with no
   // steps (the songs' lines have them); a song's name opens its sheet once it is Ready. A songbook's change, or a
-  // removal, is left out: its songbook or line, where it was asked for, says how it goes; so is a Redraw, which the
-  // foot follows (followRedraw), even one found running as the page loads, before it is followed.
+  // removal, is left out: its songbook or line, where it was asked for, says how it goes; so are a Redraw and a newer
+  // file's download, whose rows over the search box say it (after.js), even found running as the page loads.
   // While the tray shows, the lines of "Just requested" it lists are out of sight (library.css) but keep speaking:
   // their controls leave the tab order meanwhile (each one's tabindex kept in data-tray-tab, put back as the tray
   // goes), so the keyboard never lands on what no one sees. A line drawn again is seen to by the observer.
@@ -6670,7 +6599,7 @@
   }
   const trayShow = (view) => {
     if (!tray || view.kind === "songbook" || view.kind === "remove" || view.kind === "redraw"
-        || quiet.has(Number(view.id))) return;
+        || (view.kind === "catalogues" && server.catalogues) || quiet.has(Number(view.id))) return;
     const id = Number(view.id);
     let item = trayItems.get(id);
     if (!item) {
@@ -6701,7 +6630,7 @@
   // The lines drawn again from what the library has now: a request is over. Each keeps its request line. A
   // removal done leaves its song's line saying so. Each brings the songbooks as they are now (a songbook's change,
   // a lookup that made the songbooks its song is in again, a removal), which the Songbooks tab (songbooks.js) and
-  // the Select bar's menu (select.js) draw again ("caracole:songbooks").
+  // Select's panel (select.js) draw again ("caracole:songbooks").
   const redraw = (view) => {
     if (view.songbooks && typeof view.songbooks === "object") {
       document.dispatchEvent(new CustomEvent("caracole:songbooks", { detail: { songbooks: view.songbooks, view } }));
@@ -7873,58 +7802,6 @@
   // the page loads again at #song=ID&open=1, which toSong reads: the Library, no search or filter, the line in the
   // middle of the screen and its card opened, with what was filed in it.
   if (window.caracoleMessage) window.caracoleMessage.leaveAfter(paced("say", 6000));
-  // The sheets' design (pages_design.py, the phone's PagesDesign): after an upgrade that draws sheets in a new design,
-  // the served page asks at its foot (server.redraw: how many songs have pages), Redraw or Not now, each a form its
-  // server queues (web/pages_routes.py, the phone's PagesRoutes); the file asks nothing.
-  // Redraw answered, its job is followed on /jobs.json as any request (quiet: the foot says how it goes, so the list
-  // of requests leaves it out), and the question's place says how far it has got, "120 / 312 sheets redrawn" (the
-  // view's ``count``: jobs_routes.redraw_progress, the phone's JobViews), the bar of its one step under it (fillOf),
-  // then its end in its line's words, with the Journal; so does a Redraw that waits or runs as the page loads (the
-  // server's ``jobs``, kind "redraw": a reload, another tab, Settings' Redraw sheets on the phone).
-  let redrawing = null;
-  const showRedraw = (view) => {
-    const foot = window.caracoleMessage;
-    if (!foot || !view || typeof view !== "object" || Number(view.id) !== redrawing) return;
-    const line = view.line && typeof view.line === "object" ? view.line : {};
-    if (isActive(view)) {
-      foot.going(typeof view.count === "string" && view.count ? view.count : String(line.text || "Redrawing your sheets"),
-                 fillOf(chipsOf(view)));
-      return;
-    }
-    redrawing = null;
-    foot.going(null);  // over: its count comes back no more once another message leaves
-    foot.say(String(line.text || "The redraw is over."), "Journal", "#tab=requests&job=" + Number(view.id));
-  };
-  const followRedraw = (view) => {
-    if (!view || typeof view !== "object" || !Number.isInteger(view.id) || !window.caracoleLibrary) return;
-    redrawing = Number(view.id);
-    showRedraw(view);
-    if (isActive(view)) window.caracoleLibrary.track(view, { quiet: true });
-  };
-  document.addEventListener("caracole:job", (e) => showRedraw(e.detail));
-  for (const view of listOf(server && server.jobs)) {
-    if (view && typeof view === "object" && view.kind === "redraw" && isActive(view)) followRedraw(view);
-  }
-  const redrawAsked = server && server.redraw && typeof server.redraw === "object" ? server.redraw : null;
-  const toRedraw = redrawAsked ? Math.floor(Number(redrawAsked.sheets)) : 0;
-  if (window.caracoleMessage && toRedraw > 0 && redrawing === null) {
-    const foot = window.caracoleMessage;
-    const answer = (path, done) => () => postTo(path, new URLSearchParams({ csrf: String(server.csrf || "") })).then(
-      (a) => {
-        const job = a.ok && a.body && a.body.job;
-        if (job && job.kind === "redraw") followRedraw(job);  // its progress in the question's place
-        else foot.say(a.ok ? done : String((a.body && a.body.error) || "The answer wasn't taken (" + a.status + ")."));
-      },
-      () => foot.say("The answer couldn't be sent. Reload the page."));
-    // All of it is done here, with no request (the owner's words of 2026-12-04); the phone's Settings has it too.
-    const onPhone = redrawAsked.here === "phone";
-    foot.ask("This version draws sheets in a new design. Redraw " +
-             (toRedraw === 1 ? "your sheet?" : "your " + toRedraw.toLocaleString("en-US") + " sheets?") +
-             " It's all done on this " + (onPhone ? "phone" : "computer") + ", no data used." +
-             (onPhone ? " You can also do it later in Settings." : ""),
-             [{ label: "Redraw", act: answer("/pages/redraw", "Redrawing your sheets.") },
-              { label: "Not now", act: answer("/pages/not-now", "Not now: your sheets keep their design.") }]);
-  }
   const openSong = (id) => {
     location.replace("#song=" + id + "&open=1");
     location.reload();

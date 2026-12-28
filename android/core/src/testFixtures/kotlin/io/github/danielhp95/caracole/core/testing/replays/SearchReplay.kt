@@ -126,11 +126,10 @@ object SearchReplay : AreaReplay {
     const val LC_LEADS = "caracole.search.lacuerda_leads"
     const val LC_ARTIST = "caracole.search.lacuerda_artist"
     const val LC_SONGS = "caracole.search.lacuerda_songs"
-    const val LC_ARTIST_NAMED = "caracole.search.lacuerda_artist_named"
     const val LC_LEFT_OUT = "caracole.search.lacuerda_left_out"
     const val LC_LETTERS_READ = "caracole.lacuerda_index.letters_read"
-    val LACUERDA_FNS = setOf(LC_FIND, LC_SEARCH, LC_LEADS, LC_ARTIST, LC_SONGS, LC_ARTIST_NAMED, LC_LEFT_OUT,
-                             LC_LETTERS_READ)
+    const val LC_WANTED = "caracole.lacuerda_search.wanted"
+    val LACUERDA_FNS = setOf(LC_FIND, LC_SEARCH, LC_LEADS, LC_ARTIST, LC_SONGS, LC_LEFT_OUT, LC_LETTERS_READ, LC_WANTED)
 
     override fun replay(misses: Misses) {
         for (fn in QUERY_FNS) query(fn, misses)
@@ -402,10 +401,10 @@ object SearchReplay : AreaReplay {
             }
             LC_ARTIST -> LaCuerda.lacuerdaArtist(db, q)?.toJson() ?: JsonNull
             LC_SONGS -> JsonArray(LaCuerda.lacuerdaSongs(db, q, r.string("title")).map { it.toJson() })
-            LC_ARTIST_NAMED -> LaCuerda.lacuerdaArtistNamed(db, q)?.toJson() ?: JsonNull
             LC_LEFT_OUT -> LaCuerda.lacuerdaLeftOut(db)?.let { JsonArray(listOf(JsonPrimitive(it.first), JsonPrimitive(it.second))) }
                 ?: JsonNull
             LC_LETTERS_READ -> JsonArray(LaCuerda.letters(db).map { JsonPrimitive(it) })
+            LC_WANTED -> LaCuerdaReplay.wanted(db, q)
             else -> throw IllegalStateException("not a record of $LACUERDA: ${r.fn}")
         }
     }

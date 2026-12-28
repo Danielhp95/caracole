@@ -1087,9 +1087,14 @@ def test_a_shared_links_services_rules_are_the_user_agent_star_group_of_each_rob
     # empty Disallow: no rule for either.
     assert robots_groups("tidal")["*"] == [] and robots_groups("tidal", "link-robots.txt")["*"] == [""]
     assert not {"tidal.com", "www.tidal.com", "listen.tidal.com", "tidal.link"} & set(ROBOTS_DISALLOW)
+    # Their pictures' hosts, one picture a share (provider covers), read on 28 December 2026: Spotify's allows all (its
+    # AI crawlers' groups close it to them alone); TIDAL's and Apple's publish none (both 403).
+    assert robots_groups("spotify", "images-robots.txt")["*"] == []
+    assert not {"i.scdn.co", "resources.tidal.com", "is1-ssl.mzstatic.com"} & set(ROBOTS_DISALLOW)
     # What the phone asks is open; the neighbours it never asks are closed.
     for url in ("https://itunes.apple.com/lookup?id=1440833334&country=us", "https://open.spotify.com/track/4u7EnebtmKWzUH433cf5Qv",
                 "https://open.spotify.com/oembed?url=x", "https://spotify.link/j7xk2xnhzDb", "https://tidal.com/track/196435445",
+                "https://open.spotify.com/artist/1dfeR4HaWDbWqFHLkxsg1d", "https://tidal.com/artist/8405",
                 "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DfJ9rUzIMcZQ&format=json"):
         assert robots_disallows(url) is None, url
     assert robots_disallows("https://itunes.apple.com/us/lookup?id=1") == "/*/lookup?"

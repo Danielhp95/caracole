@@ -193,7 +193,8 @@ object GuitarReplay : AreaReplay {
      * Guitar Pro page's style (base.css, then guitar.css) and scripts, a message page's stylesheets. */
     private val ASSETS: List<Pair<String, String>> by lazy {
         val base = LibraryAssets.file("base.css")
-        listOf("base.css" to base, "picker.css" to LibraryAssets.file("picker.css"),
+        listOf("base.css" to base, "tiles.css" to LibraryAssets.file("tiles.css"),
+               "page.css" to LibraryAssets.file("page.css"),
                "guitar.css" to GuitarPage.style().removePrefix(base), "guitar.js" to GuitarPage.script(),
                "textab.js" to GuitarPage.textab())
     }

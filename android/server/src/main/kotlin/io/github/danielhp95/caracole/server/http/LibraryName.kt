@@ -18,13 +18,15 @@ data class LibraryName(val name: String, val badge: String? = null) {
 
     /** The name, and the badge after it, for a page's header (base.css's `.libname`), escaped. */
     fun markup(tag: String = "span"): String {
-        val shown = if (!badge.isNullOrEmpty()) {
-            " <span class=\"scratch\" title=\"$BADGE_TITLE\">${PyText.escape(badge)}</span>"
-        } else {
-            ""
-        }
+        val shown = if (!badge.isNullOrEmpty()) " ${scratch()}" else ""
         return "<$tag class=\"libname\"><span class=\"name\">${PyText.escape(name)}</span>$shown</$tag>"
     }
+
+    /** The badge alone, for a small page's head (MessagePage), escaped; none for the phone's, which every one of its
+     * pages would say. */
+    fun pill(): String = if (!badge.isNullOrEmpty() && badge != PHONE_BADGE) scratch() else ""
+
+    private fun scratch(): String = "<span class=\"scratch\" title=\"$BADGE_TITLE\">${PyText.escape(badge.orEmpty())}</span>"
 
     /** The page's icon, for its head: caracole's, or with a badge the same logo on the badge's colour. */
     fun icon(): String = if (!badge.isNullOrEmpty()) PageIcon.scratchLink else PageIcon.link
@@ -33,7 +35,7 @@ data class LibraryName(val name: String, val badge: String? = null) {
         /** library_name.BADGE_TITLE: the badge's tooltip. */
         const val BADGE_TITLE = "Scratch"
 
-        /** The badge every page the phone writes itself shows beside the library's name. */
+        /** library_name.PHONE: the badge every page the phone writes itself names its library with. */
         const val PHONE_BADGE = "Phone"
 
         /** The library as the phone's pages name it: the computer's [name] (none before a sync gave one), with the

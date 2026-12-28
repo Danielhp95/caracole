@@ -22,6 +22,7 @@ from datetime import UTC, datetime
 import pytest
 from helpers import browser, cards
 from helpers.browser import CHROMIUM_MARKS
+from helpers.looks import look, soft
 
 from caracole import db
 from caracole.library import song_dir
@@ -264,6 +265,8 @@ def card(dom: str, title: str) -> str:
 
 # A line's button of its sheet's PDF (card.js plays), which a fetched song's line has.
 SHEET_BUTTON = r'<a class="play play-sheet" href="[^"]*sheet\.pdf"'
+ABOUT_ONE_WANTED = (r'<dt>Songs</dt><dd>2</dd><dt>Wanted</dt><dd>'
+                    r'<a class="status-link"[^>]* aria-label="1 wanted"[^>]*>1</a></dd>')
 
 
 def test_fetch_now_shows_its_progress_on_the_line_then_its_files(serve, cfg, conn, tmp_path):
@@ -286,8 +289,8 @@ def test_fetch_now_shows_its_progress_on_the_line_then_its_files(serve, cfg, con
     assert re.search(SHEET_BUTTON, shown) and 'action="/fetch"' not in shown
     assert 'data-status="found"' in shown
     assert 'action="/fetch"' in card(dom, "Wonderwall")  # the other line is as it was
-    # The counts follow: one found song now, in the foot line and on the buttons.
-    assert re.search(r'<p class="lib-foot" id="lib-foot"><b>2</b> songs · <a class="status-link"[^>]*>1 wanted</a></p>', dom)
+    # The counts follow: one found song now, in the page's About and on the buttons.
+    assert re.search(ABOUT_ONE_WANTED, dom)
     assert re.search(r'data-show="found"[^>]*>Found <span class="n">1</span>', dom)
 
 
@@ -335,9 +338,8 @@ def test_a_requested_song_gets_a_line_of_its_own_on_the_page(serve, cfg, conn, t
     seen = attribute(dom, "data-seen")
     assert "Adding to the library" in seen or "Queued" in seen, seen
     assert "Radiohead - Creep" in cfg.wanted_file.read_text(encoding="utf-8")
-    # The foot line counts the songs, the one requested among them, and what is wanted.
-    assert re.search(r'<p class="lib-foot" id="lib-foot"><b>2</b> songs · <a class="status-link"[^>]*>1 wanted</a></p>',
-                     dom) and 'placeholder="Search or add a song"' not in dom
+    # The page's About counts the songs, the one requested among them, and what is wanted.
+    assert re.search(ABOUT_ONE_WANTED, dom) and 'placeholder="Search or add a song"' not in dom
     # One song: no list of requests.
     assert re.search(r'<aside[^>]*id="tray"[^>]*hidden', dom)
 
@@ -604,9 +606,9 @@ def press_remove(page, item):
     card = cards.open_card(page, item)
     page.click(f"{card} form.remove button")
 
-# The library in numbers, as the foot line, the Filter panel's Status and the count over the list say it.
+# The library in numbers, as the page's About, the Filter panel's Status and the count over the list say it.
 COUNTS = """(() => ({
-  foot: Array.from(document.querySelectorAll("#lib-foot a.status-link")).map((a) => a.textContent),
+  foot: Array.from(document.querySelectorAll("#about a.status-link")).map((a) => a.getAttribute("aria-label")),
   chips: Object.fromEntries(Array.from(document.querySelectorAll("#filter-panel [data-show]"))
     .map((c) => [c.dataset.show, c.querySelector(".n").textContent])),
   count: (document.querySelector("#count .visually-hidden") || { textContent: "" }).textContent }))()"""
@@ -630,7 +632,10 @@ COUNTDOWN = """(() => {
     const undo = p.querySelector('button.undo');
     if (window.counting || !undo || !p.textContent.includes('never touches Music/.')) return;
     const r = undo.getBoundingClientRect();
+    const words = p.querySelector('.left').parentNode.getBoundingClientRect();
     window.counting = { text: p.textContent, role: p.getAttribute('role'), focus: document.activeElement === undo,
+                        gap: r.left - words.right, level: Math.abs(r.top + r.height / 2 - words.top - words.height / 2),
+                        dot: p.querySelector('.dot').checkVisibility(),
                         undo: undo.getAttribute('aria-label'), big: r.width >= 44 && r.height >= 44,
                         remove: cardOf(window.song).querySelector('form.remove button').disabled };
   }).observe(window.song, { subtree: true, childList: true, characterData: true });
@@ -684,6 +689,8 @@ def test_remove_counts_down_on_the_line_then_removes_the_song_there(serve, cfg, 
     assert re.match(r"Removing in [1-5] s", counting["text"]) and "Undo" in counting["text"], counting["text"]
     assert counting["text"].endswith("Deletes its record; never touches Music/."), counting["text"]  # no file yet
     assert counting["big"] or width >= 500  # a thumb's target on a phone
+    assert 8 <= counting["gap"] <= 14 and counting["level"] <= 2, counting  # beside the words, level with them
+    assert not counting["dot"], counting  # a button's edge parts it from the words: no dot too
     # Nothing sent but the question for its seconds; then the removal, of that song, by its key.
     removals = [(at - tapped, body) for at, target, body in runner.posted if target == "/remove"]
     asked, confirmed = [r for r in removals if b"confirm=1" not in r[1]], [r for r in removals if b"confirm=1" in r[1]]
@@ -700,7 +707,7 @@ def test_remove_counts_down_on_the_line_then_removes_the_song_there(serve, cfg, 
     # (test_library_remove.py).
     assert sent_at is not None and card_at_send is False, (sent_at, card_at_send)
     assert [s for s in shifts if s["value"] > 0 and s["at"] < sent_at] == [], (shifts, sent_at)
-    # It counts no more: the foot line, the buttons and the count agree on twelve songs left.
+    # It counts no more: the page's About, the buttons and the count agree on twelve songs left.
     searched = left == "#q=creep"
     assert counts == {"foot": ["12 wanted"],
                       "chips": {"all": "0" if searched else "12", "found": "0", "device": "0",
@@ -740,7 +747,7 @@ def test_a_song_that_gets_a_removed_songs_id_is_a_new_song_on_the_page(serve, cf
           artists: Array.from(document.querySelectorAll('#list section.artist')).map((g) => g.dataset.artist),
           list: Array.from(document.querySelectorAll('#list h3')).map((h) => h.textContent),
           requested: Array.from(document.querySelectorAll('#requested article h3')).map((h) => h.textContent),
-          foot: Array.from(document.querySelectorAll('#lib-foot a.status-link')).map((a) => a.textContent) }))()""")
+          foot: Array.from(document.querySelectorAll('#about a.status-link')).map((a) => a.getAttribute('aria-label')) }))()""")
         page.click("#tab-songbooks")
         page.click("#songbooks .new-book")  # Select, on the library
         picks = page.js("Array.from(document.querySelectorAll('#list .pick-label')).map((l) => l.textContent)")
@@ -819,7 +826,7 @@ def test_a_song_removed_elsewhere_whose_id_comes_back_is_a_new_song_on_the_page(
         shown = page.js("""(() => { return {
           list: Array.from(document.querySelectorAll('#list h3')).map((h) => h.textContent),
           requested: Array.from(document.querySelectorAll('#requested article h3')).map((h) => h.textContent),
-          foot: Array.from(document.querySelectorAll('#lib-foot a.status-link')).map((a) => a.textContent),
+          foot: Array.from(document.querySelectorAll('#about a.status-link')).map((a) => a.getAttribute('aria-label')),
           said: window.said }; })()""")
         page.click("#tab-songbooks")
         page.click("#songbooks .new-book")
@@ -840,7 +847,7 @@ def test_a_song_removed_elsewhere_whose_id_comes_back_is_a_new_song_on_the_page(
     # Its line says Removed, never another song's line (Uprising's request is never on it), then leaves; its line in
     # Campfire's set list says nothing.
     assert said == {"list": ["Removed"], "set": []}, said
-    assert picks == ["0 selected", "Pick Song by Band"]  # Creep's pick gone with it: its id is Uprising's now
+    assert picks == ["No songs picked", "Pick Song by Band"]  # Creep's pick gone with it: its id is Uprising's now
     assert creeps == []
 
 
@@ -885,6 +892,7 @@ def test_undo_keeps_the_song_and_nothing_is_sent(serve, cfg, conn, tmp_path):
         tapped = time.monotonic()
         press_remove(page, item)
         assert page.wait(f"{line} !== null && !!{line}.querySelector('button.undo')")
+        assert page.js(look(f"{item} .progress button.undo")) == soft("undo")
         page.press("Enter")  # the focus is on Undo
         assert page.wait(f"{line}.textContent === 'Not removed'"), page.js(f"{line}.textContent")
         time.sleep(max(0.0, tapped + QUICK["undo"] / 1000 + 0.3 - time.monotonic()))  # past its seconds

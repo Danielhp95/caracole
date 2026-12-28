@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import io.github.danielhp95.caracole.core.sync.SyncEngine
@@ -129,6 +130,52 @@ class JobViewsTest {
         assertEquals(null, JobViews.view(queue.job(sheets.id)!!, queue)["appSays"])
         gate.complete(Unit)
         runCurrent()
+    }
+
+    /** The catalogues download beside the queue's worker (JobSpec.beside): a request queued behind a redraw waits for
+     * the redraw, never for the download; a sync, which stays behind the catalogues, says so; and once the import has
+     * the queue to itself, every request waits for it. The page's row (after.js) has the download's count as numbers. */
+    @Test fun whileTheCataloguesDownloadOnlyASyncWaitsForThem() = runTest {
+        val queue = queue()
+        val kind = PhoneKinds.CATALOGUES
+        val (downloaded, end, drawn) = List(3) { CompletableDeferred<Unit>() }
+        val catalogues = queue.submit(JobSpec(kind.title, kind.key, kind.kind, listOf(kind.stage),
+                                              display = kind.display, beside = true) { context ->
+            context.stage(kind.stage.first, "running", "Downloading · 31 of 52 MB")
+            context.progress(kind.stage.first, 31_000_000, 52_000_000)
+            downloaded.await()
+            context.alone {
+                context.stage(kind.stage.first, "running", "Importing · Ultimate Guitar")
+                context.progress(kind.stage.first, null, null)
+                end.await()
+            }
+        }).first
+        val sync = queue.submit(JobSpec("Sync with Desk", "sync:http://192.168.1.20:8737", "sync", SyncEngine.STAGES,
+                                        display = "Sync with Desk") {}).first
+        val redraw = PhoneKinds.REDRAW
+        queue.submit(JobSpec(redraw.title, redraw.key, redraw.kind, listOf(redraw.stage), display = redraw.display) {
+            it.stage(redraw.stage.first, "running", "Redrawing sheets · 84 of 150")
+            drawn.await()
+        })
+        val add = queue.submit(JobSpec("Add b", "b", "add", emptyList()) {}).first
+        val text = { id: Int -> JobViews.view(queue.job(id)!!, queue)["line"]!!.jsonObject["text"]!!.jsonPrimitive.content }
+        runCurrent()
+        assertEquals("Queued · waits for the site catalogues to finish downloading (60 %)", text(sync.id))
+        assertEquals("Queued · 2 requests ahead, now the sheets (Redrawing sheets · 84 of 150)", text(add.id))
+        val step = JobViews.view(queue.job(catalogues.id)!!, queue).getValue("steps").jsonArray.single().jsonObject
+        assertEquals(listOf("running", "31000000", "52000000"),
+                     listOf("state", "done", "total").map { step.getValue(it).jsonPrimitive.content })
+        assertEquals(JsonNull, JobViews.view(queue.job(catalogues.id)!!, queue)["count"], "its line says it")
+        downloaded.complete(Unit)
+        runCurrent()
+        assertEquals("Queued · 1 request ahead", text(sync.id), "the catalogues wait for the redraw themselves")
+        drawn.complete(Unit)
+        runCurrent()
+        assertEquals("Queued · waits for the site catalogues to finish importing", text(sync.id))
+        assertEquals("Queued · 2 requests ahead, now the site catalogues importing", text(add.id))
+        end.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(false, false), listOf(sync, add).map { queue.job(it.id)!!.active })
     }
 
     /** The first start's Download queues the catalogues; the sync pressed while its import of 1.5 million rows runs

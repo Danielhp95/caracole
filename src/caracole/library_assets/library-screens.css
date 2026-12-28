@@ -4,13 +4,12 @@
   .searchbar { margin: 0 -24px; padding: 12px 24px 8px; }
   .masthead.lib { padding-top: 18px; }
 }
-/* A thumb's targets: the tabs and "+ N more" (the toolbar's and the Filter panel's are filter.css's).
+/* A thumb's targets: the tabs (the toolbar's and the Filter panel's are filter.css's; a row's card.css's).
    Every .btn has its 44 px from BASE_STYLE, and a line's, its chevron and an artist's name theirs from ROWS_STYLE. */
 @media (pointer: coarse) {
   .tab { min-height: 48px; }
-  .btn.more-by { min-height: 44px; }
   .tab { min-width: 44px; justify-content: center; }  /* Sites, the shortest name */
-  .progress .undo { min-width: 44px; min-height: 44px; }
+  .progress .btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .progress[data-tone="running"]::before { animation: pulse 1.2s ease-in-out infinite; }

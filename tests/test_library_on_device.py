@@ -111,7 +111,7 @@ def test_typing_stays_in_your_songs_on_device_and_asks_no_search(cfg, live, brow
     assert browser.js("document.querySelector('#list > button.primary').textContent") == "Search the sites for “kashmir”"
     stays_in_the_library(browser, asked, "hotel")
     assert browser.js(SHOWN) == ["Hotel California"]
-    assert browser.js(f"{SITES_LINE}.textContent") == "Search the sites for “hotel” ›"
+    assert browser.js(f"{SITES_LINE}.querySelector('.tile-name').textContent") == "Search the sites"
     assert queue.snapshot() == []
 
 

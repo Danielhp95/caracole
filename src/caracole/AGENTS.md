@@ -223,8 +223,12 @@ sitemaps list by bare ids alone, and the fetch their page.
 - lacuerda_index.py: its listings of every artist, for searches.
   - `backfill_cached`: the artist pages the HTTP cache holds.
   - `store_search`: what its search answered.
-- lacuerda_search.py: its own search, one query at the lookup pace, `caracole lacuerda --search`.
-  - `gate`: whether the pages may send it.
+- lacuerda_search.py: LaCuerda asked for what a search wants, always (the owner's choice of 2026-12-28), one query at
+  the lookup pace, `caracole lacuerda --search`.
+  - `wanted`: whether its index answers a query already, else whose page the query wants read (`page_wanted`: an artist
+    its index names, or a name its listings don't reach yet).
+  - `gate`: whether the pages may send it, `auto`, `asked` (within 30 days) or `spent`; `search`: its search's one
+    request; `record_page`: that an artist's page was asked for the query too.
 
 ### ireal
 
@@ -1154,7 +1158,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
 ### library_name.py
 
 - Which library a page shows (`LibraryName`): its name after caracole's in the header and the tab's title of
-  index.html and every page caracole serve writes itself (top.py, pages.py; guitar_page.py's on the
+  index.html and every page caracole serve writes itself (pages.py; guitar_page.py's on the
   file's line under its title, its header the sheet viewer's: `WebApp.library_name`).
 - On caracole serve's alone, a badge for a library that isn't the owner's usual one, with the logo on its colour
   (`scratch_badge`, once at start):
