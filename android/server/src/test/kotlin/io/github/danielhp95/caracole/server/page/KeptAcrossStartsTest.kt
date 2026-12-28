@@ -164,6 +164,22 @@ class KeptAcrossStartsTest {
         }
     }
 
+    /** A Play that got a recording from the computer, then the app closed from the sheet: the next start waits for no
+     * build; its check finds the card's recording here now. */
+    @Test
+    fun aRecordingGotFromTheComputerSinceIsForTheCheckToFind() {
+        Home().use { home ->
+            home.start().page()
+            File(home.state, "cache/recordings").apply { mkdirs() }.resolve("1-00112233aabbccdd.mp3").writeText("got")
+            val next = home.start()
+            assertTrue(checks(next.page()))
+            assertEquals(0L, next.routes.kept.builds, "answered from the file")
+            val here = next.phone.pageFingerprint()
+            File(home.state, "cache/recordings/1-00112233aabbccdd.mp3").delete()
+            assertNotEquals(here, next.phone.pageFingerprint(), "a running phone sees it as before")
+        }
+    }
+
     @Test
     fun aNewBuildOfTheAppOrASyncsPagesBuildTheFirstPageAfresh() {
         Home().use { home ->

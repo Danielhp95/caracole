@@ -253,6 +253,11 @@ class ComputersRecordingsTest {
         cards = emptyMap()  // no page of the computer's to read: nothing is known gone
         database.read(computers::tidy)
         assertEquals(listOf(copy), kept())
+        cards = mapOf(song().key to card(other = arrayOf("here" to JsonPrimitive(false))))  // its drive not mounted there, say
+        database.read(computers::tidy)
+        assertEquals(listOf(copy), kept())
+        assertContentEquals(sound, played(told()!!)!!.readBytes())
+        assertEquals("true", shown().getValue("here").jsonPrimitive.content)
         cards = mapOf(song().key to card(mark = "ffff2233aabbccdd"))
         assertEquals("Desk", told()!!.getValue("from").jsonPrimitive.content)
         database.read(computers::tidy)

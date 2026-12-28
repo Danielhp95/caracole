@@ -4,7 +4,6 @@ import io.github.danielhp95.caracole.core.lookup.RenderStats
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
 import io.github.danielhp95.caracole.core.songbooks.Songbooks
 import io.github.danielhp95.caracole.core.sync.KnownComputer
-import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.jobs.Command
@@ -207,8 +206,9 @@ class AssemblyTest {
         }
     }
 
-    /** A recording the computer's page says it has, "on Desk" on its card here: played from there once, on the phone
-     * from then on (the library page made anew), Remove deleting the copy, and a sync the copy of another. */
+    /** A recording the computer's page says it has, "on Desk" on its card here: played from there once, at the address
+     * typed now, on the phone from then on (the library page made anew), Remove deleting the copy, and a sync the copy of
+     * another. */
     @Test fun theComputersRecordingIsPlayedFromItsCardKeptAndLetGoOf() {
         val sound = ByteArray(64) { it.toByte() }
         val desk = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
@@ -238,8 +238,8 @@ class AssemblyTest {
                                                           mapOf("sec-fetch-site" to "same-origin"), ByteArray(0), "s".repeat(64)))
             fun kept() = File(tmp.root, "state/cache/recordings").list().orEmpty().toList()
             assertEquals(JsonNull, card()["recording"], "no sync with it yet")
-            database.writeBlocking { db ->
-                db.kvSetJson(KnownComputer.KV, obj("address" to SyncEngine.peerAddress(address), "name" to "Desk", "caracole" to null))
+            database.writeBlocking { db ->  // the last sync was before the computer's network gave it another address
+                db.kvSetJson(KnownComputer.KV, obj("address" to "http://192.0.2.7:8737", "name" to "Desk", "caracole" to null))
             }
             assertEquals(listOf("false", "Desk"), recording().let { listOf(it["here"], it["on"]) })
             val before = phone.pageFingerprint()

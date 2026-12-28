@@ -48,6 +48,7 @@ class KnownComputerTest {
         for (typed in listOf("192.168.1.21:8737", "http://desk.lan:8737", "", "   ", "ftp://x y")) {
             assertNull(KnownComputer.at(db, typed), typed)
         }
+        assertEquals(KnownComputer.Known("Desk", "0.9.9"), KnownComputer.last(db), "it is still the one last synced with")
         // The next sync, at another address, replaces it.
         KnownComputer.take(db, "http://desk.lan:8737", state("name" to JsonPrimitive("Studio"),
                                                               "caracole" to JsonPrimitive("1.0.0")))
@@ -63,6 +64,7 @@ class KnownComputerTest {
         // A record that isn't one (written by hand, an older app's) is none.
         db.kvSet(KnownComputer.KV, "[1, 2]")
         assertNull(KnownComputer.at(db, "192.168.1.20:8737"))
+        assertNull(KnownComputer.last(db))
     }
 
     @Test fun `a restore keeps it as it keeps the computer's settings`() {

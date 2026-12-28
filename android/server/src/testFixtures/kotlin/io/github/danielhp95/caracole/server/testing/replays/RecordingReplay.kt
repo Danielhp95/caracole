@@ -64,10 +64,20 @@ object RecordingReplay : AreaReplay {
         val recordings = Recordings(database, store, makes = { member("makes").jsonPrimitive.boolean })
         val (name, written) = member("page").jsonArray.map { it.jsonPrimitive.content }
         val key = database.read { db -> db.one("SELECT key FROM songs") { it.text(0) } }
-        val sent = String(recordings.filled("song/$key", name, written.toByteArray()))
-        val want = scene.out?.jsonPrimitive?.contentOrNull?.let { written.replace(PLACE, it) } ?: written
-        val got = KEY.replace(sent, "key=KEY")
-        misses.check(got == want) { "${member("scene")}:\n   $got\n   Python's $want" }
+        for (page in listOf(written, whole(written))) {
+            val sent = String(recordings.filled("song/$key", name, page.toByteArray()))
+            val want = scene.out?.jsonPrimitive?.contentOrNull?.let { page.replace(PLACE, it) } ?: page
+            val got = KEY.replace(sent, "key=KEY")
+            misses.check(got == want) { "${member("scene")}:\n   $got\n   Python's $want" }
+        }
+    }
+
+    /** A page the vector cut to its data, its sections and its place, in the order caracole writes them: the sections, the
+     * data, the place, among the styles and the scripts. */
+    private fun whole(cut: String): String {
+        val data = cut.indexOf(END) + END.length
+        val sections = cut.lastIndexOf(SECTIONS_END) + SECTIONS_END.length
+        return "<style>p{}</style>" + cut.substring(data, sections) + cut.substring(0, data) + cut.substring(sections) + "<script>0</script>"
     }
 
     /** The scene [scene] of the vector put in [database] and in `state` under [dir]: its rows and its audio, the file
@@ -92,5 +102,7 @@ object RecordingReplay : AreaReplay {
     }
 
     private const val PLACE = "<script type=\"application/json\" id=\"recording\">null</script>\n"
+    private const val END = "</script>"
+    private const val SECTIONS_END = "</section>"
     private val KEY = Regex("key=[0-9a-f]{64}")
 }
