@@ -4271,8 +4271,8 @@
     if (follow.held) {
       follow.held = false;
       if (!sought) follow.from = { ms, y: window.scrollY };
-      if (!layers.length && !keyboardIn(bar)) slide(true);
     }
+    if (!bar.classList.contains("away") && !layers.length && !keyboardIn(bar)) slide(true);
     const to = aim(ms);
     if (to === null) {
       follow.y = follow.at = window.scrollY;

@@ -295,6 +295,13 @@ def test_a_press_that_goes_somewhere_leaves_the_bar_away_and_any_other_brings_it
         assert b.wait("Math.abs(document.getElementById('bar').getBoundingClientRect().bottom - "
                       "document.getElementById('player').getBoundingClientRect().top) < 1", 3)  # standing on the player
         assert b.wait("document.getElementById('bar').getBoundingClientRect().top >= innerHeight", 9)
+        # And once a pane it opened is closed by Back, which no hand on the page says, however long it was open.
+        b.click("#sheet > .sec:nth-of-type(1) > h2")
+        b.click("#more")
+        b.js("new Promise((r) => setTimeout(r, 4500))")
+        assert b.js("document.documentElement.dataset.dock") == "panel"
+        b.js("history.back()")
+        assert b.wait("document.getElementById('panel').hidden") and settled(b, "away")
         assert b.js(f"!{AUDIO}.paused")
 
 
