@@ -3341,10 +3341,10 @@ Request. caracole then makes the sheet from the video instead of a lookup:
 linked, has **Make a sheet** in its card: it opens a sheet with **From a YouTube video** (paste the
 link, then Make sheet), "or", and **Choose an audio file**. Its Make sheet replaces any YouTube
 audio the song had. A song that has a recording no sheet was heard in yet has **Use its recording**
-first, whichever it is. ×, Escape or Back close it. A song that has a sheet has **Make auto chords**
-instead, "Beside its sheet, from YouTube or a file", under Find or make: its dialog,
-"Auto chords for …", makes the auto sheet beside the one it has, which stays the song's sheet; the
-card's Auto chords row then opens it.
+first, whichever it is (in the app, one of the phone's own). ×, Escape or Back close it. A song that
+has a sheet has **Make auto chords** instead, "Beside its sheet, from YouTube or a file", under Find
+or make: its dialog, "Auto chords for …", makes the auto sheet beside the one it has, which stays
+the song's sheet; the card's Auto chords row then opens it.
 
 The line shows a bar of steps: Song, Audio (YouTube), Lyrics, Words, Chords and PDF. Words is the lyrics
 heard from the audio, only when no lyrics site has them and only where this caracole transcribes (the form's

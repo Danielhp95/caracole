@@ -244,10 +244,10 @@ The browser's part is whole here, and can be tried.
 
 ## Task 13: The whole, tried
 
-- [ ] The demo library with its recording, for the user: one command; and the app beside it.
-- [ ] A real browser, Chromium and Firefox: sound, light against clock, pause, seek, end, a file over 1 MiB, a file
+- [x] The demo library with its recording, for the user: one command; and the app beside it.
+- [x] A real browser, Chromium and Firefox: sound, light against clock, pause, seek, end, a file over 1 MiB, a file
       gone, a page from disk, 390 px and 1440 px, light and dark. The private recordings' hearings on a page in a
       temporary folder: uneven beats, bars of 2.
-- [ ] `python3 -m tests.helpers.gates --targeted`, then its presentation gates; `gradle test`; before and after pictures
+- [x] `python3 -m tests.helpers.gates --targeted`, then its presentation gates; `gradle test`; before and after pictures
       (`python -m tests.helpers.shots --base main`).
-- [ ] The design doc read against the build once more. Nothing of mine left running.
+- [x] The design doc read against the build once more. Nothing of mine left running.

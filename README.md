@@ -17,6 +17,8 @@ app, or on paper. There is no account and no cloud.
 
 - Finds chord sheets, lyrics, Guitar Pro files, harmonica tabs and jazz charts on [several sites](docs/sources.md).
 - [Shows each sheet](docs/sheets.md) with transpose, capo, chord shapes for several instruments, and sound.
+- [Plays the song's recording](docs/usage.md#playing-the-recording) on its sheet, which follows it beat by beat: a
+  track you bought, a file of yours or a video's sound.
 - [Searches](docs/search.md) your songs and the sites' catalogues as you type, offline.
 - [Makes PDFs and songbooks](docs/songbooks.md).
 - Optional: [works out chords from the audio](docs/autochords.md) when no site has them, on the computer or,
@@ -35,6 +37,7 @@ catalogues it downloads.
 | Search, offline | Yes | Yes |
 | Fetch one song now | Yes | Yes |
 | Read sheets, songbooks, Guitar Pro | Yes | Yes |
+| Play a song's recording, its sheet following | Yes | Yes, the computer's too |
 | PDFs | Yes | Print only |
 | Chords from audio | Yes | From a file or a YouTube video (an arm64 phone) |
 | Words heard from the audio | Yes | No |
