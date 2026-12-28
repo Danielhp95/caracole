@@ -21,6 +21,7 @@ import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasType
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -140,10 +141,14 @@ class BackupsTest {
                 assertTrue(row(R.id.backups_delete_all).isShown)
                 assertFalse("nothing said yet", screen.findViewById<View>(R.id.backups_status).isShown)
             }
-            // How backups work: the kinds, and the two ways to a new phone.
+            // How backups work: the kinds, and the two ways to a new phone. The dialog is up a moment after the press.
             onActivity(scenario) { it.findViewById<View>(R.id.backups_how).performClick() }
-            onView(withText(containsString("To move to a new phone"))).check(matches(withText(containsString("while the phone is idle"))))
-            onView(withText(R.string.backups_about_done)).perform(click())
+            waitUntil("how backups work said", 10_000) {
+                onView(withText(containsString("To move to a new phone"))).inRoot(isDialog())
+                    .check(matches(withText(containsString("while the phone is idle"))))
+                true
+            }
+            onView(withText(R.string.backups_about_done)).inRoot(isDialog()).perform(click())
         }
     }
 
