@@ -261,12 +261,18 @@ object ShareLinks {
     /** The artist a channel's [handle] names: its words apart (at `_`, `-` and `.`, and where a capital follows a small
      * letter), then as any channel's name is read (SongNames.cleanChannel: no "Official", no VEVO). */
     private fun named(handle: String): String {
-        val words = HANDLE_MARKS.replace(PyUrl.unquote(handle), " ")
-        return SongNames.cleanChannel(HANDLE_WORDS.replace(words, "$1 $2"))
+        val words = StringBuilder()
+        var before = ""
+        for (cp in Py.codePoints(HANDLE_MARKS.replace(PyUrl.unquote(handle), " "))) {
+            val kind = PyUnicode.category(cp)
+            if (before == "Ll" && kind == "Lu") words.append(' ')
+            words.appendCodePoint(cp)
+            before = kind
+        }
+        return SongNames.cleanChannel(words.toString())
     }
 
     private val HANDLE_MARKS = PyRegex.compile("[_.-]+")
-    private val HANDLE_WORDS = Regex("(\\p{Ll})(\\p{Lu})")
 
     // --- what the service answered ------------------------------------------------------------------------------
 

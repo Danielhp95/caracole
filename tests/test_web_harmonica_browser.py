@@ -86,18 +86,16 @@ def test_served_the_read_as_lines_source_opens_the_readings_and_one_is_pinned(cf
     browser.js("window.before = true")
     browser.click("#reading-src")
     assert browser.wait("!window.before && location.pathname === '/harmonica'")
-    listed = browser.js("[...document.querySelectorAll('li.reading')].map((li) => li.textContent.replace(/\\s+/g, ' ')"
-                        ".trim())")
-    assert listed[0].startswith("b blow · d draw · * bend · - joins · (h) hold · (w) wah Q 0.96 · now")
+    now = "[...document.querySelectorAll('.tile.on :is(.tile-name, .tile-from, .tile-state)')].map((e) => e.textContent.trim())"
+    assert browser.js(now) == ["4b blow, 4d draw", "9 of 10 notes fit · * bend · - joins · (h) hold · (w) wah", "Now"]
     browser.js("window.before = true")
-    browser.js("[...document.querySelectorAll('button')].find((b) => b.textContent === 'Read as letters').click()")
-    assert browser.wait("!window.before && document.body.textContent.includes('Done · read as')", 15)
-    said = browser.js("document.body.textContent.replace(/\\s+/g, ' ')")
-    assert "Done · read as b blow · d draw · * bend · - joins, as you set it." in said
+    browser.click("form[action='/harmonica/pin']:has(input[value=letters]) button")  # Use
+    assert browser.wait("!window.before && document.body.textContent.includes('Let caracole choose')", 15)
+    assert browser.js(now) == ["4b blow, 4d draw", "9 of 10 notes fit · * bend · - joins", "Now"]
     assert runner.calls == [["harmonica", "--tab=harmonica-1.txt", "--as=letters", "--", "Cowboy Bebop",
                              "Spokey Dokey"]]
     browser.js("window.before = true")
-    browser.js("[...document.querySelectorAll('a')].find((a) => a.textContent === 'Back to tab').click()")
+    browser.click("a.close")
     assert browser.wait("!window.before && document.documentElement.dataset.ready === '1'")
     assert browser.js("document.getElementById('reading-src').textContent") == "as you set it"
 

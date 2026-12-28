@@ -94,11 +94,11 @@ object LaCuerdaSearch {
      * else by the name it may have one by. */
     data class Page(val artist: String, val listed: Boolean)
 
-    /** page_wanted: whose page [q] wants read, by LaCuerda's index's answer: the name its listings don't reach yet
-     * (LaCuerdaUnlisted, by Ultimate Guitar's answer [ug], searched here when it isn't given), else the first artist
-     * the query names whole, alone or beside a title, whose page caracole hasn't read; none beside a strong song. */
+    /** page_wanted: whose page [q] wants read, by LaCuerda's index's answer, which doesn't answer it well already
+     * ([answersWell]): the name its listings don't reach yet (LaCuerdaUnlisted, by Ultimate Guitar's answer [ug],
+     * searched here when it isn't given), else the first artist the query names whole, alone or beside a title, whose
+     * page caracole hasn't read. */
     fun pageWanted(db: Db, q: String, lcArtists: List<SiteArtist>, lcSongs: List<SiteHit>, ug: IndexFound? = null): Page? {
-        if (lcSongs.any { it.score >= SearchLimits.STRONG }) return null
         if (!LaCuerda.indexState(db).complete) {
             val index = ug ?: Search.findIndex(db, q)
             LaCuerdaUnlisted.of(db, q, index.artists, index.songs, index.lead, lacuerdaArtists = lcArtists,

@@ -398,8 +398,7 @@ def test_the_pages_that_follow_a_request_say_it_was_interrupted():
 
     job = Job(4, "Keep a version", "a|b", [Step("Fetching the version", ("versions", "--keep=3"), state=INTERRUPTED)],
               state=INTERRUPTED, started_at=datetime.now(UTC))
-    said, link = versions_routes._how_it_goes(None, "keep", None, job)
-    assert said.startswith('<p class="says waiting">Interrupted: the server stopped mid-way.')
-    assert "#tab=requests&amp;job=4" in said and link == ""
-    said = harmonica_routes._how_it_goes(None, job)
-    assert said.startswith('<p class="says waiting">Interrupted: the server stopped mid-way.')
+    done, said = versions_routes._came_to(None, "keep", None, job)
+    assert not done
+    for box in (said, harmonica_routes._came_to(None, job)):
+        assert "Interrupted" in box and 'href="/#tab=requests&amp;job=4"' in box

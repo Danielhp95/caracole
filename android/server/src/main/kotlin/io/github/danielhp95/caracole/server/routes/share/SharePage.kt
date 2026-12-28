@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.routes.share
 
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.share.ShareLinks
 import io.github.danielhp95.caracole.server.http.LibraryName
@@ -201,7 +202,7 @@ internal object SharePage {
     /** What the app sent, as it came, and what the link's service said of it. */
     private fun sent(v: ShareView): String {
         val lines = v.sent.map { (what, text) ->
-            if (what == TEXT) "${sender(v)} sent “$text”." else "Its ${what.lowercase()}: “$text”."
+            if (what == TEXT) "${sender(v)} sent “$text”." else "Its ${Py.asciiLower(what)}: “$text”."
         } + when (val read = v.read) {
             is ShareLinks.Read.Named -> listOf("Read from ${read.service.source}: " +
                 (if (read.video) "${read.title}, by ${read.artist}" else dashed(read.artist to read.title)) + ".")

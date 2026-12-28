@@ -388,8 +388,8 @@ internal object LookupForms {
             Triple(song, overrides, SheetVersions.mayKeep(db, song.id, versions, overrides.block))
         }
         if (toKeep.isEmpty()) {
-            throw Refused(409, "Nothing to do", "Nothing left to keep of ${song.display}: every UG version we may " +
-                                                "keep is kept, or can't be.")
+            throw Refused(409, "Nothing to do", "Nothing left to keep of ${song.display}: every version is here, or " +
+                                                "can't be.")
         }
         notIgnored(song, overrides)
         return LookupAsk(spec("Fetch the other versions of ${song.display}", song.key,

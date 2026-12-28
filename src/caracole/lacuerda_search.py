@@ -99,17 +99,14 @@ class Page:
 
 def page_wanted(conn: sqlite3.Connection, query: str, artists: Sequence[SiteArtist], songs: Sequence[SiteHit],
                 ug: IndexFound | None = None) -> Page | None:
-    """Whose page on LaCuerda ``query`` wants read, by its index's answer (``artists``, ``songs``): while its listings
-    aren't read whole, the name they don't reach yet (``search.lacuerda_unlisted``, by Ultimate Guitar's answer
+    """Whose page on LaCuerda ``query`` wants read, by its index's answer (``artists``, ``songs``), which doesn't answer
+    it well already (``answers_well``): while its listings aren't read whole, the name they don't reach yet (``search.lacuerda_unlisted``, by Ultimate Guitar's answer
     ``ug``, searched here when it isn't given), the first, as they may name another artist by a word of it (Chao, for
     "manu chao me gustas tu"); else the first artist the query names whole, alone or beside a title
-    (``lacuerda_index.NAMED``), whose page caracole hasn't read. None for neither, and beside a strong song, which
-    answers the query."""
+    (``lacuerda_index.NAMED``), whose page caracole hasn't read. None for neither."""
     from caracole.lacuerda_index import NAMED, complete_at
     from caracole.search import STRONG, find_index, lacuerda_unlisted
 
-    if any(h.score >= STRONG for h in songs):
-        return None
     if complete_at(conn) is None:
         ug = ug if ug is not None else find_index(conn, query)
         unlisted = lacuerda_unlisted(conn, query, ug.artists, ug.songs, ug.lead, lacuerda=[*artists, *songs])

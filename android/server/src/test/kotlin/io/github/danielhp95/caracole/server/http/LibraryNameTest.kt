@@ -30,12 +30,11 @@ class LibraryNameTest {
             val before = app.message(404, "Not found", "Nothing here.").text
             assertTrue("<title>Phone · Not found · caracole</title>" in before, before)
             assertFalse("Phone · caracole · Phone" in before)
-            assertTrue("<span class=\"libname\"><span class=\"name\"></span> <span class=\"scratch\"" in before)
+            assertFalse("<span class=\"scratch\"" in before, "every page of the phone's own would say Phone")
 
             name = "Dani's <songs>"
             val after = app.message(404, "Not found", "Nothing here.").text
             assertTrue("<title>Phone · Not found · caracole · Dani&#x27;s &lt;songs&gt;</title>" in after, after)
-            assertTrue("<span class=\"name\">Dani&#x27;s &lt;songs&gt;</span>" in after)
             assertEquals("Phone · Gone · caracole · Dani's <songs>", test.files.name().title("Gone"))
         }
     }

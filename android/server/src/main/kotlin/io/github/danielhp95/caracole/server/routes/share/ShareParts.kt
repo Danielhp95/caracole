@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.routes.share
 
+import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.http.Parts
 
@@ -27,7 +28,7 @@ internal object ShareParts {
             Hero.Kind.COVER -> img("hero-img behind") + "<span class=\"hero-art\">${Parts.glyph("note")}${img("hero-img")}</span>"
             Hero.Kind.PHOTO -> "<span class=\"hero-who\">${Parts.glyph("person")}</span>${img("hero-img")}"
         }
-        return "<header class=\"hero ${h.kind.name.lowercase()}\">${MessagePage.close(close)}" +
+        return "<header class=\"hero ${Py.asciiLower(h.kind.name)}\">${MessagePage.close(close)}" +
             "<h1 class=\"visually-hidden\">${Parts.esc(heading)}</h1>$shown</header>"
     }
 
