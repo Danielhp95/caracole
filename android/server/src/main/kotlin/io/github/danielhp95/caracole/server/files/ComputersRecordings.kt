@@ -48,7 +48,7 @@ class ComputersRecordings(
     }
 
     /** What the computer's cards say now, read once for many songs: a song's recording there, or null for none (none on
-     * its card, its file gone, a kind no browser plays, a computer that can't be asked and no copy here). */
+     * its card, a kind no browser plays; with no copy here, its file gone there or a computer that can't be asked). */
     fun now(db: Db): (SongRow) -> Theirs? {
         val cards = cards()
         val from = computer(db)
@@ -57,13 +57,13 @@ class ComputersRecordings(
     }
 
     private fun theirs(song: SongRow, said: JsonObject?, from: Computer?, kept: Set<String>): Theirs? {
-        if (said == null || said["here"] != JsonPrimitive(true)) return null
-        val path = text(said, "src") ?: return null
+        val path = said?.let { text(it, "src") } ?: return null
         val mark = SRC.matchEntire(path)?.groupValues?.get(1) ?: return null
         val type = text(said, "type")
         val ending = AudioStore.AUDIO_TYPES.entries.firstOrNull { it.value == type }?.key ?: return null
         val name = "${song.id}-$mark$ending"
-        return if (from == null && name !in kept) null else Theirs(said, "/$path", mark, from, File(folder, name), name in kept)
+        val asked = from.takeIf { said["here"] == JsonPrimitive(true) }  // its file gone there (a drive not mounted): of nobody
+        return if (asked == null && name !in kept) null else Theirs(said, "/$path", mark, asked, File(folder, name), name in kept)
     }
 
     /** The song's card's `recording` for one of the computer's: its own card's, at the phone's address, `here` once the

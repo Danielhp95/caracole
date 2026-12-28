@@ -2209,7 +2209,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     where it doesn't come. The computer is asked by its own mark, so one changed since the sync is refused there;
   - kept in `cache/recordings/` as `<song id>-<mark><ext>`: a page's key is of the mark, never of the file, so its
     address is the same before and after. Gone by Remove (AudioRunner's `letGoCopy`), and after a sync where no card
-    names it any more (`tidy`, none while the computer's page can't be read);
+    names it any more (`tidy`, none while the computer's page can't be read; one whose file is gone there for now, its
+    drive not mounted, is named still, and its copy plays);
   - a sheet plays the recording its beats were heard in: the phone's own by `heardIn`, the computer's where its card's
     `heard` is the digest the phone's auto version names (`heardThere`); with neither, its own first. `from`, the
     computer's name, is in the block until a copy is kept (player.js says it while it comes);
