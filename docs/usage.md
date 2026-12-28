@@ -2621,9 +2621,11 @@ a chord shows its card and leaves the music playing. Play and **Scroll** are one
 starting one ends the other.
 
 Beats are known once caracole has made auto chords from the recording. Without them it plays, and
-the player says so, with a link to the song's card. A sheet opened from the folder, a songbook and a
-harmonica tab have no **Play**. In the Android app it is the same, and plays the computer's
-recordings too ([on the phone](phone.md#playing-along-with-the-recording)).
+the player says so, with a link to the song's card. An auto sheet made before caracole kept the
+beats (November 2026) has none: **Make auto chords** there, then **Use its recording**, hears them. A
+sheet opened from the folder, a songbook and a harmonica tab have no **Play**. In the Android app it
+is the same, and plays the computer's recordings too ([on the
+phone](phone.md#playing-along-with-the-recording)).
 
 #### Auto-scroll
 

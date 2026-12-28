@@ -14,14 +14,17 @@ from pathlib import Path
 
 import pytest
 from conftest import add_song
+from helpers.audio_files import write
 from helpers.fake_ytdlp import FakeYtDlp, entry
 
 import caracole.youtube_fetch as yf
+from caracole import audio_store
 from caracole.config import AutochordsConfig, ProviderPolicy
 from caracole.db import kv_get_json, kv_set_json
 from caracole.http import ProviderBlocked
 from caracole.library import keep_file
 from caracole.overrides import Overrides
+from caracole.removal import plan_removal, remove_song
 from caracole.songs import get_song, update_song
 from caracole.versions import upsert_version
 from caracole.youtube import Video, YtDlp
@@ -633,6 +636,69 @@ def test_a_song_a_lookup_kept_a_human_sheet_for_in_the_passs_pause_is_left_alone
     targets = [argv[-1] for argv in fake.argvs()]
     assert not any("Wonderwall" in t or "oNOFfl3Hx3s" in t for t in targets)
     assert stats.downloaded == 1 and get_song(conn, second.id).audio_path is None
+
+
+@pytest.fixture
+def meanwhile(conn, ycfg, monkeypatch):
+    """A pass with the runner the commands make, whose first pause, between its first song's search and its download,
+    hands caracole's lock to what you asked for meanwhile (``then``)."""
+    from caracole.commands import _common
+
+    def passing(then) -> yf.YouTubeStats:
+        waiting = [then]
+
+        def hand_over(cfg_, conn_=None) -> bool:
+            if not waiting:
+                return False
+            waiting.pop()()
+            monkeypatch.setattr(_common, "_handoffs", _common.handoffs() + 1)
+            return True
+
+        monkeypatch.setattr(_common, "hand_over", hand_over)
+        monkeypatch.setattr(_common, "sleep", lambda seconds: None)
+        with _common.make_youtube(ycfg, conn, "run") as yt:
+            stats = yf.youtube_pass(conn, yt, ycfg, NOW, overrides=Overrides())
+        assert not waiting
+        return stats
+
+    return passing
+
+
+def test_a_file_you_give_a_song_during_its_own_turn_stays_its_recording(conn, ycfg, fake, meanwhile, tmp_path):
+    song = to_buy(conn)
+    creep_results(fake)
+    mine = write(tmp_path / "mine.wav", "WAV", 2.0)
+    stats = meanwhile(lambda: audio_store.keep(ycfg, conn, song, mine, move=False))
+    now = get_song(conn, song.id)
+    assert audio_store.uploaded(ycfg, now) is not None and yf.youtube_audio(conn, now) is None
+    assert stats.downloaded == 0 and list(yf.audio_dir(ycfg).iterdir()) == []
+
+
+def test_none_said_during_a_pass_is_kept_to_for_the_song_at_its_turn_and_those_after(conn, ycfg, fake, meanwhile):
+    first = to_buy(conn, added_at="2026-11-02T00:00:00Z")
+    second = to_buy(conn, "Oasis", "Wonderwall", added_at="2026-11-01T00:00:00Z")
+    creep_results(fake)
+    fake.search("Oasis Wonderwall", entry(OTHER, "Wonderwall", "Oasis - Topic", 239))
+
+    def none() -> None:
+        for song in (first, second):
+            yf.decline(conn, ycfg, song.display)
+
+    meanwhile(none)
+    assert [get_song(conn, song.id).audio_path for song in (first, second)] == [None, None]
+    assert not any("Wonderwall" in argv[-1] for argv in fake.argvs())
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_song_removed_during_its_own_turn_leaves_no_record_for_the_next_song_of_its_id(conn, ycfg, fake, meanwhile,
+                                                                                         fails):
+    song = to_buy(conn)
+    creep_results(fake)
+    if fails:
+        fake.video(TOPIC, stderr="ERROR: unable to download video data: HTTP Error 418", exit=1)
+    meanwhile(lambda: remove_song(conn, ycfg, plan_removal(conn, ycfg, song)))
+    after = to_buy(conn, "Oasis", "Wonderwall")
+    assert after.id == song.id and kv_get_json(conn, f"youtube:{after.id}") is None
 
 
 def test_a_record_that_isnt_one_is_no_record(conn, ycfg):

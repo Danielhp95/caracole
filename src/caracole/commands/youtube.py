@@ -193,7 +193,8 @@ def _youtube(cfg: Config, display: str | None, url: str | None, none: bool) -> N
 
         try:
             with ticker:
-                stats = youtube_pass(conn, runner, cfg, now, overrides=overrides, songs=songs, on_song=said)
+                stats = youtube_pass(conn, runner, cfg, now, overrides=_common.overrides_since(cfg, overrides, handed),
+                                     songs=songs if song is not None else None, on_song=said)
         except ProviderBlocked as e:
             state = record_block(conn, PROVIDER, now, str(e))
             message = (f"{e}\nNo more yt-dlp runs until {shown(state.cooldown_until)} (block #{state.strikes}). "

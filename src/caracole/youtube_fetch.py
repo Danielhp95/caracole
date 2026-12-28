@@ -56,8 +56,8 @@ from caracole.db import kv_get_json, kv_set_json
 from caracole.health import get_state, is_cooling
 from caracole.http import ProviderBlocked, ProviderError
 from caracole.lyrics import expected_seconds
-from caracole.overrides import Overrides
-from caracole.provider_pass import PassStats, as_now, each_song
+from caracole.overrides import Overrides, load_overrides
+from caracole.provider_pass import PassStats, Reread, again, as_now, each_song
 from caracole.songs import AUTO_SHEET, HUMAN_SHEET, Song, get_song, list_songs, update_song
 from caracole.youtube import PROVIDER, Video, VideoUnavailable, YtDlp, choose, refused, search_query
 
@@ -435,10 +435,15 @@ def youtube_pass(
     none). ``ProviderBlocked`` propagates; ``BudgetExhausted`` ends
     the pass (``budget_exhausted``); any other ``ProviderError`` leaves its song for the
     next run. Before any of it, audio no song needs any more goes (``tidy``).
+
+    The runner's pauses may hand caracole's lock to what you asked for meanwhile: ``overrides``
+    is read again after one (provider_pass.py ``Reread``), before each song's turn, and what
+    YouTube answered in a turn one came in is kept only for a song still as it was then (``_one``).
     """
     now = stamps.utc(now)
     stats = YouTubeStats()
     tidy(conn, cfg, overrides)
+    held = Reread(runner, overrides, lambda: load_overrides(cfg.overrides_file))
 
     def failed(song: Song, e: ProviderError) -> None:
         record = load_record(conn, song.id)
@@ -447,14 +452,16 @@ def youtube_pass(
         if on_song is not None:
             on_song(song, GAVE_UP if isinstance(e, DownloadsFailed) else "error", record)
 
-    if songs is not None:
-        due = as_now(conn, songs)
-    else:  # each song still due, asked again before its turn: a lookup let go first may have kept it a sheet
-        due = as_now(conn, songs_for_youtube(conn, overrides, now),
-                     lambda song: song.id in {s.id for s in songs_for_youtube(conn, overrides, now)})
-    for song, outcome in each_song(due, stats, lambda song: _one(conn, runner, cfg, song, overrides, now,
-                                                                 on_download, on_refused),
+    def due(song: Song) -> bool:  # asked again before its turn: a lookup let go first may have kept it a sheet
+        held.look()
+        return songs is not None or song.id in {s.id for s in songs_for_youtube(conn, held.value, now)}
+
+    listed = songs if songs is not None else songs_for_youtube(conn, overrides, now)
+    for song, outcome in each_song(as_now(conn, listed, due), stats,
+                                   lambda song: _one(conn, runner, cfg, song, held, now, on_download, on_refused),
                                    site="YouTube", level=logging.WARNING, on_error=failed):
+        if outcome is None:
+            continue
         stats.downloaded += outcome == DOWNLOADED_NOW
         stats.missing += outcome == MISSED
         stats.unavailable += outcome == PASSED_OVER
@@ -463,12 +470,23 @@ def youtube_pass(
     return stats
 
 
-def _one(conn: sqlite3.Connection, runner: YtDlp, cfg: Config, song: Song, overrides: Overrides,
+def _one(conn: sqlite3.Connection, runner: YtDlp, cfg: Config, song: Song, held: Reread[Overrides],
          now: datetime, on_download: Callable[[Song, Video], None] | None = None,
-         on_refused: Callable[[Song, list[dict[str, str]]], None] | None = None) -> str:
+         on_refused: Callable[[Song, list[dict[str, str]]], None] | None = None) -> str | None:
+    """What the song's turn came to; None once a job let go first in its pauses gave the song another recording, said
+    otherwise of it under ``[youtube]`` or removed it: the song is left as that job left it."""
     stamp = stamps.stamp(now)
     record = load_record(conn, song.id)
-    pasted = overrides.youtube.get(song.key)
+    pasted = held.value.youtube.get(song.key)
+
+    def asked_as(one: Song) -> tuple[str | None, str | None]:
+        return one.audio_path, held.value.youtube.get(one.key, "")  # None is "none", "" no entry
+
+    began = asked_as(song)
+
+    def stands() -> bool:
+        return not held.look() or again(conn, song, lambda fresh: asked_as(fresh) == began) is not None
+
     if pasted:
         video, source = (record.video if record.video and record.video.id == pasted else Video(pasted)), "pasted"
     elif record.video is not None and record.source == "search" and not _own_audio(song, record) \
@@ -477,6 +495,8 @@ def _one(conn: sqlite3.Connection, runner: YtDlp, cfg: Config, song: Song, overr
     else:
         query = search_query(song)
         found, expected = runner.search(query), expected_seconds(song)
+        if not stands():
+            return None
         picked = choose(song, found, expected, skip=record.skip)
         record.query, record.error, record.error_at = query, None, None
         if picked is None:
@@ -492,8 +512,10 @@ def _one(conn: sqlite3.Connection, runner: YtDlp, cfg: Config, song: Song, overr
     if on_download is not None:
         on_download(song, video)
     try:
-        path, got = _download(runner, cfg, song, video)
+        taken = _download(runner, cfg, song, video, stands)
     except VideoUnavailable as e:
+        if not stands():
+            return None
         if source == "pasted":
             record.unusable, record.unusable_reason = video.id, e.message or str(e)
         else:
@@ -507,11 +529,16 @@ def _one(conn: sqlite3.Connection, runner: YtDlp, cfg: Config, song: Song, overr
     except ProviderBlocked:
         raise
     except ProviderError as e:
+        if not stands():
+            return None
         given_up = _count_failure(record, video, source, e)
         _save(conn, song.id, record)
         if given_up is not None:
             raise given_up from e
         raise
+    if taken is None:
+        return None
+    path, got = taken
     old = record.audio if _own_audio(song, record) else None
     update_song(conn, song.id, audio_path=str(path), audio_mtime=path.stat().st_mtime)
     record.video = Video(video.id, got.title or video.title, got.channel or video.channel,
@@ -549,14 +576,18 @@ def _count_failure(record: Record, video: Video, source: str, error: ProviderErr
                            f"{reason} ({video.url} failed {failed} times: {then})")
 
 
-def _download(runner: YtDlp, cfg: Config, song: Song, video: Video) -> tuple[Path, Video]:
+def _download(runner: YtDlp, cfg: Config, song: Song, video: Video,
+              stands: Callable[[], bool]) -> tuple[Path, Video] | None:
     """The video's audio, in place as ``<song id>-<video id>.<ext>``: it comes into a folder of
-    its own, so a download cut short is never anybody's audio."""
+    its own, so a download cut short is never anybody's audio, nor one the song's turn no longer
+    ``stands`` for (None)."""
     folder_root = audio_dir(cfg)
     folder_root.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix=f"{_PART_PREFIX}{song.id}-", dir=folder_root))
     try:
         got = runner.download(video.id, folder)
+        if not stands():
+            return None
         path = folder_root / f"{song.id}-{video.id}{got.path.suffix.lower()}"
         os.replace(got.path, path)
     finally:
@@ -606,7 +637,7 @@ def tidy(conn: sqlite3.Connection, cfg: Config, overrides: Overrides) -> bool:
 def decline(conn: sqlite3.Connection, cfg: Config, display: str) -> Overrides:
     """"none" under ``[youtube]`` for the song, and any audio it has from YouTube let go of (``tidy``): overrides.toml
     as it is then. OverridesError for a name it can't hold. Run under caracole's lock; YouTube is asked nothing."""
-    from caracole.overrides import add_youtube, load_overrides
+    from caracole.overrides import add_youtube
 
     add_youtube(cfg.overrides_file, display, "none")
     overrides = load_overrides(cfg.overrides_file)

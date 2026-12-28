@@ -80,8 +80,9 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
         val toBuy = ToBuy.songsToBuy(db, songs, overrides, now, audio).mapTo(HashSet()) { it.id }
         val fromYoutube = videosByAudio()
         val given = givenNames()
-        val heard = heardIn()
-        val met = lacuerdaVersions(if (only) songs.mapTo(HashSet()) { it.id } else null)
+        val asked = if (only) songs.mapTo(HashSet()) { it.id } else null
+        val heard = heardIn(asked)
+        val met = lacuerdaVersions(asked)
         val ug = ugVersions(songs)
         val made = songs.map { s ->
             val folder = names(s)
@@ -489,14 +490,17 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
     private class Heard(val title: String, val id: String, val duration: Double?)
 
     /** library_page._heard_in: what each song's auto version was heard in, by its record (`raw.audio_sha16`, "" in one
-     * older than those), and whether the phone heard it; null for one that keeps nothing heard. */
-    private fun heardIn(): Map<Long, Pair<String, Boolean>?> {
+     * older than those), and whether the phone heard it; null for one that keeps nothing heard. Of [ids] alone, else of
+     * every song. */
+    private fun heardIn(ids: Set<Long>?): Map<Long, Pair<String, Boolean>?> {
         val own = db.kvGet("sync:id")?.ifEmpty { null }
+        val only = if (ids == null) "" else "AND song_id IN (SELECT value FROM json_each(?)) "
+        val args = if (ids == null) emptyArray<Any?>() else arrayOf<Any?>(ids.sorted().joinToString(", ", "[", "]"))
         val found = HashMap<Long, Pair<String, Boolean>?>()
         db.query("SELECT song_id, json_type(raw, '$.heard'), json_extract(raw, '$.audio_sha16'), " +
                      "json_type(raw, '$.audio_sha16'), json_extract(raw, '$.made_by'), json_type(raw, '$.made_by') " +
-                     "FROM versions v WHERE provider = 'auto' AND json_valid(raw) ORDER BY EXISTS (SELECT 1 FROM files f " +
-                     "WHERE f.version_id = v.id) DESC, id") { row ->
+                     "FROM versions v WHERE provider = 'auto' ${only}AND json_valid(raw) ORDER BY EXISTS (SELECT 1 FROM " +
+                     "files f WHERE f.song_id = v.song_id AND f.version_id = v.id) DESC, id", *args) { row ->
             val by = if (row.text(5) == "text") row.text(4) else null
             row.long(0)!! to (if ((row.text(1) ?: "null") == "null") null
                               else (if (row.text(3) == "text") row.text(2)!! else "") to (by == null || by == own))

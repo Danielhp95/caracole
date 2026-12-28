@@ -71,6 +71,7 @@ if "--skip-download" in argv:
     sys.exit(0)
 template = argv[argv.index("-o") + 1]
 path = Path(template.replace("%(ext)s", spec.get("ext", "m4a")))
+path.parent.mkdir(parents=True, exist_ok=True)  # as yt-dlp does: caracole's tidy may have swept an empty one
 path.write_bytes(Path(spec["copy"]).read_bytes() if spec.get("copy") else spec.get("data", "fake audio").encode("utf-8"))
 if "mtime" in spec:
     os.utime(path, (spec["mtime"], spec["mtime"]))

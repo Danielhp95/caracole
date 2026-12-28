@@ -353,6 +353,11 @@ def test_a_sheet_made_before_it_kept_what_was_heard_is_left_as_it_is(conn, cfg, 
     stats = run(conn, cfg, recognizer)
     assert (stats.generated, stats.skipped, recognizer.calls) == (0, 1, [])
     assert auto_raw(conn, s) == old
+    # Asked for, it is heard: its page plays its recording with no light and sends you to its card to make its chords
+    # (web/recording.py ``makes``), which said "up to date" for good.
+    assert run(conn, cfg, only={s.id}).generated == 1
+    assert auto_raw(conn, s)["heard"]["beats"] == [float(b) for b in BEATS]
+    assert run(conn, cfg, only={s.id}).generated == 0
 
 
 def test_a_model_file_goes_by_its_name_and_hash_never_its_folder(tmp_path):

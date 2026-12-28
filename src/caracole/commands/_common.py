@@ -1219,6 +1219,11 @@ def _locked_ytdlp() -> type:
             self._conn = conn
             self._seen = seen  # the handoffs this runner has looked at
 
+        @property
+        def handoffs(self) -> int:
+            """How many times this process has handed caracole's lock to a lookup (``_common.handoffs``)."""
+            return _handoffs
+
         def _pause(self) -> None:
             self._after_a_lookup()  # one had the lock since this runner last looked
             super()._pause()
