@@ -524,6 +524,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     evenly from the song's start to its end; a song all in sight stays;
   - a page moved by hand stays where it is put, the music playing on, until `HANDS_OFF` ms after the last touch; a
     place chosen (a press on a line, a chart's beat, the strip, the slider) is followed at once;
+  - each section is a stacking context (`.sec`'s `isolation`), so a light that moves in one paints that one again and
+    not the whole song: half of what the page's thread does while it plays;
   - `gliding()` says the page moves by itself: such a scroll neither brings the bar back below 1200 px nor wakes the
     toolbar above it (layers.js `toolbar`'s fourth argument);
   - a chord tapped while it plays opens its card in silence (`hearable`); Harmony's ▶ pauses it (`playSection`).
