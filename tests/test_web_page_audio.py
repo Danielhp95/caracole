@@ -465,6 +465,24 @@ def test_a_songs_own_recording_is_offered_first_until_its_chords_were_heard_in_i
     assert not browser.js(there(card + " input[name=linked]")) and browser.js(there(card + " form.audio-sheet"))
 
 
+def test_the_app_offers_no_sheet_of_its_copy_of_the_computers_recording(keeper, browser, able, monkeypatch):
+    # ("on", the computer's name: Cards.kt.) The phone hears its own audio alone: ``linked`` refuses the copy.
+    from caracole import library_page
+
+    told = library_page._recording
+    monkeypatch.setattr(library_page, "_recording", lambda *asked: (rec := told(*asked)) and rec | {"on": "Desk"})
+    conn = db.connect(able.db_path)
+    try:
+        given(conn, able.state_dir, keeper.song, "MP3", 2.0)
+        conn.commit()
+    finally:
+        conn.close()
+    card = card_of(browser, keeper)
+    assert browser.js(there(card + " .tile-recording"))
+    cards.make_sheet(browser, card)
+    assert not browser.js(there(card + " input[name=linked]")) and browser.js(there(card + " form.audio-sheet"))
+
+
 def test_the_plus_only_keeps_a_file_for_a_song_it_names_that_has_a_sheet(keeper, browser, tmp_path):
     browser.open(keeper.base)
     assert browser.wait("document.getElementById('audio-file') !== null")

@@ -672,9 +672,9 @@
     return form;
   };
   // The sheet from the recording the song has (its card's ``recording``: POST /audio with ``linked``), first in its Make
-  // a sheet, until its auto chords were heard in it (``heard``).
+  // a sheet, until its auto chords were heard in it (``heard``); never from the app's copy of the computer's (``on``).
   const offersOwn = (s) => Boolean(MAKES && s.recording && s.recording.here === true &&
-    typeof s.recording.heard !== "string" && idle(s));
+    typeof s.recording.on !== "string" && typeof s.recording.heard !== "string" && idle(s));
   const ownSheet = (s, row, before, beside) => {
     const form = songForm("own-sheet", "/audio", s);
     form.appendChild(hidden("linked", "1"));
@@ -2788,6 +2788,11 @@
       player.preload = "none";
       player.hidden = true;
       document.body.appendChild(player);
+      // Told to the tiles in the page then: a card is made again as its song changes, and its old tile goes.
+      const tell = () => document.querySelectorAll(".tile-recording .tile-open").forEach((tile) => {
+        tile.dispatchEvent(new Event("recording"));
+      });
+      for (const kind of ["play", "pause", "ended", "emptied"]) player.addEventListener(kind, tell);
     }
     const from = go.querySelector(".tile-from");
     from.setAttribute("aria-live", "polite");
@@ -2796,7 +2801,7 @@
       ico.replaceChildren(glyph(on ? "pause" : "play"));
       go.setAttribute("aria-label", (on ? "Pause" : "Play") + " the recording of " + String(s.title));
     };
-    for (const kind of ["play", "pause", "ended", "emptied"]) player.addEventListener(kind, show);
+    go.addEventListener("recording", show);
     go.addEventListener("click", () => {
       if (isPlaying(rec)) {
         player.pause();
@@ -2815,7 +2820,7 @@
         show();
       });
     });
-    show();  // it may be playing already: a card is made again as its song changes
+    show();  // it may be playing already
   };
   // What a card's drawers do with a song's versions (card.js ``acts``), each made when its drawer opens. Served,
   // while no request of the song waits or runs (its line says how that goes) and it isn't ignored: Use

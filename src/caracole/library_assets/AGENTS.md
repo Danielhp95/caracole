@@ -865,10 +865,10 @@ It is rows.js's, shared by both pages:
   - a sheet from the song's recording, a video or an audio file is one row, Make a sheet (library.js `makeSheet`,
     `.make-open`: its line names those offered, "From YouTube or a file"), whose dialog
     (`dialog.audio-sheet.make-sheet`, in the card so each form's line is its song's) holds Use its recording
-    (`offersOwn`: one here that its auto chords weren't heard in; `/audio` with `linked`), the video's field and Make
-    sheet, Choose an audio file (which closes it and opens the "+"'s chooser for the song), "or" between them, and what
-    the sheet is made of (`sheetWords`); where this caracole makes no chords, the row only keeps a file (`keepRecording`,
-    Add a recording; `/audio` with `keep`); a step of
+    (`offersOwn`: one here that its auto chords weren't heard in, in the app the phone's own alone; `/audio` with
+    `linked`), the video's field and Make sheet, Choose an audio file (which closes it and opens the "+"'s chooser for
+    the song), "or" between them, and what the sheet is made of (`sheetWords`); where this caracole makes no chords, the
+    row only keeps a file (`keepRecording`, Add a recording; `/audio` with `keep`); a step of
     history while open (`{ make: 1 }`, search's marker beside it in search mode), closed by ×, Escape, Back and a form
     sent (`postInPlace`'s `before`, so the line takes the focus) (test_web_page_youtube.py, test_web_page_audio.py);
     for any song not ignored (the owner's choice of 2026-12-04), a song with a human sheet (`hasSheet`, by its `files`)
@@ -952,7 +952,8 @@ It is rows.js's, shared by both pages:
     after the sheet, from the card's `recording` (library_page.py `_recording`, the phone's Cards.kt: `kind`, `name`,
     `seconds`, `video`, `here`, `type`, `src`, `heard`), on the served page alone (`acts.play`): its body a button that
     plays and pauses (library.js `playRecording`: one `<audio>` for the page, `src` asked for at the first press, the
-    served policy's `media-src 'self'`; a card made again finds it playing and says so), not made to play where the file
+    served policy's `media-src 'self'`; it tells the tiles in the page of each play and stop (`recording`, an event), and
+    a card made again finds it playing and says so), not made to play where the file
     isn't `here` or no browser plays its `type`, its line saying which; never folded away as a tile of versions is; its
     drawer the video and Remove (`acts.unrecord`, `/audio/remove`), none of a bought one (test_web_audio_play.py,
     test_web_page_audio.py). In the app one of the computer's (`on`, its name) plays too, "on Desk" until its first
