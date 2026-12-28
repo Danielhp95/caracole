@@ -56,9 +56,9 @@ Description: |-
 # whatsNew only for the last build listed here. The APKs are built and signed outside F-Droid (android/README.md,
 # "Release"): replace this entry at each release.
 Builds:
-  - versionName: 1.8.0
-    versionCode: 25
-    commit: 233322b0862da2eca2dd680bd44cb08b15201067
+  - versionName: 1.9.0
+    versionCode: 26
+    commit: 775e068b07a71118449843308b8c2ebe434967db
 
 AutoUpdateMode: None
 UpdateCheckMode: None
