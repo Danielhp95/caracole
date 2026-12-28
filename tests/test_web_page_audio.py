@@ -441,6 +441,22 @@ def test_the_sound_goes_on_as_a_card_is_drawn_again_and_its_new_tile_stops_it(ke
     assert browser.js("document.querySelector('audio').paused")
 
 
+def test_why_a_recording_cant_be_played_is_read_whole_on_a_phone(keeper, browser, able):
+    conn = db.connect(able.db_path)
+    try:
+        kept = given(conn, able.state_dir, keeper.song, "MP3", 2.0)
+        conn.commit()
+    finally:
+        conn.close()
+    browser.send("Emulation.setDeviceMetricsOverride", width=360, height=800, deviceScaleFactor=1, mobile=True)
+    card = card_of(browser, keeper)
+    kept.unlink()
+    browser.click(card + " .tile-recording button.tile-open")
+    said = f"document.querySelector({json.dumps(card + ' .tile-recording .tile-from')})"
+    assert browser.wait(f"{said}.textContent.startsWith(\"Can't\")")
+    assert browser.js(f"{said}.scrollWidth <= {said}.clientWidth"), browser.js(f"{said}.textContent")
+
+
 def test_a_songs_own_recording_is_offered_first_until_its_chords_were_heard_in_it(keeper, browser, able):
     from helpers.recording import give, played
 

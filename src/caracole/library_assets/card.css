@@ -76,6 +76,7 @@ button.tile-open { width: 100%; margin: 0; border: 0; background: none; font: in
 .tile-name { font-weight: 600; line-height: 1.25; }
 .tile-from { overflow: hidden; color: var(--muted); font-size: .78rem; line-height: 1.2; white-space: nowrap;
   text-overflow: ellipsis; }
+.tile-from.whole { white-space: normal; }  /* why a recording can't be played (library.js playRecording) */
 .tile-rated { display: inline-block; }  /* a rating shown whole or not at all, never cut inside its number */
 /* The sheet's version line, "★ 4.9 · Ver 3": where it doesn't fit, the rating goes (to a line of its own, out of
    sight), never the number. Laid out from the right in the order number, rating, packed to the left. */

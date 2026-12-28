@@ -2809,11 +2809,13 @@
       }
       if (player.error || player.getAttribute("src") !== rec.src) player.src = rec.src;
       const far = rec.here !== true;
+      from.classList.remove("whole");
       from.textContent = far ? "Getting it from " + rec.on : card.recordingSays(rec);
       player.play().then(() => {
         rec.here = true;
         from.textContent = card.recordingSays(rec);
       }, (e) => {
+        from.classList.toggle("whole", e.name !== "AbortError");
         from.textContent = e.name === "AbortError" ? card.recordingSays(rec)
           : far ? "Can't get it from " + rec.on + ". Is it on, and on this network?"
           : "Can't reach it. Reload the page and try again";
