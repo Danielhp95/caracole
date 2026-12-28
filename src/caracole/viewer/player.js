@@ -336,11 +336,15 @@
       dragged = Number(slider.value) * 1000;
       tick();
     });
-    slider.addEventListener("change", () => {
-      const to = dragged === null ? Number(slider.value) * 1000 : dragged;
+    const letGo = () => {
+      if (dragged === null) return;
+      const to = dragged;
       dragged = null;
       seek(to);
-    });
+    };
+    slider.addEventListener("change", letGo);  // the keyboard's too
+    // put back where it was taken it has changed nothing, and no change is said: the hand's going tells
+    for (const kind of ["pointerup", "pointercancel"]) window.addEventListener(kind, letGo);
     strip.addEventListener("click", (e) => {
       const one = e.target instanceof Element ? e.target.closest("[data-beat]") : null;
       if (one) seek(beats[Number(one.dataset.beat)]);

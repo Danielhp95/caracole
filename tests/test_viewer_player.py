@@ -175,6 +175,25 @@ def test_a_press_on_a_beat_goes_there_and_so_does_the_slider(conn, cfg, song, tm
 
 
 @in_chromium
+def test_the_slider_let_go_where_it_was_taken_lets_the_light_go_on(conn, cfg, song, tmp_path):
+    """Pulled away and put back it is where it was, and a browser says no ``change``."""
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b, 1.1)
+        b.click("#player-go")
+        assert b.wait(f"{AUDIO}.paused")
+        x, y, second = b.js("""(() => {
+          const s = document.getElementById('player-seek'), r = s.getBoundingClientRect();
+          return [r.left + 10 + (r.width - 20) * s.value / s.max, r.top + r.height / 2, (r.width - 20) / s.max];
+        })()""")
+        for kind, at in (("mousePressed", x), ("mouseMoved", x + 3 * second), ("mouseMoved", x), ("mouseReleased", x)):
+            b.send("Input.dispatchMouseEvent", type=kind, x=at, y=y, button="left", buttons=1, clickCount=1)
+        b.click("#player-go")
+        assert sounds(b, 3) and b.js(BEAT) >= beat_at(3)
+
+
+@in_chromium
 def test_a_press_on_a_beat_leaves_the_sheets_bar_away(conn, cfg, song, tmp_path):
     """A tap on the page brings the bar back over the song; the beats aren't the page."""
     give(conn, cfg, song, HEARD)
