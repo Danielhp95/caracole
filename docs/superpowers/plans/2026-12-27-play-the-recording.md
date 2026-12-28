@@ -6,7 +6,7 @@ takes a file for it without making a sheet, and lets go of it.
 
 **Architecture:** The page on disk stays what it is but for an empty place (`#recording`, `null`). caracole serve fills
 the place as it sends the page, from the song's record and what was heard in its audio: a pure module
-(`viewer/follow.py`) turns the hearing and the page's own lines and chords into beats, bars, chords, lines and marks; a
+(`web/follow.py`) turns the hearing and the page's own lines and chords into beats, bars, chords, lines and marks; a
 server module (`web/recording.py`) decides what may be trusted, makes the keyed address and fills the place. In the page
 a new script (`player.js`) owns the sound, the controls and the strip; viewer.js lights the sheet and moves the page by
 the time the player gives. Every change to a song's recording is a `caracole audio` command, queued by the server.
@@ -56,7 +56,7 @@ the time the player gives. Every change to a song's recording is a `caracole aud
 
 `beats` absent: nothing trusted was heard, and the strip's place says so.
 
-## Task 1: What was heard, for a page to follow (`viewer/follow.py`)
+## Task 1: What was heard, for a page to follow (`web/follow.py`)
 
 Pure: no database, no file, no web.
 
@@ -78,7 +78,7 @@ def marks_of(drawn, beats, lines, chords) -> list      # right or nothing
 def following(drawn, heard, timed, shift) -> dict      # beats, bars, chords, lines, marks
 ```
 
-- [ ] `tests/test_viewer_follow.py`, first: beats uneven and missing (every beat heard is there, a gap filled); bars of
+- [ ] `tests/test_web_follow.py`, first: beats uneven and missing (every beat heard is there, a gap filled); bars of
       1, 2, 3 and 5; no downbeats; fewer than two beats; times no recording has (infinite, a day) are no hearing.
 - [ ] `drawn_of` gives the very lines and chords `page._drawn_lines` draws, for the demo library's sheets, a chart, a
       word with a chord inside, Chinese, a page with notes before the song; None for a page with no data.
@@ -88,7 +88,7 @@ def following(drawn, heard, timed, shift) -> dict      # beats, bars, chords, li
 - [ ] Lines: moved by the shift; a chorus written once lights each time; one line alone come back lights nothing.
 - [ ] Marks: a line whose chords are the ones heard, the chord ringing on into it written or not, half a beat of grace
       before it; `G G` written for one G heard lights both; an extra chord heard, or one more written, lights none.
-- [ ] `feat(viewer): what a page needs to follow a recording by the beats heard in it`
+- [ ] `feat(web): what a page needs to follow a recording by the beats heard in it`
 
 ## Task 2: The page's empty place and policy
 
