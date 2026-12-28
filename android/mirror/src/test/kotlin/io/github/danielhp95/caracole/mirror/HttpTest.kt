@@ -52,6 +52,16 @@ class HttpTest {
         assertNull(headers["cookie"])
     }
 
+    /** caracole serve closes each connection once it has answered (HTTP/1.0). Android's HttpURLConnection keeps it for the
+     * next request all the same: a GET is then sent twice, once to nobody, and a POST may be lost. */
+    @Test fun `each request says its connection ends with it, a GET's and a POST's`() {
+        val asked = mutableListOf<Asked>()
+        server.answers["/c"] = recording(into = asked)
+        http.get(server.address, server.address.resolve("/c")) { }
+        http.post(server.address, server.address.resolve("/c"), "text/plain", emptyMap(), "x".toByteArray()) { }
+        assertEquals(listOf("GET" to "close", "POST" to "close"), asked.map { it.method to it.headers["connection"] })
+    }
+
     @Test fun `an answer's headers can be read`() {
         server.answers["/h"] = { exchange ->
             exchange.responseHeaders.add("X-Thing", "yes")

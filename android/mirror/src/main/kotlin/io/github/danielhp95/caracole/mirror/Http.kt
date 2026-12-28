@@ -70,6 +70,9 @@ class Http(
             connection.readTimeout = readTimeoutMs
             connection.setRequestProperty("User-Agent", userAgent)
             connection.setRequestProperty("Accept-Encoding", "identity")
+            // caracole serve closes a connection once it has answered, and Android's client would keep it for the next
+            // request all the same: a GET sent twice, once to nobody, a POST perhaps lost.
+            connection.setRequestProperty("Connection", "close")
             for ((name, value) in headers) connection.setRequestProperty(name, value)
             if (body != null) {
                 connection.doOutput = true
