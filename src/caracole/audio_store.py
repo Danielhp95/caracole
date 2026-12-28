@@ -7,7 +7,8 @@ promise is that losing it costs only requests: a file you gave can't be fetched 
 - **A kept file** is ``<song id>-<first 16 hex of its SHA-256><ext>`` (``keep``), and the song's ``audio_path`` names
   it, as it names a purchase. A song's audio is an upload when that path is a regular file of this folder by such a
   name (``uploaded``): no kv record of it, nothing the phone or a sync sees. The name the file was given under is
-  kept beside it (kv ``audio:name:<song id>``, ``NAME_KEY``, ``given_name``), for its auto sheet's raw alone.
+  kept beside it (kv ``audio:name:<song id>``, ``NAME_KEY``, ``given_name``), for its auto sheet's raw and to call it
+  by on the pages. ``let_go`` takes it from the song again.
 - **An upload always wins**, the owner's decision of 2026-11-25: a file you give a song is its audio whatever it had
   (a purchase linked from Music/, whose file stays where it is; YouTube's audio, which youtube_fetch.py's ``tidy``
   then lets go of; an earlier upload, deleted), and nothing takes its place later: ``music.scan_music`` leaves such a
@@ -879,6 +880,19 @@ def given_name(conn: sqlite3.Connection, song: Song) -> str | None:
     return kv_get(conn, f"{NAME_KEY}{song.id}") or None
 
 
+def recording_name(conn: sqlite3.Connection, song: Song) -> str | None:
+    """What a song's recording is called, whichever it is (``audio_path``): a video by its title, a file you gave by
+    the name it was given under, a purchase by its own; None for a song with none."""
+    from caracole.youtube_fetch import load_record
+
+    if not song.audio_path:
+        return None
+    record = load_record(conn, song.id)
+    if record.video is not None and record.audio == song.audio_path:
+        return record.video.title or record.video.url
+    return given_name(conn, song) or Path(song.audio_path).name
+
+
 def _sent_name(root: Path, upload_id: str) -> str:
     """The name a staged upload was sent under, from its record (``_display_name``'s); "" when it can't be read."""
     try:
@@ -924,6 +938,31 @@ def adopt(cfg: Config, conn: sqlite3.Connection, song: Song, upload_id: str) -> 
         raise AudioError(NOT_IN_BOOK.format(song=song.display), 404) from None
     examine(found.path)  # still audio caracole reads
     return _named(conn, root, current, found.path, upload_id)
+
+
+# What says there is no recording to let go of, or none that caracole may
+NOTHING_THERE = "Nothing to remove: {display} has no recording."
+BOUGHT = ("{display}'s recording is the one you bought, {file} in Music/, which caracole never touches: move it out of "
+          "there")
+
+
+def let_go(cfg: Config, conn: sqlite3.Connection, song: Song) -> bool:
+    """The file you gave the song, its audio no more (``caracole audio --remove``), nor the name it was given under:
+    deleted, unless another song's row names it too. Whether its audio was one: any other (a purchase, YouTube's) is
+    left as it is. One that can't be deleted now goes with the next ``tidy``. Run under caracole's lock, as ``keep``
+    is."""
+    kept = uploaded(cfg, song)
+    if kept is None:
+        return False
+    with savepoint(conn, "audio_let_go"):
+        update_song(conn, song.id, audio_path=None, audio_mtime=None)
+        kv_delete(conn, f"{NAME_KEY}{song.id}")
+    if not _named_by_another(conn, kept, song.id):
+        try:
+            _unlink(kept)
+        except OSError as e:
+            log.warning("Couldn't delete %s: %s", kept, e)
+    return True
 
 
 def _named_by_another(conn: sqlite3.Connection, path: Path, song_id: int) -> bool:

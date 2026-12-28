@@ -1027,6 +1027,16 @@ def test_a_lyrics_clear_is_cleared_or_nothing_to_clear_in_the_commands_words():
     assert steps(done) == [Chip("Clearing the lyrics record you picked", "done")]
 
 
+def test_a_recording_kept_or_removed_ends_in_those_words():
+    from caracole.web.jobs import AUDIO_KEEP, AUDIO_REMOVE, audio_keep_steps, audio_remove_steps
+
+    for key, commands, said in ((AUDIO_KEEP, audio_keep_steps(YEREN, "0123456789abcdef"), "Recording kept"),
+                                (AUDIO_REMOVE, audio_remove_steps(YEREN), "Recording removed")):
+        made = [Step(label, tuple(args), state="done") for label, args in commands]
+        job = Job(12, f"…: {YEREN}", key + "孟维来/野人", made, state="done", **times("done"))
+        assert outcome(job, job_line(job, None), None) == Outcome("added", said)
+
+
 def test_a_sync_whose_indexes_were_of_another_schema_says_so_after_what_it_shared():
     """A sync between databases of different schemas skips its index stage before any download (I4): its outcome
     says why in one sentence after what it did, as the stage said it; an index stage skipped for nothing newer, or

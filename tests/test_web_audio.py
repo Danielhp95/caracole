@@ -26,7 +26,15 @@ from caracole.config import AutochordsConfig
 from caracole.normalize import identity_key
 from caracole.songs import update_song
 from caracole.web.app import Request, WebApp
-from caracole.web.jobs import AUDIO_SHEET, JobQueue, audio_sheet_steps
+from caracole.web.jobs import (
+    AUDIO_KEEP,
+    AUDIO_REMOVE,
+    AUDIO_SHEET,
+    JobQueue,
+    audio_keep_steps,
+    audio_remove_steps,
+    audio_sheet_steps,
+)
 
 HOST = "localhost:8737"
 ALLOWED = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -83,10 +91,10 @@ def upload_for(app, data: bytes, song: str):
     return app.handle(Request("POST", f"/audio/upload?name=anything.mp3&{song}", sent, data))
 
 
-def post(app, fields, **headers):
+def post(app, fields, to="/audio", **headers):
     sent = {"host": HOST, "content-type": "application/x-www-form-urlencoded", "sec-fetch-site": "same-origin",
             "origin": f"http://{HOST}", "accept": "application/json"} | headers
-    return app.handle(Request("POST", "/audio", sent, urlencode({"csrf": "tok"} | fields).encode("utf-8")))
+    return app.handle(Request("POST", to, sent, urlencode({"csrf": "tok"} | fields).encode("utf-8")))
 
 
 def drop(app, doc):
@@ -260,6 +268,58 @@ def test_an_ignored_song_is_refused_and_one_with_a_sheet_is_not(able, queue, con
     response = post(app, {"upload": up, "song": str(song.id), "identity": song.key})
     assert response.status == 200, answer(response)
     assert len(queue.snapshot()) == 1
+
+
+def test_a_file_is_only_kept_with_no_sheet_made_wherever_caracole_makes_none(cfg, queue, conn, monkeypatch):
+    # The recording alone, for the song's sheet to play: no model is needed, so neither the card's upload nor the ask
+    # is refused where this caracole makes no chords; "+", which makes a sheet, still is.
+    monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
+    app = app_for(cfg, queue)
+    song = add_song(conn, *NICK)
+    names = {"song": str(song.id), "identity": song.key}
+    up = answer(upload_for(app, audio("MP3"), urlencode(names)))["upload"]
+    assert post(app, {"upload": up} | names).status == 409 and queue.snapshot() == []
+    response = post(app, {"upload": up, "keep": "1"} | names)
+    assert response.status == 200, response.body
+    job = queue.snapshot()[0]
+    assert job.song_key == AUDIO_KEEP + song.key
+    assert [(s.label, s.args) for s in job.steps] == audio_keep_steps(song.display, up)
+    other = answer(upload_for(app, audio("WAV"), urlencode(names)))["upload"]
+    assert answer(post(app, {"upload": other, "keep": "1"} | names))["job"]["id"] == job.id
+    assert staged_ids(cfg) == {up}  # a second file asked for while one waits is let go, as Make sheet's is
+
+
+def test_a_sheet_from_the_recording_the_song_has_names_no_upload(able, queue, conn):
+    app = app_for(able, queue)
+    song = add_song(conn, *NICK)
+    names = {"linked": "1", "song": str(song.id), "identity": song.key}
+    assert post(app, names).status == 409 and queue.snapshot() == []  # it has none
+    update_song(conn, song.id, audio_path="/music/vikingos.mp3", audio_mtime=1.0)
+    assert post(app, names | {"identity": "someone/else"}).status == 409
+    assert post(app, {"linked": "1", "artist": NICK[0], "title": NICK[1]}).status == 400  # a song of the library's
+    response = post(app, names)
+    assert response.status == 200, response.body
+    job = queue.snapshot()[0]
+    assert job.song_key == AUDIO_SHEET + song.key and not able.wanted_file.exists()
+    assert [(s.label, s.args) for s in job.steps] == audio_sheet_steps(song.display)
+    no_models = app_for(replace(able, autochords=AutochordsConfig()), queue)
+    assert post(no_models, names).status == 409
+
+
+def test_a_songs_recording_is_removed_but_never_a_bought_one(cfg, queue, conn):
+    app = app_for(cfg, queue)  # no chords needed
+    song = add_song(conn, *NICK)
+    names = {"song": str(song.id), "identity": song.key}
+    assert post(app, names, to="/audio/remove").status == 409  # none
+    update_song(conn, song.id, audio_path="/music/vikingos.mp3", audio_mtime=1.0)
+    response = post(app, names, to="/audio/remove")
+    assert response.status == 409 and "vikingos.mp3" in answer(response)["error"] and queue.snapshot() == []
+    given(conn, cfg.state_dir, song)
+    assert post(app, names | {"identity": "someone/else"}, to="/audio/remove").status == 409
+    assert post(app, names, to="/audio/remove").status == 200
+    job = queue.snapshot()[0]
+    assert job.song_key == AUDIO_REMOVE + song.key
+    assert [(s.label, s.args) for s in job.steps] == audio_remove_steps(song.display)
 
 
 def test_a_second_ask_while_one_waits_is_that_one(able, queue):

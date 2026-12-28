@@ -261,6 +261,8 @@ object Status {
             if (made && song?.sheet != null) return Line("ready", READY, "Open" to song.sheet)
             return Line("waiting", "Not made yet", details = details)
         }
+        if (key.startsWith(JobCommands.AUDIO_KEEP)) return Line("added", "Recording kept")
+        if (key.startsWith(JobCommands.AUDIO_REMOVE)) return Line("added", "Recording removed")
         if (key.startsWith(JobCommands.LYRICS_CLEAR)) {  // its command's one line, whatever sheet the song has
             val said = cleared(job) ?: return Line("added", "Cleared.")
             return Line("added", short(said.split("; ", limit = 2)[0].trimEnd('.') + "."))

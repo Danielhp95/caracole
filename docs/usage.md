@@ -1582,11 +1582,14 @@ that line once a minute. `--progress` writes a JSON line per stage instead, for 
 
 ### caracole audio
 
-    caracole audio FILE [--song "ARTIST - TITLE"] [--progress]
-    caracole audio --upload ID [--song "ARTIST - TITLE"] [--progress]
+    caracole audio FILE [--song "ARTIST - TITLE"] [--only-keep] [--progress]
+    caracole audio --upload ID [--song "ARTIST - TITLE"] [--only-keep] [--progress]
+    caracole audio --linked --song "ARTIST - TITLE" [--progress]
+    caracole audio --remove --song "ARTIST - TITLE"
 
-Makes a song's auto sheet from an audio file of yours (MP3, M4A, FLAC, WAV, Ogg or AIFF, 30
-minutes at most), or from a video's sound (MP4, M4V, MOV, MKV or WebM), now:
+Gives a song a recording: an audio file of yours (MP3, M4A, FLAC, WAV, Ogg or AIFF, 30 minutes at
+most), or a video's sound (MP4, M4V, MOV, MKV or WebM). Its sheet plays it
+([Playing the recording](#playing-the-recording)), and the song's auto sheet is made from it, now:
 
     $ caracole audio "03 - Nick Cani - Vikingos veganos.flac"
     Read “03 - Nick Cani - Vikingos veganos.flac” as Nick Cani - Vikingos veganos.
@@ -1623,9 +1626,16 @@ minutes at most), or from a video's sound (MP4, M4V, MOV, MKV or WebM), now:
 - Two songs merged into one (after an upgrade that spells a song's key anew) keep the file you gave
   either; of two such files, the one given last, and the next scan deletes the older.
 
-It needs the flake's `packages.autochords` (auto-chords and its model files; no YouTube, no yt-dlp).
-It exits 0 once the sheet is made, and when a site's block, cooldown, spent budget or error makes
-the lyrics wait. It exits 1 for a song that is ignored, for a file caracole doesn't read or
+| Option | What it does |
+|---|---|
+| `--only-keep` | Keeps the file as the song's recording and makes no sheet of it: the sheet the song has can play it. Any caracole does it, auto-chords or none. For a song with no sheet the nightly run still makes one from it. |
+| `--linked` | No file: makes the auto sheet from the recording the song has, whichever it is: a purchase, a file you gave or a video's sound. |
+| `--remove` | No file: the song has no recording any more. A file you gave is deleted from `audio/` (your own stays where it is), and a purchase in Music/ is the song's again. A video's sound is deleted and the song says `"none"` under `[youtube]`, as `caracole youtube --none` does, so no night takes it again. A purchase is refused: caracole never touches Music/. The sheets made from it stay. |
+
+Making a sheet needs the flake's `packages.autochords` (auto-chords and its model files; no YouTube,
+no yt-dlp). It exits 0 once the sheet is made, and when a site's block, cooldown, spent budget or
+error makes the lyrics wait. It exits 1 for a song that is ignored, for one with no recording
+(`--linked`), for a file caracole doesn't read or
 auto-chords can't read, and, before it reads anything, for a caracole that makes no chords. A song
 with a human sheet gets its auto sheet beside it, `sheet (auto).txt` and its own page; the human
 sheet stays the song's sheet. A removal deletes the song's file in `audio/`.
@@ -3389,12 +3399,16 @@ Audio, Lyrics, Words, Chords and PDF, Audio saying `kept as its audio: MP3, 3:18
 Not made yet read as for a sheet from a YouTube video. One runs at a time per song; asked again
 meanwhile, the one queued is the answer and the second file is deleted.
 
+A song's card can also have the file only kept as its recording (`caracole audio --only-keep`), have
+the sheet made from the recording it has (`--linked`), or have that recording removed (`--remove`).
+
 - Refused before anything is queued: an ignored song. A purchase linked is no refusal: the file
   replaces it as the song's audio; nor a human sheet: the auto sheet is made beside it.
 - Refused as it is sent: "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a
   video.", "That file is too big: …", "That file is longer than 30 minutes.", "No room to keep it
   here.", "That video has no sound.", "That video's sound can't be read: the file may be damaged.".
-- Where chords can't be made: "No sheets from audio files here: auto-chords isn't installed.".
+- Where chords can't be made: "No sheets from audio files here: auto-chords isn't installed.". A
+  file can still be kept as a song's recording from its card.
 
 The phone does the same, in the release too, once Settings › Chords from audio has downloaded the
 models, and takes an audio file shared to it from another app too: the job is `caracole audio

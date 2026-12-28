@@ -690,6 +690,27 @@ def test_a_kept_file_another_song_names_is_never_deleted(conn, cfg, tmp_path):
     assert shared.exists() and get_song(conn, two.id).audio_path == str(shared)
 
 
+def test_a_file_let_go_is_no_songs_audio_any_more_and_only_a_given_one_is(conn, cfg, tmp_path):
+    from helpers.audio_files import given
+
+    from caracole.audio_store import given_name, let_go
+
+    one, two = add_song(conn, "Radiohead", "Creep"), add_song(conn, "Oasis", "Wonderwall")
+    kept = keep(cfg, conn, one, write(tmp_path / "home" / "Creep (Live).flac", "FLAC", 2.0), move=False)
+    assert let_go(cfg, conn, get_song(conn, one.id))
+    after = get_song(conn, one.id)
+    assert (after.audio_path, after.audio_mtime, given_name(conn, one)) == (None, None, None) and not kept.exists()
+    assert not let_go(cfg, conn, after)  # nothing to let go of
+    bought = write(cfg.music_dir / "Radiohead - Creep.wav", "WAV", 2.0)
+    update_song(conn, one.id, audio_path=str(bought), audio_mtime=bought.stat().st_mtime)
+    assert not let_go(cfg, conn, get_song(conn, one.id))  # yours: never deleted, still the song's
+    assert bought.exists() and get_song(conn, one.id).audio_path == str(bought)
+    shared = given(conn, cfg.state_dir, one, "MP3")  # one another song's row names too stays its audio
+    update_song(conn, two.id, audio_path=str(shared), audio_mtime=shared.stat().st_mtime)
+    assert let_go(cfg, conn, get_song(conn, one.id))
+    assert shared.exists() and get_song(conn, two.id).audio_path == str(shared)
+
+
 # --- sweep and a marker written before its move ---------------------------------------------------------------------
 
 

@@ -78,7 +78,7 @@ def _song_of(conn: sqlite3.Connection, parts: tuple[str, ...], page: bytes) -> S
 
 def recording_of(app: WebApp, conn: sqlite3.Connection, song: Song, name: str, page: bytes) -> dict[str, Any] | None:
     """What the page ``name`` of ``song`` is given (the module's docstring), or None for a song with nothing to play."""
-    from caracole.audio_store import AUDIO_TYPES
+    from caracole.audio_store import AUDIO_TYPES, recording_name
     from caracole.render import AUTO_OUTPUTS, _shift_of, _timed_lyrics, _transcript_timed
     from caracole.versions import auto_version_of
     from caracole.web.follow import drawn_of, following
@@ -100,7 +100,7 @@ def recording_of(app: WebApp, conn: sqlite3.Connection, song: Song, name: str, p
         shift = _shift(song, raw if heard is not None else {}, seconds)
     block: dict[str, Any] = {
         "src": f"/audio/song?song={song.id}&key={key_of(app.secret, song, path, found)}",
-        "type": AUDIO_TYPES[path.suffix.lower()], "name": _name(conn, song, path), "seconds": seconds}
+        "type": AUDIO_TYPES[path.suffix.lower()], "name": recording_name(conn, song), "seconds": seconds}
     drawn = drawn_of(page)
     if drawn is not None:
         block |= following(drawn, heard, timed, shift, auto=auto)
@@ -129,17 +129,6 @@ def key_of(secret: bytes, song: Song, path: Path, found: os.stat_result) -> str:
     song's file is (its path, its time or its size)."""
     said = "\0".join((str(song.id), str(path), str(found.st_mtime_ns), str(found.st_size)))
     return hmac.new(secret, said.encode("utf-8", "surrogateescape"), hashlib.sha256).hexdigest()
-
-
-def _name(conn: sqlite3.Connection, song: Song, path: Path) -> str:
-    """What the recording is called: a video by its title, a file by the name it was given under, else its own."""
-    from caracole.audio_store import given_name
-    from caracole.youtube_fetch import load_record
-
-    record = load_record(conn, song.id)
-    if record.video is not None and record.audio == song.audio_path:
-        return record.video.title or record.video.url
-    return given_name(conn, song) or path.name
 
 
 def _heard_in(conn: sqlite3.Connection, song: Song, raw: Mapping[str, Any], path: Path, found: os.stat_result):

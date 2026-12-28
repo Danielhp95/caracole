@@ -323,6 +323,58 @@ def test_a_song_with_a_human_sheet_gets_its_auto_sheet_beside_it(setup, conn, si
 # --- what fails ------------------------------------------------------------------------------------------
 
 
+def test_a_file_only_kept_is_the_songs_recording_and_nothing_is_made_or_asked(cfg, conn, sites, tmp_path, monkeypatch):
+    # To play on its sheet: a caracole that makes no chords keeps one as well as any other.
+    monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
+    song = add_song(conn, *NICK, duration_ms=200000)
+    recognizer = Recognizer()
+    result, heard = make(cfg, AudioRequest(*NICK, file=a_file(tmp_path), only_keep=True), recognizer=recognizer)
+    assert result.ok and result.refused is None, result
+    assert list(heard.ends()) == ["song", "audio", "pages"]
+    assert heard.ends()["audio"] == ("done", "kept as its audio: WAV, 3:20")
+    kept = audio_store.uploaded(cfg, get_song(conn, song.id))
+    assert kept is not None and audio_store.given_name(conn, song) == "vikingos.wav"
+    assert recognizer.calls == [] and sites.requests == []
+    assert not (song_dir(cfg.library_dir, song) / "sheet (auto).txt").exists()
+    # A new song is added as the sheet from a file adds one.
+    result, heard = make(cfg, AudioRequest("Nick Cani", "Otra", file=a_file(tmp_path, 100.0), duration=100.0, only_keep=True))
+    assert result.ok and "Nick Cani - Otra | 1:40" in cfg.wanted_file.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("whose", ["bought", "given", "a video's"])
+def test_a_sheet_is_made_from_the_recording_the_song_has(setup, conn, sites, tmp_path, whose):
+    song = add_song(conn, *NICK, duration_ms=200000)
+    if whose == "bought":
+        has = wav(setup.music_dir / "Nick Cani - Vikingos veganos.wav", 200.0)
+    elif whose == "given":
+        has = audio_store.keep(setup, conn, song, a_file(tmp_path), move=False)
+    else:
+        has = wav(setup.cache_dir / "youtube" / f"{song.id}-{VIDEO}.wav", 200.0)
+        _save(conn, song.id, Record(video=Video(VIDEO, "Vikingos veganos (en vivo)", "HyperFanes", 200.0),
+                                    source="pasted", audio=str(has)))
+    update_song(conn, song.id, audio_path=str(has), audio_mtime=has.stat().st_mtime)
+    recognizer = Recognizer()
+    result, heard = make(setup, AudioRequest(*NICK, linked=True), recognizer=recognizer)
+    assert result.ok, result
+    named = {"bought": "Nick Cani - Vikingos veganos.wav", "given": "vikingos.wav",
+             "a video's": "Vikingos veganos (en vivo)"}[whose]
+    assert heard.ends()["audio"] == ("done", f"the recording it has: {named}")
+    assert heard.ends()["chords"] == ("done", "chords over the lyrics")
+    after = get_song(conn, song.id)
+    assert recognizer.calls == [has] and after.audio_path == str(has) and after.autochords_mtime == after.audio_mtime
+
+
+@pytest.mark.parametrize("why", ["no recording", "its file gone", "not in the library"])
+def test_a_sheet_from_the_recording_of_a_song_that_has_none_is_refused(setup, conn, sites, tmp_path, why):
+    if why != "not in the library":
+        song = add_song(conn, *NICK)
+        if why == "its file gone":
+            update_song(conn, song.id, audio_path=str(tmp_path / "gone.flac"), audio_mtime=1.0)
+    result, heard = make(setup, AudioRequest(*NICK, linked=True))
+    assert not result.ok and result.refused == "Nick Cani - Vikingos veganos has no recording", result
+    assert heard.ends()["song"][0] == "failed" and not setup.wanted_file.exists() and sites.requests == []
+
+
 def test_a_file_caracole_doesnt_read_fails_and_nothing_is_kept(setup, conn, sites, tmp_path):
     fake = tmp_path / "mine" / "vikingos.mp3"
     fake.parent.mkdir(parents=True)

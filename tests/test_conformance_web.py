@@ -1058,6 +1058,18 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
         "song": ("done", "in the library"), "audio": ("failed", "that upload is gone: it was left over an hour, or "
                                                             "another file was chosen since. Choose it again")},
         code=1), facts=_status.SongFacts())
+    # A file only kept as the song's recording, and that recording removed (caracole audio --only-keep, --remove): no
+    # stages, their line what they did.
+    keep = queued_job(f"Keep the recording: {V_DISPLAY}", _jobs.AUDIO_KEEP + V_KEY,
+                      _jobs.audio_keep_steps(V_DISPLAY, "0123456789abcdef"), display=V_DISPLAY)
+    add("a recording kept, running", in_state(keep, "running"), facts=ready)
+    add("a recording kept", in_state(keep, "done", output=["Done in 0.2 s, asking nothing."]), facts=ready)
+    add("a recording not kept", in_state(keep, "failed", output=["error: that upload is gone. Choose it again"], code=1),
+        facts=ready)
+    remove = queued_job(f"Remove the recording: {V_DISPLAY}", _jobs.AUDIO_REMOVE + V_KEY,
+                        _jobs.audio_remove_steps(V_DISPLAY), display=V_DISPLAY)
+    add("a recording removed", in_state(remove, "done", output=[f"Removed {V_DISPLAY}'s recording: creep.mp3."]),
+        facts=_status.SongFacts())
     # A record of a song's lyrics search picked (caracole lyrics --record: lyrics_pick.STAGES).
     pick = queued_job(f"Lyrics for {V_DISPLAY} (Live)", _jobs.LYRICS_PICK + V_KEY,
                       _jobs.lyrics_pick_steps(f"{V_DISPLAY} (Live)", "lrclib:28399373"),

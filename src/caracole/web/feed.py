@@ -37,6 +37,8 @@ from typing import TYPE_CHECKING, Any
 
 from caracole.stamps import said as said_at, stamp
 from caracole.web.jobs import (
+    AUDIO_KEEP,
+    AUDIO_REMOVE,
     AUDIO_SHEET,
     EXPORTING,
     INDEX_READS,
@@ -76,7 +78,8 @@ AFTER_LOOKUPS = ", after the lookups"
 # What a request is about (``about``), by how its key begins; a sync's is told by its command, any other is a song's.
 ABOUT = ((REMOVING, "remove"), ("songbook\x1f", "songbook"), (LYRICS_SEARCH, "lyrics"), (LYRICS_PICK, "lyrics"),
          (LYRICS_CLEAR, "lyrics"), (TRANSCRIBE, "lyrics"), (YOUTUBE_SHEET, "sheet"), (AUDIO_SHEET, "sheet"),
-         (EXPORTING, "sheet"), (READING, "sheet"), ("pages:", "pages"), *((prefix, "search") for prefix in INDEX_READS))
+         (AUDIO_KEEP, "sheet"), (AUDIO_REMOVE, "sheet"), (EXPORTING, "sheet"), (READING, "sheet"), ("pages:", "pages"),
+         *((prefix, "search") for prefix in INDEX_READS))
 _NAMES_ITS_SONG = ("add", "get", "versions")  # the commands whose words are a song's artist and title
 
 

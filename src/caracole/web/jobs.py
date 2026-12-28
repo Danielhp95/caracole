@@ -37,8 +37,11 @@ time a song. A song's lyrics transcribed from its YouTube audio, then its auto s
 of its own too (``TRANSCRIBE`` and the song's identity key), as a sheet from YouTube's: it never joins the song's
 lookup, nor a lookup it, and one at a time a song; it is the queue's, so two songs' run one after the other. A sheet
 made from an audio file you uploaded is one ``caracole audio --progress`` (``audio_sheet_steps``: the upload by its
-16-hex id, never a path), its JSON lines its stages (audio_sheet.py's), under ``AUDIO_SHEET`` and the song's identity
-key, as a sheet from YouTube's, the queue's. A song's lyrics looked up under a name you typed is ``caracole lyrics
+16-hex id, never a path; or from the recording the song has, ``--linked``), its JSON lines its stages
+(audio_sheet.py's), under ``AUDIO_SHEET`` and the song's identity key, as a sheet from YouTube's, the queue's. An
+uploaded file only kept as the song's recording is ``caracole audio --only-keep`` (``audio_keep_steps``,
+``AUDIO_KEEP``), and that recording let go of ``caracole audio --remove`` (``audio_remove_steps``, ``AUDIO_REMOVE``):
+the queue's and the song's too, with no stages. A song's lyrics looked up under a name you typed is ``caracole lyrics
 --song --as`` (``lyrics_search_steps``), the lane's, a job of no song's (``LYRICS_SEARCH`` and the song's identity
 key, among ``INDEX_READS``) with no stages, its line its last line, though the lane sees its song (``song_of_job``),
 so it never runs beside the song's pick or transcription; a record of that search picked is ``caracole lyrics --song
@@ -628,31 +631,54 @@ def _picks_lyrics(args: Sequence[str]) -> bool:
 AUDIO_SHEET = "audio:"  # a sheet from an audio file you gave: its job's key, the song's identity key after it
 
 
-def audio_sheet_steps(display: str, upload: str) -> list[tuple[str, tuple[str, ...]]]:
+def audio_sheet_steps(display: str, upload: str | None = None) -> list[tuple[str, tuple[str, ...]]]:
     """Make a song's auto sheet from an audio file uploaded now: ``caracole audio --progress``, one process for every
     stage (audio_sheet.py's ``STAGES``): the file kept as the song's audio, the lyrics, the words heard where no site
-    has them, the chords, the PDF. ``upload`` is the staged upload's 16-hex id (audio_store.py), never a path."""
-    return [("Making the sheet", ("audio", "--progress", f"--upload={upload}", f"--song={display}"))]
+    has them, the chords, the PDF. ``upload`` is the staged upload's 16-hex id (audio_store.py), never a path; None:
+    from the recording the song has (``--linked``)."""
+    of = f"--upload={upload}" if upload is not None else "--linked"
+    return [("Making the sheet", ("audio", "--progress", of, f"--song={display}"))]
+
+
+AUDIO_KEEP = "audio-keep:"  # an audio file kept as the song's recording, no sheet made: its key, the song's after it
+
+
+def audio_keep_steps(display: str, upload: str) -> list[tuple[str, tuple[str, ...]]]:
+    """Keep an uploaded audio file as the song's recording, and make no sheet of it: ``caracole audio --only-keep``,
+    with no ``--progress`` and no stages."""
+    return [("Keeping the recording", ("audio", "--only-keep", f"--upload={upload}", f"--song={display}"))]
+
+
+AUDIO_REMOVE = "audio-remove:"  # a song's recording let go of: its job's key, the song's identity key after it
+
+
+def audio_remove_steps(display: str) -> list[tuple[str, tuple[str, ...]]]:
+    """Let go of the song's recording, a file you gave or a video's sound: ``caracole audio --remove``, as a keep."""
+    return [("Removing the recording", ("audio", "--remove", f"--song={display}"))]
 
 
 def _sheets_from_audio(args: Sequence[str]) -> bool:
-    """Whether a step's command makes a song's sheet from an audio file (``caracole audio``)."""
-    return args[:1] == ("audio",)
+    """Whether a step's command makes a song's sheet from its audio (``caracole audio``, neither ``--only-keep`` nor
+    ``--remove``)."""
+    return args[:1] == ("audio",) and "--only-keep" not in args and "--remove" not in args
 
 
 def uploads_named(jobs: Sequence[Job]) -> set[str]:
     """The staged uploads (audio_store.py ids) the waiting and running jobs of ``jobs`` name (``--upload=``)."""
     return {arg.removeprefix("--upload=") for job in jobs if job.active for step in job.steps
-            if _sheets_from_audio(step.args) for arg in step.args if arg.startswith("--upload=")}
+            if step.args[:1] == ("audio",) for arg in step.args if arg.startswith("--upload=")}
 
 
 def song_key_of(job_key: str) -> str:
     """The song's identity key in a job's key: a removal's, a sheet from YouTube's, a transcription's, a sheet from
-    an audio file's, a lyrics pick's and a lyrics clear's have theirs after a prefix. A lyrics search's
-    (``LYRICS_SEARCH``) is deliberately kept whole: a job of no song's, as every ``INDEX_READS`` job is, which the page
-    follows by its id and which never joins the song's jobs; only ``song_of_job``, the lane's, sees its song."""
-    return (job_key.removeprefix(REMOVING).removeprefix(YOUTUBE_SHEET).removeprefix(TRANSCRIBE)
-            .removeprefix(AUDIO_SHEET).removeprefix(LYRICS_PICK).removeprefix(LYRICS_CLEAR))
+    an audio file's, a recording's kept or removed, a lyrics pick's and a lyrics clear's have theirs after a prefix. A
+    lyrics search's (``LYRICS_SEARCH``) is deliberately kept whole: a job of no song's, as every ``INDEX_READS`` job is,
+    which the page follows by its id and which never joins the song's jobs; only ``song_of_job``, the lane's, sees its
+    song."""
+    for prefix in (REMOVING, YOUTUBE_SHEET, TRANSCRIBE, AUDIO_SHEET, AUDIO_KEEP, AUDIO_REMOVE, LYRICS_PICK,
+                   LYRICS_CLEAR):
+        job_key = job_key.removeprefix(prefix)
+    return job_key
 
 
 def song_of_job(job_key: str) -> str:

@@ -215,10 +215,15 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     never joining its lookup nor a lookup it; asked again while one waits or runs, that one is the answer and the
     second file is dropped; its view the song's, its steps outcome.py `AUDIO_STEPS`, Ready as a YouTube sheet's.
     Refused 409 ignored (a purchase or YouTube's audio never: the owner's decision of 2026-11-25; nor a human sheet,
-    the auto sheet made beside it, the owner's of 2026-12-04), 400 or 404 an upload not staged.
+    the auto sheet made beside it, the owner's of 2026-12-04), 400 or 404 an upload not staged. `linked=1`: the sheet
+    from the recording the library's song has, no upload (`--linked`, under `AUDIO_SHEET` too; 409 with none).
+    `keep=1`: the upload only kept as the song's recording (`--only-keep`, `jobs.AUDIO_KEEP`, no stages, "Recording
+    kept"), wherever chords are made or not.
+  - `POST /audio/remove` (`song`, `identity`): the recording let go of (`--remove`, `jobs.AUDIO_REMOVE`, no stages,
+    "Recording removed"); 409 with none, or one bought (`audio_store.BOUGHT`).
   - `POST /audio/drop` (JSON `{"upload"}`): deleted now, 409 while a job names it.
-  - 409 for the upload and Make sheet where this caracole makes no chords ("No sheets from audio files here: …",
-    `audio_reason`).
+  - 409 for "+"'s upload and Make sheet where this caracole makes no chords ("No sheets from audio files here: …",
+    `audio_reason`); a card's upload is taken there, as it may be only kept.
   - Make sheet and a drop hold the store's lock (`audio_store.held`, an RLock) from what they read of the queue to what
     they change; an upload reads the file first and then the jobs' uploads under it (`stage`'s and `sweep`'s `named`, a
     function called under the lock), so an upload from another tab never lets go of a file Make sheet is queueing, and

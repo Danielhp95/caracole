@@ -171,12 +171,12 @@ host = { charted, name(chord) → string, changed(state), sized(), frame(ms, bea
 - `caracole audio --linked --song …`: the sheet from the audio the song has; refused with none.
 - `caracole audio --remove --song …`: a given file deleted (`audio_store.let_go`), a purchase in Music/ linked again; a
   video's sound deleted, `[youtube]` "none"; a bought track refused, saying where it is.
-- Server: `POST /audio/keep`, `/audio/linked`, `/audio/remove`; `jobs.AUDIO_KEEP`, `AUDIO_REMOVE`; `uploads_named`
-  counts a keep's upload.
-- [ ] Tests: `test_audio_sheet.py`, `test_audio_store.py`, `test_web_audio.py`, `test_web_jobs.py`,
+- Server: `POST /audio` with `keep=1` or `linked=1` (one route, one refusal of a song), `POST /audio/remove`;
+  `jobs.AUDIO_KEEP`, `AUDIO_REMOVE`; `uploads_named` counts a keep's upload.
+- [x] Tests: `test_audio_sheet.py`, `test_audio_store.py`, `test_web_audio.py`, `test_web_jobs.py`,
       `test_web_status.py`, `test_web_outcome.py`, `test_conformance_queue.py` where a table lists the kinds.
-- [ ] docs/usage.md, docs/autochords.md; commands/, web/ AGENTS.md.
-- [ ] `feat(audio): give a song a recording alone, make its sheet from it, remove it`
+- [x] docs/usage.md, docs/autochords.md; commands/, web/ AGENTS.md.
+- [x] `feat(audio): give a song a recording alone, make its sheet from it, remove it`
 
 ## Task 8: The recording on the song's card
 

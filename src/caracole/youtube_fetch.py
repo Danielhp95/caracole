@@ -603,6 +603,17 @@ def tidy(conn: sqlite3.Connection, cfg: Config, overrides: Overrides) -> bool:
     return changed
 
 
+def decline(conn: sqlite3.Connection, cfg: Config, display: str) -> Overrides:
+    """"none" under ``[youtube]`` for the song, and any audio it has from YouTube let go of (``tidy``): overrides.toml
+    as it is then. OverridesError for a name it can't hold. Run under caracole's lock; YouTube is asked nothing."""
+    from caracole.overrides import add_youtube, load_overrides
+
+    add_youtube(cfg.overrides_file, display, "none")
+    overrides = load_overrides(cfg.overrides_file)
+    tidy(conn, cfg, overrides)
+    return overrides
+
+
 def _delete(path: Path) -> None:
     try:
         path.unlink()

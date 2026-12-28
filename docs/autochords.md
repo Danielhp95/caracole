@@ -16,6 +16,9 @@ proper sheet later, caracole uses that one.
   in place of anything it had, and makes the sheet right away. Of a video (MP4, MOV, MKV, WebM) it keeps the sound
   alone.
 
+Whichever it is, it is also the song's recording: the song's sheet plays it, and lights the beat it is at
+([Reading a song](sheets.md)).
+
 A video you choose or a file you give makes a sheet for any song that isn't ignored, even one with a sheet from a
 site: its auto chords are then made beside it (`sheet (auto).html`, the card's **Make auto chords**, then its Auto
 chords row), and the site's sheet stays the song's sheet, in its songbooks and exports. Auto chords you asked for so
@@ -130,6 +133,9 @@ to half an hour on a CPU and a couple of minutes on a GPU.
 | `caracole transcribe --song "Artist - Title"` | Transcribes the lyrics, then remakes the sheet |
 | `caracole transcribe --song "Artist - Title" --force` / `--none` | It is sung after all / it isn't sung |
 | `caracole audio FILE [--song "Artist - Title"]` | Makes that song's sheet from an audio file of yours, or a video's sound, now |
+| `caracole audio FILE --only-keep` | Keeps the file as the song's recording, to play on its sheet, and makes no sheet |
+| `caracole audio --linked --song "Artist - Title"` | Makes the sheet from the recording the song has |
+| `caracole audio --remove --song "Artist - Title"` | Removes the song's recording; a track you bought stays |
 
 Details: [Audio from YouTube](usage.md#audio-from-youtube).
 

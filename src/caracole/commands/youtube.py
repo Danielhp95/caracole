@@ -481,17 +481,15 @@ def _decline(cfg: Config, display: str) -> None:
     """``--none``: "none" under ``[youtube]`` for the song, any audio it has from YouTube let go
     of, and the pages rewritten. It asks YouTube nothing, so it is written with YouTube off, or
     for a song not in the library yet."""
-    from caracole.overrides import OverridesError, add_youtube, override_key
+    from caracole.overrides import OverridesError, override_key
     from caracole.songs import find_song
-    from caracole.youtube_fetch import tidy
+    from caracole.youtube_fetch import decline
 
     with exclusive(cfg, "youtube", interactive=True), closing(open_db(cfg)) as conn:
         try:
-            add_youtube(cfg.overrides_file, display, "none")
+            overrides = decline(conn, cfg, display)
         except OverridesError as e:
             fail(f"--song: {e}", 2)
-        overrides = load_ovr(cfg)
-        tidy(conn, cfg, overrides)
         song = find_song(conn, override_key(display))
         if song is not None:
             typer.echo(f"caracole won't take {song.display}'s audio from YouTube (\"none\" under [youtube]).")

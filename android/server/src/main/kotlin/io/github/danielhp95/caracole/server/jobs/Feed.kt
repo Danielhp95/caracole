@@ -77,8 +77,9 @@ object Feed {
     private val ABOUT: List<Pair<String, String>> = listOf(
         JobCommands.REMOVING to "remove", JobCommands.SONGBOOK to "songbook", JobCommands.LYRICS_SEARCH to "lyrics",
         JobCommands.LYRICS_PICK to "lyrics", JobCommands.LYRICS_CLEAR to "lyrics", JobCommands.TRANSCRIBE to "lyrics",
-        JobCommands.YOUTUBE_SHEET to "sheet", JobCommands.AUDIO_SHEET to "sheet", JobCommands.EXPORTING to "sheet",
-        JobCommands.READING to "sheet", "pages:" to "pages",
+        JobCommands.YOUTUBE_SHEET to "sheet", JobCommands.AUDIO_SHEET to "sheet", JobCommands.AUDIO_KEEP to "sheet",
+        JobCommands.AUDIO_REMOVE to "sheet", JobCommands.EXPORTING to "sheet", JobCommands.READING to "sheet",
+        "pages:" to "pages",
     ) + JobCommands.INDEX_READS.map { it to "search" }
 
     /** What the phone's own requests (of no command) are about, by their kind. */

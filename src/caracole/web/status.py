@@ -62,7 +62,8 @@ ran. So a job of other commands reads the same way:
   the same: Ready once its chords stage made the sheet over them, else
   "Not made yet"; it says why it failed in its failed stage's words ("no
   singing heard", "the GPU failed: …"). So does a sheet from an audio file
-  you gave (``jobs.AUDIO_SHEET``).
+  you gave (``jobs.AUDIO_SHEET``). One only kept as the song's recording (``jobs.AUDIO_KEEP``) says "Recording
+  kept", and that recording let go of (``jobs.AUDIO_REMOVE``) "Recording removed".
   A song's lyrics searched under a name (``jobs.LYRICS_SEARCH``), no song's, says
   while it runs its step's label ("Looking for lyrics under “Artist - Title”"),
   then the words ``caracole lyrics --as`` ends with, as LaCuerda's search's:
@@ -103,6 +104,8 @@ from caracole.get import SHEET_FROM
 from caracole.logs import plural
 from caracole.lyrics_pick import CLEARED, KEPT_FAILED_AFTER, NO_LYRICS_NOW, NOTHING_KEPT, NOTHING_TO_CLEAR
 from caracole.web.jobs import (
+    AUDIO_KEEP,
+    AUDIO_REMOVE,
     AUDIO_SHEET,
     EXPORTING,
     INDEX_MERGE_COMMAND,
@@ -342,6 +345,8 @@ def job_line(job: Job, song: SongFacts | None, *, ahead: int = 0, songbook_page:
         if made and song is not None and song.sheet:
             return Line("ready", READY, ("Open", song.sheet))
         return Line("waiting", "Not made yet", details=details)
+    if job.song_key.startswith((AUDIO_KEEP, AUDIO_REMOVE)):  # what it did, whatever sheet the song has
+        return Line("added", "Recording kept" if job.song_key.startswith(AUDIO_KEEP) else "Recording removed")
     if job.song_key.startswith(LYRICS_CLEAR):  # its command's one line, whatever sheet the song has
         said = cleared(job)
         return Line("added", _short(said.split("; ", 1)[0].rstrip(".") + ".") if said else "Cleared.")

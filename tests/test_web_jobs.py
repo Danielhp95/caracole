@@ -929,6 +929,28 @@ def test_a_lyrics_clear_is_the_queues_and_its_songs_with_no_stages():
     assert not new and again.id == clear.id
 
 
+def test_a_recording_kept_or_removed_is_the_queues_and_its_songs_with_no_stages():
+    from caracole.web.jobs import AUDIO_KEEP, AUDIO_REMOVE, AUDIO_SHEET, _reports, audio_keep_steps
+    from caracole.web.jobs import audio_remove_steps, audio_sheet_steps, song_key_of, song_of_job, uploads_named
+
+    name = "Nick Cani - Vikingos veganos"
+    queue = JobQueue(FakeRunner(), lane=LANE)
+    sheet, _ = queue.submit("Sheet from the recording: …", AUDIO_SHEET + VIKINGOS, audio_sheet_steps(name))
+    assert sheet.from_audio and sheet.stages  # of the recording it has: no upload named
+    assert sheet.steps[0].args == ("audio", "--progress", "--linked", f"--song={name}")
+    keep = audio_keep_steps(name, "0123456789abcdef")
+    assert keep[0][1] == ("audio", "--only-keep", "--upload=0123456789abcdef", f"--song={name}")
+    remove = audio_remove_steps(name)
+    assert remove[0][1] == ("audio", "--remove", f"--song={name}")
+    for key, steps in ((AUDIO_KEEP + VIKINGOS, keep), (AUDIO_REMOVE + VIKINGOS, remove)):
+        job, new = queue.submit("…", key, steps)
+        assert new and not job.lane and job.stages == [] and not job.from_audio and not _reports(steps[0][1])
+        assert song_key_of(key) == song_of_job(key) == VIKINGOS  # its view is the song's
+        again, new = queue.submit("…", key, steps)
+        assert not new and again.id == job.id
+    assert uploads_named(queue.snapshot()) == {"0123456789abcdef"}  # the file waits for its keep, too
+
+
 def test_neither_joins_the_songs_lookup():
     from caracole.web.jobs import LYRICS_PICK, LYRICS_SEARCH, lyrics_pick_steps, lyrics_search_steps
 

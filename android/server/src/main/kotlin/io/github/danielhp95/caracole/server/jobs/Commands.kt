@@ -168,6 +168,8 @@ object JobCommands {
     const val YOUTUBE_SHEET = "youtube:"  // a sheet from a YouTube video: the song's identity key after it
     const val TRANSCRIBE = "transcribe:"  // lyrics transcribed from a song's audio: the song's identity key after it
     const val AUDIO_SHEET = "audio:"  // a sheet from an audio file you gave: the song's identity key after it
+    const val AUDIO_KEEP = "audio-keep:"  // a file kept as the song's recording, no sheet made: the song's key after it
+    const val AUDIO_REMOVE = "audio-remove:"  // a song's recording let go of: the song's key after it
     const val LYRICS_SEARCH = "lyrics-search:"  // a song's lyrics searched under a name: the song's key after it
     const val LYRICS_PICK = "lyrics:"  // a record of a song's kept lyrics search picked: the song's key after it
     const val LYRICS_CLEAR = "lyrics-clear:"  // the record picked for a song's lyrics taken back: the song's key
@@ -201,9 +203,20 @@ object JobCommands {
     )
 
     /** jobs.audio_sheet_steps: a song's auto sheet from an audio file uploaded now, `caracole audio --progress`, one
-     * process for every stage (audio_sheet.py's STAGES); [upload] the staged upload's 16-hex id, never a path. */
-    fun audioSheetSteps(display: String, upload: String): List<Command> =
-        listOf(Command("Making the sheet", listOf("audio", "--progress", "--upload=$upload", "--song=$display")))
+     * process for every stage (audio_sheet.py's STAGES); [upload] the staged upload's 16-hex id, never a path; null,
+     * from the recording the song has (`--linked`). */
+    fun audioSheetSteps(display: String, upload: String? = null): List<Command> {
+        val of = if (upload != null) "--upload=$upload" else "--linked"
+        return listOf(Command("Making the sheet", listOf("audio", "--progress", of, "--song=$display")))
+    }
+
+    /** jobs.audio_keep_steps: an uploaded audio file kept as the song's recording, no sheet made of it. */
+    fun audioKeepSteps(display: String, upload: String): List<Command> =
+        listOf(Command("Keeping the recording", listOf("audio", "--only-keep", "--upload=$upload", "--song=$display")))
+
+    /** jobs.audio_remove_steps: the song's recording let go of. */
+    fun audioRemoveSteps(display: String): List<Command> =
+        listOf(Command("Removing the recording", listOf("audio", "--remove", "--song=$display")))
 
     /** jobs.youtube_search_steps: YouTube's first video for a query, suggested beside the search's results, `caracole
      * youtube --search=<query> --progress`, one yt-dlp run and its thumbnail. */
@@ -373,13 +386,15 @@ object JobCommands {
     /** Whether a command transcribes a song's lyrics from its audio (`caracole transcribe`). */
     fun transcribes(args: List<String>): Boolean = first(args) == "transcribe"
 
-    /** Whether a command makes a song's sheet from an audio file you gave (`caracole audio`). */
-    fun sheetsFromAudio(args: List<String>): Boolean = first(args) == "audio"
+    /** Whether a command makes a song's sheet from its audio (`caracole audio`, neither `--only-keep` nor
+     * `--remove`). */
+    fun sheetsFromAudio(args: List<String>): Boolean =
+        first(args) == "audio" && "--only-keep" !in args && "--remove" !in args
 
     /** jobs.uploads_named: the staged uploads (AudioStore's ids) the waiting and running jobs of [jobs] name
      * (`--upload=`), which an upload never lets go of. */
     fun uploadsNamed(jobs: List<Job>): Set<String> = jobs.filter { it.active }.flatMap { it.steps }
-        .filter { sheetsFromAudio(it.args) }.flatMap { it.args }.filter { it.startsWith("--upload=") }
+        .filter { first(it.args) == "audio" }.flatMap { it.args }.filter { it.startsWith("--upload=") }
         .mapTo(HashSet()) { it.removePrefix("--upload=") }
 
     /** jobs._picks_lyrics: whether a command makes a record of a song's kept lyrics search its lyrics (`caracole
@@ -413,11 +428,11 @@ object JobCommands {
     }
 
     /** The song's identity key in a job's key: a removal's, a sheet from YouTube's, a transcription's, a sheet from
-     * an audio file's, a lyrics pick's and a lyrics clear's have theirs after a prefix; a lyrics search's is kept
-     * whole, a job of no song's (jobs.song_key_of). */
+     * an audio file's, a recording's kept or removed, a lyrics pick's and a lyrics clear's have theirs after a prefix;
+     * a lyrics search's is kept whole, a job of no song's (jobs.song_key_of). */
     fun songKeyOf(jobKey: String): String =
-        jobKey.removePrefix(REMOVING).removePrefix(YOUTUBE_SHEET).removePrefix(TRANSCRIBE).removePrefix(AUDIO_SHEET)
-            .removePrefix(LYRICS_PICK).removePrefix(LYRICS_CLEAR)
+        listOf(REMOVING, YOUTUBE_SHEET, TRANSCRIBE, AUDIO_SHEET, AUDIO_KEEP, AUDIO_REMOVE, LYRICS_PICK, LYRICS_CLEAR)
+            .fold(jobKey, String::removePrefix)
 
     /** The song a job is about, as the lane sees it (jobs.song_of_job): [songKeyOf]'s, and the song's own changes,
      * Make this my version's and a harmonica tab's reading's, their song's identity key after their prefix up to its

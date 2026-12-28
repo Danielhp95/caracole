@@ -1,5 +1,6 @@
 """A song's auto sheet from an audio file you give it, now: ``caracole audio FILE`` (a file on disk, copied) and
-``caracole audio --upload ID`` (a file caracole serve staged, moved), which caracole serve's "+" runs.
+``caracole audio --upload ID`` (a file caracole serve staged, moved), which caracole serve's "+" runs; or from the
+recording it has already (``--linked``); or the file kept as its recording, with no sheet made (``--only-keep``).
 
 It is youtube_sheet.py's sheet with its download swapped for "keep this file" (``_AudioSheet``, a ``_Sheet``), in one
 process, under caracole's lock as asked for now, its stages reported as a lookup reports its own (staged.py):
@@ -24,6 +25,13 @@ process, under caracole's lock as asked for now, its stages reported as a lookup
   lookup goes first, then the song is checked still this job's (``_still_ours``: not ignored), else the sheet ends
   there, a refusal.
 
+- **From the recording the song has** (``AudioRequest.linked``): a purchase, a file given before or a video's sound,
+  whichever ``audio_path`` names: nothing is kept or changed, the audio stage saying which it is ("the recording it
+  has: …"). A song that has none, or isn't in the library, is refused, and nothing written.
+- **Only kept** (``AudioRequest.only_keep``, ``KEEP_STAGES``): the stages song, audio and pages alone, so that the
+  sheet the song has can play it (web/recording.py). No model and no site is asked, so a caracole that makes no chords
+  does it as any other; the nightly auto-chords go on by their own rules.
+
 ``names_of`` is what a file names its song: the routes' guess and the command's.
 """
 
@@ -40,6 +48,7 @@ from typing import Any
 
 from caracole.config import Config
 from caracole.get import Progress
+from caracole.staged import _Stop
 from caracole.youtube_sheet import SheetResult, _Sheet
 
 STAGES = (
@@ -52,10 +61,13 @@ STAGES = (
     ("pdf", "PDF"),
     ("pages", "The library page"),
 )
+KEEP_STAGES = tuple(stage for stage in STAGES if stage[0] in ("song", "audio", "pages"))  # of a file only kept
 SAME_FILE = "has this file's audio already"
 KEPT_AS = "kept as its audio: {format}, {length}"  # the audio stage's end, the file's format and length (m:ss)
 REPLACES = "; it replaces {replaced} as the song's source"  # after it, the audio the song had
 GIVEN_BEFORE = "the file given before"  # what it replaces: a file given before
+THE_ONE_IT_HAS = "the recording it has: {name}"  # its end for the recording the song has already
+NO_RECORDING = "{display} has no recording"  # the song stage's refusal of a song that has none to make a sheet of
 CANT_KEEP = "can't keep {what}: {why}"  # its failure of the disk's
 THE_UPLOAD = "the upload"  # ``{what}`` of an upload
 
@@ -64,7 +76,8 @@ THE_UPLOAD = "the upload"  # ``{what}`` of an upload
 class AudioRequest:
     """A song by name, and the audio file to make its sheet of: ``file``, a file on disk (copied), or ``upload``, the
     id of one caracole serve staged (moved); its ``album`` and its length in seconds (``duration``), for a new song's
-    wanted.txt line; ``name``, the one ``file`` was given under, where it is the sound taken out of a video."""
+    wanted.txt line; ``name``, the one ``file`` was given under, where it is the sound taken out of a video. Or
+    ``linked``: no file, the recording the song has. ``only_keep``: the file kept as its recording, no sheet made."""
 
     artist: str
     title: str
@@ -73,6 +86,8 @@ class AudioRequest:
     album: str | None = None
     duration: float | None = None
     name: str | None = None
+    linked: bool = False
+    only_keep: bool = False
 
     @property
     def display(self) -> str:
@@ -106,6 +121,8 @@ class _AudioSheet(_Sheet):
 
     def find_song(self) -> str:
         req = self.request
+        if req.linked and self._recording_of_it() is None:  # refused before wanted.txt is touched
+            raise _Stop(NO_RECORDING.format(display=req.display))
         duration_ms = round(req.duration * 1000) if req.duration and req.duration >= 1 else None
         song, said = self._the_song(album=req.album, duration_ms=duration_ms)
         self._still_ours(song)
@@ -114,14 +131,25 @@ class _AudioSheet(_Sheet):
         self.progress.song(song.id, song.display)
         return said
 
+    def _recording_of_it(self) -> Path | None:
+        """The recording the request's song has, its file there; None for a song with none, or not in the library."""
+        from caracole.normalize import identity_key
+        from caracole.songs import find_song
+
+        song = find_song(self.conn, identity_key(self.request.artist, self.request.title))
+        path = Path(song.audio_path) if song is not None and song.audio_path else None
+        return path if path is not None and path.is_file() else None
+
     def audio(self) -> tuple[str, str]:
-        """The file kept as the song's audio, and which audio it replaces as its source."""
+        """The file kept as the song's audio, and which audio it replaces as its source; or the recording it has."""
         from caracole import audio_store
         from caracole.wanted import format_duration
         from caracole.youtube_fetch import youtube_audio
 
         self._song_again()  # still in the library: the file is linked to it
         song, req = self.song, self.request
+        if req.linked:
+            return "done", THE_ONE_IT_HAS.format(name=audio_store.recording_name(self.conn, song))
         before = audio_store.uploaded(self.cfg, song)
         if before is not None:
             replaced = GIVEN_BEFORE
@@ -159,12 +187,20 @@ class _AudioSheet(_Sheet):
         return self.result
 
 
+class _KeptAudio(_AudioSheet):
+    """The file kept as the song's recording, and nothing made of it."""
+
+    STAGES = KEEP_STAGES
+
+
 def make_audio_sheet(cfg: Config, request: AudioRequest, progress: Progress | None = None, *,
                      runner: Callable = subprocess.run, recognizer: Any = None, beats_fn: Any = None,
                      separator: Any = None, transcriber: Any = None, hears: bool | None = None,
                      now: datetime | None = None, clock: Callable[[], float] = time.monotonic) -> SheetResult:
     """Make one song's auto sheet from an audio file now, stage by stage (see the module docstring), reporting to
     ``progress``; the models, ``hears``, ``now`` and ``clock`` as ``youtube_sheet.make_sheet`` takes them. The caller
-    checks first that this caracole can make chords of audio (``youtube_fetch.autochords_problem``)."""
-    return _AudioSheet(cfg, request, progress or Progress(), runner=runner, recognizer=recognizer, beats_fn=beats_fn,
-                       separator=separator, transcriber=transcriber, hears=hears, now=now, clock=clock).run()
+    checks first that this caracole can make chords of audio (``youtube_fetch.autochords_problem``), but for a file
+    only kept."""
+    job = _KeptAudio if request.only_keep else _AudioSheet
+    return job(cfg, request, progress or Progress(), runner=runner, recognizer=recognizer, beats_fn=beats_fn,
+               separator=separator, transcriber=transcriber, hears=hears, now=now, clock=clock).run()

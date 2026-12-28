@@ -34,7 +34,9 @@ One module per area, and `caracole search`.
   - youtube_sheet.py is `caracole youtube --sheet`: a song's auto sheet from a YouTube video now, at the bulk pace: a
     command, never a lookup.
   - audio_sheet.py is `caracole audio` (commands/audio.py): a song's auto sheet from an audio file the owner gives it,
-    now; asked for now, never a lookup.
+    or from the recording it has (`--linked`), now; asked for now, never a lookup. `--only-keep` keeps the file as the
+    song's recording and makes no sheet; `--remove` lets go of the recording (`_remove`: a file given, or a video's
+    sound as `youtube --none` does, `youtube_fetch.decline`; never a purchase). Neither needs a model.
   - transcribe_job.py is `caracole transcribe` (commands/transcribe.py): a song's lyrics transcribed from its YouTube
     audio, its sheet made again; asked for now, never a lookup, and asking no site.
   - review.py, search.py, removal.py and songbook.py are `caracole review`, `search`, `remove` and `songbook`.

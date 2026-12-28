@@ -1,4 +1,5 @@
-"""caracole serve's sheet from an audio file: a song's auto sheet, made now from a file uploaded from the library page.
+"""caracole serve's sheet from an audio file: a song's auto sheet, made now from a file uploaded from the library page;
+and the song's recording, played, kept with no sheet made of it, or removed.
 
     POST /audio/upload?name=   the file's bytes, one body (``bytes``, the form token in its header; an audio file of
                           ``audio_store.AUDIO_MAX`` at most, or a video of ``VIDEO_MAX``, of which its sound alone is
@@ -11,7 +12,13 @@
     POST /audio           the song's auto sheet from a staged upload (``upload``, its id): a song of the library
                           (``song`` and ``identity``), or one by name (``artist``, ``title``, and optionally
                           ``album`` and ``duration``, else the file's: written to wanted.txt first, as a request
-                          is), with ``caracole audio --upload`` queued
+                          is), with ``caracole audio --upload`` queued. With ``keep=1`` the file is only kept as the
+                          song's recording, to play on the sheet it has (``--only-keep``, ``jobs.AUDIO_KEEP``). With
+                          ``linked=1`` there is no upload: the sheet is made from the recording the library's song
+                          has (``--linked``; 409 with none)
+    POST /audio/remove    a library's song's recording (``song`` and ``identity``) let go of: a file given, or a video's
+                          sound (``caracole audio --remove``, ``jobs.AUDIO_REMOVE``); 409 with none, or for one
+                          bought, whose file is yours
     POST /audio/drop      a staged upload deleted now (JSON ``{"upload"}``: the dialog's Cancel)
     GET /audio/song?song= the song's recording (``song_audio``), read-only, for its card to play (the owner's card
                           pass of 2026-12-01): the file its record names (``audio_path``: a purchase in Music/,
@@ -37,8 +44,9 @@ while one waits or runs, that one is the answer, and the second file staged is l
 The client never names a path: ``name`` is a name to show, the upload is named by its 16-hex id, checked whole, and
 nothing is served back from the folder but a song's own recording, by the song's id (``GET /audio/song``). A new upload lets go of every earlier one no waiting or running job names
 (``jobs.uploads_named``), and one left an hour is swept. Refused, as data to the page's script (``pages.Refused``),
-in audio_store.py's words where they are its: a caracole that makes no chords (409, "No sheets from audio files
-here: …", ``youtube_fetch.autochords_problem``; neither YouTube nor yt-dlp is needed), a file with no name or no bytes
+in audio_store.py's words where they are its: a sheet asked of a caracole that makes no chords (409, "No sheets from
+audio files here: …", ``youtube_fetch.autochords_problem``; neither YouTube nor yt-dlp is needed; a file sent from a
+song's card is taken, as it may be only kept), a file with no name or no bytes
 (400), past the limit (413, unread: server.py), not an audio file caracole reads, or a video
 with no sound it can take out (415), longer than 30 minutes (422),
 no room (507); an upload that isn't staged (400 not an id, 404 gone); a song an audio file's sheet isn't for (409:
@@ -72,7 +80,15 @@ from caracole.web.app import (
     same_song,
     song_id,
 )
-from caracole.web.jobs import AUDIO_SHEET, audio_sheet_steps, uploads_named
+from caracole.web.jobs import (
+    AUDIO_KEEP,
+    AUDIO_REMOVE,
+    AUDIO_SHEET,
+    audio_keep_steps,
+    audio_remove_steps,
+    audio_sheet_steps,
+    uploads_named,
+)
 from caracole.web.pages import Refused
 
 if TYPE_CHECKING:
@@ -89,6 +105,7 @@ ROUTES = (
     Route("POST", "/audio/upload", lambda app, asked, data: upload(app, query(asked), data), body="bytes",
           limit=VIDEO_MAX, spool=True),
     Route("POST", "/audio", lambda app, asked, form: sheet_from_audio(app, form)),
+    Route("POST", "/audio/remove", lambda app, asked, form: remove(app, form)),
     Route("POST", "/audio/drop", lambda app, asked, doc: drop(app, doc), body="json", limit=MAX_BODY),
     Route("GET", "/audio/song", lambda app, asked: song_audio(app, asked)),
 )
@@ -178,8 +195,9 @@ def upload(app: WebApp, params: dict[str, list[str]], data: Body) -> Response:
     from caracole.normalize import identity_key
     from caracole.songs import find_song
 
-    _can_make(app)
     card = _card_song(app, params)
+    if card is None:  # "+", which makes a sheet of it; a card's may be only kept
+        _can_make(app)
     turn = audio_store.begin()  # a file chosen from here on is the one to keep, once it is staged
 
     def named() -> set[str]:  # the jobs' uploads, read under the store's lock
@@ -255,10 +273,13 @@ def audio_is_for(conn: sqlite3.Connection, song: Song, overrides: Overrides) -> 
 def sheet_from_audio(app: WebApp, form: dict[str, str]) -> Response:
     """``POST /audio``: a song's auto sheet from the staged upload ``upload``, queued (see the module docstring): the
     song by its id (``song``), else by name, written to wanted.txt first with the file's album and length unless the
-    form gives its own."""
+    form gives its own; or the file only kept (``keep``), or a sheet from the recording the song has (``linked``)."""
     from caracole import audio_store
 
-    _can_make(app)
+    if form.get("keep") != "1":
+        _can_make(app)
+    if form.get("linked") == "1":
+        return _queue_sheet(app, form, None)
     # Held from the check to the job queued: an upload from another tab meanwhile would let go of this one.
     with audio_store.held():
         try:
@@ -269,8 +290,10 @@ def sheet_from_audio(app: WebApp, form: dict[str, str]) -> Response:
 
 
 def _queue_sheet(app: WebApp, form: dict[str, str], up: Any) -> Response:
-    """``POST /audio``'s song, refused or written to wanted.txt, and its job queued, for the staged upload ``up``."""
+    """``POST /audio``'s song, refused or written to wanted.txt, and its job queued, for the staged upload ``up``, or
+    None for the recording the song has."""
     from caracole import audio_store
+    from caracole.audio_sheet import NO_RECORDING
     from caracole.normalize import identity_key
     from caracole.songs import find_song, get_song
     from caracole.wanted import format_duration
@@ -278,12 +301,14 @@ def _queue_sheet(app: WebApp, form: dict[str, str], up: Any) -> Response:
 
     overrides = app.overrides()
     note = ""
-    if form.get("song", "").strip():
-        asked = song_id(form["song"])
+    if up is None or form.get("song", "").strip():
+        asked = song_id(form.get("song", ""))
         with no_such_song(), app.db() as conn:
             song = get_song(conn, asked)
             same_song(song, form)
             audio_is_for(conn, song, overrides)
+        if up is None and not song.audio_path:
+            raise Refused(409, "Not made", NO_RECORDING.format(display=song.display) + ".")
         display, key = song.display, song.key
     else:
         artist, title = form.get("artist", "").strip(), form.get("title", "").strip()
@@ -299,14 +324,41 @@ def _queue_sheet(app: WebApp, form: dict[str, str], up: Any) -> Response:
             fields["duration"] = format_duration(round(up.duration * 1000))
         line, note = wanted_line(app, fields)
         display, key = f"{line.artist} - {line.title}", line.identity
-    job, new = app.submit(f"Sheet from an audio file: {display}", AUDIO_SHEET + key,
-                          audio_sheet_steps(display, up.id), display=display, note=note,
+    if up is None:
+        title, key, steps = f"Sheet from its recording: {display}", AUDIO_SHEET + key, audio_sheet_steps(display)
+    elif form.get("keep") == "1":
+        title, key, steps = f"Keep the recording: {display}", AUDIO_KEEP + key, audio_keep_steps(display, up.id)
+    else:
+        title, key, steps = f"Sheet from an audio file: {display}", AUDIO_SHEET + key, audio_sheet_steps(display, up.id)
+    job, new = app.submit(title, key, steps, display=display, note=note,
                           full=f"{note} The queue is full: nothing queued. Ask again once it empties.".strip())
-    if not new and up.id not in uploads_named(app.queue.snapshot()):  # that job is the answer: this file let go
+    if up is not None and not new and up.id not in uploads_named(app.queue.snapshot()):  # that job's: this let go
         try:
             audio_store.drop(app.cfg, up.id)
         except audio_store.AudioError:
             pass
+    return app.queued(job)
+
+
+def remove(app: WebApp, form: dict[str, str]) -> Response:
+    """``POST /audio/remove``: the song's recording let go of, queued; refused for one there is none of, or one you
+    bought (``audio_store.BOUGHT``)."""
+    from pathlib import Path
+
+    from caracole.audio_store import BOUGHT, NOTHING_THERE
+    from caracole.songs import get_song
+
+    asked = song_id(form.get("song", ""))
+    with no_such_song(), app.db() as conn:
+        song = get_song(conn, asked)
+        same_song(song, form)
+        kind = _audio_of(app.cfg, conn, song)
+    if kind is None:
+        raise Refused(409, "Not removed", NOTHING_THERE.format(display=song.display))
+    if kind == "purchase":
+        raise Refused(409, "Not removed", BOUGHT.format(display=song.display, file=Path(song.audio_path).name) + ".")
+    job, _ = app.submit(f"Remove the recording: {song.display}", AUDIO_REMOVE + song.key,
+                        audio_remove_steps(song.display), display=song.display)
     return app.queued(job)
 
 

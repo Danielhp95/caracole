@@ -557,6 +557,24 @@ def test_a_lyrics_pick_that_kept_none_is_not_kept():
                                            details=details)
 
 
+def test_a_recording_kept_or_removed_says_so_whatever_sheet_the_song_has():
+    from caracole.web.jobs import AUDIO_KEEP, AUDIO_REMOVE, audio_keep_steps, audio_remove_steps
+
+    for key, steps, running, done in (
+        (AUDIO_KEEP, audio_keep_steps(YEREN, "0123456789abcdef"), "Keeping the recording", "Recording kept"),
+        (AUDIO_REMOVE, audio_remove_steps(YEREN), "Removing the recording", "Recording removed"),
+    ):
+        made = [Step(label, tuple(args), state="running") for label, args in steps]
+        job = Job(9, f"…: {YEREN}", key + "孟维来/野人", made, state="running", display=YEREN)
+        assert job_line(job, OPEN) == Line("running", running)
+        job.state = made[0].state = "done"
+        assert job_line(job, OPEN) == job_line(job, None) == Line("added", done)
+        job.state = made[0].state = "failed"
+        made[0].output = ["error: that upload is gone: it was left over an hour. Choose it again"]
+        assert job_line(job, OPEN) == Line("failed", "that upload is gone: it was left over an hour.",
+                                           details=details_href(9))
+
+
 # --- a record picked for a song's lyrics taken back ---------------------------------------------------------------
 
 CLEARED = ("Cleared the record you picked for 孟维来 - 野人 (官方MV) (lrclib 28399373); its lyrics from it dropped; every "

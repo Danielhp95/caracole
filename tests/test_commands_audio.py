@@ -257,6 +257,98 @@ def test_without_auto_chords_it_says_so_before_anything_and_exits_1(tmp_path, co
     assert not (tmp_path / "state" / "caracole.lock").exists()
 
 
+# --- the recording alone: kept, heard again, removed -----------------------------------------------------------------
+
+SONG = "Nick Cani - Vikingos veganos"
+
+
+def its_audio(conn):
+    return find_song(conn, identity_key("Nick Cani", "Vikingos veganos")).audio_path
+
+
+def test_a_file_only_kept_needs_no_auto_chords(tmp_path, config, conn, lrclib, models, monkeypatch):
+    monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
+    given = write(tmp_path / "mine" / "take 2.wav", "WAV", 200.0)
+    result = invoke(config, str(given), "--only-keep", "--song", SONG)
+    assert result.exit_code == 0, result.output
+    assert "Audio: kept as its audio: WAV, 3:20." in result.output.splitlines()
+    assert Path(its_audio(conn)).name in kept_files(tmp_path) and models == [] and lrclib.requests == []
+    cfg = load_config(config, env={})  # an upload, as the page sends one
+    up = audio_store.stage(cfg, audio("MP3", 100.0), "take 3.mp3", named=())
+    assert invoke(config, "--upload", up.id, "--only-keep", "--song", SONG).exit_code == 0
+    assert its_audio(conn).endswith(".mp3") and len(kept_files(tmp_path)) == 1
+
+
+@pytest.mark.slow
+def test_a_sheet_from_the_recording_the_song_has(tmp_path, config, conn, lrclib, models):
+    given = write(tmp_path / "mine" / "take 2.wav", "WAV", 200.0)
+    assert invoke(config, str(given), "--only-keep", "--song", SONG).exit_code == 0
+    kept = its_audio(conn)
+    result = invoke(config, "--linked", "--song", SONG)
+    assert result.exit_code == 0, result.output
+    assert "Audio: the recording it has: take 2.wav." in result.output.splitlines()
+    assert models == ["test-tone.wav", Path(kept).name] and its_audio(conn) == kept
+    assert (tmp_path / "lib" / "Nick Cani" / "Vikingos veganos" / "sheet (auto).txt").is_file()
+
+
+def test_a_sheet_from_the_recording_of_a_song_that_has_none_exits_1(tmp_path, config, conn, lrclib, models):
+    add_song(conn, "Nick Cani", "Vikingos veganos")
+    result = invoke(config, "--linked", "--song", SONG)
+    assert result.exit_code == 1 and f"No sheet made: {SONG} has no recording." in result.output.splitlines()
+
+
+def test_the_file_given_is_removed_and_a_purchase_is_the_songs_recording_again(tmp_path, config, conn, lrclib, models):
+    given = write(tmp_path / "mine" / "take 2.wav", "WAV", 200.0)
+    assert invoke(config, str(given), "--only-keep", "--song", SONG).exit_code == 0
+    page = tmp_path / "lib" / "index.html"
+    page.unlink()
+    result = invoke(config, "--remove", "--song", SONG)
+    assert result.exit_code == 0 and result.output.splitlines()[-1] == f"Removed {SONG}'s recording: take 2.wav."
+    assert its_audio(conn) is None and kept_files(tmp_path) == [] and given.exists() and page.is_file()
+
+    bought = write(tmp_path / "music" / "Nick Cani - Vikingos veganos.flac", "FLAC", 200.0)
+    assert invoke(config, str(given), "--only-keep", "--song", SONG).exit_code == 0
+    result = invoke(config, "--remove", "--song", SONG)
+    assert result.output.splitlines()[-1] == (f"Removed {SONG}'s recording: take 2.wav. It is the one you bought again: "
+                                              "Nick Cani - Vikingos veganos.flac.")
+    assert its_audio(conn) == str(bought)
+
+
+def test_a_bought_recording_is_never_removed(tmp_path, config, conn, lrclib, models):
+    from caracole.songs import update_song
+
+    song = add_song(conn, "Nick Cani", "Vikingos veganos")
+    bought = write(tmp_path / "music" / "vikingos.flac", "FLAC", 200.0)
+    update_song(conn, song.id, audio_path=str(bought), audio_mtime=bought.stat().st_mtime)
+    result = invoke(config, "--remove", "--song", SONG)
+    assert result.exit_code == 1 and "vikingos.flac" in result.output and "you bought" in result.output
+    assert bought.exists() and its_audio(conn) == str(bought)
+
+
+def test_a_videos_sound_is_removed_for_good(tmp_path, config, conn, lrclib, models):
+    from caracole.overrides import load_overrides
+    from caracole.songs import update_song
+    from caracole.youtube import Video
+
+    song = add_song(conn, "Nick Cani", "Vikingos veganos")
+    sound = write(tmp_path / "cache" / "youtube" / f"{song.id}-lzN7Thn3FV4.m4a", "M4A", 200.0)
+    yf._save(conn, song.id, yf.Record(video=Video("lzN7Thn3FV4", "En vivo", "HyperFanes", 200.0), source="pasted",
+                                      audio=str(sound)))
+    update_song(conn, song.id, audio_path=str(sound), audio_mtime=sound.stat().st_mtime)
+    result = invoke(config, "--remove", "--song", SONG)
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[-1] == (f"Removed {SONG}'s recording: En vivo. caracole takes none from YouTube "
+                                              "for it by itself (\"none\" under [youtube]).")
+    assert its_audio(conn) is None and not sound.exists()
+    assert load_overrides(tmp_path / "lib" / "overrides.toml").youtube == {song.key: None}  # nor tonight's run
+
+
+def test_nothing_to_remove_is_said_and_no_failure(tmp_path, config, conn, lrclib, models):
+    add_song(conn, "Nick Cani", "Vikingos veganos")
+    result = invoke(config, "--remove", "--song", SONG)
+    assert result.exit_code == 0 and result.output.splitlines()[-1] == f"Nothing to remove: {SONG} has no recording."
+
+
 # --- exit 2 ----------------------------------------------------------------------------------------------------
 
 
@@ -273,7 +365,12 @@ def test_a_file_that_names_no_artist_asks_for_one_and_exits_2(tmp_path, config, 
     ("FILE", "--upload", "0123456789abcdef"),  # both
     ("FILE", "--song", "Nick Cani"),  # no title
     ("missing.wav",),  # no such file
-], ids=["neither", "both", "no title", "no such file"])
+    ("FILE", "--linked", "--song", "Nick Cani - Vikingos veganos"),  # a file, and the one it has
+    ("FILE", "--remove", "--song", "Nick Cani - Vikingos veganos"),
+    ("--linked",), ("--remove",),  # of which song?
+    ("--linked", "--only-keep", "--song", "Nick Cani - Vikingos veganos"),  # kept already
+], ids=["neither", "both", "no title", "no such file", "a file and linked", "a file and remove", "linked, no song",
+        "remove, no song", "linked and only keep"])
 def test_a_usage_error_exits_2(tmp_path, config, lrclib, models, args):
     given = write(tmp_path / "mine" / "track.wav", "WAV", 2.0)
     result = invoke(config, *(str(given) if a == "FILE" else str(tmp_path / a) if a.endswith(".wav") else a
