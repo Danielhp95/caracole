@@ -1497,10 +1497,11 @@ release-check.sh's) both APKs to that folder.
 Paste a video into the library page's request form (its YouTube field), or into a song card's From a YouTube video
 and press Make sheet, or share a YouTube link to the app and press Make its sheet from this video: the phone takes the
 video's audio with its yt-dlp, asks the lyrics sites for the words, hears the chords with its own models and keeps the
-sheet, then lets the audio go. Nothing downloads before you press the button. A video pasted into the search box shows
-its title and thumbnail first: one yt-dlp run of its metadata, one request for the picture. It works on Wi-Fi or
-mobile data, on YouTube's terms as the computer keeps them (AGENTS.md, "The one exception is YouTube"): within
-YouTube's budget of 50 runs, one run at a time, a pause between two, a block honoured with no retry, audio alone.
+sheet, and the audio as the song's recording. Nothing downloads before you press the button. A video pasted into the
+search box shows its title and thumbnail first: one yt-dlp run of its metadata, one request for the picture. It works
+on Wi-Fi or mobile data, on YouTube's terms as the computer keeps them (AGENTS.md, "The one exception is YouTube"):
+within YouTube's budget of 50 runs, one run at a time, a pause between two, a block honoured with no retry, audio
+alone.
 
 Settings' **YouTube audio** row says where it stands: "On · 2 of 50 YouTube visits in the last 24 hours" (each a yt-dlp run), "Off
 (the computer's settings)", "Needs the chord models", "Cooling down until …" or "Out of date: …" (`YouTubeRow`); a
@@ -1513,7 +1514,7 @@ sent to YouTube) and LRCLIB the fake sites':
 
     android/scripts/device-test.sh --models --sites chords YouTubeEndToEndTest
 
-It asserts Ready, "chords over the lyrics", requests to LRCLIB and the test's yt-dlp alone, the audio gone after Ready,
+It asserts Ready, "chords over the lyrics", requests to LRCLIB and the test's yt-dlp alone, the audio kept after Ready,
 and the Settings row's line.
 
 ## The YouTube bench (debug build)

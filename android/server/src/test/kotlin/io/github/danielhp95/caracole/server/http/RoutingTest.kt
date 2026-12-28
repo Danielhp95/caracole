@@ -70,8 +70,28 @@ class RoutingTest {
         }
     }
 
-    private fun route(method: String, path: String, said: String, under: Boolean = false, limit: Int = 16_384) =
-        Route(method, path, said, under = under, limit = limit,
+    /** A sheet runs in a sandbox and asks for its recording with no cookie: a route that knows a key of its own in the
+     * address is read by who has it, and by nobody else; nothing else is. */
+    @Test fun aRightKeyReadsItsOneRouteWithoutTheLaunchsSecret() {
+        val right = { target: String -> "key=right" in target }
+        TestApp(tmp.root, { listOf(module(route("GET", "/sound", "sound", keyed = right), route("GET", "/x", "x"),
+                                          route("POST", "/sound", "posted"))) }).use { test ->
+            fun asked(method: String, target: String, host: String = TestApp.HOST) = test.handle(
+                TestApp.request(method, target, mapOf("host" to host, "sec-fetch-site" to "cross-site"), ByteArray(0), null))
+            assertEquals("sound", asked("GET", "/sound?key=right").text)
+            assertEquals(200, asked("HEAD", "/sound?key=right").status)
+            for ((method, target) in listOf("GET" to "/sound?key=wrong", "GET" to "/sound", "GET" to "/x?key=right",
+                                            "GET" to "/library.html?key=right", "POST" to "/sound?key=right")) {
+                assertEquals(403, asked(method, target).status, "$method $target")
+            }
+            assertEquals(421, asked("GET", "/sound?key=right", "evil.example").status)
+            assertEquals("sound", test.get("/sound").text, "the app's own pages need no key")
+        }
+    }
+
+    private fun route(method: String, path: String, said: String, under: Boolean = false, limit: Int = 16_384,
+                      keyed: ((String) -> Boolean)? = null) =
+        Route(method, path, said, under = under, limit = limit, keyed = keyed,
               get = if (method == "GET") GetAnswer { Response(200, Body.Bytes(said.toByteArray())) } else null,
               post = if (method == "POST") PostAnswer { _, form -> Response(200, Body.Bytes((said + form).toByteArray())) } else null)
 

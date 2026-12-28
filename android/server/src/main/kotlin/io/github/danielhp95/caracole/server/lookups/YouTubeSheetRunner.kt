@@ -50,7 +50,6 @@ import io.github.danielhp95.caracole.server.jobs.JobContext
 import io.github.danielhp95.caracole.server.jobs.Outcomes
 import io.github.danielhp95.caracole.viewer.autochords.ChordModels
 import io.github.danielhp95.caracole.viewer.autochords.Heard
-import io.github.danielhp95.caracole.viewer.autochords.Relay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -106,8 +105,8 @@ import java.util.logging.Logger
  * - `chords`: [AudioRunner]'s over the video's audio, the sheet credited to the video (AutoSheet.youtubeCredit) and
  *   its version's raw the video's (`youtube`), its maker the phone's with no `audio_name`; the decoded length said
  *   beside yt-dlp's for the video (the job's output and the log), so a real phone shows any priming or edit list.
- * - `pages`: then, with the sheet kept, the audio let go ([YouTubeAudio.letGo]): a re-lay needs none. Kept otherwise,
- *   for Try again, [YouTubeAudio.KEPT_FOR].
+ * - The audio stays, the song's recording, which its sheet plays; with no sheet made of it, [YouTubeAudio.KEPT_FOR], for
+ *   Try again.
  */
 class YouTubeSheetRunner(
     val parts: PhoneParts,
@@ -154,7 +153,6 @@ class YouTubeSheetRunner(
         hold: (() -> Heard) -> Heard, problem: () -> String?, val metered: () -> Boolean,
     ) : StagedSheet(parts, store, chords, context, artist, title, names, readOverrides, stages, hold, problem) {
         private val folder = YouTubeAudio.folder(File(parts.stateDir, CACHE))
-        private var sheetOfVideo = false  // the song's auto sheet is of the video asked for, made here: no audio needed
         // the run held back (an automatic job on a metered network): the job ends there
         private var heldBack: String? = null
 
@@ -195,8 +193,6 @@ class YouTubeSheetRunner(
             }
         }
 
-        override fun madeOfThisAudio(s: SongRow): Boolean = sheetOfVideo || super.madeOfThisAudio(s)
-
         override fun stopAfter(name: String): String? = heldBack.takeIf { name == "audio" }
 
         /** commands/youtube.py's `sent_words`: yt-dlp's runs by their name, every other provider's requests by its own. */
@@ -223,15 +219,10 @@ class YouTubeSheetRunner(
             }
         }
 
-        /** The sheet kept: the video's audio goes (the design's §5.4), the song's link and its record's with it, and
-         * any note that the phone couldn't hear it. */
+        /** The sheet kept: any note that the phone couldn't hear the video goes. Its audio stays, the song's
+         * recording. */
         override fun afterPages() {
-            if (!sheetKept) return
-            parts.database.writeBlocking { db ->
-                YouTubeAudio.letGo(db, folder, again(db), stamp)
-                db.kvDelete(Due.UNHEARD_PREFIX + song!!.id)
-            }
-            kept = null
+            if (sheetKept) parts.database.writeBlocking { db -> db.kvDelete(Due.UNHEARD_PREFIX + song!!.id) }
         }
 
         // --- the audio ------------------------------------------------------------------------------------------------
@@ -249,16 +240,6 @@ class YouTubeSheetRunner(
                 kept = File(song!!.audioPath!!)
                 keptLength = have.duration
                 return "done" to Words.text("audio_already").replace("{url}", have.url)
-            }
-            // Its sheet made here of the very video asked for, whose audio the phone let go once it was kept (the
-            // design's §5.4): asked again, the job answers as Python's second run (its audio "already"), and the
-            // chords stage finds the sheet up to date or lays it out again over new words, neither needing the audio
-            // (the controller's ruling of 2026-11-27): no yt-dlp, no model.
-            parts.database.read { db -> sheetVideo(db, song!!, pasted) }?.let { made ->
-                video = made
-                sheetOfVideo = true
-                keptLength = made.duration
-                return "done" to Words.text("audio_already").replace("{url}", made.url)
             }
             cooling?.let { return "skipped" to it }
             // yt-dlp out of date (Outdated): an automatic job never comes here (YouTubeAuto stops first); one asked for
@@ -331,18 +312,6 @@ class YouTubeSheetRunner(
             }
         }
 
-        /** The video the song's auto sheet was made from, where this phone made it and it is the video asked for:
-         * [pasted], else the record's pick once downloaded. Null otherwise: then the audio is downloaded. */
-        private fun sheetVideo(db: Db, s: SongRow, pasted: String?): Video? {
-            val record = Records.load(db, s.id)
-            val wanted = pasted ?: record.video?.id?.takeIf { record.downloadedAt != null } ?: return null
-            val auto = Kept.keptFiles(db, s.id).firstOrNull { it.name == Versions.SHEET_FILE_NAMES[1] } ?: return null
-            val raw = Versions.get(db, auto.versionId)?.raw ?: return null
-            if (Relay.madeElsewhere(db, raw)) return null
-            val made = Records.videoOf(raw["youtube"]) ?: return null
-            return made.takeIf { it.id == wanted }
-        }
-
         private enum class Outcome { DOWNLOADED, MISSED, PASSED_OVER, GAVE_UP, ERROR, SPENT }
 
         /** youtube_fetch._count_failure's give-up: the video given up, the error that says so. */
@@ -402,12 +371,19 @@ class YouTubeSheetRunner(
                 if (givenUp != null) throw GaveUp(givenUp)
                 throw e
             }
+            val mtime = AudioStore.seconds(Files.getLastModifiedTime(path.toPath()))
+            val sha16 = AudioRunner.sha16(path)
             parts.database.writeBlocking { db ->
                 val current = again(db)
                 val now = Records.load(db, s.id)
                 val old = if (YouTubeAudio.ownAudio(current, now)) now.audio else null
-                Versions.updateSong(db, s.id, mapOf("audio_path" to path.path,
-                    "audio_mtime" to AudioStore.seconds(Files.getLastModifiedTime(path.toPath()))), stamp)
+                val linked = linkedMapOf<String, Any?>("audio_path" to path.path, "audio_mtime" to mtime)
+                // The very sound its auto sheet was heard in, gone since (as from a sheet made before the phone kept a
+                // video's sound): the sheet is of this file as it is now, and nothing is heard again.
+                if (Versions.autoVersionOf(db, s.id)?.raw?.get("audio_sha16") == JsonPrimitive(sha16)) {
+                    linked["autochords_mtime"] = mtime
+                }
+                Versions.updateSong(db, s.id, linked, stamp)
                 val v = Video(chosen.id, got.title.ifEmpty { chosen.title }, got.channel.ifEmpty { chosen.channel },
                               got.duration ?: chosen.duration)
                 Records.save(db, s.id, now.copy(video = v, source = source, audio = path.path, downloadedAt = stamp,

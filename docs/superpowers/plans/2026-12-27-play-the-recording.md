@@ -204,9 +204,10 @@ The browser's part is whole here, and can be tried.
   and by nothing else.
 - A video's sound stays once its sheet is made: `YouTubeSheetRunner`'s and `LyricsPickJob`'s letting go removed;
   `YouTubeAudio.sweep` lets go after 3 days of a download no sheet was made of, and of one a file given replaced.
-- [ ] Tests first: `AudioSongRouteTest`, `AppTest` (no cookie: refused, but for a right key at that one path),
-      `YouTubeSheetRunnerTest`, `YouTubeAudioTest`; the YouTube sheet's replay compared with no change for the phone.
-- [ ] `feat(android): the app's server plays a sheet's recording, and keeps a video's sound`
+- [x] Tests first: `AudioSongRouteTest`, `RoutingTest` and `LocalServerTest` (no cookie: refused, but for a right key at
+      that one path), `YouTubeSheetRunnerTest`, `YouTubeAudioTest`; the YouTube sheet's replay compared with no change
+      for the phone.
+- [x] `feat(android): the app's server plays a sheet's recording, and keeps a video's sound`
 
 ## Task 10: The app's server fills the place
 

@@ -100,7 +100,7 @@ class LocalServer(val app: App) : AutoCloseable {
                     val key = Py.asciiLower(name)
                     headers[key] = if (key == "cookie") values.joinToString("; ") else values.last()
                 }
-                val refused = app.refusedUnread(headers)
+                val refused = withContext(Dispatchers.IO) { app.refusedUnread(method, target, headers) }
                 if (refused != null) {
                     // Answered on its headers, its body never read, and the connection closed after it (server.py's
                     // close_connection), so nothing of that body is read as a request.

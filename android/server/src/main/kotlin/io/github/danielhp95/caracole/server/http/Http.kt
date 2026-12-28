@@ -61,11 +61,14 @@ fun interface DocumentAnswer {
  * POST's [body] a form ([post]), or, a page's script's alone, a JSON document or bytes ([document]), each with the
  * form token in its header (web/app.py's `BODIES`). [spool], a `bytes` route's alone: its body is never held whole in
  * the heap (128 MiB passes most apps' heap limit), but handed to its answer as a stream as it comes (the design's
- * §8.2, POST /audio/upload's), the server refusing it unread past [limit] by its Content-Length. */
+ * §8.2, POST /audio/upload's), the server refusing it unread past [limit] by its Content-Length. [keyed], a GET's alone:
+ * whether its address (the target as sent) holds the right key of its own, by which it is read without the launch's
+ * cookie (App.handle): a sheet runs in a sandbox, an origin of its own, and sends none (Recordings.knows). */
 data class Route(
     val method: String, val path: String, val doc: String, val under: Boolean = false, val scriptOnly: Boolean = false,
     val page: String = "the library", val limit: Int = 16_384, val get: GetAnswer? = null, val post: PostAnswer? = null,
     val body: String = FORM, val document: DocumentAnswer? = null, val spool: Boolean = false,
+    val keyed: ((String) -> Boolean)? = null,
 ) {
     companion object {
         /** A POST's kinds of body (web/app.py's BODIES), each read as its content type says (BODY_TYPES). */

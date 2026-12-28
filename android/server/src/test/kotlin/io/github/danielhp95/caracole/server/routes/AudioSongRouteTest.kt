@@ -12,6 +12,7 @@ import io.github.danielhp95.caracole.core.lookup.SongPages
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.server.PhoneParts
+import io.github.danielhp95.caracole.server.files.Recordings
 import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.jobs.JobQueue
@@ -35,6 +36,7 @@ import kotlin.test.assertTrue
 class AudioSongRouteTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var app: TestApp
+    private lateinit var recordings: Recordings
     private val queue = JobQueue(CoroutineScope(Job().apply { cancel() }))
 
     /** How the route measures a file found (AudioRoutes' `measure`): a test shrinks or deletes it there. */
@@ -50,7 +52,7 @@ class AudioSongRouteTest {
                                    { Clients(config(), File(state, "cache"), { RefusingTransport }, Pacing.REAL) },
                                    SongPages.NONE, SongbookPages.NONE, Alerts.NONE, Pacing.REAL, searchesLacuerda = false)
             listOf(AudioRoutes(parts, AudioStore(state, AudioStore.Examiner { _, _ -> throw IllegalStateException("nothing read") }),
-                               { null }, measure = { measure(it) }))
+                               { null }, measure = { measure(it) }, recordings = Recordings(database).also { recordings = it }))
         })
         return app
     }
@@ -59,9 +61,9 @@ class AudioSongRouteTest {
         if (::app.isInitialized) app.close()
     }
 
-    private fun song(audio: String?): Long = app.database.writeBlocking { db ->
+    private fun song(audio: String?, title: String = "Greensleeves"): Long = app.database.writeBlocking { db ->
         val store = LibraryStore(app.libraryDir, File(tmp.root, "audio"))
-        val song = store.add(db, "Traditional", "Greensleeves", now = "2026-12-01T00:00:00Z")
+        val song = store.add(db, "Traditional", title, now = "2026-12-01T00:00:00Z")
         if (audio != null) Versions.updateSong(db, song.id, mapOf("audio_path" to audio))
         song.id
     }
@@ -104,6 +106,33 @@ class AudioSongRouteTest {
         assertEquals(200, app.get("/audio/song?song=$own&v=$mark").status)
         app.database.writeBlocking { db -> Versions.updateSong(db, own, mapOf("audio_mtime" to 12.5)) }
         assertEquals(404, app.get("/audio/song?song=$own&v=$mark").status)
+    }
+
+    /** A sheet's page runs in a sandbox: its request has no cookie of the launch's and is another site's. It is let in
+     * by the key its page was given, to that song's recording as it was then. */
+    @Test fun `a sheet hears its recording by its key alone`() {
+        phone()
+        fun sheets(target: String, vararg headers: Pair<String, String?>) = app.handle(
+            TestApp.request("GET", target, mapOf("sec-fetch-site" to "cross-site", *headers), ByteArray(0), null))
+        val file = tmp.newFile("own.mp3").apply { writeBytes(ByteArray(64) { it.toByte() }) }
+        val id = song(file.path)
+        val other = song(tmp.newFile("other.mp3").apply { writeBytes(ByteArray(64)) }.path, "Scarborough Fair")
+        fun key(of: Long) = app.database.read { db -> Songs.byId(db, of)!! }.let { recordings.keyOf(it, recordings.playable(it)!!) }
+        val asked = "/audio/song?song=$id&key=${key(id)}"
+        val part = sheets(asked, "range" to "bytes=2-9")
+        assertEquals(206, part.status)
+        assertContentEquals(file.readBytes().copyOfRange(2, 10), bytes(part))
+        assertEquals("cross-origin", part.header("Cross-Origin-Resource-Policy"))
+        assertEquals("same-origin", app.get("/audio/song?song=$id").header("Cross-Origin-Resource-Policy"))
+        for (wrong in listOf("/audio/song?song=$id", "/audio/song?song=$id&key=", "/audio/song?song=$id&key=${key(other)}",
+                             "/audio/song?song=$other&key=${key(id)}", "/audio/song?key=${key(id)}")) {
+            assertEquals(403, sheets(wrong).status, wrong)
+        }
+        file.setLastModified(1_700_000_000_000)  // another recording since, for all the page knows
+        assertEquals(403, sheets(asked).status)
+        assertEquals(404, app.get(asked).status)
+        file.delete()
+        assertEquals(403, sheets(asked).status)
     }
 
     @Test fun `a long file a multi range a number past a long and a 416 with no audio type`() {

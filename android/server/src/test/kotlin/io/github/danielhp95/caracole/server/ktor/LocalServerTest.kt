@@ -38,6 +38,9 @@ class LocalServerTest {
                     "cookie=${request.headers["cookie"]}\n"
                 Response(200, Body.Bytes(said.toByteArray()), mutableListOf("Content-Type" to "text/plain; charset=utf-8"))
             }),
+            Route("GET", "/keyed", "read with its key", keyed = { "key=right" in it }, get = GetAnswer {
+                Response(200, Body.Bytes("sound".toByteArray()), mutableListOf("Content-Type" to "audio/mpeg"))
+            }),
             Route("POST", "/echo/form", "a form", post = PostAnswer { _, form ->
                 Response(200, Body.Bytes(form.toString().toByteArray()), mutableListOf("Content-Type" to "text/plain; charset=utf-8"))
             }),
@@ -157,6 +160,8 @@ class LocalServerTest {
                 assertEquals("Not this app's caracole.\n", none.text)
                 assertEquals("nosniff", none.header("X-Content-Type-Options"))
                 assertEquals(403, get(port, "/echo/x", cookie = "caracole-launch=wrong").status)
+                assertEquals("sound", get(port, "/keyed?key=right").text)
+                assertEquals(403, get(port, "/keyed?key=wrong").status)
                 val cookie = "theme=dark; caracole-launch=${test.secret}"
                 val answer = get(port, "/echo/x", "X-A: one", cookie = cookie)
                 assertEquals(200, answer.status, answer.text)

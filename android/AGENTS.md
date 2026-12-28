@@ -42,7 +42,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - Each module's test task takes as inputs the corpus areas its replays read alone (its build.gradle.kts), and
     none takes the copied CSS and JS (the root build's `normalization`): a CSS or JS edit leaves every test task up
     to date.
-- `:server` (plain JVM): web/ on the phone, on Ktor CIO at 127.0.0.1 behind a launch secret: `http/` (app.py,
+- `:server` (plain JVM): web/ on the phone, on Ktor CIO at 127.0.0.1 behind a launch secret (a sheet's recording alone
+  by its own key: `Route.keyed`): `http/` (app.py,
   security.py, inline.py, the message page), `files/`, `page/` (library_page.py's page, from library_assets/ copied
   byte for byte at build time), `jobs/` (jobs.py, jobs_routes.py), `routes/`, and `Assembly.kt`, the phone whole.
   Ktor comes without kotlin-reflect (its `exclude`; app/proguard-rules.pro's `-dontwarn`s name where Ktor still
@@ -2173,8 +2174,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   cross-site`, whole (Body.FromFile) or one `Range` of it (206, 1 MiB at
   most, sized by the bytes read; several: the whole file; a number past a Long's read as Python's int would be; 416
   past its end or what is there now, no audio type), `no-store`; 404 no song, no recording, another's mark
-  (`AudioStore.markOf`), or gone before or as it is read (AudioSongRouteTest; its `measure` the tests' hook). The
-  served page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `recording` is
+  (`AudioStore.markOf`), or gone before or as it is read (AudioSongRouteTest; its `measure` the tests' hook). A
+  sheet's sandbox sends no cookie of the launch's: it is let in by the key its page was given (`&key=`,
+  `server.files.Recordings`: recording.key_of under a secret of its own), and by nothing else: `Route.keyed`, asked by
+  `App` of a GET's route where the cookie is missing, also before a body is read (`App.refusedUnread`). The library
+  page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `recording` is
   library_page._recording, held by the cards vectors (vectors/web/cards_full.jsonl: a video's, files given, purchases,
   each heard in its own way). No sync carries `audio_path`: a song with none on the phone shows the computer's card's
   (`Cards.elsewhere`: `here` false, no `src`, the file and the address being the computer's).
@@ -2308,17 +2312,15 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   for now (the owner's choice of 2026-12-04: the auto sheet made beside it), an automatic job still refusing any sheet
   (`HAS_SHEET`, Due.songs' rule); `--url` noted under `[youtube]`
   (`OverrideWriters.addYoutube`, overrides.py's `add_youtube`, vectors/library/overrides_writes.jsonl).
-- audio: `YouTubeAudio.sweep` first; the video's audio kept already, done; the song's auto sheet made here of the
-  very video asked for (its version's `raw.youtube.id` the pasted video, else the record's downloaded pick), done in
-  the same words, no yt-dlp and no model: the chords stage finds it up to date or lays it out again over new words
-  (`StagedSheet.madeOfThisAudio`), as Python's second run does with the audio it keeps (the controller's ruling of
-  2026-11-27: the phone let the audio go, a re-lay needs none); cooling, skipped in the runner's words;
+- audio: `YouTubeAudio.sweep` first; the video's audio kept already, done; cooling, skipped in the runner's words;
   else through core.youtube's `YtDlp` over the engine's process (its budget PhoneConfig's `youtube`, the product's,
   never the bench's lifted cap; its pauses; one run at a time; a block recorded by the runner alone, the job sending
   `Alerts.blocked`), the database reached a write a touch (`YtDlp.Writes`), its pauses and its process's wait
   (`YouTubeSheetRunner.Yielding`, the run on a thread of its own) letting the queued lookups go first each second; the
   pasted video, else the search's pick (`Choose.choose` past `skip`), into `cache/youtube/.part-<id>-…/`, then moved to
-  `<id>-<video>.m4a` and linked. A video that can't be had (unavailable, or `PassedOver`: no m4a stream) is unusable
+  `<id>-<video>.m4a` and linked, and where it is the very sound the song's auto sheet was heard in (its SHA-256 the
+  version's `audio_sha16`: a sheet made while the phone still deleted it) its `autochords_mtime` with it, so nothing
+  is heard again. A video that can't be had (unavailable, or `PassedOver`: no m4a stream) is unusable
   pasted and into `skip` searched, the stage failed; a run never started (`NotSent`: the bench's run going) a wait in
   the phone's words, counted against nothing; yt-dlp out of date (`ExtractorOutdated`) or the gate's refusal
   (`GateRefused`), a host's problem, the stage failed in their words, a wait, counted against nothing; a run the
@@ -2330,19 +2332,18 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   days once the sweep lets its audio go; a sheet kept forgets the note (YouTubeUnheardTest).
 - chords as `AudioRunner`'s, credited to the video (`AutoSheet.youtubeCredit`), the version's `raw.youtube` and
   `url` the video's, the maker the phone's with no `audio_name`; the decoded length said beside yt-dlp's (the job's
-  Output and the `caracole.youtube` log). The sheet kept, the pages stage lets the audio go (`YouTubeAudio.letGo`:
-  file, `audio_path`, `audio_mtime`, the record's `audio`); else it stays `YouTubeAudio.KEPT_FOR` (3 days), swept at
-  the next job and as the phone starts (a file a song links that its record doesn't name aged by its own time); its
-  folder `stateDir/cache/youtube/`, the app's files folder, not Android's cacheDir, which may be cleared under a job
-  whose song still links it: the sweep and the let-go are what keep it small; a removal deletes it
-  (`LibraryStore.youtubeDir`, removal.py's `youtube_audio`).
+  Output and the `caracole.youtube` log). The audio stays, the song's recording (the owner's word of 2026-12-27), while
+  the song has a sheet, human or auto; a download no sheet was made of `YouTubeAudio.KEPT_FOR` (3 days), one a file
+  given replaced until the next sweep, at the next job and as the phone starts (a file a song links that its record
+  doesn't name aged by its own time); its folder `stateDir/cache/youtube/`, the app's files folder, not Android's
+  cacheDir, which may be cleared under a song that links it; the recording's Remove (`YouTubeAudio.letGo`: file,
+  `audio_path`, `audio_mtime`, the record's `audio`) and the song's removal delete it (`LibraryStore.youtubeDir`,
+  removal.py's `youtube_audio`).
 - vectors/lookup/youtube_sheet.jsonl (`YouTubeSheetReplay`, area `youtube-sheet`): Python's job over FakeYtDlp, fake
   models and the fake lyrics sites, replayed through the runner with a `Plan` of the record's yt-dlp (its runs
   compared) and `at_yield` written at the chords' yield alone; compared apart: AudioSheetReplay's (YouTube's last run,
-  `http:last_request:youtube`, both runners keep, compared), and, where the sheet was kept, the phone's let-go applied to Python's after-state;
-  the done line's requests (`out.sent`, commands/youtube.py's `sent_words`); no model run where Python's sheet was up
-  to date. Its records hold the error ladder (a network error, a counted one, a third failure pasted and searched) and
-  the same job again on the phone's own state after the let-go (`let_go`), Python's second run its answer.
+  `http:last_request:youtube`, both runners keep, compared); the done line's requests (`out.sent`, commands/youtube.py's `sent_words`); no model run where Python's sheet was up
+  to date. Its records hold the error ladder (a network error, a counted one, a third failure pasted and searched).
   YouTubeSheetRunnerTest through the real queue; YouTubeAudioTest the sweep and the removal.
 - server/lookups' `YouTubeVideoRunner`, `caracole youtube --video=URL|ID [--progress]` (commands/youtube.py's `_video`
   and `_thumbnail`; `YouTubeRunners` sends `--video` to it, every other `youtube` line to the sheet's), a job of no

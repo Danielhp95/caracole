@@ -194,8 +194,9 @@ audio** downloads them.
 
 Paste the video into the request form's YouTube field, or into a song's card and tap **Make
 sheet**, or share it from the YouTube app and tap **Make its sheet from this video**. The phone
-downloads the audio with yt-dlp, asks the lyrics sites for the words, works out the chords,
-keeps the sheet and deletes the audio. It works on Wi-Fi or mobile data. A song that has a sheet
+downloads the audio with yt-dlp, asks the lyrics sites for the words, works out the chords and
+keeps the sheet, with the audio as the song's recording (about 1 MB a minute): its card plays it,
+and **Remove** there deletes it. It works on Wi-Fi or mobile data. A song that has a sheet
 already gets its auto chords beside it (the card's **Make auto chords**), and keeps its own as its
 sheet; only an ignored song is refused.
 

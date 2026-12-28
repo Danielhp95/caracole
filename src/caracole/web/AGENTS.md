@@ -266,8 +266,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     and size under `WebApp.secret`, made as the server starts). With it the audio goes wherever it is asked from, with
     `Cross-Origin-Resource-Policy: cross-origin`, without which both browsers give a sandboxed page nothing; any other
     key 404, so a page never plays a recording given since under the beats of the one before.
-  - The phone's AudioRoutes answers the address with no key alike (AudioSongRouteTest; test_web_audio_play.py the
-    computer's), and knows no key: its sheets keep an empty place.
+  - The phone's AudioRoutes answers the address alike (AudioSongRouteTest; test_web_audio_play.py the computer's), where
+    the key also stands for the launch's cookie, which a sandbox doesn't send (`Recordings`, `Route.keyed`).
 - **ug_link_routes.py** is a UG link pasted into the library page's box: `GET /api/ug/link` (ug/link.py `known`, no
   request and no lock: its state, the tab's names, its artist's page, `guess`, the library's `song`, `hits` as
   /api/search's `index` items) and `POST /ug/link` (`caracole ug --link --progress` queued under `jobs.UG_LINK`, among

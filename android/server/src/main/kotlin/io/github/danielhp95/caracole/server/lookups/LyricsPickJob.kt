@@ -40,7 +40,7 @@ import java.util.concurrent.CancellationException
  *   run); a sheet up to date of the
  *   audio as it is, run.py's UP_TO_DATE with no model; else the phone's own audio heard by [chords] (the lookups
  *   queued meanwhile going first) and the sheet kept as the audio job keeps one ([AudioRunner.keepSheet]: of a YouTube
- *   video's sound, YouTubeAudio.youtubeAudio, the video credited), that sound let go after the pages (§5.4);
+ *   video's sound, YouTubeAudio.youtubeAudio, the video credited);
  * - `pdf` and `pages`: the song's pages (PhoneParts.pages, PhoneRender), get.py's words for a caracole that makes no
  *   PDF, [LookupWords.LIBRARY_PAGE].
  *
@@ -65,7 +65,6 @@ internal class LyricsPickJob(
     private lateinit var overrides: Overrides
     private lateinit var picked: LyricsPickCommands.Picked
     private var song: SongRow? = null
-    private var videoKept = false  // the chords stage kept a sheet of the audio this phone took from YouTube
 
     private class Stop(message: String) : Exception(message)
 
@@ -110,7 +109,7 @@ internal class LyricsPickJob(
                 "lyrics" -> lyrics()
                 "chords" -> chords()
                 "pdf" -> pdf()
-                "pages" -> ("done" to LookupWords.LIBRARY_PAGE).also { letGoVideoAudio() }
+                "pages" -> "done" to LookupWords.LIBRARY_PAGE
                 else -> error("no stage $name")
             }
         } catch (e: Stop) {
@@ -207,7 +206,7 @@ internal class LyricsPickJob(
 
     private fun chords(): Pair<String, String> {
         if (states["lyrics"] != "done") return "skipped" to LyricsPickCommands.NO_NEW
-        parts.database.writeBlocking { db -> relaid(db)?.also { videoKept = youtubeAudioHeld(db) } }?.let { return it }
+        parts.database.writeBlocking(::relaid)?.let { return it }
         val why = parts.database.writeBlocking { db -> elsewhere(db) ?: whyNoChords(db) }
         if (why != null) return "skipped" to why
         val models = chords
@@ -218,9 +217,7 @@ internal class LyricsPickJob(
         }
         context.yieldToQueued()  // the models take a minute: the lookups queued meanwhile go first
         parts.database.writeBlocking { db -> whyNoChords(db.also { again(it) }) }?.let { return "skipped" to it }
-        parts.database.writeBlocking { db ->
-            upToDate(db)?.also { videoKept = youtubeAudioHeld(db) }
-        }?.let { return it }
+        parts.database.writeBlocking(::upToDate)?.let { return it }
         val audio = File(song!!.audioPath!!)
         val heard = try {
             hold {
@@ -239,30 +236,12 @@ internal class LyricsPickJob(
             overrides = LookupJobs.overrides(db)  // what the lookups that went first wrote: an `ignore`, say
             AudioRunner.notOurs(db, s, overrides)?.let { throw Stop(it) }
             if (s.audioPath != audio.path) throw Stop(AudioRunner.AUDIO_CHANGED.replace("{display}", s.display))
-            // run.py `_generate`: audio the phone took from YouTube is kept as the YouTube job keeps its sheet.
-            val video = YouTubeAudio.youtubeAudio(db, s)
             val (ended, info) = AudioRunner.keepSheet(parts, store!!, models!!, names, db, s, heard, audio, Stamps.of(now),
-                                                      video)
-            videoKept = video != null
+                                                      YouTubeAudio.youtubeAudio(db, s))
             models.forget(audio)
             again(db)
             info?.let { fail(it) } ?: ended
         }
-    }
-
-    /** Whether the song's audio is the file the phone took from YouTube: a sheet already made of it (re-laid, or up to
-     * date) lets it go too, as a keep does ([letGoVideoAudio]). */
-    private fun youtubeAudioHeld(db: Db): Boolean = YouTubeAudio.youtubeAudio(db, again(db)) != null
-
-    /** The sheet kept of the audio this phone took from YouTube: that audio goes once the pages are made (the
-     * design's §5.4), as YouTubeSheetRunner's `afterPages` lets it go; the song's link and its record's with it. */
-    private fun letGoVideoAudio() {
-        if (!videoKept) return
-        parts.database.writeBlocking { db ->
-            val s = Songs.byId(db, song!!.id) ?: return@writeBlocking
-            YouTubeAudio.letGo(db, YouTubeAudio.folder(File(parts.stateDir, CACHE)), s, Stamps.of(now))
-        }
-        videoKept = false
     }
 
     /** run.py `_skip_reason`'s up to date: the auto sheet already made of the song's audio as it is now
@@ -326,7 +305,6 @@ internal class LyricsPickJob(
     }
 
     private companion object {
-        const val CACHE = "cache"
         const val MAKING = "its lyrics were picked"
         const val MADE_ELSEWHERE = "made by another caracole from your audio there"
         const val ELSEWHERE_SAME = "its words are as they were, so nothing was laid out again, and no model runs on it"

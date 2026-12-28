@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.core.youtube
 
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.index.Stamps
+import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
@@ -20,15 +21,16 @@ import java.time.Instant
  * and `tidy`, on the phone's terms, the design's §5.4): the folder [folder] under the phone's cache (`cache/youtube/`,
  * the data's `fetch.audio_folder`), a song's file `<song id>-<video id><ext>` ([name]), a download's own folder there
  * until its file is in place (`fetch.part_prefix`, [partPrefix]), the song's `audio_path` and its `youtube:` record's
- * `audio` naming the file while it is needed.
+ * `audio` naming the file.
  *
- * It goes ([letGo]: the file deleted, the song unlinked from it, the record's `audio` none) once the song's sheet is
- * kept, at a removal, and [KEPT_FOR] after its download otherwise ([sweep]): the phone keeps no audio it doesn't need.
- * The sweep also takes what a stopped job left (a download's own folder), and any file of the folder no song or record
- * names. Nothing of it is a synced column: `audio_path` never leaves the phone.
+ * It is the song's recording, which its sheet plays: it stays while the song has a sheet, and goes ([letGo]: the file
+ * deleted, the song unlinked from it, the record's `audio` none) when the owner removes it or the song, or gives
+ * another file. A download no sheet was made of goes [KEPT_FOR] after it ([sweep]). The sweep also takes what a stopped
+ * job left (a download's own folder), and any file of the folder no song or record names. Nothing of it is a synced
+ * column: `audio_path` never leaves the phone.
  */
 object YouTubeAudio {
-    /** How long a download is kept once a job stopped before its sheet (the design's §10.4). */
+    /** How long a download is kept for Try again once a job stopped before its sheet (the design's §10.4). */
     val KEPT_FOR: Duration = Duration.ofDays(3)
 
     private val fetch: JsonObject get() = YouTubeData.read().json.getValue("fetch") as JsonObject
@@ -75,9 +77,10 @@ object YouTubeAudio {
     }
 
     /**
-     * The folder swept, in the caller's write: each download's own folder a stopped job left; each song's file
-     * downloaded [KEPT_FOR] or more before [now] (its record's `downloaded_at`, else the file's time), or gone from the
-     * folder, let go ([letGo]); a file of the folder a song links that its record doesn't name, aged by its own time
+     * The folder swept, in the caller's write: each download's own folder a stopped job left; each song's file let go
+     * ([letGo]) where it is its audio no more (a file given took its place: youtube_fetch.tidy's rule), is gone from
+     * the folder, or was downloaded [KEPT_FOR] or more before [now] (its record's `downloaded_at`, else the file's
+     * time) for a song that has no sheet yet; a file of the folder a song links that its record doesn't name, aged by its own time
      * and so unlinked and deleted; then each file no song's `audio_path` or record names. How many files went.
      */
     fun sweep(db: Db, folder: File, now: Instant, stamp: String): Int {
@@ -106,7 +109,9 @@ object YouTubeAudio {
             val file = inFolder(folder, record.audio) ?: continue
             val at = record.downloadedAt?.let { Stamps.parse(it) }?.let(Stamps::instant)
                 ?: if (file.isFile) Instant.ofEpochMilli(file.lastModified()) else null
-            if (!file.isFile || at == null || Duration.between(at, now) >= KEPT_FOR) {
+            val wanted = at != null && Duration.between(at, now) < KEPT_FOR ||
+                Kept.keptFiles(db, song.id).any { it.name in Versions.SHEET_FILE_NAMES }
+            if (!file.isFile || !ownAudio(song, record) || !wanted) {
                 if (letGo(db, folder, song, stamp) != null) gone++
             } else {
                 named += file.name

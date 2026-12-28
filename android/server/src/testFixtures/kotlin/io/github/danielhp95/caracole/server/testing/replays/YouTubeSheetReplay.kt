@@ -72,10 +72,7 @@ import java.util.Base64
  * exit, the requests, the events, the rows, kv and library files changed, the store after, the maker the phone's), and
  * the yt-dlp runs (what each was, its target, a download's folder) and the cache's YouTube files after. Apart, as the
  * record says (`apart`): the lyrics stage's words, the events' runs, the pauses, and the kv the phone never writes
- * (YouTube's last run, `http:last_request:youtube`, both runners keep: compared). And apart by design, the phone's own (the design's §5.4):
- * once its sheet is kept, the phone lets the video's audio go, so where Python's job kept a sheet the song's
- * `audio_path` and `audio_mtime` are none (its `updated_at` the job's), its record's `audio` none, and the file gone
- * from the cache: Python's after-state is so changed before it is compared ([letGo]).
+ * (YouTube's last run, `http:last_request:youtube`, both runners keep: compared).
  */
 object YouTubeSheetReplay : AreaReplay {
     override val area = "youtube-sheet"
@@ -131,22 +128,16 @@ object YouTubeSheetReplay : AreaReplay {
                                     wallSeconds = { now.epochSecond.toDouble() }, monotonic = { 0.0 }, clock = { now })
                 val lib = LibraryStore(library, File(state, AudioStore.FOLDER), folder)
                 val plan = Plan(kw.getValue("ytdlp").jsonObject)
-                val result = job(kw, done, apart, database, lib, state, transport, pacing, plan, ::check)
+                job(kw, done, apart, database, lib, state, transport, pacing, plan, ::check)
                 check(JsonArray(transport.said.map(::JsonPrimitive)) == done["requests"]) {
                     "requests ${transport.said}, Python's ${done["requests"]}"
                 }
                 check(plan.runs == done["runs"]) { "yt-dlp ran ${plan.runs}, Python's ${done["runs"]}" }
-                // Python's after-state, the phone's let-go of the audio applied where its sheet was kept.
-                val sheetKept = result.getValue("states").jsonObject["chords"] == JsonPrimitive("done")
-                val songId = result["song_id"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long
                 val wantRows = LinkedHashMap<String, JsonElement>()
                 for ((table, rows) in before) wantRows[table] = JsonArray(rows.map { AudioSheetReplay.unmade(it, KEEP_PATHS, true) })
                 for ((table, rows) in done.getValue("rows").jsonObject) wantRows[table] = rows
                 val kvWant = LinkedHashMap<String, String?>(kvBefore)
                 for ((k, v) in done.getValue("kv").jsonObject) kvWant[k] = (v as? JsonPrimitive)?.takeIf { it.isString }?.content
-                val youtubeWant = LinkedHashMap(done.getValue("youtube").jsonObject)
-                if (sheetKept && songId != null) letGo(songId, placed.getValue("now").jsonPrimitive.content, wantRows,
-                                                       kvWant, youtubeWant)
                 database.read { db ->
                     val events = JsonArray(db.query("SELECT provider, url, status, decision FROM events WHERE id > ? " +
                                                         "ORDER BY id", eventsBefore) { r ->
@@ -179,7 +170,7 @@ object YouTubeSheetReplay : AreaReplay {
                 }
                 val youtube = JsonObject((folder.listFiles() ?: emptyArray()).filter { it.isFile }.sortedBy { it.name }
                                              .associate { it.name to JsonPrimitive(AudioSheetReplay.sha256(it.readBytes())) })
-                check(youtube == JsonObject(youtubeWant)) { "the cache holds $youtube, the phone's of Python's $youtubeWant" }
+                check(youtube == done["youtube"]) { "the cache holds $youtube, Python's ${done["youtube"]}" }
                 val parts = (folder.listFiles() ?: emptyArray()).filter { it.isDirectory }
                 check(parts.isEmpty()) { "a download's own folder left: ${parts.map { it.name }}" }
             }
@@ -189,28 +180,10 @@ object YouTubeSheetReplay : AreaReplay {
         return found
     }
 
-    /** The phone's let-go of a song's YouTube audio once its sheet is kept (YouTubeAudio.letGo), on Python's after
-     * state: the song unlinked (`updated_at` [stamp]), its record's `audio` none, its file gone from the cache. */
-    private fun letGo(songId: Long, stamp: String, rows: MutableMap<String, JsonElement>, kv: MutableMap<String, String?>,
-                      youtube: MutableMap<String, JsonElement>) {
-        youtube.keys.removeAll { it.startsWith("$songId-") }  // the song's audio from YouTube, however it was named
-        val songs = rows["songs"]?.jsonArray?.map { it.jsonObject }.orEmpty()
-        val song = songs.firstOrNull { it["id"] == JsonPrimitive(songId) }
-        val record = kv["youtube:$songId"]?.let { PyJson.loads(it).jsonObject } ?: return
-        val audio = (record["audio"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return
-        if (song != null && song["audio_path"] == JsonPrimitive(audio)) {
-            rows["songs"] = JsonArray(songs.map { row ->
-                if (row !== song) row
-                else JsonObject(row + mapOf("audio_path" to JsonNull, "audio_mtime" to JsonNull, "updated_at" to JsonPrimitive(stamp)))
-            })
-        }
-        kv["youtube:$songId"] = PyJson.dumps(JsonObject(record + ("audio" to JsonNull)))
-    }
-
-    /** One `make_sheet` record through the phone's runner; Python's result, as said. */
+    /** One `make_sheet` record through the phone's runner. */
     private fun job(kw: JsonObject, done: JsonObject, apart: JsonObject, database: Database, lib: LibraryStore,
                     state: File, transport: FakeTransport, pacing: Pacing, plan: Plan,
-                    check: (Boolean, () -> String) -> Unit): JsonObject {
+                    check: (Boolean, () -> String) -> Unit) {
         val audio = kw.getValue("audio").jsonObject
         val examined = AudioStore.Audio(audio.getValue("format").jsonPrimitive.content,
                                         audio.getValue("duration").jsonPrimitive.double, emptyMap())
@@ -319,7 +292,6 @@ object YouTubeSheetReplay : AreaReplay {
                     check(got == phone) { "the maker $got, the phone's $phone" }
                 }
             }
-            return want
         } finally {
             scope.cancel()
         }

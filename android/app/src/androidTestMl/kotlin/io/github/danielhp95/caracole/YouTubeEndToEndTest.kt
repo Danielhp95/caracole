@@ -54,8 +54,8 @@ import java.time.Instant
  * - the job Ready, its chords "chords over the lyrics", its line's tone "ready";
  * - its requests the lyrics sites' (the fake sites' log: LRCLIB's alone) and the fake yt-dlp's (one run, its argv the
  *   app's own: `--proxy` the gate's, the video after `--`);
- * - the video's audio gone after Ready (no file in `cache/youtube/`, the song's `audio_path` and its record's `audio`
- *   none), the sheet credited to the video (`raw.youtube.id`);
+ * - the video's audio kept after Ready (its file in `cache/youtube/`, the song's `audio_path` and its record's
+ *   `audio`), the sheet credited to the video (`raw.youtube.id`);
  * - Settings' YouTube audio row then "On · N of 50 YouTube visits in the last 24 hours", one run more
  *   than before (a rolling 24 hours: no midnight between the two reads can move it).
  */
@@ -110,18 +110,18 @@ class YouTubeEndToEndTest {
         val argv = ytdlp.argvs.single()
         assertTrue("$argv", "--proxy" in argv && argv.last() == WATCH)
 
-        // The video's audio gone after Ready; the sheet the video's.
+        // The video's audio the song's recording from here on; the sheet the video's.
         phone.parts.database.read { db ->
             val song = Songs.byKey(db, Normalize.identityKey(ARTIST, TITLE)) ?: throw AssertionError("no song")
-            assertNull(song.audioPath)
-            assertNull(Records.load(db, song.id).audio)
+            assertTrue(File(song.audioPath!!).isFile)
+            assertEquals(song.audioPath, Records.load(db, song.id).audio)
             val sheet = Kept.keptFiles(db, song.id).first { it.name == "sheet (auto).txt" }
             val raw = Versions.get(db, sheet.versionId)!!.raw
             assertEquals(JsonPrimitive(VIDEO), (raw["youtube"] as JsonObject)["id"])
             assertEquals(JsonPrimitive("phone"), raw["made_on"])
         }
         val folder = YouTubeAudio.folder(File(phone.parts.stateDir, "cache"))
-        assertEquals(emptyList<String>(), folder.listFiles().orEmpty().filter { it.name.endsWith(".m4a") }.map { it.name })
+        assertEquals(1, folder.listFiles().orEmpty().filter { it.name.endsWith(".m4a") }.size)
         assertEquals("no part folder left", emptyList<String>(),
                      folder.listFiles().orEmpty().filter { it.name.startsWith(".part-") }.map { it.name })
 

@@ -226,7 +226,8 @@ before.
 **A video's sound stays** on the phone once its sheet is made (it was deleted at once). A download no sheet came of
 still goes after 3 days. Remove deletes it and writes no "none" under `[youtube]`: that would travel to the computer at
 the next sync and delete the computer's recording too, and the phone fetches a video by itself only for a song with no
-sheet.
+sheet. A sheet the phone made before this has no sound left: made from its video again it gets it back, and nothing is
+heard twice.
 
 **What only a phone does:**
 

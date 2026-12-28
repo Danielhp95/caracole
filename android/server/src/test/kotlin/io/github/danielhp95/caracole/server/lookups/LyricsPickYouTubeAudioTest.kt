@@ -42,16 +42,14 @@ import java.io.File
 import java.nio.file.Files
 import java.time.Instant
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * A lyrics pick whose chords stage hears the song's audio when that audio is the file the phone took from YouTube (a
- * YouTube sheet job whose chords failed keeps it three days) keeps the sheet as the YouTube job keeps one, as the
- * computer's pick does (run.py `_generate`: `youtube_audio`, `_from_youtube`): the video credited, `raw.youtube`, the
- * video's address as the version's; and lets that audio go once the sheet is kept (phone-youtube-design.md §5.4).
+ * YouTube sheet job whose chords failed, say) keeps the sheet as the YouTube job keeps one, as the computer's pick does
+ * (run.py `_generate`: `youtube_audio`, `_from_youtube`): the video credited, `raw.youtube`, the video's address as the
+ * version's; and that audio, the song's recording.
  */
 class LyricsPickYouTubeAudioTest {
     private val records = Corpus.lines("lookup/lyrics_pick.jsonl").filter { it["header"] != JsonPrimitive(true) }
@@ -69,7 +67,7 @@ class LyricsPickYouTubeAudioTest {
         override val isCancelled: Boolean = false
     }
 
-    @Test fun aPickThatHearsYouTubesAudioCreditsTheVideoAndLetsItsAudioGo() {
+    @Test fun aPickThatHearsYouTubesAudioCreditsTheVideoAndKeepsItsSound() {
         val mega = records.first { it.getValue("case").jsonPrimitive.content.startsWith("Megalobiz's record") }
         val heardRecord = records.first { it.getValue("case").jsonPrimitive.content.startsWith("LRCLIB's record") }
             .getValue("out").jsonObject.getValue("rows").jsonObject.getValue("versions").jsonArray
@@ -139,33 +137,10 @@ class LyricsPickYouTubeAudioTest {
                     assertEquals(video.id, Records.videoOf(raw["youtube"])?.id, "raw.youtube is the video's")
                     assertEquals(video.url, url, "the version's address is the video's")
                     assertTrue("Audio from YouTube" in sheet, "the sheet credits the video")
-                    val after = Songs.byId(db, 1L)!!
-                    assertNull(after.audioPath, "the video's audio is let go once its sheet is kept")
-                    val record = Records.load(db, 1L)
-                    assertNull(record.audio, "the record names no audio any more")
-                    assertEquals(video.id, record.video?.id, "the record keeps its video")
+                    assertEquals(audio.path, Songs.byId(db, 1L)!!.audioPath, "the video's sound stays the song's")
+                    assertEquals(audio.path, Records.load(db, 1L).audio)
                 }
-                assertFalse(audio.exists(), "the video's audio file is deleted")
-                // The same audio back (a sheet of it already made: the pick has nothing to hear), picked again: the
-                // sheet being up to date lets the video's audio go too, as the keep path does.
-                audio.writeBytes(ByteArray(64))
-                database.writeBlocking { db ->
-                    db.execute("UPDATE songs SET audio_path = ?, audio_mtime = autochords_mtime", audio.path)
-                    Records.save(db, 1L, Records.load(db, 1L).copy(audio = audio.path))
-                    assertNotNull(YouTubeAudio.youtubeAudio(db, Songs.byId(db, 1L)!!), "its audio is YouTube's again")
-                }
-                heardFrom = null
-                val again = Told()
-                runBlocking {
-                    LyricsRunner(parts, chords, AudioStore(state, { _, _ -> error("no file examined") })).run(
-                        JobCommands.lyricsPickSteps("Nick Cani - Vikingos veganos", "megalobiz:5001").single().args, again)
-                }
-                assertNull(heardFrom, "nothing was heard again: ${again.details}")
-                assertEquals("done", again.states["chords"], "${again.details}")
-                database.read { db ->
-                    assertNull(Songs.byId(db, 1L)!!.audioPath, "the video's audio is let go on the up-to-date path too")
-                }
-                assertFalse(audio.exists(), "the video's audio file is deleted again")
+                assertTrue(audio.exists())
             }
         } finally {
             scope.cancel()

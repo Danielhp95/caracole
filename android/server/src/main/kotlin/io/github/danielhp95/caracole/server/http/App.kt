@@ -29,7 +29,8 @@ data class AppConfig(val csrf: String, val secret: String, val allowed: Set<Stri
  * (vectors/web/routing.jsonl), behind the launch's secret.
  *
  * - **The secret first**: a request without the launch's cookie ([Security.hasSecret]) is 403, "Not this app's
- *   caracole.", before anything else is read.
+ *   caracole.", before anything else is read; but for a GET or HEAD whose route says its address holds the right key
+ *   ([Route.keyed]: a sheet's recording), which goes on as any other.
  * - **Then caracole serve's order** (`_route`): the host (421); the path, unquoted strictly (400); a GET or HEAD:
  *   an `/api/` read another site's fetch asks is refused (403, JSON), else a route ([modules] first, by its path,
  *   then `under` one), a script-only one checked as a
@@ -88,31 +89,29 @@ class App(val config: AppConfig, modules: List<RouteModule>, val files: LibraryF
     /** The route that answers [method] at [path]. */
     fun routeFor(method: String, path: String): Route? = routes.find(method, path)
 
-    /** How many bytes of a request's body the server reads: its route's limit, else the default (16 KiB). */
-    fun bodyLimit(method: String, target: String): Int {
-        val path = try {
-            PyUrl.unquote(PyUrl.urlsplit(target).path, strict = true)
-        } catch (e: PyUrl.Invalid) {
-            return MAX_BODY
-        }
-        return routeFor(method, path)?.limit ?: MAX_BODY
+    /** The route that answers [method] at [target]'s path; null for none, and for a path that can't be read. */
+    private fun routeAt(method: String, target: String): Route? = try {
+        routeFor(method, PyUrl.unquote(PyUrl.urlsplit(target).path, strict = true))
+    } catch (_: PyUrl.Invalid) {
+        null
     }
 
+    /** How many bytes of a request's body the server reads: its route's limit, else the default (16 KiB). */
+    fun bodyLimit(method: String, target: String): Int = routeAt(method, target)?.limit ?: MAX_BODY
+
     /** Whether the route at [target] spools its body ([Route.spool]): LocalServer hands it the body as a stream. */
-    fun spools(method: String, target: String): Boolean {
-        val path = try {
-            PyUrl.unquote(PyUrl.urlsplit(target).path, strict = true)
-        } catch (e: PyUrl.Invalid) {
-            return false
-        }
-        return routeFor(method, path)?.spool == true
-    }
+    fun spools(method: String, target: String): Boolean = routeAt(method, target)?.spool == true
+
+    /** Whether a request may be answered: it has the launch's secret, or it reads what its address holds the key of. */
+    private fun letIn(method: String, target: String, headers: Map<String, String>): Boolean =
+        Security.hasSecret(headers, config.secret) ||
+            (method == "GET" || method == "HEAD") && routeAt("GET", target)?.keyed?.invoke(target) == true
 
     /** The answer to a request whose headers refuse it already, before its body is read (WebApp.refused_unread's
      * part on the phone): no launch secret, or a host name the server doesn't answer to; null otherwise. So no other
      * app has the server read megabytes it then refuses. */
-    fun refusedUnread(headers: Map<String, String>): Response? = when {
-        !Security.hasSecret(headers, config.secret) -> finish(notThisApp())
+    fun refusedUnread(method: String, target: String, headers: Map<String, String>): Response? = when {
+        !letIn(method, target, headers) -> finish(notThisApp())
         !Security.answersTo(Security.hostName(headers["host"]), config.allowed) -> finish(misdirected())
         else -> null
     }
@@ -121,7 +120,7 @@ class App(val config: AppConfig, modules: List<RouteModule>, val files: LibraryF
     fun handle(request: Request): Response {
         lastFile.set(null)
         var response = try {
-            if (Security.hasSecret(request.headers, config.secret)) route(request) else notThisApp()
+            if (letIn(request.method, request.target, request.headers)) route(request) else notThisApp()
         } catch (e: Refused) {
             message(e.status, e.title, e.message ?: "").also { refused ->
                 if (e.reload) refused.data = JsonObject(refused.data.orEmpty() + ("reload" to JsonPrimitive(true)))

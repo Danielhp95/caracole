@@ -3,10 +3,12 @@ package io.github.danielhp95.caracole.core.youtube
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.library.AudioStore
+import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.LibraryStore
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.testing.TestDb
+import kotlinx.serialization.json.JsonObject
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -19,8 +21,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The audio the phone takes from YouTube: kept [YouTubeAudio.KEPT_FOR] after its download, then swept, and deleted
- * with its song at a removal; a stopped job's own folder and a file nobody names swept; nothing outside the folder. */
+/** The audio the phone takes from YouTube: its song's recording while the song has a sheet, else kept
+ * [YouTubeAudio.KEPT_FOR] after its download, then swept; deleted once a file given took its place, and with its song at
+ * a removal; a stopped job's own folder and a file nobody names swept; nothing outside the folder. */
 class YouTubeAudioTest {
     @get:Rule val tmp = TemporaryFolder()
     private val opened = mutableListOf<Database>()
@@ -49,7 +52,37 @@ class YouTubeAudioTest {
         file
     }
 
-    @Test fun theSweepLetsADownloadGoAtThreeDaysAndKeepsAYoungerOne() {
+    /** The song keeps a sheet named [name]. */
+    private fun sheeted(w: World, title: String, name: String) = w.database.writeBlocking { db ->
+        val song = Songs.byKey(db, "calla-lake/$title")!!
+        val version = Versions.upsert(db, "auto", "${song.id}", song.id, "sheet", "auto", 0.0, 0, 1, null, "", JsonObject(emptyMap()),
+                                      Stamps.now())
+        Kept.keepFile(db, w.store, song, version, name, "a sheet".toByteArray(), 1, Stamps.now())
+    }
+
+    @Test fun aSongsSheetKeepsItsSoundHoweverOldAndAFileGivenTakesItsPlaceAtOnce() {
+        val w = world()
+        val auto = downloaded(w, "River Road", Duration.ofDays(90)).also { sheeted(w, "river-road", "sheet (auto).txt") }
+        val human = downloaded(w, "Lanterns", Duration.ofDays(90)).also { sheeted(w, "lanterns", "sheet.txt") }
+        val replaced = downloaded(w, "Paper Boats", Duration.ofHours(1)).also { sheeted(w, "paper-boats", "sheet.txt") }
+        val given = File(tmp.newFolder(), "mine.mp3").apply { writeText("mine") }
+        val lost = downloaded(w, "Harbour", Duration.ofHours(1)).also { sheeted(w, "harbour", "sheet.txt"); it.delete() }
+        w.database.writeBlocking { db ->
+            Versions.updateSong(db, Songs.byKey(db, "calla-lake/paper-boats")!!.id, mapOf("audio_path" to given.path))
+            YouTubeAudio.sweep(db, w.folder, now, Stamps.of(now))
+        }
+        assertEquals(listOf(true, true, false, true), listOf(auto, human, replaced, given).map { it.exists() })
+        w.database.read { db ->
+            fun of(title: String) = Songs.byKey(db, "calla-lake/$title")!!
+            assertEquals(listOf(auto.path, human.path, given.path, null),
+                         listOf("river-road", "lanterns", "paper-boats", "harbour").map { of(it).audioPath })
+            assertEquals(listOf(auto.path, human.path, null, null),
+                         listOf("river-road", "lanterns", "paper-boats", "harbour").map { Records.load(db, of(it).id).audio })
+        }
+        assertFalse(lost.exists())
+    }
+
+    @Test fun theSweepLetsADownloadNoSheetWasMadeOfGoAtThreeDaysAndKeepsAYoungerOne() {
         val w = world()
         val old = downloaded(w, "River Road", Duration.ofDays(3))
         val young = downloaded(w, "Lanterns", Duration.ofDays(2))

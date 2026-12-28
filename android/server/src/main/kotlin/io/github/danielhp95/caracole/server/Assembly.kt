@@ -32,6 +32,7 @@ import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.mirror.ServerAddress
 import io.github.danielhp95.caracole.server.files.LibraryFiles
 import io.github.danielhp95.caracole.server.files.PhoneGate
+import io.github.danielhp95.caracole.server.files.Recordings
 import io.github.danielhp95.caracole.server.http.App
 import io.github.danielhp95.caracole.server.http.AppConfig
 import io.github.danielhp95.caracole.server.http.RouteModule
@@ -319,9 +320,12 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         deps.database.writeBlocking { db -> audio.tidy(db) }
     }
 
+    /** The songs' recordings, for their sheets to play. */
+    private val recordings = Recordings(deps.database)
+
     /** The audio routes (a sheet from an audio file: the "+", a card's entry), and an audio file shared to the app
      * staged through them (AudioRoutes.stageShared, the app's ShareActivity) for ShareRoutes' `/share/audio`. */
-    val audioRoutes: AudioRoutes = AudioRoutes(parts, audio, ::audioProblem)
+    val audioRoutes: AudioRoutes = AudioRoutes(parts, audio, ::audioProblem, recordings = recordings)
 
     /** The files shared to the app that wait for a song, tried again after each job. */
     private val inbox = InboxRetry(parts)

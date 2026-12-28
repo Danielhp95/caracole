@@ -55,7 +55,7 @@ import kotlin.test.assertTrue
 
 /** `caracole youtube --sheet` on the phone through the real queue, with a fake yt-dlp: what only the phone does (the
  * replay, YouTubeSheetReplayTest, holds the stages to Python's): a lookup queued during the download runs first, the
- * audio let go once the sheet is kept, a run that never started a wait counted against nothing, a stop mid-download
+ * audio kept with the sheet, to be played, a run that never started a wait counted against nothing, a stop mid-download
  * stopping yt-dlp and keeping nothing, a download the phone can't decode said so, and the decoded length said. The
  * song's lyrics are instrumental, so that no site is asked. */
 class YouTubeSheetRunnerTest {
@@ -97,6 +97,7 @@ class YouTubeSheetRunnerTest {
     private class Downloader(val during: () -> Unit = {}, val notStarted: String? = null) : YtDlpProcess, Closeable {
         val closed = CountDownLatch(1)
         val ran = CopyOnWriteArrayList<List<String>>()
+        var at: Long? = null  // the file's time, where a test gives it one
 
         override fun run(argv: List<String>, timeoutS: Double, onLine: (String) -> Unit, waiting: () -> Unit): Ran {
             notStarted?.let { throw YtDlpProcess.NotStarted(it) }
@@ -105,6 +106,7 @@ class YouTubeSheetRunnerTest {
             if (closed.count == 0L) throw java.util.concurrent.CancellationException("yt-dlp was stopped")
             val file = File(argv[argv.indexOf("-o") + 1].replace("%(ext)s", "m4a"))
             file.writeBytes(ByteArray(4096) { it.toByte() })
+            at?.let(file::setLastModified)
             val line = """{"id": "RiverRoad01", "title": "Calla Lake - River Road", "channel": "Calla Lake", """ +
                 """"duration": 213, "filepath": "${file.path}"}"""
             return Ran(0, line + "\n", "")
@@ -129,8 +131,10 @@ class YouTubeSheetRunnerTest {
                               (0..40).map { it * 0.5 }, (0..10).map { it * 2.0 })
 
     private class Models(val heard: Heard, val fail: Boolean = false) : ChordModels {
+        var hearings = 0
         override fun ready(): String? = null
         override fun hear(audio: File, onStep: (String) -> Unit, waiting: () -> Unit): Heard {
+            hearings++
             onStep("setting up the models")
             if (fail) throw AudioUnreadable("its fragments can't be read")
             return heard
@@ -157,8 +161,8 @@ class YouTubeSheetRunnerTest {
     private fun ends(job: Job): Map<String, Pair<String, String>> = job.stages.associate { it.name to (it.state to it.detail) }
 
     /** The design's §5.5: the download holds no write, and a lookup queued meanwhile runs while yt-dlp does; then the
-     * sheet is kept and the video's audio let go (§5.4). */
-    @Test fun aLookupQueuedDuringTheDownloadRunsFirstAndTheAudioGoesOnceTheSheetIsKept() {
+     * sheet is kept, and the video's audio with it: the song's recording, for its sheet to play. */
+    @Test fun aLookupQueuedDuringTheDownloadRunsFirstAndTheSheetKeepsItsRecording() {
         val phone = phone()
         val log = CopyOnWriteArrayList<String>()
         val looked = CountDownLatch(1)
@@ -189,15 +193,37 @@ class YouTubeSheetRunnerTest {
         phone.database.read { db ->
             val song = Songs.byKey(db, "calla-lake/river-road")!!
             assertTrue(Kept.keptFiles(db, song.id).any { it.name == "sheet (auto).txt" })
-            assertNull(song.audioPath)
-            assertNull(Records.load(db, song.id).audio)
+            assertEquals(File(folder(phone), "${song.id}-$video.m4a").path, song.audioPath)
+            assertEquals(song.audioPath, Records.load(db, song.id).audio)
             assertEquals(video, Records.load(db, song.id).video?.id)
             val raw = Versions.get(db, 1)!!.raw
             assertEquals(JsonPrimitive("phone"), raw["made_on"])
             assertEquals(JsonPrimitive(video), (raw["youtube"] as JsonObject)["id"])
             assertFalse("audio_name" in raw)
         }
+        assertEquals(listOf("1-$video.m4a"), folder(phone).listFiles().orEmpty().map { it.name })
+    }
+
+    /** A sheet the phone made before it kept a video's sound: asked for again, the sound is downloaded again, the
+     * song's recording from then on, and where it is the very one heard nothing is heard twice. */
+    @Test fun aSheetWhoseSoundIsGoneGetsItAgainAndHearsNothingTwice() {
+        val phone = phone()
+        val process = Downloader()
+        val models = Models(heard)
+        assertEquals(Job.DONE, run(phone, runner(phone, process, models)).state)
+        phone.database.writeBlocking { db ->
+            YouTubeAudio.letGo(db, folder(phone), Songs.byKey(db, "calla-lake/river-road")!!, Stamps.now())
+        }
         assertEquals(emptyList(), folder(phone).listFiles().orEmpty().map { it.name })
+        val again = run(phone, runner(phone, Downloader().also { it.at = 1_700_000_000_000 }, models))
+        assertEquals("done" to "downloaded Calla Lake - River Road (Calla Lake), $url", ends(again)["audio"])
+        assertEquals("done" to "up to date: chords only, no lyrics", ends(again)["chords"])
+        assertEquals(1, models.hearings)
+        phone.database.read { db ->
+            val song = Songs.byKey(db, "calla-lake/river-road")!!
+            assertTrue(File(song.audioPath!!).isFile)
+            assertEquals(song.audioMtime, song.autochordsMtime)
+        }
     }
 
     /** A sheet from a video asked for by name, of a song the library hasn't: the job adds it with the album and the

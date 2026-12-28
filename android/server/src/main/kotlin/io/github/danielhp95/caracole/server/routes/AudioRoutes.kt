@@ -14,6 +14,7 @@ import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.youtube.Records
 import io.github.danielhp95.caracole.server.PhoneParts
+import io.github.danielhp95.caracole.server.files.Recordings
 import io.github.danielhp95.caracole.server.http.App
 import io.github.danielhp95.caracole.server.http.DocumentAnswer
 import io.github.danielhp95.caracole.server.http.PostAnswer
@@ -71,7 +72,9 @@ import java.time.Instant
  *                          206 for one `Range` ([RANGE_MOST] at most; several: the whole file), 416 past its end or
  *                          what is there now (no audio type); 404 no song, no recording, its file gone, or `v=`, the
  *                          mark of a card's address (AudioStore.markOf), of another; 403
- *                          to another site (`Sec-Fetch-Site: cross-site`); `no-store`; nothing written
+ *                          to another site (`Sec-Fetch-Site: cross-site`), but for a sheet, whose sandbox makes it one:
+ *                          let in, without the launch's cookie, by the key its page was given (`key=`, [recordings]);
+ *                          `no-store`; nothing written
  *
  * Refused as caracole serve refuses, in its words: a phone that makes no sheet from audio (409, "No sheets from audio
  * files here: …", [problem]: Phone.audioProblem, the one answer the job and the page's `server.audio` give too), but for
@@ -91,7 +94,8 @@ import java.time.Instant
  */
 class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val problem: () -> String?,
                   private val clock: () -> Instant = Instant::now,
-                  private val measure: (File) -> Long = { it.length() }) : RouteModule {
+                  private val measure: (File) -> Long = { it.length() },
+                  private val recordings: Recordings = Recordings(parts.database)) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("POST", "/audio/upload", "an audio file uploaded for its song's auto sheet, staged (name; song, identity)",
               body = Route.BYTES, limit = AudioStore.VIDEO_MAX.toInt(), spool = true,
@@ -102,17 +106,19 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
               limit = App.MAX_BODY, document = DocumentAnswer { _, doc -> drop(doc as JsonElement) }),
         Route("POST", "/audio/remove", "a song's recording let go of, queued (song, identity)",
               post = PostAnswer { _, form -> remove(form) }),
-        Route("GET", "/audio/song", "a song's recording, read-only, for its card to play (song, v)",
-              get = GetAnswer { songAudio(it) }),
+        Route("GET", "/audio/song", "a song's recording, read-only, for its card (song, v) or its sheet (song, key) to play",
+              keyed = recordings::knows, get = GetAnswer { songAudio(it) }),
     )
 
-    /** audio_routes.song_audio: the song's recording, found by its record alone, whole or a range of it; never to
-     * another site's page (`Sec-Fetch-Site: cross-site`). */
+    /** audio_routes.song_audio: the song's recording, found by its record alone, whole or a range of it, to caracole's
+     * own pages and to a sheet that knows its key ([Recordings]); never to another site's page (`Sec-Fetch-Site:
+     * cross-site` with no key). */
     private fun songAudio(request: Request): Response {
-        if (Py.asciiLower(Py.strip(request.headers["sec-fetch-site"].orEmpty())) == "cross-site") {
+        val fields = PyUrl.query(request.target)
+        val key = fields["key"]
+        if (key == null && Py.asciiLower(Py.strip(request.headers["sec-fetch-site"].orEmpty())) == "cross-site") {
             throw Refused(403, "Not here", "This audio plays on caracole's own pages alone.")
         }
-        val fields = PyUrl.query(request.target)
         val id = Py.strip(fields["song"].orEmpty()).toLongOrNull()
             ?: throw Refused(400, "Not a song", "Which song? The address names none.")
         val song = parts.database.read { db -> Songs.byId(db, id) }
@@ -120,11 +126,15 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         if (fields["v"]?.let { it != AudioStore.markOf(song) } == true) {
             throw Refused(404, "No audio", "That recording isn't the song's any more. Reload the page.")
         }
+        if (key != null && !recordings.opens(song, key)) {
+            throw Refused(404, "No audio", "That recording isn't the song's any more. Reload its sheet.")
+        }
         val file = song.audioPath?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isFile }
             ?: throw Refused(404, "No audio", NOT_HERE_NOW)
         val size = measure(file)
         val kind = AudioStore.typeOf(file.name) ?: "application/octet-stream"
         val headers = mutableListOf("Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
+        if (key != null) headers.add("Cross-Origin-Resource-Policy" to "cross-origin")
         val range = RANGE.matchEntire(Py.strip(request.headers["range"].orEmpty()))
         if (range == null || range.value == "bytes=-") {  // none, or one this route doesn't read (several)
             return Response(200, Body.FromFile(file, size), (listOf("Content-Type" to kind) + headers).toMutableList())
