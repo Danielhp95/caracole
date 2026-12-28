@@ -28,6 +28,8 @@ Description: |-
     (key, capo, chord diagrams, harmony, pinyin, strum), kept versions,
     harmonica tabs and songbooks.
   * Guitar Pro on the phone: a file drawn as score and tab and played.
+  * Play along: a song's recording plays on its sheet, the beat, the chord and
+    the line sung lit as it goes.
   * Share to caracole: share a song from a music app to find it or fetch it.
   * Chords from audio: give it a song's audio file and it works out the
     chords and the beats on the phone, under the lyrics it finds. It needs
