@@ -112,6 +112,7 @@
     const from = typeof recording.from === "string" ? recording.from : "";
     let come = !from;
     const now = () => (state === "closed" ? 0 : audio.currentTime * 1000);
+    const here = () => (dragged === null ? now() : dragged);
     const length = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Number(recording.seconds) || 0);
     const beatAt = (ms) => {
       let low = 0, high = beats.length;  // the first beat after ms
@@ -184,7 +185,7 @@
     };
     const tick = () => {
       if (state === "closed") return;
-      const ms = dragged === null ? now() : dragged, beat = beatAt(ms), sought = leapt || dragged !== null;
+      const ms = here(), beat = beatAt(ms), sought = leapt || dragged !== null;
       leapt = false;
       light(beat);
       if (Math.floor(ms / 1000) !== second) {
@@ -203,18 +204,17 @@
       slider.disabled = !seconds;
       second = -1;
     };
+    // Its rows laid out for its width, then its height: each is 0 while it is hidden.
     let height = 0;
     const fit = () => {
-      const tall = state === "closed" ? 0 : el.offsetHeight;
-      if (tall && shown) {
-        const holds = ROOM[strip.clientWidth >= WIDE ? 1 : 0];
-        if (holds !== room) {
-          room = holds;
-          laid = rowsOf(bars, beats.length, room);
-          top = -1;
-          tick();
-        }
+      const across = strip.clientWidth, holds = ROOM[across >= WIDE ? 1 : 0];
+      if (across && holds !== room) {
+        room = holds;
+        laid = rowsOf(bars, beats.length, room);
+        top = -1;
+        light(beatAt(here()));
       }
+      const tall = el.offsetHeight;
       if (tall === height) return;
       height = tall;
       if (tall) doc.style.setProperty("--player", tall + "px");
@@ -282,8 +282,8 @@
         audio.src = recording.src;
         measure();
         say();
+        fit();  // before the page is told: the two lay all of it out again, once
         play();
-        fit();
       } else if (state === "paused") play();
     };
     const close = () => {
