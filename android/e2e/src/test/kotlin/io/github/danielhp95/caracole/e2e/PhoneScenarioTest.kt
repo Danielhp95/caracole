@@ -17,6 +17,7 @@ import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.core.ug.SheetVersions
 import io.github.danielhp95.caracole.mirror.Gate
 import io.github.danielhp95.caracole.mirror.ServerAddress
+import io.github.danielhp95.caracole.server.files.Mp3
 import io.github.danielhp95.caracole.server.files.PhoneGate
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.PhoneDeps
@@ -1129,13 +1130,14 @@ class PhoneScenarioTest {
         val page = phone.mirror.manifest()!!.entries
             .single { it.unit == HEARD.unit && it.path.endsWith("/sheet (auto).html") }
         val written = File(computer, page.path).readBytes()
-        val clip = RecordedChordModels().clip
+        val clip = File(phone.home, "clip.mp3").apply { writeBytes(RecordedChordModels().clip) }
+        val sound = Mp3.headOf(clip)!!.let { it.head + clip.readBytes().drop(it.begins.toInt()) }  // as a sheet's MP3 is sent
         fun plays(): JsonObject {
             val served = phone.get("/" + quotePath(page.path))
             assertEquals(200, served.status, served.text.take(1000))
             val recording = pageData(served.text, "recording")
             assertTrue(served.bytes.contentEquals(Recorded.filled(written) { recording }), "the re-laid sheet's page served")
-            assertTrue(phone.get(recording.text("src")).bytes.contentEquals(clip), "its sound: $recording")
+            assertTrue(phone.get(recording.text("src")).bytes.contentEquals(sound), "its sound: $recording")
             return recording
         }
         val own = plays()

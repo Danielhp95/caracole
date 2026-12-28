@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.viewer.testing.replays.HarptabReplay
 import org.junit.Test
+import java.lang.management.ManagementFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -36,9 +37,10 @@ class LayoutTest {
     }
 
     @Test fun aWordWithManyHolesInsideNeverTakesLong() {
-        val started = System.nanoTime()
+        val spent = ManagementFactory.getThreadMXBean() // this thread's own: the computer may be busy
+        val started = spent.currentThreadCpuTime
         val parts = row(List(30) { "4" }.joinToString(" "), "a" + "bcdefghijklmnopqrstuvwxyz".repeat(3))
-        assertTrue(System.nanoTime() - started < 2_000_000_000L)
+        assertTrue(spent.currentThreadCpuTime - started < 2_000_000_000L)
         assertEquals(30, parts.sumOf { it.first.size })
     }
 

@@ -610,7 +610,7 @@ class AudioStoreTest {
         assertEquals(listOf(".upload-${up.id}.kept"), w.markers())
         val other = w.stage(wav, "other.wav") // every staged upload no job names goes, never a marker
         assertEquals(listOf(".upload-${up.id}.kept"), w.markers())
-        assertEquals(listOf(other.id), w.store.sweep(emptySet(), other.at + AudioStore.EXPIRES + 1))
+        assertEquals(listOf(other.id), w.store.sweep(emptySet(), other.at + AudioStore.EXPIRES + 60)) // its file's own time: later
         assertEquals(kept, w.store.marked(up.id)!!.file)
         kept.delete()
         w.store.sweep(emptySet(), clock)
