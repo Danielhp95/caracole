@@ -80,6 +80,8 @@ SET: dict[str, tuple[tuple[str, ...], float | None]] = {
 
 LEFT_OUT: dict[str, str] = {
     "CorpusOnDeviceTest": "the corpus's areas: device-test.sh --area NAMES (autochords in the ml shell)",
+    "RecordingTest": "a computer whose library has a recording, the demo one: nix develop -c python -m "
+                     "tests.helpers.demo_library DIR, then device-test.sh RecordingTest=DIR",
     "YouTubeBenchTest": ":youtube's APK and the clip's server: device-test.sh --youtube",
     "YtDlpEngineTest": ":youtube's APK and the clip's server: device-test.sh --youtube",
     "ModelsTest": "the ml shell's build, whose :ml carries the real pins (it fails in the default build, 2026-12-04): "

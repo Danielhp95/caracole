@@ -17,7 +17,18 @@ import io.github.danielhp95.caracole.Pages.shot
 import io.github.danielhp95.caracole.Pages.tapElement
 import io.github.danielhp95.caracole.Pages.url
 import io.github.danielhp95.caracole.Pages.waitUntil
+import io.github.danielhp95.caracole.PlayedSheet.AUDIO
+import io.github.danielhp95.caracole.PlayedSheet.RECORDING
+import io.github.danielhp95.caracole.PlayedSheet.clock
+import io.github.danielhp95.caracole.PlayedSheet.followed
+import io.github.danielhp95.caracole.PlayedSheet.open
+import io.github.danielhp95.caracole.PlayedSheet.opened
+import io.github.danielhp95.caracole.PlayedSheet.play
+import io.github.danielhp95.caracole.PlayedSheet.sounding
+import io.github.danielhp95.caracole.core.sync.KnownComputer
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,15 +88,27 @@ class RecordingTest {
             play(main)
             found.put("sounds after ms", System.currentTimeMillis() - pressed)
             assertEquals("kept on the phone", 1, kept.listFiles().orEmpty().size)
-            waitUntil("the screen kept on") { evaluate(main, "document.documentElement.dataset.awake") == "1" }
+            waitUntil("the screen kept on") { "MainActivity" in shell("dumpsys window").lines().single { "mHoldScreenWindow" in it } }
             found.put("the light", followed(main))
             shot("recording-playing", hold)
         }
-        Settings(context).server = "http://10.0.2.2:9"  // nothing answers there
+        val gone = "http://10.0.2.2:9"  // the same computer, and nothing answers there
+        Caracole.phone(context).parts.database.writeBlocking { db ->
+            db.kvSetJson(KnownComputer.KV, JsonObject(db.kvGetJson(KnownComputer.KV) as JsonObject + ("address" to JsonPrimitive(gone))))
+        }
+        Settings(context).server = gone
         ActivityScenario.launch(MainActivity::class.java).use { main ->
             open(main, SHEET)
             assertEquals("on the phone now", null, evaluate(main, "$RECORDING.from || null"))
             play(main)
+            kept.deleteRecursively()
+            open(main, "")
+            open(main, SHEET)
+            tapElement(main, "#play")
+            waitUntil("it says whom it can't be got from") {
+                evaluate(main, "document.getElementById('player').dataset.state") == "paused" &&
+                    "Computer" in evaluate(main, "document.getElementById('player-said').textContent") as String
+            }
         }
     }
 
@@ -183,8 +206,25 @@ class RecordingTest {
         }
     }
 
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+            .use { it.readBytes().toString(Charsets.UTF_8) }
+
+    private companion object {
+        const val TAG = "CaracoleRecordingTest"
+        const val SHEET = "Traditional/Shenandoah/sheet.html"
+        const val TILE = ".tile-recording"
+    }
+}
+
+/** A sheet's page in the app and the recording on it, for the tests that play one ([RecordingTest], and a sheet the
+ * phone made itself: ChordsEndToEndTest). */
+internal object PlayedSheet {
+    const val AUDIO = "document.querySelector('audio')"
+    const val RECORDING = "JSON.parse(document.getElementById('recording').textContent)"
+
     /** The page at [path] of the phone's library, loaded whole. */
-    private fun open(main: ActivityScenario<MainActivity>, path: String) {
+    fun open(main: ActivityScenario<MainActivity>, path: String) {
         waitUntil("the library page") { url(main).startsWith(Pages.origin()) }
         main.onActivity { it.findViewById<WebView>(R.id.web).loadUrl(Pages.address(path)) }
         opened(main, path)
@@ -192,7 +232,7 @@ class RecordingTest {
 
     /** The page at [path] in the WebView, its script run: asked of the page itself, as the WebView names the new
      * address while the page left still answers. */
-    private fun opened(main: ActivityScenario<MainActivity>, path: String) {
+    fun opened(main: ActivityScenario<MainActivity>, path: String) {
         val address = JSONObject.quote(Pages.address(path))
         waitUntil("$path open", 60_000) {
             evaluate(main, "location.href.split('#')[0] === $address && document.readyState === 'complete'") == true
@@ -200,27 +240,27 @@ class RecordingTest {
     }
 
     /** Play pressed on the sheet shown, until its recording sounds. */
-    private fun play(main: ActivityScenario<MainActivity>) {
+    fun play(main: ActivityScenario<MainActivity>) {
         tapElement(main, "#play")
         waitUntil("the recording sounding", 60_000) { sounding(main) }
     }
 
     /** Whether the page's `<audio>` plays, its clock moving. */
-    private fun sounding(main: ActivityScenario<MainActivity>): Boolean {
+    fun sounding(main: ActivityScenario<MainActivity>): Boolean {
         if (evaluate(main, "!!$AUDIO && !$AUDIO.paused && !$AUDIO.error") != true) return false
         val at = clock(main)
         Thread.sleep(300)
         return clock(main) > at
     }
 
-    private fun clock(main: ActivityScenario<MainActivity>): Double = (evaluate(main, "$AUDIO.currentTime") as Number).toDouble()
+    fun clock(main: ActivityScenario<MainActivity>): Double = (evaluate(main, "$AUDIO.currentTime") as Number).toDouble()
 
     /**
      * The light against the sound's own clock, a look a frame for four seconds: how many frames, how many beats went
      * by, and for how long at most the beat lit was another than the one sounding, which must stay under a tenth of a
      * second.
      */
-    private fun followed(main: ActivityScenario<MainActivity>): JSONObject {
+    fun followed(main: ActivityScenario<MainActivity>): JSONObject {
         evaluate(main, """(() => { const audio = $AUDIO, beats = $RECORDING.beats, seen = new Set(), from = performance.now();
             const out = window.__followed = { frames: 0, late: 0, worst: 0, done: false };
             let since = null;
@@ -246,17 +286,5 @@ class RecordingTest {
         assertTrue("the beats went by: $out", out.getInt("beats") >= 4)
         assertTrue("the light keeps to the sound: $out", out.getDouble("worst") < 100)
         return out
-    }
-
-    private fun shell(command: String): String =
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes().toString(Charsets.UTF_8) }
-
-    private companion object {
-        const val TAG = "CaracoleRecordingTest"
-        const val SHEET = "Traditional/Shenandoah/sheet.html"
-        const val AUDIO = "document.querySelector('audio')"
-        const val TILE = ".tile-recording"
-        const val RECORDING = "JSON.parse(document.getElementById('recording').textContent)"
     }
 }

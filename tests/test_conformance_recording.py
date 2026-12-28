@@ -41,7 +41,7 @@ from caracole.viewer.page import RECORDING_PLACE
 MADE_BY = "tests/test_conformance_recording.py"
 VECTOR = VECTORS / "web" / "recording.jsonl"
 ADDED = "2026-12-27T10:00:00Z"
-TIME_NS = 1_798_365_600_123_456_789
+TIME_NS = 1_798_365_600_000_000_000  # a whole second: Android's java.nio.file.Files reads no finer time
 WORDS = ["Paper boats are drifting", "Nobody counts the hours", "Lanterns sway in the harbour", "Morning comes too early"]
 BEATS = [0.0, 0.52, 0.98, 1.51, 2.0, 2.47, 3.02, 3.5, 4.0, 4.55, 5.0, 5.48, 6.0, 6.51, 7.03, 7.5, 8.0]
 HEARD = Heard([ChordSegment(2.0 * k, 2.0 * k + 2, name) for k, name in enumerate(("G", "D", "Em", "C"))], BEATS, BEATS[::4], 8.0)

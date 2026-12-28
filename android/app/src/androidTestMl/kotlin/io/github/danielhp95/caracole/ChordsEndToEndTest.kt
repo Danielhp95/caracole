@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.os.Bundle
 import android.os.Process
 import android.util.Log
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.danielhp95.caracole.autochords.Checkpoints
@@ -72,6 +73,7 @@ import kotlin.concurrent.thread
  *   of that clip (vectors/autochords/models.jsonl, its thresholds the records' meta), its beats at B1's F;
  * - the job's requests LRCLIB's alone (the fake server's log), the version's maker (`made_on`, `made_by`, `models`,
  *   `runtime`), the song's checkpoints gone once heard;
+ * - the clip played on that sheet, its beats lit as they come ([PlayedSheet]);
  * - the `:ml` process killed mid-job fails it in words (a setup failure: Try again) while the library page answers;
  * - what `waiting` throws comes out of `hear` as itself, the `:ml` process gone after; and one hearing at a time.
  */
@@ -154,6 +156,14 @@ class ChordsEndToEndTest {
         assertTrue("the song's audio kept: $kept", kept != null && File(kept).isFile)
         assertTrue(!Checkpoints.of(work(phone), File(kept!!)).folder.exists())
         Pages.waitUntil("the :ml process gone", 15_000) { mlPid() == null }
+
+        // Its sheet plays the clip it was made of, lit by the beats heard here: no computer to get it from.
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            PlayedSheet.open(main, "$ARTIST/$TITLE/sheet (auto).html")
+            assertNull(Pages.evaluate(main, "${PlayedSheet.RECORDING}.from || null"))
+            PlayedSheet.play(main)
+            report("its recording played, the light: ${PlayedSheet.followed(main)}")
+        }
     }
 
     @Test fun theMlProcessKilledMidJobFailsItInWordsWhileTheLibraryPageAnswers() {
