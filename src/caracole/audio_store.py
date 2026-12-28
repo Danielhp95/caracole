@@ -77,6 +77,11 @@ EXPIRES = 3600.0  # seconds a staged upload no job names is left before it is sw
 _CHUNK = 1 << 20
 HEAD = 64  # the bytes ``sniff`` reads
 FORMATS = {"MP3": ".mp3", "M4A": ".m4a", "FLAC": ".flac", "WAV": ".wav", "Ogg": ".ogg", "AIFF": ".aiff"}
+# A song's recording by its type, as a browser's <audio> plays it (``FORMATS``' names and a purchase's): what caracole
+# serve sends it as (web/audio_routes.py), and what a sheet's page may play (web/recording.py). None plays an AIFF.
+AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".aac": "audio/aac",
+               ".flac": "audio/flac", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg",
+               ".wav": "audio/wav", ".webm": "audio/webm"}
 # The mutagen classes that read each format, tried in order.
 _READERS = {
     "MP3": (("mutagen.mp3", "EasyMP3"),),

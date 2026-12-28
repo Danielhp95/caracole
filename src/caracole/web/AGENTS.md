@@ -244,16 +244,22 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     audio is; its transcription offers read again as after a YouTube sheet (`offerAfter`). The served page never lets a
     drop load another page (library.js `keepDrops`): a file dropped where nothing takes it, or a link or text outside a
     field, is taken and nothing done; into a field a drop is the browser's. test_web_page_audio.py.
-- **audio_routes.py**'s `GET /audio/song?song=ID` (`song_audio`, the owner's card pass of 2026-12-01): a song's own
-  audio, read-only, for its card's drawer's ▶ (library.js `playButton`, one `<audio>`, the served page's policy
-  `media-src 'self'`): the file its record names (`audio_path`), never a path from the request, and only the song's
-  own audio, what `_auto_audio` marks as here, never YouTube's (`youtube_fetch.videos_by_audio`, the review of
+- **audio_routes.py**'s `GET /audio/song?song=ID` (`song_audio`, the owner's card pass of 2026-12-01): a song's
+  recording, read-only, for its card's drawer's ▶ (library.js `playButton`, one `<audio>`, the served page's policy
+  `media-src 'self'`): the file its record names (`audio_path`), never a path from the request, a video's sound among
+  them since 2026-12-27 (the owner: "press play and have the audio of the video"; never before, the review of
   2026-12-01); 403 to another site's page (`Sec-Fetch-Site: cross-site`: its `<audio>` neither plays the files nor
-  learns which songs have audio); its audio type (`AUDIO_TYPES`), `Accept-Ranges: bytes`, 206 for one `Range`
-  (`RANGE_MOST`, 1 MiB, at most; several: the whole file), sized by the bytes read; 416, with no audio type, past its
-  end or past what is there now; 404 no song, no audio of its own or its file gone, before or as it is read;
-  `Cache-Control: no-store`; nothing written, the audio never in the library. The
-  phone's AudioRoutes answers it alike (AudioSongRouteTest; test_web_audio_play.py the computer's). The card's
+  learns which songs have audio); its audio type (`audio_store.AUDIO_TYPES`), `Accept-Ranges: bytes`, 206 for one
+  `Range` (`RANGE_MOST`, 1 MiB, at most; several: the whole file), sized by the bytes read; 416, with no audio type,
+  past its end or past what is there now; 404 no song, no recording or its file gone, before or as it is read;
+  `Cache-Control: no-store`; nothing written, the audio never in the library.
+  - `&key=`: a sheet's sandbox makes its request another site's (`cross-site`, no cookie, no referrer: tried in Chromium
+    and Firefox 162), so the page is sent with a key (recording.py `key_of`: an HMAC of the song, its file's path, time
+    and size under `WebApp.secret`, made as the server starts). With it the audio goes wherever it is asked from, with
+    `Cross-Origin-Resource-Policy: cross-origin`, without which both browsers give a sandboxed page nothing; any other
+    key 404, so a page never plays a recording given since under the beats of the one before.
+  - The phone's AudioRoutes answers the address with no key alike, but for a video's sound (AudioSongRouteTest;
+    test_web_audio_play.py the computer's), and knows no key: its sheets keep an empty place. The card's
   `autoAudio` (library_page.py `_auto_audio`, the phone's Cards.kt) says what an auto sheet was made from: a video's
   title, length and address, or the file's name, length and whether it is `here`.
 - **ug_link_routes.py** is a UG link pasted into the library page's box: `GET /api/ug/link` (ug/link.py `known`, no
@@ -330,9 +336,26 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   and `count`, "N / M sheets redrawn", which the page says where it asked), `POST /pages/not-now`
   `caracole render --not-now` (`NOT_NOW`), each one at a time, the queue's, as asked for now
   (test_web_pages_design.py); the phone's PagesRoutes answers both, Not now there written at once.
+- **recording.py** puts a song's recording into its sheet's page as `WebApp._written_page` sends it
+  (`WrittenPage.fills`: sheet.html, sheet (auto).html and a kept version's page; never a songbook's, a harmonica tab's
+  or index.html), in the empty place the page keeps, and nowhere else: the page is read and checked first, and its
+  policy is of the bytes in the library.
+  - Its block (the module's docstring) carries the audio's keyed address, type, name and length, and web/follow.py's
+    beats, bars, chords, lines and marks.
+  - What was heard is followed only in the very audio it was heard in (`_heard_in`: the file's SHA-256 against the
+    record's `audio_sha16`, whoever heard it), and a line lights only where the song's timed lyrics are known to be of
+    that recording (`_shift`). Otherwise the page plays without them: nothing is guessed.
+  - The recording is an extra: whatever goes wrong with it is logged and the page sent as written.
+  - test_web_recording.py.
+- **follow.py** is what the page follows the recording by, from what was heard (`raw["heard"]`) and the page's own
+  chords and lines: pure (no database, no file), so that test_web_follow.py tries it on beats of every kind.
+  - The beats and bars are the sheet's (autochords/merge.py's grid and bar starts, called), each at the time it was
+    heard: never a tempo, so uneven beats and bars of 1 to 5 are followed as they are.
+  - A heard chord is named as the sheet writes it (`offset`, `_named`), and a sheet's own chord lights only on a line
+    whose chords are the ones heard while it is sung (`marks_of`).
 - **offline_routes.py** is `GET /api/offline`, the manifest caracole's Android app copies the library by (read-only:
-  each file the written index.html links to, as `WebApp._file` sends it now, its bytes' SHA-256 and its headers;
-  test_web_offline.py).
+  each file the written index.html links to, as it is in the library, its bytes' SHA-256 and its headers; a sheet's page
+  by an address ending in `?as=written`, since a browser is sent it filled, recording.py; test_web_offline.py).
 - **peer_routes.py** is `GET /api/peer/state`, this library's units for another caracole to compare, with the schema
   its database is at (`schema`), what it agreed on with the asker and the answers its imports of the asker's files
   kept (`kept`), the settings a phone takes (`settings`, politeness.py) and the form token (no wider than a

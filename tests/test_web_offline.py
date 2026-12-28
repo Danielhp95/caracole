@@ -158,8 +158,11 @@ def test_the_addresses_are_the_paths_percent_encoded(app, conn, cfg):
     write_pages(conn, cfg)
     urls = {entry["path"]: entry["url"] for entry in manifest(app)["files"]}
     assert urls[f"{FOLDER}/sheet.pdf"] == "/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/sheet.pdf"
-    assert urls[f"{AUTO}/sheet (auto).html"] == "/Placeholder%20Band/Synthetic%20Song/sheet%20%28auto%29.html"
-    assert urls["Guns N' Roses/100% #1 Hit/sheet.html"] == "/Guns%20N%27%20Roses/100%25%20%231%20Hit/sheet.html"
+    # a sheet's page as written: a browser is sent it with the song's recording, which a copy has no server to play from
+    assert (urls[f"{AUTO}/sheet (auto).html"]
+            == "/Placeholder%20Band/Synthetic%20Song/sheet%20%28auto%29.html?as=written")
+    assert (urls["Guns N' Roses/100% #1 Hit/sheet.html"]
+            == "/Guns%20N%27%20Roses/100%25%20%231%20Hit/sheet.html?as=written")
     for path, url in urls.items():
         assert path and not path.startswith("/") and "\\" not in path and "\x00" not in path
         assert not {".", "..", ""} & set(path.split("/"))

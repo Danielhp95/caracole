@@ -56,6 +56,8 @@ A small server from the standard library (``http.server``), in these parts:
   made again over them: ``caracole transcribe`` queued) and audio_routes.py (an audio file uploaded, staged by
   audio_store.py, and its song's auto sheet: ``caracole audio --upload`` queued).
   pages.py: the pages it writes itself (a song's picker, Remove's question, errors).
+- recording.py: a sheet's page sent with its song's recording in the empty place it keeps, and follow.py: the beats,
+  chords and lines the page follows it by, from what was heard in it.
 - songbooks.py: the songbook forms, each queued as its ``caracole songbook``
   command (songbook_routes.py). Each songbook's page is one of the pages
   caracole wrote that app.py's ``written_pages`` serves.

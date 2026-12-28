@@ -126,8 +126,9 @@ def test_no_song_no_audio_or_its_file_gone_is_not_found_and_no_path_is_read(conn
         assert (response.body or b"") != secret.read_bytes()
 
 
-def test_youtubes_audio_is_never_served_only_the_songs_own(conn, cfg):
-    # What _auto_audio marks as here alone (the review of 2026-12-01, M1): the audio YouTube gave stays in the cache.
+def test_a_videos_sound_is_played_back_too(conn, cfg):
+    # The owner, 2026-12-27: "press play and have the audio of the video [...] to be played" (until then never served:
+    # the review of 2026-12-01, M1). It stays in the cache folder.
     song = auto_song(conn, cfg)
     video = cfg.cache_dir / "youtube" / "x.m4a"
     video.parent.mkdir(parents=True, exist_ok=True)
@@ -135,7 +136,10 @@ def test_youtubes_audio_is_never_served_only_the_songs_own(conn, cfg):
     update_song(conn, song.id, audio_path=str(video))
     kv_set_json(conn, f"youtube:{song.id}", {"audio": str(video), "video": {
         "id": "dQw4w9WgXcQ", "title": "Greensleeves", "channel": "c", "duration": 192.4}})
-    assert get(app_for(cfg), f"/audio/song?song={song.id}").status == 404
+    answer = get(app_for(cfg), f"/audio/song?song={song.id}", range="bytes=0-")
+    assert (answer.status, answer.body, header(answer, "Content-Type")) == (206, b"\0" * 64, "audio/mp4")
+    assert get(app_for(cfg), f"/audio/song?song={song.id}", range="bytes=0-",
+               **{"sec-fetch-site": "cross-site"}).status == 403
 
 
 def test_another_sites_audio_element_gets_nothing(conn, cfg):

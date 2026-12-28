@@ -11,7 +11,7 @@ the songbooks' pages, the PDFs), from a copy on the phone that it brings up to d
     {"format": 1, "start": "index.html", "files": [
         {"path": "index.html", "url": "/offline/index.html", "size": 81234, "sha256": "<64 hex>",
          "type": "text/html; charset=utf-8", "headers": {"Content-Security-Policy": "...", ...}},
-        {"path": "Estopa/Tu calorro/sheet.html", "url": "/Estopa/Tu%20calorro/sheet.html", ...,
+        {"path": "Estopa/Tu calorro/sheet.html", "url": "/Estopa/Tu%20calorro/sheet.html?as=written", ...,
          "unit": "song/estopa/tu-calorro", "digest": "<64 hex>"}, ...]}
 
 ``format`` changes only with the manifest's shape. The files: the library page (``start``) first, then, by path,
@@ -29,7 +29,9 @@ Each entry is the file as a GET of its ``url`` answers it now, made by the same 
 browser treats it (``HEADERS``): a written page's Content-Security-Policy, the sandbox in it, and every answer's
 ``Referrer-Policy`` and ``X-Content-Type-Options``. A ``path`` is the file's in the library, ``/``-separated and
 decoded, as the pages link each other, so the copy's links resolve as the folder's do; a ``url``, the path
-percent-encoded. The same library gives the same answer.
+percent-encoded, and after a sheet's page ``?as=written``: a browser is sent that page with its song's recording in it
+(recording.py), at an address only this server answers, and another each time it starts, where a copy needs the page
+as it is in the library. The same library gives the same answer.
 
 Each file of a song or a songbook names the sync unit it is made from (peer_sync.py), so that a phone whose own
 caracole changed or removed the song since serves the computer's page no longer: ``unit``, ``song/<identity key>``
@@ -65,7 +67,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 from urllib.parse import quote
 
-from caracole.web.app import Response, Route, WebApp, json_response, route_for
+from caracole.web.app import AS_WRITTEN, Response, Route, WebApp, json_response, route_for, written_page
 from caracole.web.pages import Refused
 
 FORMAT = 1
@@ -113,9 +115,12 @@ def manifest_of(app: WebApp) -> dict[str, Any]:
             continue
         if route_for("GET", f"/{path}") is not None:  # its address is another route's
             continue
-        response = app._file(f"/{path}")
+        response = app._file(f"/{path}", as_written=True)
         if response.status == 200:
             url = "/" + "/".join(quote(part, safe="") for part in parts)
+            page = written_page(parts[-1])
+            if page is not None and page.fills is not None:
+                url += f"?as={AS_WRITTEN}"
             files.append(_entry(path, url, response) | units.of(parts))
     return {"format": FORMAT, "start": PAGE_NAME, "files": files}
 
@@ -135,7 +140,8 @@ def library_pages(cfg) -> tuple[dict[str, Any], Callable[[str], bytes]] | None:
     urls = {entry["path"]: entry["url"] for entry in listed["files"]}
 
     def fetch(path: str) -> bytes:
-        response = WebApp.finish(start_page(app) if urls.get(path) == START else app._file(f"/{path}"))
+        response = WebApp.finish(start_page(app) if urls.get(path) == START
+                                 else app._file(f"/{path}", as_written=True))
         if response.status != 200:
             raise OSError(f"{path} isn't sent now")
         return response.body

@@ -101,17 +101,21 @@ def following(drawn, heard, timed, shift) -> dict      # beats, bars, chords, li
 ## Task 3: The recording's address and what fills the place (`web/recording.py`)
 
 ```python
-AUDIO_TYPES, audio_type(path) -> str | None            # audio_store.py, audio_routes.py's table moved
-def key(secret: str, song: Song, path: Path) -> str | None      # HMAC-SHA256 of id, path, mtime_ns, size
-def recording_of(app, conn, song, page: bytes) -> dict | None
-def filled(app, conn, folder: tuple[str, ...], page: bytes) -> bytes
+AUDIO_TYPES                                            # audio_store.py, audio_routes.py's table moved
+def key_of(secret: bytes, song: Song, path: Path, found: os.stat_result) -> str      # HMAC-SHA256: id, path, time, size
+def playable(song: Song) -> tuple[Path, os.stat_result] | tuple[None, None]
+def recording_of(app, conn, song, name: str, page: bytes) -> dict | None
+def filled(app, conn, parts: tuple[str, ...], page: bytes) -> bytes
 ```
 
 - [ ] Tests (`tests/test_web_recording.py`): each kind of audio (bought, given, YouTube's) is played on its sheet; no
       audio, a gone file, a type no browser plays: `null`; the page's bytes but for the place unchanged, and its policy
       still that of its bytes; a page changed on disk is refused as today.
-- [ ] Trust: heard here from this audio; its audio changed since; another caracole's hearing, by the file's SHA-256
-      alone; a human sheet whose auto sheet is retired; lyrics changed since; lyrics that didn't fit; a transcript.
+- [ ] Trust: the record's SHA-256 against the file's, whoever heard it; with none named, heard here and the audio not
+      changed since; a human sheet whose auto sheet is retired; lyrics changed since; lyrics that didn't fit; a
+      transcript.
+- [ ] `/api/offline` and the `.caracole` export get the page as it is in the library: `?as=written` in the manifest's
+      address of each page the server fills, whose size and SHA-256 stay the library's.
 - [ ] The key: right → 200 or 206 with `Cross-Origin-Resource-Policy: cross-origin`, whatever site asks; wrong, or of
       the file before → 404; none → today's rules. YouTube's sound served, `test_web_audio_play.py` saying so now.
 - [ ] `app.py`: `WrittenPage.fills` for sheets' pages; `WebApp.secret`; `_written_page` sends the page filled.

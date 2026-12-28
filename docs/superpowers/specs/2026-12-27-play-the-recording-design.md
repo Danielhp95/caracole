@@ -135,15 +135,17 @@ the recording it has) and `caracole audio --remove --song …`.
   the beats its bar was heard to have, while the recording's times are known.
 - **The auto version outlives its sheet**: when a human sheet retires an auto sheet, what was heard stays in the
   database, and the human sheet follows by it.
-- **Only for the very audio heard.** The times are used when the sheet was made here from the audio the song has now
-  (`autochords_mtime` is `audio_mtime`), or when the file's SHA-256 is the one the record names
-  (`audio_sha16`: a file moved or touched, a sheet the phone made from the same file). Otherwise it plays without beats.
+- **Only for the very audio heard.** The times are used when the file's SHA-256 is the one the record names
+  (`audio_sha16`: whoever heard it, wherever the file lies now). A record older than that name is trusted when it was
+  made here and the song's audio hasn't changed since (`autochords_mtime` is `audio_mtime`). Otherwise the recording
+  plays without beats.
 - **Lines** light by the page's own `sung`, moved to the recording's clock: by the shift the auto sheet found
   (`lyrics_shift`), while the song's timed lyrics are those it was laid over; with no auto version, when the lyrics' and
   the recording's lengths agree within 2 s, the rule auto chords trusts them by. Else no line lights. A chorus the sheet
   writes once lights each time it is sung, where two or more of its lines come back in a row.
 - **Names on a sheet somebody wrote.** Heard chords sound; the sheet writes shapes, under a capo or in another key. The
-  offset taken is the capo's, unless another makes clearly more of the time heard fall on chords the sheet writes. A
+  offset taken is the capo's, unless another makes clearly more of the time heard fall on chords the sheet writes, three
+  kinds of them at least (a sheet of two chords fits too many keys to say). A
   chord heard is called by the sheet's own name where the sheet writes it, or writes its root and third (Am for the Am7
   heard), so that strip, card and sheet say one name; else as heard. The strip follows the sheet's − and +, its capo and
   its naming.
@@ -158,6 +160,10 @@ the recording it has) and `caracole audio --remove --song …`.
   caracole wrote: the audio's address, type and length, the beats, the bars, the chords and the shift. So nothing is
   written again when a recording comes or goes, no address reaches a synced folder, and a file opened from disk, or the
   app's copy, finds `null` and shows no Play. Nothing there is dead.
+- **The app copies the page as written.** `/api/offline` lists each file by its size and SHA-256, and the app fetches it
+  from this server: a filled page would put a dead Play in the copy, and another key, so another page to fetch, at each
+  start of the server. So a sheet's address in that list ends in `?as=written`, which sends the library's own bytes; the
+  app installed today follows it as it is.
 - **The policy** gains `media-src 'self'`: the one thing a sheet may load, and only from the server that sent it. The
   root AGENTS.md's "the one page that loads anything from caracole serve is the Guitar Pro page" is amended to say so.
 - **The address carries a key.** A sheet runs in a sandbox, an origin of its own: its request for the audio comes

@@ -110,6 +110,7 @@ _COMMON_HEADERS = [
 ]
 FRAMES = "frame-ancestors 'none'"
 HTML = "text/html; charset=utf-8"
+AS_WRITTEN = "written"  # a page's address with ``?as=written``: the page in the library, with nothing put in it
 QUEUE_FULL = "The queue is full. Try again once it empties."
 NO_SUCH_SONG = "That song isn't in the library."
 # A form that names a song by its id, sent from a page that knew another song by that id (songs.id is given again
@@ -321,6 +322,7 @@ class WebApp:
         self.library_name = LibraryName(cfg.library_name, badge)
         self.allowed = allowed
         self.csrf = csrf or secrets.token_urlsafe(32)
+        self.secret = secrets.token_bytes(32)  # what a recording's address is keyed with (recording.py), told to no one
         self.timers = timers  # the library page script's, for the tests alone (``WebControls.timers``)
         # Whether the pages may send LaCuerda's own search (search_routes.py): False for the tests alone that drive
         # the pages for something else, whose queue it would join; caracole serve never sets it.
@@ -410,7 +412,7 @@ class WebApp:
             route = route_for("GET", path)
             if route is not None:
                 return (route.script_only and self._script_read_refused(request)) or route.answer(self, request)
-            return self._file(path)
+            return self._file(path, as_written=query(request).get("as") == [AS_WRITTEN])
         if method == "POST":
             route = route_for("POST", path)
             if route is None:
@@ -563,14 +565,17 @@ class WebApp:
 
     # --- the library's files, and the pages caracole wrote there -----------------------------------
 
-    def _file(self, path: str) -> Response:
+    def _file(self, path: str, *, as_written: bool = False) -> Response:
+        """The library's file at ``path``; ``as_written``, a page caracole fills as it sends it (a sheet's, with its
+        song's recording: ``WrittenPage.fills``) as it is in the library, for a copy that has no server of its own
+        (offline_routes.py)."""
         try:
             if not path.startswith("/"):
                 raise NotServed(path)
             page = written_page(path.rsplit("/", 1)[-1])
             if page is not None:
                 try:
-                    return self._written_page(path[1:], page)
+                    return self._written_page(path[1:], page, as_written)
                 except NotServed:  # index.html links it all the same: say why it isn't sent
                     return self.message(404, "Not sent", page.refused)
             data, kind, download = read_library_file(self.cfg.library_dir, path[1:],
@@ -598,14 +603,17 @@ class WebApp:
         song = songs[0] if songs else None
         return content_disposition(download_name(song.artist, clean_title(song.title), name) if song else name)
 
-    def _written_page(self, path: str, page: WrittenPage) -> Response:
+    def _written_page(self, path: str, page: WrittenPage, as_written: bool = False) -> Response:
         """A page caracole wrote into the library, while it is still as written
-        (``files.read_written_page``), with its kind's Content-Security-Policy; NotServed otherwise."""
+        (``files.read_written_page``), with its kind's Content-Security-Policy, and what its kind is sent with
+        (``WrittenPage.fills``) unless it is asked for ``as_written``; NotServed otherwise."""
         library_dir = self.cfg.library_dir
         with self.db() as conn:
             data = read_written_page(library_dir, path, lambda parts: page.written(conn, library_dir, parts),
                                      hidden=(self.cfg.state_dir, self.cfg.cache_dir))
-        csp = f"{page.csp(data)}; {FRAMES}"  # the policy of these very bytes, not this caracole's
+            csp = f"{page.csp(data)}; {FRAMES}"  # the policy of these very bytes, not this caracole's
+            if page.fills is not None and not as_written:
+                data = page.fills(self, conn, tuple(path.split("/")), data)
         return Response(200, data, [("Content-Type", HTML), ("Content-Security-Policy", csp)])
 
 
@@ -621,12 +629,15 @@ class WrittenPage:
     older caracole carries the hashes of that one's script and style, which a policy built by
     this one wouldn't allow. Those bytes are caracole's own, so reading them is safe.
     ``refused`` is what the 404 says for a page by its name that isn't served: index.html
-    links any file there, whatever it holds.
+    links any file there, whatever it holds. ``fills``, for a sheet's page, gives the bytes it is
+    sent with, its song's recording in the empty place it keeps (recording.py ``filled``): from the
+    server, the database, the path's parts and the page as written.
     """
 
     written: Callable[[sqlite3.Connection, Path, tuple[str, ...]], list[tuple[str, int]]]
     csp: Callable[[bytes], str]
     refused: str
+    fills: Callable[[WebApp, sqlite3.Connection, tuple[str, ...], bytes], bytes] | None = None
 
 
 def written_pages() -> dict[str, WrittenPage]:
@@ -643,8 +654,9 @@ def written_pages() -> dict[str, WrittenPage]:
     from caracole.render import AUTO_OUTPUTS, HUMAN_OUTPUTS
     from caracole.viewer import viewer_csp
     from caracole.viewer.book import songbook_csp
+    from caracole.web.recording import filled
 
-    viewer = WrittenPage(_viewers_written, viewer_csp, _VIEWER_REFUSED)
+    viewer = WrittenPage(_viewers_written, viewer_csp, _VIEWER_REFUSED, filled)
     return {HUMAN_OUTPUTS[2]: viewer, AUTO_OUTPUTS[2]: viewer,  # "sheet.html", "sheet (auto).html"
             songbook.HTML_NAME: WrittenPage(songbook.pages_written, songbook_csp, songbook.PAGE_REFUSED),
             library_page.PAGE_NAME: WrittenPage(library_page.pages_written, library_page.page_csp,
@@ -668,8 +680,9 @@ def written_page(name: str) -> WrittenPage | None:
     page = written_pages().get(name)
     if page is None and version_page_tab(name) is not None:
         from caracole.viewer import viewer_csp
+        from caracole.web.recording import filled
 
-        page = WrittenPage(_viewers_written, viewer_csp, _VERSION_REFUSED)
+        page = WrittenPage(_viewers_written, viewer_csp, _VERSION_REFUSED, filled)
     if page is None and harmonica_page_number(name) is not None:
         from caracole.viewer import viewer_csp
 
