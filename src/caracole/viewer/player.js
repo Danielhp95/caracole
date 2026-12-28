@@ -6,9 +6,11 @@
   // serve or the Android app's server sent the page, with the recording in its empty place (#recording,
   // web/recording.py): a page from its file holds null there and shows nothing of this.
   //
-  // The clock is the audio element's own (currentTime), asked every frame while it plays. Nothing is counted beside
-  // it, so nothing drifts: the beat lit is the last one heard at or before it, however uneven the beats are. Nothing is
-  // loaded until Play is pressed, and nothing stays loaded once it is closed.
+  // The clock is the audio element's own (currentTime), and nothing is counted beside it, so nothing drifts: the beat
+  // lit is the last one heard at or before it, however uneven the beats are. It is read every frame from SOON ms before
+  // the next beat, second or change of the sheet's (host.frame), and in between only while the page moves: a frame for
+  // each of the screen's, the whole song long, is a phone's battery. Nothing is loaded until Play is pressed, and
+  // nothing stays loaded once it is closed.
   //
   // The beats stand in two rows, the one being played over the next; at its end the next takes its place and the one
   // after it shows. A row holds whole bars: as many of the song's usual length as go into ROOM's beats, an even number
@@ -29,9 +31,10 @@
   //                            index, or [root, suffix])
   //     host.changed(state)    "playing", "paused" or "closed", as it becomes so
   //     host.sized()           its height changed (--player on <html>, 0 while closed: what stands on it moves)
-  //     host.frame(ms, beat, chord)  where the song is: each frame while it plays, and once at every other move; beat
-  //                            its index in recording.beats, -1 before the first or with none known; chord as name's,
-  //                            null for none
+  //     host.frame(ms, beat, chord, sought)  where the song is, at every look at the clock and at every move; beat its
+  //                            index in recording.beats, -1 before the first or with none known; chord as name's, null
+  //                            for none; sought true where it was gone to, not played to. It answers with the ms the
+  //                            sheet next changes at by itself, ms or less for the very next frame
   //   open()      played from its start, from a press (a browser lets no page begin a sound by itself)
   //   toggle()    paused, or on from there
   //   close()     silent, its place given back
@@ -40,9 +43,11 @@
   //   beats, chords  recording's, read with care: each beat's ms, and [beat, chord] from each beat it changes on
   //   beatAt(ms)  the last beat at or before ms, -1 for none
   //   redraw()    the chords named otherwise, or the window's room another
+  //   look()      the page's room is another: the sheet asked (host.frame) at the next frame, not at the next change
   const doc = document.documentElement;
   const ROOM = [8, 16];  // beats a row holds at most: on a phone, and where a row is WIDE px at least
   const WIDE = 560;
+  const SOON = 50;  // ms: the clock may be a frame behind, the timer that waits late, and the next frame one more on
   const GONE = "Can't reach the recording. Reload the page and try again";
   const list = (value) => (Array.isArray(value) ? value : []);
   const time = (ms) => {
@@ -168,10 +173,19 @@
     };
 
     // --- where it is -------------------------------------------------------------------------------------------------
-    let second = -1;
+    let second = -1, resting = 0, frame = 0;
+    let leapt = false;  // gone elsewhere in the song since the last look
+    const look = (wait) => {  // at the clock again: something changes in ``wait`` ms
+      clearTimeout(resting);
+      cancelAnimationFrame(frame);
+      if (state !== "playing") return;
+      if (wait > SOON) resting = setTimeout(tick, wait - SOON);
+      else frame = requestAnimationFrame(tick);
+    };
     const tick = () => {
       if (state === "closed") return;
-      const ms = dragged === null ? now() : dragged, beat = beatAt(ms);
+      const ms = dragged === null ? now() : dragged, beat = beatAt(ms), sought = leapt || dragged !== null;
+      leapt = false;
       light(beat);
       if (Math.floor(ms / 1000) !== second) {
         second = Math.floor(ms / 1000);
@@ -179,7 +193,8 @@
         if (dragged === null) slider.value = String(second);
         slider.setAttribute("aria-valuetext", time(ms));
       }
-      host.frame(ms, beat, chordOf(beat));
+      const next = host.frame(ms, beat, chordOf(beat), sought);
+      look(Math.min(next, beat + 1 < beats.length ? beats[beat + 1] : Infinity, (second + 1) * 1000) - ms);
     };
     const measure = () => {
       const seconds = length();
@@ -226,25 +241,14 @@
       says.hidden = !says.firstChild;
       strip.hidden = !shown || failed || !come;
     };
-    let turning = false;
-    const turn = () => {
-      if (state !== "playing") {
-        turning = false;
-        return;
-      }
-      tick();
-      requestAnimationFrame(turn);
-    };
     const become = (next) => {
       if (next === state) return;
       state = next;
       el.dataset.state = next;
       go.setAttribute("aria-label", next === "playing" ? "Pause" : "Play");
       host.changed(next);
-      if (next === "playing" && !turning) {
-        turning = true;
-        requestAnimationFrame(turn);
-      } else tick();
+      if (next === "playing") look(0);
+      else tick();
     };
     const fail = () => {
       if (state === "closed") return;
@@ -303,6 +307,7 @@
       if (state === "closed") return;
       // a hair past it: a browser may land just short of the time asked, still in the beat before
       audio.currentTime = Math.max(0, Math.min(length() || Infinity, (ms + (ms > 0 ? 10 : 0)) / 1000));
+      leapt = true;
       tick();
     };
 
@@ -322,6 +327,7 @@
       fit();
     });
     heeds("durationchange", measure);
+    heeds("seeking", () => { leapt = true; });  // by the browser's own controls too
     heeds("seeked", tick);
 
     go.addEventListener("click", toggle);
@@ -342,7 +348,7 @@
     if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(el);
 
     return Object.freeze({ open, toggle, close, seek, now, length: () => length() * 1000, beats, chords, beatAt,
-      isOpen: () => state !== "closed", isPlaying: () => state === "playing",
+      isOpen: () => state !== "closed", isPlaying: () => state === "playing", look: () => look(0),
       redraw() {
         if (state === "closed") return;
         top = -1;

@@ -490,8 +490,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - Play (`#play`, page.py `_with_player`, right before Scroll, whose disc it takes) shows only where `#recording`
     holds a recording this browser plays; it opens `#player` at the window's foot, playing at once. Play and Scroll are
     one or the other, each ending what the other began, as is a strum's sound (`stopPlaying`);
-  - the clock is the `<audio>` element's `currentTime`, asked every frame while it plays: never a timer, a tempo or a
-    count of its own, so the beat lit is the last one heard at or before it, however uneven the beats and the bars;
+  - the clock is the `<audio>` element's `currentTime`, never a tempo or a count of its own, so the beat lit is the last
+    one heard at or before it, however uneven the beats and the bars;
+  - it is asked every frame only from `SOON` ms before the next change (a beat, a second, what `host.frame` answers: the
+    sheet's next line or step) and while the page glides. In between a timer waits (`look`) and nothing is drawn: a
+    frame for each of the screen's, the whole song long, is a phone's battery;
   - `#beats`: two rows of cells, the row played and the next, whole bars of the song's usual length in each
     (`rowsOf`), named by the sheet's own key, capo and transposition (`host.name`); none on a sheet that is a chart
     itself (`host.charted`), whose own cells light. A press on a cell, or the slider, goes there;

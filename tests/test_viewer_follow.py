@@ -112,10 +112,12 @@ def test_the_line_lit_is_the_one_sung_a_chorus_written_once_each_time(conn, cfg,
         b.click("#player-end")
         assert b.wait(f"!{OPEN} && {LIT} === null") and b.js(SOUNDING) == []
 
-    def line_at(seconds):
-        return next((n for at, n in reversed(list(zip(AT, SUNG))) if at <= seconds + 0.006), None)  # LRC's hundredths
+    said = [float(f"{at:.2f}") for at in AT]  # as the lyrics time them, in hundredths
 
-    wrong = [s for s in seen if s[2] not in (line_at(s[0]), line_at(s[1]), line_at(s[1] - 0.012))]
+    def line_at(seconds):
+        return next((n for at, n in reversed(list(zip(said, SUNG))) if at <= seconds), None)
+
+    wrong = [s for s in seen if s[2] not in (line_at(s[0]), line_at(s[1]))]
     assert len(seen) > 60 and wrong == []
 
 

@@ -111,6 +111,31 @@ def test_play_sounds_the_recording_and_the_beat_lit_is_the_one_its_clock_is_in(c
     assert wrong == []
 
 
+FRAMES = """(() => {
+  window.frames = 0;
+  const real = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (f) => real((t) => { frames++; f(t); });
+})()"""
+
+
+@in_chromium
+def test_between_two_beats_the_page_rests(conn, cfg, song, tmp_path):
+    """A frame for each of the screen's, the whole song long, is a phone's battery."""
+    give(conn, cfg, song, played(BARS, beat=1.0))
+    with opened(cfg, tmp_path, before=FRAMES) as b:
+        b.click("#play")
+        assert sounds(b)
+        drawn, lit = b.js(f"""new Promise((done) => {{
+          const was = frames, at = {BEAT};
+          setTimeout(() => done([frames - was, {BEAT} - at]), 3000);
+        }})""")
+        assert lit >= 2 and drawn < 90  # of the screen's 180
+        b.click("#player-go")
+        assert b.wait(f"{AUDIO}.paused")
+        b.js("new Promise((r) => setTimeout(r, 300))")
+        assert b.js("new Promise((r) => { const was = frames; setTimeout(() => r(frames - was), 500); })") == 0
+
+
 @in_chromium
 def test_paused_it_stands_and_goes_on_from_there(conn, cfg, song, tmp_path):
     give(conn, cfg, song, HEARD)
