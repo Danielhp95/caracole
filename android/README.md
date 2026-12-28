@@ -208,7 +208,10 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
 6. Commit `docs/fdroid/` whole and push `main`: `git add docs/fdroid` (its `.gitignore` keeps the keys and `tmp/`
    out). That includes what `fdroid update` writes besides the APK and the index: `repo/diff/` and the app's icon
    under `repo/io.github.danielhp95.caracole/`. The index names them, and F-Droid fails to update from the last
-   index when they're missing. The app's page in F-Droid (its description, screenshots) is `docs/fdroid/metadata/`.
+   index when they're missing. `fdroid update` deletes that icon, `en-US/icon_<hash>.png`, once it has named it, when the
+   file is no hard link to the `icon.png` beside it (a fresh checkout's is none): if `git status` shows it deleted, run
+   `fdroid update` again, which links it (found at 1.8.0). The app's page in F-Droid (its description, screenshots) is
+   `docs/fdroid/metadata/`.
 
 The chord models themselves are no part of the APK: the app downloads beat_this's two converted graphs from this
 repository's GitHub prerelease `models`, and BTC's weights from its authors' repository, at a tap. The owner uploads the
