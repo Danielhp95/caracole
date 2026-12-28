@@ -960,7 +960,7 @@
       const keep = song ? el("button", make ? "btn" : "btn primary", make ? "Only keep it" : "Keep it") : null;
       if (song) {
         keep.type = "submit";
-        keep.title = "The recording " + String(song.display) + " plays; no sheet is made";
+        keep.title = "The recording " + String(song.display) + " plays; no sheet is made now";
         const lib = el("p", "audio-song", "In your library: " + String(song.display));
         if (song.has_sheet) {
           lib.append(" · it has a sheet ");

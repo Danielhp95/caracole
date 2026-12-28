@@ -3382,8 +3382,9 @@ The dialog shows the upload as it goes ("Uploading “song.mp3” · 3.1 of 8.4 
 ("song.mp3 · MP3 · 3:18"), Artist and Title filled with the song it names, and "In your library: …"
 for a song you have, with what the file will replace. Correct the names if they are wrong (a card's
 song keeps its own) and press **Make sheet**: a line under the bar, or the song's own line, says how
-it goes. **Only keep it**, for a song you have, makes no sheet: the file is the song's recording from
-then on, to play along with on the sheet it has. **Cancel** or Escape deletes the file sent; a refusal says why, with **Choose another
+it goes. **Only keep it**, for a song you have, makes no sheet now: the file is the song's recording from
+then on, to play along with on the sheet it has. (Where that is an auto sheet alone, the nightly
+`caracole autochords` makes it again from this file.) **Cancel** or Escape deletes the file sent; a refusal says why, with **Choose another
 file**, and a file dropped on the dialog is a new choice. Of several files only the first is used,
 and the dialog says so. Its line says the lyrics come from the lyrics sites, and are heard from the file where
 none has them only where this caracole transcribes and `[autochords] transcribe` is on. A file dropped anywhere else on

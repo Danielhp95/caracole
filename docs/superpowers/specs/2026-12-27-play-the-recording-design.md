@@ -135,8 +135,8 @@ What it says when it can't:
 |---|---|---|
 | make a sheet from a video | the video's sound | now |
 | make a sheet from a file | that file | now |
-| give a file, Only keep it | that file | when you ask; at night for a song with no sheet |
-| put a bought track in `Music/` | that track, unless you gave a file | when you ask; at night for a song with no sheet |
+| give a file, Only keep it | that file | when you ask; at night for a song with no human sheet |
+| put a bought track in `Music/` | that track, unless you gave a file | when you ask; at night for a song with no human sheet |
 
 One song, one recording, as today (`songs.audio_path`): what is played, what is heard and what the beats belong to are
 always the same file. At the command line: `caracole audio FILE --only-keep`, `caracole audio --linked --song …` (from
