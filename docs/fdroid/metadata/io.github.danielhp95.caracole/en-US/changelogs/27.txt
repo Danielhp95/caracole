@@ -1,0 +1,6 @@
+- LaCuerda is asked at every search, even for a song you looked for lately
+- A song you fetch from a search keeps its line, and is in your library as you leave the search
+- Shares find more songs: those by several artists, and links that come with a title alone
+- On a paired phone, another version of a synced song can be used or kept
+- With the phone on its side, choosing songs for a songbook leaves room for the list
+- Around fifty fixes in all
