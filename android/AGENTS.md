@@ -157,7 +157,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     - another app's sound, a call: the WebView asks Android for the audio focus itself and pauses at its loss: nothing
       of ours;
     - a page left for another is silent, the library kept alive in the back/forward cache too; the screen stays on by
-      the page's own lock (viewer/screen.js), a sheet turned plays on (`configChanges`).
+      the page's own lock (viewer/screen.js), a sheet turned plays on, and so does one switched to dark, as battery
+      saver does by itself (`configChanges`).
     RecordingTest (a computer with a recording: `python -m tests.helpers.demo_library DIR`), the light measured against
     the sound's clock too: 0 of 237 frames late on the emulator.
 - `:viewer` (plain JVM, milestone 5): the page builder, viewer/ in Kotlin, with viewer/'s `.js`, `.css` and voicings

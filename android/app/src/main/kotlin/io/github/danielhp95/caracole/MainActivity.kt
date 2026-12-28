@@ -553,6 +553,16 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Light and dark switched: the page follows by itself, and the strip above it once it has ([pageTop]). */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        web.post {
+            web.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) = pageTop()
+            })
+        }
+    }
+
     private fun night() =
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 

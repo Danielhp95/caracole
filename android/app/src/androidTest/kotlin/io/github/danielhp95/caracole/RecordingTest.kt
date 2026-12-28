@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole
 
 import android.app.UiAutomation
+import android.graphics.drawable.ColorDrawable
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -70,6 +71,7 @@ class RecordingTest {
     @After
     fun tearDown() {
         instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+        shell("cmd uimode night no")
         Log.i(TAG, "RESULT $found")
     }
 
@@ -167,6 +169,30 @@ class RecordingTest {
                 right: innerWidth - r.right }); })()""") as String)
             assertTrue("the beat lit is in sight: $row", listOf("top", "bottom", "left", "right").all { row.getDouble(it) >= 0 })
             shot("recording-on-its-side", hold)
+        }
+    }
+
+    /** As battery saver does by itself: the page turns dark, the strip above it too, and the sound goes on. */
+    @Test
+    fun switchedToDarkItPlaysOn() {
+        shell("cmd uimode night no")
+        ActivityScenario.launch(MainActivity::class.java).use { main ->
+            open(main, SHEET)
+            play(main)
+            val dark = "matchMedia('(prefers-color-scheme: dark)').matches"
+            assertEquals(false, evaluate(main, dark))
+            fun strip(): Int {
+                var color = 0
+                main.onActivity { color = (it.window.decorView.background as ColorDrawable).color }
+                return color
+            }
+            val light = strip()
+            shell("cmd uimode night yes")
+            waitUntil("the page dark", 10_000) { evaluate(main, dark) == true }
+            assertTrue("it plays on", sounding(main))
+            waitUntil("the strip above it dark", 10_000) { strip() != light }
+            open(main, "")
+            assertEquals("the next page dark too", true, evaluate(main, dark))
         }
     }
 
