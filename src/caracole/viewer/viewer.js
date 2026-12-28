@@ -1232,6 +1232,7 @@
     $("awake-up").setAttribute("aria-disabled", n >= all[all.length - 1] ? "true" : "false");
   };
   const render = () => {
+    const back = keepPlace();
     if (state.capo === sheetCapo) state.capo = null;  // the sheet's own again
     keepPositions();
     hideTip();
@@ -1332,6 +1333,7 @@
     if (!card.hidden) drawCard();  // an open card follows the key, the mode and the capo
     dock();
     save();
+    back();
     hush();  // the lines moved under the page's scroll position, not by your hand
   };
 
@@ -1604,8 +1606,20 @@
     }
     return least * (state.fs / (state.fs + ONE_LARGER)) * TALL_SURE <= MOST_COLUMNS * songRoom();
   };
+  // The line a third of the way down the window, about the one being read (or sung: the recording's follow, below), stays
+  // there as the song is laid out anew, the lines above it of other heights or the page shorter while columns are
+  // tried: ``keepPlace()`` before, the function it answers with after.
+  const keepPlace = () => {
+    const line = window.scrollY > 0 && Array.from(sheetEl.querySelectorAll(":scope > .sec > *"))
+      .find((el) => el.getBoundingClientRect().bottom > window.innerHeight / 3);
+    const top = line ? line.getBoundingClientRect().top : 0;
+    return () => {
+      const off = line ? line.getBoundingClientRect().top - top : 0;
+      if (Math.abs(off) >= 1) window.scrollBy(0, off);
+    };
+  };
   const layout = () => {
-    const y = window.scrollY;
+    const back = keepPlace();
     let count = 1;
     // One column first, where most songs stay: fitted at the reader's larger size.
     sheetEl.style.columnCount = "";
@@ -1653,11 +1667,15 @@
       sheetEl.style.columnCount = "";
       if (count === 1) fit();
     }
-    // Columns are shorter than one: measuring them may have moved the page. Back to where it was.
-    if (window.scrollY !== y) window.scrollTo(0, y);
+    back();
   };
-  let fitting = 0;
+  let fitting = 0, across = window.innerWidth, turned = false;
   window.addEventListener("resize", () => {
+    if (window.innerWidth !== across) {  // the browser scrolls as it takes another width, not your hand
+      across = window.innerWidth;
+      turned = true;
+      hush();
+    }
     cancelAnimationFrame(fitting);
     fitting = requestAnimationFrame(() => {
       layout();
@@ -1667,6 +1685,8 @@
       placeTip();
       dock();
       toolbar.edge();
+      if (turned && player) letGo();
+      turned = false;
     });
   });
   // Across 1200 px the bar moves: under the title as a toolbar, or back at the foot, never slid away there.
@@ -2490,6 +2510,7 @@
       delete doc.dataset.dock;
       doc.style.removeProperty("--dock");
     }
+    if (player) player.look();  // what is docked takes the place of its card, and the song's room is another
   }
   // The bar's top, or the window's foot where it isn't at the foot: out of sight (away, hidden, or full screen's), or,
   // from 1200 px, the toolbar at the top.
@@ -4090,12 +4111,13 @@
       place();
       dock();
     },
-    frame(ms, beat, chord) {
+    frame(ms, beat, chord, sought) {
       heardAt = ms;
       lightSung();
       ring(sounding(beat));
       drawOver(chord);
-      glide(ms);
+      const line = turns.find((at) => at > ms);
+      return Math.min(glide(ms, sought), line === undefined ? Infinity : line);
     },
   }) : null;
 
@@ -4175,7 +4197,9 @@
   // on, until HANDS_OFF ms after the last touch; where no line has a time it goes on evenly from there. Paused, it moves
   // only for a place chosen in the player that isn't in sight. With reduced motion it jumps, a line at a time.
   const LEAD = 400, HANDS_OFF = 4000, EDGE = 0.05, UNDER = 24;  // UNDER: px left under the song's last line
-  const follow = { y: 0, at: 0, until: 0, held: false, ms: 0, last: 0, on: false, from: null };  // from: a hand's {ms, y}
+  const SLOWEST = 0.04;  // px a ms: the end of a way isn't crept, a pixel now and then
+  const turns = played.flatMap(([ms]) => [ms - LEAD, ms]).sort((a, b) => a - b);  // when a line is brought up, and lit
+  const follow = { y: 0, at: 0, until: 0, held: false, last: 0, next: 0, from: null };  // from: a hand's {ms, y}
   function gliding() {
     return Boolean(player) && player.isPlaying() && performance.now() >= follow.until
       && Math.abs(window.scrollY - follow.at) <= 3;
@@ -4187,8 +4211,10 @@
     follow.held = false;
     follow.from = ms < 1000 ? null : { ms, y: window.scrollY };
   };
-  // Where the page is to be scrolled to at ``ms``, or null to stay as it is.
+  // Where the page is to be scrolled to at ``ms``, or null to stay as it is; and follow.next, when that is a pixel on
+  // with no line's time to say so.
   const aim = (ms) => {
+    follow.next = Infinity;
     const y = window.scrollY, box = sheetEl.getBoundingClientRect();
     const { top, bottom: least } = toolbar.room(pill, dockedNow());
     const bottom = Math.min(least, $("player").getBoundingClientRect().top);
@@ -4208,7 +4234,9 @@
       const whole = player.length(), from = follow.from || { ms: EDGE * whole, y: 0 };
       if (!whole) return null;  // how long it is isn't known yet
       const left = (1 - EDGE) * whole - from.ms, gone = left > 0 ? Math.max(0, Math.min(1, (ms - from.ms) / left)) : 1;
-      to = from.y + Math.max(0, y + box.bottom + UNDER - bottom - from.y) * gone;
+      const way = Math.max(0, y + box.bottom + UNDER - bottom - from.y);
+      to = from.y + way * gone;
+      if (way && gone < 1) follow.next = Math.max(ms, from.ms) + (Math.round(to) + 1.5 - to) * left / way;
     }
     return Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, to));
   };
@@ -4216,46 +4244,48 @@
     if (Math.round(y) !== Math.round(follow.at)) window.scrollTo(0, Math.round(y));  // whole pixels, as run()'s
     follow.at = window.scrollY;
   };
-  const glide = (ms) => {
-    const now = performance.now(), on = player.isPlaying(), since = now - follow.last;
-    const sought = Math.abs(ms - follow.ms - (on && follow.on ? since : 0)) > 300;  // gone elsewhere in the song
-    follow.ms = ms;
-    follow.last = now;
-    follow.on = on;
+  // A step of the way there; when the next is due, in the song's ms: ``ms`` itself until it is there.
+  const glide = (ms, sought) => {
+    const now = performance.now(), since = follow.last ? Math.min(now - follow.last, 250) : 16;  // from rest: a frame
+    follow.last = 0;
     if (sought) {
       follow.until = 0;
       follow.from = null;
     }
-    if (!on) {
+    if (!player.isPlaying()) {
       const line = lit ? lit.getBoundingClientRect() : null;
       const unseen = !line || line.top < 0 || line.bottom > $("player").getBoundingClientRect().top;
       const to = sought && ms > 0 && unseen ? aim(ms) : null;
-      if (to === null) return;
+      if (to === null) return Infinity;
       hush();  // the bar stays
       follow.at = window.scrollY;
       moveTo(to);
-      return;
+      return Infinity;
     }
     if (Math.abs(window.scrollY - follow.at) > 3) handOn();
     if (now < follow.until) {
       follow.held = true;
       follow.y = follow.at = window.scrollY;
-      return;
+      return ms + follow.until - now;
     }
     if (follow.held) {
       follow.held = false;
       if (!sought) follow.from = { ms, y: window.scrollY };
-      if (!layers.length && !keyboardIn(bar)) slide(true);
     }
+    if (!bar.classList.contains("away") && !layers.length && !keyboardIn(bar)) slide(true);
     const to = aim(ms);
     if (to === null) {
       follow.y = follow.at = window.scrollY;
-      return;
+      return Infinity;
     }
     const gap = to - follow.y, far = Math.abs(gap);
-    if (!calm.matches) follow.y += gap * Math.min(1, Math.min(since, 250) * (1 + far / 200) / 600);  // the farther the quicker
-    else if (playedLines.length || far > window.innerHeight / 3) follow.y = to;
+    let step = far < 2 ? far : since * Math.max(SLOWEST, far * (1 + far / 200) / 600);  // the farther the quicker
+    if (calm.matches) step = playedLines.length || far > window.innerHeight / 3 ? far : 0;
+    follow.y = step < far ? follow.y + Math.sign(gap) * step : to;
     moveTo(follow.y);
+    if (follow.y === to || calm.matches) return follow.next;
+    follow.last = now;
+    return ms;
   };
   function handOn() {
     follow.until = performance.now() + HANDS_OFF;
@@ -4298,7 +4328,8 @@
       }
       const slots = Array.from(cell.children), [from, beats] = beatsIn(best);
       const slot = slots.filter((el) => el.getBoundingClientRect().left <= e.clientX).length - 1;
-      player.seek(player.beats[Math.max(0, from) + Math.ceil(Math.max(0, slot) * beats / slots.length)]);
+      const beat = Math.min(beats - 1, Math.ceil(Math.max(0, slot) * beats / slots.length));  // the bar's own, at most
+      player.seek(player.beats[Math.max(0, from) + beat]);
     });
   }
 

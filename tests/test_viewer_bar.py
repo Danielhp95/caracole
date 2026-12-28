@@ -155,6 +155,24 @@ def test_the_settings_text_line_changes_the_size(tmp_path):
 
 
 @in_chromium
+def test_the_line_being_read_stays_in_sight_as_the_text_grows_and_as_the_phone_turns(tmp_path):
+    """The lines above it take other heights then, and the browser scrolls with them: the page leaves it to."""
+    line = "document.querySelectorAll('#sheet p.l')[60].getBoundingClientRect().top"
+    with viewer(tmp_path) as b:
+        b.js(f"scrollBy(0, {line} - 200)")
+        rest(b)
+        for size in ("bigger", "bigger", "bigger", "smaller", "smaller", "smaller"):
+            b.js(f"document.getElementById('{size}').click()")
+            rest(b)
+            assert 0 < b.js(line) < 400, size
+        for width, height in ((844, 390), (390, 844)) * 2:
+            b.send("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=True)
+            assert b.wait(f"innerWidth === {width}")
+            rest(b)
+            assert 0 < b.js(line) < height, (width, b.js(line))
+
+
+@in_chromium
 def test_play_starts_the_scroll_and_the_pill_takes_the_bars_place(tmp_path):
     with viewer(tmp_path) as b:
         b.click("#scroll")

@@ -112,10 +112,12 @@ def test_the_line_lit_is_the_one_sung_a_chorus_written_once_each_time(conn, cfg,
         b.click("#player-end")
         assert b.wait(f"!{OPEN} && {LIT} === null") and b.js(SOUNDING) == []
 
-    def line_at(seconds):
-        return next((n for at, n in reversed(list(zip(AT, SUNG))) if at <= seconds + 0.006), None)  # LRC's hundredths
+    said = [float(f"{at:.2f}") for at in AT]  # as the lyrics time them, in hundredths
 
-    wrong = [s for s in seen if s[2] not in (line_at(s[0]), line_at(s[1]), line_at(s[1] - 0.012))]
+    def line_at(seconds):
+        return next((n for at, n in reversed(list(zip(said, SUNG))) if at <= seconds), None)
+
+    wrong = [s for s in seen if s[2] not in (line_at(s[0]), line_at(s[1]))]
     assert len(seen) > 60 and wrong == []
 
 
@@ -222,6 +224,12 @@ def test_a_press_on_a_charts_beat_goes_there(conn, cfg, chart, tmp_path):
         b.click("#there")
         at = CHART.beats[sum(n for _, n in BARS[:5]) + 3]
         assert b.wait(f"Math.abs({AUDIO}.currentTime - {at}) < 0.05 && JSON.stringify({SLOT}) === '[5,3,5]'", 3), b.js(SLOT)
+        # Em's second time, two beats long: its fourth slot is its last beat, never one past it (the song's end, at worst)
+        go(b, CHART.beats[sum(n for _, n in BARS[:10])] + 0.03)
+        b.js("document.querySelectorAll('#sheet .barcell')[6].children[3].setAttribute('id', 'last')")
+        b.click("#last")
+        at = CHART.beats[sum(n for _, n in BARS[:10]) + 1]
+        assert b.wait(f"Math.abs({AUDIO}.currentTime - {at}) < 0.05 && JSON.stringify({SLOT}) === '[6,2,4]'", 3), b.js(SLOT)
 
 
 # --- the page goes with the song -----------------------------------------------------------------------------------------
@@ -253,8 +261,27 @@ def test_a_page_moved_by_hand_stays_there_the_music_playing_on_and_then_follows_
         else:  # its bar, Page Up, a search in the page: the scroll alone says so
             b.js("window.scrollTo(0, 0)")
         assert b.wait("scrollY < 5", 3)
+        # a phone's browser shows or hides its address as you scroll: the window another height, the hand the same
+        b.send("Emulation.setDeviceMetricsOverride", width=390, height=790, deviceScaleFactor=1, mobile=True)
         assert b.js(f"new Promise((r) => setTimeout(() => r(scrollY < 5 && !{IN_SIGHT} && !{AUDIO}.paused), 1500))")
         assert b.wait(f"scrollY > 200 && {IN_SIGHT}", 9) and b.js(f"!{AUDIO}.paused")
+
+
+@in_chromium
+def test_the_phone_turned_as_it_plays_is_no_hand_on_the_page(conn, cfg, song, tmp_path):
+    """The browser scrolls as it turns the page: the song is followed on, at once, and the bar stays away."""
+    third = """(() => { const line = document.querySelector('#sheet .sung'), foot = document.getElementById('player');
+      return line && Math.abs(line.getBoundingClientRect().top - foot.getBoundingClientRect().top / 3) < 8; })()"""
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b)
+        b.js(f"{AUDIO}.playbackRate = 0.3")
+        go(b, nth(12))
+        assert b.wait(third, 4)
+        for width, height in ((844, 390), (390, 844)):
+            b.send("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=True)
+            assert b.wait(f"innerWidth === {width}") and b.wait(third, 3), width
+        assert settled(b, "away")
 
 
 @in_chromium
@@ -268,6 +295,13 @@ def test_a_press_that_goes_somewhere_leaves_the_bar_away_and_any_other_brings_it
         assert b.wait("Math.abs(document.getElementById('bar').getBoundingClientRect().bottom - "
                       "document.getElementById('player').getBoundingClientRect().top) < 1", 3)  # standing on the player
         assert b.wait("document.getElementById('bar').getBoundingClientRect().top >= innerHeight", 9)
+        # And once a pane it opened is closed by Back, which no hand on the page says, however long it was open.
+        b.click("#sheet > .sec:nth-of-type(1) > h2")
+        b.click("#more")
+        b.js("new Promise((r) => setTimeout(r, 4500))")
+        assert b.js("document.documentElement.dataset.dock") == "panel"
+        b.js("history.back()")
+        assert b.wait("document.getElementById('panel').hidden") and settled(b, "away")
         assert b.js(f"!{AUDIO}.paused")
 
 

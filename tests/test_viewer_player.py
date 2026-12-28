@@ -111,6 +111,31 @@ def test_play_sounds_the_recording_and_the_beat_lit_is_the_one_its_clock_is_in(c
     assert wrong == []
 
 
+FRAMES = """(() => {
+  window.frames = 0;
+  const real = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (f) => real((t) => { frames++; f(t); });
+})()"""
+
+
+@in_chromium
+def test_between_two_beats_the_page_rests(conn, cfg, song, tmp_path):
+    """A frame for each of the screen's, the whole song long, is a phone's battery."""
+    give(conn, cfg, song, played(BARS, beat=1.0))
+    with opened(cfg, tmp_path, before=FRAMES) as b:
+        b.click("#play")
+        assert sounds(b)
+        drawn, lit = b.js(f"""new Promise((done) => {{
+          const was = frames, at = {BEAT};
+          setTimeout(() => done([frames - was, {BEAT} - at]), 3000);
+        }})""")
+        assert lit >= 2 and drawn < 90  # of the screen's 180
+        b.click("#player-go")
+        assert b.wait(f"{AUDIO}.paused")
+        b.js("new Promise((r) => setTimeout(r, 300))")
+        assert b.js("new Promise((r) => { const was = frames; setTimeout(() => r(frames - was), 500); })") == 0
+
+
 @in_chromium
 def test_paused_it_stands_and_goes_on_from_there(conn, cfg, song, tmp_path):
     give(conn, cfg, song, HEARD)
@@ -147,6 +172,25 @@ def test_a_press_on_a_beat_goes_there_and_so_does_the_slider(conn, cfg, song, tm
         assert b.wait(f"Math.abs({AUDIO}.currentTime - 5) < 0.05 && {BEAT} === {beat_at(5)}")
         b.click("#player-go")
         assert sounds(b, 5)
+
+
+@in_chromium
+def test_the_slider_let_go_where_it_was_taken_lets_the_light_go_on(conn, cfg, song, tmp_path):
+    """Pulled away and put back it is where it was, and a browser says no ``change``."""
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b, 1.1)
+        b.click("#player-go")
+        assert b.wait(f"{AUDIO}.paused")
+        x, y, second = b.js("""(() => {
+          const s = document.getElementById('player-seek'), r = s.getBoundingClientRect();
+          return [r.left + 10 + (r.width - 20) * s.value / s.max, r.top + r.height / 2, (r.width - 20) / s.max];
+        })()""")
+        for kind, at in (("mousePressed", x), ("mouseMoved", x + 3 * second), ("mouseMoved", x), ("mouseReleased", x)):
+            b.send("Input.dispatchMouseEvent", type=kind, x=at, y=y, button="left", buttons=1, clickCount=1)
+        b.click("#player-go")
+        assert sounds(b, 3) and b.js(BEAT) >= beat_at(3)
 
 
 @in_chromium

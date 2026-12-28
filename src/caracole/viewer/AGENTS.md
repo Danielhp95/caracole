@@ -490,8 +490,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - Play (`#play`, page.py `_with_player`, right before Scroll, whose disc it takes) shows only where `#recording`
     holds a recording this browser plays; it opens `#player` at the window's foot, playing at once. Play and Scroll are
     one or the other, each ending what the other began, as is a strum's sound (`stopPlaying`);
-  - the clock is the `<audio>` element's `currentTime`, asked every frame while it plays: never a timer, a tempo or a
-    count of its own, so the beat lit is the last one heard at or before it, however uneven the beats and the bars;
+  - the clock is the `<audio>` element's `currentTime`, never a tempo or a count of its own, so the beat lit is the last
+    one heard at or before it, however uneven the beats and the bars;
+  - it is asked every frame only from `SOON` ms before the next change (a beat, a second, what `host.frame` answers: the
+    sheet's next line or step) and while the page glides. In between a timer waits (`look`) and nothing is drawn: a
+    frame for each of the screen's, the whole song long, is a phone's battery;
   - `#beats`: two rows of cells, the row played and the next, whole bars of the song's usual length in each
     (`rowsOf`), named by the sheet's own key, capo and transposition (`host.name`); none on a sheet that is a chart
     itself (`host.charted`), whose own cells light. A press on a cell, or the slider, goes there;
@@ -520,7 +523,10 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     room (`songRoom`), so a song in columns stays laid out as it is when Play is pressed; where no line has a time,
     evenly from the song's start to its end; a song all in sight stays;
   - a page moved by hand stays where it is put, the music playing on, until `HANDS_OFF` ms after the last touch; a
-    place chosen (a press on a line, a chart's beat, the strip, the slider) is followed at once;
+    place chosen (a press on a line, a chart's beat, the strip, the slider) is followed at once, and so is the song
+    after the window took another width: the browser scrolls as a phone turns, no hand does;
+  - each section is a stacking context (`.sec`'s `isolation`), so a light that moves in one paints that one again and
+    not the whole song: half of what the page's thread does while it plays;
   - `gliding()` says the page moves by itself: such a scroll neither brings the bar back below 1200 px nor wakes the
     toolbar above it (layers.js `toolbar`'s fourth argument);
   - a chord tapped while it plays opens its card in silence (`hearable`); Harmony's ▶ pauses it (`playSection`).
@@ -589,6 +595,9 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   its height in one column at that size within `n` windows), each on the safe side (`TALL_SURE`, `BREAK_EM`): a
   browser lays columns out slowly (Firefox: 60 to 80 ms a count for 150 lines) and `layout()` runs at every render,
   so a long song never leaves one column, and the page is in columns only while a count is measured.
+  - The song laid out anew (another text size or key, the phone turned, columns tried) leaves the line a third of the
+    way down the window where it is (`keepPlace`, in `render()` and `layout()`; test_viewer_bar.py): no browser keeps
+    the place by itself through all of that;
   - Autoscroll reads a song in columns in place (viewer.js `columnsEnd`, test_viewer_scroll.py's columns tests): each
     frame goes no further than brings `#sheet`'s top to the top of `toolbar.room()` (the key map's cap in columns),
     never back up, nor past the page's end; there it pauses "Paused · end of song", as one column does at the page's

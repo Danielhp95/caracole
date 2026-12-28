@@ -170,7 +170,8 @@ the recording it has) and `caracole audio --remove --song …`.
   its naming.
 - **A sheet's own chord lights** when the chords a lit line writes are, in order, the ones heard while it is sung
   (root and third compared, Am7 is Am); a line where they differ lights no chord.
-- The clock is the audio element's own, read every frame. Nothing counts on the side, so nothing drifts.
+- The clock is the audio element's own, read every frame around each change and left alone in between, for the phone's
+  battery. Nothing counts on the side, so nothing drifts.
 
 ## How it is served
 
@@ -239,7 +240,7 @@ heard twice.
 | Another app, the lock button | paused where it is (decision 10); ▶ goes on from there. A shade pulled down or a split screen leaves it playing |
 | Headphones pulled out, Bluetooth gone | paused |
 | Another app's sound, a call | paused, as Android asks of every player: the WebView does it by itself |
-| A slow phone | the light reads the sound's own clock each frame: late by a frame, never further behind |
+| A slow phone | the light goes by the sound's own clock: late by a frame, never further behind |
 
 Bluetooth headphones sound a little late, on some by a fifth of a second, so the light may lead the sound there. Only a
 real phone with the real headphones shows how much.
