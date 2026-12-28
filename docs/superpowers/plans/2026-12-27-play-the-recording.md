@@ -157,10 +157,10 @@ host = { charted, name(chord) → string, changed(state), sized(), frame(ms, bea
 
 ## Task 6: A video's sound stays
 
-- [ ] `tests/test_youtube_fetch.py`: `tidy` keeps the sound of a song that has a human sheet now; still lets go of one
+- [x] `tests/test_youtube_fetch.py`: `tidy` keeps the sound of a song that has a human sheet now; still lets go of one
       `[youtube]` declines, one a purchase or a file replaced, one of no song; `caracole youtube --none` as today.
-- [ ] `youtube_fetch.tidy`; its docstring, docs/sources.md, `src/caracole/AGENTS.md`.
-- [ ] `feat(youtube): keep a video's sound for a song that has a sheet now, to play it`
+- [x] `youtube_fetch.tidy`; its docstring, docs/usage.md, `src/caracole/AGENTS.md`.
+- [x] `feat(youtube): keep a video's sound for a song that has a sheet now, to play it`
 
 ## Task 7: Keep, use and remove a recording by hand (`caracole audio`)
 

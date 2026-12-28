@@ -274,18 +274,12 @@ def test_none_turns_youtube_down_for_the_song_and_lets_go_of_its_audio(tmp_path,
 
 @pytest.mark.slow
 def test_audio_let_go_with_nothing_due_rewrites_the_pages(tmp_path, ntfy, fake, conn):
-    from caracole.library import keep_file
-    from caracole.versions import upsert_version
-
     song = to_buy(conn)
     creep(fake)
     config = write_config(tmp_path, fake)
     assert invoke(config).exit_code == 0
-    v = upsert_version(conn, provider="ug", tab_id="1", song_id=song.id, slot="sheet", kind="chords", rating=5,
-                       votes=9, version=1, label=None, url="u", raw={}, now="x")
-    keep_file(conn, tmp_path / "lib", song=get_song(conn, song.id), version_id=v, name="sheet.txt", data=b"[C]x",
-              rank=1)  # a human sheet turned up: the audio from YouTube isn't needed any more
-    update_song(conn, song.id, status="found", match_decision="accept")
+    overrides = tmp_path / "lib" / "overrides.toml"  # you wrote there, by hand, that YouTube's isn't the song
+    overrides.write_text('[youtube]\n"Radiohead - Creep" = "none"\n', encoding="utf-8")
     page = tmp_path / "lib" / "_todo.md"
     page.unlink()
     result = invoke(config)

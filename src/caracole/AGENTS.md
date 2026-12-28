@@ -378,6 +378,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     `_ranked` takes its videos by; `youtube_pass(on_refused=)` gives them when none fits, from the answer already read.
 - youtube_urls.py: a video's address.
 - youtube_fetch.py: the step.
+  - The audio taken stays the song's, for its sheet to play (the owner's words of 2026-12-27: "press play and have the
+    audio of the video"), also once it has a human sheet: `tidy` lets go of it only when `[youtube]` says "none", when
+    a purchase or a file given took its place, or when the song is gone. Nothing more is asked of YouTube for it.
   - `song_states`: where each song stands for the pages: `todo.write_pages` asks once and hands it to both, a
     one-song card asks of its song alone.
   - `songs_for_youtube` passes over a song whose auto sheet another caracole made and no pass here would make again

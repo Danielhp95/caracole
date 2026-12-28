@@ -17,6 +17,7 @@ song's ``audio_path`` points at it, as at a purchase. The synced library never h
 audio: it is bulky, and it is caracole's. ``caracole autochords`` (its unit, after the
 nightly run) works out the chords from it as from a purchase, and a purchase linked
 later (music.py) takes its place, as a human sheet found later takes the auto sheet's.
+The audio stays with the song all the same, for its sheet to play (``tidy``).
 
 What was picked is kept in kv ``youtube:<song id>`` (``Record``): the video (id, title,
 channel, URL) for the to-do page, index.html and the auto sheet, and why a song waits.
@@ -564,10 +565,11 @@ def _download(runner: YtDlp, cfg: Config, song: Song, video: Video) -> tuple[Pat
 
 
 def tidy(conn: sqlite3.Connection, cfg: Config, overrides: Overrides) -> bool:
-    """Let go of YouTube audio no song needs: a song whose ``[youtube]`` says "none", or that
-    has a human sheet now, is unlinked from it, and a file no song's audio is any more (a
-    purchase took its place) goes, with any download a stopped caracole left half-done and
-    any file no song or record names (a song merged into another took its record).
+    """Let go of YouTube audio no song needs: a song whose ``[youtube]`` says "none" is unlinked
+    from it, and a file no song's audio is any more (a purchase, or a file you gave, took its
+    place) goes, with any download a stopped caracole left half-done and any file no song or
+    record names (a song merged into another took its record). A song that has a human sheet now
+    keeps its audio: it is the song's recording, which its sheet plays (web/recording.py).
 
     A song whose file is gone from the cache is unlinked from it too, as the scan unlinks a
     purchase that is gone: one with no auto sheet yet is due again, for the video it had.
@@ -584,8 +586,7 @@ def tidy(conn: sqlite3.Connection, cfg: Config, overrides: Overrides) -> bool:
         record = load_record(conn, song.id)
         if not record.audio:
             continue
-        if _own_audio(song, record) and (_declined(song, overrides) or _kept(conn, song.id, HUMAN_SHEET)
-                                         or not Path(record.audio).is_file()):
+        if _own_audio(song, record) and (_declined(song, overrides) or not Path(record.audio).is_file()):
             update_song(conn, song.id, audio_path=None, audio_mtime=None)
             song = get_song(conn, song.id)
         if not _own_audio(song, record):

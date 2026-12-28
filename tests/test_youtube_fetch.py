@@ -549,7 +549,32 @@ def test_audio_no_song_or_record_names_goes(conn, ycfg, fake):
     assert kept.is_file() and not stray.exists()
 
 
+def test_a_videos_sound_stays_once_the_song_has_a_human_sheet(conn, ycfg):
+    # It is the song's recording, for its sheet to play: until [youtube] declines it, or other audio takes its place.
+    song = to_buy(conn)
+    audio = ycfg.cache_dir / "youtube" / f"{song.id}-{TOPIC}.m4a"
+    audio.parent.mkdir(parents=True)
+    audio.write_text("the topic upload")
+    song = youtube_gave(conn, song, path=str(audio))
+    auto_sheet(conn, ycfg, song)
+    human_sheet(conn, ycfg, song)
+    assert not yf.tidy(conn, ycfg, Overrides())
+    after = get_song(conn, song.id)
+    assert after.audio_path == str(audio) and audio.read_text() == "the topic upload"
+    assert yf.youtube_audio(conn, after).id == TOPIC
+    pasted = Overrides(youtube={song.key: OTHER})  # nor is another video's taken for it by itself, whatever is pasted
+    assert yf.songs_for_youtube(conn, Overrides(), NOW) == yf.songs_for_youtube(conn, pasted, NOW) == []
+    assert yf.tidy(conn, ycfg, Overrides(youtube={song.key: None}))
+    assert get_song(conn, song.id).audio_path is None and not audio.exists()
+
+
 # --- what the to-do page and index.html show -----------------------------------------------------
+
+
+def human_sheet(conn, cfg, song):
+    v = upsert_version(conn, provider="ug", tab_id="1", song_id=song.id, slot="sheet", kind="chords", rating=5, votes=9,
+                       version=1, label=None, url="u", raw={}, now="x")
+    keep_file(conn, cfg.library_dir, song=get_song(conn, song.id), version_id=v, name="sheet.txt", data=b"[C]x", rank=1)
 
 
 def auto_sheet(conn, cfg, song):
@@ -576,9 +601,7 @@ def test_each_song_without_a_human_sheet_has_a_state(conn, ycfg, fake):
     assert states[creep.id].video.id == TOPIC
     auto_sheet(conn, ycfg, get_song(conn, creep.id))
     assert yf.song_states(conn, o, NOW)[creep.id].state == yf.CHORDS
-    keep_file(conn, ycfg.library_dir, song=get_song(conn, creep.id), version_id=upsert_version(
-        conn, provider="ug", tab_id="1", song_id=creep.id, slot="sheet", kind="chords", rating=5, votes=9,
-        version=1, label=None, url="u", raw={}, now="x"), name="sheet.txt", data=b"[C]x", rank=1)
+    human_sheet(conn, ycfg, creep)
     assert creep.id not in yf.song_states(conn, o, NOW)  # a human sheet: off the list
 
 
@@ -638,9 +661,9 @@ def test_youtubes_audio_beside_a_sheet_another_caracole_made_waits_for_no_chords
 PHONE = "0f1e2d3c4b5a6978"  # another caracole's sync:id
 
 
-def youtube_gave(conn, song, video=TOPIC):
+def youtube_gave(conn, song, video=TOPIC, path=None):
     """The song's audio as the nightly step leaves it: a file YouTube gave, recorded in kv ``youtube:<id>``."""
-    path = f"/cache/youtube/{song.id}-{video}.m4a"
+    path = path or f"/cache/youtube/{song.id}-{video}.m4a"
     update_song(conn, song.id, audio_path=path, audio_mtime=1.0)
     kv_set_json(conn, f"youtube:{song.id}", {"video": {"id": video, "url": watch_url(video)}, "source": "search",
                                             "audio": path})

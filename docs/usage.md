@@ -1812,6 +1812,9 @@ caracole keeps to these terms:
   seconds apart.
 - It takes only the audio, as m4a, never a playlist, 100 MB at most. The file stays in the cache,
   outside the synced library (see [the library folder](#the-library-folder)).
+- The audio is the song's recording from then on: its sheet plays it
+  ([Playing the recording](#playing-the-recording)), also once the song has a human sheet. A
+  purchase or a file you give the song takes its place, and `--none` lets go of it.
 - A block stops YouTube for the night: "Sign in to confirm you're not a bot", a 429 or 403, a
   rate limit or a captcha. The cooldown starts at 24 hours and doubles, with one ntfy message.
   caracole never works around a block: no cookies, login, proxy, PO tokens or plugins. yt-dlp
@@ -4416,7 +4419,8 @@ Keep the library private. The sheets and lyrics are other people's work.
 
 The audio caracole takes from YouTube is not in the library. It is in the cache, as
 `cache_dir/youtube/<song id>-<video id>.m4a`, a few MB a song. If you delete that folder, the next
-run downloads it again for songs with no auto sheet yet.
+run downloads it again for songs with no sheet yet. The other songs have no recording to play
+until you make their sheet from a video again.
 
 Folder names keep their accents and scripts, but never a character file systems reserve: `AC/DC`
 becomes `AC-DC`. An artist has one folder, so a new song by `oasis` goes into the `Oasis` folder
