@@ -6,6 +6,9 @@ video, then use the audio from that video. I want to be able to essentially pres
 […] to be played, and then have that kind of like Cordify follow along the song, such that we're highlighting what part
 of the song we're in, beat-wise, so that we can play along".
 
+And, shown the main points of this design the same day: "Make it for android too, stert the implementation". So the
+Android app is part of this build (decisions 6, 9 and 10, "The phone app"), and the other decisions stand.
+
 Branch `feat/play-the-recording`. The plan is `docs/superpowers/plans/2026-12-27-play-the-recording.md`.
 
 ## Decisions you may want otherwise
@@ -26,15 +29,26 @@ Branch `feat/play-the-recording`. The plan is `docs/superpowers/plans/2026-12-27
 4. **Following needs auto chords made from the recording.** Without them Play still plays, and says what is missing. A
    song with a sheet of its own is not heard by itself, as today: you press Make auto chords on its card, which now
    offers the song's own recording first. *Instead*: hear every recording at night, minutes of work for each song.
-5. **A video's sound stays once the song has a human sheet.** Today the next night deletes it. It costs about 1 MB a
-   minute in the cache folder, on the computer alone. *Instead*: keep it only where you asked for auto chords.
-6. **It works wherever you open caracole serve**, the phone's browser included, and **not yet inside the Android app**,
-   whose sheets show no Play. *Why*: the app's own server needs its share of this (see "The phone app"), and holds
-   audio for few songs. *Instead*: hold this back until both can.
+5. **A video's sound stays once the song has a human sheet**, and on the phone once its sheet is made. Today the next
+   night deletes it, and the phone deletes it at once. It costs about 1 MB a minute, in the cache folder of the device
+   that fetched it. *Instead*: keep it only where you asked for auto chords.
+6. **It works wherever you open caracole serve, and in the Android app**: the same Play, strip and light, and the same
+   Recording tile. (This said "not yet in the app"; you asked for it.)
 7. **Remove lets go of a file you gave or a video's sound, never of a track you bought.** That one is linked from your
    Music folder, and would come back at the next scan. Give the song another file and that one is used.
 8. **Play starts at once, with no count-in. Scrolling by hand never stops the music**: the page stays where you put it
    and goes back to following four seconds after your last touch.
+9. **A recording comes to the phone the first time you play it there.** What the phone has itself (a file you gave the
+   app, the sound of a video it made a sheet from) plays with no network. A song only your computer has a recording of
+   shows Play too: the first press gets it from the computer, a few seconds on your network, and the phone keeps it, so
+   it plays anywhere from then on. If the computer can't be reached, Play says so. The beats are there before: they
+   come with every sync, as they do today. *Why*: a recording is 3 to 40 MB, a sync runs every 6 hours, and most songs
+   are never played along to on the phone. *Instead*: copy them all at each sync. Nothing goes the other way: no
+   recording leaves the phone.
+10. **Leaving the app pauses the recording, and so does pulling out the headphones.** *Why*: the app has no controls
+    outside its page, so a sound going on behind another app could be stopped only by coming back, and Android cuts such
+    a sound off by itself after a while. *Instead*: a notification with ❚❚ and ▶, as a music player has, which is a
+    service of its own: a later step. In a browser the music plays on, as browsers show controls of their own.
 
 ## What you see and do
 
@@ -75,7 +89,7 @@ takes its place at the foot:
 - The page keeps the line being sung a third of the way down the window, up as well as down (a chorus written once and
   sung three times). Where no line has a time, the page glides evenly from the song's start to its end; from where you
   put it, if you moved it. A song that a laptop shows whole, in columns, stays as it is.
-- The screen stays on while it plays. In a hidden tab the music plays on, as a music player's does.
+- The screen stays on while it plays. In a hidden tab the music plays on, as a music player's does; the app pauses.
 
 What it says when it can't:
 
@@ -84,6 +98,8 @@ What it says when it can't:
 - The sound can't be had (the file changed or went since the page was opened, the server stopped): "Can't reach the
   recording. Reload the page and try again". A browser doesn't tell a page which of them it was.
 - A format this browser doesn't play (AIFF in most): no Play at all.
+- In the app, a recording only the computer has: "Getting it from Desk" while it comes, and where it doesn't, "Can't get
+  it from Desk. Is it on, and on this network?" (Desk being your library's name). ▶ tries again.
 
 ### On the song's card
 
@@ -111,6 +127,8 @@ What it says when it can't:
 - **Make the sheet from it**: the same dialog offers the song's own recording first, when no sheet was made of it yet.
 - **Remove it**: in the tile's drawer. A file you gave is deleted from caracole's own folder, yours stays; a video's
   sound is deleted and `[youtube]` says "none" for the song, so no night fetches it again. Sheets made stay.
+- **In the app** the tile is the same, for a recording of the phone's own and for the computer's, which says "on Desk"
+  until it has been played once; Remove deletes what the phone holds.
 
 | You | The song's recording | Heard for chords and beats |
 |---|---|---|
@@ -158,12 +176,12 @@ the recording it has) and `caracole audio --remove --song …`.
 - **The page on disk doesn't change with the recording.** It holds an empty place, `<script type="application/json"
   id="recording">null</script>`. caracole serve fills it as it sends a sheet, after checking the page is still the one
   caracole wrote: the audio's address, type and length, the beats, the bars, the chords and the shift. So nothing is
-  written again when a recording comes or goes, no address reaches a synced folder, and a file opened from disk, or the
-  app's copy, finds `null` and shows no Play. Nothing there is dead.
-- **The app copies the page as written.** `/api/offline` lists each file by its size and SHA-256, and the app fetches it
-  from this server: a filled page would put a dead Play in the copy, and another key, so another page to fetch, at each
-  start of the server. So a sheet's address in that list ends in `?as=written`, which sends the library's own bytes; the
-  app installed today follows it as it is.
+  written again when a recording comes or goes, no address reaches a synced folder, and a file opened from disk finds
+  `null` and shows no Play. Nothing there is dead.
+- **The app copies the page as written**, and its own server fills it. `/api/offline` lists each file by its size and
+  SHA-256, and the app fetches it from this server: a filled page would put a dead Play in the copy, and another key, so
+  another page to fetch, at each start of the server. So a sheet's address in that list ends in `?as=written`, which
+  sends the library's own bytes; the app installed today follows it as it is.
 - **The policy** gains `media-src 'self'`: the one thing a sheet may load, and only from the server that sent it. The
   root AGENTS.md's "the one page that loads anything from caracole serve is the Guitar Pro page" is amended to say so.
 - **The address carries a key.** A sheet runs in a sandbox, an origin of its own: its request for the audio comes
@@ -180,19 +198,56 @@ the recording it has) and `caracole audio --remove --song …`.
 
 ## The phone app
 
-The app renders the same pages byte for byte, so its Kotlin side writes the empty place and the policy, its card data
-says the same of a recording, and its `/audio/song` answers for a video's sound as the computer's does. So its cards
-get the Recording tile, and its sheets, whose place stays empty, no Play.
+The app's own server sends the same pages, so the page's script, its strip and its light are the browser's, unchanged.
+What the phone adds is behind them.
 
-Playing on the app's sheets is the next stage. It takes: a port of what fills the place (about 200 lines, with corpus
-records), its server letting a keyed request in without the launch cookie, which a sandboxed page can't send, and tries
-on a device. The data and the script are already the same.
+**Which recording.** The phone's own (`audio_path` there: a file given to the app, a video's sound), or the computer's.
+A song may have one on each side; the one its beats were heard in is played, else the phone's own.
+
+**How the phone knows what the computer has.** Every sync brings the computer's library page, whose cards name each
+song's recording: its name, length and type, its address on the computer, with a mark that changes when the file does
+(`/audio/song?song=12&v=…`), and the digest of the audio its beats were heard in. So a sync asks nothing new and
+carries no audio, and an older computer, whose cards name none, simply gives none.
+
+**The first Play.** The page asks the phone's server for the sound, as on the computer. A recording that isn't there yet
+is fetched whole from the computer first, kept in the app's `cache/recordings/`, and then played, while the page says
+where it is coming from. Asked for with its mark, so that a recording changed since the last sync is refused rather than
+played under another's beats. A copy goes when the computer's recording is another, when the song goes, and by Remove
+in its tile on the phone (the computer keeps its own).
+
+**What fills the place** is `web/follow.py` and `web/recording.py` in Kotlin, over what the app has already ported
+(merge.py's grid and bars, the lyrics' match, the chords' reader), held to the computer's answers by corpus records. It
+fills the pages the phone made and the computer's pages it keeps alike.
+
+**The launch cookie.** The app's server answers only its own WebView, by a cookie, which a sandboxed page can't send.
+So one route, `GET /audio/song`, takes a right key in its place; every other request without the cookie is refused as
+before.
+
+**A video's sound stays** on the phone once its sheet is made (it was deleted at once). A download no sheet came of
+still goes after 3 days. Remove deletes it and writes no "none" under `[youtube]`: that would travel to the computer at
+the next sync and delete the computer's recording too, and the phone fetches a video by itself only for a song with no
+sheet.
+
+**What only a phone does:**
+
+| | |
+|---|---|
+| The screen | stays on while it plays, as while the page scrolls by itself |
+| Turning the phone | the sound goes on, the strip takes 8 or 16 beats a row |
+| Another app, the lock button | paused where it is (decision 10); ▶ goes on from there |
+| Headphones pulled out, Bluetooth gone | paused |
+| Another app's sound, a call | paused, as Android asks of every player |
+| A slow phone | the light reads the sound's own clock each frame: late by a frame, never further behind |
+
+Bluetooth headphones sound a little late, on some by a fifth of a second, so the light may lead the sound there. Only a
+real phone with the real headphones shows how much.
 
 ## Not in this build, and possible later
 
 Slower playback, a loop over some bars, a count-in, the recording's volume beside the strummed chords', the song's parts
 on the slider, transposing the sound; songbook pages and harmonica tabs; the whole grid as a view; correcting beats or
-bars by hand.
+bars by hand. On the phone: controls in a notification and on the lock screen, getting a songbook's recordings before a
+trip, an offset for Bluetooth headphones.
 
 ## Tests
 
@@ -202,4 +257,8 @@ bars by hand.
 - A real browser on a generated recording with uneven beats and bars of 2, 3 and 4: the sound's clock moves, the lit
   beat is the one that clock is in, pause, seek, a press on a beat, the end, a hand scroll and the return, a missing
   file, one of Play and Scroll at a time, and nothing shown from a file.
-- The corpus and the Kotlin tests, for the page's frame, the card's data and the route.
+- The corpus and the Kotlin tests, for the page's frame, the card's data, the route and what fills the place.
+- The app on an emulator (`android/scripts/device-test.sh`): Play on a sheet of the phone's own and on one of the
+  computer's, whose recording comes at the first press and plays again with the computer gone; the computer out of
+  reach; the lit beat against the sound's clock; the phone turned, the app left and come back to, the headphones'
+  signal, another app taking the sound, the screen kept on.

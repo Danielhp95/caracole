@@ -2,14 +2,17 @@
 
 **Goal:** A song's sheet, sent by caracole serve, has Play: the song's own recording sounds, and the sheet shows the
 beat, the bar, the chord and the line it is at. The song's card names the recording, plays it, makes the sheet from it,
-takes a file for it without making a sheet, and lets go of it.
+takes a file for it without making a sheet, and lets go of it. The Android app does the same, with a recording of its
+own or the computer's, which it gets at the first Play.
 
 **Architecture:** The page on disk stays what it is but for an empty place (`#recording`, `null`). caracole serve fills
 the place as it sends the page, from the song's record and what was heard in its audio: a pure module
 (`web/follow.py`) turns the hearing and the page's own lines and chords into beats, bars, chords, lines and marks; a
 server module (`web/recording.py`) decides what may be trusted, makes the keyed address and fills the place. In the page
 a new script (`player.js`) owns the sound, the controls and the strip; viewer.js lights the sheet and moves the page by
-the time the player gives. Every change to a song's recording is a `caracole audio` command, queued by the server.
+the time the player gives. Every change to a song's recording is a `caracole audio` command, queued by the server. The
+app's server fills the place as caracole serve does, by a port of both modules, and answers the page's request for the
+sound by its key; the app itself only pauses the sound where Android asks a player to.
 
 **Tech stack:** Python 3.14, plain browser JS and CSS, pytest with Chromium (`helpers.browser`), Kotlin (`:viewer`,
 `:server`).
@@ -168,27 +171,75 @@ host = { charted, name(chord) → string, changed(state), sized(), frame(ms, bea
 - `caracole audio --linked --song …`: the sheet from the audio the song has; refused with none.
 - `caracole audio --remove --song …`: a given file deleted (`audio_store.let_go`), a purchase in Music/ linked again; a
   video's sound deleted, `[youtube]` "none"; a bought track refused, saying where it is.
-- Server: `POST /audio/keep`, `/audio/linked`, `/audio/remove`; `jobs.AUDIO_KEEP`, `AUDIO_REMOVE`; `uploads_named` counts
-  a keep's upload.
-- [ ] Tests: `test_audio_sheet.py`, `test_audio_store.py`, `test_web_audio.py`, `test_web_jobs.py`, `test_web_status.py`,
-      `test_web_outcome.py`, `test_conformance_queue.py` where a table lists the kinds.
+- Server: `POST /audio/keep`, `/audio/linked`, `/audio/remove`; `jobs.AUDIO_KEEP`, `AUDIO_REMOVE`; `uploads_named`
+  counts a keep's upload.
+- [ ] Tests: `test_audio_sheet.py`, `test_audio_store.py`, `test_web_audio.py`, `test_web_jobs.py`,
+      `test_web_status.py`, `test_web_outcome.py`, `test_conformance_queue.py` where a table lists the kinds.
 - [ ] docs/usage.md, docs/autochords.md; commands/, web/ AGENTS.md.
 - [ ] `feat(audio): give a song a recording alone, make its sheet from it, remove it`
 
 ## Task 8: The recording on the song's card
 
-- `library_page.py`: `recording` for every song that has one (`kind` "youtube", "given" or "bought", `name`, `seconds`,
-  `href`, `here`, `type`, `heard`); `autoAudio` as it is; `server.audio.recordings` true where Task 7's routes are.
+- `library_page.py`: `recording` for every song that has one: `kind` ("youtube", "given" or "bought"), `name`,
+  `seconds`, `type` (null: no browser plays it), `here` (its file is there), `href` (`/audio/song?song=12&v=…`, `v` a
+  digest of the file's path and time: the route refuses another's), `video` (its address), `heard` (the digest of the
+  audio the song's auto version was heard in, where that is this file by its record, no file read). `autoAudio` as it
+  is.
 - `card.js`: the tile *Recording* (its body plays, its drawer the video and Remove); the auto chords' row without its ▶.
   `library.js`: `playButton` becomes the tile's; Make auto chords offers the recording first; Only keep it.
-- [ ] Tests: `tests/test_web_audio_play.py` and the card's browser tests; the phone's card and `/audio/song`
-      (`Cards.kt`, `AudioRoutes.kt`, `MirrorPageData.kt`), corpus, Gradle.
+- [ ] Tests: `tests/test_web_audio_play.py` and the card's browser tests. `Cards.kt` and `MirrorPageData.kt` say the
+      same of a phone's own recording, corpus, Gradle.
 - [ ] docs/usage.md, library_assets/AGENTS.md, android/AGENTS.md.
 - [ ] `feat(library): a song's recording on its card, to play, use or remove`
 
-## Task 9: The whole, tried
+The browser's part is whole here, and can be tried.
 
-- [ ] The demo library with its recording, for the user: one command.
+## Task 9: The app's server plays a sheet's recording
+
+- `AudioRoutes.songAudio`: a video's sound too; `key=` as audio_routes.py's (`Cross-Origin-Resource-Policy`, 404 for
+  another); a keyed request let in without the launch cookie: `Route.keyed`, asked by `App` where the cookie is missing,
+  and by nothing else.
+- A video's sound stays once its sheet is made: `YouTubeSheetRunner`'s and `LyricsPickJob`'s letting go removed;
+  `YouTubeAudio.sweep` lets go after 3 days of a download no sheet was made of, and of one a file given replaced.
+- `caracole audio --only-keep`, `--linked` and `--remove` in `AudioRunner`, the routes and the queue's words (Task 7's).
+- [ ] Tests first: `AudioSongRouteTest`, `AppTest` (no cookie: refused, but for a right key at that one path),
+      `YouTubeSheetRunnerTest`, `YouTubeAudioTest`, `AudioRunnerTest`; the YouTube sheet's replay compared with no
+      change for the phone.
+- [ ] `feat(android): the app's server plays a sheet's recording, and keeps a video's sound`
+
+## Task 10: The app's server fills the place
+
+- `:viewer` `follow/Follow.kt` is web/follow.py, function for function, over AutoSheet's grid and bars, Sung's match and
+  Theory's chords; `:server` `Recordings` is web/recording.py's `recording_of`; `LibraryFiles` fills a sheet's page, the
+  phone's own or the computer's.
+- [ ] `tests/test_conformance_follow.py`: records of `following` over the scenes of `tests/test_web_follow.py` and some
+      hundred random ones (seeded), and of the trust rules' scenes; replayed in `:viewer` and `:server`.
+- [ ] `feat(android): the app's sheets follow their recording`
+
+## Task 11: The computer's recordings on the phone
+
+- `Recordings`: a song's recording is the phone's own file or what the computer's card names (Task 8), the one its beats
+  were heard in first. `fetch`: whole, from the address the phone syncs with, into `cache/recordings/`, one at a time a
+  song, 4 s for the computer to answer; its digest in its name. `tidy` at the start and after a sync.
+- player.js: `recording.from`, the computer's name while the recording isn't on the phone: said while it comes, and
+  where it doesn't; ▶ asks again. `Cards.kt`: the computer's `recording` on the phone's card, `here` false until kept.
+- [ ] Tests first: `RecordingsTest` (a fake computer: kept and played again with it gone; out of reach; refused by its
+      mark; cut short; two asked at once), `tests/test_viewer_player.py` (a recording that takes its time, one that
+      doesn't come, then comes), the phone's cards vectors.
+- [ ] `feat(android): a recording only the computer has, got at the first Play and kept`
+
+## Task 12: The app around it
+
+- player.js: `recording.alone` (the app's server sets it): paused as the page is hidden. `MainActivity`: paused where
+  Android says the headphones went (`ACTION_AUDIO_BECOMING_NOISY`). Another app's sound: what the WebView does of it
+  measured first, and added only where it does nothing.
+- [ ] `RecordingTest` on an emulator (`android/scripts/device-test.sh`, `CARACOLE_EMULATORS=1`): the design's list.
+- [ ] docs/phone.md, docs/autochords.md, android/README.md, android/AGENTS.md.
+- [ ] `feat(android): the app pauses the recording when it is left or its headphones go`
+
+## Task 13: The whole, tried
+
+- [ ] The demo library with its recording, for the user: one command; and the app beside it.
 - [ ] A real browser, Chromium and Firefox: sound, light against clock, pause, seek, end, a file over 1 MiB, a file
       gone, a page from disk, 390 px and 1440 px, light and dark. The private recordings' hearings on a page in a
       temporary folder: uneven beats, bars of 2.
