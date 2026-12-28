@@ -1,0 +1,5 @@
+- Play a song's recording on its sheet: the beat, the chord and the line sung light up, so you can play along
+- Tap a line or a beat to go there; the page keeps up with the song
+- The sound is the YouTube video's the chords were made from, or a file you give the song
+- What your computer has plays on the phone too: fetched at the first Play, then kept
+- Sheets you have get Play once redrawn. With a computer: redraw there first, then sync
