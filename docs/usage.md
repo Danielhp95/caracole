@@ -1141,7 +1141,8 @@ or two. The served page runs it by itself for every search LaCuerda's index does
 
 - LaCuerda reads only words of 4 letters or more, with accents folded: `19 días y 500 noches` is
   `dias noches`.
-- A query is asked at most once in 30 days, and not at all when the index already answers it well.
+- Nothing is asked when the index already answers the query well. Else LaCuerda is asked each time, even for a
+  query it was just asked. An artist's page read in the last 30 days isn't read again.
 - Its requests count in the hour's lookups (`lookup_per_hour`).
 
 Its last line says the last thing it did, and is one of these:
@@ -3256,7 +3257,6 @@ pace, shown in the Journal, when all of these hold:
 
 - the query has a word of 4 letters or more;
 - LaCuerda's index doesn't already match it well;
-- it wasn't asked in the last 30 days (words in any order);
 - LaCuerda isn't cooling down after a block, and the hour's 60 lookup requests aren't spent.
 
 For an artist the query names, it reads their page, which lists all their songs; for a song, it asks
@@ -3264,8 +3264,11 @@ LaCuerda's search. A name LaCuerda's listings don't reach yet is searched, then 
 its name, if they have one.
 
 A line under the results says "Searching LaCuerda for “…”", then what came back, and the songs
-join their artists' groups. When LaCuerda can't be asked now, the line says why. One that failed goes
-again the next time you search for it, or by Enter.
+join their artists' groups. When LaCuerda can't be asked now, the line says why.
+
+Search for the same words again, today or next month, and LaCuerda is asked again; **Enter** on the
+results asks again too. Loading the page again, or going Back from a song to its results, doesn't.
+A search made with no network waits, and LaCuerda is asked once the network is back.
 
 ##### Keys in the search box
 
@@ -5082,7 +5085,7 @@ The tab's routes, which the phone's own server answers the same way:
 
 Each caracole keeps its own request limits. The phone and the computer each count their own
 requests to a site, keep their own pace and cooldowns, and keep their own record of what they
-asked (LaCuerda's searches, Megalobiz's daily count, the 30-day checks). A sync carries none of
+asked (YouTube's searches, Megalobiz's daily count, the 30-day checks). A sync carries none of
 it, in either direction. A site that blocks the phone cools down the phone only.
 
 So two caracoles at one address can together send a site more than one caracole's limits. Each

@@ -69,6 +69,11 @@ EXPRESSION
 # What the protocol answers an evaluation whose document a navigation took away.
 NAVIGATING = ("Inspected target navigated or closed", "Execution context was destroyed",
               "Cannot find context with specified id")
+# The page's network gone, and back, as the browser tells a page (navigator.onLine and its event); its server answers on.
+OFFLINE = ("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });"
+           "window.dispatchEvent(new Event('offline'))")
+ONLINE = ("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });"
+          "window.dispatchEvent(new Event('online'))")
 # Nor does a headless browser need the desktop's display or session bus.
 DESKTOP = ("DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS")
 

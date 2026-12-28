@@ -112,17 +112,18 @@ answers kept too. A song's Get it on a harptabs.com row looks the song up and ke
 that tab (``harptabs``: ``caracole get --harptabs``, recorded under ``[harptabs]``).
 
 LaCuerda itself answers what its index can't, the songs of an artist whose
-page caracole hasn't read, and it is always asked (the owner's choice of
-2026-12-28; lacuerda_search.py). ``lacuerda_search`` says, with no request and
-no lock, what asking would be (its ``gate``): None for a query LaCuerda reads
-no word of, or that its index answers well (a strong song, or the artist the
-query names, whose page caracole has read; never a song of yours, as the sites
-are searched because you went on to them); else its ``state``, ``auto`` (the
-library page asks by itself once the query has settled), ``asked`` (within 30
-days) or ``spent`` (a cooldown, or the hour's lookups to LaCuerda), with the
-``query`` and its ``key``. ``POST /lacuerda/search`` queues it
-(``LACUERDA_SEARCH`` and the key, so asking again joins it), refusing what
-that gate refuses, and its end drops the answers kept, as a read's does.
+page caracole hasn't read, and it is always asked, however lately the same
+query was (the owner's choices of 2026-12-28; lacuerda_search.py).
+``lacuerda_search`` says, with no request and no lock, what asking would be
+(its ``gate``): None for a query LaCuerda reads no word of, or that its index
+answers well (a strong song, or the artist the query names, whose page caracole
+has read; never a song of yours, as the sites are searched because you went on
+to them); else its ``state``, ``auto`` (the library page asks by itself once
+the query has settled) or ``spent`` (a cooldown, or the hour's lookups to
+LaCuerda), with the ``query`` and its ``key``. ``POST /lacuerda/search`` queues
+it (``LACUERDA_SEARCH`` and the key, so asking again while it runs joins it),
+refusing what that gate refuses, and its end drops the answers kept, as a
+read's does.
 """
 
 from __future__ import annotations
@@ -416,7 +417,7 @@ def _found_for(app: WebApp, conn: sqlite3.Connection, q: str) -> dict[str, Any]:
             "lacuerda_artists": [{**_lacuerda_artist_json(app, conn, a, songs),
                                   "gtptabs": _gtptabs_songs(app, conn, a.artist)} for a in kept.lc_artists],
             "lacuerda_leads": leads,
-            "lacuerda_search": (_lacuerda_search_gate(app, conn, q, kept.lc_artists, kept.lacuerda, kept.index_found)
+            "lacuerda_search": (_lacuerda_search_gate(app, conn, q, kept.lc_artists, kept.lacuerda)
                                 if app.searches_lacuerda and not linked else None),
             # YouTube's first video for a query with no sheet on the sites, suggested (youtube_routes.py)
             "youtube": youtube,
@@ -1074,18 +1075,15 @@ def lacuerda_read(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Res
 
 
 def _lacuerda_search_gate(app: WebApp, conn: sqlite3.Connection, q: str, lc_artists: Sequence[SiteArtist],
-                          lc_songs: Sequence[SiteHit], ug: IndexFound | None = None) -> dict[str, str] | None:
+                          lc_songs: Sequence[SiteHit]) -> dict[str, str] | None:
     """What asking LaCuerda for ``q`` would be (lacuerda_search.py's ``gate``), with no request: None, or its
     ``state``, the ``query`` and its ``key``. ``lc_artists``, ``lc_songs``: LaCuerda's index's answer for it, which
-    makes it none when it answers well already (``lacuerda_search.answers_well``), and which says, with Ultimate
-    Guitar's (``ug``, searched when it isn't given), whose page it wants read too (``page_wanted``)."""
+    makes it none when it answers well already (``lacuerda_search.answers_well``)."""
     from datetime import UTC, datetime
 
-    from caracole.lacuerda_search import answers_well, gate, page_wanted
+    from caracole.lacuerda_search import answers_well, gate
 
-    strong = answers_well(lc_artists, lc_songs)
-    page = not strong and page_wanted(conn, q, lc_artists, lc_songs, ug) is not None
-    said = gate(app.cfg, conn, q, strong=strong, page=page, now=datetime.now(UTC))
+    said = gate(app.cfg, conn, q, strong=answers_well(lc_artists, lc_songs), now=datetime.now(UTC))
     return {"state": said.state, "query": q, "key": said.key} if said is not None else None
 
 
@@ -1106,8 +1104,7 @@ def lacuerda_search(app: WebApp, form: dict[str, str], *, wants_json: bool) -> R
     """LaCuerda asked for a query (``q``), what it answers read into the index: ``caracole lacuerda --search
     --progress`` queued, a job of its own (at the lookup pace); asked again while it waits or runs, under any spelling
     LaCuerda reads the same, that job. Refused as its gate refuses it (``_lacuerda_search_gate``): no word LaCuerda
-    reads (400), its index has the song or the query was asked within 30 days (409), a cooldown or the hour's lookups
-    spent (429)."""
+    reads (400), its index has the song (409), a cooldown or the hour's lookups spent (429)."""
     from caracole.lacuerda_search import query_key
     from caracole.search import search_lacuerda
 
@@ -1121,9 +1118,6 @@ def lacuerda_search(app: WebApp, form: dict[str, str], *, wants_json: bool) -> R
         said = _lacuerda_search_gate(app, conn, q, artists, songs) if app.searches_lacuerda else None
     if said is None:
         raise Refused(409, "Found already", f"LaCuerda's catalogue has “{q}” already: no ask needed.")
-    if said["state"] == "asked":
-        raise Refused(409, "Searched already", f"LaCuerda was asked for “{q}” within 30 days: its answer is in "
-                                               "the catalogue.")
     if said["state"] == "spent":
         raise Refused(429, "Not now", "LaCuerda turned us back, or no more asks this hour. Ask again later.")
     job, _ = app.submit(f"Search LaCuerda for “{q}”", LACUERDA_SEARCH + said["key"], lacuerda_search_steps(q),

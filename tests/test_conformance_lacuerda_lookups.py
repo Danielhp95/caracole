@@ -30,16 +30,13 @@ words>"``, or urllib's ``"ValueError: <its words>"`` (a link urlsplit refuses).
   compared.
 - lookup/lacuerda_gate.jsonl:
   - ``caracole.lacuerda_search.gate``: a database of kv records and events (``fixture``), ``kw`` the ``query``,
-    ``strong``, ``page``, ``now`` and the ``provider``'s settings over config.py's defaults (``enabled``,
-    ``lookup_requests``, ``lookup_per_hour``); ``out`` null, or the gate's ``state``, ``key`` and ``asked`` (the kv
-    record, as json.loads reads it);
+    ``strong``, ``now`` and the ``provider``'s settings over config.py's defaults (``enabled``, ``lookup_requests``,
+    ``lookup_per_hour``); ``out`` null, or the gate's ``state`` and ``key``;
   - ``query_key`` (a batch); ``wanted`` (an index, ``args`` ``[queries]``, ``out`` each one's
-    ``[answered, page]``, the page null or ``{"artist", "listed"}``); ``record_page`` (``kw.key``; ``out`` that
-    query's kv text after).
+    ``[answered, page]``, the page null or ``{"artist", "listed"}``).
 - lookup/lacuerda_search.jsonl: ``caracole.lacuerda_search.search`` scenario records (tests/helpers/scenario.py),
-  ``kw.query``: the one request, the answer stored in the index and kv ``lacuerda:search:<key>`` in one savepoint, a
-  cached answer younger than 30 days asked for no more, an older one asked again, one that won't parse asked once more
-  past the cache, a page cut short or a block an error that records nothing, a spent budget.
+  ``kw.query``: the one request, sent whatever the cache holds, its answer stored in the index in one savepoint, a page
+  cut short or a block an error that stores nothing, a spent budget.
 - lookup/lacuerda_sheets.jsonl (lane lacuerda-sheets): scenario records of ``caracole.lacuerda_fetch.lacuerda_sheets``
   for a lookup's songs (``kw.only``; ``kw.rank``, the rank policy's fields that differ from ``RankPolicy()``'s), its
   stats ``{tried, errors, budget_exhausted, failures: [[song id, error's class, its words]], kept, missing, shared:
@@ -675,13 +672,13 @@ def _config(**fields: Any) -> config.Config:
     return types.SimpleNamespace(provider=lambda name: providers[name])  # what gate reads of a Config
 
 
-def gate_record(conn: sqlite3.Connection, case: str, query: str, *, strong: bool = False, page: bool = False,
-                now: datetime = NOW, **provider: Any) -> dict[str, Any]:
+def gate_record(conn: sqlite3.Connection, case: str, query: str, *, strong: bool = False, now: datetime = NOW,
+                **provider: Any) -> dict[str, Any]:
     settings = {"enabled": True, "lookup_requests": 6, "lookup_per_hour": 60, **provider}
-    said = lacuerda_search.gate(_config(**settings), conn, query, strong=strong, page=page, now=now)
+    said = lacuerda_search.gate(_config(**settings), conn, query, strong=strong, now=now)
     return {"fn": "caracole.lacuerda_search.gate", "case": case, "fixture": dump_fixture(conn),
-            "kw": {"query": query, "strong": strong, "page": page, "now": stamp(now), "provider": settings},
-            "out": None if said is None else {"state": said.state, "key": said.key, "asked": said.asked}}
+            "kw": {"query": query, "strong": strong, "now": stamp(now), "provider": settings},
+            "out": None if said is None else {"state": said.state, "key": said.key}}
 
 
 def gate_records(directory: Path) -> list[dict[str, Any]]:
@@ -699,28 +696,9 @@ def gate_records(directory: Path) -> list[dict[str, Any]]:
     records.append(gate_record(conn, "no lookup requests an hour", "corazón de tiza", lookup_per_hour=0))
 
     conn = fresh(directory, "asked")
-    key = lacuerda_search.query_key("corazón de tiza")
-    _set(conn, lacuerda_search.KV_PREFIX + key, '{"at": "%s", "songs": 2, "artists": 0, "stated": 2}' % ago(days=29))
-    _set(conn, lacuerda_search.KV_PREFIX + "flaca", '{"at": "%s", "songs": 1, "artists": 0, "stated": 1}' % ago(days=31))
-    _set(conn, lacuerda_search.KV_PREFIX + "boca-vive", '{"at": "2026-10-04T12:00:00+00:00", "x": [1, 2.50, null]}')
-    _set(conn, lacuerda_search.KV_PREFIX + "camaron-estopa", '["at"]')
-    _set(conn, lacuerda_search.KV_PREFIX + "gaviota", '{"at": "not a time"}')
-    _set(conn, lacuerda_search.KV_PREFIX + "noches", '{"songs": 1}')
-    _set(conn, lacuerda_search.KV_PREFIX + "nandu", '{"at": "2026-10-20", "at": "%s"}' % ago(days=1))
-    records.append(gate_record(conn, "asked within 30 days, in either order of its words", "tiza corazón"))
-    records.append(gate_record(conn, "asked, and no page of an artist then: it wants one read", "tiza corazón", page=True))
-    records.append(gate_record(conn, "asked 31 days ago", "la flaca"))
-    records.append(gate_record(conn, "asked 30 days ago to the second, in another zone's notation", "boca vive"))
-    records.append(gate_record(conn, "a record that isn't an object", "estopa como camarón"))
-    records.append(gate_record(conn, "a record whose time can't be read", "la gaviota"))
-    records.append(gate_record(conn, "a record with no time", "500 noches"))
-    records.append(gate_record(conn, "a record whose time is written twice", "ñandú"))
-    _set(conn, lacuerda_search.KV_PREFIX + "paez-fito", "null")
-    _set(conn, lacuerda_search.KV_PREFIX + "fito-paez",
-         '{"at": "%s", "songs": 0, "artists": 0, "stated": 0, "page": true}' % ago(days=2))
-    records.append(gate_record(conn, "asked for its artist's page too", "fito páez", page=True))
-    _set(conn, "provider:lacuerda", '{"strikes": 2, "cooldown_until": "%s"}' % stamp(NOW + timedelta(days=2)))
-    records.append(gate_record(conn, "asked, though cooling down: what it answered is in the index", "tiza corazón"))
+    _set(conn, "lacuerda:search:corazon-tiza", '{"at": "%s", "songs": 0, "artists": 0, "stated": 0, "page": true}' %
+         ago(minutes=1))
+    records.append(gate_record(conn, "asked a minute ago, as 1.9.0 and before noted it for 30 days", "tiza corazón"))
 
     conn = fresh(directory, "spent")
     _set(conn, "provider:lacuerda", '{"strikes": 1, "cooldown_until": "%s"}' % stamp(NOW + timedelta(hours=1)))
@@ -737,22 +715,6 @@ def gate_records(directory: Path) -> list[dict[str, Any]]:
     records.append(gate_record(conn, "the hour's lookups spent, the oldest an hour ago to the second", "corazón de tiza"))
     records.append(gate_record(conn, "the hour's lookups spent, a higher limit", "corazón de tiza", lookup_per_hour=61))
 
-    return records
-
-
-def page_records(directory: Path) -> list[dict[str, Any]]:
-    """``record_page``: the page noted beside what the search answered, whatever else the record holds."""
-    records = []
-    for case, kept in [("a search answered: its page noted beside it", '{"at": "%s", "songs": 0, "stated": 0}' % ago(days=1)),
-                       ("noted again", '{"at": "%s", "page": true}' % ago(days=1)),
-                       ("a record that isn't an object", '["at"]'), ("no search kept", None)]:
-        conn = fresh(directory, f"page-{len(records)}")
-        if kept is not None:
-            _set(conn, lacuerda_search.KV_PREFIX + "fito-paez", kept)
-        before = dump_fixture(conn)
-        lacuerda_search.record_page(conn, "fito-paez")
-        records.append({"fn": "caracole.lacuerda_search.record_page", "case": case, "fixture": before,
-                        "kw": {"key": "fito-paez"}, "out": {"kv": db.kv_get(conn, lacuerda_search.KV_PREFIX + "fito-paez")}})
     return records
 
 
@@ -788,7 +750,7 @@ def wanted_records(directory: Path) -> list[dict[str, Any]]:
 
 
 def test_lacuerda_gate_jsonl(tmp_path):
-    records = [*gate_records(tmp_path / "gate"), *page_records(tmp_path / "page"), *wanted_records(tmp_path / "wanted")]
+    records = [*gate_records(tmp_path / "gate"), *wanted_records(tmp_path / "wanted")]
     check(LOOKUP / "lacuerda_gate.jsonl", jsonl(records, corpus="lookup/lacuerda_gate", made_by=MADE_BY))
 
 
@@ -825,7 +787,7 @@ def search_scenario(directory: Path, case: str, query: str, *, answer: dict[str,
         setup(conn)
     url = search_url(query)
     return scenario(conn, None, fn="caracole.lacuerda_search.search", case=case,
-                    call=lambda made: lacuerda_search.search(conn, made["lacuerda"], query, NOW),
+                    call=lambda made: lacuerda_search.search(conn, made["lacuerda"], query),
                     clients={"lacuerda": {"budget": budget, "delay": [0.125, 0.375]}},
                     answers={f"GET {url}": answer} if answer is not None else {},
                     cache={"lacuerda": {f"GET {url}": {"status": 200, "fetched_at": cached[0], "body": cached[1]}}}
@@ -843,25 +805,18 @@ def search_records(directory: Path) -> list[dict[str, Any]]:
         conn.execute("UPDATE kv SET value = '0' WHERE key = ?", (lacuerda_index.KEYS_KEY,))
 
     gaviotas = artists_search_page([("bragas_de_la_gaviota", "Las Bragas de la Gaviota", 1), ("gaviota", "Gaviota", 12)])
-    one = search_page(("uno", "Uno", [("tiza", "Tiza", "R-1")]), query="corazon tiza")
     return [
         search_scenario(directory, "a whole answer stored", "corazón de tiza", answer=whole),
         search_scenario(directory, "beside the index's rows, its keys made again first", "corazon de tiza",
                         setup=indexed, answer=whole),
         search_scenario(directory, "an answer of artists", "la gaviota", answer=_page(gaviotas)),
         search_scenario(directory, "no results", "la flaca", answer=_page(search_page(query="flaca"))),
-        search_scenario(directory, "a cached answer younger than 30 days asked for no more", "corazón de tiza",
-                        cached=(ago(days=29), whole["body"])),
-        search_scenario(directory, "a cached answer older than 30 days asked again", "corazón de tiza",
-                        cached=(ago(days=31), {"text": "old"}), answer=_page(one)),
-        search_scenario(directory, "an old cached answer with the budget spent", "corazón de tiza", budget=0,
-                        cached=(ago(days=31), whole["body"])),
-        search_scenario(directory, "a cached answer that won't parse asked once more", "corazón de tiza",
-                        cached=(ago(days=1), cut["body"]), answer=whole),
-        search_scenario(directory, "a page cut short records nothing", "corazón de tiza", answer=cut),
-        search_scenario(directory, "a cached page and its fresh copy both cut short", "corazón de tiza",
-                        cached=(ago(days=1), cut["body"]), answer=cut),
-        search_scenario(directory, "a block records nothing", "corazón de tiza", answer=_page("Forbidden", status=403)),
+        search_scenario(directory, "a cached answer a minute old: asked again", "corazón de tiza",
+                        cached=(ago(minutes=1), {"text": search_page(query="corazon tiza")}), answer=whole),
+        search_scenario(directory, "a cached answer, the budget spent", "corazón de tiza", budget=0,
+                        cached=(ago(minutes=1), whole["body"])),
+        search_scenario(directory, "a page cut short stores nothing", "corazón de tiza", answer=cut),
+        search_scenario(directory, "a block stores nothing", "corazón de tiza", answer=_page("Forbidden", status=403)),
         search_scenario(directory, "a server's error", "corazón de tiza", answer=_page("x", 500)),
         search_scenario(directory, "a 404 is no answer", "corazón de tiza", answer=_page("x", 404)),
         search_scenario(directory, "no budget", "corazón de tiza", budget=0),
@@ -875,23 +830,21 @@ def test_lacuerda_search_jsonl(tmp_path):
                                                   made_by=MADE_BY))
 
 
-def test_the_search_stores_its_answer_or_records_nothing(tmp_path):
+def test_the_search_stores_its_answer_or_nothing(tmp_path):
     records = search_records(tmp_path)
     stored = records[0]["out"]
     assert stored["requests"] == [f"GET {search_url('corazón de tiza')}"]
-    assert set(stored["kv"]) == {lacuerda_index.KEYS_KEY, lacuerda_search.KV_PREFIX + "corazon-tiza"}
+    assert set(stored["kv"]) == {lacuerda_index.KEYS_KEY}
     assert stored["rows"]["lacuerda_index"]
+    [again] = [r["out"] for r in records if r["case"] == "a cached answer a minute old: asked again"]
+    assert (again["requests"], again["rows"]) == (stored["requests"], stored["rows"])  # the fresh one's songs
     raised = {r["case"]: r["raises"]["type"] for r in records if "raises" in r}
-    assert raised == {"a page cut short records nothing": "LaCuerdaParseError",
-                      "a cached page and its fresh copy both cut short": "LaCuerdaParseError",
-                      "a block records nothing": "ProviderBlocked", "a server's error": "ProviderError",
-                      "a 404 is no answer": "ProviderError", "an old cached answer with the budget spent":
-                      "BudgetExhausted", "no budget": "BudgetExhausted"}
+    assert raised == {"a page cut short stores nothing": "LaCuerdaParseError", "a block stores nothing": "ProviderBlocked",
+                      "a server's error": "ProviderError", "a 404 is no answer": "ProviderError",
+                      "a cached answer, the budget spent": "BudgetExhausted", "no budget": "BudgetExhausted"}
     for r in records:
         if "raises" in r:
             assert not r["after"]["kv"] and not r["after"]["rows"], r["case"]
-    assert records[4]["out"]["requests"] == []
-    assert len(records[7]["out"]["requests"]) == 1
 
 
 # --- the sheets (lane lacuerda-sheets) ---------------------------------------------------------------------------
@@ -1829,7 +1782,6 @@ def command_records(directory: Path) -> list[dict[str, Any]]:
 
     # lacuerda --search --progress
     tiza = "corazón de tiza"
-    key = lacuerda_search.query_key(tiza)
 
     def search(w: SheetWorld, case: str, query: str = tiza, answers: dict[str, dict[str, Any]] | None = None, **kw: Any) -> None:
         records.append(command_record(w, case, "search", answers, query=query, **kw))
@@ -1852,12 +1804,6 @@ def command_records(directory: Path) -> list[dict[str, Any]]:
     gaviotas = artists_search_page([("bragas_de_la_gaviota", "Las Bragas de la Gaviota", 1), ("sirenas", "Sirenas", 12)])
     search(listed(), "artists alone", "la gaviota", {f"GET {search_url('la gaviota')}": _page(gaviotas)})
     search(listed(), "nothing found", "la flaca", {f"GET {search_url('la flaca')}": _page(search_page(query="flaca"))})
-    w = listed()
-    _set(w.conn, lacuerda_search.KV_PREFIX + key, '{"at": "%s", "songs": 3, "artists": 0, "stated": 3}' % ago(days=12))
-    search(w, "asked within 30 days: what it answered then", "tiza corazón")
-    w = listed()
-    _set(w.conn, lacuerda_search.KV_PREFIX + key, '{"at": "%s", "songs": 1, "artists": 0, "stated": 1}' % ago(days=1))
-    search(w, "asked yesterday for one song")
     w = listed(("soda_stereo", "Soda Stereo", 2))
     lacuerda_index.store_artist_page(w.conn, "soda_stereo", small_artist("Soda Stereo", ("persiana", "Persiana Americana",
                                                                                           "RT-12")))
@@ -1875,10 +1821,10 @@ def command_records(directory: Path) -> list[dict[str, Any]]:
     w = listed()
     _hour_spent(w, 59)
     search(w, "the hour's last lookup request: asked", answers={f"GET {search_url(tiza)}": whole})
-    search(listed(), "from the cache: nothing sent, no good run recorded",
-           cache={f"GET {search_url(tiza)}": cached(fixture_ref("lacuerda/search.html"), ago(days=3))})
-    search(world(), "a block: its cooldown begun, nothing recorded asked", answers={f"GET {search_url(tiza)}": _page("Forbidden", 403)})
-    search(world(), "a server's error: counted, nothing recorded asked", answers={f"GET {search_url(tiza)}": _page("x", 500)})
+    search(listed(), "asked a minute ago, its answer in the cache: asked again", answers={f"GET {search_url(tiza)}": whole},
+           cache={f"GET {search_url(tiza)}": cached(search_page(query="corazon tiza"), ago(minutes=1))})
+    search(world(), "a block: its cooldown begun", answers={f"GET {search_url(tiza)}": _page("Forbidden", 403)})
+    search(world(), "a server's error: counted", answers={f"GET {search_url(tiza)}": _page("x", 500)})
     search(world(), "a page cut short is an error",
            answers={f"GET {search_url(tiza)}": _page(fixture_ref("lacuerda/search_cut.html"))})
     # The page of the artist the query names.
@@ -1891,25 +1837,24 @@ def command_records(directory: Path) -> list[dict[str, Any]]:
     w = listed(stereo)
     _hour_spent(w, 59)
     search(w, "a song their page lacks, the hour's last request spent on the page", theirs, {f"GET {SODA}": soda})
-    search(listed(stereo), "their page fails: not read, nothing recorded asked", "soda stereo", {f"GET {SODA}": _page("x", 500)})
+    search(listed(stereo), "their page fails: not read", "soda stereo", {f"GET {SODA}": _page("x", 500)})
     nothing = _page(search_page(query="soda stereo"))
     asked_soda = f"GET {search_url('soda stereo')}"
     search(world(), "a name its listings don't reach: the search, then their page by that name", "soda stereo",
            {asked_soda: nothing, f"GET {SODA}": soda})
+    missing = soft_404("soda_stereo")
     w = world()
     search(w, "that name has no page: what the search found, both asked", "soda stereo",
-           {asked_soda: nothing, f"GET {SODA}": soft_404("soda_stereo")})
-    search(w, "asked for both within 30 days: nothing asked", "soda stereo")
-    w = world()
-    _set(w.conn, lacuerda_search.KV_PREFIX + "soda-stereo",
-         '{"at": "%s", "songs": 0, "artists": 0, "stated": 0}' % ago(days=2))
-    search(w, "searched within 30 days, no page asked for then: the page alone", "soda stereo", {f"GET {SODA}": soda})
-    w = world()
-    search(w, "their page fails after the search: not read, the search kept", "soda stereo",
-           {asked_soda: nothing, f"GET {SODA}": _page("x", 500)})
+           {asked_soda: nothing, f"GET {SODA}": missing})
     # an ask of its own, never the same second's: the phone knows a command's answers by its run, which is that
     w.conn.execute("UPDATE events SET run = 'lookup:2026-11-03T11:30:00Z', at = '2026-11-03T11:30:00Z'")
-    search(w, "asked again: the page alone", "soda stereo", {f"GET {SODA}": soda})
+    search(w, "asked again: the search anew, the page LaCuerda doesn't have from the cache", "soda stereo",
+           {asked_soda: nothing}, cache={f"GET {SODA}": cached(missing["body"], ago(minutes=30))})
+    w = world()
+    search(w, "their page fails after the search: not read", "soda stereo",
+           {asked_soda: nothing, f"GET {SODA}": _page("x", 500)})
+    w.conn.execute("UPDATE events SET run = 'lookup:2026-11-03T11:30:00Z', at = '2026-11-03T11:30:00Z'")
+    search(w, "asked again: the search, then their page", "soda stereo", {asked_soda: nothing, f"GET {SODA}": soda})
     return records
 
 

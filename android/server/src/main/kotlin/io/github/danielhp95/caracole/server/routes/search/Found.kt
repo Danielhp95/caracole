@@ -208,12 +208,10 @@ internal class Found(
 
     /** search_routes._lacuerda_search_gate: what asking LaCuerda for [q] would be, with no request: null, or its
      * `state`, the `query` and its `key`. LaCuerda's index's answer, [kept], makes it none when it answers well already
-     * (LaCuerdaSearch.answersWell), and says, with Ultimate Guitar's, whose page it wants read too
-     * (LaCuerdaSearch.pageWanted). */
+     * (LaCuerdaSearch.answersWell). */
     private fun lacuerdaSearchGate(q: String, kept: IndexAnswers): JsonObject? {
         val strong = LaCuerdaSearch.answersWell(kept.lcArtists, kept.lacuerda)
-        val page = !strong && LaCuerdaSearch.pageWanted(db, q, kept.lcArtists, kept.lacuerda, kept.indexFound) != null
-        val said = LaCuerdaSearch.gate(config, db, q, strong, page, now) ?: return null
+        val said = LaCuerdaSearch.gate(config, db, q, strong, now) ?: return null
         return obj("state" to said.state, "query" to q, "key" to said.key)
     }
 

@@ -3307,18 +3307,11 @@ def test_the_search_says_whether_lacuerda_would_be_asked(app, conn):
     li.store_artist_page(conn, "estopa", artist_page("Estopa", "estopa", ("manana_clara", "Mañana Clara", "R-1")))
     conn.commit()
     assert said("maná")["state"] == "auto"
-    # Asked within 30 days: it answered, and the index holds it.
-    now = {"at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "songs": 2, "artists": 0, "stated": 2}
-    kv_set_json(conn, "lacuerda:search:corazon-tiza", now)
+    # Asked lately (what 1.9.0 and before noted of it, for 30 days): asked again.
+    kv_set_json(conn, "lacuerda:search:corazon-tiza", {"at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                                        "songs": 0, "artists": 0, "stated": 0, "page": True})
     conn.commit()
-    assert said("corazon tiza")["state"] == "asked"
-    # An artist's query searched by a caracole that read no page: their page is still to be asked for, once.
-    kv_set_json(conn, "lacuerda:search:joaquin-sabina", now)
-    conn.commit()
-    assert said("joaquin sabina")["state"] == "auto"
-    kv_set_json(conn, "lacuerda:search:joaquin-sabina", {**now, "page": True})
-    conn.commit()
-    assert said("joaquin sabina")["state"] == "asked"
+    assert said("corazon tiza")["state"] == "auto"
     # The owner's "always ask la cuerda" (2026-12-28): the hour's lookups are the one limit, and a block's pause.
     lacuerda_events(conn, "lookup:x", 59)
     assert said("corazon de papel")["state"] == "auto"
@@ -3389,11 +3382,7 @@ def test_lacuerdas_search_is_one_command_in_the_queue_and_its_rows_are_searched_
 
 
 def test_lacuerdas_search_route_refuses_what_its_gate_refuses(app, conn, queue):
-    from caracole import lacuerda_index as li
-    from caracole.db import kv_set, kv_set_json
-
     lacuerda_index(conn)
-    kv_set(conn, li.COMPLETE_KEY, "2026-10-19T03:00:00Z")
 
     def refused(fields):
         response = post(app, "/lacuerda/search", fields, accept="application/json")
@@ -3403,25 +3392,22 @@ def test_lacuerdas_search_route_refuses_what_its_gate_refuses(app, conn, queue):
     assert refused({"q": ""})[0] == 400 and refused({"q": "x" * 201})[0] == 400
     status, error = refused({"q": "como camaron"})  # its index has the song
     assert (status, error) == (409, "LaCuerda's catalogue has “como camaron” already: no ask needed.")
-    kv_set_json(conn, "lacuerda:search:corazon-tiza", {"at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                                        "songs": 2, "artists": 0, "stated": 2})
-    conn.commit()
-    status, error = refused({"q": "corazon de tiza"})
-    assert status == 409 and "within 30 days" in error
     lacuerda_events(conn, "lookup:x", 60)
     assert refused({"q": "corazon de cristal"})[0] == 429 and queue.snapshot() == []
 
 
-def test_a_search_that_failed_may_be_sent_again(cfg, conn):
+@pytest.mark.parametrize("said", ["Not searched: LaCuerda failed (HTTP 500). Try again later.",
+                                  "Nothing found: LaCuerda has no song for “corazon de tiza”."])
+def test_a_search_that_failed_or_found_nothing_may_be_sent_again(cfg, conn, said):
     lacuerda_index(conn)
 
-    def failing(args, emit):
-        emit("Not searched: LaCuerda failed (HTTP 500). Try again later.")
+    def runner(args, emit):
+        emit(said)
         return 0
 
-    queue = JobQueue(failing)
+    queue = JobQueue(runner)
     app = WebApp(cfg, queue, allowed=ALLOWED, csrf="tok")
-    for n in range(1, 5):  # no hour's pause after a failure, however many failed
+    for n in range(1, 5):  # no pause after either, however many went before
         assert as_json(get(app, "/api/search?q=corazon%20de%20tiza"))["lacuerda_search"]["state"] == "auto"
         assert post(app, "/lacuerda/search", {"q": "corazon de tiza"}, accept="application/json").status == 202
         queue.run_pending()

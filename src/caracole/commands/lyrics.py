@@ -71,8 +71,7 @@ from caracole.commands._common import (
 from caracole.commands.index import BUILD_BUDGET
 from caracole.health import answered_any, get_state, is_cooling, record_block, record_ok
 from caracole.logs import plural, provider_name
-from caracole.stamps import parse as stamps_parse
-from caracole.stamps import said, said_soon, shown
+from caracole.stamps import said_soon, shown
 
 if TYPE_CHECKING:
     from caracole.config import Config, ProviderPolicy
@@ -164,7 +163,7 @@ def register(app: typer.Typer) -> None:
         search: str | None = typer.Option(
             None, "--search", metavar="QUERY",
             help="Instead, ask LaCuerda for QUERY now, at the lookup pace: the page of the artist it names, its "
-                 "search of the songs, or both, at most once in 30 days a query, into the index.",
+                 "search of the songs, or both, into the index.",
         ),
         progress: bool = typer.Option(
             False, "--progress", help="With --search: a JSON line per event, for caracole serve's request page.",
@@ -613,21 +612,19 @@ NOT_SEARCHED = "Not searched: "  # how a search that asked nothing, or got no an
 def _lacuerda_search(cfg: Config, query: str, *, progress: bool) -> None:
     """Ask LaCuerda for what ``query`` wants now, at the lookup pace (lacuerda_search.py): the page of an artist it
     lists, all of whose songs come with it, then, for what that leaves, its search of the songs, then the page of the
-    artist the query still names. A query asked within 30 days, a cooldown, a block, a spent budget or an error says
-    so and exits 0.
+    artist the query still names. A cooldown, a block, a spent budget or an error says so and exits 0.
 
     Its last line says the last thing done, and starts with what LaCuerda answered, which caracole serve's request
-    line shows (web/status.py): "Read: " (an artist's page) or "Searched: " (its search's songs), in the index now, or
-    asked within 30 days; "Found already: " (the index answers it well, once the artist pages the HTTP cache holds
-    are in it: no request); "Nothing found: " (no song); "Not searched: " or "Not read: " (no word LaCuerda reads, a
-    cooldown, a block, a spent budget or an error: nothing changed by that ask). A name with no page of its own leaves
-    the search's line. With ``progress``, that line is also the detail of its one stage's last JSON line (get.py's),
-    "search"."""
+    line shows (web/status.py): "Read: " (an artist's page) or "Searched: " (its search's songs), in the index now;
+    "Found already: " (the index answers it well, once the artist pages the HTTP cache holds are in it: no request);
+    "Nothing found: " (no song); "Not searched: " or "Not read: " (no word LaCuerda reads, a cooldown, a block, a
+    spent budget or an error: nothing changed by that ask). A name with no page of its own leaves the search's line.
+    With ``progress``, that line is also the detail of its one stage's last JSON line (get.py's), "search"."""
     from caracole.get import progress_line
     from caracole.http import BudgetExhausted, CachedAnswers, ProviderError
     from caracole.lacuerda_fetch import read_artist_page
     from caracole.lacuerda_index import backfill_cached
-    from caracole.lacuerda_search import asked, query_key, record_page, search, wanted
+    from caracole.lacuerda_search import query_key, search, wanted
 
     def say(state: str, detail: str) -> None:
         if progress:
@@ -638,8 +635,7 @@ def _lacuerda_search(cfg: Config, query: str, *, progress: bool) -> None:
         typer.echo(line)
 
     shown_query = f"“{query}”"
-    key = query_key(query)
-    if not key:
+    if not query_key(query):
         end(f"{NOT_SEARCHED}LaCuerda needs a word of 4 letters or more; {shown_query} has none.")
         return
     say("running", "asking LaCuerda")
@@ -647,13 +643,6 @@ def _lacuerda_search(cfg: Config, query: str, *, progress: bool) -> None:
         now = utcnow()
         backfill_cached(conn, CachedAnswers("lacuerda", cfg.cache_dir))  # the artist pages it holds: no request
         answered, page = wanted(conn, query)  # what the page's gate saw may be older than what the cache just gave
-        was = asked(conn, key, now)
-        line = "" if was is None else (
-            f"Searched: LaCuerda, asked for {shown_query} on {said(stamps_parse(was.get('at')), now, '?')}: "
-            f"{plural(int(was.get('songs') or 0), 'song')}.")
-        if was is not None and (page is None or was.get("page")):
-            end(line, "done")
-            return
         if answered:
             end(f"Found already: {shown_query} is in LaCuerda's catalogue. No ask sent.", "done")
             return
@@ -665,24 +654,25 @@ def _lacuerda_search(cfg: Config, query: str, *, progress: bool) -> None:
                 "Ask again later.")
             return
         client = make_client(cfg, conn, "lacuerda", _common.lookup_run_id(now), interactive=True)
-        asking = NOT_SEARCHED
-        read = False  # an artist's page asked for, and answered: its songs, or none by that name
+        asking, line = NOT_SEARCHED, ""
+
+        def read(artist: str) -> None:
+            nonlocal asking, line
+            asking = NOT_READ
+            found = read_artist_page(conn, client, artist, now)
+            if found is not None:
+                line = _page_read(conn, found)
+
         try:
-            if page is not None and (page.listed or was is not None):  # all their songs, in the search's place
-                asking = NOT_READ
-                found = read_artist_page(conn, client, page.artist, now)
-                read, line = True, _page_read(conn, found) if found else line
+            if page is not None and page.listed:  # all their songs, in the search's place
+                read(page.artist)
                 answered = wanted(conn, query)[0]
-            if was is None and not answered:
+            if not answered:
                 asking = NOT_SEARCHED
-                line = _searched(search(conn, client, query, now), shown_query)
-                page = None if read else wanted(conn, query)[1]
-                if page is not None:
-                    asking = NOT_READ
-                    found = read_artist_page(conn, client, page.artist, now)
-                    read, line = True, _page_read(conn, found) if found else line
-            if read:
-                record_page(conn, key)
+                line = _searched(search(conn, client, query), shown_query)
+                named = None if page is not None and page.listed else wanted(conn, query)[1]
+                if named is not None:
+                    read(named.artist)
         except (ProviderError, BudgetExhausted) as e:
             end(f"{asking}{_no_answer(cfg, conn, client, e, now)}")
             return

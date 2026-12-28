@@ -59,7 +59,7 @@ object OwnRecords {
     /** Records kept by the start of their key. */
     val PREFIXES: List<String> = listOf(
         "provider:", "http:last_request:", "sync:", "phone:read:", "phone:pushed:",
-        "lacuerda:search:", "gtptabs:unusable:", "ug:artist_url:", "ug:pasted_tab:", "ug:unreadable:",
+        "gtptabs:unusable:", "ug:artist_url:", "ug:pasted_tab:", "ug:unreadable:",
         "youtube-search:",
         "ug:index:", "ug:artist_tabs:", "ug:directory:", "lacuerda:index:", "harptabs:index:", "harptabs:artists:", "gametabs:index:",
         "gametabs:games:", "gtptabs:index:", "ireal:index:", "ireal:charts:",

@@ -555,7 +555,7 @@ computer off:
 - An artist's **More on LaCuerda** reads their page there, and **Read page** the one on harptabs.com; **Fetch them**
   keeps more of a song's Ultimate Guitar versions.
 - **LaCuerda** is always asked for what its catalogue can't answer, as on the computer: by the page itself, once a
-  query has settled, with nothing to press, once in 30 days for a query.
+  query has settled, with nothing to press, at every search, even for words it was just asked for.
 
 Each is a request of the Journal, one at a time behind any other, its line on the song's card saying how it goes
 in caracole serve's words. A form posted without the page's script goes to that request's line in the Journal.

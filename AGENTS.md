@@ -527,12 +527,11 @@ picks one).
 - `caracole lacuerda --search` is always sent, by the pages by themselves, for a query LaCuerda's index doesn't answer:
   the owner's choice of 2026-12-28 ("Always ask la cuerda. We don't use this enough for us to be pinging la cuerda too
   many times"). No button asks for it, and it has no share of the hour of its own.
-  - A query at most once in 30 days, kv `lacuerda:search:<key>`, its words' key in alphabetical order, with `page` once
-    an artist's page was asked for it too.
+  - At every search, however lately the same one was asked (the owner, the same day: "ask again, even if the last
+    [search] was less than 30 days ago"): nothing remembers a query asked, and its answer is never the HTTP cache's.
   - None once LaCuerda's index answers it well (`lacuerda_search.wanted`), checked again after the cached artist pages
     are stored. A song of your library is no answer: the sites are searched because the owner went on to them.
-  - Its requests are a lookup's, within `lookup_requests` and `lookup_per_hour` below. One that failed records nothing:
-    the query goes again the next time it is looked for.
+  - Its requests are a lookup's, within `lookup_requests` and `lookup_per_hour` below.
 - Its clients are `make_client(..., interactive=True)`:
   - a random gap from `lookup_delay` (default 0.125–0.375 s, the owner's quarter of 2026-11-03; `[0, 0]` allowed)
     between two requests to a provider;
@@ -759,10 +758,11 @@ picks one).
     (`lacuerda_search.gate`, read with no request):
     - a word of four letters;
     - LaCuerda's index not answering it well already;
-    - not asked within 30 days;
     - no cooldown;
     - the hour's lookups;
-  - each query and each artist's page kept 30 days (kv and the HTTP cache).
+  - by itself once a search, and by Enter each time: the same words searched again are asked again; the results loaded
+    again (a reload, Back from a song opened from them) are the same search;
+  - an artist's page is the HTTP cache's for 30 days, a search's answer never.
 - An artist's songs come from their page, read at most once in 30 days: on LaCuerda by the press that opens them, with
   nothing more to press.
 

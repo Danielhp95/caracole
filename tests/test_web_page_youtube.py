@@ -18,7 +18,7 @@ from urllib.parse import parse_qs
 
 import pytest
 from helpers import cards
-from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.browser import CHROMIUM_MARKS, OFFLINE, ONLINE, Browser, BrowserError
 from helpers.fake_ytdlp import FakeYtDlp
 from test_web_page_steps import bar_of, wait_for, words_of
 
@@ -463,6 +463,18 @@ def test_a_pasted_link_youtube_cant_be_asked_about_now_is_offered_unnamed(able, 
     assert browser.js(f"{note}.textContent") == "Couldn't read the video (YouTube turned us back). Name it, then add it."
     assert browser.js("[...document.querySelectorAll('#found .link-panel input')].map((i) => i.value)") == ["", ""]
     assert posted == [] and sheet.videos == []
+
+
+def test_a_link_pasted_offline_is_read_once_the_network_is_back(able, live, sheet, browser):
+    base, posted = live
+    browser.open(base)
+    browser.js(OFFLINE)
+    paste(browser, PASTED)
+    assert browser.wait("!!document.querySelector('#found .link-panel')")
+    time.sleep(1.0)
+    assert posted == []
+    browser.js(ONLINE)
+    assert posted.next(0) == ("/youtube/video", {"csrf": "tok", "id": VIKINGOS})
 
 
 def test_the_box_knows_a_videos_link_in_every_shape_and_nothing_else(able, live, sheet, browser):

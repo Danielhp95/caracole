@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.core.lookup
 
+import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.config.ProviderPolicy
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.health.Health
@@ -80,7 +81,7 @@ class LaCuerdaCommandsTest {
         val failed = Context(db, asking(Asked.Failed(ProviderError("lacuerda", "x", 500))), now)
         assertEquals("Not searched: LaCuerda failed (lacuerda: 500: x). Try again later.",
                      LaCuerdaCommands.search(failed, "corazón de tiza"))
-        assertNull(LaCuerdaSearch.asked(db, "corazon-tiza", now))  // asked again as soon as you look for it again
+        assertEquals("auto", LaCuerdaSearch.gate(PhoneConfig.DEFAULTS, db, "corazón de tiza", now)?.state)
     }
 
     /** Without `--progress`, a search says its last line alone, as Python prints it. */

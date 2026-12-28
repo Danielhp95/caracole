@@ -50,7 +50,7 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   artist's name pressed, or `#by=`/`#artist=`, lists your songs of theirs alone. In the sites' results every song of
   yours that matches comes first under its artist, none cut (no `MINE_SHOWN`). Offline as the browser says it (`navigator.onLine`, `markOffline`, `body.offline`), the results
   still list (the indexes are local), a line's Fetch is
-  `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda nor YouTube is asked by itself (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).
+  `aria-disabled`, titled "needs a network", pressing nothing, and neither LaCuerda nor YouTube is asked by itself, nor a pasted link read: each goes once the network is back (test_library_search_yours.py; other tests reach the sites by `helpers.library_search.into_sites`).
 - **On device** (docs/superpowers/specs/2026-12-04-filter-on-device.md): the Filter's fifth Status (`show=device`,
   library.js `SHOWS.device`), the songs whose files hold something a tile opens (card.js `opensHere`: a sheet, a tab,
   a Guitar Pro file, a harmonica or game tab, a score; lyrics aside), never an ignored or removed one; each side's
@@ -101,7 +101,10 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
     settled, the box unchanged for 1.5 s, when `/api/search`'s `lacuerda_search` says `auto`; Enter sends it at once
     (for the query's answer on the screen, else with the answer on its way, unless Escape leaves the results first; the
     settle's timer then sends nothing).
-  - Never twice for a query in a page, but by Enter once one failed.
+  - By itself once a search, which lasts as long as its results stand: another query's results, or the results left
+    (Escape, ←, ×), end it, and the same words typed again ask again. By Enter each time, but while one is on its way.
+  - The results loaded again (a reload, Back from a song) are the same search: the tab keeps the key and the line of an
+    ask that was answered (sessionStorage `caracole-lacuerda-asked`), never of one refused or failed.
   - A line under the results (rows.js `lacuerdaSearcher`, library.js `lcBox`) says how it goes, and why it waits when
     the gate says `spent`.
   - Its rows come with the search asked again once the job is over, the focus Enter moved to a result staying on it:

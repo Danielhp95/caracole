@@ -227,8 +227,8 @@ sitemaps list by bare ids alone, and the fetch their page.
   the lookup pace, `caracole lacuerda --search`.
   - `wanted`: whether its index answers a query already, else whose page the query wants read (`page_wanted`: an artist
     its index names, or a name its listings don't reach yet).
-  - `gate`: whether the pages may send it, `auto`, `asked` (within 30 days) or `spent`; `search`: its search's one
-    request; `record_page`: that an artist's page was asked for the query too.
+  - `gate`: whether the pages may send it, `auto` or `spent`; `search`: its search's one request, past the HTTP cache.
+    Nothing remembers a query asked: every search asks again.
 
 ### ireal
 

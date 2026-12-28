@@ -208,7 +208,7 @@ def test_an_export_holds_each_sites_tables_and_progress_records_and_nothing_else
     full(home)
     add_song(home)
     db.kv_set(home, "run:last", "{}")
-    db.kv_set(home, "lacuerda:search:camaron-como", "{}")
+    db.kv_set(home, "youtube-search:camaron-como", "{}")
 
     exported = transfer.export(home, tmp_path / "indexes.sqlite", now=NOW)
 

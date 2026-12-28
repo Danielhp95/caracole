@@ -111,7 +111,7 @@ def test_nothing_of_this_sides_politeness_is_in_the_state_or_a_unit(cfg, conn):
         http.Event("ug", "https://www.ultimate-guitar.com/politeness-test", 403, "blocked", "politeness test"))
     kv_set(conn, "http:last_request:ug", "1730185689.250")
     kv_set_json(conn, FAILED_KEY, {"politenesstestquery": {"at": "2026-10-29T07:08:09Z", "error": "cut short"}})
-    kv_set_json(conn, "lacuerda:search:politenesstestquery", {"at": "2026-10-29T07:08:09Z", "artists": []})
+    kv_set_json(conn, "youtube-search:politenesstestquery", {"at": "2026-10-29T07:08:09Z", "video": None})
     kv_set(conn, f"megalobiz:checked:{song.id}", "2026-10-29T07:08:09Z")
     kv_set(conn, "ug:artist_url:politenesstestartist", "https://www.ultimate-guitar.com/artist/politeness_1")
 
@@ -125,7 +125,7 @@ def test_nothing_of_this_sides_politeness_is_in_the_state_or_a_unit(cfg, conn):
     for body in (state.body.decode(), unit.body.decode()):
         for kept_here in (health.get_state(conn, "ug").cooldown_until.strftime("%Y-%m-%dT%H:%M:%SZ"),
                           "2026-10-29T07:08:09Z", "politeness test", "politeness-test", "1730185689",
-                          "politenesstest", "provider:ug", "http:last_request", "lacuerda:search", "megalobiz:checked",
+                          "politenesstest", "provider:ug", "http:last_request", "youtube-search", "megalobiz:checked",
                           "ug:artist_url", "health", "events", "strikes", "cooldown"):
             assert kept_here not in body, kept_here
     assert cooling.cooldown_until is not None and health.is_cooling(conn, "ug", blocked_at)

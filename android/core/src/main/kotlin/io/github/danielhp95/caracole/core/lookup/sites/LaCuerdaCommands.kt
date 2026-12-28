@@ -3,7 +3,6 @@ package io.github.danielhp95.caracole.core.lookup.sites
 import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.health.Health
-import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearch
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearchAnswer
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSheets
@@ -11,10 +10,7 @@ import io.github.danielhp95.caracole.core.lookup.Asked
 import io.github.danielhp95.caracole.core.lookup.CommandContext
 import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.Pace
-import io.github.danielhp95.caracole.core.py.PyInt
 import io.github.danielhp95.caracole.core.web.Dates
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigInteger
@@ -34,9 +30,8 @@ import java.time.Instant
  *   requests; its one stage's `--progress` events said as the lines `caracole lacuerda --search --progress` prints
  *   (get.py's `caracole-progress: ` JSON, stage "search", running "asking LaCuerda", then its end with the last line
  *   as its detail). The last thing done says the line: "Read: " (an artist's page), "Searched: " (its search's songs,
- *   in the index now, or asked within 30 days), "Found already: " (the index answers it well: no request), "Nothing
- *   found: " (no song), "Not read: " or "Not searched: " (no word LaCuerda reads, a cooldown, a block, a spent budget
- *   or an error).
+ *   in the index now), "Found already: " (the index answers it well: no request), "Nothing found: " (no song), "Not
+ *   read: " or "Not searched: " (no word LaCuerda reads, a cooldown, a block, a spent budget or an error).
  *
  * A good run is recorded where Python records it (Health.recordOk after Health.answeredAny of the command's run,
  * Pace.lookupRunId's, `lookup:<now>`). So the runner's asking logs its events under that run at the same
@@ -77,20 +72,12 @@ object LaCuerdaCommands {
             say(state, line)
             return line
         }
-        val key = LaCuerdaSearch.queryKey(query)
-        if (key.isEmpty()) {
+        if (LaCuerdaSearch.queryKey(query).isEmpty()) {
             return end("${NOT_SEARCHED}LaCuerda needs a word of 4 letters or more; $shownQuery has none.")
         }
         say("running", "asking LaCuerda")
         val now = c.now
         val (answered, page) = LaCuerdaSearch.wanted(db, query)  // what the page's gate saw may be older than the index now
-        val was = LaCuerdaSearch.asked(db, key, now)
-        var line = ""
-        if (was != null) {
-            val at = Stamps.parse(was["at"])?.let { Dates.said(Stamps.instant(it), now) } ?: "?"
-            line = "Searched: $NAME, asked for $shownQuery on $at: ${plural(count(was["songs"]), "song")}."
-            if (page == null || LaCuerdaSearch.pageAsked(was)) return end(line, "done")
-        }
         if (answered) return end("Found already: $shownQuery is in LaCuerda's catalogue. No ask sent.", "done")
         val config = PhoneConfig.read(db)
         if (Health.isCooling(db, PROVIDER, now)) {
@@ -98,21 +85,18 @@ object LaCuerdaCommands {
         }
         if (Pace.lookupPolicy(config, db, PROVIDER, now).budget < 1) return end(NOT_SEARCHED + spent(config, hour = true))
         var asking = NOT_SEARCHED
+        var line = ""
         val asked = c.asking.ask(PROVIDER) { client ->
-            var read = false  // an artist's page asked for, and answered: its songs, or none by that name
-            fun readPage(artist: String) {
+            fun read(artist: String) {
                 asking = NOT_READ
-                val found = LaCuerdaSheets.readArtistPage(db, client, artist, now)
-                read = true
-                if (found != null) line = pageRead(db, found)
+                LaCuerdaSheets.readArtistPage(db, client, artist, now)?.let { line = pageRead(db, it) }
             }
-            if (page != null && (page.listed || was != null)) readPage(page.artist)  // all their songs, in the search's place
-            if (was == null && !(read && LaCuerdaSearch.wanted(db, query).first)) {
+            val listed = page?.takeIf { it.listed }?.also { read(it.artist) }  // all their songs, in the search's place
+            if (listed == null || !LaCuerdaSearch.wanted(db, query).first) {
                 asking = NOT_SEARCHED
                 line = searched(LaCuerdaSearch.search(db, client, query, now), shownQuery)
-                if (!read) LaCuerdaSearch.wanted(db, query).second?.let { readPage(it.artist) }
+                if (listed == null) LaCuerdaSearch.wanted(db, query).second?.let { read(it.artist) }
             }
-            if (read) LaCuerdaSearch.recordPage(db, key)
         }
         noAnswer(db, asked)?.let { return end(asking + it) }
         recordOk(c)
@@ -185,15 +169,4 @@ object LaCuerdaCommands {
     private fun plural(n: Long, noun: String): String = plural(BigInteger.valueOf(n), noun)
 
     private fun plural(n: Int, noun: String): String = plural(n.toLong(), noun)
-
-    /** `int(was.get('songs') or 0)`: a number's whole part, a text's integer, 0 for none. */
-    private fun count(value: JsonElement?): Long {
-        if (value == null || value is JsonNull || value !is JsonPrimitive) return 0
-        if (value.isString) return PyInt.parse(value.content)?.toLong() ?: 0
-        return when (value.content) {
-            "true" -> 1
-            "false" -> 0
-            else -> PyInt.parse(value.content)?.toLong() ?: value.content.toDoubleOrNull()?.toLong() ?: 0
-        }
-    }
 }

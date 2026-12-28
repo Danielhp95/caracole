@@ -13,7 +13,7 @@ import time
 from dataclasses import replace
 
 import pytest
-from helpers.browser import CHROMIUM_MARKS
+from helpers.browser import CHROMIUM_MARKS, OFFLINE, ONLINE
 from helpers.library_search import IN_SITES, MORE_LINE, SITES_LINE, into_sites
 
 
@@ -120,10 +120,6 @@ def test_every_song_of_yours_comes_before_the_sites(cfg, live, browser):  # noqa
     assert browser.js("document.querySelectorAll('#list article').length") == 8
 
 
-OFFLINE = ("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });"
-           "window.dispatchEvent(new Event('offline'))")
-ONLINE = ("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });"
-          "window.dispatchEvent(new Event('online'))")
 FETCHES = ("[...document.querySelectorAll('#found .line-action button')].map((b) => "
            "[b.getAttribute('aria-disabled'), b.title])")
 
@@ -156,9 +152,12 @@ def test_offline_a_pasted_link_is_read_by_no_site(cfg, live, browser):  # noqa: 
     base, queue, _ = live
     browser.open(base)
     browser.js(OFFLINE)
-    for link in ("https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-4169",
-                 "https://www.youtube.com/watch?v=dQw4w9WgXcQ"):
+    for link in ("https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                 "https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-4169"):
         search(browser, link)
         assert browser.wait(IN_SITES)
         quiet(browser, 1.0)
         assert queue.snapshot() == [], link
+    browser.js(ONLINE)  # the network back: the link in the box is read, as its panel waited to
+    quiet(browser, 1.0)
+    assert [job.steps[0].args[:2] for job in queue.snapshot()] == [("ug", f"--link={link}")]

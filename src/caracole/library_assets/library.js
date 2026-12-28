@@ -5018,10 +5018,10 @@
   // match, then what caracole's offline indexes hold of Ultimate Guitar, LaCuerda, gtptabs.com and the other sites
   // (/api/search), under the same artist headers (mergeSites), the newest query's answer alone, the older one staying
   // until it comes. Enter moves the focus to the first result: it never asks for a song, only a result's Get it
-  // does. LaCuerda is asked too, always, for a query its catalogue doesn't answer (``lacuerda_search``): by itself once
-  // the query has settled, or at once by Enter; a line under the results says how it goes (rows.js lacuerdaSearcher,
-  // lcBox), and its rows come in a new answer once it is over. On the file, which can ask nothing, Enter shows the line
-  // that searches the sites.
+  // does. LaCuerda is asked too, at every search, for a query its catalogue doesn't answer (``lacuerda_search``): by
+  // itself once the query has settled, or at once by Enter; a line under the results says how it goes (rows.js
+  // lacuerdaSearcher, lcBox), and its rows come in a new answer once it is over. On the file, which can ask nothing,
+  // Enter shows the line that searches the sites.
   // The line under the box: words, a live region, which the box is described by. ``marks``: the marks beside them
   // say it (the counts, "Searching sites" while an answer's marks show), so the words are a screen reader's, as they
   // are where every count is 0 and no mark shows (the list's line says so); anything else shows, after the marks
@@ -5844,7 +5844,8 @@
   // Offline, as the browser says it (navigator.onLine, its online and offline events; the phone's WebView follows the
   // phone's network): the sites' results still list, from the indexes caracole keeps, but what asks a site waits for
   // a network: a line's Fetch, said "needs a network" and pressing nothing; and neither LaCuerda nor YouTube is asked
-  // (rows.js's settle, ytSend).
+  // (rows.js's settle, ytSend), nor a pasted link read. The network back, what the box holds is searched again, whose
+  // answer lets go what waited; a link's panel asks again whether to read it.
   const NEEDS_NET = "#found .line-action button";
   const offline = () => navigator.onLine === false;
   const markOffline = () => {
@@ -5862,7 +5863,12 @@
       }
     }
   };
-  window.addEventListener("online", markOffline);
+  window.addEventListener("online", () => {
+    markOffline();
+    if (!server || !state.all) return;
+    if (results.classList.contains("link-mode")) linkAsk();
+    else askSources(true);
+  });
   window.addEventListener("offline", markOffline);
   new MutationObserver(() => { if (offline()) markOffline(); }).observe(found, { childList: true, subtree: true });
   found.addEventListener("click", (e) => {
@@ -5873,7 +5879,7 @@
   markOffline();
   const searcher = server ? lacuerdaSearcher(server.csrf, () => normal(state.q), (q) => {
     if (state.all && normal(state.q) === q) askSources(true);
-  }, (line) => lcBox.replaceChildren(line)) : null;
+  }, (line) => lcBox.replaceChildren(line), state.all) : null;
   // A YouTube video suggested for a search with no sheet on the sites (web/youtube_routes.py): /api/search's
   // ``youtube``. "found": the video goes inside the request form, picked already (``pickVideo``, the owner's pick 2B
   // of 2026-12-18: one way to request, no card and no button of its own), and one quiet line says a video was found:
@@ -6004,6 +6010,7 @@
   const linkRead = new Set();  // the videos this page asked YouTube about
   let linkFor = "";  // the video the panel is for
   let linkPanel = null;
+  let linkAsk = null;  // asks what caracole knows of the panel's link, and reads its page when it may
   const linkMode = (on) => {
     for (const node of [progNote, groupsBox, ytBox, notesBox]) node.classList.toggle("link-off", on);
     if (on) pickVideo(null, "");  // a link is no query: no video of a search stays picked in the form
@@ -6145,7 +6152,8 @@
     linkFor = vid;
     linkPanel = panelFor(vid, pasted);
     linkBox.replaceChildren(linkPanel.box);
-    askVideo(vid, true);
+    linkAsk = () => askVideo(vid, true);
+    linkAsk();
   };
   // --- an Ultimate Guitar link pasted into the box: a page to read, a version to fetch (web/ug_link_routes.py) --------
   // No site is searched for it either: its panel takes the results' place. It asks /api/ug/link, which reads what
@@ -6293,7 +6301,8 @@
     linkFor = ug.key;
     linkPanel = ugPanelFor(ug);
     linkBox.replaceChildren(linkPanel.box);
-    askUg(ug, true);
+    linkAsk = () => askUg(ug, true);
+    linkAsk();
   };
   const askSources = (now) => {
     const q = normal(state.q);

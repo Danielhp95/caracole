@@ -29,7 +29,7 @@ record (``helpers.corpus.dump_fixture``), which the replay loads into a fresh da
 "rows", "case", "q", "now", "out": {lacuerda_search}}``: over a fixture of the search corpus
 (``vectors/search/fixtures/<fixture>.jsonl``) replayed with the fixture records ``rows`` after it (kv records of what
 LaCuerda was asked, a cooldown, ``events`` of the hour's lookups), what /api/search says of asking LaCuerda
-(``_lacuerda_search_gate``: auto, asked, spent, or none), its gate read at ``now``, with LaCuerda's search on
+(``_lacuerda_search_gate``: auto, spent, or none), its gate read at ``now``, with LaCuerda's search on
 (``WebApp(searches_lacuerda=True)``).
 
 Regenerate with ``CARACOLE_CORPUS=write nix develop -c pytest -q -n 0 tests/test_conformance_lookup_routes.py``.
@@ -187,8 +187,8 @@ def _gate_at(now: datetime) -> Iterator[None]:
     from caracole import lacuerda_search
 
     real = lacuerda_search.gate
-    with mock.patch.object(lacuerda_search, "gate", lambda cfg, conn, q, *, strong, page, now=None: real(
-            cfg, conn, q, strong=strong, page=page, now=at)):
+    with mock.patch.object(lacuerda_search, "gate", lambda cfg, conn, q, *, strong, now=None: real(
+            cfg, conn, q, strong=strong, now=at)):
         at = now
         yield
 
@@ -407,7 +407,6 @@ def lacuerda_searches(cfg, conn) -> list[dict[str, Any]]:
     from caracole.commands._common import LOOKUP_RUN
     from caracole.health import record_block
     from caracole.db import kv_set_json
-    from caracole.lacuerda_search import KV_PREFIX, query_key
 
     out = []
     a = out.append
@@ -437,13 +436,8 @@ def lacuerda_searches(cfg, conn) -> list[dict[str, Any]]:
     ask("LaCuerda's catalogue has the artist, whose page caracole read", [("q", "soda stereo")])
     ask("LaCuerda's catalogue has the song", [("q", "tu calorro")])
     ask("a song of your library", [("q", "tren al sur")])
-    was = {"at": "2026-10-20T00:00:00Z", "songs": 3, "artists": 0, "stated": 3}
-    kv_set_json(conn, KV_PREFIX + query_key(q), {**was, "page": True})
-    ask("asked within 30 days", [("q", q)])
-    kv_set_json(conn, KV_PREFIX + query_key(q), was)
-    ask("asked within 30 days, a page by that name never", [("q", q)])
-    kv_set_json(conn, KV_PREFIX + query_key(q), {"at": "2026-09-20T00:00:00Z", "songs": 3, "artists": 0, "stated": 3})
-    ask("asked more than 30 days ago", [("q", q)])
+    kv_set_json(conn, "lacuerda:search:corazones-rotos", {"at": at, "songs": 3, "artists": 0, "stated": 3, "page": True})
+    ask("asked lately, as 1.9.0 and before noted it for 30 days", [("q", q)])
     reset()
     record_block(conn, "lacuerda", NOW - timedelta(hours=1), "HTTP 429")
     ask("spent: LaCuerda cools down", [("q", q)])
@@ -462,15 +456,9 @@ GATE_CASES = (  # fixture, case, rows, queries
     ("lacuerda", "nothing asked", [], ("corazones rotos", "fito paez", "estopa", "soda stereo", "mi sol la",
                                        "bomba estereo", "como camaron", "estopa como camaron", "tu calorro",
                                        "enanitos verdes", "los enanitos verdes", "bunbury", "ecos", "ab")),
-    ("lacuerda", "asked within 30 days", [{"kv": "lacuerda:search:corazones-rotos",
-                                           "value": '{"at": "2026-10-20T00:00:00Z", "songs": 3, "page": true}'}],
+    ("lacuerda", "asked lately, as 1.9.0 and before noted it for 30 days", [
+        {"kv": "lacuerda:search:corazones-rotos", "value": '{"at": "2026-11-03T11:00:00Z", "songs": 3, "page": true}'}],
      ("corazones rotos", "rotos corazones")),
-    ("lacuerda", "asked within 30 days, an artist's page never asked for", [
-        {"kv": "lacuerda:search:enanitos-verdes", "value": '{"at": "2026-10-20T00:00:00Z", "songs": 0}'}],
-     ("enanitos verdes",)),
-    ("lacuerda", "asked within 30 days, an artist's page too", [
-        {"kv": "lacuerda:search:enanitos-verdes", "value": '{"at": "2026-10-20T00:00:00Z", "songs": 0, "page": true}'}],
-     ("enanitos verdes",)),
     ("lacuerda", "the hour's lookups spent", [
         {"table": "events", "row": {"run": f"lookup:{n}", "at": "2026-11-03T11:30:00Z",
                                     "provider": "lacuerda", "url": "https://acordes.lacuerda.net/busca.php",
@@ -560,15 +548,14 @@ def test_the_cases_meet_what_they_name(made):
             "status": 404, "title": "Not found", "message": "No such sheet in the library."}, case
     states = {r["case"]: r["out"] for r in made["routes"][1:] if r["fn"] == "POST /lacuerda/search"}
     assert states["asked now"]["job"]["steps"][0][1] == ["lacuerda", "--search=corazones rotos", "--progress"]
-    for case, status in (("LaCuerda's catalogue has the song", 409), ("asked within 30 days", 409),
-                         ("spent: LaCuerda cools down", 429),
+    for case, status in (("LaCuerda's catalogue has the song", 409), ("spent: LaCuerda cools down", 429),
                          ("spent: the hour's lookups to LaCuerda", 429)):
         assert states[case]["status"] == status, case
-    for case in ("a song of your library", "asked within 30 days, a page by that name never", "asked more than 30 days ago"):
+    for case in ("a song of your library", "asked lately, as 1.9.0 and before noted it for 30 days"):
         assert "job" in states[case], case
     gates = {(r["case"], r["q"]): r["out"] for r in made["gate"]}
     said = {g["lacuerda_search"]["state"] for g in gates.values() if g["lacuerda_search"]}
-    assert said == {"auto", "asked", "spent"}, said
+    assert said == {"auto", "spent"}, said
     assert any(g["lacuerda_search"] is None for g in gates.values())
 
 

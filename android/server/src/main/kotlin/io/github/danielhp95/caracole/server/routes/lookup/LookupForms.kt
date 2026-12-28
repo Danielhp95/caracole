@@ -341,9 +341,9 @@ internal object LookupForms {
      * search_routes.lacuerda_search (POST /lacuerda/search): LaCuerda asked for a query (`q`, its spaces collapsed),
      * `caracole lacuerda --search --progress`, a job of its own, under the query's key, so a query asked again under
      * any spelling LaCuerda reads the same is that job. Refused as its gate (read at [now] under [config]) refuses it:
-     * no word LaCuerda reads (400), its index has the song or the query was asked within 30 days (409), a cooldown or
-     * the hour's lookups spent (429). With [searchesLacuerda] false, the gate is none, as
-     * `WebApp(searches_lacuerda=False)` has it: every query is found already.
+     * no word LaCuerda reads (400), its index has the song (409), a cooldown or the hour's lookups spent (429). With
+     * [searchesLacuerda] false, the gate is none, as `WebApp(searches_lacuerda=False)` has it: every query is found
+     * already.
      */
     fun lacuerdaSearch(database: Database, config: PhoneConfig, form: Map<String, String>, searchesLacuerda: Boolean,
                        now: Instant): LookupAsk {
@@ -356,11 +356,8 @@ internal object LookupForms {
         }
         val said = (if (searchesLacuerda) database.read { db -> LaCuerdaSearch.gate(config, db, q, now) } else null)
             ?: throw Refused(409, "Found already", "LaCuerda's catalogue has “$q” already: no ask needed.")
-        when (said.state) {
-            "asked" -> throw Refused(409, "Searched already",
-                                     "LaCuerda was asked for “$q” within 30 days: its answer is in the catalogue.")
-            "spent" -> throw Refused(429, "Not now",
-                                     "LaCuerda turned us back, or no more asks this hour. Ask again later.")
+        if (said.state == "spent") {
+            throw Refused(429, "Not now", "LaCuerda turned us back, or no more asks this hour. Ask again later.")
         }
         return LookupAsk(spec("Search LaCuerda for “$q”", JobCommands.LACUERDA_SEARCH + said.key,
                               JobCommands.lacuerdaSearchSteps(q), display = "“$q” on LaCuerda"), QUEUE_FULL)

@@ -630,7 +630,7 @@ class BackupsTest {
         phone.write { db ->
             Health.recordBlock(db, "lrclib", now, "429")
             db.kvSet("http:last_request:lrclib", "1793520000.250")
-            db.kvSet("lacuerda:search:musica-ligera", "{\"at\": \"2026-11-01T08:00:00Z\"}")
+            db.kvSet("youtube-search:musica-ligera", "{\"at\": \"2026-11-01T08:00:00Z\"}")
             db.kvSet("sync:id", "phone-one")
             db.kvSet("sync:base:computer", "{\"format\": 2, \"units\": {}}")
             db.kvSet("phone:settings", "{\"name\": \"Before\"}")
@@ -652,8 +652,8 @@ class BackupsTest {
             db.kvDelete("sheet_versions:yours:1")
             Health.recordBlock(db, "ug", later, "403")
             db.kvSet("http:last_request:lrclib", "1793866000.500")
-            db.kvDelete("lacuerda:search:musica-ligera")
-            db.kvSet("lacuerda:search:de-musica-ligera", "{\"at\": \"2026-11-05T08:00:00Z\"}")
+            db.kvDelete("youtube-search:musica-ligera")
+            db.kvSet("youtube-search:de-musica-ligera", "{\"at\": \"2026-11-05T08:00:00Z\"}")
             db.kvSet("sync:base:computer", "{\"format\": 2, \"units\": {\"song/x\": null}}")
             db.kvSet("phone:settings", "{\"name\": \"Since\"}")
             db.kvDelete("megalobiz:checked:2")
@@ -677,8 +677,8 @@ class BackupsTest {
             assertTrue(Health.isCooling(db, "ug", later), "a cooldown met since is never forgotten")
             assertTrue(Health.isCooling(db, "lrclib", now))
             assertEquals("1793866000.500", kv(db, "http:last_request:lrclib"))
-            assertNull(kv(db, "lacuerda:search:musica-ligera"))
-            assertEquals("{\"at\": \"2026-11-05T08:00:00Z\"}", kv(db, "lacuerda:search:de-musica-ligera"))
+            assertNull(kv(db, "youtube-search:musica-ligera"))
+            assertEquals("{\"at\": \"2026-11-05T08:00:00Z\"}", kv(db, "youtube-search:de-musica-ligera"))
             assertEquals("phone-one", kv(db, "sync:id"))
             assertEquals("{\"format\": 2, \"units\": {\"song/x\": null}}", kv(db, "sync:base:computer"))
             assertEquals("{\"name\": \"Since\"}", kv(db, "phone:settings"))
@@ -902,7 +902,7 @@ class BackupsTest {
 
     @Test fun theRecordsThisSideKeepsAreItsPolitenessItsIdentityAndItsIndexesProgress() {
         for (key in listOf("provider:ug", "http:last_request:ug", "sync:id", "sync:base:abc", "phone:settings",
-                           "lacuerda:search:x", "gtptabs:unusable:12", "ug:artist_url:x",
+                           "youtube-search:x", "gtptabs:unusable:12", "ug:artist_url:x",
                            "ug:pasted_tab:1", "ug:unreadable:1", "ug:index:built_at", "ug:sitemaps",
                            "lacuerda:index:pages", "harptabs:artists:keys", "phone:read:ug", "phone:pushed:ug",
                            "ug:directory:letters", "ug:directory:keys",

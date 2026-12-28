@@ -718,15 +718,18 @@ const caracoleRows = (icons, does) => {
     return queueAndFollow("lacuerda/search", new URLSearchParams({ csrf: String(csrf || ""), q: String(query || "") }), said,
       { asking: searching, running: searching, failed: "LaCuerda not searched." });
   };
-  // LaCuerda asked for the query a page shows the results of, always, with no button (the owner's choice of
-  // 2026-12-28), as /api/search's ``lacuerda_search`` lets it: the gate, its ``state``, the ``query`` and its ``key``;
-  // one line under the results says how it goes. State "auto": by itself once the query has settled, the box unchanged
-  // for ``SETTLE`` ms (``typed()`` hears each key; a query is new to the box when its first answer is shown) and still
-  // what ``current()`` gives, its line then put under the results (``place(line)``); or at once by Enter
-  // (``enter(query, shown)``): for the answer on the screen (``shown``), its line given back, else with the query's next
-  // answer, which ``show`` then gives; the settle's wait for it ends. ``leave()``, the results left before that answer,
-  // takes such an Enter back. Once a query in a page, but for Enter after an ask that brought nothing (refused, or
-  // failed). While it runs the line says so ("Searching LaCuerda for “…”"), then what LaCuerda answered, or why it wasn't
+  // LaCuerda asked for the query a page shows the results of, always, with no button, and at every search, however
+  // lately the same one was (the owner's choices of 2026-12-28), as /api/search's ``lacuerda_search`` lets it: the gate,
+  // its ``state``, the ``query`` and its ``key``; one line under the results says how it goes. State "auto": by itself
+  // once the query has settled, the box unchanged for ``SETTLE`` ms (``typed()`` hears each key; a query is new to the
+  // box when its first answer is shown) and still what ``current()`` gives, its line then put under the results
+  // (``place(line)``); or at once by Enter (``enter(query, shown)``): for the answer on the screen (``shown``), its line
+  // given back, else with the query's next answer, which ``show`` then gives; the settle's wait for it ends.
+  // ``leave()``, the results left before that answer, takes such an Enter back. By itself once a search, which lasts as
+  // long as its key's results stand: another query's, or the results left, end it, and the same words are a new one
+  // then. Loaded again (``back``: a reload, Back from a song opened from them), they are the same search, whose line the
+  // tab kept (``ASKED``), but for one that brought nothing (refused, or failed). By Enter each time, but while one is on
+  // its way. While it runs the line says so ("Searching LaCuerda for “…”"), then what LaCuerda answered, or why it wasn't
   // asked, and ``done(query)`` asks the page's search again, whose answer the job's end left fresh: that query's line
   // stays under its results. State "spent", a cooldown or the hour's lookups gone: the line says that its search waits.
   // ``show(gate, query)`` gives the line to put under them, or null.
@@ -753,11 +756,13 @@ const caracoleRows = (icons, does) => {
     if (said) words.append(" ", el("span", "tile-from", said));
     return words;
   };
-  const lacuerdaSearcher = (csrf, current, done, place) => {
-    const lines = new Map();  // the line of each query's key this page asked for, the same node from one draw to the next
+  const ASKED = "caracole-lacuerda-asked";
+  const lacuerdaSearcher = (csrf, current, done, place, back) => {
+    const lines = new Map();  // by key, the line of the search that stands (one node, drawn again) and of any sent
     const keys = new Map();  // each query's key, as its first gate gave it: a later answer may have none
     const running = new Set();  // the keys whose ask is on its way
     const gates = new Map();  // each query's gate, as its newest answer gave it (null: none)
+    let standing;  // the key of the results on the screen; undefined: none, or a query there is nothing to ask for
     let entered = null;  // the query an Enter waits for the answer of
     const firstShown = new Map();
     let lastKey = 0;
@@ -768,8 +773,26 @@ const caracoleRows = (icons, does) => {
       line.appendChild(el("p", "hint lacuerda-search-said", text)).setAttribute("role", "status");
       return line;
     };
+    const keep = (asked) => {
+      try {
+        if (asked) sessionStorage.setItem(ASKED, JSON.stringify(asked));
+        else sessionStorage.removeItem(ASKED);
+      } catch (err) { /* no storage: the results loaded again are a new search */ }
+    };
+    const stand = (key) => {
+      standing = key;
+      for (const other of Array.from(lines.keys())) if (other !== key && !running.has(other)) lines.delete(other);
+      if (!lines.has(key)) keep(null);
+    };
+    if (back) {
+      try {
+        const asked = JSON.parse(sessionStorage.getItem(ASKED));
+        if (asked) lines.set(String(asked.key), said(String(asked.said)));
+      } catch (err) { /* nothing of ours */ }
+    }
     const send = (key, query) => {
       running.add(key);
+      keep(null);
       const line = said("Searching LaCuerda for “" + query + "”");
       const words = line.firstChild;
       lines.set(key, line);
@@ -777,8 +800,11 @@ const caracoleRows = (icons, does) => {
         running.delete(key);
         gates.set(query, null);  // whether it may go again, the answer done() brings says
         const job = asked.job && typeof asked.job === "object" ? asked.job : {};
-        words.textContent = asked.error || (job.line && typeof job.line === "object" &&
+        const text = asked.error || (job.line && typeof job.line === "object" &&
           typeof job.line.text === "string" && job.line.text) || "LaCuerda searched.";
+        words.textContent = text;
+        if (key !== standing) lines.delete(key);
+        else if (!asked.error && !/^Not (searched|read): /.test(text)) keep({ key, said: text });
         done(query);
       });
       return line;
@@ -812,13 +838,14 @@ const caracoleRows = (icons, does) => {
       if (!firstShown.has(query)) firstShown.set(query, performance.now());
       if (g && !keys.has(query)) keys.set(query, String(g.key));
       gates.set(query, g);
+      const key = g ? String(g.key) : keys.get(query);
+      stand(key);
       if (entered !== null && current() !== entered) entered = null;  // the box holds another query now
       const wanted = entered === query;
       if (wanted) entered = null;
       const now = wanted ? entering(g, query) : null;  // Enter came before the answer
       if (now) return now;
-      const key = g ? String(g.key) : keys.get(query);
-      if (lines.has(key)) return lines.get(key);  // on its way, or what it said: asked for once in a page
+      if (lines.has(key)) return lines.get(key);  // on its way, or what it said
       if (g && g.state === "spent") {  // said afresh each time: in an hour, the same query may be asked for
         return said("LaCuerda turned us back, or no more asks this hour. Its search waits.");
       }
@@ -845,6 +872,7 @@ const caracoleRows = (icons, does) => {
     const leave = () => {
       entered = null;
       settled();
+      stand();
     };
     return { show, typed, enter, leave };
   };

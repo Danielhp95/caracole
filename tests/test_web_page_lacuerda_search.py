@@ -6,10 +6,11 @@ request, saying how it goes as ``--progress`` does. LaCuerda's index holds Estop
 (not read); a query whose song it lacks, "corazon de tiza", or whose artist's page caracole hasn't read, is
 LaCuerda's to answer. The page always asks, with no button (the owner's choice of 2026-12-28): by itself once the query
 has settled (the box unchanged for 1.5 s), never while you type on; or at once by Enter, which does nothing else (no
-lookup). Never twice for one query in a page, but by Enter after a search that failed; nothing for a query its index
-answers or one asked lately; and while LaCuerda turns caracole back, or no more asks are left this hour, the page says
-that its search waits. How many asks a page sent is what the server heard (``heard``, ``asks``), not the queue's jobs:
-the route joins an ask still running and refuses one asked already, which would hide a page sending it twice.
+lookup). By itself once a search, however lately the last one of the same words was (the owner's choice of the same
+day), its results loaded again no new one; by Enter each time; nothing for a query its index answers; and while
+LaCuerda turns caracole back, or no more asks are left this hour, the page says that its search waits. How many asks a
+page sent is what the server heard (``heard``, ``asks``), not the queue's jobs: the route joins an ask still running,
+which would hide a page sending it twice.
 """
 
 from __future__ import annotations
@@ -22,19 +23,17 @@ from urllib.parse import parse_qs
 
 import pytest
 from conftest import add_song
-from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.browser import CHROMIUM_MARKS, OFFLINE, ONLINE, Browser, BrowserError
 from helpers.lacuerda_site import search_page
 from test_web_page_lacuerda import BUNBURY, SABINA, TITLES, lacuerda
 from test_web_page_search import GROUPS, sites
 
-from caracole import db, stamps
+from caracole import db
 from caracole import lacuerda_index as li
-from caracole.db import kv_set_json
 from caracole.get import PROGRESS_PREFIX
 from caracole.health import record_block
 from caracole.lacuerda import parse_search
 from caracole.lacuerda_index import store_search
-from caracole.lacuerda_search import KV_PREFIX, query_key
 from caracole.web.app import WebApp
 from caracole.web.jobs import JobQueue
 from caracole.web.security import allowed_hosts
@@ -48,6 +47,8 @@ BUTTONS = ("[...document.querySelectorAll('button')].filter((b) => /LaCuerda/.te
            "!/^More on/.test(b.textContent) && b.getClientRects().length).map((b) => b.textContent)")
 QUERY = "corazon de tiza"
 ANSWERED = f"document.getElementById('found').dataset.query === '{QUERY}'"
+NOTHING = f"Nothing found: LaCuerda has no song for “{QUERY}”."
+SAYS_NOTHING = f"{LINE} === {json.dumps(NOTHING)}"
 IMAGINARIOS = ("imaginarios", "Los Imaginarios", [("corazon_de_tiza", "Corazón de Tiza", "RT-12")])
 # The artists' pages LaCuerda has, by the query that names them: their slug, their name and the page.
 PAGES = {"bunbury": ("bunbury", "Bunbury", BUNBURY), "joaquin sabina": ("joaquin_sabina", "Joaquín Sabina", SABINA)}
@@ -60,12 +61,13 @@ def ask(query):
 
 class FakeSearch:
     """The queue's caracole: ``lacuerda --search`` takes what LaCuerda answers a query into the index, the page of the
-    artist it names (``PAGES``), else a page of its search with Los Imaginarios' song, and records the query asked, as
-    the command does, with no request, its stage said as ``--progress`` says it."""
+    artist it names (``PAGES``), else a page of its search with Los Imaginarios' song, as the command does, with no
+    request, its stage said as ``--progress`` says it."""
 
     def __init__(self, cfg):
         self.cfg = cfg
-        self.fails = False  # LaCuerda answers what caracole can't read: the command records nothing asked
+        self.fails = False  # LaCuerda answers what caracole can't read
+        self.lacks = False  # LaCuerda has no song for the query
 
     def __call__(self, args, emit):
         query = args[1].removeprefix("--search=")
@@ -79,6 +81,8 @@ class FakeSearch:
         return 0
 
     def answer(self, query):
+        if self.lacks:
+            return f"Nothing found: LaCuerda has no song for “{query}”."
         conn = db.connect(self.cfg.db_path)
         try:
             if query in PAGES:
@@ -86,10 +90,7 @@ class FakeSearch:
                 li.store_artist_page(conn, slug, page)
                 conn.commit()
                 return f"Read: LaCuerda's page of {name} lists 2 songs."
-            found = parse_search(search_page(IMAGINARIOS, query=query))
-            store_search(conn, found)
-            kv_set_json(conn, KV_PREFIX + query_key(query), {
-                "at": stamps.stamp(datetime.now(UTC)), "songs": len(found.songs), "artists": len(found.artists)})
+            store_search(conn, parse_search(search_page(IMAGINARIOS, query=query)))
             conn.commit()
             return f"Searched: LaCuerda has 1 song for “{query}”, in the catalogue."
         finally:
@@ -250,7 +251,7 @@ def test_typing_on_asks_nothing_and_enter_asks_at_once_and_once(cfg, live, brows
     assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
     assert browser.wait(f"{LINE}.startsWith('Searched: LaCuerda has 1 song')")
     browser.js("document.getElementById('q').focus()")
-    browser.press("Enter")  # again, the same query: asked already
+    browser.press("Enter")  # again, the same query: its catalogue answers it now
     time.sleep(2)  # long past the 1.5 s a settled query waits: the page's own sends nothing more
     assert jobs(queue) == [ask(QUERY)]
     assert asks(heard) == [QUERY]  # nothing for the words typed on the way, one request for the query
@@ -303,6 +304,23 @@ def test_escape_before_the_answer_takes_back_the_enter_that_waited_for_it(cfg, l
     assert asks(heard) == [QUERY] and jobs(queue) == [ask(QUERY)]
 
 
+def test_a_search_made_offline_asks_once_the_network_is_back(cfg, live, browser, heard):
+    base, queue, _ = live
+    lacuerda(cfg)
+    browser.open(base)
+    browser.js(OFFLINE)
+    type_into(browser, "q", QUERY)
+    assert browser.wait(ANSWERED)
+    time.sleep(2)  # settled, with no network to ask on
+    assert asks(heard) == []
+    browser.js(ONLINE)
+    assert browser.wait(f"{LINE}.startsWith('Searched: ')", timeout=10)
+    browser.js(OFFLINE)
+    browser.js(ONLINE)  # gone and back under the same results: no new search
+    time.sleep(2)
+    assert asks(heard) == [QUERY] and jobs(queue) == [ask(QUERY)]
+
+
 def test_while_lacuerda_turns_caracole_back_the_page_says_its_search_waits_and_asks_nothing(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
@@ -327,25 +345,70 @@ def test_an_ask_the_route_refuses_says_why(cfg, live, browser, heard):
     assert asks(heard) == [QUERY] and jobs(queue) == [] and browser.js(BUTTONS) == []
 
 
-@pytest.mark.parametrize("query, shown", [(QUERY, "Nothing"), ("como camaron", "Como Camarón")],
-                         ids=["asked lately", "in its index"])
-def test_a_query_asked_lately_or_one_lacuerdas_index_answers_asks_nothing(cfg, live, browser, heard, query, shown):
+def test_a_query_lacuerdas_index_answers_asks_nothing(cfg, live, browser, heard):
     base, queue, _ = live
     lacuerda(cfg)
-    conn = db.connect(cfg.db_path)
-    kv_set_json(conn, KV_PREFIX + query_key(QUERY), {"at": stamps.stamp(datetime.now(UTC)), "songs": 0, "artists": 0})
-    conn.commit()
-    conn.close()
     browser.open(base)
-    type_into(browser, "q", query)
-    assert browser.wait(f"document.body.textContent.includes({json.dumps(shown)})")
+    type_into(browser, "q", "como camaron")
+    assert browser.wait("document.body.textContent.includes('Como Camarón')")
     browser.press("Enter")
     time.sleep(2)
     assert jobs(queue) == [] and asks(heard) == []
     assert browser.js("document.querySelector('.lacuerda-search')") is None and browser.js(BUTTONS) == []
 
 
-def test_an_ask_that_failed_says_so_and_goes_again_by_enter_or_in_another_page(cfg, live, browser, heard):
+def test_a_search_asks_once_and_the_same_words_searched_again_ask_again(cfg, live, browser, heard):
+    base, _, runner = live
+    runner.lacks = True  # nothing for the index to answer the next search with
+    lacuerda(cfg)
+    browser.open(base)
+    put(browser, QUERY)
+    assert browser.wait(SAYS_NOTHING, timeout=10)
+    put(browser, "corazon tiza")  # the same words to LaCuerda: the same search
+    assert browser.wait("document.getElementById('found').dataset.query === 'corazon tiza'")
+    time.sleep(2.5)  # settled again
+    assert asks(heard) == [QUERY] and browser.js(SAYS_NOTHING)
+    # Another query's results, then the same words again.
+    put(browser, "como camaron")
+    assert browser.wait("document.getElementById('found').dataset.query === 'como camaron'")
+    assert browser.js(LINE) == ""
+    put(browser, QUERY)
+    assert browser.wait(ANSWERED) and browser.js(LINE) == ""
+    assert browser.wait(SAYS_NOTHING, timeout=10)
+    assert asks(heard) == [QUERY] * 2
+    # The results left, then the box's Enter: a search once more; and Enter once it has answered, another.
+    browser.press("Escape")
+    browser.press("Enter")
+    assert until(lambda: asks(heard) == [QUERY] * 3) and browser.wait(SAYS_NOTHING, timeout=10)
+    browser.js("document.getElementById('q').focus()")
+    browser.press("Enter")
+    assert until(lambda: asks(heard) == [QUERY] * 4) and browser.wait(SAYS_NOTHING, timeout=10)
+    time.sleep(2.5)
+    assert asks(heard) == [QUERY] * 4
+
+
+def test_a_searchs_results_loaded_again_are_no_new_search(cfg, live, browser, heard):
+    base, _, runner = live
+    runner.lacks = True
+    lacuerda(cfg)
+    browser.open(base)
+    put(browser, QUERY)
+    assert browser.wait(SAYS_NOTHING, timeout=10)
+    browser.leave("location.reload()")
+    assert browser.wait(f"{ANSWERED} && {SAYS_NOTHING}", timeout=10)
+    browser.leave("location.href = '/no-such-page'")  # another page opened from them, and Back
+    browser.js("setTimeout(() => history.back(), 0)")  # loaded again, or as the browser kept it
+    assert browser.wait(f"!!document.getElementById('found') && {ANSWERED} && {SAYS_NOTHING}", timeout=10)
+    time.sleep(2.5)  # settled
+    assert asks(heard) == [QUERY]
+    # The page opened anew, with no search in its address: the same words are a new one.
+    browser.open(base)
+    put(browser, QUERY)
+    assert browser.wait(SAYS_NOTHING, timeout=10)
+    assert asks(heard) == [QUERY] * 2
+
+
+def test_an_ask_that_failed_says_so_and_goes_again_by_enter_or_as_the_page_loads_again(cfg, live, browser, heard):
     base, queue, runner = live
     runner.fails = True
     lacuerda(cfg)
@@ -359,13 +422,12 @@ def test_an_ask_that_failed_says_so_and_goes_again_by_enter_or_in_another_page(c
     browser.press("Enter")  # a person asking
     assert browser.wait(f"{TITLES}.includes('Corazón de Tiza')", timeout=10)
     assert asks(heard) == [QUERY] * 2
-    # Nothing keeps a failure: another page asks by itself, as for any other query.
+    # Nothing keeps a failure: its results loaded again ask by themselves.
     runner.fails = True
     browser.open(base)
     type_into(browser, "q", "nubes de papel")
     assert browser.wait(f"{LINE}.startsWith('Not searched: LaCuerda failed')", timeout=10)
-    browser.open(base)
-    type_into(browser, "q", "nubes de papel")
+    browser.leave("location.reload()")
     assert until(lambda: asks(heard)[2:] == ["nubes de papel"] * 2)
 
 

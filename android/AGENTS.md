@@ -931,10 +931,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   - `LaCuerda`'s store writers, lacuerda_index.py's `store_songs`, `store_artist_page`, `store_search` and
     `_replace`, each noting the page it wrote (`Reads.note`: "<slug>/", or `busca.php` for an answer with rows, at
     the store's `at`), which index-push sends;
-  - `LaCuerdaSearch`, lacuerda_search.py: `queryKey`, `asked`, `answersWell`, `pageWanted` and `wanted` (whether the
-    index answers a query, else whose page it wants read), `gate` (of `answersWell` and `pageWanted` over the route's
-    own kept hits, or of `wanted`), `search`: its search's one request, the answer stored and its kv in one savepoint,
-    the count it states Python's int of any size, and `recordPage`, that an artist's page was asked for the query too;
+  - `LaCuerdaSearch`, lacuerda_search.py: `queryKey`, `answersWell`, `pageWanted` and `wanted` (whether the index
+    answers a query, else whose page it wants read), `gate` (of `answersWell` over the route's own kept hits, or over
+    the index searched now), `search`: its search's one request, past the cache, the answer stored, the count it states
+    Python's int of any size; nothing remembers a query asked, so every search asks again;
   - tests/test_conformance_lacuerda_lookups.py writes vectors/sites/lacuerda_pages.jsonl and lacuerda_store.jsonl,
     vectors/lookup/lacuerda_gate.jsonl and lacuerda_search.jsonl (`LaCuerdaReplay`, area `lacuerda`).
 - LaCuerda's sheets (lacuerda-sheets):
@@ -2528,10 +2528,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     that fails after the tables came back is `PartlyRestored` ("restore it again"), so no restore leaves a row naming
     bytes no file holds;
   - `OwnRecords`: what a restore keeps as it is now (Politeness's "Two caracoles, each its own politeness"): `provider:`,
-    `http:last_request:`, the global records that gate a request (`lacuerda:search:`,
-    `gtptabs:unusable:`, `ug:artist_url:`, `ug:pasted_tab:`, `ug:unreadable:`, `youtube-search:`,
-    `youtube-outdated`, `phone:youtube-auto`, `youtube-runs` and the bench's `ytbench:runs`, the day's yt-dlp runs),
-    `sync:` (so a
+    `http:last_request:`, the global records that gate a request (`gtptabs:unusable:`, `ug:artist_url:`,
+    `ug:pasted_tab:`, `ug:unreadable:`, `youtube-search:`, `youtube-outdated`, `phone:youtube-auto`, `youtube-runs` and
+    the bench's `ytbench:runs`, the day's yt-dlp runs), `sync:` (so a
     restored library is the phone's change at the next sync: §11 Q11's default), `phone:settings`, `phone:schema`, the
     index push's notes and every index's progress records, what the whole exports it merged read (`index:merged`,
     which a sync asks the computer by), the site catalogues' (`catalogues:`: the file the index

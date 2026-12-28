@@ -309,16 +309,8 @@ object LaCuerdaReplay : AreaReplay {
                         val q = r.kw.getValue("query").jsonPrimitive.content
                         val got = gateOf(LaCuerdaSearch.gate(config(r.kw.getValue("provider").jsonObject), db, q,
                                                              r.kw.getValue("strong").jsonPrimitive.boolean,
-                                                             r.kw.getValue("page").jsonPrimitive.boolean,
                                                              instant(r.kw.getValue("now"))))
                         misses.check(got == (r.out ?: JsonNull)) { "gate, $case: $got, Python's ${r.out}" }
-                    }
-                    "record_page" -> {
-                        val key = r.kw.getValue("key").jsonPrimitive.content
-                        LaCuerdaSearch.recordPage(db, key)
-                        val got = db.kvGet(LaCuerdaSearch.KV_PREFIX + key)?.let { JsonPrimitive(it) } ?: JsonNull
-                        val want = r.out!!.jsonObject.getValue("kv")
-                        misses.check(got == want) { "record_page, $case: $got, Python's $want" }
                     }
                     "wanted" -> for ((i, q) in r.args[0].jsonArray.withIndex()) {
                         val got = wanted(db, q.jsonPrimitive.content)
@@ -341,7 +333,7 @@ object LaCuerdaReplay : AreaReplay {
     }
 
     fun gateOf(g: LaCuerdaSearch.Gate?): JsonElement = if (g == null) JsonNull else JsonObject(linkedMapOf(
-        "state" to str(g.state), "key" to str(g.key), "asked" to (g.asked ?: JsonNull)))
+        "state" to str(g.state), "key" to str(g.key)))
 
     /** `lacuerda_search.wanted` as the records write it: whether the index answers it well, and the page it wants. */
     fun wanted(db: Db, q: String): JsonElement {
