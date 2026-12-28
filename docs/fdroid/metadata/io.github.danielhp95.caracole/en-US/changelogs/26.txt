@@ -1,4 +1,4 @@
-- After an update, one card offers to redraw your sheets and get newer site catalogues, and does both at once
+- After an update, one card offers to redraw your sheets and to get newer site catalogues; both can run at once
 - Share a song, an artist or an audio file to caracole: a new screen, with its picture, your songs and what the sites have
 - LaCuerda is always asked: no button to press
 - New looks for Sync, Backups, Pick the match, other versions and new songbooks

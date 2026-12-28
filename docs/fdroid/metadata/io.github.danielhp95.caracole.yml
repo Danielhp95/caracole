@@ -30,7 +30,8 @@ Description: |-
   * Guitar Pro on the phone: a file drawn as score and tab and played.
   * Play along: a song's recording plays on its sheet, the beat, the chord and
     the line sung lit as it goes.
-  * Share to caracole: share a song from a music app to find it or fetch it.
+  * Share to caracole: share a song or an artist from a music app to find or
+    fetch what the sites have of them.
   * Chords from audio: give it a song's audio file and it works out the
     chords and the beats on the phone, under the lyrics it finds. It needs
     Android 13, an arm64 phone and 6 GB of memory, and downloads its models
