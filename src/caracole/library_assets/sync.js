@@ -537,8 +537,11 @@
       if (kept.has(keyOf(d))) choices.set(d.id, kept.get(keyOf(d)));
     }
     if (said) say(said, "failed");
-    else if (!differences().length && !listOf(compared.indexes).length) say("Nothing differs: the two agree.", "done");
-    else say("");
+    else if (!differences().length && !listOf(compared.indexes).length) {
+      // Pages aren't compared: those the computer drew again (its Redraw) come with the sync all the same.
+      const pages = device() === "phone" && !isFile() ? " Sync still brings the pages the computer drew again." : "";
+      say("Nothing differs: the two agree." + pages, "done");
+    } else say("");
     drawWhat();
     go.focus({ preventScroll: true });
   };

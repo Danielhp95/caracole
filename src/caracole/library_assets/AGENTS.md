@@ -531,6 +531,8 @@ It is rows.js's, shared by both pages:
   A removal there of a song this side gives (proposed so, or a conflict chosen here) is that answer, never to take
   (sync.js `answeredByItsSong`, `peer_sync.answered_by_its_song`'s, held to kept.jsonl's cases by test_sync_sheet.py),
   counted again once its song is chosen there.
+  Pages aren't compared: where nothing differs, the phone's sheet adds that Sync still brings the pages the computer
+  drew again.
   With a caracole of another schema, Site catalogues says why none goes, in the server's words (the comparison's
   `indexes_skipped`), there alone: the done view adds nothing of it, and it is no failure.
 - **A card for each conflict** in those parts: its two documents (`GET /api/sync/unit`, once a card; a file's read from
