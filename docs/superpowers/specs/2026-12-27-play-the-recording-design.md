@@ -40,7 +40,7 @@ Branch `feat/play-the-recording`. The plan is `docs/superpowers/plans/2026-12-27
 
 ### On the sheet
 
-A song with a recording has **Play** in its bar, first among the tools, with the filled disc that Scroll has on other
+A song with a recording has **Play** in its bar, right before Scroll, with the filled disc that Scroll has on other
 songs. Press it and the recording sounds at once. On a phone the bar goes away, as it does for Scroll, and the player
 takes its place at the foot:
 
@@ -79,8 +79,8 @@ takes its place at the foot:
 
 What it says when it can't:
 
-- Its beats aren't known: the strip's place says "No beats yet: make auto chords and it follows them", with a link to
-  the song's card where this caracole makes them.
+- Its beats aren't known: the strip's place says "No beats known yet: make auto chords and it follows them", with a
+  link to the song's card where this caracole makes them.
 - The sound can't be had (the file changed or went since the page was opened, the server stopped): "Can't reach the
   recording. Reload the page and try again". A browser doesn't tell a page which of them it was.
 - A format this browser doesn't play (AIFF in most): no Play at all.

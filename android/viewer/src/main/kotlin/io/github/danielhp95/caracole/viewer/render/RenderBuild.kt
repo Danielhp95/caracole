@@ -26,7 +26,7 @@ object RenderBuild {
     val ASSETS: List<String> = listOf(
         "LICENSE-chords-db", "book.css", "book.js", "handpan.js", "harptab.css", "harptab.js", "hold.js", "instruments.js",
         "kinds.js",
-        "layers.js", "overlay.js", "screen.js", "strum.js", "viewer.css", "viewer.js", "voicings-ukulele.json",
+        "layers.js", "overlay.js", "player.js", "screen.js", "strum.js", "viewer.css", "viewer.js", "voicings-ukulele.json",
         "voicings.json", "winds.js",
     )
 

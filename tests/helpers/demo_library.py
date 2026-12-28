@@ -10,8 +10,9 @@ sheet and the songbook rendered, and the pages written. Its options:
   (``CARACOLE_ALPHATAB_DIR``); none, no Guitar Pro file;
 - ``pdfs``: the real chordpro makes the PDFs (``CARACOLE_PDF_FONTS``); else a stand-in writes a few bytes in each
   one's place, so the pages link them, and nothing waits for chordpro;
-- ``auto``: Shenandoah gets an auto sheet beside its human one, as made from a YouTube video's audio: a tempo, bars of
-  four beats, the video credited, chords from BTC.
+- ``auto``: Shenandoah gets a video's sound as its recording (helpers/recording.py: made here, its beats uneven, a bar
+  of 2 and one of 3 among its 4s) and an auto sheet of it beside its human one, a chart: a tempo, bars, the video
+  credited, chords from BTC; and its words' times in it, which its human sheet follows it by.
 
 ``serve(cfg)`` answers with caracole serve's own app on a free port of 127.0.0.1, its queue never started (no job
 runs, no command, no request), the LaCuerda search the pages send by themselves off, its pages badged.
@@ -381,37 +382,58 @@ def build(root: Path, guitar: Path | None = None, *, pdfs: bool = True, auto: bo
     return cfg
 
 
-# Shenandoah as heard from a video, chords only (the song has no lyrics here): two bars of each chord of its chart at
-# 96 bpm, four beats a bar.
-AUTO_CHORDS = ("D", "G", "D", "Bm", "G", "A", "D", "D", "G", "D", "Bm", "G", "A", "D")
-AUTO_BPM = 96
+# Shenandoah as a video plays it, a bar a chord, about 96 bpm: two bars before the words, then each verse, a line's bars
+# at a time as its sheet writes their chords.
+AUTO_BEFORE = (("D", 4), ("A", 4))
+AUTO_VERSE = ((("D", 4), ("G", 4), ("D", 4), ("Bm", 4)),
+              (("G", 4), ("A", 2), ("D", 4), ("D", 4)),
+              (("D", 4), ("G", 4), ("D", 4), ("Bm", 4)),
+              (("Bm", 4), ("G", 4), ("D", 4), ("A", 4), ("D", 4), ("D", 3)))
+AUTO_BEAT = 60 / 96
 AUTO_VIDEO = ("Sh3nand0ah0", "Shenandoah (traditional, a demo recording)", "Public Domain Songs")
 
 
 def keep_auto_sheet(conn, cfg, song) -> None:
-    """Keep an auto sheet for ``song`` as autochords/run.py keeps one made from a YouTube video's audio: its text from
-    ``make_sheet`` (the video credited, a tempo, bars), its raw from ``raw_of``."""
-    from caracole.autochords import ChordSegment
+    """Shenandoah's recording and what was heard in it, kept as autochords/run.py and youtube_fetch.py leave a song made
+    from a video: the video's sound in the cache and the song's audio; its auto sheet's text from ``make_sheet`` (the
+    video credited, a tempo, bars) and its raw from ``raw_of``. The song had no lyrics then, so the sheet is a chart; its
+    timed ones, found since, are as long as the recording."""
+    from helpers.recording import played, sound
+
+    from caracole.autochords.audio import sha16
     from caracole.autochords.merge import youtube_credit
-    from caracole.autochords.sheet import Heard, make_sheet, raw_of
+    from caracole.autochords.sheet import make_sheet, raw_of
+    from caracole.db import kv_set_json
     from caracole.library import keep_file
+    from caracole.lyrics import Lyrics
+    from caracole.songs import update_song
     from caracole.versions import upsert_version
     from caracole.youtube import Video
 
-    beat = 60 / AUTO_BPM
-    bar = 4 * beat
-    segments = [ChordSegment(round(n * 2 * bar, 3), round((n + 1) * 2 * bar, 3), chord)
-                for n, chord in enumerate(AUTO_CHORDS)]
-    length = len(AUTO_CHORDS) * 2 * bar
-    beats = [round(n * beat, 3) for n in range(int(length / beat))]
-    heard = Heard(segments, beats, beats[::4], round(length, 3))
-    video = Video(*AUTO_VIDEO, duration=round(length, 3))
+    lines = [line for _ in range(2) for line in AUTO_VERSE]
+    heard = played([*AUTO_BEFORE, *(bar for line in lines for bar in line)], AUTO_BEAT)
+    video = Video(*AUTO_VIDEO, duration=heard.duration)
+    path = cfg.cache_dir / "youtube" / f"{song.id}-{video.id}.wav"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(sound(heard))
     made = make_sheet(song, heard, source=youtube_credit(video.title, video.channel, video.id))
-    raw = raw_of(song, made, video=video)
+    raw = raw_of(song, made, video=video) | {"audio_sha16": sha16(path)}
     vid = upsert_version(conn, provider="auto", tab_id=f"auto-{song.id}", song_id=song.id, slot="sheet", kind="auto",
                          rating=0, votes=0, version=1, label=None, url=video.url, raw=raw, now=FETCHED)
     keep_file(conn, cfg.library_dir, song=song, version_id=vid, name="sheet (auto).txt",
               data=made.text.encode("utf-8"), rank=1)
+    kv_set_json(conn, f"youtube:{song.id}", {"audio": str(path), "video": {
+        "id": video.id, "title": video.title, "channel": video.channel, "duration": video.duration}})
+    words = [re.sub(r"\[[^]]*\]", "", line) for line in SHENANDOAH.splitlines() if not line.startswith("#")]
+    beat, stamped = sum(n for _, n in AUTO_BEFORE), []
+    for text, bars in zip(words, lines, strict=True):
+        minutes, seconds = divmod(heard.beats[beat] - 0.25, 60)  # a breath before its first bar
+        stamped.append(f"[{int(minutes):02}:{seconds:05.2f}]{text}")
+        beat += sum(n for _, n in bars)
+    mtime = path.stat().st_mtime
+    update_song(conn, song.id, audio_path=str(path), audio_mtime=mtime, autochords_mtime=mtime, lyrics_status="found",
+                lyrics_json=Lyrics(plain="\n".join(words), synced="\n".join(stamped), instrumental=False,
+                                   duration=heard.duration, lrclib_id=1).to_json())
 
 
 def guitar_file(profile: Path) -> bytes:

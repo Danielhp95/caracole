@@ -485,6 +485,22 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     edges, so nothing on the line moves and a Chinese line keeps its columns with pinyin; its words and chords 4.5:1
     on it; no transition; none on paper (`@media print`);
   - none without `sung` (no timed lyrics, too few lines met) nor in a songbook, whose data carries no lyrics.
+- **The recording played** (player.js, inlined after hold.js on a sheet's page alone; viewer.js attaches it, "the
+  recording"; test_viewer_player.py; docs/superpowers/specs/2026-12-27-play-the-recording-design.md):
+  - Play (`#play`, page.py `_with_player`, right before Scroll, whose disc it takes) shows only where `#recording`
+    holds a recording this browser plays; it opens `#player` at the window's foot, playing at once. Play and Scroll are
+    one or the other, each ending what the other began, as is a strum's sound (`stopPlaying`);
+  - the clock is the `<audio>` element's `currentTime`, asked every frame while it plays: never a timer, a tempo or a
+    count of its own, so the beat lit is the last one heard at or before it, however uneven the beats and the bars;
+  - `#beats`: two rows of cells, the row played and the next, whole bars of the song's usual length in each
+    (`rowsOf`), named by the sheet's own key, capo and transposition (`host.name`); none on a sheet that is a chart
+    itself (`host.charted`), whose own cells light. A press on a cell, or the slider, goes there;
+  - nothing is loaded before Play (`preload="none"`), nothing kept after × (`src` taken away); a recording gone or
+    unreachable is said (`GONE`) and Play tries it again; none of its beats known says so, with the way to the song's
+    card (`recording.makes`);
+  - its height is `--player` on `<html>`, which `--foot` holds, so the bar, the pills, the panels and the song's end
+    all stand on it; the bar slides away as it starts and is back, on top of it, once it pauses;
+  - a pause it wasn't asked for (earphones pulled out, the phone's own) pauses it as asked.
 - **Playing along** (viewer.js, after the line being sung; test_viewer_heard_browser.py, test_viewer_sung.py; the
   owner's choices of 2026-12-06): an auto sheet's chords as they were heard, the data's `heard` (page.py
   `build_viewer`'s `heard` and `shift`: sung.py `heard_chords` of merge.py `snap_to_beats`, `[[ms, c or null], …]` on

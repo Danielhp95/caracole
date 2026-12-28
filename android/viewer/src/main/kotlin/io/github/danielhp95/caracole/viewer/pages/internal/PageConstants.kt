@@ -31,6 +31,9 @@ internal object PageConstants {
     val EXPORT_ASK: String by lazy { text("_EXPORT_ASK") }
     val CONTROLS: String by lazy { text("_CONTROLS") }
     val SHEET_CONTROLS: String by lazy { text("_SHEET_CONTROLS") }
+    val PLAY_BEFORE: String by lazy { text("_PLAY_BEFORE") }
+    val PLAY: String by lazy { text("_PLAY") }
+    val PLAYER: String by lazy { text("_PLAYER") }
     val RECORDING_PLACE: String by lazy { text("RECORDING_PLACE") }
     val NOTHING: String by lazy { text("_NOTHING") }
 

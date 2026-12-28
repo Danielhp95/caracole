@@ -1,9 +1,10 @@
 """sheet.html: one sheet as a page for a phone, written beside its PDF.
 
 The page is one self-contained file. It opens from the synced library folder with
-no server: it loads nothing (a Content-Security-Policy with the hashes of its eight
-scripts, screen.js in its head, then strum.js, overlay.js, instruments.js, winds.js, layers.js, kinds.js, hold.js and viewer.js
-after its body, and its stylesheet makes the browser enforce that)
+no server: it loads nothing (a Content-Security-Policy with the hashes of its scripts,
+screen.js in its head, then strum.js, overlay.js, instruments.js, winds.js, handpan.js, layers.js, kinds.js, hold.js,
+player.js and viewer.js after its body, and its stylesheet makes the browser enforce that) but, sent by caracole serve,
+its song's recording (``RECORDING_PLACE``), once Play is pressed;
 and links only to the PDF beside it and to the library's index.html two folders up: its ‹ (named Library), and the
 artist's name under the title, to the library page on their songs (``artist_line``); and out, in the same tab, to
 chords-db's credit and, on an auto sheet from YouTube, to the video its audio came from (``_VIDEO_FACT``, in
@@ -206,7 +207,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 20  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 21  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -230,7 +231,9 @@ PAGES_VERSION = 20  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # link held copies it, the video's address at the sheet's head among them (2026-12-19); 19: the settings and the
 # harmonica page's More say that a double tap beside the song hides the controls (2026-12-20); 20: a glyph a meaning:
 # Scroll two chevrons down, no longer Export PDF's arrow onto a line; the versions list's Guitar Pro file, text tab and
-# game tab each a glyph of its own, no longer one guitar (2026-12-20)
+# game tab each a glyph of its own, no longer one guitar (2026-12-20); 21: Play, where caracole serve sends the page with
+# its song's recording: the recording heard, its beats in a strip at the foot, the line, chord and bar sounding lit
+# (2026-12-27)
 # A sheet's empty place for its song's recording, the block ``recording`` (viewer/player.js reads it): caracole serve
 # fills it as it sends the page (web/recording.py), so nothing of a recording is ever in the library, and a page opened
 # from its file, or in the app's copy, finds null there and offers no Play.
@@ -267,6 +270,7 @@ BUILD_FILES = (
     HERE / "layers.js",  # a page's layers in the browser's history, Back closing the one on top, on every viewer page
     HERE / "kinds.js",  # the version line, its icons and its list, on a sheet's and a harmonica tab's page
     HERE / "hold.js",  # a link held copies it, on every viewer page (and the library page)
+    HERE / "player.js",  # the song's recording played and followed, on a sheet's page
     HERE / "screen.js",  # the screen's choices, in the head of every viewer page
     HERE / "sung.py",  # the song's timed lyrics matched to the sheet's lines, the data's sung
     HERE / "keyread.py",  # the one key reader: tonic, mode, blues, lifts, a section's own key, the margin
@@ -375,6 +379,14 @@ def _hold() -> str:
     """hold.js: a link held copies it (another site's address, a file's name), inlined on every viewer page before its
     own script, viewer.js or harptab.js, and on the library page (``library_page.SCRIPTS``)."""
     return (HERE / "hold.js").read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
+def _player() -> str:
+    """player.js: the song's recording, played and followed (``window.caracolePlayer``), inlined before viewer.js, which
+    attaches it, in a sheet.html and a kept version's page alone (``RECORDING_PLACE``); a songbook and a harmonica
+    tab's page have no recording."""
+    return (HERE / "player.js").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=1)
@@ -492,7 +504,8 @@ def build_viewer(
               credit=video is not None, model=model)
         + json_block("song", data) + (json_block("song-names", names) if names else "") + RECORDING_PLACE,
         styles=(style,),
-        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), _hold(), script),
+        scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), _hold(), _player(),
+                 script),
         names=names,
         head_scripts=(_screen(),),
         media=True,
@@ -1010,7 +1023,7 @@ def _body(sheet: Sheet, title: str, key: Key | None, origin: str | None, pdf: st
         + _song_html(sheet)
         + _footer(pdf_link)
         + "</div>\n"
-        + _with_guitar(_SHEET_CONTROLS if export else _CONTROLS, guitar)
+        + _with_player(_with_guitar(_SHEET_CONTROLS if export else _CONTROLS, guitar))
         + _VERSION_LIST
     )
 
@@ -1432,6 +1445,37 @@ def lists_guitar(kinds: Mapping[str, Any] | None) -> bool:
     return isinstance(groups, list) and any(isinstance(g, Mapping) and g.get("kind") == "guitar"
                                             and isinstance(g.get("items"), list) and len(g["items"]) > 0
                                             for g in groups)
+
+
+# A sheet's recording (player.js), out of sight until the page's place holds one (RECORDING_PLACE): Play among the bar's
+# tools, right before Scroll, whose disc it takes; and the player at the window's foot: ❚❚ or ▶, where it is in the song
+# and how long it is, a slider, ×, and beside or over them its beats, or what is said in their place. Over its edge the
+# chord sounding, as over the scroll's pill. The songbook has neither.
+_PLAY_ICON = '<path d="M4.5 2.4v11.2c0 .6.7 1 1.2.6l8.8-5.6a.7.7 0 0 0 0-1.2L5.7 1.8c-.5-.4-1.2 0-1.2.6z"/>'
+_PLAY_BEFORE = '<button type="button" class="tool play" id="scroll"'
+_PLAY = ('<button type="button" class="tool play" id="play" aria-label="Play the recording" aria-pressed="false" hidden>'
+         f'<span class="disc"><svg viewBox="0 0 16 16" aria-hidden="true">{_PLAY_ICON}</svg></span>'
+         '<span class="bw">Play</span></button>\n')
+_PLAYER = f"""<section class="player" id="player" aria-label="Recording" hidden>
+<div class="along-card" id="player-card" hidden><span class="along-chord"></span><span class="diagram"></span></div>
+<div class="player-in">
+<div class="player-row">
+<button type="button" class="go" id="player-go" aria-label="Play"><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true">{_PLAY_ICON}</svg></button>
+<span class="player-time" id="player-at">0:00</span>
+<input type="range" id="player-seek" min="0" max="1" step="1" value="0" aria-label="Place in the recording">
+<span class="player-time" id="player-length"></span>
+<button type="button" class="end" id="player-end" aria-label="Close the player">×</button>
+</div>
+<div class="beats" id="beats" aria-hidden="true"></div>
+<p class="player-said" id="player-said" role="status"></p>
+</div>
+</section>
+"""
+
+
+def _with_player(controls: str) -> str:
+    """``controls`` with a sheet's Play before Scroll and the player after them all."""
+    return controls.replace(_PLAY_BEFORE, _PLAY + _PLAY_BEFORE, 1) + _PLAYER
 
 
 def _with_guitar(controls: str, guitar: bool) -> str:

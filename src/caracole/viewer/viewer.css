@@ -673,6 +673,12 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   .keys { margin-right: 2px; }
   .now, .bar button.now { padding: 0; }
 }
+/* The narrowest phones, with Play among the tools: Instruments its icon alone, its word a screen reader's, so that the
+   key keeps its mode's. */
+@media (max-width: 359.98px) {
+  .bar-in:has(#play:not([hidden])) :is(.necks-toggle, .necks-open) .bw { position: absolute; width: 1px; height: 1px;
+    margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 /* A finger's 48 px: the bar's, More's box's (its theme's too) and the pill's buttons (a minimum: the tools stay 54 px
    tall and --foot 63 px). Under 380 px a phone keeps its 44 px widths, 48 tall: six of 48 px would leave a 320 px
    phone's key 24 px. */
@@ -793,6 +799,58 @@ html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { disp
 @media print {
   .l.sung .barcell.at::before, .l.sung .barcell.at[data-along]::after { content: none; }  /* the screen's */
 }
+/* The song's recording (player.js, on a sheet caracole serve sent with one): the player at the window's foot, between the
+   rails, for as long as it is open, and all else that docks there stands on it (--foot, below). Its beats are two rows
+   of cells, as many a row as --cells says: the bar's rule at its left, the chord's name or a dot, the chord sounding
+   washed, the beat now filled. On a phone the rows stand over the controls, the thumb's; from 40 rem of its own width
+   beside them, so that a wide window, or a phone on its side, gives up one line's height. */
+.player { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; container: player / inline-size;
+  padding: 6px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  border-top: 1px solid var(--border); background: var(--surface); color: var(--text);
+  box-shadow: 0 -2px 12px rgb(0 0 0 / .06); font-variant-numeric: tabular-nums; }
+.player-in { display: flex; flex-direction: column-reverse; gap: 2px; max-width: 1200px; margin: 0 auto; }
+.player-row { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.player button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: inherit; font: inherit; font-size: 1.35rem; line-height: 1;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.player .go { background: var(--accent); color: var(--on-accent); }
+.player .end { color: var(--muted); }
+.player .i-play, .player[data-state="paused"] .i-pause { display: none; }
+.player[data-state="paused"] .i-play { display: block; }
+.player-time { flex: none; min-width: 2.6em; color: var(--muted); font-size: .84rem; text-align: center; }
+.player input { flex: 1 1 0; min-width: 0; height: 44px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.player-said { margin: 0; padding: 8px 4px; color: var(--muted); font-size: .9rem; }
+.player-said a { color: var(--accent); }
+.beats { display: grid; grid-template-columns: repeat(var(--cells, 8), minmax(0, 1fr)); grid-auto-rows: 34px;
+  row-gap: 2px; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.beats > span { display: flex; align-items: center; min-width: 0; padding-left: 5px; overflow: hidden;
+  border-left: 2px solid transparent; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.beats > [data-beat] { cursor: pointer; }
+.beats > [data-bar] { border-left-color: var(--border-strong); }
+.beats > [data-long] { color: var(--text); }
+.beats > [data-long="1"] { font-size: .8rem; letter-spacing: -.02em; }
+.beats > [data-long="2"] { font-size: .66rem; letter-spacing: -.03em; }
+.beats > [data-on] { background: var(--accent-soft); }
+.beats > [aria-current] { background: var(--accent); color: var(--on-accent); }
+.beats > .next { opacity: .7; }  /* the row to come, read second */
+@container player (min-width: 40rem) {
+  .player-in { flex-direction: row; align-items: center; gap: 16px; }
+  .player-row { flex: 0 1 300px; }
+  .player-row:not(:has(~ :not([hidden]))) { flex: 1 1 0; }  /* alone on its line: a chart lights its own beats */
+  .beats, .player-said { flex: 1 1 0; min-width: 0; }
+}
+html[data-player] .handle { bottom: var(--player); }
+/* Play has the disc where the sheet has one, and Scroll beside it is a tool as the others; once the player is open its
+   own ❚❚ or ▶ is the disc, and Play lit, as Instruments is while its rail shows. */
+.bar #play .disc svg { fill: currentColor; }
+.bar #play:not([hidden]) ~ #scroll .disc, html[data-player] .bar #play .disc { background: none; box-shadow: none;
+  color: inherit; }
+.bar #play:not([hidden]) ~ #scroll[aria-pressed="true"] .disc { color: var(--accent); }
+html[data-player] .bar #play { background: var(--sel); color: var(--accent); }
+html[data-player] .bar #play .bw { color: var(--accent); }
+@media (pointer: coarse) { .player button { min-width: 48px; min-height: 48px; } .beats { grid-auto-rows: 38px; } }
+@media screen and (min-width: 900px) { html[data-panel] .player { right: var(--rail); } }
+@media screen and (min-width: 1200px) { html[data-necks] .player { left: var(--necks); } }
 /* Full screen (viewer.js: html[data-full], a layer): every control marked data-controls (the bar), the header's facts
    and the why go, and the rail of necks with them, so that the song has the screen; a thin handle stays at the
    window's foot, its bar a grip, a thumb's target on a touch screen, and a tap on it brings them back. Printed, a page
@@ -817,6 +875,11 @@ html:has(#necks:not([hidden]) > .ov-pane[data-tab="harmony"]) .found-pill { disp
    from the bottom. From 900 px wide, the settings are a rail beside the song, and the card a popover by its
    chord and the versions list one under its line (below). */
 :root { --foot: calc(63px + env(safe-area-inset-bottom)); --rail: 360px; --pill: 0px; }
+/* With the recording's player open the bar stands on it, and what docks on the bar on both (--player: its height, the
+   screen's safe area in it). */
+html[data-player] { --foot: calc(63px + var(--player, 0px)); }
+html[data-player] .bar { bottom: var(--player, 0px); padding-bottom: 4px; }
+html[data-player] .bar.away { transform: translateY(calc(100% + 14px + var(--player, 0px))); }
 html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the gap under it: the scroll's or the parts' */
 @media (pointer: coarse) { html[data-pill], html[data-found] { --pill: 68px; } }  /* a finger's 48 px buttons: 56 px and the gap */
 .sheet-ui { position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--foot); max-width: 620px; max-height: 45vh;
@@ -848,6 +911,9 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
    its word, kept for a screen reader (the container query on .bar-in). */
 @media screen and (min-width: 1200px) {
   :root { --foot: env(safe-area-inset-bottom); --toolbar: 56px; }
+  html[data-player] { --foot: var(--player, 0px); }
+  html[data-player] .bar { bottom: auto; padding-bottom: 6px; }
+  html[data-player] .bar.away { transform: none; }
   html[data-pill] { --pill: 0px; }  /* under the toolbar: its room the toolbar's at the top (room()), none at the foot */
   /* The parts' pill stays at the foot, 16 px over it: its room, the scroll's pill shown or not. */
   html[data-found] { --pill: 60px; }
@@ -903,7 +969,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
   .pill { top: calc(var(--toolbar-bottom, 0px) + 12px); bottom: auto; }
   /* The parts' pill at the window's foot, over the song's column (between the rails, the page's own box), as wide as
      it holds. */
-  .pill.found-pill { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; right: 0; width: fit-content;
+  .pill.found-pill { top: auto; bottom: calc(16px + var(--foot)); left: 0; right: 0; width: fit-content;
     max-width: min(728px, calc(100% - 32px)); }
   html[data-necks] .pill.found-pill { left: var(--necks); }
   html[data-panel] .pill.found-pill { right: var(--rail); }
@@ -1364,7 +1430,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
     padding: 6px 16px 14px; border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--pop-shadow); }
 }
 @media print {
-  .bar, .pill, .handle, .sheet-ui, .tip, .back, .necks, .strip, .foot, .noscript, .versions { display: none !important; }
+  .bar, .pill, .player, .handle, .sheet-ui, .tip, .back, .necks, .strip, .foot, .noscript, .versions { display: none !important; }
   body { background: #fff; color: #000; }
   .page { max-width: none; padding: 0; }
   .page::after { content: none; }

@@ -421,6 +421,15 @@ def test_what_a_page_is_given_is_plain_numbers_and_names():
     assert statistics.median(b - a for a, b in itertools.pairwise(got["beats"])) == 500
 
 
+@pytest.mark.parametrize("end, last", [(4.0, 3500), (3.5, 3500), (5.0, 4500)])
+def test_where_the_last_chord_ends_is_no_beat(end, last):
+    out = following(drawn("[G]Paper [D]boats\n", timed=[(0.0, "Paper boats")]), heard((0.0, "G"), (2.0, "D"),
+                    beats=even(8), downbeats=even(8)[::4], end=end), [(0.0, "Paper boats")], 0.0)
+    assert out["beats"][-1] == last  # the last heard, or, the chord held on past it, the last before its end
+    named = [*out["bars"], *(beat for beat, *_ in out["chords"]), *(beat for beat, *_ in out["marks"])]
+    assert max(named) < len(out["beats"])
+
+
 def test_with_no_hearing_the_lines_alone_are_followed():
     timed = sung(*VERSE)
     got = following(drawn("\n".join(VERSE) + "\n", timed=timed), None, timed=timed, shift=0.0)

@@ -9,8 +9,9 @@ The data, ``tests/conformance/data/caracole/viewer/page.json`` (caracole/viewer/
 ``ViewerData.table("page")``; ``viewer_corpus.data_json``), page.py's HTML and its constants under their own names,
 never retyped: ``LIBRARY_PAGE``, ``CREDIT_URL``, ``_TEMPO_FACT``, ``_MODEL_FACT``, ``_VIDEO_FACT``, ``_VERSIONS``, ``_VERSION_LIST``,
 ``_GUITAR_AFTER``, ``_GUITAR_ROW`` (``_with_guitar`` puts it after All chord shapes, once), ``_EXPORT_ROW``,
-``_EXPORT_ASK``, ``_CONTROLS``, ``_SHEET_CONTROLS`` (the sheet's: the export row and its question), ``RECORDING_PLACE``
-(a sheet's empty place for its song's recording), ``_NOTHING`` (the header of a page whose policy can't be read), ``PAGES_VERSION`` (the sheets' design, which every page's head says) and
+``_EXPORT_ASK``, ``_CONTROLS``, ``_SHEET_CONTROLS`` (the sheet's: the export row and its question), ``_PLAY_BEFORE``,
+``_PLAY`` and ``_PLAYER`` (``_with_player`` puts the second right before the first, once, and the third after them all),
+``RECORDING_PLACE`` (a sheet's empty place for its song's recording), ``_NOTHING`` (the header of a page whose policy can't be read), ``PAGES_VERSION`` (the sheets' design, which every page's head says) and
 ``PAGES_HEAD`` (the bytes a page's design is read in); ``credit_notice``, chords-db's notice as the footer prints it
 (``_credit_notice()``); and ``patterns``: ``_META_POLICY`` and ``_PAGES_TAG`` (bytes patterns, written as their ASCII
 text: the phone runs them over the page's bytes read as Latin-1, one character a byte) and ``_HEADER_TEXT``, as Python
@@ -120,8 +121,8 @@ WORDS_EVERY = (12, 4)  # of the sheets' texts, one in this many ASCII ones, one 
 SHOWN_SKIPPED = ("qualities", "catalogue")  # tags whose sheets show nothing the others don't
 # The constants of page.py the phone reads, in this order.
 CONSTANTS = ("LIBRARY_PAGE", "CREDIT_URL", "_TEMPO_FACT", "_MODEL_FACT", "_VIDEO_FACT", "_VERSIONS", "_VERSION_LIST", "_GUITAR_AFTER",
-             "_GUITAR_ROW", "_EXPORT_ROW", "_EXPORT_ASK", "_CONTROLS", "_SHEET_CONTROLS", "RECORDING_PLACE", "_NOTHING",
-             "PAGES_VERSION", "PAGES_HEAD")
+             "_GUITAR_ROW", "_EXPORT_ROW", "_EXPORT_ASK", "_CONTROLS", "_SHEET_CONTROLS", "_PLAY_BEFORE", "_PLAY", "_PLAYER",
+             "RECORDING_PLACE", "_NOTHING", "PAGES_VERSION", "PAGES_HEAD")
 # build_viewer's keywords and their defaults: a record's kw holds the others alone.
 DEFAULTS: dict[str, Any] = {"key": None, "key_source": None, "transpose": 0, "start": None, "pdf": None,
                             "export": True, "versions": None, "guitar": (), "harmonica": (), "pdf_traditional": None,
@@ -184,6 +185,9 @@ def test_the_data_reads_back_as_page_py_holds_it():
         assert data[controls].count(data["_GUITAR_AFTER"]) == 1
         assert (data[controls].replace(data["_GUITAR_AFTER"], data["_GUITAR_AFTER"] + data["_GUITAR_ROW"], 1)
                 == page._with_guitar(getattr(page, controls), True))
+        assert data[controls].count(data["_PLAY_BEFORE"]) == 1  # and _with_player's
+        assert (data[controls].replace(data["_PLAY_BEFORE"], data["_PLAY"] + data["_PLAY_BEFORE"], 1) + data["_PLAYER"]
+                == page._with_player(getattr(page, controls)))
     assert data["_EXPORT_ROW"] in data["_SHEET_CONTROLS"] and data["_SHEET_CONTROLS"].endswith(data["_EXPORT_ASK"])
     assert re.compile(data["patterns"]["_META_POLICY"].encode("ascii")).pattern == page._META_POLICY.pattern
     assert data["sung"] == {name: getattr(sung, name) for name in SUNG_CONSTANTS}

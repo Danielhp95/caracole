@@ -1,0 +1,308 @@
+"""The song's recording played on its sheet (viewer/player.js, page.py ``_PLAYER``), the page as caracole serve sends it
+(web/recording.py, tests/test_web_recording.py), in a real Chromium: its sound by the audio element's own clock, the
+beat lit by that clock and nothing else, the ways to stop it and to go elsewhere in it, and what the page says or
+leaves out where there is nothing to play or no beat known.
+
+The recording is one made here (helpers/recording.py), played loosely, with bars of 2 and 3 among its 4s: no two beats
+are as far apart, so a light that kept a tempo of its own would be caught.
+"""
+
+from __future__ import annotations
+
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import quote
+
+import pytest
+from helpers.browser import Browser, in_chromium
+from helpers.demo_library import serve
+from helpers.recording import give, played
+from helpers.rendered import fake_chordpro, rendered_song
+from helpers.viewer_pages import WAKE_LOCK
+
+from caracole.overrides import Overrides
+from caracole.render import render_all
+from caracole.songs import update_song
+
+CONTENT = ("[Intro]\r\n[ch]G[/ch] [ch]D[/ch]\r\n\r\n[Verse]\r\n"
+           "[tab][ch]G[/ch]           [ch]D[/ch]\r\nPaper boats are drifting[/tab]\r\n"
+           "[tab][ch]Em[/ch]          [ch]C[/ch]\r\nNobody counts the hours[/tab]\r\n"
+           "[tab][ch]G[/ch]           [ch]D[/ch]\r\nLanterns sway in the harbour[/tab]\r\n"
+           "[tab][ch]Em[/ch]          [ch]C[/ch]\r\nMorning comes too early[/tab]\r\n")
+BARS = [("G", 4), ("D", 4), ("Em", 2), ("C", 4), ("G", 3), ("D", 4), ("Em", 4), ("C", 4)]
+HEARD = played(BARS, beat=0.3)
+MS = [round(t * 1000) for t in HEARD.beats]
+PATH = "/Soda Stereo/De Música Ligera/sheet.html"
+
+LIT = "document.querySelector('#beats [aria-current]')"
+BEAT = f"(() => {{ const at = {LIT}; return at ? Number(at.dataset.beat) : null; }})()"
+AUDIO = "document.querySelector('#player audio')"
+SHOWN = "(() => { const el = document.getElementById('%s'); return !el.hidden && el.getClientRects().length > 0; })()"
+OPEN = SHOWN % "player"
+
+
+@pytest.fixture
+def song(conn, cfg):
+    made = rendered_song(conn, cfg, content=CONTENT)
+    assert render_all(conn, cfg, Overrides(), runner=fake_chordpro).failed == 0
+    return made
+
+
+@contextmanager
+def opened(cfg, tmp_path, *, path: str = PATH, before: str | None = None, **size):
+    """The sheet as caracole serve sends it, on a phone unless ``size`` says otherwise."""
+    server, url = serve(cfg)
+    try:
+        with Browser(Path(tempfile.mkdtemp(prefix="profile-", dir=tmp_path)),
+                     **({"width": 390, "height": 844, "mobile": True} | size)) as b:
+            if before:
+                b.send("Page.addScriptToEvaluateOnNewDocument", source=before)
+            b.open(url.rstrip("/") + quote(path, safe="/#?=&"))
+            assert b.wait("document.documentElement.dataset.ready === '1'")
+            yield b
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def sounds(b: Browser, past: float = 0.05) -> bool:
+    """The sound is on and its clock is moving: past ``past`` seconds, and still going."""
+    if not b.wait(f"{AUDIO} !== null && !{AUDIO}.paused && {AUDIO}.currentTime > {past}"):
+        return False
+    at = b.js(f"{AUDIO}.currentTime")
+    return b.wait(f"{AUDIO}.currentTime > {at + 0.1}")
+
+
+def beat_at(seconds: float) -> int:
+    return max((k for k, ms in enumerate(MS) if ms <= seconds * 1000), default=-1)
+
+
+# --- the sound, and the beat it is in --------------------------------------------------------------------------------
+
+
+@in_chromium
+def test_play_sounds_the_recording_and_the_beat_lit_is_the_one_its_clock_is_in(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        assert b.js(SHOWN % "play") and not b.js(OPEN)
+        assert not b.js(f"Boolean({AUDIO} && {AUDIO}.currentSrc)")  # nothing asked for before Play
+        b.js(f"""(() => {{
+          window.seen = [];
+          let before = 0;
+          const look = () => {{
+            const at = {BEAT};
+            if (at !== null) seen.push([before, {AUDIO}.currentTime, at]);
+            before = {AUDIO} ? {AUDIO}.currentTime : 0;
+            requestAnimationFrame(look);
+          }};
+          requestAnimationFrame(look);
+        }})()""")
+        b.click("#play")
+        assert sounds(b) and b.js(OPEN)
+        assert b.wait(f"{AUDIO}.currentTime > {HEARD.beats[14] + 0.05}", 15)
+        seen = b.js("seen")
+    assert len(seen) > 60 and {at for _, _, at in seen} >= set(range(14))
+    # Each frame lights the beat the clock was in, at that frame or, drawn after this looked, at the one before.
+    wrong = [s for s in seen if s[2] not in (beat_at(s[0]), beat_at(s[1]))]
+    assert wrong == []
+
+
+@in_chromium
+def test_paused_it_stands_and_goes_on_from_there(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert b.wait(f"{BEAT} >= 3", 8)
+        b.click("#player-go")
+        assert b.wait(f"{AUDIO}.paused")
+        stood = b.js(f"[{AUDIO}.currentTime, {BEAT}]")
+        assert stood[1] == beat_at(stood[0]) and b.js(OPEN)
+        assert b.js("new Promise((r) => setTimeout(() => r(%s.currentTime), 250))" % AUDIO) == stood[0]
+        b.click("#player-go")
+        assert sounds(b, stood[0]) and b.js(f"{BEAT}") >= stood[1]
+
+
+@in_chromium
+def test_a_press_on_a_beat_goes_there_and_so_does_the_slider(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b)
+        b.click("#player-go")
+        b.click("#beats [data-beat='6']")
+        assert b.wait(f"{BEAT} === 6 && Math.abs({AUDIO}.currentTime * 1000 - {MS[6]}) < 30")
+        assert b.js(f"{AUDIO}.paused")  # it goes there, and waits as it did
+        b.js("""(() => {
+          const slider = document.getElementById('player-seek');
+          slider.value = '5';
+          slider.dispatchEvent(new Event('input', {bubbles: true}));
+        })()""")
+        assert b.js(BEAT) == beat_at(5)  # shown where it would go, before it does
+        assert b.js(f"{AUDIO}.currentTime") < 4
+        b.js("document.getElementById('player-seek').dispatchEvent(new Event('change', {bubbles: true}))")
+        assert b.wait(f"Math.abs({AUDIO}.currentTime - 5) < 0.05 && {BEAT} === {beat_at(5)}")
+        b.click("#player-go")
+        assert sounds(b, 5)
+
+
+@in_chromium
+def test_at_the_songs_end_it_is_back_at_its_start_and_waits(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b)
+        b.js(f"{AUDIO}.currentTime = {HEARD.duration - 0.4}")
+        assert b.wait(f"{AUDIO}.paused && {AUDIO}.currentTime === 0", 8)
+        assert b.js(OPEN)
+        b.click("#player-go")
+        assert sounds(b) and b.js(BEAT) < 4
+
+
+@in_chromium
+def test_closed_it_is_silent_and_play_begins_the_song_again(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert b.wait(f"{BEAT} >= 4", 8)
+        b.click("#player-end")
+        assert b.wait(f"{AUDIO}.paused && !{OPEN}")
+        b.click("#play")
+        assert b.wait(f"{BEAT} !== null && {BEAT} < 3") and sounds(b)
+
+
+@in_chromium
+def test_a_recording_longer_than_one_answer_of_the_server_plays_on(conn, cfg, song, tmp_path):
+    from caracole.web.audio_routes import RANGE_MOST
+
+    long = played(BARS * 5, beat=0.35)
+    path = give(conn, cfg, song, long)
+    assert path.stat().st_size > RANGE_MOST
+    seam = RANGE_MOST / 44100  # seconds of it in one answer
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b)
+        b.js(f"{AUDIO}.currentTime = {seam - 0.7}")
+        b.js(f"""(() => {{
+          window.stopped = 0;
+          for (const kind of ['waiting', 'error']) {AUDIO}.addEventListener(kind, () => stopped++);
+        }})()""")
+        assert b.wait(f"{AUDIO}.currentTime > {seam + 0.7}", 10)
+        at = b.js(f"{AUDIO}.currentTime")
+        assert b.wait(f"{AUDIO}.currentTime > {at + 0.3}") and b.js(f"{AUDIO}.error === null")
+
+
+# --- beside the rest of the page -------------------------------------------------------------------------------------
+
+
+@in_chromium
+def test_playing_ends_the_scroll_and_scrolling_ends_the_playing(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path, width=1280, height=800, mobile=False) as b:
+        b.click("#scroll")
+        b.click("#go")  # no count-in
+        assert b.wait("document.getElementById('pill').dataset.state === 'running'")
+        b.click("#go")  # paused, the toolbar is back
+        b.click("#play")
+        assert sounds(b) and b.js("document.getElementById('pill').hidden")
+        b.click("#scroll")
+        assert b.wait(f"{SHOWN % 'pill'} && !{OPEN} && {AUDIO}.paused")
+
+
+@in_chromium
+def test_the_screen_stays_on_while_it_plays(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path, path=PATH + "#awake=0", before=WAKE_LOCK) as b:
+        assert b.js("wakeLog") == []
+        b.click("#play")
+        assert sounds(b) and b.wait("wakeLog.length === 1")
+        b.click("#player-go")
+        assert b.wait("wakeLog.join() === 'request screen,release'")
+
+
+@in_chromium
+def test_the_beats_name_the_chords_as_the_sheet_shows_them(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    names = "[...document.querySelectorAll('%s')].map((c) => c.textContent).filter((t) => /[A-G]/.test(t)).slice(0, 2)"
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b)
+        b.click("#player-go")
+        b.click("#beats [data-beat='0']")
+        assert b.js(names % "#beats [data-beat]") == ["G", "D"]
+        b.click("#t-up")
+        assert b.js(names % "#beats [data-beat]") == b.js(names % "#sheet .c") != ["G", "D"]
+
+
+@in_chromium
+def test_a_row_holds_whole_bars_and_the_beat_lit_is_in_the_row_above(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    bars = [sum(n for _, n in BARS[:k]) for k in range(len(BARS))]
+    rows = """(() => {
+      const rows = new Map();
+      for (const cell of document.querySelectorAll('#beats [data-beat]')) {
+        const top = Math.round(cell.getBoundingClientRect().top);
+        rows.set(top, (rows.get(top) || []).concat(Number(cell.dataset.beat)));
+      }
+      return [...rows.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    })()"""
+    for width in (320, 390, 820, 1440):
+        with opened(cfg, tmp_path, width=width, height=800, mobile=width < 500) as b:
+            b.click("#play")
+            assert sounds(b)
+            b.click("#player-go")
+            for beat in (0, 9, 15, len(MS) - 1):
+                b.js(f"{AUDIO}.currentTime = {(MS[beat] + 5) / 1000}")
+                assert b.wait(f"{BEAT} === {beat}"), (width, beat)
+                drawn = b.js(rows)
+                assert beat in drawn[0] and all(row[0] in bars for row in drawn), (width, beat, drawn)
+
+
+# --- where there is nothing to play, or no beat known ----------------------------------------------------------------
+
+
+@in_chromium
+def test_a_recording_gone_since_the_page_was_sent_is_said_and_the_bar_comes_back(conn, cfg, song, tmp_path):
+    path = give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        path.unlink()
+        b.click("#play")
+        assert b.wait("document.getElementById('player-said').textContent.trim() !== ''")
+        assert b.js(f"{AUDIO}.paused")
+        assert b.wait("document.getElementById('bar').getBoundingClientRect().top < innerHeight - 40")
+
+
+@in_chromium
+def test_there_is_no_play_without_a_recording_a_server_or_a_browser_that_plays_it(conn, cfg, song, tmp_path):
+    with opened(cfg, tmp_path) as b:
+        assert not b.js(SHOWN % "play")
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path, before="HTMLMediaElement.prototype.canPlayType = () => ''") as b:
+        assert not b.js(SHOWN % "play")
+    with Browser(Path(tempfile.mkdtemp(prefix="profile-", dir=tmp_path)), width=390, height=844, mobile=True) as b:
+        b.open((cfg.library_dir / PATH[1:]).as_uri())
+        assert b.wait("document.documentElement.dataset.ready === '1'")
+        assert not b.js(SHOWN % "play") and b.js(SHOWN % "scroll")
+
+
+@in_chromium
+def test_a_recording_never_heard_plays_and_says_how_its_beats_come(conn, cfg, song, tmp_path, monkeypatch):
+    path = give(conn, cfg, song, HEARD)
+    conn.execute("DELETE FROM versions WHERE song_id = ? AND provider = 'auto'", (song.id,))
+    update_song(conn, song.id, autochords_mtime=None, audio_path=str(path))
+    monkeypatch.setattr("caracole.youtube_fetch.autochords_problem", lambda cfg: None)
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b) and b.js(BEAT) is None
+        assert b.js("document.querySelector('#player-said a').getAttribute('href')") == f"/#song={song.id}&open=1"
+    monkeypatch.setattr("caracole.youtube_fetch.autochords_problem", lambda cfg: "no torch here")
+    with opened(cfg, tmp_path) as b:
+        b.click("#play")
+        assert sounds(b) and b.js("document.getElementById('player-said').textContent.trim() !== ''")
+        assert b.js("document.querySelector('#player-said a')") is None
+
+
+def test_the_controls_a_songbook_shares_have_no_player():
+    from caracole.viewer.page import _CONTROLS
+
+    assert 'id="play"' not in _CONTROLS and 'id="player"' not in _CONTROLS

@@ -14,6 +14,8 @@ the song's folder and works offline.
   changing the sheet: the necks, the piano's keyboards under its scale, the harps, a wind's fingerings, a whistle in the key you choose, the handpan's notes
   lit.
 - Tap a chord to hear it and see its shapes, its notes, a scale to solo over, and chords to play instead.
+- **Play**, with `caracole serve`, plays the song's recording where it has one (the video its chords came from, or your
+  file), and its beats light as they sound.
 - **Scroll** scrolls the song after a 3-second count. Touch the screen to pause. If the song has
   timed lyrics, the line being sung is lit.
 - **Chord names** adds Roman numerals. **Showing: Harmony** lists each section's progression and plays it.

@@ -1084,6 +1084,7 @@
     place() {}, edge() {}, wake() {}, room: () => ({ top: 0, bottom: window.innerHeight }) };
   const vList = $("version-list");  // a sheet's versions (below); the songbook has none
   let kinds = null;  // its line and its list, kinds.js's (below)
+  let player = null;  // the song's recording, player.js's, on a sheet caracole serve sent with one (below)
   const keyList = $("key-list"), keyNow = $("key-now");  // the twelve keys, and the bar's key that opens them (below)
   // From 900 px wide, beside the song, one at a time: the settings, the key list.
   const rails = [panel, keyList].filter(Boolean);
@@ -1322,6 +1323,7 @@
     drawWords();  // the words in the characters chosen, with their readings: the Harmony tab names its sections so
     drawNecks();  // before layout(), which measures the song beside the rail
     layout();  // fit() too
+    if (player) player.redraw();  // its beats' chords named as the sheet's
     drawHeadings();
     if (!keyList.hidden) drawKeyList();  // the key played pressed, the keys named in the mode played
     if (!card.hidden) drawCard();  // an open card follows the key, the mode and the capo
@@ -3596,9 +3598,9 @@
     save();
   };
 
-  // The screen stays on while it counts down and scrolls, and as long after the last touch as More's Keep the screen
-  // on says: screen.js's (awake), asked again whenever the scroll starts, pauses or ends.
-  const awake = screenKit.awake(moving);
+  // The screen stays on while it counts down and scrolls, or the recording plays, and as long after the last touch as
+  // More's Keep the screen on says: screen.js's (awake), asked again whenever either starts, pauses or ends.
+  const awake = screenKit.awake(() => moving() || Boolean(player) && player.isPlaying());
 
   // The line being sung, lit while it scrolls. data.sung (page.py, sung.py: the song's timed lyrics matched to its
   // lines at render time): for each timed line, in time order, [ms, n], its time and the index in songLines of the
@@ -3997,6 +3999,7 @@
     // Pressed by the keyboard (its own focus, which a pointer's press never gives it: screen.js steer), its focus would
     // go as the bar hides: the pill's ▶ takes it, to be pressed again, or Enter, to start at once.
     const keyed = document.activeElement === $("scroll");
+    if (player) player.close();  // the one or the other
     // The overlay's sheet stays, at half the screen, the song moving above it; and so does full screen.
     closeAll(necksEl, handle);
     halfSheet();
@@ -4027,6 +4030,60 @@
     if (e.key === "Home" || e.key === "End") pauseScroll();
   });
   screenKit.steer([$("scroll"), ...pill.getElementsByTagName("button")]);
+
+  // --- the recording: the song's own, played from the bar's Play ----------------------------------------------------
+  // #recording holds it where caracole serve sent this page (page.py RECORDING_PLACE, web/recording.py), and Play shows
+  // where this browser plays it (player.js). Play and Scroll are one or the other: each ends what the other began. The
+  // player stands at the window's foot; the bar, below 1200 px, goes as it starts and is back, on top of it, as it
+  // pauses or as the page is tapped, so that its ❚❚ never moves under a thumb.
+  const recorded = () => {
+    try {
+      return JSON.parse($("recording").textContent);
+    } catch (err) {  // a page an older caracole wrote, or a songbook's: no place for one
+      return null;
+    }
+  };
+  const recording = window.caracolePlayer ? recorded() : null;
+  // The lines the recording sings, [[ms, line or null], …]; null where the song's timed lyrics aren't known to be its.
+  const played = recording && Array.isArray(recording.lines) ? recording.lines
+    .filter((e) => Array.isArray(e) && Number.isFinite(e[0])
+      && (e[1] === null || (Number.isInteger(e[1]) && e[1] >= 0 && e[1] < songLines.length))) : [];
+  const playedLines = played.filter((e) => e[1] !== null).map((e) => songLines[e[1]]);
+  player = recording ? window.caracolePlayer.attach(recording, {
+    charted: playedLines.length > 0 && playedLines.every((line) => line.classList.contains("bars")),
+    // One of the page's chords by its index, named as the sheet shows it now; one it writes nowhere, [root, suffix], by
+    // the same key, capo and transposition.
+    name: (chord) => (Array.isArray(chord) ? nameOf([Number(chord[0]) || 0, String(chord[1]), null], shift())
+      : own.call(written, String(chord)) ? label(String(chord), current(String(chord))) : ""),
+    changed(at) {
+      if (at === "closed") delete doc.dataset.player;
+      else doc.dataset.player = at;
+      $("play").setAttribute("aria-pressed", at === "playing" ? "true" : "false");
+      if (at === "playing") stopPlaying(true);  // the page's own strums give way to it
+      slide(at === "playing" && !dockedNow());
+      awake();
+    },
+    sized() {
+      layout();
+      place();
+      dock();
+    },
+    frame() {},
+  }) : null;
+  if (player) {
+    $("play").hidden = false;
+    $("play").addEventListener("click", () => {
+      const keyed = document.activeElement === $("play");  // the bar goes, and its focus with it: ❚❚ takes it
+      if (!player.isOpen()) {
+        closeAll(necksEl, handle);
+        halfSheet();
+        endScroll();
+      }
+      player.toggle();
+      if (keyed && player.isPlaying()) $("player-go").focus({ preventScroll: true });
+    });
+    screenKit.steer([$("play"), $("player-go"), $("player-end")]);
+  }
 
   // --- the bar: away as you read down the song, back when you want it -----------------------------
   // It slides away as you scroll down, and comes back as you scroll up, at the top and the end of

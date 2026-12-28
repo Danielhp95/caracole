@@ -127,7 +127,7 @@ def filled(app, conn, parts: tuple[str, ...], page: bytes) -> bytes
 ```js
 window.caracolePlayer = { attach(recording, host) → null | {
   open(), toggle(), close(), seek(ms), now(), beat(), isOpen(), isPlaying(), redraw() } };
-host = { name(chord) → string, changed(state), frame(ms, beat, chord) }
+host = { charted, name(chord) → string, changed(state), sized(), frame(ms, beat, chord) }
 ```
 
 - Markup in page.py `_PLAYER`, on a sheet's page alone, hidden; Play (`#play`) before Scroll in the bar, hidden until
@@ -135,13 +135,13 @@ host = { name(chord) → string, changed(state), frame(ms, beat, chord) }
   nearest even number of the song's usual bar; a bar longer than a row is cut.
 - `tests/helpers/recording.py`: a WAV of a hearing (a click a beat, the first of a bar higher, its chord under it), and
   the demo library's Shenandoah recording, its beats uneven and a bar of 2 and one of 3 in it.
-- [ ] Browser tests (`tests/test_viewer_player.py`, the page served): Play sounds and its clock moves; the lit cell is
+- [x] Browser tests (`tests/test_viewer_player.py`, the page served): Play sounds and its clock moves; the lit cell is
       the beat that clock is in, watched over many frames; ❚❚ and ▶; the slider; a press on a beat; the end back at the
       start; the address gone: said, and the bar back; no recording, a file from disk, an unplayable type: no Play;
       Play ends Scroll, Scroll ends Play; no beats: said, with its way to the card; names follow −, + and the capo.
-- [ ] `PAGES_VERSION` 21 and its line; `BUILD_FILES`; `ViewerAssets.kt`, `RenderBuild.kt`; the lists of scripts in
+- [x] `PAGES_VERSION` 21 and its line; `BUILD_FILES`; `ViewerAssets.kt`, `RenderBuild.kt`; the lists of scripts in
       tests and AGENTS.md files; corpus, Gradle.
-- [ ] `feat(viewer): play the song's recording on its sheet, its beats in a strip`
+- [x] `feat(viewer): play the song's recording on its sheet, its beats in a strip`
 
 ## Task 5: The sheet follows
 

@@ -24,7 +24,7 @@ object ViewerAssets {
             listOf("viewer.css"),
             listOf("screen.js"),
             listOf("strum.js", "overlay.js", "instruments.js", "winds.js", "handpan.js", "layers.js", "kinds.js",
-                   "hold.js", "viewer.js"),
+                   "hold.js", "player.js", "viewer.js"),
         ),
         SONGBOOK(
             listOf("viewer.css", "book.css"),

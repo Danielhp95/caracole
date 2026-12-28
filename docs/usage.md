@@ -2316,7 +2316,8 @@ before it ends, so the file may show a run with no end yet. Served, the figures 
 ### The sheet viewer
 
 Each sheet has a page beside it: `sheet.html`, or `sheet (auto).html` for an auto sheet. It is one
-file that opens from the synced folder with no server and loads nothing from the network. caracole
+file that opens from the synced folder with no server and loads nothing from the network; opened in
+`caracole serve`, it can load the song's recording from there ([Playing the recording](#playing-the-recording)). caracole
 makes it from the song's `.cho` at render time. For a short tour, see [Reading a song](sheets.md).
 
 Don't put the library folder as it is behind a web server. Anyone with a synced device could add a
@@ -2385,6 +2386,7 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 | **−** and **+** | Move every chord and the key a semitone. |
 | The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. The key, with how far you moved it ("Bb (+2)"), over its mode ("mixolydian"), or over the capo while it differs from the sheet's. |
 | **Instruments** | Opens the necks, the harps and Harmony (below). |
+| **Play** | Plays the song's recording (below), in `caracole serve`, on a song that has one. |
 | **Scroll** | Scrolls the song by itself (below). |
 | **More** (⋯) | Opens the settings. |
 
@@ -2569,6 +2571,27 @@ kept, and while a `[pin]` of yours chooses the sheet, **Default** on caracole's 
 to it. From the folder there is no Use: **Keep**, **Make this the one** (on a kept version's page)
 and **Back to our pick** each show the [`caracole versions`](#caracole-versions) command to copy
 instead, and a version not kept links to its UG page.
+
+#### Playing the recording
+
+When you open a sheet in `caracole serve` and its song has a recording, the bar has **Play**: a track
+you bought ([Music/](#caracole-autochords)), a file you gave ([A sheet from an audio
+file](#a-sheet-from-an-audio-file)) or the sound of the video its chords were made from. Press it
+and the recording plays, in a player at the foot of the page.
+
+The player shows the song's beats, a cell a beat: the row being played and the one after it. The
+beat sounding is filled, its chord's other beats are tinted, a chord's name stands where the chord
+begins and a rule where a bar begins. The beats are the ones caracole heard in this very recording,
+so they follow it where it speeds up, slows down or plays a short bar. The chords are the ones heard
+too, named in the key you have the sheet in. An auto sheet that is a chart of bars shows no strip.
+
+❚❚ pauses and ▶ goes on. Press a beat to go there, or drag the slider. × ends it. While it is
+paused the bar is back, so you can change the key or open the settings. Play and **Scroll** are one
+or the other: starting one ends the other.
+
+Beats are known once caracole has made auto chords from the recording. Without them it plays, and
+the player says so, with a link to the song's card. A sheet opened from the folder, a songbook, a
+harmonica tab and the Android app's own pages have no **Play**.
 
 #### Auto-scroll
 
@@ -3781,7 +3804,9 @@ a folder that is no song's. The page says the PDF is beside it. The next `caraco
 `caracole songbook render`) writes it again.
 
 These pages run in a sandbox. Their scripts run, but they can't reach the server and keep no
-storage. A viewer keeps only the transposition, mode, capo, text size and scroll speed, in its
+storage. A sheet can load one thing, its song's recording: the server puts its address into the
+page as it sends it, with a key of its own that no other page can guess and that ends when the server
+stops or the recording changes. A viewer keeps only the transposition, mode, capo, text size and scroll speed, in its
 address (a songbook also keeps the song, `#song-3=&t=2&fs=20&speed=8`). Reload and Back keep
 them, and opening it again from the library starts afresh. A viewer an older caracole wrote keeps
 working after an upgrade.

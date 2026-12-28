@@ -275,7 +275,7 @@ object SheetPage {
             songHtml(sheet) +
             footer(pdfLink) +
             "</div>\n" +
-            withGuitar(controls, guitar) +
+            withPlayer(withGuitar(controls, guitar)) +
             PageConstants.VERSION_LIST
     }
 
@@ -296,6 +296,14 @@ object SheetPage {
         if (at < 0) return controls
         val end = at + PageConstants.GUITAR_AFTER.length
         return controls.substring(0, end) + PageConstants.GUITAR_ROW + controls.substring(end)
+    }
+
+    /** _with_player: [controls] with a sheet's Play before Scroll and the player after them all (both out of sight in
+     * the app's copy, whose recording's place stays empty). */
+    private fun withPlayer(controls: String): String {
+        val at = controls.indexOf(PageConstants.PLAY_BEFORE)
+        val whole = if (at < 0) controls else controls.substring(0, at) + PageConstants.PLAY + controls.substring(at)
+        return whole + PageConstants.PLAYER
     }
 
     private val TWELVE = BigInteger.valueOf(12)

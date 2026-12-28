@@ -26,7 +26,9 @@
   from harp.py's and winds.py's tables, and handpan.js, after it, the handpan, from handpan.py's; layers.js, inlined
   on every viewer page before the page's own script, keeps a page's layers in the browser's history
   (``window.caracoleLayers``: an entry a layer open, Back closing the one on top); hold.js, inlined
-  beside it and on the library page, copies a link a finger holds;
+  beside it and on the library page, copies a link a finger holds; player.js, inlined before viewer.js on a sheet's
+  page alone, plays the song's recording and keeps its beats in step (``window.caracolePlayer``), where caracole serve
+  sent the page with one;
 - book.py builds ``songbook.html``, a songbook's songs in one page, from page.py's pieces, with
   book.js and book.css beside the viewer's own;
 - harptab_page.py builds ``harmonica-N.html``, a harmonica tab kept from harptabs.com as a page in the

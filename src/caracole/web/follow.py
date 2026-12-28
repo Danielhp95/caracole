@@ -387,5 +387,8 @@ def following(drawn: Drawn, heard: Heard | None, timed: Sequence[Sequence] = (),
         chord = None if name is None else _named(name, down, drawn)
         if not chords or chords[-1][1] != chord:
             chords.append([beat, chord])
-    return {"beats": list(beats.at), "bars": list(beats.bars), "chords": chords, "lines": lines,
-            "marks": marks_of(drawn, beats, lines, chords)}
+    marks = marks_of(drawn, beats, lines, chords)
+    # The grid closes where the last chord ends, which is no beat unless one was heard there.
+    count = len(beats.at) - (beats.at[-1] not in {round(t * 1000) for t in heard.beats})
+    return {"beats": list(beats.at[:count]), "bars": [b for b in beats.bars if b < count],
+            "chords": [c for c in chords if c[0] < count], "lines": lines, "marks": [m for m in marks if m[0] < count]}
