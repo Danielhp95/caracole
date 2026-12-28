@@ -1187,27 +1187,31 @@ def _recording(song: Song, video: Any, given: str | None, heard: tuple[str, bool
 
     ``kind``: a video's sound ("youtube"), a file you gave ("given") or a purchase ("bought"); ``name``, the video's
     title, the name it was given under (``given``, audio_store's ``NAME_KEY``), else its file's; ``seconds``, whole,
-    floored, the phone's too; ``video``, the address of the video (``video``, youtube_fetch's ``videos_by_audio``).
+    floored, the phone's too: the video's, a given file's own (you may give the song another version than its line has
+    the length of), else the song's; ``video``, the address of the video (``video``, youtube_fetch's
+    ``videos_by_audio``).
     ``here``: its file is on this device. ``type`` and ``src``: what a browser plays it as, and its address from the
     library page (GET /audio/song), its mark (``audio_store.mark_of``) another once the recording is; null for a kind
     no browser plays. ``heard``: the digest of the audio the song's auto version was heard in (``heard``,
     ``_heard_in``) where that is this one, "" where its record is too old to name it, else null; told by the song's
     record alone, no file read. The phone's card of one the computer has says so by ``on``, its name (``here`` once the
     phone keeps a copy: android's ComputersRecordings, which reads the computer's own ``src`` and ``heard`` here)."""
-    from caracole.audio_store import AUDIO_TYPES, given_sha16, mark_of
+    from caracole.audio_store import AUDIO_TYPES, given_length, given_sha16, mark_of
 
     if not song.audio_path:
         return None
     path = Path(song.audio_path)
     own = given_sha16(song.audio_path)
-    seconds = (video.duration if video is not None else None) or song.duration_s
+    here = path.is_file()
+    length = video.duration if video is not None else given_length(song.audio_path) if own is not None and here else None
+    seconds = length or song.duration_s
     kind = AUDIO_TYPES.get(path.suffix.lower())
     same = heard is not None and (heard[0] == own if own is not None and heard[0] else heard[1] and
                                   song.autochords_mtime is not None and song.autochords_mtime == song.audio_mtime)
     return {"kind": "youtube" if video is not None else "bought" if own is None else "given",
             "name": (video.title or video.url) if video is not None else given or path.name,
             "seconds": int(seconds) if seconds else None, "video": video.url if video is not None else None,
-            "here": path.is_file(), "type": kind,
+            "here": here, "type": kind,
             "src": f"audio/song?song={song.id}&v={mark_of(song)}" if kind else None,
             "heard": heard[0] if same else None}
 

@@ -2781,7 +2781,8 @@
   // (web/audio_routes.py: the song's file by its record, never a path; media-src 'self'), asked for at the first press.
   // In the app one of the computer's (``rec.on``, its name) comes from there first, and is on the phone from then on.
   let player = null;
-  const isPlaying = (rec) => Boolean(player) && player.getAttribute("src") === rec.src && !player.paused;
+  // One that failed isn't playing, whatever ``paused`` says (Firefox leaves it false).
+  const isPlaying = (rec) => Boolean(player) && player.getAttribute("src") === rec.src && !player.paused && !player.error;
   const playRecording = (s, rec, go, ico) => {
     if (!player) {
       player = document.createElement("audio");
@@ -2792,7 +2793,7 @@
       const tell = () => document.querySelectorAll(".tile-recording .tile-open").forEach((tile) => {
         tile.dispatchEvent(new Event("recording"));
       });
-      for (const kind of ["play", "pause", "ended", "emptied"]) player.addEventListener(kind, tell);
+      for (const kind of ["play", "pause", "ended", "emptied", "error"]) player.addEventListener(kind, tell);
     }
     const from = go.querySelector(".tile-from");
     from.setAttribute("aria-live", "polite");

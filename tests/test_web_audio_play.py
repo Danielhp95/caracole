@@ -72,11 +72,19 @@ def test_every_song_with_a_recording_names_it_with_a_sheet_or_without(conn, cfg)
     assert card_of(conn, cfg, song)["recording"] is None
     given(conn, cfg.state_dir, song, "MP3", 2.0)
     kv_set(conn, f"{audio_store.NAME_KEY}{song.id}", "Greensleeves.mp3")
-    said = {"kind": "given", "name": "Greensleeves.mp3", "seconds": 221, "video": None, "here": True,
+    said = {"kind": "given", "name": "Greensleeves.mp3", "seconds": 2, "video": None, "here": True,
             "type": "audio/mpeg", "src": f"audio/song?song={song.id}", "heard": None}
     assert recording(conn, cfg, song) == said
     put(cfg, song, "sheet.html", "sheet (auto).html")
     assert recording(conn, cfg, song) == said
+
+
+def test_a_given_ones_length_is_its_own_whatever_the_songs(conn, cfg):
+    song = auto_song(conn, cfg)  # 3:41, as its line in wanted.txt says
+    live = given(conn, cfg.state_dir, song, "FLAC", 302.0)
+    assert recording(conn, cfg, song)["seconds"] == 302
+    live.unlink()  # gone: the song's is the best there is
+    assert recording(conn, cfg, song)["seconds"] == 221
 
 
 def test_a_bought_one_is_named_by_its_file_and_said_to_be_elsewhere_where_it_is(conn, cfg):
@@ -318,7 +326,7 @@ def test_a_file_you_gave_plays_from_its_tile_and_can_be_removed(conn, cfg, tmp_p
     given(conn, cfg.state_dir, song, "MP3", 2.0)
     kv_set(conn, f"{audio_store.NAME_KEY}{song.id}", "Greensleeves.mp3")
     tile, src, drawer = tile_of(conn, cfg, tmp_path)
-    assert tile["mark"] == "auto" and tile["plays"] and "Greensleeves.mp3" in tile["says"] and "3:41" in tile["says"]
+    assert tile["mark"] == "auto" and tile["plays"] and "Greensleeves.mp3" in tile["says"] and "0:02" in tile["says"]
     assert src == card_of(conn, cfg, song)["recording"]["src"]
     assert drawer == {"video": None, "remove": True}
     assert tile_of(conn, cfg, tmp_path, controls=None) == (None, None, None)  # the file on disk plays nothing

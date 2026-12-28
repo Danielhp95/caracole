@@ -99,7 +99,7 @@ class Recordings(private val database: Database, private val store: AudioStore, 
         if (theirs != null && (own == null || (ownHeard == null && theirsHeard != null))) {
             out = told(song, keyOf(song, theirs), theirs.file, theirs.name)
             if (!theirs.here) out["from"] = JsonPrimitive(theirs.on)
-            // Its card's length may be the song's, not the file's (but for a video's): told, and no lyrics laid by it.
+            // A bought one's card gives the song's length, not the file's: told, and no lyrics laid by it.
             val listed = theirs.said["seconds"] ?: JsonNull
             out += Recorded.of(song, theirsHeard, sheetOf(page), auto) {
                 if (theirs.here) at(theirs.file)?.let(::length)
@@ -155,7 +155,12 @@ class Recordings(private val database: Database, private val store: AudioStore, 
         store.formatAndLength(played.file).second.also { lengths[played.now] = it }
     } catch (_: AudioStore.AudioError) {
         null
+    } catch (_: IOException) {
+        null
     }
+
+    /** audio_store.given_length: how long the file you gave a song is, for its card; null for one that can't be read. */
+    fun lengthOf(file: File): Double? = at(file)?.let(::length)
 
     // --- the sound --------------------------------------------------------------------------------------------------
 

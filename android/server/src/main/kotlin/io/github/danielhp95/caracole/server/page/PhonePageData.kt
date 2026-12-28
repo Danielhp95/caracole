@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -46,14 +47,16 @@ import java.time.temporal.ChronoUnit
  * as /jobs.json's card is made now. [caracole]: the version of the caracole that writes the page, the data's
  * `caracole` beside its `generated` (build_library_page's), which the page's foot names ("Updated by caracole 0.9.9 ·
  * …"): the app's ([shownVersion]), never the computer's that wrote the mirror's page. [recordings]: the computer's
- * recordings the phone can play, which a song with none of its own shows.
+ * recordings the phone can play, which a song with none of its own shows. [givenLength]: how long a file you gave the
+ * phone is, in seconds (Recordings.lengthOf).
  */
 class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
                     val config: (Db) -> PhoneConfig = { db -> PhoneConfig.read(db) },
                     val clock: () -> Instant = { Instant.now() },
                     val caracole: String = SyncEngine.CARACOLE,
                     val youtubeProblem: (PhoneConfig) -> String? = { null },
-                    private val recordings: ComputersRecordings? = null) : PageData, SongCards {
+                    private val recordings: ComputersRecordings? = null,
+                    private val givenLength: (File) -> Double? = { null }) : PageData, SongCards {
     /** The Sites tab's data, the phone's own (its counts of the tables read from sitemaps kept between pages). */
     private val sites = SitesTab()
 
@@ -104,7 +107,8 @@ class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
         return Cards(db, store.libraryDir, config(db), Overrides.read(db), now,
                      names = { song -> Cards.folderNames(store.libraryDir, song) + served.names(song) },
                      computers = { song -> computers[song.key]?.takeIf { served.asListed(song) } },
-                     recordings = { song -> theirs?.invoke(song)?.let { recordings.card(song, it) } })
+                     recordings = { song -> theirs?.invoke(song)?.let { recordings.card(song, it) } },
+                     givenLength = givenLength)
     }
 
     /**

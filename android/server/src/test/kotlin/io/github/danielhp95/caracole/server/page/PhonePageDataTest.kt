@@ -287,6 +287,23 @@ class PhonePageDataTest {
     }
 
     @Test
+    fun `a given file's length is its own, whatever the song's`() {
+        val file = File(dir, "audio/1-$HEARD_IN.mp3").apply { parentFile!!.mkdirs(); writeText("another version of it") }
+        val song = database.writeBlocking { db ->
+            val added = LibraryStore(library).add(db, "Calla Lake", "River Road", null, 198_400, now = now)
+            Versions.updateSong(db, added.id, mapOf("audio_path" to file.path))
+            Songs.byId(db, added.id)!!
+        }
+        val data = PhonePageData(MirrorPageData(null), LibraryStore(library), { PhoneConfig.DEFAULTS },
+                                 givenLength = { if (it == file) 302.9 else null })
+        fun seconds() = database.read { db -> data.cards(db, listOf(song)) }.getValue(song.id)
+            .getValue("recording").jsonObject.getValue("seconds").jsonPrimitive.long
+        assertEquals(302, seconds())
+        file.delete()
+        assertEquals(198, seconds(), "gone: the song's is the best there is")
+    }
+
+    @Test
     fun `the mirror's cards of songs the phone hasn't got come after the phone's`() {
         loadFull()
         val theirs = mirroredCard(99, "beck/loser", "Beck", "Loser")
