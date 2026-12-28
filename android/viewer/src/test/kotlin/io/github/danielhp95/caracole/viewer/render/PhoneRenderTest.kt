@@ -491,6 +491,33 @@ class PhoneRenderTest {
     }
 
     @Test
+    fun aSyncWithAComputerThatDrewEveryPageAnewLeavesNothingToAsk() = database().use { database ->
+        val library = tmp.newFolder("library")
+        load(database, library, "ug_sheet")
+        database.writeBlocking { db -> db.kvSet(PagesDesign.DESIGN_KEY, "1") } // the pages of an older design
+        val before = PhoneRender(database, library, mirror(database, UNTAGGED), "0.1.0")
+        before.renderStale(between = {})
+        before.afterSync()
+        assertEquals("the computer's are older too: asked", PagesDesign.Question(1, PagesDesign.VERSION),
+                     database.read { db -> PagesDesign.question(db) })
+        // the computer's sheets redrawn there, then synced: each page the phone shows is of this design
+        PhoneRender(database, library, mirror(database), "0.1.0").afterSync()
+        assertFalse(database.read { db -> PagesDesign.pending(db) })
+        assertEquals(null, database.read { db -> PagesDesign.question(db) })
+    }
+
+    @Test
+    fun aSyncLeavesTheQuestionWhileAPageOfThePhonesOwnIsOlder() = database().use { database ->
+        val library = tmp.newFolder("library")
+        load(database, library, "own_versions")
+        PhoneRender(database, library, null, "0.1.0").renderStale(between = {})
+        database.writeBlocking { db -> db.kvSet(PagesDesign.DESIGN_KEY, "1") }
+        // the computer drew one song's pages anew, and holds none of the others'
+        PhoneRender(database, library, mirror(database), "0.1.0").afterSync()
+        assertEquals(PagesDesign.Question(3, PagesDesign.VERSION), database.read { db -> PagesDesign.question(db) })
+    }
+
+    @Test
     fun aPagesDesignIsReadFromItsHeadAndAPageWithoutTheTagIsOne() {
         val tagged = "<!doctype html>\n<html>\n<head>\n<meta name=\"caracole-pages\" content=\"7\">\n</head>"
         assertEquals(7, PagesDesign.pageVersion(tagged.toByteArray()))

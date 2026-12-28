@@ -4,10 +4,14 @@ import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.http.HttpAnswer
 import io.github.danielhp95.caracole.core.http.HttpRequest
 import io.github.danielhp95.caracole.core.http.Transport
+import io.github.danielhp95.caracole.core.json.Canonical
+import io.github.danielhp95.caracole.core.library.Songs
+import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.http.Body
 import io.github.danielhp95.caracole.server.http.Request
 import io.github.danielhp95.caracole.server.http.Response
@@ -16,6 +20,7 @@ import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobViews
 import io.github.danielhp95.caracole.server.routes.SyncSettings
 import io.github.danielhp95.caracole.viewer.render.PagesDesign
+import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +29,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
@@ -84,13 +90,13 @@ class PagesDesignRoutesTest {
         }
     }
 
-    private fun phone(block: (Phone, Database) -> Unit) {
+    private fun phone(mirror: (Database) -> Mirror? = { null }, block: (Phone, Database) -> Unit) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             TestDb.fresh(tmp.root).use { database ->
                 val library = tmp.newFolder("library")
                 load(database, library)
-                val deps = PhoneDeps(database, library, tmp.newFolder("state"), null, scope, NoAddress,
+                val deps = PhoneDeps(database, library, tmp.newFolder("state"), mirror(database), scope, NoAddress,
                                      secret = "s".repeat(64), csrf = "tok", transport = { counting })
                 block(Phone(deps), database)
             }
@@ -140,6 +146,40 @@ class PagesDesignRoutesTest {
         assertTrue(phone.pagesCurrent())
         assertFalse("redraw" in phone.server()!!)
         assertEquals(phone.render.build(), database.read { db -> db.kvGet(RenderNames.BUILD_KEY) })
+    }
+
+    /** The copy a sync leaves of a computer that drew its sheets in this design: each song's page, at its unit's digest. */
+    private fun drawnAnew(database: Database): Mirror {
+        val mirror = Mirror(tmp.newFolder("mirror"))
+        mirror.blobs.mkdirs()
+        val page = "<head><meta name=\"caracole-pages\" content=\"${PagesDesign.VERSION}\"></head>".toByteArray()
+        val sha = Canonical.sha256Hex(page)
+        File(mirror.blobs, sha).writeBytes(page)
+        fun entry(path: String, of: Map<String, String> = emptyMap()) = JsonObject(mapOf(
+            "path" to JsonPrimitive(path), "url" to JsonPrimitive("/$path"), "size" to JsonPrimitive(page.size),
+            "sha256" to JsonPrimitive(sha), "type" to JsonPrimitive("text/html; charset=utf-8"),
+            "headers" to JsonObject(emptyMap())) + of.mapValues { JsonPrimitive(it.value) })
+        val songs = database.read { db ->
+            Songs.list(db).map { song ->
+                val unit = RenderNames.unitOf(song.key)
+                entry("song-${song.id}/sheet.html", mapOf("unit" to unit, "digest" to Units.digestOf(db, unit)!!))
+            }
+        }
+        mirror.manifestFile.writeText(JsonObject(mapOf("format" to JsonPrimitive(1), "start" to JsonPrimitive("index.html"),
+                                                       "files" to JsonArray(songs + entry("index.html")))).toString())
+        return mirror
+    }
+
+    @Test fun anAppUpdatedOverPagesTheComputerDrewAnewAlreadyAsksNothing() = phone(mirror = { database ->
+        // the app before this one drew the songs itself, then synced with a computer whose sheets were redrawn first
+        PhoneRender(database, File(tmp.root, "library"), null, "0.1.0").renderStale(between = {})
+        database.writeBlocking { db -> db.kvSet(PagesDesign.DESIGN_KEY, "1") }
+        drawnAnew(database)
+    }) { phone, database ->
+        phone.start()
+        assertNull(database.read { db -> PagesDesign.question(db) })
+        assertTrue(phone.pagesCurrent())
+        phone.settle()
     }
 
     @Test fun notNowIsNotedAndTheQuestionGoesWhileThePagesStayAsTheyAre() = phone { phone, database ->
