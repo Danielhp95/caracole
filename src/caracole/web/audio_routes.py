@@ -27,7 +27,8 @@ and the song's recording, played, kept with no sheet made of it, or removed.
                           type, ``Accept-Ranges``, 206 for one ``Range`` (``RANGE_MOST`` at most; several: the whole
                           file), 416 past its end or what is there now (no audio type); 404 no song, no recording or
                           its file gone; 403 to another site (``Sec-Fetch-Site: cross-site``); ``no-store``; nothing
-                          written, the audio never in the library
+                          written, the audio never in the library. ``v=``, the mark a card's address has
+                          (``audio_store.mark_of``): 404 once the song's recording is another
     GET /audio/song?song=&key= the same for the song's sheet, whose sandbox makes it another site's page to the
                           server: with the key the page was sent with (recording.py ``key_of``) it is played wherever
                           it is asked from (``Cross-Origin-Resource-Policy: cross-origin``, without which a browser
@@ -122,16 +123,19 @@ def song_audio(app: WebApp, asked: Request) -> Response:
     import re
     from pathlib import Path
 
+    from caracole.audio_store import mark_of
     from caracole.songs import get_song
     from caracole.web.recording import key_of, playable
 
     fields = parse_qs(urlsplit(asked.target).query, keep_blank_values=True)
-    key = (fields.get("key") or [None])[0]
+    key, mark = ((fields.get(name) or [None])[0] for name in ("key", "v"))
     if key is None and asked.headers.get("sec-fetch-site", "").strip().lower() == "cross-site":
         raise Refused(403, "Not here", "This audio plays on caracole's own pages alone.")
     with app.db() as conn, no_such_song():
         song = get_song(conn, song_id((fields.get("song") or [""])[0], where="address"))
     path = Path(song.audio_path) if song.audio_path else None
+    if mark is not None and mark != mark_of(song):
+        raise Refused(404, "No audio", "That recording isn't the song's any more. Reload the page.")
     if key is not None:
         path, found = playable(song)
         if path is None or not hmac.compare_digest(key.encode(), key_of(app.secret, song, path, found).encode()):

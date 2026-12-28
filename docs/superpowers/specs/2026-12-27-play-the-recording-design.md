@@ -110,7 +110,7 @@ What it says when it can't:
  │      ★ 4.8 · Ver 1                           │
  ├──────────────────────────────────────────────┤
  │ [▶]  Recording                        YT  ⌄  │   ← new, for every song that has one
- │      Shenandoah (live) · 3:41                │
+ │      3:41 · Shenandoah (live)                │
  │      ┌ video ↗ ─────────────── Remove ┐      │   ← its drawer
  └──────────────────────────────────────────────┘
  FIND OR MAKE
@@ -118,7 +118,7 @@ What it says when it can't:
  │    From its recording, YouTube or a file     │   ← its own recording is new, and first
 ```
 
-- **See it**: a tile *Recording* under what the song has to play from: its name, its length and its mark (YT for a
+- **See it**: a tile *Recording* under what the song has to play from: its length, its name and its mark (YT for a
   video's, ♪ for a file of yours). Its body plays and pauses it. Today a recording is named in the auto chords' drawer
   alone, and plays only when it is a file of yours; that row keeps the name and gives its ▶ to the tile.
 - **Assign or change it**: Make a sheet, or Make auto chords, as today, from a video or a file: that becomes the song's

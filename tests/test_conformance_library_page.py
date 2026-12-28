@@ -56,6 +56,7 @@ from urllib.parse import quote
 import pytest
 
 from caracole import library_page
+from caracole.audio_store import AUDIO_MAX, TOO_BIG, VIDEO_MAX, VIDEO_TOO_BIG
 from caracole.icons import page_icons, source_of
 from caracole.library import keep_file, lyrics_from
 from caracole.library_page import (
@@ -167,7 +168,8 @@ SERVER_CONTROLS = WebControls(CSRF, busy=frozenset({3, 1}), active=2, held=froze
 def server_member(controls: WebControls) -> dict[str, Any]:
     """``build_library_page``'s ``server`` for ``controls`` on the phone: no Guitar Pro page, no sheet from YouTube
     (``YOUTUBE_PROBLEM``), YouTube off, no lyrics transcribed (``TRANSCRIBE_PROBLEM``, where they are: no song offered
-    one, no time said), no sheet from an audio file (``AUDIO_PROBLEM``: no "+"), and lyrics looked up under another name
+    one, no time said), no sheet from an audio file (``AUDIO_PROBLEM``: no "+"; a file is still taken as a song's
+    recording, so its limits are said), and lyrics looked up under another name
     (``lyricsSearch``: the phone's LyricsRoutes) (checked against build_library_page itself:
     ``test_the_server_member_is_build_library_pages``)."""
     return {"csrf": controls.csrf, "busy": sorted(controls.busy), "active": controls.active,
@@ -175,8 +177,8 @@ def server_member(controls: WebControls) -> dict[str, Any]:
             "youtube": {"ok": False, "why": YOUTUBE_PROBLEM, "off": True},
             "transcribe": {"ok": False, "why": TRANSCRIBE_PROBLEM, "songs": [], "nothing": [], "unsung": [],
                            "transcribed": [], "time": "", "hears": False},
-            "audio": {"ok": False, "why": AUDIO_PROBLEM, "limit": 0, "too_big": "", "video_limit": 0,
-                      "video_too_big": ""},
+            "audio": {"ok": False, "why": AUDIO_PROBLEM, "limit": AUDIO_MAX, "too_big": TOO_BIG,
+                      "video_limit": VIDEO_MAX, "video_too_big": VIDEO_TOO_BIG},
             "lyricsSearch": controls.lyrics_search,
             **({"page": controls.page} if controls.page is not None else {}),
             **({"start": dict(controls.start)} if controls.start is not None else {}),
@@ -538,9 +540,9 @@ def test_the_server_member_is_build_library_pages(conn, cfg):
         type(youtube)(**{**youtube.__dict__, "enabled": False}) if name == "youtube" else youtube))
     with (off, mock.patch.object(library_page, "route_reason", lambda cfg: YOUTUBE_PROBLEM),
           mock.patch.object(library_page, "transcribe_reason", lambda cfg: TRANSCRIBE_PROBLEM),
-          mock.patch.object(library_page, "audio_member",
-                            lambda cfg: {"ok": False, "why": AUDIO_PROBLEM, "limit": 0, "too_big": "", "video_limit": 0,
-                      "video_too_big": ""})):
+          mock.patch("caracole.youtube_fetch.autochords_problem", lambda cfg: AUDIO_PROBLEM),
+          mock.patch("caracole.youtube_fetch.autochords_reason", lambda problem: problem),
+          mock.patch("caracole.video.programs", lambda cfg: ("ffmpeg", "ffprobe"))):
         html = build_library_page(conn, cfg, Overrides(), NOW, controls=SERVER_CONTROLS)
     data = json.loads(re.search(r'<script type="application/json" id="songs">(.*?)</script>', html, re.S).group(1))
     assert data["server"] == server_member(SERVER_CONTROLS)

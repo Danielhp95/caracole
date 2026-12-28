@@ -519,9 +519,9 @@ body.with-tray .page { padding-bottom: 88px; }
 .copy-field { position: fixed; top: 0; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 /* A sheet from a YouTube video: the request form's field, across it. */
 form.youtube-sheet { display: grid; gap: 8px; margin: 0; }
-/* A song's card makes a sheet by one row, Make a sheet (library.js makeSheet), whose dialog holds the video's field and
-   Make sheet, "or", and Choose an audio file: a sheet from the bottom on a phone, a box from 720 px (filter.css's
-   dialog.audio-sheet). */
+/* A song's card makes a sheet by one row, Make a sheet (library.js makeSheet), whose dialog holds Use its recording,
+   the video's field and Make sheet, and Choose an audio file, "or" between them: a sheet from the bottom on a phone, a
+   box from 720 px (filter.css's dialog.audio-sheet). */
 .make-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: calc(52 * var(--sp)); margin: 0;
   padding: calc(8 * var(--sp)) 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-l);
   background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -540,7 +540,7 @@ form.youtube-sheet { display: grid; gap: 8px; margin: 0; }
 .make-body { display: grid; gap: 12px; }
 .make-body form { margin: 0; }
 .make-body .btn { min-height: calc(44 * var(--sp)); }
-.make-body form.audio-sheet .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.make-body :is(form.audio-sheet, form.own-sheet) .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .make-or { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--muted); font-size: .8rem; }
 .make-or::before, .make-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .make-body .make-hint { margin: 0; color: var(--muted); font-size: .85rem; }

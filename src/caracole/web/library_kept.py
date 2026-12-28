@@ -23,13 +23,13 @@ build or not, and builds the next page again):
 | an icon fetched                                                  | the icons folder's mtime                         |
 | time passes (the buy list's ages, the Sites tab's days)          | ``KEPT_SECONDS``: kept 5 minutes at most         |
 | a song's own audio file appears or goes in Music/ (by hand),     | none: ``KEPT_SECONDS``                           |
-| the card's ``audio.here``                                        |                                                  |
+| the card's ``recording.here``                                    |                                                  |
 | yt-dlp or the model files appear or go (an install, a package    | none: ``KEPT_SECONDS``                           |
 | changed): ``youtube_fetch.route_problem``, the cards' YouTube    |                                                  |
 | offers                                                           |                                                  |
 
 Missed for those 5 minutes at most: a file edited in place inside a folder whose mtime doesn't move (a sheet.json
-written over by hand), a purchase's audio file added or deleted in Music/ (``audio.here``, its ``is_file``), and
+written over by hand), a purchase's audio file added or deleted in Music/ (``recording.here``, its ``is_file``), and
 whether this caracole can make a sheet from a YouTube video (``route_problem``: yt-dlp, the auto-chords packages or
 the model files installed or gone). SQLite's ``-wal`` is made anew, empty, by each connection that opens a database
 no other holds and is deleted as the last one closes, as caracole serve's own requests do: an empty one holds no

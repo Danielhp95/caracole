@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.lookups
 
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.OverrideUrls
@@ -10,6 +11,7 @@ import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.lookup.Lookup
+import io.github.danielhp95.caracole.core.lookup.LookupLines
 import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.lookup.SiteStages
 import io.github.danielhp95.caracole.core.lyrics.lyricsFromJson
@@ -17,6 +19,7 @@ import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.youtube.Records
 import io.github.danielhp95.caracole.core.youtube.Video
+import io.github.danielhp95.caracole.core.youtube.YouTubeAudio
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.http.caracoleResource
 import io.github.danielhp95.caracole.server.jobs.CommandExit
@@ -49,6 +52,15 @@ import java.util.concurrent.CancellationException
  * one song's auto sheet from an audio file the owner gave, made now, a job of the queue's worker, its stages
  * audio_sheet.py's ([STAGES]: song, audio, lyrics, vocals, words, chords, pdf, pages), each said as it starts and
  * ends, so that its line, steps and outcome are the computer's for the same request (Status, Outcomes' AUDIO_STEPS).
+ * And the recording alone, as the command does each:
+ *
+ * - `--linked` in the upload's place: the sheet from the recording the song has here, a file given or a video's sound
+ *   (credited to the video, as YouTubeSheetRunner's); a song with none refused before anything is written;
+ * - `--only-keep`: the upload kept as the song's recording, the stages song, audio and pages alone: a phone that hears
+ *   no chords does it as any other;
+ * - `--remove`: the song's recording let go of ([remove]), the sheet made of it staying.
+ *
+ * With no `--progress` its stages are lines, as `caracole audio` prints them ([Lines]).
  *
  * Before any stage, as the command does before it reads anything: a phone with no way to hear ([chords] null: the
  * release, or no `:ml` wired) or whose chord models aren't downloaded ([ready] not null) refuses in the command's
@@ -107,18 +119,22 @@ class AudioRunner(
         for (name in line.options.keys) {
             if (name !in KNOWN) throw CommandExit(2, "No such option: $name")
         }
-        if (line.words.isNotEmpty()) throw CommandExit(2, ON_THE_PHONE)
-        val upload = line.options["--upload"] ?: throw CommandExit(2, ON_THE_PHONE)
+        val upload = line.options["--upload"]
         val display = line.options["--song"] ?: throw CommandExit(2, ON_THE_PHONE)
+        val onlyKeep = "--only-keep" in line.options
+        val remove = "--remove" in line.options
+        if (line.words.isNotEmpty() || listOf(upload != null, "--linked" in line.options, remove).count { it } != 1 ||
+            (onlyKeep && upload == null)) throw CommandExit(2, ON_THE_PHONE)
+        if (remove) return context.say(remove(display))
         try {
             OverrideUrls.overrideKey(display)
         } catch (e: OverridesError) {
             throw CommandExit(2, e.message.orEmpty())
         }
-        val problem = if (chords == null) LibraryPage.AUDIO_PROBLEM else problem()
+        val problem = if (onlyKeep) null else if (chords == null) LibraryPage.AUDIO_PROBLEM else problem()
         if (problem != null) throw CommandExit(1, Words.text("no_chords").replace("{problem}", problem))
         val given = try {
-            given(upload)
+            upload?.let(::given)
         } catch (e: AudioStore.AudioError) {
             throw CommandExit(if (e.status == 400) 2 else 1, e.message.orEmpty())
         } catch (e: IOException) {  // commands/audio.py's OSError reading the file: exit 1, "can't read …"
@@ -126,8 +142,32 @@ class AudioRunner(
         }
         val artist = Py.strip(display.substringBefore(" - "))
         val title = Py.strip(display.substringAfter(" - ", ""))
-        Job(parts, store, chords!!, context, upload, artist, title, given, names, readOverrides, stages, hold,
+        val told = if ("--progress" in line.options) context else Lines(context, parts.store.libraryDir)
+        Job(parts, store, chords, told, upload, onlyKeep, artist, title, given, names, readOverrides, stages, hold,
             this.problem).run()
+    }
+
+    /** commands/audio.py `_remove`: the recording of the song [display] names let go of; the command's one line. A
+     * video's sound goes with no "none" under `[youtube]`, which the computer writes against its nights: here only a song
+     * with no sheet is taken by itself, and a sync would carry the word to the computer, whose recording stays. */
+    private fun remove(display: String): String = parts.database.writeBlocking { db ->
+        val song = LookupJobs.songNamed(parts, db, display, LookupJobs.overrides(db, readOverrides))
+        val name = recordingName(db, store, song)
+            ?: return@writeBlocking Words.text("nothing_there").replace("{display}", song.display)
+        if (YouTubeAudio.youtubeAudio(db, song) != null) {
+            YouTubeAudio.letGo(db, YouTubeAudio.folder(File(parts.stateDir, "cache")), song, Stamps.of(LookupJobs.now(parts)))
+        } else if (!store.letGo(db, song)) {
+            throw CommandExit(1, Words.text("bought").replace("{display}", song.display).replace("{file}", name))
+        }
+        Words.text("removed").replace("{display}", song.display).replace("{name}", name)
+    }
+
+    /** What a command with no `--progress` tells: its stages as commands/get.py's _Lines prints them. */
+    private class Lines(private val context: JobContext, library: File) : JobContext by context {
+        private val lines = LookupLines(library, context::say)
+        override fun stage(name: String, state: String, detail: String) = lines.stage(name, state, detail)
+        override fun song(id: Long, display: String) {}
+        override fun readable(files: Map<String, String>, seconds: Double) = lines.readable(files, seconds)
     }
 
     /** What the command reads of the upload before any stage (commands/audio.py `_given_already`, then `staged`): the
@@ -142,27 +182,45 @@ class AudioRunner(
     private class Given(val album: String?, val duration: Double)
 
     /** One run of the job: its stages, as audio_sheet.py's `_AudioSheet` (StagedSheet's, with the audio stage the
-     * upload's keep). */
+     * upload's keep, or with no [upload] the recording the song has); [onlyKeep], its `_KeptAudio`. */
     private class Job(
-        parts: PhoneParts, val store: AudioStore, chords: ChordModels, context: JobContext, val upload: String,
-        artist: String, title: String, val given: Given, names: () -> Map<String, String>,
+        parts: PhoneParts, store: AudioStore, chords: ChordModels?, context: JobContext, val upload: String?,
+        val onlyKeep: Boolean, artist: String, title: String, val given: Given?, names: () -> Map<String, String>,
         readOverrides: (Db) -> Overrides, stages: SiteStages, hold: (() -> Heard) -> Heard, problem: () -> String?,
-    ) : StagedSheet(parts, chords, context, artist, title, names, readOverrides, stages, hold, problem) {
-        override val stageNames: List<String> get() = STAGES.map { it.first }
-        override val album: String? get() = given.album
-        override val duration: Double? get() = given.duration
+    ) : StagedSheet(parts, store, chords, context, artist, title, names, readOverrides, stages, hold, problem) {
+        override val stageNames: List<String> get() = (if (onlyKeep) Words.keepStages else STAGES).map { it.first }
+        override val album: String? get() = given?.album
+        override val duration: Double? get() = given?.duration
+        override val refusal: String get() = if (onlyKeep) Words.text("not_kept") else super.refusal
 
-        override fun maker(db: Db, s: SongRow, audio: File): Maker = fileMaker(store, chords, names, db, s, audio)
+        /** audio_sheet.py `_recording_of_it`: with no upload, a song that has a recording here, its file there. */
+        override fun known(s: SongRow?) {
+            if (upload == null && s?.audioPath?.let { File(it).isFile } != true) {
+                throw Stop(Words.text("no_recording").replace("{display}", display))
+            }
+        }
 
         /** audio_sheet.py `audio`. */
         override fun audio(): Pair<String, String> = parts.database.writeBlocking { db ->
             val current = again(db)
+            if (upload == null) {
+                val file = File(current.audioPath!!)
+                kept = file
+                video = YouTubeAudio.youtubeAudio(db, current)
+                keptLength = video?.duration ?: lengthOf(file)
+                return@writeBlocking "done" to Words.text("the_one_it_has")
+                    .replace("{name}", recordingName(db, store, current)!!)
+            }
             val before = store.uploaded(current)
-            val replaced = if (before != null) Words.text("given_before") else null
+            val replaced = when {
+                before != null -> Words.text("given_before")
+                YouTubeAudio.youtubeAudio(db, current) != null -> Words.text("youtubes")
+                else -> null
+            }
             val mark = if (store.gone(upload)) store.marked(upload) else null
             if (mark != null && mark.done && before == mark.file) {
                 kept = mark.file
-                keptLength = given.duration
+                keptLength = given!!.duration
                 return@writeBlocking "done" to Words.text("same_file")
             }
             val file: File
@@ -199,9 +257,8 @@ class AudioRunner(
         private val data: JsonObject by lazy { Json.parseToJsonElement(caracoleResource(DATA)).jsonObject }
         private val words: JsonObject by lazy { data.getValue("words").jsonObject }
 
-        val stages: List<Pair<String, String>> by lazy {
-            data.getValue("stages").jsonArray.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.content }
-        }
+        val stages: List<Pair<String, String>> by lazy { pairs("stages") }
+        val keepStages: List<Pair<String, String>> by lazy { pairs("keep_stages") }
         val steps: List<String> by lazy { data.getValue("steps").jsonArray.map { it.jsonPrimitive.content } }
         val sitesAnswered: Set<String> by lazy {
             data.getValue("sites_answered").jsonArray.map { it.jsonPrimitive.content }.toSet()
@@ -210,57 +267,45 @@ class AudioRunner(
             data.getValue("holds").jsonObject.mapValues { it.value.jsonPrimitive.content }
         }
 
+        private fun pairs(name: String) =
+            data.getValue(name).jsonArray.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.content }
+
         fun text(name: String): String = words.getValue(name).jsonPrimitive.content
     }
 
     companion object {
+        /** audio_store.recording_name: what the song's recording is called: a video by its title, a file given by the name
+         * it was given under; null for a song with none. */
+        internal fun recordingName(db: Db, store: AudioStore, song: SongRow): String? {
+            val path = song.audioPath?.ifEmpty { null } ?: return null
+            return YouTubeAudio.youtubeAudio(db, song)?.let { it.title.ifEmpty { it.url } }
+                ?: store.givenName(db, song) ?: File(path).name
+        }
+
         /**
          * run.py's `_generate` past the models and `_keep`: the sheet laid out from what was [heard], over the song's
          * lyrics now, kept under the song's one auto version, the song found, its info.json, then its
          * `autochords_mtime` last; the chords stage's end, and info.json's failure in [INFO_FAILED]'s words (the
-         * sheet kept all the same). The audio job's and a lyrics pick's (LyricsPickJob) alike, every time [stamp],
-         * the job's own (its start's, as `autochords_pending(now=…)` is given the job's). Its [maker] the phone with the
-         * file the owner gave; a YouTube sheet's (StagedSheet's keep) its own, with the sheet's credit line ([source])
-         * and the video ([video]) and the version's address ([url]). [asked] (a job asked for now, never an automatic
-         * one: autochords_pending's `beside`), or a sheet it makes again that was (Versions.askedFor), marks it the
-         * owner's: a complete human sheet never retires it.
+         * sheet kept all the same). The staged jobs' (StagedSheet) and a lyrics pick's (LyricsPickJob) alike, every time
+         * [stamp], the job's own (its start's, as `autochords_pending(now=…)` is given the job's). Its maker this phone:
+         * its sync id, the models' [names] and runtime, the SHA-256's 16 digits of the [audio] heard, and the name its
+         * owner gave it ([store]); of the sound of a [video] (YouTubeAudio.youtubeAudio), no name but the sheet's credit
+         * line (AutoSheet.youtubeCredit), `raw["youtube"]` and the version's address. [asked] (a job asked for now, never
+         * an automatic one: autochords_pending's `beside`), or a sheet it makes again that was (Versions.askedFor), marks
+         * it the owner's: a complete human sheet never retires it.
          */
-        internal fun keepAutoSheet(parts: PhoneParts, store: AudioStore, chords: ChordModels,
-                                   names: () -> Map<String, String>, db: Db, s: SongRow, heard: Heard,
-                                   audio: File, stamp: String): Pair<Pair<String, String>, String?> =
-            keepAutoSheet(parts, db, s, heard, stamp, fileMaker(store, chords, names, db, s, audio),
-                          "file://" + audio.absolutePath)
-
-        /** The maker of a sheet made here from an audio file the owner gave ([audio], the song's in [store]): this
-         * phone, its sync id, the models' names and runtime, the file's given name and its SHA-256's 16 digits. */
-        internal fun fileMaker(store: AudioStore, chords: ChordModels, names: () -> Map<String, String>, db: Db,
-                               s: SongRow, audio: File): Maker =
-            Maker(MADE_ON, db.kvGet(SYNC_ID)?.ifEmpty { null }, names(), chords.runtime, store.givenName(db, s),
-                  sha16(audio))
-
-        /** The maker of a sheet made here from the audio this phone took from a YouTube video ([audio]): this phone,
-         * its sync id, the models' names and runtime, no given name, the file's SHA-256's 16 digits. The YouTube job's
-         * and a lyrics pick's over that audio alike. */
-        internal fun videoMaker(chords: ChordModels, names: () -> Map<String, String>, db: Db, audio: File): Maker =
-            Maker(MADE_ON, db.kvGet(SYNC_ID)?.ifEmpty { null }, names(), chords.runtime, null, sha16(audio))
-
-        /** [keepAutoSheet] of the audio this phone took from [video] (YouTubeAudio.youtubeAudio), as run.py's
-         * `_generate` keeps a sheet of `youtube_audio`: the sheet's credit line (AutoSheet.youtubeCredit), the video
-         * as `raw["youtube"]` (Records.videoJson) and its address as the version's. A lyrics pick's keep
-         * (LyricsPickJob) over such audio. */
-        internal fun keepVideoSheet(parts: PhoneParts, chords: ChordModels, names: () -> Map<String, String>, db: Db,
-                                    s: SongRow, heard: Heard, audio: File, stamp: String,
-                                    video: Video): Pair<Pair<String, String>, String?> =
-            keepAutoSheet(parts, db, s, heard, stamp, videoMaker(chords, names, db, audio), video.url,
-                          AutoSheet.youtubeCredit(video.title, video.channel, video.id), Records.videoJson(video))
-
-        internal fun keepAutoSheet(parts: PhoneParts, db: Db, s: SongRow, heard: Heard, stamp: String, maker: Maker,
-                                   url: String, source: String? = null, video: JsonObject? = null,
-                                   asked: Boolean = false): Pair<Pair<String, String>, String?> {
+        internal fun keepSheet(parts: PhoneParts, store: AudioStore, chords: ChordModels,
+                               names: () -> Map<String, String>, db: Db, s: SongRow, heard: Heard, audio: File,
+                               stamp: String, video: Video? = null,
+                               asked: Boolean = false): Pair<Pair<String, String>, String?> {
             val lyrics = lyricsFromJson(s.lyricsJson)
-            val made = SheetHalf.make(s, lyrics, heard, source = source)
-            val raw = SheetHalf.raw(s, lyrics, made, video = video, maker = maker,
+            val maker = Maker(MADE_ON, db.kvGet(StagedSheet.SYNC_ID)?.ifEmpty { null }, names(), chords.runtime,
+                              if (video == null) store.givenName(db, s) else null, sha16(audio))
+            val made = SheetHalf.make(s, lyrics, heard,
+                                      source = video?.let { AutoSheet.youtubeCredit(it.title, it.channel, it.id) })
+            val raw = SheetHalf.raw(s, lyrics, made, video = video?.let(Records::videoJson), maker = maker,
                                     asked = asked || Versions.askedFor(Versions.autoVersionOf(db, s.id)))
+            val url = video?.url ?: ("file://" + audio.absolutePath)
             db.savepoint("audio_sheet") {
                 val current = autoVersionOf(db, s.id)
                 val versionId = Versions.upsert(db, PROVIDER, current ?: s.id.toString(), s.id, "sheet", "auto", 0.0, 0,
@@ -289,8 +334,7 @@ class AudioRunner(
 
         const val COMMAND = "audio"
         const val DATA = "caracole/library/audio_sheet.json"
-        private val KNOWN = setOf("--upload", "--song", "--progress")
-        private const val SYNC_ID = StagedSheet.SYNC_ID
+        private val KNOWN = setOf("--upload", "--song", "--progress", "--linked", "--only-keep", "--remove")
         private const val PROVIDER = StagedSheet.AUTO_PROVIDER
 
         /** sheet.Maker's side, an auto sheet's `raw["made_on"]` made here. */
@@ -300,7 +344,8 @@ class AudioRunner(
         val STAGES: List<Pair<String, String>> get() = Words.stages
 
         /** The phone's own words, where the computer's have no case. */
-        const val ON_THE_PHONE = "caracole audio on the phone takes --upload=ID and --song=\"ARTIST - TITLE\""
+        const val ON_THE_PHONE = "caracole audio on the phone takes --song=\"ARTIST - TITLE\" with --upload=ID (and " +
+            "--only-keep), --linked or --remove"
         const val NOT_DOWNLOADED = "the chord models aren't downloaded (Settings › Chords from audio)"
         const val UNREADABLE = "audio the phone can't read: "
         const val AUDIO_CHANGED = "{display}: its audio changed while its chords were worked out"

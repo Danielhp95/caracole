@@ -14,6 +14,7 @@ import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.files.LibraryFiles
 import io.github.danielhp95.caracole.server.files.PhoneGate
+import io.github.danielhp95.caracole.server.page.internal.cards.Cards
 import io.github.danielhp95.caracole.server.testing.replays.CardsReplay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -193,8 +194,10 @@ class PhonePageDataTest {
         val held = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
         val withFiles = computer.filter { it.getValue("files").jsonArray.isNotEmpty() }
         assertTrue(withFiles.size >= 6)
+        // The computer's card, its recording the computer's file, not here.
+        fun shown(card: JsonObject) = JsonObject(card + ("recording" to Cards.elsewhere(card["recording"])))
         for (card in withFiles) {
-            assertEquals(card, held.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
+            assertEquals(shown(card), held.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
         }
         // What came of the computer's card: Queen's PDF moved 5 up, Hotel California's PDF exports.
         val queen = computer.first { it.getValue("artist").jsonPrimitive.content == "Queen" }
@@ -213,7 +216,7 @@ class PhonePageDataTest {
         database.writeBlocking { db -> db.execute("DELETE FROM kv WHERE key GLOB 'render:progressions:*'") }
         val unread = made { unit -> database.read { db -> Units.digestOf(db, unit) } }
         for (card in withFiles) {
-            assertEquals(card, unread.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
+            assertEquals(shown(card), unread.getValue(card.getValue("id").jsonPrimitive.long), "${card["title"]}: the computer's")
         }
         // The computer's count of parts is taken as an integer alone: a string, a fraction, a boolean or null is none.
         val counted = withFiles.first { "partCount" in it }
@@ -317,7 +320,7 @@ class PhonePageDataTest {
         /** library_page._song's members, in its order (initials, for a title of more than one word, last). */
         val SONG = listOf(
             "id", "artist", "artists", "title", "display", "status", "review", "added", "key", "key_source", "transpose",
-            "lyrics", "lyricsFrom", "auto", "files", "instruments", "versions", "autoSheet", "autoAudio", "source",
+            "lyrics", "lyricsFrom", "auto", "files", "instruments", "versions", "autoSheet", "recording", "source",
             "links", "buy", "youtube", "youtubeSheet", "lacuerda", "lacuerdaVersions", "lacuerdaSheet", "identity",
             "sortArtist", "sortTitle", "search",
         )

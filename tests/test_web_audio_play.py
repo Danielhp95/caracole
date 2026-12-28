@@ -1,10 +1,11 @@
-"""An auto sheet's own audio, played from its drawer (the owner's card pass of 2026-12-01): the card's ``autoAudio``
-member (library_page.py ``_auto_audio``, the phone's Cards.kt in step) and caracole serve's read-only
+"""A song's recording on its card, and played from there: the card's ``recording`` member (library_page.py
+``_recording``, the phone's Cards.kt in step), its tile (card.js), and caracole serve's read-only
 ``GET /audio/song?song=ID`` (web/audio_routes.py ``song_audio``), which serves that song's audio file alone, found by
 its record, never a path from the request; Range requests for seeking; nothing written."""
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 
 from conftest import add_song
@@ -51,37 +52,94 @@ def card_of(conn, cfg, song):
 # --- the card's member ------------------------------------------------------------------------------------------
 
 
-def test_an_auto_sheets_own_audio_on_this_device_is_named_timed_and_here(conn, cfg):
-    song = auto_song(conn, cfg)
+def recording(conn, cfg, song):
+    """The card's ``recording``, its address's mark taken out (``mark``, on its own)."""
+    said = card_of(conn, cfg, song)["recording"]
+    if said is not None and said["src"] is not None:
+        address, _, mark = said["src"].partition("&v=")
+        assert len(mark) == 16
+        said = said | {"src": address}
+    return said
+
+
+def test_every_song_with_a_recording_names_it_with_a_sheet_or_without(conn, cfg):
+    song = add_song(conn, "Traditional", "Greensleeves")
+    update_song(conn, song.id, duration_ms=221_400)
+    assert card_of(conn, cfg, song)["recording"] is None
     given(conn, cfg.state_dir, song, "MP3", 2.0)
     kv_set(conn, f"{audio_store.NAME_KEY}{song.id}", "Greensleeves.mp3")
-    assert card_of(conn, cfg, song)["autoAudio"] == {"kind": "own", "name": "Greensleeves.mp3", "seconds": 221,
-                                                     "href": None, "here": True}
+    said = {"kind": "given", "name": "Greensleeves.mp3", "seconds": 221, "video": None, "here": True,
+            "type": "audio/mpeg", "src": f"audio/song?song={song.id}", "heard": None}
+    assert recording(conn, cfg, song) == said
+    put(cfg, song, "sheet.html", "sheet (auto).html")
+    assert recording(conn, cfg, song) == said
 
 
-def test_an_auto_sheets_own_audio_elsewhere_is_not_here(conn, cfg):
+def test_a_bought_one_is_named_by_its_file_and_said_to_be_elsewhere_where_it_is(conn, cfg):
     song = auto_song(conn, cfg, human=True)
     update_song(conn, song.id, audio_path="/nowhere/Music/Greensleeves.flac")
-    assert card_of(conn, cfg, song)["autoAudio"] == {"kind": "own", "name": "Greensleeves.flac", "seconds": 221,
-                                                     "href": None, "here": False}
+    assert recording(conn, cfg, song) == {
+        "kind": "bought", "name": "Greensleeves.flac", "seconds": 221, "video": None, "here": False,
+        "type": "audio/flac", "src": f"audio/song?song={song.id}", "heard": None}
 
 
-def test_an_auto_sheet_from_youtube_names_its_video(conn, cfg):
+def test_one_no_browser_plays_has_no_address(conn, cfg):
+    song = auto_song(conn, cfg)
+    given(conn, cfg.state_dir, song, "AIFF", 2.0)
+    said = recording(conn, cfg, song)
+    assert (said["here"], said["type"], said["src"]) == (True, None, None)
+
+
+def test_a_videos_sound_names_its_video(conn, cfg):
     song = auto_song(conn, cfg)
     update_song(conn, song.id, audio_path="/cache/youtube/x.m4a")
     kv_set_json(conn, f"youtube:{song.id}", {"audio": "/cache/youtube/x.m4a", "video": {
         "id": "dQw4w9WgXcQ", "title": "Greensleeves (fingerstyle)", "channel": "c", "duration": 192.4}})
-    assert card_of(conn, cfg, song)["autoAudio"] == {
+    assert recording(conn, cfg, song) == {
         "kind": "youtube", "name": "Greensleeves (fingerstyle)", "seconds": 192,
-        "href": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "here": False}
+        "video": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "here": False, "type": "audio/mp4",
+        "src": f"audio/song?song={song.id}", "heard": None}
 
 
-def test_no_auto_sheet_or_no_audio_no_member(conn, cfg):
-    plain = add_song(conn, "Traditional", "Scarborough Fair")
-    put(cfg, plain, "sheet.html")
-    given(conn, cfg.state_dir, plain)
-    bare = auto_song(conn, cfg, title="Shenandoah")
-    assert card_of(conn, cfg, plain)["autoAudio"] is None and card_of(conn, cfg, bare)["autoAudio"] is None
+def test_a_recording_says_whether_the_songs_auto_chords_were_heard_in_it(conn, cfg):
+    from caracole.versions import auto_version_of
+    from helpers.recording import give, played
+
+    song = auto_song(conn, cfg)
+    path = give(conn, cfg, song, played([("G", 4), ("D", 4)]))
+    heard = path.name.split("-")[1].removesuffix(".wav")
+    assert recording(conn, cfg, song)["heard"] == heard
+    # A purchase's file isn't read for its digest: heard where the song's record says it was.
+    bought = cfg.state_dir / "Greensleeves.wav"
+    path.rename(bought)
+    update_song(conn, song.id, audio_path=str(bought))
+    assert recording(conn, cfg, song)["heard"] == heard
+    raw = auto_version_of(conn, song.id).raw
+
+    def kept(**changes):
+        conn.execute("UPDATE versions SET raw = ? WHERE song_id = ?", (json.dumps(raw | changes), song.id))
+        return recording(conn, cfg, song)["heard"]
+
+    assert kept(audio_sha16=None) == ""  # heard before records named their audio
+    assert kept(made_by="0123456789abcdef") is None  # another caracole's, of audio of its own
+    assert kept(heard=None) is None
+    kept()
+    update_song(conn, song.id, audio_mtime=1.0)  # other audio since
+    assert recording(conn, cfg, song)["heard"] is None
+    given(conn, cfg.state_dir, song, "MP3", 2.0)
+    assert recording(conn, cfg, song)["heard"] is None
+
+
+def test_the_cards_address_is_another_once_the_recording_is(conn, cfg):
+    song = auto_song(conn, cfg)
+    given(conn, cfg.state_dir, song, "MP3", 2.0)
+    first = "/" + card_of(conn, cfg, song)["recording"]["src"]
+    app = app_for(cfg)
+    assert get(app, first, range="bytes=0-9").status == 206
+    given(conn, cfg.state_dir, song, "MP3", 3.0)
+    second = "/" + card_of(conn, cfg, song)["recording"]["src"]
+    assert get(app, second, range="bytes=0-9").status == 206
+    assert get(app, first, range="bytes=0-9").status == 404 and first != second
 
 
 # --- the route ----------------------------------------------------------------------------------------------
@@ -210,28 +268,58 @@ def test_the_served_library_page_may_play_its_own_audio(conn, cfg):
     # policy: it plays nothing
 
 
-# --- the drawer's row -------------------------------------------------------------------------------------------
+# --- the tile ---------------------------------------------------------------------------------------------------
 
-ROW = """
+TILE = """
 const card = cardOf(openCard("Greensleeves"));
-card.querySelector(".tile-sheet > button.tile-more").click();
-const row = card.querySelector(".drawer .vrow.auto-row");
-const go = row.querySelector("button.play-audio");
-note("row", { mark: row.querySelector("[data-source]").dataset.source, ver: text(row.querySelector(".ver")),
-  note: text(row.querySelector(".note")), absent: row.classList.contains("absent"),
-  play: go && [go.getAttribute("aria-label"), go.title] });
-if (go) { go.click(); note("src", (document.querySelector("audio") || {}).getAttribute("src")); }
+const tile = card.querySelector(".tile-recording");
+const go = tile && tile.querySelector("button.tile-open");
+const more = tile && tile.querySelector("button.tile-more");
+note("tile", tile && { says: text(tile.querySelector(".tile-from")), mark: tile.querySelector("[data-source]").dataset.source,
+  plays: Boolean(go), drawer: Boolean(more) });
+if (go) go.click();
+note("src", go && document.querySelector("audio").getAttribute("src"));
+if (more) more.click();
+const row = card.querySelector(".drawer .vrow");
+note("drawer", row && { video: (row.querySelector("a") || { href: null }).href, remove: Boolean(row.querySelector("form")) });
 """
 
 
-@in_chromium
-def test_the_drawers_row_plays_the_songs_own_audio_where_it_is_here(conn, cfg, tmp_path):
+def tile_of(conn, cfg, tmp_path, **how):
     from test_library_card import run
 
+    dom = run(conn, cfg, tmp_path, TILE, **({"controls": WebControls(csrf="tok")} | how))
+    return tuple(attribute_of(dom, f"data-{name}") for name in ("tile", "src", "drawer"))
+
+
+@in_chromium
+def test_a_file_you_gave_plays_from_its_tile_and_can_be_removed(conn, cfg, tmp_path):
     song = auto_song(conn, cfg)
     given(conn, cfg.state_dir, song, "MP3", 2.0)
     kv_set(conn, f"{audio_store.NAME_KEY}{song.id}", "Greensleeves.mp3")
-    dom = run(conn, cfg, tmp_path, ROW, controls=WebControls(csrf="tok"))
-    assert attribute_of(dom, "data-row") == {"mark": "auto", "ver": "Greensleeves.mp3", "note": "3:41",
-                                             "absent": False, "play": ["Play Greensleeves.mp3"] * 2}
-    assert attribute_of(dom, "data-src") == f"audio/song?song={song.id}"
+    tile, src, drawer = tile_of(conn, cfg, tmp_path)
+    assert tile["mark"] == "auto" and tile["plays"] and "Greensleeves.mp3" in tile["says"] and "3:41" in tile["says"]
+    assert src == card_of(conn, cfg, song)["recording"]["src"]
+    assert drawer == {"video": None, "remove": True}
+    assert tile_of(conn, cfg, tmp_path, controls=None) == (None, None, None)  # the file on disk plays nothing
+
+
+@in_chromium
+def test_a_videos_tile_leads_to_the_video_and_one_not_here_plays_nothing(conn, cfg, tmp_path):
+    song = auto_song(conn, cfg)
+    update_song(conn, song.id, audio_path="/cache/youtube/x.m4a")
+    kv_set_json(conn, f"youtube:{song.id}", {"audio": "/cache/youtube/x.m4a", "video": {
+        "id": "dQw4w9WgXcQ", "title": "Greensleeves (fingerstyle)", "channel": "c", "duration": 192.4}})
+    tile, src, drawer = tile_of(conn, cfg, tmp_path)
+    assert (tile["mark"], tile["plays"], src) == ("youtube", False, None)
+    assert drawer == {"video": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "remove": False}
+
+
+@in_chromium
+def test_a_track_you_bought_has_no_remove(conn, cfg, tmp_path):
+    song = auto_song(conn, cfg)
+    bought = cfg.state_dir / "Greensleeves.mp3"
+    bought.write_bytes(audio("MP3", 2.0))
+    update_song(conn, song.id, audio_path=str(bought), audio_mtime=1.0)
+    tile, src, drawer = tile_of(conn, cfg, tmp_path)
+    assert tile["plays"] and src and not tile["drawer"] and drawer is None

@@ -155,19 +155,14 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
         return JsonObject(out)
     }
 
-    /** library_page.audio_member: whether the phone makes a song's sheet from an audio file, why not ([why]), the
-     * most an upload takes and the upload route's words for a file past it, and a video's. */
-    private fun audioMember(why: String?): JsonObject = if (why != null) {
-        JsonObject(linkedMapOf("ok" to JsonPrimitive(false), "why" to JsonPrimitive(why), "limit" to JsonPrimitive(0),
-                               "too_big" to JsonPrimitive(""), "video_limit" to JsonPrimitive(0),
-                               "video_too_big" to JsonPrimitive("")))
-    } else {
-        JsonObject(linkedMapOf("ok" to JsonPrimitive(true), "why" to JsonNull,
-                               "limit" to JsonPrimitive(AudioStore.AUDIO_MAX),
-                               "too_big" to JsonPrimitive(AudioStore.WORDS.getValue("too_big")),
-                               "video_limit" to JsonPrimitive(AudioStore.VIDEO_MAX),
-                               "video_too_big" to JsonPrimitive(AudioStore.WORDS.getValue("video_too_big"))))
-    }
+    /** library_page.audio_member: whether the phone makes a song's sheet from an audio file, why not ([why]: a file is
+     * then only kept as a song's recording), the most an upload takes and the upload route's words for a file past it,
+     * and a video's. */
+    private fun audioMember(why: String?): JsonObject = JsonObject(linkedMapOf(
+        "ok" to JsonPrimitive(why == null), "why" to (why?.let(::JsonPrimitive) ?: JsonNull),
+        "limit" to JsonPrimitive(AudioStore.AUDIO_MAX), "too_big" to JsonPrimitive(AudioStore.WORDS.getValue("too_big")),
+        "video_limit" to JsonPrimitive(AudioStore.VIDEO_MAX),
+        "video_too_big" to JsonPrimitive(AudioStore.WORDS.getValue("video_too_big"))))
 
     private fun fetchable(song: JsonElement, held: Set<Long>): JsonElement {
         if (song !is JsonObject) return song

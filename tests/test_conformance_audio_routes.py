@@ -406,6 +406,28 @@ def scenes(library: Library, tmp: Path) -> list[dict[str, Any]]:
     s.drop({"upload": "0123456789abcdef"})
     out.append(s.record())
 
+    s = scene("a file only kept as a card's recording, whether this caracole makes sheets or not", can=False)
+    s.upload(audio("FLAC", 1.0), "take.flac", song=river.id, identity=river.key)
+    s.form("/audio", [("upload", "<upload 1>"), ("song", str(river.id)), ("identity", river.key)])
+    s.form("/audio", [("upload", "<upload 1>"), ("song", str(river.id)), ("identity", river.key), ("keep", "1")])
+    s.form("/audio", [("linked", "1"), ("song", str(own.id)), ("identity", own.key)])
+    out.append(s.record())
+
+    s = scene("a sheet from the recording a song has: queued once, and refused where there is none")
+    for song in (own, own, store, video, river, quiet):
+        s.form("/audio", [("linked", "1"), ("song", str(song.id)), ("identity", song.key)])
+    s.form("/audio", [("linked", "1"), ("song", str(own.id)), ("identity", "someone/else")])
+    s.form("/audio", [("linked", "1"), ("artist", "Given Band"), ("title", "Own Song")])
+    out.append(s.record())
+
+    s = scene("Remove: a file you gave and a video's sound, never a track you bought")
+    for song in (own, own, video, store, river):
+        s.form("/audio/remove", [("song", str(song.id)), ("identity", song.key)])
+    s.form("/audio/remove", [("song", str(own.id)), ("identity", "someone/else")])
+    s.form("/audio/remove", [("song", "999")])
+    s.form("/audio/remove", [("song", str(own.id))], token="stale")
+    out.append(s.record())
+
     s = scene("Make sheet from a card: queued, asked again with another file, and that file let go")
     s.upload(audio("FLAC", 1.0), "first.flac", song=river.id, identity=river.key)
     s.form("/audio", [("upload", "<upload 1>"), ("song", str(river.id)), ("identity", river.key)])
@@ -517,7 +539,7 @@ def test_the_audio_routes_vectors_are_caracole_serves_answers(made):
 
 def test_every_route_answers_and_refuses(made):
     steps = [step for r in made if r["fn"] == "scene" for step in r["steps"]]
-    for path in ("/audio/upload", "/audio", "/audio/drop"):
+    for path in ("/audio/upload", "/audio", "/audio/drop", "/audio/remove"):
         statuses = {step["status"] for step in steps if step["ask"]["target"].split("?")[0] == path}
         assert 200 in statuses and len(statuses) >= 4, (path, statuses)
     assert {413, 415, 422, 403, 400, 404, 409} <= {step["status"] for step in steps}

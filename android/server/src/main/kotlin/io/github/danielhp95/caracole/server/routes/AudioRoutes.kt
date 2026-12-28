@@ -23,6 +23,7 @@ import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.http.Route
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.jobs.JobCommands
+import io.github.danielhp95.caracole.server.lookups.AudioRunner.Words
 import io.github.danielhp95.caracole.server.routes.library.Answers
 import io.github.danielhp95.caracole.server.routes.library.SongForm
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
@@ -58,17 +59,23 @@ import java.time.Instant
  *                          `identity`) or one by name (`artist`, `title`, as wanted.txt's line would hold them: the
  *                          phone writes none, its AudioRunner adds the song with the file's album and length), with
  *                          `caracole audio --progress --upload=ID --song=…` queued under `audio:` and the song's key;
- *                          asked again while one waits or runs, that one is the answer and this file is let go
+ *                          asked again while one waits or runs, that one is the answer and this file is let go. With
+ *                          `keep=1` the file is only kept as the song's recording (`--only-keep`); with `linked=1` there
+ *                          is no upload, the sheet made from the recording the library's song has (409 with none)
+ *     POST /audio/remove    the song's recording let go of (`song`, `identity`), a file given or a video's sound; 409 with
+ *                          none
  *     POST /audio/drop      a staged upload deleted now (JSON `{"upload"}`: the dialog's Cancel)
- *     GET /audio/song?song= the song's own audio ([songAudio]), read-only, for its card's drawer to play (the owner's
- *                          card pass of 2026-12-01): the file its record names (`audio_path`: the phone's store's),
- *                          never a path from the request, never YouTube's audio; its audio type, `Accept-Ranges`,
+ *     GET /audio/song?song= the song's recording ([songAudio]), read-only, for its card to play: the file its record
+ *                          names (`audio_path`: the phone's store's, a video's sound), never a path from the request;
+ *                          its audio type, `Accept-Ranges`,
  *                          206 for one `Range` ([RANGE_MOST] at most; several: the whole file), 416 past its end or
- *                          what is there now (no audio type); 404 no song, no audio of its own or its file gone; 403
+ *                          what is there now (no audio type); 404 no song, no recording, its file gone, or `v=`, the
+ *                          mark of a card's address (AudioStore.markOf), of another; 403
  *                          to another site (`Sec-Fetch-Site: cross-site`); `no-store`; nothing written
  *
  * Refused as caracole serve refuses, in its words: a phone that makes no sheet from audio (409, "No sheets from audio
- * files here: …", [problem]: Phone.audioProblem, the one answer the job and the page's `server.audio` give too); the
+ * files here: …", [problem]: Phone.audioProblem, the one answer the job and the page's `server.audio` give too), but for
+ * a card's file, which may only be kept; the
  * store's refusals with its statuses (400, 413, 415, 422, 507; an upload not staged 400 or 404); a song an audio
  * sheet isn't for (409: ignored; a human sheet no refusal, the auto sheet made beside it); a drop while a job names
  * the upload (409).
@@ -93,27 +100,30 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
               post = PostAnswer { _, form -> sheetFromAudio(form) }),
         Route("POST", "/audio/drop", "a staged upload deleted now ({\"upload\"})", body = Route.JSON,
               limit = App.MAX_BODY, document = DocumentAnswer { _, doc -> drop(doc as JsonElement) }),
-        Route("GET", "/audio/song", "a song's own audio, read-only, for its card's drawer to play (song)",
+        Route("POST", "/audio/remove", "a song's recording let go of, queued (song, identity)",
+              post = PostAnswer { _, form -> remove(form) }),
+        Route("GET", "/audio/song", "a song's recording, read-only, for its card to play (song, v)",
               get = GetAnswer { songAudio(it) }),
     )
 
-    /** audio_routes.song_audio: the song's own audio file, found by its record alone, whole or a range of it; never
-     * the audio YouTube gave ([youtubeAudios]), never to another site's page (`Sec-Fetch-Site: cross-site`). */
+    /** audio_routes.song_audio: the song's recording, found by its record alone, whole or a range of it; never to
+     * another site's page (`Sec-Fetch-Site: cross-site`). */
     private fun songAudio(request: Request): Response {
         if (Py.asciiLower(Py.strip(request.headers["sec-fetch-site"].orEmpty())) == "cross-site") {
             throw Refused(403, "Not here", "This audio plays on caracole's own pages alone.")
         }
-        val text = PyUrl.query(request.target)["song"].orEmpty()
-        val id = Py.strip(text).toLongOrNull() ?: throw Refused(400, "Not a song", "Which song? The address names none.")
-        val (song, youtube) = parts.database.read { db ->
-            val song = Songs.byId(db, id) ?: throw Refused(404, "No such song", "That song isn't in the library.")
-            song to (song.audioPath?.let { it in youtubeAudios(db) } ?: false)
+        val fields = PyUrl.query(request.target)
+        val id = Py.strip(fields["song"].orEmpty()).toLongOrNull()
+            ?: throw Refused(400, "Not a song", "Which song? The address names none.")
+        val song = parts.database.read { db -> Songs.byId(db, id) }
+            ?: throw Refused(404, "No such song", "That song isn't in the library.")
+        if (fields["v"]?.let { it != AudioStore.markOf(song) } == true) {
+            throw Refused(404, "No audio", "That recording isn't the song's any more. Reload the page.")
         }
-        val file = song.audioPath?.takeIf { it.isNotEmpty() && !youtube }?.let(::File)?.takeIf { it.isFile }
-            ?: throw Refused(404, "No audio", "This song has no audio of its own on this device.")
+        val file = song.audioPath?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isFile }
+            ?: throw Refused(404, "No audio", NOT_HERE_NOW)
         val size = measure(file)
-        val kind = AUDIO_TYPES[file.name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".${Py.asciiLower(it)}" }]
-            ?: "application/octet-stream"
+        val kind = AudioStore.typeOf(file.name) ?: "application/octet-stream"
         val headers = mutableListOf("Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
         val range = RANGE.matchEntire(Py.strip(request.headers["range"].orEmpty()))
         if (range == null || range.value == "bytes=-") {  // none, or one this route doesn't read (several)
@@ -136,7 +146,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
                 want.copyOf(got)
             }
         } catch (_: IOException) {  // gone since it was found
-            throw Refused(404, "No audio", "This song has no audio of its own on this device.")
+            throw Refused(404, "No audio", NOT_HERE_NOW)
         }
         if (bytes.isEmpty()) {  // past its end, or past what is there now (the file shrunk since)
             return Response(416, Body.Empty, (headers + ("Content-Range" to "bytes */$size")).toMutableList())
@@ -144,19 +154,6 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         return Response(206, Body.Bytes(bytes), (listOf("Content-Type" to kind) + headers +
             ("Content-Range" to "bytes $start-${start!! + bytes.size - 1}/$size")).toMutableList())
     }
-
-    /** youtube_fetch.videos_by_audio's files: each audio a song's YouTube record (kv `youtube:<id>`) names with its
-     * video. */
-    private fun youtubeAudios(db: Db): Set<String> =
-        db.query("SELECT key, value FROM kv WHERE key LIKE ?", "youtube:%") { it.text(0)!! to it.text(1).orEmpty() }
-            .mapNotNullTo(HashSet()) { (key, value) ->
-                val id = key.removePrefix("youtube:")
-                if (id.isEmpty() || !id.all { it in '0'..'9' }) return@mapNotNullTo null
-                val raw = try { PyJson.loads(value) } catch (_: Exception) { null } as? JsonObject ?: return@mapNotNullTo null
-                val audio = (raw["audio"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
-                val videoId = ((raw["video"] as? JsonObject)?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content
-                audio?.takeIf { videoId != null && VIDEO_ID.matches(videoId) }
-            }
 
     private fun canMake() {
         val reason = problem() ?: return
@@ -167,13 +164,12 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
 
     /** upload: the file staged, and what it is and names. */
     private fun upload(request: Request, input: InputStream): Response {
-        canMake()
-        val params = PyUrl.query(request.target)
-        val card = cardSong(params)
+        val card = cardSong(PyUrl.query(request.target))
+        if (card == null) canMake()  // the "+", which makes a sheet of it; a card's may be only kept
         val turn = store.begin()  // a file chosen from here on is the one to keep, once it is staged
         val up = try {
             store.sweep(::named)
-            store.stage(input, params["name"].orEmpty(), turn, ::named)
+            store.stage(input, PyUrl.query(request.target)["name"].orEmpty(), turn, ::named)
         } catch (e: AudioStore.AudioError) {
             throw Refused(e.status, "Not taken", e.message.orEmpty())
         } catch (e: IOException) {
@@ -238,9 +234,11 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         LookupForms.notIgnored(song, overrides)
     }
 
-    /** sheet_from_audio: the song's auto sheet from the staged upload, queued. */
+    /** sheet_from_audio: the song's auto sheet from the staged upload, queued; or the file only kept (`keep`), or the
+     * sheet from the recording the song has (`linked`). */
     private fun sheetFromAudio(form: Map<String, String>): Response {
-        canMake()
+        if (form["keep"] != "1") canMake()
+        if (form["linked"] == "1") return queueSheet(form, null)
         // Held from the check to the job queued: an upload from another tab meanwhile would let go of this one.
         return store.held {
             val up = try {
@@ -252,15 +250,18 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
         }
     }
 
-    private fun queueSheet(form: Map<String, String>, up: AudioStore.Staged): Response {
-        val (display, key) = if (Py.strip(form["song"].orEmpty()).isNotEmpty()) {
-            val asked = LookupForms.songId(form.getValue("song"))
+    private fun queueSheet(form: Map<String, String>, up: AudioStore.Staged?): Response {
+        val (display, key) = if (up == null || Py.strip(form["song"].orEmpty()).isNotEmpty()) {
+            val asked = LookupForms.songId(form["song"].orEmpty())
             val song = parts.database.read { db ->
                 val overrides = LookupForms.overrides(db)
                 LookupForms.song(db, asked).also { song ->
                     LookupForms.sameSong(song, form)
                     audioIsFor(song, overrides)
                 }
+            }
+            if (up == null && song.audioPath.isNullOrEmpty()) {
+                throw Refused(409, "Not made", Words.text("no_recording").replace("{display}", song.display) + ".")
             }
             song.display to song.key
         } else {
@@ -280,15 +281,39 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
             val song = SongForm.song(fields, picks = false)  // as wanted.txt's line would hold it; the job adds it
             song.display to song.key
         }
-        val spec = LookupForms.spec("Sheet from an audio file: $display", JobCommands.AUDIO_SHEET + key,
-                                    JobCommands.audioSheetSteps(display, up.id), display = display)
+        val keep = up != null && form["keep"] == "1"
+        val said = if (up == null) "Sheet from its recording" else if (keep) "Keep the recording" else "Sheet from an audio file"
+        val spec = LookupForms.spec("$said: $display", (if (keep) JobCommands.AUDIO_KEEP else JobCommands.AUDIO_SHEET) + key,
+                                    if (keep) JobCommands.audioKeepSteps(display, up!!.id)
+                                    else JobCommands.audioSheetSteps(display, up?.id), display = display)
         val (job, new) = parts.queue.submitOrRefuse(spec, FULL)
-        if (!new && up.id !in named()) {  // that job is the answer: this file let go
+        if (up != null && !new && up.id !in named()) {  // that job is the answer: this file let go
             try {
                 store.drop(up.id)
             } catch (_: AudioStore.AudioError) {
             }
         }
+        return Answers.queued(LookupForms.view(parts.database, parts.queue, parts.cards, job, clock()))
+    }
+
+    /** remove: the song's recording let go of, queued; refused (409) where there is none, or none the phone may delete. */
+    private fun remove(form: Map<String, String>): Response {
+        val asked = LookupForms.songId(form["song"].orEmpty())
+        val (song, kind) = parts.database.read { db ->
+            LookupForms.song(db, asked).let { song ->
+                LookupForms.sameSong(song, form)
+                song to audioOf(db, song)
+            }
+        }
+        val refused = when (kind) {
+            null -> Words.text("nothing_there")
+            "purchase" -> Words.text("bought").replace("{file}", File(song.audioPath!!).name) + "."
+            else -> null
+        }
+        if (refused != null) throw Refused(409, "Not removed", refused.replace("{display}", song.display))
+        val (job, _) = parts.queue.submitOrRefuse(
+            LookupForms.spec("Remove the recording: ${song.display}", JobCommands.AUDIO_REMOVE + song.key,
+                             JobCommands.audioRemoveSteps(song.display), display = song.display), FULL)
         return Answers.queued(LookupForms.view(parts.database, parts.queue, parts.cards, job, clock()))
     }
 
@@ -392,16 +417,12 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
     }
 
     companion object {
-        /** audio_routes.AUDIO_TYPES: a song's audio by its type, as a browser's <audio> plays it. */
-        val AUDIO_TYPES: Map<String, String> = mapOf(
-            ".mp3" to "audio/mpeg", ".m4a" to "audio/mp4", ".mp4" to "audio/mp4", ".aac" to "audio/aac",
-            ".flac" to "audio/flac", ".ogg" to "audio/ogg", ".oga" to "audio/ogg", ".opus" to "audio/ogg",
-            ".wav" to "audio/wav", ".webm" to "audio/webm")
+        /** song_audio's refusal of a song with no recording here. */
+        private const val NOT_HERE_NOW = "This song has no recording on this device."
 
         /** audio_routes.RANGE_MOST: a Range's bytes sent at most. */
         const val RANGE_MOST: Long = 1024L * 1024L
         private val RANGE = Regex("bytes=([0-9]*)-([0-9]*)")
-        private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
 
         /** How a refusal begins where no sheet can be made (audio_routes.NOT_HERE). */
         const val NOT_HERE = "No sheets from audio files here"

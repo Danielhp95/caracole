@@ -232,7 +232,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `::test_an_upload_holds_the_store_only_to_read_the_jobs_uploads_and_let_go_of_the_others`).
   - The page's side (library.js `audioDialog`, `audioSheet`; filter.css): where library_page.py's `server.audio`
     (`audio_member`: `ok`, `why`, `limit`, `too_big` the route's words for a file past it, `video_limit` and `video_too_big` a video's, 0 with no ffmpeg: the
-    page then offers and names audio files alone; the phone's LibraryPage.kt
+    page then offers and names audio files alone; `limit` over 0 also where no chords are made: a card still keeps a file
+    as the song's recording; the phone's LibraryPage.kt
     the same from `Phone.audioProblem()`) says so, the bar's
     "+" (`#add-audio`, before Filter, and its hidden `#audio-file`, made by the script alone: none on the file, nor on
     a phone that makes none) and a file dropped on the Library while it shows open `dialog#audio-sheet` (a sheet from the bottom under
@@ -241,7 +242,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `limit` refused unsent in `too_big`'s words; of several files the first, the dialog saying so; a file dropped on
     the open dialog a new choice; the guess in Artist and Title, the library's song and what the file replaces; its
     hint, and the line of a card's Make a sheet, saying the words heard from the file only where `server.transcribe.hears` (never
-    the phone); Make sheet through `sendRequest`, the request form's own path (the line under the bar, `track`); Cancel
+    the phone); Make sheet through `sendRequest`, the request form's own path (the line under the bar, `track`), as is
+    Only keep it (`keep`; for a song of the library's alone, while the names are its); Cancel
     or Escape `POST /audio/drop`. A card's Make a sheet's Choose an audio file (not ignored, a human sheet, a purchase or YouTube's
     audio no matter: the cards' data unchanged; a human sheet by its `files` words the row Make auto chords) opens it for that song, its names not to edit, and
     posts its `songForm` in place (`song`, `identity`, `upload`; `form.audio-sheet`, a class the dialog shares, whose
@@ -249,9 +251,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     audio is; its transcription offers read again as after a YouTube sheet (`offerAfter`). The served page never lets a
     drop load another page (library.js `keepDrops`): a file dropped where nothing takes it, or a link or text outside a
     field, is taken and nothing done; into a field a drop is the browser's. test_web_page_audio.py.
-- **audio_routes.py**'s `GET /audio/song?song=ID` (`song_audio`, the owner's card pass of 2026-12-01): a song's
-  recording, read-only, for its card's drawer's ▶ (library.js `playButton`, one `<audio>`, the served page's policy
-  `media-src 'self'`): the file its record names (`audio_path`), never a path from the request, a video's sound among
+- **audio_routes.py**'s `GET /audio/song?song=ID&v=…` (`song_audio`, the owner's card pass of 2026-12-01): a song's
+  recording, read-only, for its card's Recording tile (library.js `playRecording`, one `<audio>`, the served page's
+  policy `media-src 'self'`): the file its record names (`audio_path`), never a path from the request, `v=` the mark of
+  the card's address (audio_store.py `mark_of`: the row's path and time), 404 for another's; a video's sound among
   them since 2026-12-27 (the owner: "press play and have the audio of the video"; never before, the review of
   2026-12-01); 403 to another site's page (`Sec-Fetch-Site: cross-site`: its `<audio>` neither plays the files nor
   learns which songs have audio); its audio type (`audio_store.AUDIO_TYPES`), `Accept-Ranges: bytes`, 206 for one
@@ -263,10 +266,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     and size under `WebApp.secret`, made as the server starts). With it the audio goes wherever it is asked from, with
     `Cross-Origin-Resource-Policy: cross-origin`, without which both browsers give a sandboxed page nothing; any other
     key 404, so a page never plays a recording given since under the beats of the one before.
-  - The phone's AudioRoutes answers the address with no key alike, but for a video's sound (AudioSongRouteTest;
-    test_web_audio_play.py the computer's), and knows no key: its sheets keep an empty place. The card's
-  `autoAudio` (library_page.py `_auto_audio`, the phone's Cards.kt) says what an auto sheet was made from: a video's
-  title, length and address, or the file's name, length and whether it is `here`.
+  - The phone's AudioRoutes answers the address with no key alike (AudioSongRouteTest; test_web_audio_play.py the
+    computer's), and knows no key: its sheets keep an empty place.
 - **ug_link_routes.py** is a UG link pasted into the library page's box: `GET /api/ug/link` (ug/link.py `known`, no
   request and no lock: its state, the tab's names, its artist's page, `guess`, the library's `song`, `hits` as
   /api/search's `index` items) and `POST /ug/link` (`caracole ug --link --progress` queued under `jobs.UG_LINK`, among

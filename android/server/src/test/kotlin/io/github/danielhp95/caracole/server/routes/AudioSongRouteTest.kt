@@ -4,6 +4,7 @@ import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.health.Alerts
 import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.library.LibraryStore
+import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.lookup.Clients
 import io.github.danielhp95.caracole.core.lookup.Pacing
@@ -30,7 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** GET /audio/song on the phone (web/audio_routes.py's `song_audio`; tests/test_web_audio_play.py the computer's): a
- * song's own audio, found by its record alone, whole or a range of it, for its card's drawer to play; nothing else. */
+ * song's recording, found by its record alone, whole or a range of it, for its card to play; nothing else. */
 class AudioSongRouteTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var app: TestApp
@@ -92,20 +93,17 @@ class AudioSongRouteTest {
         assertEquals("bytes */64", past.header("Content-Range"))
     }
 
-    @Test fun `youtubes audio is never served and another sites page gets nothing`() {
+    @Test fun `another sites page gets nothing and a mark of other audio neither`() {
         phone()
-        val video = tmp.newFile("x.m4a").apply { writeBytes(ByteArray(64)) }
-        val id = song(video.path)
-        app.database.writeBlocking { db ->
-            db.execute("INSERT INTO kv (key, value) VALUES (?, ?)", "youtube:$id",
-                       "{\"audio\": \"${video.path}\", \"video\": {\"id\": \"dQw4w9WgXcQ\", \"title\": \"t\"}}")
-        }
-        assertEquals(404, app.get("/audio/song?song=$id").status)
         val own = song(tmp.newFile("own.mp3").apply { writeBytes(ByteArray(64)) }.path)
         val refused = app.get("/audio/song?song=$own", "sec-fetch-site" to "cross-site")
         assertEquals(403, refused.status)
         assertEquals(null, refused.header("Content-Range"))
         assertEquals(200, app.get("/audio/song?song=$own", "sec-fetch-site" to "same-origin").status)
+        val mark = app.database.read { AudioStore.markOf(Songs.byId(it, own)!!) }
+        assertEquals(200, app.get("/audio/song?song=$own&v=$mark").status)
+        app.database.writeBlocking { db -> Versions.updateSong(db, own, mapOf("audio_mtime" to 12.5)) }
+        assertEquals(404, app.get("/audio/song?song=$own&v=$mark").status)
     }
 
     @Test fun `a long file a multi range a number past a long and a 416 with no audio type`() {

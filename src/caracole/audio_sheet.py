@@ -66,6 +66,7 @@ SAME_FILE = "has this file's audio already"
 KEPT_AS = "kept as its audio: {format}, {length}"  # the audio stage's end, the file's format and length (m:ss)
 REPLACES = "; it replaces {replaced} as the song's source"  # after it, the audio the song had
 GIVEN_BEFORE = "the file given before"  # what it replaces: a file given before
+YOUTUBES = "YouTube's audio"  # and a video's sound
 THE_ONE_IT_HAS = "the recording it has: {name}"  # its end for the recording the song has already
 NO_RECORDING = "{display} has no recording"  # the song stage's refusal of a song that has none to make a sheet of
 CANT_KEEP = "can't keep {what}: {why}"  # its failure of the disk's
@@ -154,7 +155,7 @@ class _AudioSheet(_Sheet):
         if before is not None:
             replaced = GIVEN_BEFORE
         elif song.audio_path and youtube_audio(self.conn, song) is not None:
-            replaced = "YouTube's audio"
+            replaced = YOUTUBES
         elif song.audio_path:
             replaced = "the bought audio (its file in Music/ stays)"
         else:

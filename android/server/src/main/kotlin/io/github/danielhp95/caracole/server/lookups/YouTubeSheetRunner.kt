@@ -48,10 +48,8 @@ import io.github.danielhp95.caracole.server.jobs.CommandExit
 import io.github.danielhp95.caracole.server.jobs.CommandRunner
 import io.github.danielhp95.caracole.server.jobs.JobContext
 import io.github.danielhp95.caracole.server.jobs.Outcomes
-import io.github.danielhp95.caracole.viewer.autochords.AutoSheet
 import io.github.danielhp95.caracole.viewer.autochords.ChordModels
 import io.github.danielhp95.caracole.viewer.autochords.Heard
-import io.github.danielhp95.caracole.viewer.autochords.Maker
 import io.github.danielhp95.caracole.viewer.autochords.Relay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -150,13 +148,12 @@ class YouTubeSheetRunner(
 
     /** One run of the job: youtube_sheet.py's `_Sheet` (StagedSheet's stages, the audio YouTube's). */
     private class Job(
-        parts: PhoneParts, val engine: YouTubeEngine, val process: YtDlpProcess, val store: AudioStore,
+        parts: PhoneParts, val engine: YouTubeEngine, val process: YtDlpProcess, store: AudioStore,
         chords: ChordModels, context: JobContext, artist: String, title: String, val url: String?,
         names: () -> Map<String, String>, readOverrides: (Db) -> Overrides, stages: SiteStages,
         hold: (() -> Heard) -> Heard, problem: () -> String?, val metered: () -> Boolean,
-    ) : StagedSheet(parts, chords, context, artist, title, names, readOverrides, stages, hold, problem) {
+    ) : StagedSheet(parts, store, chords, context, artist, title, names, readOverrides, stages, hold, problem) {
         private val folder = YouTubeAudio.folder(File(parts.stateDir, CACHE))
-        private var video: Video? = null
         private var sheetOfVideo = false  // the song's auto sheet is of the video asked for, made here: no audio needed
         // the run held back (an automatic job on a metered network): the job ends there
         private var heldBack: String? = null
@@ -201,12 +198,6 @@ class YouTubeSheetRunner(
         override fun madeOfThisAudio(s: SongRow): Boolean = sheetOfVideo || super.madeOfThisAudio(s)
 
         override fun stopAfter(name: String): String? = heldBack.takeIf { name == "audio" }
-
-        override fun maker(db: Db, s: SongRow, audio: File): Maker = AudioRunner.videoMaker(chords, names, db, audio)
-
-        override fun source(): String? = video?.let { AutoSheet.youtubeCredit(it.title, it.channel, it.id) }
-        override fun video(): JsonObject? = video?.let(Records::videoJson)
-        override fun versionUrl(audio: File): String = video?.url ?: super.versionUrl(audio)
 
         /** commands/youtube.py's `sent_words`: yt-dlp's runs by their name, every other provider's requests by its own. */
         override fun sent(provider: String, n: Int): String =
@@ -425,7 +416,7 @@ class YouTubeSheetRunner(
                 if (old != null && old != path.path) YouTubeAudio.inFolder(folder, old)?.delete()
                 video = v
                 kept = path
-                keptLength = s.durationMs?.let { it / 1000.0 } ?: v.duration ?: length(path)
+                keptLength = s.durationMs?.let { it / 1000.0 } ?: v.duration ?: lengthOf(path)
                 again(db)
             }
             return Outcome.DOWNLOADED
@@ -480,13 +471,6 @@ class YouTubeSheetRunner(
         private fun expected(s: SongRow): Double? = s.durationMs?.let { it / 1000.0 } ?: try {
             lyricsFromJson(s.lyricsJson)?.duration?.takeIf { it != 0.0 }
         } catch (_: IllegalArgumentException) {
-            null
-        }
-
-        /** The file's length as the examiner reads it, else none. */
-        private fun length(file: File): Double? = try {
-            store.formatAndLength(file).second
-        } catch (_: Exception) {
             null
         }
 

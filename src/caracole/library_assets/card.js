@@ -80,7 +80,7 @@ const caracoleCard = (icons, rows) => {
   // --- a tile's drawer: one list (the owner's card pass of 2026-12-01) -------------------------------------------
   // A row a version or a file, its site's mark first, its name a link that opens it (the whole row its target: a
   // LaCuerda row its page, in a new tab, ↗ in its tooltip), what you'd choose it by, and one short action: Use, or ✓
-  // on the one in use (a file's ⬇, a recording's ▶). ``r``: { source, ver, href, how, said, stars, note, actions,
+  // on the one in use (a file's ⬇, a recording's Remove). ``r``: { source, ver, href, how, said, stars, note, actions,
   // cls }; ``note`` and ``actions`` Nodes or texts. The default row says so in its action, at the row's right end, in
   // the room the others' Use takes (the owner's ask of 2026-12-01): "✓ Default" in use, a Default button else.
   const DEFAULT_SAID = "caracole's pick: the best rated version with the most of the lyrics";
@@ -245,34 +245,34 @@ const caracoleCard = (icons, rows) => {
         cls: x.sheet ? "cur" : "" }));
     });
   };
+  // The song's recording (``recording``, library_page.py ``_recording``), or null; its length as a row says it; the
+  // mark it goes by: YT for a video's sound, ♪ for a file of yours. ``heardIn``: the one its auto chords were heard in.
+  const recordingOf = (s) => (s.recording && typeof s.recording === "object" ? s.recording : null);
+  const heardIn = (s) => {
+    const rec = recordingOf(s);
+    return rec && typeof rec.heard === "string" ? rec : null;
+  };
+  const lengthOf = (rec) => {
+    const sec = Math.round(Number(rec.seconds) || 0);
+    return sec > 0 ? Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") : "";
+  };
+  const markOf = (rec) => (rec && rec.kind === "youtube" ? "youtube" : "auto");
   // The auto chords beside a human sheet, or alone (``autoSheet``; the sheet's own for an auto sheet alone): a row
-  // that opens them, its mark the audio's (YT for YouTube's, ♪ for your own), its name and length where the card says
-  // them (``autoAudio``: a video's title and "video ↗", a file's name, its ▶ where that file is on this device, else
-  // "not on this device"). No Use: caracole has no way yet to make the auto chords the sheet in use.
-  const autoRows = (s, ol, href, acts) => {
-    const a = s.autoAudio && typeof s.autoAudio === "object" ? s.autoAudio : null;
-    const title = String(s.title);
-    const youtube = (a && a.kind === "youtube") || s.source === "youtube";
-    const note = [];
-    const actions = [];
-    if (a && Number(a.seconds) > 0) {
-      const sec = Math.round(Number(a.seconds));
-      note.push(Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"));
-    }
-    if (a && youtube && typeof a.href === "string" && /^https:[/][/]/.test(a.href)) {
-      const video = anchor(a.href, "video", { external: true });
-      video.textContent = "video ↗";
-      video.title = "The video on YouTube, new tab";
-      note.push(video);
-    } else if (a && !youtube && a.here !== true) {
-      note.push("not on this device");
-    } else if (a && !youtube && acts.play) {
-      actions.push(acts.play(s, a));
-    }
-    const row = ol.appendChild(versionRow({ source: youtube ? "youtube" : "auto", ver: a && a.name ? String(a.name) : "Auto chords",
-      href, said: "Open the auto chords of " + title, note, actions, cls: "auto-row" + (a && !youtube && a.here !== true
-        ? " absent" : "") }));
-    if (a && !youtube && a.name) row.dataset.copy = String(a.name);  // held: the file's name (viewer/hold.js)
+  // that opens them, named by the recording they were heard in, with its length and its mark. No Use: caracole has no
+  // way yet to make the auto chords the sheet in use.
+  const autoRows = (s, ol, href) => {
+    const rec = heardIn(s);
+    const row = ol.appendChild(versionRow({ source: markOf(rec || { kind: s.source }), href,
+      ver: rec && rec.name ? String(rec.name) : "Auto chords", said: "Open the auto chords of " + String(s.title),
+      note: [rec ? lengthOf(rec) : ""], cls: "auto-row" }));
+    if (rec && rec.kind !== "youtube" && rec.name) row.dataset.copy = String(rec.name);  // held: the file's name (viewer/hold.js)
+  };
+  // The recording's drawer, one row: its video, and Remove (``acts.unrecord``), which a track you bought never has.
+  const recordingRow = (s, ol, rec, acts) => {
+    const video = typeof rec.video === "string" && /^https:[/][/]/.test(rec.video) ? rec.video : null;
+    ol.appendChild(versionRow({ source: markOf(rec), ver: String(rec.name), href: video, how: { external: true },
+      said: "The video of " + String(s.title) + " on YouTube, new tab", note: [video ? "video ↗" : lengthOf(rec)],
+      actions: [acts.unrecord ? acts.unrecord(rec) : null] }));
   };
   // One source's files of a tile (``group``): a row each, its name (a Guitar Pro file's, else "Tab 1"), opening it
   // where the page shows it, and its own ⬇.
@@ -297,7 +297,7 @@ const caracoleCard = (icons, rows) => {
   // hold anything: its downloads (``downloads``), then a part a source of its versions (``partsOf``). More than one
   // version: a small stack. Every tile alike, none first; an auto sheet's in its own colour.
   const MARKS_SHOWN = 2;  // a tile's marks, and its line's button's
-  const UNIT_WORDS = { version: "versions", file: "files", tab: "tabs" };
+  const UNIT_WORDS = { version: "versions", file: "files", tab: "tabs", recording: "file" };
   // The parts of a tile's drawer: its chips that list something (``fill``), but a tile's one chip with one version,
   // which its mark says all of.
   const partsOf = (t) => {
@@ -308,7 +308,7 @@ const caracoleCard = (icons, rows) => {
     const box = el("div", "tile tile-" + t.kind + (t.auto ? " auto" : ""));
     const chips = listOf(t.chips);
     if (chips.reduce((n, c) => n + (Number(c.count) || 0), 0) > 1) box.classList.add("stack");
-    const open = t.open ? anchor(t.open.href, "tile-open", t.open) : el("div", "tile-open");
+    const open = t.open ? anchor(t.open.href, "tile-open", t.open) : el(t.play ? "button" : "div", "tile-open");
     if (t.open) open.setAttribute("aria-label", t.said);
     const ico = el("span", "tile-ico");
     ico.appendChild(glyph(t.glyph));
@@ -327,6 +327,10 @@ const caracoleCard = (icons, rows) => {
       open.setAttribute("aria-describedby", from.id);
     }
     open.append(ico, words);
+    if (t.play) {  // a recording's: its body plays and pauses it
+      open.type = "button";
+      t.play(open, ico);
+    }
     if (t.open && t.open.download !== undefined) {  // a tap downloads: its ⬇ says so (one that opens has no arrow)
       const go = open.appendChild(el("span", "tile-go"));
       go.appendChild(glyph("download"));
@@ -423,8 +427,9 @@ const caracoleCard = (icons, rows) => {
   };
 
   // What a song of yours holds to play from, in this order: its chord sheet (the human one, else the auto one; UG's
-  // Ukulele Chords), its Guitar Pro files, its text tab, its harmonica tabs, its tabs of game music, its lyrics and the
-  // scores you filed; a tile each in its card (tiles), and but its lyrics a button each on its line (plays). Each
+  // Ukulele Chords), its recording, its Guitar Pro files, its text tab, its harmonica tabs, its tabs of game music, its
+  // lyrics and the scores you filed; a tile each in its card (tiles), and but its recording and its lyrics a button each
+  // on its line (plays). Each
   // { kind, glyph, name, open, said, from, version, chips, downloads, opener, auto, sources, count, unit }: ``from``,
   // which it is; ``version``, the sheet's version in use ({ ver, stars }), which its tile's from line is made of;
   // ``chips``, its versions a source each ({ source, count, unit, fixed, href, fill(part) }: ``fixed``, one version
@@ -433,7 +438,8 @@ const caracoleCard = (icons, rows) => {
   // ``downloads``, its formats' links; ``sources``, where its versions came from, the one in use first; ``count``, how
   // many versions of it the card lists (in its drawer, or as files), in ``unit``s. ``opts``: ``guitar``, caracole
   // serve shows Guitar Pro files (alphaTab); ``acts``, what a drawer's versions do (Use, Fetch them, the default row's
-  // Use that clears a pin, LaCuerda's Use, a recording's ▶: each makes its control; or, from the file,
+  // Use that clears a pin, LaCuerda's Use, a recording's Remove: each makes its control; ``play``, what makes a
+  // recording's tile play it; or, from the file,
   // ``keepMoreCommand``, the command
   // that fetches them). ``claimed``, given, gets every file a tile shows.
   const things = (s, opts) => {
@@ -475,15 +481,15 @@ const caracoleCard = (icons, rows) => {
           fill: (ol) => lacuerdaRows(s, ol, acts, extra) });
       }
       // The auto sheet's mark, its tile's and its drawer's alike: YT for audio YouTube gave, ♪ for your own.
-      const autoMark = s.autoAudio && s.autoAudio.kind === "youtube" ? "youtube" : "auto";
+      const autoMark = markOf(heardIn(s));
       if (auto) {
         chips.push({ source: autoMark, count: 1, unit: "version",
           fixed: false,
-          fill: (ol) => autoRows(s, ol, auto.href, acts) });
+          fill: (ol) => autoRows(s, ol, auto.href) });
       }
       if (autoOnly) {  // its drawer's one row: the recording it was made from (autoRows)
         chips.push({ source: String(s.source || "auto"), count: 1, fixed: false,
-          fill: (ol) => autoRows(s, ol, primary.href, acts) });
+          fill: (ol) => autoRows(s, ol, primary.href) });
       }
       if (!chips.length && s.source) chips.push({ source: String(s.source), count: 1, fixed: true });
       const downloads = (autoOnly ? AUTO_FILES : SHEET_FILES).map(([n, label]) => [named(n), label])
@@ -513,6 +519,19 @@ const caracoleCard = (icons, rows) => {
         from: "LaCuerda · " + extra.from, chips: [{ source: "lacuerda", count: 1, unit: "version", fixed: false,
           fill: (ol) => lacuerdaRows(s, ol, acts, extra) }], downloads: [], sources: ["lacuerda"], count: 1,
         unit: "version" });
+    }
+
+    // Its recording, on the page caracole serve serves alone (``acts.play``): the file on disk has nothing to play it.
+    const rec = recordingOf(s);
+    if (rec && acts.play) {
+      const plays = rec.here === true && typeof rec.src === "string";
+      made.push({ kind: "recording", glyph: "play", name: "Recording", unit: "recording",
+        play: plays ? (go, ico) => acts.play(rec, go, ico) : null,
+        from: [plays ? "" : rec.here === true ? "no browser plays this kind of file" : "not on this device",
+          lengthOf(rec), String(rec.name)].filter(Boolean).join(" · "),  // a long name is cut, and nothing else
+        chips: [{ source: markOf(rec), count: 1, unit: "recording",
+          fixed: rec.kind === "bought" || (rec.here !== true && !rec.video),  // neither a video nor anything to remove
+          fill: (ol) => recordingRow(s, ol, rec, acts) }], downloads: [] });
     }
 
     // Guitar Pro files (or a Power Tab file); and a text tab, a thing of its own.
@@ -701,7 +720,7 @@ const caracoleCard = (icons, rows) => {
         more.addEventListener("keydown", (e) => {  // its own drawer's: another chevron's Escape is the page's
           if (opened && opened.more === more) escape(e);
         });
-        if (!t.open) {  // nothing of its own to open: the whole tile is its chevron's
+        if (!t.open && !t.play) {  // nothing of its own to open: the whole tile is its chevron's
           tile.classList.add("folds");
           tile.addEventListener("click", (e) => {
             if (!more.contains(e.target)) more.click();

@@ -63,8 +63,9 @@ import java.util.Base64
  * record's fixture loaded into a database of its own (`{state}` its own state folder), its kv `sync:id` the record's
  * `own`, the store's files written with their times, its answers served by a [FakeTransport], every clock at its
  * `now`; then the phone's own [AudioRunner] given the command line caracole serve queues (`audio --progress
- * --upload=ID --song=…`), its pages [SongPages.NONE], its chord models a fake that answers the record's `heard` (or
- * fails as its `hearing` says), its examiner the record's `audio`.
+ * --upload=ID --song=…`, `--linked` for a record with no upload, `--only-keep` where it says so), its pages
+ * [SongPages.NONE], its chord models a fake that answers the record's `heard` (or fails as its `hearing` says), its
+ * examiner the record's `audio`.
  *
  * Compared with Python's: each stage's end, the song, the files readable, the stages as told in order, the command's
  * exit, the requests, the events (provider, address, status and decision), the rows of every table it changed (a
@@ -205,7 +206,8 @@ object AudioSheetReplay : AreaReplay {
                                         audio["tags"]?.jsonObject.orEmpty().mapValues { (_, v) ->
                                             listOfNotNull((v as? JsonPrimitive)?.takeIf { it.isString }?.content)
                                         })
-        val store = AudioStore(state, { _, _ -> examined }, freeSpace = { Long.MAX_VALUE })
+        val store = AudioStore(state, { _, _ -> examined }, freeSpace = { Long.MAX_VALUE },
+                               clock = { pacing.wallSeconds() })
         val heard = Heard.of(kw.getValue("heard"))
         val hearing = kw.getValue("hearing").jsonPrimitive.content
         val chords = object : ChordModels {
@@ -228,9 +230,10 @@ object AudioSheetReplay : AreaReplay {
                                    SongPages.NONE, SongbookPages.NONE, Alerts.NONE, pacing, searchesLacuerda = false)
             val told = Told()
             val request = kw.getValue("request").jsonObject
-            val args = listOf("audio", "--progress", "--upload=${request.getValue("upload").jsonPrimitive.content}",
-                              "--song=${request.getValue("artist").jsonPrimitive.content} - " +
-                                  request.getValue("title").jsonPrimitive.content)
+            val of = request.getValue("upload").let { if (it is JsonNull) "--linked" else "--upload=${it.jsonPrimitive.content}" }
+            val args = listOfNotNull("audio", "--progress", of, "--only-keep".takeIf { "only_keep" in request },
+                                     "--song=${request.getValue("artist").jsonPrimitive.content} - " +
+                                         request.getValue("title").jsonPrimitive.content)
             val exit = try {
                 runBlocking { AudioRunner(parts, chords, store, problem = { null }, names = { NAMES }).run(args, told) }
                 0

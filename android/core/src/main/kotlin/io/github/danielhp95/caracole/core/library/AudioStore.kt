@@ -2,6 +2,8 @@ package io.github.danielhp95.caracole.core.library
 
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.index.Stamps
+import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.json.JsonText
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.py.Py
@@ -34,6 +36,7 @@ import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
@@ -467,6 +470,23 @@ class AudioStore(
         return named(db, current, found.file, uploadId)
     }
 
+    /** audio_store.let_go: the file the owner gave the song, its audio no more, nor the name it was given under: deleted
+     * unless another song's row names it too (what can't be, the next [tidy] takes). Whether its audio was one. */
+    fun letGo(db: Db, song: SongRow): Boolean {
+        val kept = uploaded(song) ?: return false
+        db.savepoint("audio_let_go") {
+            Versions.updateSong(db, song.id, mapOf("audio_path" to null, "audio_mtime" to null), stamp())
+            db.kvDelete("$NAME_KEY${song.id}")
+        }
+        if (!namedByAnother(db, kept, song.id)) {
+            try {
+                unlink(kept)
+            } catch (_: IOException) {
+            }
+        }
+        return true
+    }
+
     /** The name the song's given file had ([NAME_KEY]); null for none. */
     fun givenName(db: Db, song: SongRow): String? = db.kvGet("$NAME_KEY${song.id}")?.takeIf { it.isNotEmpty() }
 
@@ -500,7 +520,7 @@ class AudioStore(
         val shown = sentName(uploadId)
         db.savepoint("audio_named") {
             if (current.audioPath != kept.path || current.audioMtime != mtime) {
-                Versions.updateSong(db, current.id, mapOf("audio_path" to kept.path, "audio_mtime" to mtime))
+                Versions.updateSong(db, current.id, mapOf("audio_path" to kept.path, "audio_mtime" to mtime), stamp())
             }
             if (shown.isNotEmpty()) db.kvSet("$NAME_KEY${current.id}", shown) else db.kvDelete("$NAME_KEY${current.id}")
         }
@@ -509,6 +529,9 @@ class AudioStore(
         if (earlier != null && earlier != kept && !namedByAnother(db, earlier, current.id)) unlink(earlier)
         return kept
     }
+
+    /** [clock]'s time as a row's `updated_at` has it. */
+    private fun stamp(): String = Stamps.of(Instant.ofEpochMilli((clock() * 1000).toLong()))
 
     /** The name a staged upload was sent under, from its record ([displayName]'s); "" when it can't be read. */
     private fun sentName(uploadId: String): String {
@@ -843,6 +866,22 @@ class AudioStore(
             if (!KEPT.matches(file.name) || file.parentFile?.name != FOLDER) return null
             return file.name.substringAfter('-').take(16)
         }
+
+        /** audio_store.AUDIO_TYPES: a song's recording by its file's ending, as a browser's <audio> plays it; none plays
+         * an AIFF. */
+        val AUDIO_TYPES: Map<String, String> = mapOf(
+            ".mp3" to "audio/mpeg", ".m4a" to "audio/mp4", ".mp4" to "audio/mp4", ".aac" to "audio/aac",
+            ".flac" to "audio/flac", ".ogg" to "audio/ogg", ".oga" to "audio/ogg", ".opus" to "audio/ogg",
+            ".wav" to "audio/wav", ".webm" to "audio/webm")
+
+        /** The type a browser plays the file [name] as ([AUDIO_TYPES]), or null. */
+        fun typeOf(name: String): String? =
+            name.substringAfterLast('.', "").ifEmpty { null }?.let { AUDIO_TYPES[".${Py.asciiLower(it)}"] }
+
+        /** audio_store.mark_of: the mark in the address a song's card gives of its recording (`v=`), another once the
+         * song's row names another file, or another time of it; no file is read. */
+        fun markOf(song: SongRow): String =
+            Canonical.sha256Hex("${song.audioPath}\u0000${((song.audioMtime ?: 0.0) * 1000).toLong()}".toByteArray()).take(16)
 
         /** audio_store.kept_in: the kept file [audioPath] names in the folder [store], as [store] spells it: a regular
          * file of that folder by a kept file's name, however the path spells the folder; null for any other. */

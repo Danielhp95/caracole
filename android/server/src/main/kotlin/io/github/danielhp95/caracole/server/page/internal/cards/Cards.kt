@@ -7,6 +7,7 @@ import io.github.danielhp95.caracole.core.inbox.HarmonicaFiles
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.keys.SafeName
+import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.py.Py
@@ -53,8 +54,8 @@ import java.time.Instant
  * kv), a purchase linked from Music/ (`audio_path`) and its YouTube route. For a song [computers] gives the computer's
  * card of (one the mirror lists as the phone holds it: PhonePageData's), those are the computer's card's
  * ([COMPUTERS]: `transpose`, `buy`, `youtube`, `youtubeSheet`, `sites`, and the files' exports by its `version`
- * entries), as are its `progressions` and `hanzi` while the phone has recorded none of its own, and its `autoAudio`
- * (never `here`) while the phone's own audio names none; any other song's card
+ * entries), as are its `progressions` and `hanzi` while the phone has recorded none of its own, and its `recording`
+ * ([elsewhere]: the computer's file) while the phone has none of the song; any other song's card
  * says what the phone knows.
  *
  * Reads only, through [db]; [now] is the buy list's time (fetch_due's ages), and the one a site's day looked is said
@@ -78,6 +79,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
         val toBuy = ToBuy.songsToBuy(db, songs, overrides, now, audio).mapTo(HashSet()) { it.id }
         val fromYoutube = videosByAudio()
         val given = givenNames()
+        val heard = heardIn()
         val met = lacuerdaVersions(if (only) songs.mapTo(HashSet()) { it.id } else null)
         val ug = ugVersions(songs)
         val made = songs.map { s ->
@@ -88,7 +90,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                  origins[s.id].orEmpty(), computer?.let(::exportsOf) ?: exports[s.id].orEmpty(),
                  computer?.let(::transposeOf) ?: pdfTranspose(s), met[s.id].orEmpty(), ug[s.id],
                  browsable[s.id], s.id in ukulele, !path.isNullOrEmpty() && path !in fromYoutube,
-                 autoAudio(s, path?.let(fromYoutube::get), given[s.id]))
+                 recording(s, path?.let(fromYoutube::get), given[s.id], heard[s.id]))
         }.map { LinkedHashMap<String, JsonElement>(it) }
         addPicks(songs, made)
         addSites(songs, made, origins, met)
@@ -110,12 +112,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                 ?.let { card["colourParts"] = it }
             (own?.get("partCount") ?: theirParts?.get("partCount")?.takeIf { it is JsonPrimitive && !it.isString && it.longOrNull != null })
                 ?.let { card["partCount"] = it }
-            val heard = computer?.get("autoAudio") as? JsonObject
-            val anAuto = card["auto"] == JsonPrimitive(true) || card["autoSheet"].let { it != null && it !is JsonNull }
-            if (card["autoAudio"] is JsonNull && anAuto && heard != null) {
-                // what the computer's auto sheet was made from, its file the computer's: never here
-                card["autoAudio"] = JsonObject(heard + ("here" to JsonPrimitive(false)))
-            }
+            if (card["recording"] is JsonNull) card["recording"] = elsewhere(computer?.get("recording"))
             if (song.id in chinese) {
                 val title = (card.getValue("title") as JsonPrimitive).content
                 val artist = (card.getValue("artist") as JsonPrimitive).content
@@ -180,7 +177,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
     private fun song(song: SongRow, names: Set<String>, key: SongKey?, forBuying: Boolean, sources: Map<String, String>,
                      origins: Map<String, String>, exports: Map<String, String>,
                      transpose: Long, lacuerda: List<JsonObject>, versions: UgVersions?, guitar: Map<String, String>?,
-                     ukulele: Boolean, purchase: Boolean, audio: JsonElement = JsonNull): Map<String, JsonElement> {
+                     ukulele: Boolean, purchase: Boolean, recording: JsonElement = JsonNull): Map<String, JsonElement> {
         val title = Normalize.cleanTitle(song.title)
         val status = if (song.key in overrides.ignore) "ignored" else song.status
         val ignored = status == "ignored"
@@ -211,7 +208,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
             "instruments" to JsonArray(instrumentsOf(names, ukulele).map(::JsonPrimitive)),
             "versions" to versionsData(versions, names, folderHref(song)),
             "autoSheet" to autoSheet(song, names),
-            "autoAudio" to if (auto) audio else JsonNull,  // autoAudio: what its auto sheet was made from
+            "recording" to recording,  // its audio, to play and to follow
             "source" to (files.firstOrNull { it["primary"] == JsonPrimitive(true) }?.get("source") ?: JsonNull),
             "links" to JsonArray(links),
             "buy" to JsonArray(buy),
@@ -487,29 +484,47 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
             .filter { it.first in ids }.toMap()
     }
 
-    /** youtube.Video, as a song's YouTube record keeps it: what library_page._auto_audio names. */
+    /** youtube.Video, as a song's YouTube record keeps it: what library_page._recording names. */
     private class Heard(val title: String, val id: String, val duration: Double?)
 
-    /** library_page._auto_audio: what a song's auto sheet was made from, for its drawer's row (the owner's card pass of
-     * 2026-12-01): a YouTube video's title, length and address ([video]), else its own file's name ([given],
-     * AudioStore's `audio:name:`, else the file's), length and whether it is on this device. Null for no audio. Its
-     * length in whole seconds, floored, as Python's `int()`. */
-    private fun autoAudio(song: SongRow, video: Heard?, given: String?): JsonElement {
-        val path = song.audioPath?.takeIf { it.isNotEmpty() } ?: return JsonNull
-        val own = song.durationMs?.takeIf { it != 0L }?.let { it / 1000.0 }
-        if (video != null) {
-            val seconds = video.duration?.takeIf { it != 0.0 } ?: own
-            val url = "https://www.youtube.com/watch?v=${video.id}"
-            return JsonObject(linkedMapOf("kind" to JsonPrimitive("youtube"),
-                "name" to JsonPrimitive(video.title.ifEmpty { url }),
-                "seconds" to (seconds?.let { JsonPrimitive(it.toLong()) } ?: JsonNull),
-                "href" to JsonPrimitive(url), "here" to JsonPrimitive(false)))
-        }
-        val file = File(path)
-        return JsonObject(linkedMapOf("kind" to JsonPrimitive("own"),
-            "name" to JsonPrimitive(given?.takeIf { it.isNotEmpty() } ?: file.name),
-            "seconds" to (own?.let { JsonPrimitive(it.toLong()) } ?: JsonNull),
-            "href" to JsonNull, "here" to JsonPrimitive(file.isFile)))
+    /** library_page._heard_in: what each song's auto version was heard in, by its record (`raw.audio_sha16`, "" in one
+     * older than those), and whether the phone heard it; null for one that keeps nothing heard. */
+    private fun heardIn(): Map<Long, Pair<String, Boolean>?> {
+        val own = db.kvGet("sync:id")?.ifEmpty { null }
+        val found = HashMap<Long, Pair<String, Boolean>?>()
+        db.query("SELECT song_id, json_type(raw, '$.heard'), json_extract(raw, '$.audio_sha16'), " +
+                     "json_type(raw, '$.audio_sha16'), json_extract(raw, '$.made_by'), json_type(raw, '$.made_by') " +
+                     "FROM versions v WHERE provider = 'auto' AND json_valid(raw) ORDER BY EXISTS (SELECT 1 FROM files f " +
+                     "WHERE f.version_id = v.id) DESC, id") { row ->
+            val by = if (row.text(5) == "text") row.text(4) else null
+            row.long(0)!! to (if ((row.text(1) ?: "null") == "null") null
+                              else (if (row.text(3) == "text") row.text(2)!! else "") to (by == null || by == own))
+        }.forEach { (id, said) -> if (id !in found) found[id] = said }
+        return found
+    }
+
+    /** library_page._recording: the song's recording, the one audio its row names, which its card plays and its auto
+     * chords' row names, field for field: a video's sound ([video]), a file you gave the phone ([given], its name) or a
+     * purchase; `src`, its address here with its mark (AudioStore.markOf); `heard`, the digest of the audio its auto
+     * version was heard in ([heard]) where that is this one. Null for none. Its length in whole seconds, floored. */
+    private fun recording(song: SongRow, video: Heard?, given: String?, heard: Pair<String, Boolean>?): JsonElement {
+        val file = File(song.audioPath?.takeIf { it.isNotEmpty() } ?: return JsonNull)
+        val own = AudioStore.givenSha16(song.audioPath)
+        val seconds = video?.duration?.takeIf { it != 0.0 }
+            ?: song.durationMs?.takeIf { it != 0L }?.let { it / 1000.0 }
+        val type = AudioStore.typeOf(file.name)
+        val url = video?.let { "https://www.youtube.com/watch?v=${it.id}" }
+        val same = heard != null && if (own != null && heard.first.isNotEmpty()) heard.first == own
+            else heard.second && song.autochordsMtime != null && song.autochordsMtime == song.audioMtime
+        return JsonObject(linkedMapOf(
+            "kind" to JsonPrimitive(if (video != null) "youtube" else if (own == null) "bought" else "given"),
+            "name" to JsonPrimitive(video?.let { it.title.ifEmpty { url!! } } ?: given?.ifEmpty { null } ?: file.name),
+            "seconds" to (seconds?.let { JsonPrimitive(it.toLong()) } ?: JsonNull),
+            "video" to (url?.let(::JsonPrimitive) ?: JsonNull),
+            "here" to JsonPrimitive(file.isFile),
+            "type" to (type?.let(::JsonPrimitive) ?: JsonNull),
+            "src" to (type?.let { JsonPrimitive("audio/song?song=${song.id}&v=${AudioStore.markOf(song)}") } ?: JsonNull),
+            "heard" to (if (same) JsonPrimitive(heard.first) else JsonNull)))
     }
 
     /** audio_store.given_name of every song at once: kv `audio:name:<id>`. */
@@ -587,6 +602,11 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                 emptySet()
             }
         }
+
+        /** Another library's card's [recording] on the phone's page: its file is not here, and its address is that
+         * library's. */
+        fun elsewhere(recording: JsonElement?): JsonElement = (recording as? JsonObject)
+            ?.let { JsonObject(it + mapOf("here" to JsonPrimitive(false), "src" to JsonNull)) } ?: JsonNull
 
         private fun json(value: Map<String, Map<String, String>>): JsonObject =
             JsonObject(value.mapValues { (_, table) -> JsonObject(table.mapValues { JsonPrimitive(it.value) }) })

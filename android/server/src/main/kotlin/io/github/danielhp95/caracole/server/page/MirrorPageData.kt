@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.mirror.Mirror
+import io.github.danielhp95.caracole.server.page.internal.cards.Cards
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -28,6 +29,7 @@ import java.nio.charset.CodingErrorAction
  *   the phone's, its `status` and `review` the phone's database's (`ignored` where the phone's overrides ignore it);
  * - a card of a song the phone hasn't got keeps the computer's, under a negative id of its own (-1, -2, … in the
  *   cards' order), which the served page makes no request of (`fetchable` false: [LibraryPage.withServer]);
+ * - a card's recording is the computer's file, not here (Cards.elsewhere);
  * - a card of a song the phone removed (a tombstone and no song, Songs.isRemoved) is left out, until a sync settles it;
  * - a song the computer's data has no card of, taken from a file, gets the card of the newest of the mirror's layers
  *   ([Mirror.layers]) that keeps a page of the song and whose library page (the file's start page) holds its
@@ -160,7 +162,7 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
                 val identity = identityOf(card)
                 if (identity != null && identity in phone.removed) continue
                 val song = identity?.let { phone.byKey[it] }
-                val remade = if (song != null) phoneCard(phone, card, song) else withId(card, --unknown)
+                val remade = notHere(if (song != null) phoneCard(phone, card, song) else withId(card, --unknown))
                 if (identity != null) {
                     identities.add(identity)
                     ids.putIfAbsent(identity, song?.id ?: unknown)
@@ -181,6 +183,10 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
     }
 
     private fun withId(card: JsonObject, id: Long) = JsonObject(LinkedHashMap(card).apply { put("id", JsonPrimitive(id)) })
+
+    /** Another library's [card], its recording not on this device. */
+    private fun notHere(card: JsonObject): JsonObject =
+        if ("recording" in card) JsonObject(card + ("recording" to Cards.elsewhere(card["recording"]))) else card
 
     /** The card of a song only the phone has: library_page._song's fields the phone knows, as it writes them of a
      * song with no key, no file's origin and no site, its files its `files` rows (vectors/web/library_page.json's
@@ -327,7 +333,7 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
                 f["name"] !is JsonPrimitive || !library((f["href"] as? JsonPrimitive)?.content)) return null
         }
         if ("lyricsFrom" in kept) kept["lyricsFrom"] = lyricsFrom(song)
-        return JsonObject(kept)
+        return notHere(JsonObject(kept))
     }
 
     /** A library with no song, for a phone with no mirror: the page's data as library_page.py's build makes it of a
@@ -392,7 +398,7 @@ class MirrorPageData(val mirror: Mirror?) : PageData, SongCards {
             "display" to ::isTextOrNull, "status" to ::isText, "review" to ::isBool, "added" to ::isTextOrNull,
             "key" to ::isTextOrNull, "key_source" to ::isTextOrNull, "transpose" to ::isInt, "lyrics" to ::isTextOrNull,
             "lyricsFrom" to ::isObjectOrNull, "auto" to ::isBool, "files" to ::isObjects, "instruments" to ::isTexts,
-            "versions" to ::isObjectOrNull, "autoSheet" to ::isObjectOrNull, "autoAudio" to ::isObjectOrNull,
+            "versions" to ::isObjectOrNull, "autoSheet" to ::isObjectOrNull, "recording" to ::isObjectOrNull,
             "source" to ::isTextOrNull,
             "links" to ::isObjects, "buy" to ::isObjects, "youtube" to ::isObjectOrNull,
             "youtubeSheet" to ::isBool, "lacuerda" to ::isObjectOrNull, "lacuerdaVersions" to ::isObjects,

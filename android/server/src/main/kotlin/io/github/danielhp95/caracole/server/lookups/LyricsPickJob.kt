@@ -39,10 +39,8 @@ import java.util.concurrent.CancellationException
  *   it in its own words (lyrics_pick.py's PHONE_NOT_HERE and PHONE_NOT_DOWNLOADED, read from audio_sheet.json: it has no nightly
  *   run); a sheet up to date of the
  *   audio as it is, run.py's UP_TO_DATE with no model; else the phone's own audio heard by [chords] (the lookups
- * queued meanwhile going first) and the sheet kept as AudioRunner keeps one ([AudioRunner.keepAutoSheet]), or, where
- * that audio is the phone's download of a YouTube video (YouTubeAudio.youtubeAudio, run.py's `youtube_audio`), as the
- * YouTube job keeps one ([AudioRunner.keepVideoSheet]: the video credited, `raw.youtube`, its address), that audio let
- * go after the pages (§5.4);
+ *   queued meanwhile going first) and the sheet kept as the audio job keeps one ([AudioRunner.keepSheet]: of a YouTube
+ *   video's sound, YouTubeAudio.youtubeAudio, the video credited), that sound let go after the pages (§5.4);
  * - `pdf` and `pages`: the song's pages (PhoneParts.pages, PhoneRender), get.py's words for a caracole that makes no
  *   PDF, [LookupWords.LIBRARY_PAGE].
  *
@@ -243,11 +241,8 @@ internal class LyricsPickJob(
             if (s.audioPath != audio.path) throw Stop(AudioRunner.AUDIO_CHANGED.replace("{display}", s.display))
             // run.py `_generate`: audio the phone took from YouTube is kept as the YouTube job keeps its sheet.
             val video = YouTubeAudio.youtubeAudio(db, s)
-            val (ended, info) = if (video != null) {
-                AudioRunner.keepVideoSheet(parts, models!!, names, db, s, heard, audio, Stamps.of(now), video)
-            } else {
-                AudioRunner.keepAutoSheet(parts, store!!, models!!, names, db, s, heard, audio, Stamps.of(now))
-            }
+            val (ended, info) = AudioRunner.keepSheet(parts, store!!, models!!, names, db, s, heard, audio, Stamps.of(now),
+                                                      video)
             videoKept = video != null
             models.forget(audio)
             again(db)

@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.server.lookups
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.OverridesError
@@ -17,6 +18,7 @@ import io.github.danielhp95.caracole.core.lookup.SiteStages
 import io.github.danielhp95.caracole.core.lookup.SongPages
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
 import io.github.danielhp95.caracole.core.py.PyFormat
+import io.github.danielhp95.caracole.core.youtube.Video
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.jobs.CommandExit
 import io.github.danielhp95.caracole.server.jobs.JobContext
@@ -25,9 +27,7 @@ import io.github.danielhp95.caracole.viewer.autochords.AudioUnreadable
 import io.github.danielhp95.caracole.viewer.autochords.ChordModels
 import io.github.danielhp95.caracole.viewer.autochords.ChordsUnavailable
 import io.github.danielhp95.caracole.viewer.autochords.Heard
-import io.github.danielhp95.caracole.viewer.autochords.Maker
 import io.github.danielhp95.caracole.viewer.autochords.Relay
-import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.CancellationException
@@ -37,8 +37,8 @@ import java.util.concurrent.CancellationException
  * `_Sheet` and audio_sheet.py's `_AudioSheet` share it): the stages song, audio, lyrics, vocals, words, chords, pdf and
  * pages, each said as it starts and ends; every stage but the audio the same for a sheet from an audio file the owner
  * gave ([AudioRunner]) and for one from a YouTube video ([YouTubeSheetRunner]), which says where the audio comes from
- * ([audio]), whose the song still is ([stillOursHere]), what the song stage notes ([found]), and who made the sheet
- * ([maker], [source], [video]).
+ * ([audio]; a video's sound its [video], which the sheet credits), whose the song still is ([stillOursHere]) and what
+ * the song stage notes ([found]).
  *
  * The shared stages: `song`, found by its identity key or added ([album], [duration]), refused ignored (and as
  * [stillOurs] says; a human sheet no refusal since the owner's choice of 2026-12-04, the auto sheet made beside it), in
@@ -50,7 +50,8 @@ import java.util.concurrent.CancellationException
  * command's last line is the computer's ("No sheet made: …." with exit 1, else "Done in N s: …").
  */
 internal abstract class StagedSheet(
-    val parts: PhoneParts, val chords: ChordModels, val context: JobContext, val artist: String, val title: String,
+    val parts: PhoneParts, val store: AudioStore, val chords: ChordModels?, val context: JobContext, val artist: String,
+    val title: String,
     val names: () -> Map<String, String>, val readOverrides: (Db) -> Overrides, val stages: SiteStages,
     val hold: (() -> Heard) -> Heard, val problem: () -> String?,
 ) {
@@ -70,6 +71,7 @@ internal abstract class StagedSheet(
     protected var kept: File? = null  // the file the audio stage kept as the song's audio
     protected var sheetKept = false  // the chords stage left the song a sheet of this audio, whatever it said after
     protected var keptLength: Double? = null
+    protected var video: Video? = null  // the video the audio is the sound of; null for a file the owner gave
 
     /** The job refused, said in the song stage, the stages not ended skipped (staged.py `_refuse`). */
     class Stop(message: String) : Exception(message)
@@ -87,17 +89,16 @@ internal abstract class StagedSheet(
     /** The job's own rule of whose the song still is, after `_unsheeted`: a [Stop] to end the job there. */
     protected open fun stillOursHere(db: Db, s: SongRow) {}
 
+    /** The job's song as it is before the song stage finds it ignored, or adds it (null: not in the library): a [Stop]
+     * to refuse it with nothing written. */
+    protected open fun known(s: SongRow?) {}
+
     /** What the song stage says once [s] is found ([said]: in the library, or added), in the job's write; a [Stop] to
      * refuse it. */
     protected open fun found(db: Db, s: SongRow, said: String): String = said
 
-    /** The sheet's maker, the credit line after the song's name, and the video, as run.py's `_keep` keeps them. */
-    protected abstract fun maker(db: Db, s: SongRow, audio: File): Maker
-    protected open fun source(): String? = null
-    protected open fun video(): JsonObject? = null
-
-    /** The auto version's address: the audio's file (run.py's `_keep`), or the video's. */
-    protected open fun versionUrl(audio: File): String = "file://" + audio.absolutePath
+    /** How the command's last line begins for a job that didn't do what it was asked. */
+    protected open val refusal: String get() = Words.text("refused")
 
     /** Whether the song's auto sheet was made of the audio the audio stage gave (run.py `_skip_reason`: its
      * `autochords_mtime` the audio's `audio_mtime`); a job may know it otherwise (YouTubeSheetRunner: a sheet of the
@@ -198,7 +199,7 @@ internal abstract class StagedSheet(
     /** The command's last line, and its exit status (commands/_common.staged_end). */
     private fun end() {
         val stopped = refused ?: failed ?: bug?.let { "a bug in caracole ($it)" }
-        if (stopped != null) throw CommandExit(1, "${Words.text("refused")}: ${stopped.trimEnd('.')}.")
+        if (stopped != null) throw CommandExit(1, "$refusal: ${stopped.trimEnd('.')}.")
         val sent = requests.filterValues { it != 0 }.entries.joinToString(", ") { (p, n) -> sent(p, n) }
         val seconds = PyFormat.fixed(parts.pacing.monotonic() - started, 1)
         context.say("Done in $seconds s" + if (sent.isNotEmpty()) ": $sent." else ", asking nothing.")
@@ -235,9 +236,10 @@ internal abstract class StagedSheet(
     private fun findSong(db: Db): String {
         parts.store.ensureCurrentKeys(db)
         val key = Normalize.identityKey(artist, title)
+        val known = Songs.byKey(db, key).also(::known)
         if (key in overrides.ignore) throw Stop(Words.text("ignored").replace("{display}", display))
         var said = Words.text("in_book")
-        val found = Songs.byKey(db, key) ?: run {
+        val found = known ?: run {
             said = LookupWords.ADDED
             // As the computer's song holds it: its wanted.txt line (format_duration, whole seconds) read back.
             val ms = duration?.takeIf { it >= 1 }?.let { (PyFormat.roundHalfEven(it * 1000) + 500) / 1000 * 1000 }
@@ -336,6 +338,7 @@ internal abstract class StagedSheet(
         readAgain()
         parts.database.writeBlocking { db -> upToDate(db) }?.let { return it }
         val audio = kept ?: return fail(Words.text("no_audio"))
+        val chords = chords!!
         val heard = try {
             // The models' files held while they hear (ModelsRunner.holding), asked about again under them: a
             // remove after the job was queued fails it here, in the one answer's words.
@@ -371,6 +374,13 @@ internal abstract class StagedSheet(
         }
     }
 
+    /** The file's length as the store's reader has it, else none. */
+    protected fun lengthOf(file: File): Double? = try {
+        store.formatAndLength(file).second
+    } catch (_: Exception) {
+        null
+    }
+
     /** What the models heard, once they did, before the sheet is laid out. */
     protected open fun heard(heard: Heard) {}
 
@@ -398,16 +408,15 @@ internal abstract class StagedSheet(
         return "done" to AudioRunner.holds(Versions.get(db, now.versionId)!!.raw)
     }
 
-    /** run.py's `_generate` past the models and `_keep` (AudioRunner.keepAutoSheet, with this job's [maker],
-     * [versionUrl], [source] and [video]): the sheet laid out from what was heard, over the song's lyrics now, kept
-     * under the song's one auto version, the song found, its info.json, then its `autochords_mtime` last; the chords
-     * stage's end. */
+    /** run.py's `_generate` past the models and `_keep` (AudioRunner.keepSheet: the sheet of a video's sound credits
+     * its [video]): the sheet laid out from what was heard, over the song's lyrics now, kept under the song's one auto
+     * version, the song found, its info.json, then its `autochords_mtime` last; the chords stage's end. */
     private fun keepSheet(db: Db, heard: Heard, audio: File): Pair<String, String> {
         val s = again(db)
         stillOurs(db, s)
-        val (ended, info) = AudioRunner.keepAutoSheet(parts, db, s, heard, stamp, maker(db, s, audio), versionUrl(audio),
-                                                      source(), video(), asked = !context.automatic)
-        // Kept only now, the song's `autochords_mtime` its audio's (keepAutoSheet's last write): a write before it that
+        val (ended, info) = AudioRunner.keepSheet(parts, store, chords!!, names, db, s, heard, audio, stamp, video,
+                                                  asked = !context.automatic)
+        // Kept only now, the song's `autochords_mtime` its audio's (keepSheet's last write): a write before it that
         // fails leaves the checkpoints (the chords stage's `finally`), for Try again, which finds no sheet of this audio
         // yet.
         sheetKept = true

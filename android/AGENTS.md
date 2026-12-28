@@ -2168,16 +2168,16 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   texts and reads, `given_file` over trees, and `merge`; AudioStoreTest (each of a cut-off keep's states, a stage of
   100 MiB under an allocation bound) and LibraryRoutesTest's removal.
 
-- AudioRoutes' `GET /audio/song?song=ID` is audio_routes.song_audio: the song's own audio file by its record
-  (`audio_path`, the phone's store's), never a path from the request, never YouTube's (`youtubeAudios`, kv
-  `youtube:<id>`), 403 to `Sec-Fetch-Site: cross-site`, whole (Body.FromFile) or one `Range` of it (206, 1 MiB at
+- AudioRoutes' `GET /audio/song?song=ID&v=…` is audio_routes.song_audio: the song's recording by its record
+  (`audio_path`, the phone's store's or a video's sound), never a path from the request, 403 to `Sec-Fetch-Site:
+  cross-site`, whole (Body.FromFile) or one `Range` of it (206, 1 MiB at
   most, sized by the bytes read; several: the whole file; a number past a Long's read as Python's int would be; 416
-  past its end or what is there now, no audio type), `no-store`; 404 no song, no audio of its own, or gone before or
-  as it is read (AudioSongRouteTest; its `measure` the tests' hook). The
-  served page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `autoAudio` is
-  library_page._auto_audio, held by the cards vectors (vectors/web/cards_full.jsonl: a YouTube video's, a file given
-  to the other caracole's); a song the phone holds as the computer does takes the computer's card's while its own
-  audio names none (no sync carries `audio_path`), `here` false: its file is the computer's.
+  past its end or what is there now, no audio type), `no-store`; 404 no song, no recording, another's mark
+  (`AudioStore.markOf`), or gone before or as it is read (AudioSongRouteTest; its `measure` the tests' hook). The
+  served page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `recording` is
+  library_page._recording, held by the cards vectors (vectors/web/cards_full.jsonl: a video's, files given, purchases,
+  each heard in its own way). No sync carries `audio_path`: a song with none on the phone shows the computer's card's
+  (`Cards.elsewhere`: `here` false, no `src`, the file and the address being the computer's).
 
 ### A sheet from an audio file on the phone
 
@@ -2192,6 +2192,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   here: …", exit 1; the upload read as the command reads it (its staged record, or the kept file its marker names),
   the store's refusal exit 2 (400) or 1, the disk's "can't read the upload: …" exit 1. `--song` is required: the
   routes always give it.
+- The recording alone, as the command does each: `--linked` in the upload's place (the sheet from the recording the
+  song has here: a song with none refused by `StagedSheet.known` before one is added; of a video's sound the sheet
+  credits the video, `StagedSheet.video`), `--only-keep` (the stages song, audio and pages, no models asked for, so any
+  phone does it; no `--progress`: its stages are lines, `AudioRunner.Lines`) and `--remove` (`AudioStore.letGo` of a
+  given file, `YouTubeAudio.letGo` of a video's sound, with no "none" under `[youtube]`: a sync would carry it to the
+  computer, whose recording stays, and the automatic pass takes only a song with no sheet). `AudioRunner.keepSheet` is
+  the one keep of a sheet, the staged jobs' and the lyrics pick's. audio_sheet.jsonl holds the first two to Python's.
 - song (found or `LibraryStore.add` with the file's album and length, that length in whole seconds as the computer's
   song holds it, its wanted.txt line's (`StagedSheet.findSong`; audio_sheet.jsonl's file not of whole seconds), get.py's `ADDED`; refused ignored, a human
   sheet no refusal since the owner's choice of 2026-12-04: the auto sheet made beside it, `AudioRunner.notOurs`'

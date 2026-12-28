@@ -432,7 +432,8 @@ def test_caracole_serves_library_page_offers_the_lyrics_search(cfg, conn):
 
 def test_the_served_page_says_whether_a_sheet_can_be_made_from_an_audio_file(conn, cfg, tmp_path, monkeypatch):
     # Served alone, after the transcriptions: whether this caracole makes chords of a file (auto-chords and its model
-    # files: no YouTube, no yt-dlp), why not, and the most an upload takes; the "+" and the cards read it.
+    # files: no YouTube, no yt-dlp), why not, and the most an upload takes, also where none are made: a file is still
+    # a song's recording, to play; the "+" and the cards read it.
     from dataclasses import replace
 
     import caracole.youtube_fetch as yf
@@ -443,8 +444,8 @@ def test_the_served_page_says_whether_a_sheet_can_be_made_from_an_audio_file(con
     monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
     html = build_library_page(conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok"))
     served = data_of(html)["server"]
-    assert served["audio"] == {"ok": False, "why": "auto-chords isn't installed", "limit": 0, "too_big": "",
-                               "video_limit": 0, "video_too_big": ""}
+    assert served["audio"] == {"ok": False, "why": "auto-chords isn't installed", "limit": AUDIO_MAX,
+                               "too_big": TOO_BIG, "video_limit": 0, "video_too_big": VIDEO_TOO_BIG}
     assert list(served)[-2:] == ["audio", "lyricsSearch"]
     monkeypatch.setattr(yf, "autochords_missing", lambda: [])
     files = {"btc_weights": tmp_path / "btc.pt", "beat_checkpoint": tmp_path / "final0.ckpt"}

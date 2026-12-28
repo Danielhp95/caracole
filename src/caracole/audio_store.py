@@ -791,6 +791,14 @@ def given_sha16(audio_path: str | None) -> str | None:
     return path.name.split("-", 1)[1][:16]
 
 
+def mark_of(song: Song) -> str:
+    """The mark in the address a song's card gives of its recording (``GET /audio/song?song=&v=``): another once the
+    song's record names another file, or another time of it (``audio_path``, ``audio_mtime``), and no file read. So a
+    phone that asks by a card it got at its last sync never gets another recording than the one it says."""
+    said = f"{song.audio_path}\0{int((song.audio_mtime or 0) * 1000)}"
+    return hashlib.sha256(said.encode("utf-8", "surrogateescape")).hexdigest()[:16]
+
+
 def uploaded(cfg: Config, song: Song) -> Path | None:
     """The file you gave the song, when its audio is one (a kept file of the folder), else None: a purchase,
     YouTube's audio, or none."""

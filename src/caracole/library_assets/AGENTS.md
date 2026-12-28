@@ -862,10 +862,13 @@ It is rows.js's, shared by both pages:
     song with no lyrics has in that row's place "Lyrics not found" muted and Search manually, its summary, which opens
     the fields (`lyricsPanel`, `details.lyrics-missing`, web/lyrics_routes.py's; the owner's pick of 2026-12-04,
     test_web_page_lyrics_search.py);
-  - a sheet from a video or an audio file is one row, Make a sheet (library.js `makeSheet`, `.make-open`: its line
-    "From YouTube or a file", or the one offered), whose dialog (`dialog.audio-sheet.make-sheet`, in
-    the card so each form's line is its song's) holds the video's field and Make sheet, "or", Choose an audio file
-    (which closes it and opens the "+"'s chooser for the song) and what the sheet is made of (`sheetWords`); a step of
+  - a sheet from the song's recording, a video or an audio file is one row, Make a sheet (library.js `makeSheet`,
+    `.make-open`: its line names those offered, "From YouTube or a file"), whose dialog
+    (`dialog.audio-sheet.make-sheet`, in the card so each form's line is its song's) holds Use its recording
+    (`offersOwn`: one here that its auto chords weren't heard in; `/audio` with `linked`), the video's field and Make
+    sheet, Choose an audio file (which closes it and opens the "+"'s chooser for the song), "or" between them, and what
+    the sheet is made of (`sheetWords`); where this caracole makes no chords, the row only keeps a file (`keepRecording`,
+    Add a recording; `/audio` with `keep`); a step of
     history while open (`{ make: 1 }`, search's marker beside it in search mode), closed by ×, Escape, Back and a form
     sent (`postInPlace`'s `before`, so the line takes the focus) (test_web_page_youtube.py, test_web_page_audio.py);
     for any song not ignored (the owner's choice of 2026-12-04), a song with a human sheet (`hasSheet`, by its `files`)
@@ -942,8 +945,14 @@ It is rows.js's, shared by both pages:
     (`asDefault(acts.clear("Default"))`, `/versions/clear`); a pin on the pick, or with it not kept, unpins from its ✓
     ("✓ Default", "✓ Unpin"); LaCuerda's rows no Use under a pin; "+N on UG" (`.drawer-rest`) with
     Fetch them; a file a row with its own ⬇; the downloads last, ⬇ chips with no lead;
-  - the auto chords row (`autoRows`, from the card's `autoAudio`, library_page.py `_auto_audio`, the phone's
-    Cards.kt): no Use (no command makes an auto sheet the one in use); a YouTube video's title, length and "video ↗";
-    audio of the song's own, its name and length, with ▶ (`acts.play`, library.js `playButton`: one `<audio>` for the
-    page, `audio/song?song=<id>`, the served policy's `media-src 'self'`; ❚❚ while it plays) where it is `here`, else
-    "not on this device" (test_web_audio_play.py).
+  - the auto chords row (`autoRows`): no Use (no command makes an auto sheet the one in use); named by the recording it
+    was heard in, with its length and mark, where that is still the song's (the card's `recording.heard`), else "Auto
+    chords";
+  - the song's recording is a tile of its own (docs/superpowers/specs/2026-12-27-play-the-recording-design.md), right
+    after the sheet, from the card's `recording` (library_page.py `_recording`, the phone's Cards.kt: `kind`, `name`,
+    `seconds`, `video`, `here`, `type`, `src`, `heard`), on the served page alone (`acts.play`): its body a button that
+    plays and pauses (library.js `playRecording`: one `<audio>` for the page, `src` asked for at the first press, the
+    served policy's `media-src 'self'`; a card made again finds it playing and says so), not made to play where the file
+    isn't `here` or no browser plays its `type`, its line saying which; never folded away as a tile of versions is; its
+    drawer the video and Remove (`acts.unrecord`, `/audio/remove`), none of a bought one (test_web_audio_play.py,
+    test_web_page_audio.py);

@@ -4,12 +4,18 @@ import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.library.Kept
+import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.lookup.LookupWords
 import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.core.youtube.Record
+import io.github.danielhp95.caracole.core.youtube.Records
+import io.github.danielhp95.caracole.core.youtube.Video
+import io.github.danielhp95.caracole.core.youtube.YouTubeAudio
 import io.github.danielhp95.caracole.server.PhoneParts
+import io.github.danielhp95.caracole.server.jobs.Command
 import io.github.danielhp95.caracole.server.jobs.CommandRunner
 import io.github.danielhp95.caracole.server.jobs.Commands
 import io.github.danielhp95.caracole.server.jobs.Job
@@ -112,15 +118,15 @@ class AudioRunnerTest {
         }
     }
 
-    private fun spec(key: String = JobCommands.AUDIO_SHEET + "calla-lake/river-road"): JobSpec {
-        val commands = JobCommands.audioSheetSteps(display, upload)
+    private fun spec(commands: List<Command>, key: String = JobCommands.AUDIO_SHEET + "calla-lake/river-road"): JobSpec {
         return JobSpec("Sheet from an audio file: $display", key, "song", JobCommands.stages(commands.map { it.args }),
                        display = display, commands = commands)
     }
 
-    private fun run(phone: Phone, runner: AudioRunner): Job = runBlocking {
+    private fun run(phone: Phone, runner: AudioRunner,
+                    commands: List<Command> = JobCommands.audioSheetSteps(display, upload)): Job = runBlocking {
         phone.runners[AudioRunner.COMMAND] = runner
-        val job = phone.queue.submit(spec()).first
+        val job = phone.queue.submit(spec(commands)).first
         withTimeout(60_000) { phone.queue.await(job.id) }
     }
 
@@ -247,6 +253,90 @@ class AudioRunnerTest {
         assertEquals(Job.FAILED, job.state)
         assertEquals("error: " + AudioStore.WORDS.getValue("gone"), job.steps.single().output.single())
         assertEquals(1, job.steps.single().code)
+    }
+
+    // --- the recording alone ------------------------------------------------------------------------------------------
+
+    private fun song(phone: Phone) = phone.database.read { db -> Songs.byKey(db, "calla-lake/river-road")!! }
+
+    /** A video's sound as the phone keeps one: a file of `cache/youtube/`, the song's audio by its record. */
+    private fun videosSound(phone: Phone, video: Video): File {
+        val folder = YouTubeAudio.folder(File(phone.parts.stateDir, "cache")).apply { mkdirs() }
+        val file = File(folder, YouTubeAudio.name(song(phone).id, video.id, ".m4a"))
+        file.writeBytes(staged.entries.first { it.key.endsWith(".m4a") }.value)
+        phone.database.writeBlocking { db ->
+            Versions.updateSong(db, song(phone).id, mapOf("audio_path" to file.path, "audio_mtime" to 5.0))
+            Records.save(db, song(phone).id, Record(video = video, source = "pasted", audio = file.path))
+        }
+        return file
+    }
+
+    /** A file only kept (`--only-keep`, the card's Only keep it) needs no way to hear, and its stages, which the job
+     * lists none of, are said as `caracole audio` says them with no `--progress`. */
+    @Test fun aFileOnlyKeptIsTheSongsRecordingOnAPhoneThatHearsNoChords() {
+        val phone = phone()
+        val job = run(phone, AudioRunner(phone.parts, null, phone.store), JobCommands.audioKeepSteps(display, upload))
+        assertEquals(Job.DONE, job.state, "${job.steps.single().output}")
+        assertEquals(listOf("Song: in the library.", "Audio: kept as its audio: M4A, 3:33.",
+                            "Pages: ${LookupWords.LIBRARY_PAGE}."), job.steps.single().output.dropLast(1))
+        assertTrue(job.stages.isEmpty())
+        assertTrue(phone.store.uploaded(song(phone))!!.isFile)
+        assertFalse(autoSheet(phone))
+    }
+
+    @Test fun aSheetFromTheVideosSoundTheSongHasCreditsTheVideo() {
+        val phone = phone()
+        val video = Video("abc123def45", "River Road (live)", "Calla Lake", 213.0)
+        val file = videosSound(phone, video)
+        val models = Models()
+        val job = run(phone, AudioRunner(phone.parts, models, phone.store, problem = { null }),
+                      JobCommands.audioSheetSteps(display))
+        assertEquals(Job.DONE, job.state, "${job.steps.single().output}")
+        assertEquals("done" to "the recording it has: River Road (live)", ends(job)["audio"])
+        assertEquals(listOf(file), models.heardOf.toList())
+        val version = phone.database.read { db -> Versions.get(db, 1)!! }
+        assertEquals(video, Records.videoOf(version.raw["youtube"]))
+        assertEquals(video.url, version.url)
+        assertEquals(file.path, song(phone).audioPath)
+        assertTrue(file.isFile)
+    }
+
+    /** Remove: the file goes, the sheet made of it stays; a second one finds nothing. A video's sound goes the same
+     * way, and `[youtube]` isn't told "none", which a sync would take to the computer. */
+    @Test fun aRecordingLetGoOfLeavesItsSheet() {
+        val phone = phone()
+        val runner = AudioRunner(phone.parts, Models(), phone.store, problem = { null })
+        run(phone, runner)
+        val given = phone.store.uploaded(song(phone))!!
+        fun remove(): List<String> {
+            val job = run(phone, runner, JobCommands.audioRemoveSteps(display))
+            assertEquals(Job.DONE, job.state, "${job.steps.single().output}")
+            return job.steps.single().output
+        }
+        assertEquals(listOf("Removed Calla Lake - River Road's recording: river road.m4a."), remove())
+        assertFalse(given.exists())
+        assertNull(song(phone).audioPath)
+        assertNull(phone.database.read { it.kvGet(AudioStore.NAME_KEY + song(phone).id) })
+        assertTrue(autoSheet(phone))
+        assertEquals(listOf("Nothing to remove: Calla Lake - River Road has no recording."), remove())
+        val sound = videosSound(phone, Video("abc123def45", "", "", null))
+        assertEquals(listOf("Removed Calla Lake - River Road's recording: https://www.youtube.com/watch?v=abc123def45."), remove())
+        assertFalse(sound.exists())
+        phone.database.read { db ->
+            assertNull(Records.load(db, song(phone).id).audio)
+            assertTrue(Overrides.read(db).youtube.isEmpty())
+        }
+    }
+
+    @Test fun theCommandTakesOneOfAnUploadTheRecordingItHasAndARemoval() {
+        val phone = phone()
+        for (args in listOf(listOf("--upload=$upload", "--linked"), listOf("--linked", "--remove"), emptyList(),
+                            listOf("--linked", "--only-keep"))) {
+            val job = run(phone, AudioRunner(phone.parts, Models(), phone.store, problem = { null }),
+                          listOf(Command("Audio", listOf("audio", "--progress") + args + "--song=$display")))
+            assertEquals(2, job.steps.single().code, "$args: ${job.steps.single().output}")
+        }
+        assertFalse(phone.store.gone(upload))
     }
 
     // --- the whole way, and lookups going first ----------------------------------------------------------------------

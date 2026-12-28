@@ -33,6 +33,20 @@
    "The library page"
   ]
  ],
+ "keep_stages": [
+  [
+   "song",
+   "Find the song"
+  ],
+  [
+   "audio",
+   "Your audio file"
+  ],
+  [
+   "pages",
+   "The library page"
+  ]
+ ],
  "steps": [
   "setting up the models",
   "hearing the chords",
@@ -60,6 +74,11 @@
   "given_before": "the file given before",
   "cant_keep": "can't keep {what}: {why}",
   "the_upload": "the upload",
+  "youtubes": "YouTube's audio",
+  "the_one_it_has": "the recording it has: {name}",
+  "no_recording": "{display} has no recording",
+  "nothing_there": "Nothing to remove: {display} has no recording.",
+  "bought": "{display}'s recording is the one you bought, {file} in Music/, which caracole never touches: move it out of there",
   "ignored": "{display} is ignored (overrides.toml)",
   "has_sheet": "{display} already has a sheet",
   "in_book": "in the library",
@@ -81,7 +100,9 @@
   "no_sheet": "no sheet",
   "relay_failed": "its auto sheet couldn't be laid out again over its words (see the log)",
   "no_chords": "caracole makes no sheet from an audio file here: {problem}",
-  "refused": "No sheet made"
+  "refused": "No sheet made",
+  "not_kept": "Not kept",
+  "removed": "Removed {display}'s recording: {name}."
  },
  "pdf": {
   "no_pdfs": "no PDFs on this caracole",

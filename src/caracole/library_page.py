@@ -627,17 +627,16 @@ def audio_member(cfg: Config) -> dict[str, Any]:
     (``why``, in a few words), and the most an upload takes (``limit``, ``audio_store.AUDIO_MAX``; 0 where none is
     taken), and the upload route's words for a file past it (``too_big``, ``audio_store.TOO_BIG``, which the page
     says before sending one); a video's the same (``video_limit``, ``VIDEO_MAX``, 0 where no ffmpeg takes the sound out
-    of one; ``video_too_big``). Where it is, the bar has its "+" and a song's card Sheet from an audio file… (library.js ``audioSheet``).
+    of one; ``video_too_big``). Where it is, the bar has its "+" and a song's card a sheet from a file (library.js
+    ``audioSheet``); where it isn't, a file is still taken as a song's recording, to play (``keepRecording``).
     The phone's (LibraryPage.kt) is the same shape, its ``why`` the phone's own (Phone.audioProblem)."""
     from caracole import video
     from caracole.audio_store import AUDIO_MAX, TOO_BIG, VIDEO_MAX, VIDEO_TOO_BIG
     from caracole.youtube_fetch import autochords_problem, autochords_reason
 
     problem = autochords_problem(cfg)
-    if problem is not None:
-        return {"ok": False, "why": autochords_reason(problem), "limit": 0, "too_big": "", "video_limit": 0,
-                "video_too_big": ""}
-    return {"ok": True, "why": None, "limit": AUDIO_MAX, "too_big": TOO_BIG,
+    return {"ok": problem is None, "why": None if problem is None else autochords_reason(problem),
+            "limit": AUDIO_MAX, "too_big": TOO_BIG,
             "video_limit": VIDEO_MAX if video.programs(cfg) else 0, "video_too_big": VIDEO_TOO_BIG}
 
 
@@ -655,8 +654,8 @@ def assemble_page(data: Mapping[str, Any] | str, controls: WebControls | None, *
     ``library_name``, the configured name (``Config.library_name``).
     """
     # The page caracole serve serves may also ask it how its requests go (connect-src), show the thumbnail of a
-    # video it suggests for a search (img-src 'self': web/youtube_routes.py's) and play a song's own audio from its
-    # card's drawer (media-src 'self': web/audio_routes.py's GET /audio/song); the file can't.
+    # video it suggests for a search (img-src 'self': web/youtube_routes.py's) and play a song's recording from its
+    # card (media-src 'self': web/audio_routes.py's GET /audio/song); the file can't.
     csp = (_CSP.replace("__FORMS__", "'self'; connect-src 'self'")
            .replace("img-src data:", "img-src data: 'self'; media-src 'self'")
            if controls is not None else _CSP.replace("__FORMS__", "'none'"))
@@ -705,6 +704,7 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
     from_youtube = videos_by_audio(conn)  # the audio caracole took from YouTube: any other linked is a purchase
     given = {int(k.removeprefix(NAME_KEY)): v for k, v in conn.execute(
         "SELECT key, value FROM kv WHERE key LIKE ?", (f"{NAME_KEY}%",)) if k.removeprefix(NAME_KEY).isdigit()}
+    heard = _heard_in(conn)
     asked = None if songs is None else {s.id for s in songs}  # a card or a few: their rows alone
     met = _lacuerda_versions(conn, asked)
     ug = _ug_versions(conn, cfg, overrides, library)
@@ -714,7 +714,7 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
                    transpose=pdf_transpose(conn, overrides, s), lacuerda=met.get(s.id, []),
                    versions=ug.get(s.id), guitar=browsable.get(s.id), ukulele=s.id in ukulele,
                    purchase=bool(s.audio_path) and s.audio_path not in from_youtube,
-                   audio=_auto_audio(s, from_youtube.get(s.audio_path or ""), given.get(s.id)))
+                   recording=_recording(s, from_youtube.get(s.audio_path or ""), given.get(s.id), heard.get(s.id)))
              for s in library]
     _add_picks(conn, library, cards)
     _add_sites(conn, cfg, library, cards, now, origins=origins, lacuerda=met, youtube=youtube)
@@ -1054,7 +1054,7 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
           origins: dict[str, str] | None = None, exports: Mapping[str, str] | None = None,
           transpose: int = 0, lacuerda: list[dict[str, Any]] | None = None,
           versions: _UgVersions | None = None, guitar: Mapping[str, str] | None = None,
-          ukulele: bool = False, purchase: bool = False, audio: dict[str, Any] | None = None) -> dict[str, Any]:
+          ukulele: bool = False, purchase: bool = False, recording: dict[str, Any] | None = None) -> dict[str, Any]:
     """One song's data; ``for_buying`` when the to-do page's buy list holds it (``todo.songs_to_buy``),
     ``sources`` the site each file caracole downloaded for it came from, by name, and ``youtube`` where the song stands on the YouTube route.
 
@@ -1072,7 +1072,7 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
     one (``_auto_sheet``), the sheet drawer's auto part. ``purchase``: its audio is a purchase linked from Music/,
     which auto-chords works from; ``youtubeSheet``, whether a sheet from a YouTube video is for it (not ignored, no
     purchase: web/youtube_routes.py; a human sheet no matter since the owner's choice of 2026-12-04, the auto sheet made
-    beside it), which its served card offers.
+    beside it), which its served card offers. ``recording``: the audio it has, whatever sheets (``_recording``).
     """
     title = clean_title(song.title)
     status = "ignored" if song.key in overrides.ignore else song.status
@@ -1102,7 +1102,7 @@ def _song(library_dir: Path, song: Song, overrides: Overrides, key: SongKey | No
         "instruments": instruments_of(names, ukulele=ukulele),  # what it holds for one instrument: its line's buttons
         "versions": _versions_data(versions, names, _folder_href(library_dir, song)),  # UG's: kept, and counted
         "autoSheet": _auto_sheet(library_dir, song, names),
-        "autoAudio": audio if any(n in names for n in _AUTO_SHEETS) else None,  # _auto_audio: what it was made from
+        "recording": recording,  # its audio, to play and to follow
         "source": next((f["source"] for f in files if f["primary"]), None),  # where its sheet came from
         "links": links,
         "buy": buy,
@@ -1161,22 +1161,52 @@ def _auto_sheet(library_dir: Path, song: Song, names: set[str]) -> dict[str, Any
                       for n, label in _AUTO_FILES if n in names]}
 
 
-def _auto_audio(song: Song, video: Any, given: str | None) -> dict[str, Any] | None:
-    """What a song's auto sheet was made from, for its drawer's row (the owner's card pass of 2026-12-01), from the
-    song's audio (``audio_path``): a YouTube video's title, length and address (``video``, youtube_fetch's
-    ``videos_by_audio``), else its own file's name (``given``, audio_store's ``NAME_KEY``, else the file's), length
-    and whether it is on this device (``here``: GET /audio/song plays it). None for a song with no audio; the card
-    holds it only beside an auto sheet. Its length in whole seconds, floored, the phone's too."""
+def _heard_in(conn: sqlite3.Connection) -> dict[int, tuple[str, bool]]:
+    """What each song's auto version was heard in (``versions.auto_version_of``'s, of every song at once), by its
+    record: the first 16 hex digits of its audio's SHA-256 ("" in a record older than those), and whether this caracole
+    heard it. None for one that keeps nothing heard."""
+    from caracole.peer_sync import own_id
+    from caracole.versions import AUTO
+
+    own = own_id(conn)
+    found: dict[int, tuple[str, bool] | None] = {}
+    for song_id, heard, sha16, by in conn.execute(
+            "SELECT song_id, json_type(raw, '$.heard'), json_extract(raw, '$.audio_sha16'), "
+            "json_extract(raw, '$.made_by') FROM versions v WHERE provider = ? AND json_valid(raw) "
+            "ORDER BY EXISTS (SELECT 1 FROM files f WHERE f.version_id = v.id) DESC, id", (AUTO,)):
+        found.setdefault(song_id, None if heard in (None, "null") else (
+            sha16 if isinstance(sha16, str) else "", not isinstance(by, str) or by == own))
+    return {song_id: said for song_id, said in found.items() if said is not None}
+
+
+def _recording(song: Song, video: Any, given: str | None, heard: tuple[str, bool] | None) -> dict[str, Any] | None:
+    """The song's recording, the one audio its record names (``audio_path``), which its card plays and its auto chords'
+    row names; None for none.
+
+    ``kind``: a video's sound ("youtube"), a file you gave ("given") or a purchase ("bought"); ``name``, the video's
+    title, the name it was given under (``given``, audio_store's ``NAME_KEY``), else its file's; ``seconds``, whole,
+    floored, the phone's too; ``video``, the address of the video (``video``, youtube_fetch's ``videos_by_audio``).
+    ``here``: its file is on this device. ``type`` and ``src``: what a browser plays it as, and its address from the
+    library page (GET /audio/song), its mark (``audio_store.mark_of``) another once the recording is; null for a kind
+    no browser plays. ``heard``: the digest of the audio the song's auto version was heard in (``heard``,
+    ``_heard_in``) where that is this one, "" where its record is too old to name it, else null; told by the song's
+    record alone, no file read."""
+    from caracole.audio_store import AUDIO_TYPES, given_sha16, mark_of
+
     if not song.audio_path:
         return None
-    if video is not None:
-        seconds = video.duration or song.duration_s
-        return {"kind": "youtube", "name": video.title or video.url, "seconds": int(seconds) if seconds else None,
-                "href": video.url, "here": False}
-    seconds = song.duration_s
     path = Path(song.audio_path)
-    return {"kind": "own", "name": given or path.name, "seconds": int(seconds) if seconds else None, "href": None,
-            "here": path.is_file()}
+    own = given_sha16(song.audio_path)
+    seconds = (video.duration if video is not None else None) or song.duration_s
+    kind = AUDIO_TYPES.get(path.suffix.lower())
+    same = heard is not None and (heard[0] == own if own is not None and heard[0] else heard[1] and
+                                  song.autochords_mtime is not None and song.autochords_mtime == song.audio_mtime)
+    return {"kind": "youtube" if video is not None else "bought" if own is None else "given",
+            "name": (video.title or video.url) if video is not None else given or path.name,
+            "seconds": int(seconds) if seconds else None, "video": video.url if video is not None else None,
+            "here": path.is_file(), "type": kind,
+            "src": f"audio/song?song={song.id}&v={mark_of(song)}" if kind else None,
+            "heard": heard[0] if same else None}
 
 
 def _file_names(folder: Path) -> set[str]:

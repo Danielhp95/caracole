@@ -91,7 +91,7 @@ const caracoleRows = (icons, does) => {
     minus: ["M5 12h14"],
     phone: ["M8.5 2.5h7A1.5 1.5 0 0 1 17 4v16a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 20V4a1.5 1.5 0 0 1 1.5-1.5z",
       "M11 18.5h2"],
-    // a recording's ▶ and ❚❚ (a card's own audio, card.js autoRows)
+    // a recording's ▶ and ❚❚ (a card's Recording tile, card.js)
     play: ["M8 5.5v13l10.5-6.5z"],
     pause: ["M8.5 5.5v13", "M15.5 5.5v13"],
     // an index read in part: a pie with a slice cut

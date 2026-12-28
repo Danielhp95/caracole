@@ -2124,11 +2124,11 @@ under the line.
 From top to bottom, a card has:
 
 1. The title line. It ends with the key (`Am`): hover or tap it for where it came from.
-2. **Play**: a tile for each thing to play from, and one for the lyrics.
+2. **Play**: a tile for each thing to play from, one for its recording (served) and one for the lyrics.
 3. What needs you, if anything does: a review's candidates, or where the song stands when caracole
    takes its audio from YouTube.
-4. **Find or make** (served): **Make a sheet**, from YouTube or a file; **Lyrics under another
-   name**; and **Look everything up again**, which asks the sites again.
+4. **Find or make** (served): **Make a sheet**, from its recording, YouTube or a file; **Lyrics under
+   another name**; and **Look everything up again**, which asks the sites again.
 5. **Elsewhere**: for a song without a sheet, links to where you can search for it or buy it.
 6. **Your library**, on one line: **Songbook** (add it to one) and, served, **Remove**.
 7. **Harmony**: the song's progressions, as it plays them; click one to see your songs that play it
@@ -2166,12 +2166,19 @@ The drawer is one list. Each row has its site's mark, its name and what you'd ch
 use. The default row is the sheet caracole chose, whatever its site, and says **✓ Default**; while
 you chose a version yourself (a `[pin]`), it is the UG version caracole ranks first, and its
 **Default** button drops your pin. Under UG's rows, `+18 on UG` with **Fetch them**. The sheet's drawer also lists
-the LaCuerda sheets caracole met and the auto chords beside a human sheet: from YouTube, the
-video's title, length and a link to it; from your own audio, the file's name and length, with ▶ to
-play it where the file is on this device (`caracole serve` or the phone), else "not on this
-device". A Guitar Pro, harmonica or game tab drawer has a row a file, each with its own ⬇. The
-downloads come last: the sheet's PDF, Text, ChordPro and PDF exports, the lyrics' Text and Timed
-(.lrc), and each format of a score.
+the LaCuerda sheets caracole met and the auto chords beside a human sheet, named by the recording
+they were heard in, with its length. A Guitar Pro, harmonica or game tab drawer has a row a file,
+each with its own ⬇. The downloads come last: the sheet's PDF, Text, ChordPro and PDF exports, the
+lyrics' Text and Timed (.lrc), and each format of a score.
+
+**Recording** is there for every song that has one, on the page `caracole serve` serves: a track you
+bought, a file you gave or a video's sound (the YT mark). Tap it to hear it, and again to pause; its
+second line is its length and its name. Its drawer holds the video it came from and **Remove**, which
+deletes caracole's copy of a file you gave, or the video's sound, and leaves the song's sheets as they
+are; the song then takes no sound from YouTube by itself. A track you bought has no Remove: caracole
+never touches Music/. The song's sheet plays the same recording and follows it ([Playing the
+recording](#playing-the-recording)). To give a song another recording, choose a file under Make a
+sheet (or Make auto chords) and press **Only keep it**.
 
 Served, the rows' buttons do what [`caracole versions`](#caracole-versions) does:
 
@@ -3331,7 +3338,8 @@ Request. caracole then makes the sheet from the video instead of a lookup:
 [Audio from YouTube](#audio-from-youtube)). A song you have, not ignored and with no purchase
 linked, has **Make a sheet** in its card: it opens a sheet with **From a YouTube video** (paste the
 link, then Make sheet), "or", and **Choose an audio file**. Its Make sheet replaces any YouTube
-audio the song had. ×, Escape or Back close it. A song that has a sheet has **Make auto chords**
+audio the song had. A song that has a recording no sheet was heard in yet has **Use its recording**
+first, whichever it is. ×, Escape or Back close it. A song that has a sheet has **Make auto chords**
 instead, "Beside its sheet, from YouTube or a file", under Find or make: its dialog,
 "Auto chords for …", makes the auto sheet beside the one it has, which stays the song's sheet; the
 card's Auto chords row then opens it.
@@ -3369,7 +3377,8 @@ The dialog shows the upload as it goes ("Uploading “song.mp3” · 3.1 of 8.4 
 ("song.mp3 · MP3 · 3:18"), Artist and Title filled with the song it names, and "In your library: …"
 for a song you have, with what the file will replace. Correct the names if they are wrong (a card's
 song keeps its own) and press **Make sheet**: a line under the bar, or the song's own line, says how
-it goes. **Cancel** or Escape deletes the file sent; a refusal says why, with **Choose another
+it goes. **Only keep it**, for a song you have, makes no sheet: the file is the song's recording from
+then on, to play along with on the sheet it has. **Cancel** or Escape deletes the file sent; a refusal says why, with **Choose another
 file**, and a file dropped on the dialog is a new choice. Of several files only the first is used,
 and the dialog says so. Its line says the lyrics come from the lyrics sites, and are heard from the file where
 none has them only where this caracole transcribes and `[autochords] transcribe` is on. A file dropped anywhere else on
@@ -3407,8 +3416,9 @@ the sheet made from the recording it has (`--linked`), or have that recording re
 - Refused as it is sent: "Not an audio file caracole reads (MP3, M4A, FLAC, WAV, Ogg or AIFF), nor a
   video.", "That file is too big: …", "That file is longer than 30 minutes.", "No room to keep it
   here.", "That video has no sound.", "That video's sound can't be read: the file may be damaged.".
-- Where chords can't be made: "No sheets from audio files here: auto-chords isn't installed.". A
-  file can still be kept as a song's recording from its card.
+- Where chords can't be made: "No sheets from audio files here: auto-chords isn't installed.". There
+  is no **+** then, and a song's card has **Add a recording** in Make a sheet's place, which only
+  keeps the file.
 
 The phone does the same, in the release too, once Settings › Chords from audio has downloaded the
 models, and takes an audio file shared to it from another app too: the job is `caracole audio

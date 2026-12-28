@@ -81,25 +81,25 @@ def marks_of(drawn, beats, lines, chords) -> list      # right or nothing
 def following(drawn, heard, timed, shift) -> dict      # beats, bars, chords, lines, marks
 ```
 
-- [ ] `tests/test_web_follow.py`, first: beats uneven and missing (every beat heard is there, a gap filled); bars of
+- [x] `tests/test_web_follow.py`, first: beats uneven and missing (every beat heard is there, a gap filled); bars of
       1, 2, 3 and 5; no downbeats; fewer than two beats; times no recording has (infinite, a day) are no hearing.
-- [ ] `drawn_of` gives the very lines and chords `page._drawn_lines` draws, for the demo library's sheets, a chart, a
+- [x] `drawn_of` gives the very lines and chords `page._drawn_lines` draws, for the demo library's sheets, a chart, a
       word with a chord inside, Chinese, a page with notes before the song; None for a page with no data.
-- [ ] The offset: the capo's by default; another only where it makes at least 15 % more of the time heard fall on chords
+- [x] The offset: the capo's by default; another only where it makes at least 15 % more of the time heard fall on chords
       the sheet writes (a guitar tuned a semitone down); 0 for an auto sheet.
-- [ ] Chords: the sheet's exact chord, else its triad of that root and third, else its first such, else as heard.
-- [ ] Lines: moved by the shift; a chorus written once lights each time; one line alone come back lights nothing.
-- [ ] Marks: a line whose chords are the ones heard, the chord ringing on into it written or not, half a beat of grace
+- [x] Chords: the sheet's exact chord, else its triad of that root and third, else its first such, else as heard.
+- [x] Lines: moved by the shift; a chorus written once lights each time; one line alone come back lights nothing.
+- [x] Marks: a line whose chords are the ones heard, the chord ringing on into it written or not, half a beat of grace
       before it; `G G` written for one G heard lights both; an extra chord heard, or one more written, lights none.
-- [ ] `feat(web): what a page needs to follow a recording by the beats heard in it`
+- [x] `feat(web): what a page needs to follow a recording by the beats heard in it`
 
 ## Task 2: The page's empty place and policy
 
-- [ ] Tests: `build_viewer`'s page holds `json_block("recording", None)` once and allows `media-src 'self'`; a songbook
+- [x] Tests: `build_viewer`'s page holds `json_block("recording", None)` once and allows `media-src 'self'`; a songbook
       and a harmonica tab's page neither; `viewer_csp` carries it.
-- [ ] `page.py`: `RECORDING_PLACE`, `_page(..., media=False)`; `PAGES_VERSION` waits for Task 4, where a reader sees a
+- [x] `page.py`: `RECORDING_PLACE`, `_page(..., media=False)`; `PAGES_VERSION` waits for Task 4, where a reader sees a
       change. Kotlin: `PageFrame.page(media=)`, `SheetPage.build`. Corpus, Gradle.
-- [ ] `feat(viewer): a sheet's page keeps a place for its recording`
+- [x] `feat(viewer): a sheet's page keeps a place for its recording`
 
 ## Task 3: The recording's address and what fills the place (`web/recording.py`)
 
@@ -111,19 +111,19 @@ def recording_of(app, conn, song, name: str, page: bytes) -> dict | None
 def filled(app, conn, parts: tuple[str, ...], page: bytes) -> bytes
 ```
 
-- [ ] Tests (`tests/test_web_recording.py`): each kind of audio (bought, given, YouTube's) is played on its sheet; no
+- [x] Tests (`tests/test_web_recording.py`): each kind of audio (bought, given, YouTube's) is played on its sheet; no
       audio, a gone file, a type no browser plays: `null`; the page's bytes but for the place unchanged, and its policy
       still that of its bytes; a page changed on disk is refused as today.
-- [ ] Trust: the record's SHA-256 against the file's, whoever heard it; with none named, heard here and the audio not
+- [x] Trust: the record's SHA-256 against the file's, whoever heard it; with none named, heard here and the audio not
       changed since; a human sheet whose auto sheet is retired; lyrics changed since; lyrics that didn't fit; a
       transcript.
-- [ ] `/api/offline` and the `.caracole` export get the page as it is in the library: `?as=written` in the manifest's
+- [x] `/api/offline` and the `.caracole` export get the page as it is in the library: `?as=written` in the manifest's
       address of each page the server fills, whose size and SHA-256 stay the library's.
-- [ ] The key: right → 200 or 206 with `Cross-Origin-Resource-Policy: cross-origin`, whatever site asks; wrong, or of
+- [x] The key: right → 200 or 206 with `Cross-Origin-Resource-Policy: cross-origin`, whatever site asks; wrong, or of
       the file before → 404; none → today's rules. YouTube's sound served, `test_web_audio_play.py` saying so now.
-- [ ] `app.py`: `WrittenPage.fills` for sheets' pages; `WebApp.secret`; `_written_page` sends the page filled.
-- [ ] docs: root AGENTS.md (the page that loads something), web/AGENTS.md, viewer/AGENTS.md.
-- [ ] `feat(web): a sheet's page is sent with its song's recording and the beats heard in it`
+- [x] `app.py`: `WrittenPage.fills` for sheets' pages; `WebApp.secret`; `_written_page` sends the page filled.
+- [x] docs: root AGENTS.md (the page that loads something), web/AGENTS.md, viewer/AGENTS.md.
+- [x] `feat(web): a sheet's page is sent with its song's recording and the beats heard in it`
 
 ## Task 4: The player (`viewer/player.js`)
 
@@ -181,16 +181,19 @@ host = { charted, name(chord) → string, changed(state), sized(), frame(ms, bea
 ## Task 8: The recording on the song's card
 
 - `library_page.py`: `recording` for every song that has one: `kind` ("youtube", "given" or "bought"), `name`,
-  `seconds`, `type` (null: no browser plays it), `here` (its file is there), `href` (`/audio/song?song=12&v=…`, `v` a
+  `seconds`, `type` (null: no browser plays it), `here` (its file is there), `src` (`audio/song?song=12&v=…`, `v` a
   digest of the file's path and time: the route refuses another's), `video` (its address), `heard` (the digest of the
-  audio the song's auto version was heard in, where that is this file by its record, no file read). `autoAudio` as it
-  is.
+  audio the song's auto version was heard in, where that is this file by its record, no file read). It takes the place
+  of `autoAudio`, which said less of the same file.
 - `card.js`: the tile *Recording* (its body plays, its drawer the video and Remove); the auto chords' row without its ▶.
   `library.js`: `playButton` becomes the tile's; Make auto chords offers the recording first; Only keep it.
-- [ ] Tests: `tests/test_web_audio_play.py` and the card's browser tests. `Cards.kt` and `MirrorPageData.kt` say the
-      same of a phone's own recording, corpus, Gradle.
-- [ ] docs/usage.md, library_assets/AGENTS.md, android/AGENTS.md.
-- [ ] `feat(library): a song's recording on its card, to play, use or remove`
+- The app's cards come from the same files, so the phone answers what they press: `caracole audio --only-keep`,
+  `--linked` and `--remove` in `AudioRunner`, `POST /audio` and `/audio/remove`, the upload's limits where it makes no
+  sheet.
+- [x] Tests: `tests/test_web_audio_play.py` and the card's browser tests. `Cards.kt` and `MirrorPageData.kt` say the
+      same of a phone's own recording; the audio job's and routes' vectors, `AudioRunnerTest`; Gradle.
+- [x] docs/usage.md, library_assets/AGENTS.md, android/AGENTS.md.
+- [x] `feat(library): a song's recording on its card, to play, use or remove`
 
 The browser's part is whole here, and can be tried.
 
@@ -201,10 +204,8 @@ The browser's part is whole here, and can be tried.
   and by nothing else.
 - A video's sound stays once its sheet is made: `YouTubeSheetRunner`'s and `LyricsPickJob`'s letting go removed;
   `YouTubeAudio.sweep` lets go after 3 days of a download no sheet was made of, and of one a file given replaced.
-- `caracole audio --only-keep`, `--linked` and `--remove` in `AudioRunner`, the routes and the queue's words (Task 7's).
 - [ ] Tests first: `AudioSongRouteTest`, `AppTest` (no cookie: refused, but for a right key at that one path),
-      `YouTubeSheetRunnerTest`, `YouTubeAudioTest`, `AudioRunnerTest`; the YouTube sheet's replay compared with no
-      change for the phone.
+      `YouTubeSheetRunnerTest`, `YouTubeAudioTest`; the YouTube sheet's replay compared with no change for the phone.
 - [ ] `feat(android): the app's server plays a sheet's recording, and keeps a video's sound`
 
 ## Task 10: The app's server fills the place

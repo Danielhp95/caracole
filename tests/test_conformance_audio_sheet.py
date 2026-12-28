@@ -4,19 +4,20 @@
 **Data** (``data/caracole/library/audio_sheet.json``, ``audio_sheet_json``): audio_sheet.py's ``STAGES``, run.py's
 ``STEPS``, youtube_sheet.py's ``HOLDS`` and ``SITES_ANSWERED``, and every word of the job the phone says as the computer
 does, by its constant: audio_sheet.py's (``SAME_FILE``, ``KEPT_AS``, ``REPLACES``, ``GIVEN_BEFORE``, ``CANT_KEEP``,
-``THE_UPLOAD``), transcript.py's ``PICKED_NONE`` and ``PICKED_UNREAD`` (the phone's lyrics routes'), lyrics_pick.py's
+``THE_UPLOAD``, ``YOUTUBES``, ``THE_ONE_IT_HAS``, ``NO_RECORDING``, and ``KEEP_STAGES``, ``keep_stages``),
+audio_store.py's (``NOTHING_THERE``, ``BOUGHT``), transcript.py's ``PICKED_NONE`` and ``PICKED_UNREAD`` (the phone's lyrics routes'), lyrics_pick.py's
 ``PHONE_NOT_HERE`` and ``PHONE_NOT_DOWNLOADED`` (the phone's pick), youtube_sheet.py's (``IGNORED``,
 ``HAS_SHEET``, the phone's lyrics pick's, ``IN_BOOK``, ``NOT_OFFERED``, ``NOT_HERE``, ``NO_AUDIO``), transcript.py's
 (``PHONE``, ``LYRICS_ARE``, ``HUMAN``: the vocals' skip of a song with a human sheet whose lyrics a site gave),
 transcribe_job.py's ``NO_VOCALS``, staged.py's (``LEFT`` with ``StagedRun.MAKING``, ``BUG``, ``UP_TO_DATE``,
-``NO_SHEET``, ``RELAY_FAILED``) and commands/audio.py's (``NO_CHORDS``, ``REFUSED``).
+``NO_SHEET``, ``RELAY_FAILED``) and commands/audio.py's (``NO_CHORDS``, ``REFUSED``, ``NOT_KEPT``, ``REMOVED``).
 
 **Vectors** (``vectors/lookup/audio_sheet.jsonl``), a header, then a record a line, each a scenario record
 (helpers/scenario.py ``record_lookup``) of a world of test_conformance_lookup_scenarios.py's (``World``: Calla Lake's
 River Road, the fake lyrics sites by address), each with:
 
 - ``kw``: ``request`` (``artist``, ``title``, ``album``, ``duration``, ``upload``: audio_sheet.AudioRequest's, the
-  upload's id), ``heard`` (what the fake models heard: ``sheet.heard_record`` of the fake recognizer's chords, its
+  upload's id, or ``linked`` true with none: the recording the song has; ``only_keep`` true, no sheet made), ``heard`` (what the fake models heard: ``sheet.heard_record`` of the fake recognizer's chords, its
   beats, and the length music.py reads, which the phone's fake ChordModels answers), ``hearing`` ("ok", "audio": the
   recognizer raising, a file the models can't read; "setup": no recognizer, the models' setup failing), ``audio``
   (``{format, duration, tags}``, what the phone's examiner reads of the file: the store's record's), and ``store``
@@ -45,7 +46,8 @@ whole seconds, its length as its wanted.txt line holds it (whole seconds); one t
 of no length (LRCLIB asked with the file's), plain lyrics; no lyrics anywhere (chords only); an instrumental; an
 LRCLIB erring, the song's lyrics left pending (the words not heard here, as for none found); an ignored song and one
 with a human sheet, refused; the same job again once done (its file's audio already, the sheet
-up to date); the same job again after a keep cut off between its move and the song's row (``adopt``); the models
+up to date); the same job again after a keep cut off between its move and the song's row (``adopt``); a file only
+kept; the sheet from the recording the song has, and of a song the library hasn't got, refused; the models
 failing on the file, and their setup failing. And ``fn: "caracole.autochords.sheet_lyrics.relay_onto_sheets"``: a
 sheet the phone made (its ``made_by`` the phone's id, ``kw.own``), chords only, then the song's lyrics found and the
 sheet laid out again on the computer: the phone's own re-lay of it (its kv ``sync:id`` the sheet's maker) must be the
@@ -100,14 +102,16 @@ OWN = "c0ffee0000000001"  # each world's kv sync:id, the side the job runs on: t
 
 
 def audio_sheet_json() -> str:
-    from caracole import audio_sheet, lyrics_pick, staged, transcribe_job, youtube_sheet
+    from caracole import audio_sheet, audio_store, lyrics_pick, staged, transcribe_job, youtube_sheet
     from caracole.autochords import run, transcript
     from caracole.commands import audio as audio_cmd
 
     words = {
         "same_file": audio_sheet.SAME_FILE, "kept_as": audio_sheet.KEPT_AS, "replaces": audio_sheet.REPLACES,
         "given_before": audio_sheet.GIVEN_BEFORE, "cant_keep": audio_sheet.CANT_KEEP,
-        "the_upload": audio_sheet.THE_UPLOAD,
+        "the_upload": audio_sheet.THE_UPLOAD, "youtubes": audio_sheet.YOUTUBES,
+        "the_one_it_has": audio_sheet.THE_ONE_IT_HAS, "no_recording": audio_sheet.NO_RECORDING,
+        "nothing_there": audio_store.NOTHING_THERE, "bought": audio_store.BOUGHT,
         "ignored": youtube_sheet.IGNORED, "has_sheet": youtube_sheet.HAS_SHEET, "in_book": youtube_sheet.IN_BOOK,
         "not_offered": youtube_sheet.NOT_OFFERED, "not_here": youtube_sheet.NOT_HERE,
         "no_audio": youtube_sheet.NO_AUDIO,
@@ -116,9 +120,11 @@ def audio_sheet_json() -> str:
         "phone_not_here": lyrics_pick.PHONE_NOT_HERE, "phone_not_downloaded": lyrics_pick.PHONE_NOT_DOWNLOADED,
         "left": staged.LEFT, "making": staged.StagedRun.MAKING, "bug": staged.BUG, "up_to_date": staged.UP_TO_DATE,
         "no_sheet": staged.NO_SHEET, "relay_failed": staged.RELAY_FAILED,
-        "no_chords": audio_cmd.NO_CHORDS, "refused": audio_cmd.REFUSED,
+        "no_chords": audio_cmd.NO_CHORDS, "refused": audio_cmd.REFUSED, "not_kept": audio_cmd.NOT_KEPT,
+        "removed": audio_cmd.REMOVED,
     }
-    data = {"stages": [list(s) for s in audio_sheet.STAGES], "steps": list(run.STEPS),
+    data = {"stages": [list(s) for s in audio_sheet.STAGES],
+            "keep_stages": [list(s) for s in audio_sheet.KEEP_STAGES], "steps": list(run.STEPS),
             "holds": dict(youtube_sheet.HOLDS), "sites_answered": list(youtube_sheet.SITES_ANSWERED), "words": words,
             "pdf": {"no_pdfs": staged.NO_PDFS, "pages_made": staged.PAGES_MADE, "library_page": staged.LIBRARY_PAGE}}
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
@@ -298,20 +304,21 @@ def none_found() -> dict[str, Any]:
             'specified track"}'}
 
 
-def job(w: World, case: str, upload: str, sites: Sites, *, hearing: str = "ok",
+def job(w: World, case: str, upload: str | None, sites: Sites, *, hearing: str = "ok", only_keep: bool = False,
         apart: dict[str, Any] | None = None) -> dict[str, Any]:
     """``caracole audio --upload`` of River Road, recorded (the module's docstring): the request as the command makes
     it, its album the staged upload's tag, its length the upload's (or, an upload its marker says was kept, the kept
-    file's)."""
+    file's); with no ``upload``, ``--linked``'s."""
     from caracole import audio_store
     from caracole.audio_sheet import AudioRequest, make_audio_sheet
 
     heard = Heard()
     before = store_files(w)
-    found = audio_store.staged(w.cfg, upload) if not audio_store.gone(w.cfg, upload) else None
+    found = audio_store.staged(w.cfg, upload) if upload and not audio_store.gone(w.cfg, upload) else None
     album = found.tags.get("album") if found is not None else None
-    duration = found.duration if found is not None else LENGTH
-    request = AudioRequest(ARTIST, TITLE, upload=upload, album=album, duration=duration)
+    duration = found.duration if found is not None else LENGTH if upload else None
+    of = {k: True for k, v in (("linked", upload is None), ("only_keep", only_keep)) if v}
+    request = AudioRequest(ARTIST, TITLE, upload=upload, album=album, duration=duration, **of)
 
     def call() -> dict[str, Any]:
         recognizer = None if hearing == "setup" else Recognizer(fail=hearing == "audio")
@@ -329,7 +336,7 @@ def job(w: World, case: str, upload: str, sites: Sites, *, hearing: str = "ok",
     state = str(w.cfg.state_dir)
     record = found.duration if found is not None else LENGTH
     made["kw"] = {"own": OWN, "request": {"artist": ARTIST, "title": TITLE, "album": album, "duration": duration,
-                              "upload": upload},
+                              "upload": upload, **of},
                   "heard": heard_of(record), "hearing": hearing,
                   "audio": {"format": found.format if found else "M4A", "duration": record,
                             "tags": dict(found.tags) if found else {}},
@@ -466,6 +473,25 @@ def again_moved(tmp: Path) -> dict[str, Any]:
                   "by its marker", up, lake_sites())
 
 
+def only_kept(tmp: Path) -> dict[str, Any]:
+    w = world(tmp, "only-kept")
+    w.song()
+    return job(w, "a file only kept: the song's recording, no site asked, no sheet made", staged(w), lake_sites(),
+               only_keep=True)
+
+
+def from_the_one_it_has(tmp: Path) -> dict[str, Any]:
+    w = world(tmp, "linked")
+    w.song()
+    job(w, "the file kept first", staged(w), lake_sites(), only_keep=True)
+    return job(w, "from the recording the song has: nothing kept, its sheet made", None, lake_sites())
+
+
+def from_none(tmp: Path) -> dict[str, Any]:
+    return job(world(tmp, "linked-none"), "from the recording of a song the library hasn't got: refused, nothing added",
+               None, lake_sites())
+
+
 def models_fail(tmp: Path, hearing: str) -> dict[str, Any]:
     w = world(tmp, f"fails-{hearing}")
     w.song()
@@ -519,7 +545,8 @@ def phone_made_relaid(tmp: Path) -> dict[str, Any]:
 def records(tmp: Path) -> list[dict[str, Any]]:
     return [new_song(tmp), new_song_of_a_fraction(tmp), known_song(tmp), no_lyrics(tmp), instrumental(tmp), lyrics_pending(tmp), ignored(tmp),
             human_sheet(tmp),
-            again_done(tmp), again_moved(tmp), models_fail(tmp, "audio"), models_fail(tmp, "setup"),
+            again_done(tmp), again_moved(tmp), only_kept(tmp), from_the_one_it_has(tmp), from_none(tmp),
+            models_fail(tmp, "audio"), models_fail(tmp, "setup"),
             phone_made_relaid(tmp)]
 
 
@@ -573,6 +600,15 @@ def test_the_cases_come_to_what_they_say(made):
     assert again["chords"][1].startswith("up to date: ")
     assert _ends(by["the same job again after a keep cut off between its move and the song's row"])["audio"] == [
         "done", "kept as its audio: M4A, 3:33"]
+    assert _ends(by["a file only kept"]) == {
+        "song": ["done", "in the library"], "audio": ["done", "kept as its audio: M4A, 3:33"],
+        "pages": ["done", by["a file only kept"]["out"]["result"]["result"]["details"]["pages"]]}
+    linked = _ends(by["from the recording the song has"])
+    assert linked["audio"] == ["done", "the recording it has: river road.m4a"]
+    assert linked["chords"] == ["done", "chords over the lyrics"]
+    none = by["from the recording of a song the library hasn't got"]["out"]
+    assert none["result"]["result"]["details"]["song"] == "Calla Lake - River Road has no recording"
+    assert not none["rows"] and not none["library"]
     assert _ends(by["the models fail on the file (one they can't decode)"])["chords"][0] == "failed"
     assert _ends(by["the models' setup fails"])["chords"][0] == "failed"
     relaid = by["a sheet the phone made, chords only, its song's lyrics found since"]

@@ -78,6 +78,7 @@ PROGRESSIONS = "{title: Let It Be}\n[C]When I [G]find my[Am]self in [F]times\n[C
                "{start_of_chorus}\n[Am]Let it [G]be, let it [F]be, let it [C]be\n[Am]Let it [G]be, let it [F]be, " \
                "let it [C]be\n{end_of_chorus}\n"
 POP = "[C]one [G]two [Am]three [F]four\n[C]one [G]two [Am]three [F]four\n"
+HEARD = {"chords": [[0.0, 2.0, "G"]], "beats": [0.0, 0.5, 1.0, 1.5], "downbeats": [0.0], "duration": 2.0}
 
 
 def _version(conn, song, provider, tab, slot, kind, *, raw=None, url="", rating=0.0, votes=0):
@@ -211,14 +212,15 @@ def build_full(conn, cfg) -> Library:
     lost = lib.song("Unknown Artist", "Lost Song", added="2026-10-10T00:00:00Z", status="found",
                     lyrics_status="found", lyrics_json=json.dumps({"provider": "lrclib", "plain": "la"}))
     auto = _version(conn, lost, "auto", "auto", "sheet", "auto",
-                    raw={"youtube": {"id": "abcdefghijk", "title": "Lost Song", "channel": "Somebody"}})
+                    raw={"youtube": {"id": "abcdefghijk", "title": "Lost Song", "channel": "Somebody"},
+                         "heard": HEARD, "audio_sha16": "89abcdef01234567"})
     _keep(conn, cfg, lost, auto, "sheet (auto).txt")
     game = _version(conn, lost, "gametabs", 801, "guitar", "gametab", url="https://gametabs.net/x/801")
     _keep(conn, cfg, lost, game, "gametab-1.txt")
     _write(cfg, lost, "sheet (auto).html", "lyrics.txt")
-    # its audio YouTube's, the video's title and length its drawer's row says (the card's autoAudio)
-    conn.execute("UPDATE songs SET audio_path = 'cache/youtube/lost.m4a', duration_ms = 200500 WHERE id = ?",
-                 (lost.id,))
+    # its audio YouTube's, the video's title and length its card says (the card's recording), heard by its record alone
+    conn.execute("UPDATE songs SET audio_path = 'cache/youtube/lost.m4a', duration_ms = 200500, "
+                 "audio_mtime = 1766800000.123456, autochords_mtime = 1766800000.123456 WHERE id = ?", (lost.id,))
     kv_set_json(conn, f"youtube:{lost.id}", {"audio": "cache/youtube/lost.m4a", "video": {
         "id": "abcdefghijk", "title": "Lost Song", "channel": "Somebody", "duration": 201.7}})
 
@@ -239,9 +241,10 @@ def build_full(conn, cfg) -> Library:
                      match_decision="not_found", matched_at=CHECKED)
     conn.execute("UPDATE songs SET audio_path = 'Portishead/Dummy/Roads.flac' WHERE id = ?", (roads.id,))
 
-    # 12b. An auto sheet alone, from audio of its own given to the other caracole: named, timed, not on this device
+    # 12b. An auto sheet alone, heard in a file given, whose name says it is that one: not on this device
     river = lib.song("Calla Lake", "River Road", added="2026-10-13T00:00:00Z", status="found")
-    auto = _version(conn, river, "auto", "auto", "sheet", "auto", raw={})
+    auto = _version(conn, river, "auto", "auto", "sheet", "auto",
+                    raw={"heard": HEARD, "audio_sha16": "0123456789abcdef", "made_by": "another"})
     _keep(conn, cfg, river, auto, "sheet (auto).txt")
     _write(cfg, river, "sheet (auto).html")
     conn.execute("UPDATE songs SET audio_path = 'nowhere/audio/1-0123456789abcdef.mp3', duration_ms = 198400 "
@@ -261,6 +264,19 @@ def build_full(conn, cfg) -> Library:
     tab = _version(conn, muse, "ug", 3301, "guitar", "tabs", url=f"{UG}/muse/uprising-tabs-3301")
     _keep(conn, cfg, muse, tab, "tab.txt")
     conn.execute("UPDATE versions SET gone = 2 WHERE id = ?", (tab,))
+
+    # 15. Recordings: one heard before a record named its audio; one another caracole heard, in audio of its own; one
+    # given since, an AIFF, which no browser plays; one whose words alone were heard
+    for n, (title, path, raw) in enumerate((
+            ("Shenandoah", "Traditional/Shenandoah.FLAC", {"heard": HEARD}),
+            ("Greensleeves", "Traditional/Greensleeves.mp3", {"heard": HEARD, "made_by": "another"}),
+            ("Scarborough Fair", "nowhere/audio/1-fedcba9876543210.aiff",
+             {"heard": HEARD, "audio_sha16": "0123456789abcdef"}),
+            ("Danny Boy", "Traditional/Danny Boy.ogg", {"heard": None}))):
+        song = lib.song("Traditional", title, added=f"2026-10-16T00:00:0{n}Z", status="found")
+        _keep(conn, cfg, song, _version(conn, song, "auto", "auto", "sheet", "auto", raw=raw), "sheet (auto).txt")
+        conn.execute("UPDATE songs SET audio_path = ?, audio_mtime = 1.5, autochords_mtime = 1.5 WHERE id = ?",
+                     (path, song.id))
 
     # Progressions, as each song's last render read its sheet
     from caracole.progressions import record

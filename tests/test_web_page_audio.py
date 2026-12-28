@@ -5,7 +5,9 @@ dropped on the Library) is sent at once to ``POST /audio/upload`` (its bytes, th
 dialog shows what it is and the song it names, Artist and Title filled with that guess; Make sheet posts ``POST /audio``
 as the request form posts a request, a line under the bar then saying how it goes; Cancel drops the file (``POST
 /audio/drop``). A song's card, not ignored (a human sheet no matter: Make auto chords), has Sheet from an audio file, the same chooser and
-dialog for that song, its Make sheet posting the song and its identity. The file on disk and the phone have no "+". A
+dialog for that song, its Make sheet posting the song and its identity, and its Only keep it the same with ``keep``: the
+file is the song's recording and nothing is made. A song's own recording is offered first, until its chords were heard in
+it; a caracole that makes no chords takes a file as a recording alone. The file on disk has no "+". A
 real ``caracole serve`` serves the page; its queue runs ``FakeAudio``, which says the job's stages and makes nothing.
 """
 
@@ -21,7 +23,7 @@ from urllib.parse import parse_qs, unquote_plus
 
 import pytest
 from helpers import cards
-from helpers.audio_files import write
+from helpers.audio_files import given, write
 from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
 from test_library_card import run
 from test_library_page import attribute_of
@@ -34,7 +36,7 @@ from caracole import audio_store, db
 from caracole.config import AutochordsConfig
 from caracole.get import PROGRESS_PREFIX
 from caracole.library_page import WebControls
-from caracole.songs import update_song
+from caracole.songs import get_song, update_song
 from caracole.web.app import WebApp
 from caracole.web.jobs import JobQueue
 from caracole.web.security import allowed_hosts
@@ -206,10 +208,11 @@ def test_the_plus_shows_only_where_a_sheet_can_be_made_from_a_file(able, live, b
     probe = 'note("plus", [!!document.getElementById("add-audio"), !!document.getElementById("audio-file")]);'
     # The file on disk: none.
     assert attribute_of(run(conn, cfg, tmp_path, probe), "data-plus") == [False, False]
-    # Served where no chords are made, and with the phone's member: none.
+    # Served where no chords are made: none, but a file is taken still, as a song's recording (its card's); with the
+    # phone's member, neither.
     monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
     assert attribute_of(run(conn, able, tmp_path, probe, controls=WebControls(csrf="tok")), "data-plus") == \
-        [False, False]
+        [False, True]
     monkeypatch.setattr(yf, "autochords_missing", lambda: [])
     monkeypatch.setattr(library_page, "audio_member",
                         lambda cfg: {"ok": False, "why": "auto-chords isn't on the phone", "limit": 0})
@@ -333,6 +336,168 @@ def test_a_cards_entry_makes_a_sheet_for_that_song_from_a_file(able, live, made,
     assert browser.js(f"document.querySelector({json.dumps(card + ' .make-name')}).textContent") == "Make auto chords"
     assert browser.js(f"document.querySelector({json.dumps(card + ' form.audio-sheet button')})"
                       ".getAttribute('aria-label')") == "Make auto chords of Creep by Radiohead from an audio file"
+
+
+class Keeper(FakeAudio):
+    """FakeAudio that does what a recording kept (``--only-keep``) or let go of (``--remove``) does to the library."""
+
+    def __call__(self, args, emit):
+        if not {"--only-keep", "--remove"} & set(args):
+            return super().__call__(args, emit)
+        self.ran.append(tuple(args))
+        conn = db.connect(self.cfg.db_path)
+        try:
+            song = get_song(conn, self.song.id)
+            if "--remove" in args:
+                audio_store.let_go(self.cfg, conn, song)
+            else:
+                [upload] = [a.partition("=")[2] for a in args if a.startswith("--upload=")]
+                audio_store.keep(self.cfg, conn, song, audio_store.staged(self.cfg, upload).path, move=True)
+            conn.commit()
+        finally:
+            conn.close()
+        return 0
+
+
+@pytest.fixture
+def keeper(able, monkeypatch):
+    """Creep, with a sheet of its own and no recording, on a page whose queue keeps and removes for real."""
+    monkeypatch.setattr(audio_store, "disk_usage", lambda path: SimpleNamespace(total=10**15, used=0, free=10**15))
+    conn = db.connect(able.db_path)
+    try:
+        song = add_song(conn, "Radiohead", "Creep")
+        keep_human_sheet(conn, able, song)
+        conn.commit()
+    finally:
+        conn.close()
+    fake = Keeper()
+    fake.cfg, fake.song = able, song
+    server, queue, base, posted = serve(able, fake)
+    yield SimpleNamespace(base=base, posted=posted, fake=fake, song=song, line=f'article.line[data-id="{song.id}"]')
+    server.shutdown()
+    server.server_close()
+    fake.hold.set()
+    queue.stop()
+
+
+def card_of(browser, keeper) -> str:
+    """The song's card, opened; its selector."""
+    browser.open(keeper.base)
+    assert browser.wait(f"document.querySelector({json.dumps(keeper.line + ' .line-more')}) !== null")
+    return cards.open_card(browser, keeper.line)
+
+
+def there(selector: str) -> str:
+    return f"document.querySelector({json.dumps(selector)}) !== null"
+
+
+def again(browser, keeper, selector: str) -> str:
+    """The song's card as it is drawn once its job is over, with ``selector`` in it: that one's selector."""
+    assert browser.wait(f"({cards.card_js(keeper.line)} || document).querySelector({json.dumps(selector)}) !== null"), \
+        keeper.fake.ran
+    return f"{cards.open_card(browser, keeper.line)} {selector}"
+
+
+def test_a_file_is_only_kept_as_the_songs_recording_then_played_and_removed(keeper, browser, tmp_path):
+    card = card_of(browser, keeper)
+    assert not browser.js(there(card + " .tile-recording"))
+    cards.make_sheet(browser, card)
+    browser.click(card + " form.audio-sheet button")
+    choose(browser, mp3(tmp_path, "creep live.mp3"))
+    keep = "#audio-sheet .audio-form button[type=submit]:not(.primary)"
+    assert browser.wait(there(keep)) and browser.wait(SETTLED)
+    browser.click(keep)
+    fields = form_of(keeper.posted.next(1))
+    assert fields == {"csrf": "tok", "song": str(keeper.song.id), "identity": keeper.song.key, "keep": "1",
+                      "upload": fields["upload"]}
+    browser.click(again(browser, keeper, ".tile-recording button.tile-open"))  # its card has it once it is kept
+    assert browser.wait("!document.querySelector('audio').paused")
+    browser.click(again(browser, keeper, ".tile-recording button.tile-more"))
+    browser.click(again(browser, keeper, ".drawer form button"))
+    sent = keeper.posted.next(2)
+    assert sent.target == "/audio/remove" and form_of(sent) == {
+        "csrf": "tok", "song": str(keeper.song.id), "identity": keeper.song.key}
+    assert browser.js("document.querySelector('audio').paused")  # no sound without a way to stop it
+    gone = f"{cards.card_js(keeper.line)}.querySelector('.tile-recording') === null"
+    assert browser.wait(gone), keeper.fake.ran
+
+
+def test_the_sound_goes_on_as_a_card_is_drawn_again_and_its_new_tile_stops_it(keeper, browser, able):
+    conn = db.connect(able.db_path)
+    try:
+        given(conn, able.state_dir, keeper.song, "MP3", 60.0)
+        conn.commit()
+    finally:
+        conn.close()
+    card = card_of(browser, keeper)
+    browser.click(card + " .tile-recording button.tile-open")
+    assert browser.wait("!document.querySelector('audio').paused")
+    cards.make_sheet(browser, card)
+    keeper.fake.hold.set()  # the sheet from it is made at once, and the song's line and card drawn again
+    browser.click(card + " dialog.make-sheet form button")
+    assert browser.wait(f"{cards.card_js(keeper.line)} && !document.querySelector({json.dumps(card)})"), keeper.fake.ran
+    assert not browser.js("document.querySelector('audio').paused")
+    browser.click(again(browser, keeper, ".tile-recording button.tile-open"))
+    assert browser.js("document.querySelector('audio').paused")
+
+
+def test_a_songs_own_recording_is_offered_first_until_its_chords_were_heard_in_it(keeper, browser, able):
+    from helpers.recording import give, played
+
+    conn = db.connect(able.db_path)
+    try:
+        given(conn, able.state_dir, keeper.song, "MP3", 2.0)
+        conn.commit()
+        card = card_of(browser, keeper)
+        cards.make_sheet(browser, card)
+        browser.click(card + " dialog.make-sheet form button")
+        sent = keeper.posted.next(0)
+        assert sent.target == "/audio" and form_of(sent) == {
+            "csrf": "tok", "song": str(keeper.song.id), "identity": keeper.song.key, "linked": "1"}
+        assert browser.wait("document.querySelector('dialog.make-sheet[open]') === null")
+        keeper.fake.hold.set()
+        give(conn, able, keeper.song, played([("G", 4)]))
+        conn.commit()
+    finally:
+        conn.close()
+    card = card_of(browser, keeper)
+    cards.make_sheet(browser, card)
+    assert not browser.js(there(card + " input[name=linked]")) and browser.js(there(card + " form.audio-sheet"))
+
+
+def test_the_plus_only_keeps_a_file_for_a_song_it_names_that_has_a_sheet(keeper, browser, tmp_path):
+    browser.open(keeper.base)
+    assert browser.wait("document.getElementById('audio-file') !== null")
+    choose(browser, mp3(tmp_path, artist="Radiohead", title="Creep"))
+    make, keep = ("#audio-sheet .audio-form button[type=submit]" + which for which in (".primary", ":not(.primary)"))
+    assert browser.wait(there(keep))
+    off = "['.primary', ':not(.primary)'].map((w) => document.querySelector(" \
+          "'#audio-sheet .audio-form button[type=submit]' + w).disabled)"
+    assert browser.js(off) == [True, False]  # it has a sheet: nothing to make
+    browser.js("const t = document.querySelector('#audio-sheet [name=title]'); t.focus(); t.select()")
+    browser.type("Creep (Acoustic)")
+    assert browser.js(off) == [False, True]  # another song: one to make a sheet of first
+    browser.js("document.querySelector('#audio-sheet [name=title]').select()")
+    browser.type("Creep")
+    assert browser.js(off) == [True, False] and browser.wait(SETTLED)
+    browser.click(keep)
+    fields = form_of(keeper.posted.next(1))
+    assert fields == {"csrf": "tok", "song": str(keeper.song.id), "identity": keeper.song.key, "keep": "1",
+                      "upload": fields["upload"]}
+
+
+def test_where_no_chords_are_made_a_card_still_takes_a_recording(keeper, browser, tmp_path, monkeypatch):
+    monkeypatch.setattr(yf, "autochords_missing", lambda: ["torch"])
+    card = card_of(browser, keeper)
+    assert not browser.js(there("#add-audio")) and not browser.js(there(card + " dialog.make-sheet"))
+    browser.events.clear()
+    browser.click(card + " form.audio-sheet button")
+    assert browser.event("Page.fileChooserOpened") is not None
+    choose(browser, mp3(tmp_path, "creep live.mp3"))
+    assert browser.wait(there("#audio-sheet .audio-form button[type=submit]")) and browser.wait(SETTLED)
+    browser.click("#audio-sheet .audio-form button[type=submit]")
+    assert form_of(keeper.posted.next(1))["keep"] == "1"
+    again(browser, keeper, ".tile-recording button.tile-open")
 
 
 def test_make_a_sheets_dialog_stays_modal_as_its_card_moves_between_the_pane_and_its_line(able, live, browser):
