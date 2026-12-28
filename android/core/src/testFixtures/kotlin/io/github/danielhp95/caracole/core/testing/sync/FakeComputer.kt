@@ -200,6 +200,9 @@ class FakeComputer(dir: File, val name: String = "Desk") : AutoCloseable {
     init {
         server.executor = executor
         server.createContext("/") { exchange ->
+            // Its connection ends with its answer, as caracole serve's does, and it says so: unsaid, Java's client
+            // takes the closing connection for its next request, and a POST is lost now and then.
+            exchange.responseHeaders.set("Connection", "close")
             try {
                 val path = exchange.requestURI.rawPath
                 val raw = path + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")

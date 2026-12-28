@@ -22,6 +22,9 @@ class FakeCaracole : AutoCloseable {
 
     init {
         server.createContext("/") { exchange ->
+            // Its connection ends with its answer, as caracole serve's does, and it says so: unsaid, Java's client
+            // takes the closing connection for its next request, and a POST is lost now and then.
+            exchange.responseHeaders.set("Connection", "close")
             try {
                 val raw = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { q -> "?$q" } ?: "")
                 requests.add(raw)
