@@ -123,11 +123,12 @@ _ROWS = (
 )
 
 
-def _rows_of(conn: sqlite3.Connection, ids: str) -> dict[int, list[tuple[VersionRow, str | None]]]:
+def _rows_of(conn: sqlite3.Connection, ids: str, *, stale: bool = False) -> dict[int, list[tuple[VersionRow, str | None]]]:
     """The versions ``_ROWS`` reads of the songs ``ids`` names (a JSON list), by song id, each with its note
-    (``_note``). Their ``raw`` is left empty: what a list shows of it is the note."""
+    (``_note``); with ``stale``, an earlier match's too. Their ``raw`` is left empty: what a list shows of it is the
+    note."""
     found: dict[int, list[tuple[VersionRow, str | None]]] = {}
-    for r in conn.execute(_ROWS, (PROVIDER, *KINDS, STALE, ids)):
+    for r in conn.execute(_ROWS, (PROVIDER, *KINDS, -1 if stale else STALE, ids)):
         row = VersionRow(id=r[0], provider=r[1], tab_id=r[2], song_id=r[3], slot=r[4], kind=r[5], rating=r[6],
                          votes=r[7], version=r[8], label=r[9], coverage=r[10], url=r[11], raw={}, fetched_at=r[12],
                          pick_rank=r[13], gone=r[14] == GONE)
@@ -359,10 +360,12 @@ def sheet_pins(conn: sqlite3.Connection, song_id: int, pins: Sequence[int]) -> l
     return out
 
 
-def in_library(conn: sqlite3.Connection, song_id: int, policy: RankPolicy) -> list[SheetVersion]:
+def in_library(conn: sqlite3.Connection, song_id: int, policy: RankPolicy, *, stale: bool = False) -> list[SheetVersion]:
     """``song_sheet_versions`` with the one, the kept versions and those that are a kept one's text, as the
-    library holds them now. The JSON the pages read is ``as_data`` of it."""
-    return _listings(conn, [song_id], policy).get(song_id, [])
+    library holds them now. The JSON the pages read is ``as_data`` of it. With ``stale``, those an earlier match found
+    too, which the one now hasn't listed again (``versions.mark_stale``): a pin is a new match, so the version you
+    choose, and the sheet it takes the place of, are among those until Ultimate Guitar's page is read."""
+    return _listings(conn, [song_id], policy, stale=stale).get(song_id, [])
 
 
 def in_library_of(conn: sqlite3.Connection, song_ids: Collection[int],
@@ -373,10 +376,11 @@ def in_library_of(conn: sqlite3.Connection, song_ids: Collection[int],
     return {song_id: listed for song_id, listed in _listings(conn, song_ids, policy).items() if listed}
 
 
-def _listings(conn: sqlite3.Connection, song_ids: Collection[int], policy: RankPolicy) -> dict[int, list[SheetVersion]]:
+def _listings(conn: sqlite3.Connection, song_ids: Collection[int], policy: RankPolicy, *,
+              stale: bool = False) -> dict[int, list[SheetVersion]]:
     """``in_library``'s list of each of ``song_ids`` with a version recorded, by song id: its rows, its library state,
     its ``same_pages`` record and its variant, each read for every song at once."""
-    rows = _rows_of(conn, json.dumps(sorted(set(song_ids))))
+    rows = _rows_of(conn, json.dumps(sorted(set(song_ids))), stale=stale)
     if not rows:
         return {}
     ids = json.dumps(sorted(rows))

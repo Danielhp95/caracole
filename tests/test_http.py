@@ -439,6 +439,18 @@ def test_a_redirect_the_caller_accepts_is_its_answer_never_followed(tmp_path):
         client.get(OLD)  # not accepted: followed as ever, and refused off the site
 
 
+@pytest.mark.parametrize("location", ["spotify:track:4u7EnebtmKWzUH433cf5Qv", "javascript:alert(1)", "http://[::1"])
+def test_a_redirect_to_no_websites_address_is_an_error(tmp_path, location):
+    # A short link that opens an app ("spotify:track:…"): httpx raises InvalidURL, which is none of its HTTPErrors.
+    events = []
+    client, rec = make_client(tmp_path, moved(location, status=307), events=events)
+    for accept in ((200,), (200, 307)):
+        with pytest.raises(ProviderError):
+            client.get(OLD, accept=accept)
+    assert [str(r.url) for r in rec.requests] == [OLD, OLD]
+    assert [e.decision for e in events] == ["error", "error"]
+
+
 def test_500_is_error_and_not_cached(tmp_path):
     client, rec = make_client(tmp_path, ok(b"boom", status=500))
     with pytest.raises(ProviderError) as e:

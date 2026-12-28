@@ -26,6 +26,7 @@ import io.github.danielhp95.caracole.server.lookups.YouTubeAuto
 import io.github.danielhp95.caracole.server.lookups.YouTubeSheetRunner
 import io.github.danielhp95.caracole.server.page.LibraryPage
 import io.github.danielhp95.caracole.server.routes.GuitarRoutes
+import io.github.danielhp95.caracole.server.routes.ReviewRoutes
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
 import io.github.danielhp95.caracole.server.routes.search.Looked
 import kotlinx.serialization.json.JsonArray
@@ -203,7 +204,9 @@ object PhoneWords {
         Swap("queue-full", LookupForms.RUN_LOOKS, PAIRED,
              words = byPairing("Your computer looks for it after a sync, or ask again once the queue empties.",
                                "Ask again once the queue empties.")),
-        // a review: the card's Pick
+        // a review: the card's Pick, and its page's None of these
+        Swap("review-keeps-looking", ReviewRoutes.KEEPS_LOOKING, PAIRED,
+             words = byPairing("Your computer keeps looking, after a sync", "Fetch on its card looks again")),
         Swap("review-command", ReviewRunner.REVIEW_SONG, ALWAYS, after = "", words = always("its card's Pick")),
         Swap("ug-review", UgSheetStage.REVIEW_WAY, ALWAYS, words = always("pick it on its card (Pick)")),
         Swap("fetch-review-first", LookupForms.REVIEW_FIRST, ALWAYS, words = always("Pick it on its card first, then fetch.")),
@@ -360,9 +363,10 @@ object PhoneWords {
         return out.toString()
     }
 
-    /** The page text the phone says in its own words, html-escaped, where no data carries it: the refusals'
-     * pages. */
-    private val PAGE_TEXT = setOf("fetch-review-first", "guitar-file-gone", "guitar-tab-gone", "queue-full")
+    /** The page text the phone says in its own words, html-escaped, where no data carries it: the refusals' pages, and
+     * the page a match is picked on. */
+    private val PAGE_TEXT = setOf("fetch-review-first", "guitar-file-gone", "guitar-tab-gone", "queue-full",
+                                  "review-keeps-looking")
 
     /**
      * An HTML page as it is written: each JSON data block (`<script type="application/json"…>`) as [json] says its

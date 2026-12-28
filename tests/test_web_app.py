@@ -977,8 +977,8 @@ def test_a_pick_from_the_pages_script_is_answered_with_its_job_and_names_its_son
     [item] = tab_requests(app)
     assert item["display"] == "Radiohead - Creep" and item["output"]["meta"].startswith("Pick radiohead/creep for")
     # A refusal is one sentence, as the card's line says it.
-    again = post(app, "/review", fields, accept=JSON)
-    assert again.status == 409 and answer(again) == {
+    another = post(app, "/review", fields | {"pick": "radiohead/creep-acoustic"}, accept=JSON)
+    assert another.status == 409 and answer(another) == {
         "error": "A request for Radiohead - Creep is queued or running. Pick once it ends."}
 
 
@@ -1097,6 +1097,43 @@ def test_a_pick_waits_for_the_songs_request_to_end(app, conn, queue):
     assert post(app, "/review", {"song": str(creep.id), "pick": "radiohead/creep", "shown": SHOWN}).status == 303
 
 
+@pytest.mark.parametrize("pick", ["radiohead/creep", "none", "drop"])
+def test_an_answer_tapped_twice_is_given_once(app, conn, queue, pick):
+    # The library takes a moment to come up, its match's page there to be tapped still: the second tap said "Wait for its
+    # request. Pick once it ends.", of the very answer the first had given.
+    creep = in_review(conn)
+    fields = {"song": str(creep.id), "pick": pick, "shown": SHOWN, "fetch": "1"}
+    for _ in range(2):
+        response = post(app, "/review", fields)
+        assert response.status == 303 and header(response, "location") == "/#tab=requests&job=1"
+    another = post(app, "/review", fields | {"pick": "radiohead/creep-acoustic"})
+    assert another.status == 409 and "queued or running" in shown(another)
+    assert len(queue.snapshot()) == 1
+
+
+def test_a_pick_tapped_again_once_it_is_noted_is_still_its_request(cfg, conn):
+    # Its review is settled then, with nothing left to pick, and its sheet is on its way.
+    from caracole.web.app import WebApp
+    from caracole.web.jobs import JobQueue
+
+    creep = in_review(conn)
+    fields, again = {"song": str(creep.id), "pick": "radiohead/creep", "shown": SHOWN, "fetch": "1"}, []
+
+    def runner(args, emit):
+        if args[0] == "review":
+            update_song(conn, creep.id, match_decision="accept", review=False)
+        elif args[0] == "fetch":
+            again.append(post(app, "/review", fields))
+        return 0
+
+    app = WebApp(cfg, JobQueue(runner, limit=5), allowed=ALLOWED, csrf="tok")
+    post(app, "/review", fields)
+    app.queue.run_pending()
+    assert [(r.status, header(r, "location")) for r in again] == [(303, "/#tab=requests&job=1")]
+    over = post(app, "/review", fields)
+    assert over.status == 409 and "needs no review now" in shown(over)
+
+
 def test_a_request_that_comes_in_while_a_pick_is_checked_is_never_joined_by_it(app, conn, queue, monkeypatch):
     # The server answers each request in a thread of its own: the song's request may be queued
     # between the pick's checks and its submit. The pick is refused, and the request is left as it is.
@@ -1164,6 +1201,7 @@ def test_the_picker_has_a_page_of_its_own_with_no_script(app, conn):
     form = picker_of(body)
     assert '<input type="hidden" name="csrf" value="tok">' in form
     assert f'<input type="hidden" name="song" value="{creep.id}">' in form
+    assert f'<input type="hidden" name="identity" value="{creep.key}">' in form
     assert f'<input type="hidden" name="shown" value="{SHOWN}">' in form
     assert '<input type="hidden" name="fetch" value="1">' in form  # a tap fetches the sheet too
     assert picks_of(form) == [
@@ -1175,6 +1213,38 @@ def test_the_picker_has_a_page_of_its_own_with_no_script(app, conn):
     assert "Tap the right one and its sheet is fetched." in said
     # The mark of the site is the way to look at one first.
     assert 'href="https://tabs.ultimate-guitar.com/tab/radiohead/creep-chords-7" target="_blank"' in form
+    # Closed, it leads back to the song's card, which led here, not to the top of the library.
+    assert f'<a class="close" href="/#song={creep.id}"' in body
+
+
+def leads(response) -> list[tuple[str, str]]:
+    """The buttons of a page that says what a request came to: where each leads, and its words."""
+    import html
+
+    return [(html.unescape(href), shown_text(words)) for href, words in
+            re.findall(r'<a class="wide[^"]*" href="([^"]*)">(.*?)</a>', text(response), re.S)]
+
+
+def test_a_page_with_no_pick_to_make_leads_on(app, conn, queue):
+    # Each led to the top of the library alone: from "Reload and pick again", which reloaded gives the old answer again,
+    # and from "Drop the review on its card", its card to be found again.
+    library = ("/", "Back to your library")
+    bare = add_song(conn, "Queen", "Bohemian Rhapsody")
+    update_song(conn, bare.id, match_decision="review", review=True)
+    nothing = add_song(conn, "Nobody", "Nothing Like It")
+    update_song(conn, nothing.id, match_decision="not_found")
+    settled = add_song(conn, "Oasis", "Wonderwall")
+    update_song(conn, settled.id, match_decision="accept")
+    for song in (bare, nothing, settled):
+        assert leads(get(app, f"/review?song={song.id}")) == [(f"/#song={song.id}", "Back to the song"), library]
+    late = post(app, "/review", {"song": str(settled.id), "pick": "drop", "shown": SHOWN})
+    assert leads(late) == [(f"/#song={settled.id}", "Back to the song"), library]
+    creep = in_review(conn)
+    old = post(app, "/review", {"song": str(creep.id), "pick": "radiohead/creep", "shown": "radiohead/creep"})
+    assert "Reload and pick again" in shown(old) and leads(old) == [(f"/review?song={creep.id}", "Pick again"), library]
+    post(app, "/request", {"artist": "Radiohead", "title": "Creep"})
+    busy = post(app, "/review", {"song": str(creep.id), "pick": "radiohead/creep", "shown": SHOWN})
+    assert "queued or running" in shown(busy) and leads(busy) == [("/#tab=requests&job=1", "See its request"), library]
 
 
 @pytest.mark.parametrize("counts, said", [("", ""), ("Chords ×1", "chords"), ("Chords ×2 · Tabs ×1", "2 chords, 1 tab"),

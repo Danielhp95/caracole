@@ -122,11 +122,13 @@ internal object LookupForms {
         if (identity.isNotEmpty() && identity != song.key) throw Refused(409, "Not that song", NOT_THAT_SONG)
     }
 
-    /** app.not_ignored: Refused (409) for a song ignored, in the database or in the overrides. */
+    /** app.ignored: why nothing is asked for a song ignored, in the database or in the overrides; null for any other. */
+    fun ignored(song: SongRow, overrides: Overrides): String? =
+        if (song.status == "ignored" || song.key in overrides.ignore) "${song.display} is ignored in overrides.toml." else null
+
+    /** app.not_ignored: Refused (409) for a song ignored ([ignored]). */
     fun notIgnored(song: SongRow, overrides: Overrides) {
-        if (song.status == "ignored" || song.key in overrides.ignore) {
-            throw Refused(409, "Ignored", "${song.display} is ignored in overrides.toml.")
-        }
+        ignored(song, overrides)?.let { throw Refused(409, "Ignored", it) }
     }
 
     /** WebApp.overrides: the phone's overrides; Refused (503) when they can't be read. */

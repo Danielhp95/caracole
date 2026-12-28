@@ -69,6 +69,9 @@ written, as "(Live)" is ("周深 大鱼【Live】" from 周深's channel is 大�
 4. **A video's channel.** The title of a video (``channel``) that none of these reads is its channel's song: the
    channel, its label words gone (``clean_channel``: "Radiohead - Topic", "EstopaVEVO", "Queen Official"), is the
    artist ("Creep" from "Radiohead - Topic"), the title its own words as a part's are ("《孤勇者》" from 陈奕迅's).
+   A "… - Topic" channel, which YouTube makes for an artist from the label's own names, comes before the other rules:
+   its titles are songs' whole ("Queen of My Heart" from "Westlife - Topic" is no Queen's), but no one's channel
+   ("Various Artists - Topic").
 5. **The suggested video's song.** A query none of these reads, whose suggested video (``video``) is that song, names
    the video's artist: the video's own title read by these rules, with its channel, gives a title of the query's very
    words ("creep", and Radiohead's "Creep"; "que problema", and Silvana Estrada's "Qué Problema"). A video of another
@@ -336,6 +339,8 @@ def read_names(conn: sqlite3.Connection | None, text: str, *, songs: Sequence[So
     hints = [h for h in (clean_channel(c) for c in (channel, video[1] if video else None) if c) if h]
     known = _Known(conn, songs, hints)
     cleaned = _untagged(clean(text, known))
+    if channel is not None and _TOPIC.match(" ".join(channel.split())) and not placeholder_artist(clean_channel(channel)):
+        return clean_channel(channel), _own(cleaned)
     named = _two_parts(cleaned, known) or _bracketed(cleaned, known) or _known_artist_in(cleaned, known)
     if named is not None:
         return named

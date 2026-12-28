@@ -555,8 +555,9 @@ picks one).
 
 #### A shared link read by asking its service once
 
-- The owner's choice of 2026-11-10: a link shared to the phone whose text names no song (core.share's `SharedText`)
-  is read by asking its service once, one request a shared link, at a lookup's pace and nothing looser (core.share's
+- The owner's choice of 2026-11-10: a link shared to the phone whose text names no song (core.share's `SharedText`), no
+  words at all or none that say whose song it is (a title alone, a friend's "listen to this"), is read by asking its
+  service once, one request a shared link, at a lookup's pace and nothing looser (core.share's
   `ShareLinks`, `ShareAsk`); and, their choice of 2026-12-28, an artist's link, whatever its text says:
   - Apple Music: `itunes.apple.com/lookup?id=…&country=…`, provider `itunes` (Apple documents about 20 calls a minute
     for it);

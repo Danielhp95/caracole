@@ -54,9 +54,8 @@ import java.io.InputStream
  * another, as a backup of its own kind, From a file (Backups.takeIn: checked whole, or refused in words with nothing
  * changed), as a queued job of the phone's own (BackupRunner's take-in, so never beside a backup made or a restore,
  * and on through a rotation, whose screen learns how it ended), and asks its Restore at once. A backup and a restore are the phone's queued jobs
- * (BackupRunner's), never run beside a lookup's write, each said on the Requests tab too; once a restore is done, the
- * copy of the computer's library is read again, the search's answers forgotten and the phone's pages made again by
- * the render job ([afterRestore]).
+ * (BackupRunner's), never run beside a lookup's write, each said on the Requests tab too; what follows a restore (the
+ * phone's pages made again by the render job) is the phone's own (Phone.afterRestore).
  */
 class BackupsActivity : Activity() {
     private lateinit var list: Box
@@ -114,6 +113,7 @@ class BackupsActivity : Activity() {
         refresh()
         taking?.let(::awaitTakeIn)
         deleting?.let(::awaitDelete)
+        asking?.let(::awaitAsked)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -127,6 +127,7 @@ class BackupsActivity : Activity() {
         if (isFinishing) {
             taking = null
             deleting = null
+            asking = null
         }
         super.onDestroy()
     }
@@ -147,9 +148,9 @@ class BackupsActivity : Activity() {
 
     private fun show(backups: List<Backup>) {
         listed = backups
-        findViewById<BoxRow>(R.id.backup_now_row).line = BackupRows.last(this, backups.firstOrNull())
+        findViewById<BoxRow>(R.id.backup_now_row).line = BackupRows.last(this, BackupRows.lastMade(backups))
         findViewById<TextView>(R.id.backups_count).say(
-            if (backups.isEmpty()) null else "${backups.size} · ${Syncs.size(this, backups.sumOf { it.size })}")
+            if (backups.isEmpty()) null else "${backups.size} · ${Syncs.size(this, Backups.takes(backups))}")
         list.removeAllViews()
         for (backup in backups) list.addView(row(backup))
         if (backups.isEmpty()) list.addView(TextView(this, null, 0, R.style.Hint).apply {
@@ -242,7 +243,7 @@ class BackupsActivity : Activity() {
     private fun askToDeleteAll() {
         val all = BackupRows.deleteAll(listed)
         if (all.isEmpty()) return
-        val bytes = Syncs.size(this, all.sumOf { it.size })
+        val bytes = Syncs.size(this, Backups.takes(all, beside = listed - all.toSet()))
         asked = AlertDialog.Builder(this)
             .setTitle(resources.getQuantityString(R.plurals.backups_delete_all_title, all.size, all.size))
             .setMessage(getString(R.string.backups_delete_all_message, bytes) +
@@ -262,6 +263,7 @@ class BackupsActivity : Activity() {
             guarded("the backups couldn't be deleted") { Backups.delete(Caracole.phone(context).parts.stateDir, names) } to kept
         }
         deleting = asked
+        asking = null  // the last thing asked alone is said again
         awaitDelete(asked)
     }
 
@@ -291,19 +293,44 @@ class BackupsActivity : Activity() {
     }
 
     /** A backup made by hand, as a queued job; the list again once it is over. */
-    private fun backUp() {
-        status.say(getString(R.string.backup_working))
-        backupNow.isEnabled = false
-        scope.launch {
-            val over = guarded("a backup by hand couldn't be queued") {
-                queued { phone -> BackupRunner(phone.parts).backup(Backups.BY_HAND) }
+    private fun backUp() = ask(restores = false) { phone -> BackupRunner(phone.parts).backup(Backups.BY_HAND) }
+
+    /** A backup or a restore ([Asked.restores]) queued, and its job once it is over, null when the queue was full. */
+    private class Asked(val restores: Boolean, val over: Deferred<Result<Job?>>)
+
+    /** [spec] of the phone queued and awaited in the process's own scope ([asking], set at once, so a screen that comes
+     * back after a rotation finds it), then [awaitAsked]. */
+    private fun ask(restores: Boolean, spec: (Phone) -> JobSpec) {
+        val context = applicationContext
+        val asked = Asked(restores, Caracole.background.async(Dispatchers.IO) {
+            guarded(if (restores) "a restore couldn't be queued" else "a backup by hand couldn't be queued") {
+                val phone = Caracole.phone(context)
+                val job = try {
+                    phone.queue.submit(spec(phone)).first
+                } catch (_: QueueFull) {
+                    return@guarded null
+                }
+                phone.queue.await(job.id)
             }
-            backupNow.isEnabled = true
-            over.onFailure { failed(R.string.backup_failed, it); return@launch }
+        })
+        asking = asked
+        deleting = null  // the last thing asked alone is said again
+        awaitAsked(asked)
+    }
+
+    /** [asked] awaited (queued by this screen, or by the one before a rotation): how it ended said, and the list again.
+     * Kept until the screen is left, so a screen turned after it was said says it again. */
+    private fun awaitAsked(asked: Asked) {
+        status.say(getString(if (asked.restores) R.string.backup_restoring else R.string.backup_working))
+        if (!asked.restores) backupNow.isEnabled = false
+        scope.launch {
+            val over = asked.over.await()
+            if (!asked.restores) backupNow.isEnabled = true
+            over.onFailure { failed(if (asked.restores) R.string.restore_failed else R.string.backup_failed, it); return@launch }
             val job = over.getOrNull()
-            status.say(when (job?.state) {
-                null -> getString(R.string.backup_queue_full)
-                Job.DONE -> getString(R.string.backup_done)
+            status.say(when {
+                job == null -> getString(R.string.backup_queue_full)
+                job.state == Job.DONE && !asked.restores -> getString(R.string.backup_done)
                 else -> JobViews.line(job).text
             })
             refresh()
@@ -420,37 +447,8 @@ class BackupsActivity : Activity() {
             .show()
     }
 
-    /** [backup] restored as a queued job, then [afterRestore]. */
-    private fun restore(backup: Backup) {
-        status.say(getString(R.string.backup_restoring))
-        scope.launch {
-            val over = guarded("a restore couldn't be queued") { queued { phone -> BackupRunner(phone.parts).restore(backup) } }
-            over.onFailure { failed(R.string.restore_failed, it); return@launch }
-            status.say(over.getOrNull()?.let { JobViews.line(it).text } ?: getString(R.string.backup_queue_full))
-            refresh()
-        }
-    }
-
-    /** [spec] of the phone queued and awaited in the process's own scope, with what follows a restore over there
-     * (done, or failed once its tables came back), so both outlive this screen; null when the queue is full. */
-    private suspend fun queued(spec: (Phone) -> JobSpec): Job? {
-        val context = applicationContext
-        return Caracole.background.async(Dispatchers.IO) {
-            val phone = Caracole.phone(context)
-            val job = try {
-                phone.queue.submit(spec(phone)).first
-            } catch (_: QueueFull) {
-                return@async null
-            }
-            val over = phone.queue.await(job.id)
-            // A failed restore may have put the tables back before a file failed (PartlyRestored): what follows
-            // one is made for it too, and changes nothing for one refused whole.
-            if (over.spec.kind == RESTORE_KIND && (over.state == Job.DONE || over.state == Job.FAILED)) {
-                afterRestore(context, phone)
-            }
-            over
-        }.await()
-    }
+    /** [backup] restored as a queued job; the list again once it is over. */
+    private fun restore(backup: Backup) = ask(restores = true) { phone -> BackupRunner(phone.parts).restore(backup) }
 
     private fun phone(): Phone = Caracole.phone(this)
 
@@ -485,7 +483,9 @@ class BackupsActivity : Activity() {
         /** The delete under way or last done, with the Before a restore ones Delete all kept, awaited in the process's
          * scope: what a screen that comes back after a rotation awaits and says. */
         @Volatile private var deleting: Deferred<Pair<Result<Deleted>, Int>>? = null
-        private const val RESTORE_KIND = "restore"
+        /** The backup by hand or the restore under way or last done: what a screen that comes back after a rotation awaits
+         * and says. */
+        @Volatile private var asking: Asked? = null
 
         /** A backup's label as the list says it. */
         fun labelOf(context: Context, label: String?): String = context.getString(when (label) {
@@ -529,21 +529,5 @@ class BackupsActivity : Activity() {
                 if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
             }
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: uri.toString()
-
-        /**
-         * What follows a restore: the copy of the computer's library read again, the search's answers forgotten, and
-         * the phone's pages made again by the render job (the restore owed them all), queued after it; a full queue
-         * leaves them owed, for the next start's render job.
-         */
-        fun afterRestore(context: Context, phone: Phone) {
-            Caracole.mirror(context).reload()
-            phone.search.invalidate()
-            if (phone.render.stale()) {
-                try {
-                    phone.renderAgain()
-                } catch (_: QueueFull) {
-                }
-            }
-        }
     }
 }

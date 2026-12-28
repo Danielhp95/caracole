@@ -1,20 +1,24 @@
 """caracole serve's versions page: Make it the default, Keep it and back to caracole's pick, each a command queued;
 and a kept version's page, served as a sheet viewer is."""
 
+import json
 import re
 from html import unescape
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 
 import pytest
 
-from caracole.library import keep_file, song_dir
-from caracole.render import _note_written
+from caracole.library import drop_file, keep_file, song_dir
+from caracole.match import match_all
+from caracole.overrides import Overrides, add_pin, load_overrides
+from caracole.render import _note_written, render_all
 from caracole.sheet_versions import version_names
 from caracole.versions import mark_gone, set_coverage, upsert_version
 from caracole.viewer import build_viewer
 from caracole.web.status import details_href
 
 from helpers.rendered import FETCHED, fake_chordpro, rendered_song
+from helpers.ug_pages import version_dict
 from test_web_app import ALLOWED, HOST, JSON, META_POLICY, Recorder, get, header, post, text
 
 FOLDER = "Soda Stereo/De Música Ligera"
@@ -142,7 +146,7 @@ def test_the_versions_page_names_the_version_and_offers_the_one_form(app, conn, 
     assert page.status == 200
     body = shown(page)
     assert "Another version Soda Stereo De Música Ligera This version Version 3 ★ 4.86 · 408 votes UG" in body
-    assert "Your default now Version 1 ★ 4.5 · 10 votes UG" in body
+    assert "Your default now Version 1 ★ 4.50 · 10 votes UG" in body
     assert text(page).count("<form") == 1 and 'action="/versions/choose"' in text(page)
     assert "Make it the default</button>" in text(page)
     for name, value in (("csrf", "tok"), ("sheet", SHEET), ("tab", OTHER)):
@@ -200,7 +204,7 @@ def test_make_this_the_one_says_its_the_one_only_once_the_sheet_is_that_version(
     queue.run_pending()
     add_pin(cfg.overrides_file, DISPLAY, [SLUGGED.format(OTHER)])  # what get --tab writes before it fetches
     waits = shown(get(app, where))
-    assert "Your default now Version 1 ★ 4.5 · 10 votes" in waits
+    assert "Your default now Version 1 ★ 4.50 · 10 votes" in waits
     assert "Noted, but not the default yet The next fetch makes it the default" in waits
     assert 'href="/#tab=requests&amp;job=1"' in text(get(app, where))
     other = chords(conn, song, OTHER, rating=4.86, votes=408, number=3)
@@ -295,8 +299,6 @@ def test_a_post_from_the_pages_script_is_answered_with_its_job(app, queue, conn,
     versioned_song(conn, cfg)
     response = post(app, "/versions/keep", {"sheet": SHEET, "tab": OTHER}, accept=JSON)
     assert response.status == 200
-    import json
-
     job = json.loads(response.body)["job"]
     assert job["display"] == DISPLAY and job["state"] == "queued"
 
@@ -354,11 +356,18 @@ def test_the_page_of_a_version_that_cant_be_done_says_why_and_offers_no_form(app
 
 
 def test_an_ignored_song_has_nothing_to_choose(app, queue, conn, cfg):
+    # Its sheet is still here, and still lists its versions: the page a row there opens says why not, and offers no button
     from caracole.overrides import add_ignore
 
     versioned_song(conn, cfg)
     add_ignore(cfg.overrides_file, DISPLAY)
-    assert post(app, "/versions/choose", {"sheet": SHEET, "tab": OTHER}).status == 409
+    why = f"{DISPLAY} is ignored in overrides.toml."
+    for do in ("choose", "keep"):
+        page = get(app, versions_url(OTHER, do))
+        assert page.status == 200 and "<form" not in text(page) and why in shown(page)
+    refused = post(app, "/versions/choose", {"sheet": SHEET, "tab": OTHER})
+    assert refused.status == 409 and why in shown(refused)
+    assert 'href="/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/sheet.html"' in text(refused)
     assert queue.active_count() == 0
 
 
@@ -368,6 +377,132 @@ def test_a_job_of_another_version_is_not_shown_here(app, conn, cfg):
     job = re.search(r"job=(\d+)", where).group(1)
     other = get(app, versions_url(KEPT, "choose", extra=f"&job={job}"))
     assert other.status == 200 and "Waiting for its turn" not in shown(other) and "<form" in text(other)
+
+
+# --- once what it was asked from is gone, and as it ends -----------------------------------------
+
+
+AUTO_FOLDER = "Placeholder Band/Synthetic Song"
+AUTO_PAGE = f"{AUTO_FOLDER}/sheet (auto).html"
+
+
+def test_a_version_chosen_from_an_auto_sheet_still_says_how_it_went_once_that_sheet_is_gone(app, queue, conn, cfg):
+    # With a human sheet kept, the auto one it stood in for goes, its page with it (ug/fetch.py's _retire_auto_sheet):
+    # the page the version was chosen from is no more, and the request's own page still says it is the default now.
+    song = rendered_song(conn, cfg, *AUTO_FOLDER.split("/"), auto=True)
+    chosen = chords(conn, song, OTHER, rating=4.86, votes=408, number=3)
+    where = header(post(app, "/versions/choose", {"sheet": AUTO_PAGE, "tab": OTHER}), "location")
+    assert "Waiting for its turn" in shown(get(app, where))
+    queue.run_pending()
+    data = {"version": version_dict(int(OTHER)), "content": "[ch]G[/ch]\r\nOtra", "url": SLUGGED.format(OTHER), "meta": []}
+    keep_file(conn, cfg.library_dir, song=song, version_id=chosen, name="sheet.txt", data=b"[G]Otra\n", rank=1)
+    keep_file(conn, cfg.library_dir, song=song, version_id=chosen, name="sheet.json", data=json.dumps(data).encode(), rank=1)
+    drop_file(conn, cfg.library_dir, song=song, name="sheet (auto).txt")
+    assert render_all(conn, cfg, Overrides(), runner=fake_chordpro).failed == 0
+    done = get(app, where)
+    assert done.status == 200, shown(done)
+    assert "Version 3 ★ 4.86 · 408 votes UG Default" in shown(done)
+    sheet = quote(f"{AUTO_FOLDER}/sheet.html")
+    assert f'<a class="wide" href="/{sheet}">' in text(done) and f'<a class="close" href="/{sheet}"' in text(done)
+    # An address with no request of this song's leads nowhere, as before.
+    assert get(app, versions_url(OTHER, sheet=AUTO_PAGE)).status == 404
+
+
+@pytest.mark.parametrize("left", ["auto", "none"])
+def test_let_caracole_pick_leads_to_the_sheet_the_song_has_then(app, queue, conn, cfg, left):
+    # The version taken out of [pin] was all there was of Ultimate Guitar's: the song opens with its auto sheet again,
+    # or keeps none, and sheet.html is no more. The page never leads there.
+    song = rendered_song(conn, cfg)
+    chords(conn, song, KEPT, rating=4.85, votes=12629, number=2)
+    add_pin(cfg.overrides_file, DISPLAY, [SLUGGED.format(KEPT)])
+    where = header(post(app, "/versions/clear", {"sheet": SHEET}), "location")
+    queue.run_pending()
+    cfg.overrides_file.write_text("", encoding="utf-8")
+    for name in ("sheet.txt", "sheet.json"):
+        drop_file(conn, cfg.library_dir, song=song, name=name)
+    if left == "auto":
+        vid = upsert_version(conn, provider="auto", tab_id="auto-1", song_id=song.id, slot="sheet", kind="auto", rating=0,
+                             votes=0, version=1, label=None, url="", raw={}, now=FETCHED)
+        keep_file(conn, cfg.library_dir, song=song, version_id=vid, name="sheet (auto).txt", data=b"[C]la\n", rank=1)
+    assert render_all(conn, cfg, Overrides(), runner=fake_chordpro).failed == 0
+    done = get(app, where)
+    assert done.status == 200 and "caracole picks the version again." in shown(done), shown(done)
+    leads = [unquote(h) for h in re.findall(r'href="/([^"#]*)"', text(done))]
+    auto = f"{FOLDER}/sheet (auto).html"
+    assert leads == ([auto] * 3 if left == "auto" else [""])  # its ×, its button and its tile; the library
+    assert all(get(app, "/" + quote(page)).status == 200 for page in leads if page)
+
+
+def test_a_version_on_its_way_to_be_the_default_is_never_said_to_be_gone(conn, cfg):
+    # Make it the default pins the version, a new match of the song, before Ultimate Guitar's page is read: until it is,
+    # every version is one the match before found (versions.mark_stale). The page, which reloads meanwhile, said "That
+    # version is gone. Ultimate Guitar doesn't have it any more.", with nothing to reload it; and so it did for good
+    # where nothing was read (no connection, a block).
+    from caracole.web.app import WebApp
+    from caracole.web.jobs import JobQueue
+
+    versioned_song(conn, cfg)
+    match_all(conn, Overrides(), cfg.match)
+    meanwhile = []
+
+    def cut_short(args, emit):
+        """``caracole versions --choose`` as far as its pin's match; then no answer."""
+        add_pin(cfg.overrides_file, DISPLAY, [SLUGGED.format(OTHER)])
+        match_all(conn, load_overrides(cfg.overrides_file), cfg.match)
+        meanwhile.append(get(app, where))
+        return 0
+
+    app = WebApp(cfg, JobQueue(cut_short, limit=5), allowed=ALLOWED, csrf="tok")
+    where = header(post(app, "/versions/choose", {"sheet": SHEET, "tab": OTHER}), "location")
+    app.queue.run_pending()
+    [waits] = meanwhile
+    assert waits.status == 200 and 'http-equiv="refresh"' in text(waits), shown(waits)
+    assert "Version 3 Fetching it from Ultimate Guitar UG Your default now Version 1 ★ 4.50 · 10 votes UG" in shown(waits)
+    over = get(app, where)
+    assert over.status == 200, shown(over)
+    assert "Noted, but not the default yet The next fetch makes it the default" in shown(over)
+    assert "Your default now Version 1 ★ 4.50 · 10 votes UG" in shown(over)
+    assert 'action="/versions/choose"' in text(over)  # and once more, where it is still the version named
+    assert post(app, "/versions/choose", {"sheet": SHEET, "tab": OTHER}).status == 303
+    # Another version, or one to keep, waits for the next fetch, which lists them again: it isn't gone.
+    for do, tab in (("choose", KEPT), ("keep", OTHER)):
+        page = get(app, versions_url(tab, do))
+        assert page.status == 409 and "gone" not in shown(page) and "Fetch it on its card" in shown(page), shown(page)
+        assert '<a class="wide" href="/#song=1">' in text(page)  # which that button is on
+    assert "That version is gone" in shown(get(app, versions_url("424242", "choose")))
+
+
+@pytest.mark.parametrize("rating, votes, said", [(4.84768, 12629, "★ 4.85 · 12,629 votes"), (4.5, 1, "★ 4.50 · 1 vote"),
+                                                 (0.0, 0, "New")])
+def test_a_version_is_rated_as_the_card_and_the_sheets_list_rate_it(app, conn, cfg, rating, votes, said):
+    # Ultimate Guitar rates to five decimals, and 0 of 0 votes a version nobody rated: "★ 4.84768", "★ 0 · 0 votes".
+    chords(conn, rendered_song(conn, cfg), OTHER, rating=rating, votes=votes, number=3)
+    assert f"This version Version 3 {said} UG" in shown(get(app, versions_url(OTHER, "keep")))
+
+
+@pytest.mark.parametrize("do", ["choose", "keep"])
+def test_a_request_that_ends_as_its_page_is_read_is_never_said_to_have_failed(app, queue, conn, cfg, monkeypatch, do):
+    # The page follows the request by reloading: read as it ends, the song's state before and the request over after,
+    # it said "Still not the default" and never looked again.
+    song = versioned_song(conn, cfg)
+    other = chords(conn, song, OTHER, rating=4.86, votes=408, number=3)
+    where = header(post(app, f"/versions/{do}", {"sheet": SHEET, "tab": OTHER}), "location")
+    read = queue.job
+
+    def ends_now(job_id):
+        """The request ends as the page asks after it."""
+        if queue.active_count():
+            queue.run_pending()
+            if do == "keep":
+                keep_version(conn, cfg, song, other, OTHER, rank=3)
+            else:
+                keep_file(conn, cfg.library_dir, song=song, version_id=other, name="sheet.txt", data=b"[G]Otra\n", rank=1)
+        return read(job_id)
+
+    monkeypatch.setattr(queue, "job", ends_now)
+    page = get(app, where)
+    assert "Still not the default" not in shown(page) and "Not kept" not in shown(page), shown(page)
+    assert ("Version 3 ★ 4.86 · 408 votes UG " + ("Kept" if do == "keep" else "Default")) in shown(page)
 
 
 # --- the song's jobs ---------------------------------------------------------------------------

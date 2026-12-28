@@ -11,6 +11,9 @@
   }
   const songs = new Map((Array.isArray(data.songs) ? data.songs : []).map((s) => [String(s.id), s]));
   if (!list || !songs.size) return;
+  // Your songs' lines are in the list and, once a query is asked of the sites, among their results.
+  const lists = [list, byId("found")].filter(Boolean);
+  const linesOf = (what) => lists.flatMap((box) => Array.from(box.querySelectorAll(what)));
   // Served by caracole serve (the data's ``server``), else the file on disk, or the Android app's copy of it.
   const server = data.server && typeof data.server === "object" ? data.server : null;
   const names = (list) => (Array.isArray(list) ? list : []).map((b) => String(b && b.name || "")).filter(Boolean);
@@ -80,6 +83,8 @@
     (radios.find((r) => r.value === name) || radios[0]).checked = true;
   };
   const offer = (books, name) => {
+    const shown = Array.from(into.querySelectorAll("input"), (r) => r.value);
+    if (shown.join("\n") === ["", ...books].join("\n") && shown.length) return;  // as they are: the focus, a tap on its way
     into.replaceChildren(...["", ...books].map(segment));
     into.hidden = !books.length;
     choose(name);
@@ -127,8 +132,12 @@
   form.append(into, nameBox, error, submit);
   bar.append(fold, top, form, command);
   document.body.appendChild(bar);
-  // The room the panel takes at the page's foot, left under the list (songbooks.css --pick-room).
-  new ResizeObserver(() => document.body.style.setProperty("--pick-room", bar.offsetHeight + "px")).observe(bar);
+  // The room the panel takes at the window's foot (--pick-room), none while it is away: left under the list
+  // (songbooks.css) and the letter slider (library.css), and under a message (message.css).
+  new ResizeObserver(() => {
+    const room = bar.offsetHeight && bar.offsetHeight + (parseFloat(getComputedStyle(bar).bottom) || 0);
+    document.body.style.setProperty("--pick-room", room + "px");
+  }).observe(bar);
 
   const ordinal = (n) => {
     const tens = n % 100;
@@ -150,7 +159,7 @@
     if (line.classList.contains("picked") !== (at >= 0)) line.classList.toggle("picked", at >= 0);
   };
   const paintAll = () => {
-    for (const line of list.querySelectorAll("[data-picker]")) paint(line);
+    for (const line of linesOf("[data-picker]")) paint(line);
     const n = picked.length;
     count.textContent = n ? n + (n === 1 ? " song picked" : " songs picked") : "No songs picked";
     more.textContent = n ? "Tap more to add them" : "Tap songs to add them";
@@ -173,7 +182,7 @@
   const selecting = () => document.body.classList.contains("selecting");
   const decorate = () => {
     if (!selecting()) return;
-    for (const line of list.querySelectorAll("[data-id]")) {
+    for (const line of linesOf("[data-id]")) {
       const id = line.dataset.id;
       if (!songs.has(id)) continue;
       if (!line.dataset.picker) {
@@ -191,16 +200,18 @@
       paint(line);
     }
   };
-  new MutationObserver(decorate).observe(list, { childList: true, subtree: true });
+  const watch = new MutationObserver(decorate);
+  for (const box of lists) watch.observe(box, { childList: true, subtree: true });
   // A tap anywhere on a line while selecting: the stylesheet lets it through to the line itself, all but a
   // tap on its box, which ticks it alone. A key pressed on the line's artist, say, has that for its target, and
   // does what the artist's button says.
-  list.addEventListener("click", (e) => {
+  const tapped = (e) => {
     const line = e.target;
     if (!selecting() || !(line instanceof HTMLElement) || !line.dataset.picker) return;
     const box = line.querySelector(".pick input");
     if (box) box.click();  // its change event picks the song, or lets it go
-  });
+  };
+  for (const box of lists) box.addEventListener("click", tapped);
 
   const setOpen = (on) => {
     bar.classList.toggle("folded", !on);

@@ -296,10 +296,17 @@ def no_such_song(message: str = NO_SUCH_SONG) -> Iterator[None]:
         raise Refused(404, "No such song", message) from None
 
 
-def not_ignored(song: Song, overrides: Overrides) -> None:
-    """Refused (409) for a song ignored, in the database or in overrides.toml."""
+def ignored(song: Song, overrides: Overrides) -> str | None:
+    """Why nothing is asked for a song ignored, in the database or in overrides.toml; None for any other."""
     if song.status == "ignored" or song.key in overrides.ignore:
-        raise Refused(409, "Ignored", f"{song.display} is ignored in overrides.toml.")
+        return f"{song.display} is ignored in overrides.toml."
+    return None
+
+
+def not_ignored(song: Song, overrides: Overrides) -> None:
+    """Refused (409) for a song ignored (``ignored``)."""
+    if why := ignored(song, overrides):
+        raise Refused(409, "Ignored", why)
 
 
 def overrides_or_none(cfg: Config) -> Overrides | None:

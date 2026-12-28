@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.routes.share
 
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.lyrics.Lrclib
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.server.routes.search.text
 import kotlinx.serialization.json.JsonArray
@@ -125,13 +126,7 @@ internal class SongLine(val key: String) {
      * Ultimate Guitar's song, else LaCuerda's sheet, iReal Pro's chart, harptabs.com's tab or gametabs.net's.
      */
     fun pick(of: SiteVersion? = null): List<Pair<String, String>> = buildList {
-        val id = songId
-        if (id != null) {
-            add("song" to id.toString())
-            mine?.text("identity")?.takeIf { it.isNotEmpty() }?.let { add("identity" to it) }
-        } else {
-            first?.let { add("artist" to it.text("artist")); add("title" to it.text("title")) }
-        }
+        addAll(yours() ?: first?.let { listOf("artist" to it.text("artist"), "title" to it.text("title")) }.orEmpty())
         val ugSong = ug?.text("ug").orEmpty()
         val harp = harptabs?.text("url").orEmpty()
         val game = gametabs?.text("url").orEmpty()
@@ -144,6 +139,12 @@ internal class SongLine(val key: String) {
             https(harp) -> add("harptabs" to harp)
             https(game) -> add("gametabs" to game)
         }
+    }
+
+    /** The fields that name your song to a form, whatever names the page was asked for: its id and the identity its page
+     * had; null for a song that isn't yours. */
+    fun yours(): List<Pair<String, String>>? = songId?.let { id ->
+        listOfNotNull("song" to id.toString(), mine?.text("identity")?.takeIf { it.isNotEmpty() }?.let { "identity" to it })
     }
 
     /** iReal Pro's chart, kept as the song's sheet; null for none. */
@@ -214,7 +215,9 @@ internal class SongLine(val key: String) {
 
         /**
          * The line the answer's `best` is (a song of yours by its id, an Ultimate Guitar song by its keys), else the
-         * line whose identity is the names read ([names]); null when neither is any line's.
+         * line whose identity is the names read ([names]), else is theirs less the guests a service or a video adds, which
+         * sites and libraries mostly leave out: one of its artists' alone ("Shakira, Alejandro Sanz"), its title with no
+         * "ft. …"; null when none is any line's.
          */
         fun best(answer: JsonObject, lines: List<SongLine>, names: Pair<String, String>?): SongLine? {
             val best = answer["best"] as? JsonObject
@@ -223,8 +226,11 @@ internal class SongLine(val key: String) {
             lines.firstOrNull { library != null && it.songId == library }?.let { return it }
             lines.firstOrNull { ugSong.isNotEmpty() && it.ug?.text("ug") == ugSong }?.let { return it }
             if (names == null) return null
-            val key = Normalize.identityKey(names.first, names.second)
-            return lines.firstOrNull { it.key == key }
+            val title = Normalize.withoutFeaturing(names.second)
+            return (listOf(names) + Lrclib.artistPieces(names.first).map { it to title }).firstNotNullOfOrNull { (artist, of) ->
+                val key = Normalize.identityKey(artist, of)
+                lines.firstOrNull { it.key == key }
+            }
         }
     }
 }

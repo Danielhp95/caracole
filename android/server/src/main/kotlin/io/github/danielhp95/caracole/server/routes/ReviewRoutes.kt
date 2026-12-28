@@ -19,8 +19,10 @@ import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.http.Route
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.jobs.Command
+import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.JobSpec
+import io.github.danielhp95.caracole.server.jobs.Status
 import io.github.danielhp95.caracole.server.lookups.Review
 import io.github.danielhp95.caracole.server.routes.library.Answers
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
@@ -62,9 +64,10 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
     )
 
     /** pages.Pick: a song in review and its candidates (library_page.review_choices), for the picker; with [search],
-     * a song not found and what `caracole search` finds for it. [title] as the card shows it (clean_title). */
-    internal data class Pick(val songId: Long, val display: String, val title: String, val artist: String,
-                             val choices: List<JsonObject>, val search: Boolean = false) {
+     * a song not found and what `caracole search` finds for it. [title] as the card shows it (clean_title); [identity],
+     * the song's key, sent beside its id, which another song may have once this one is removed. */
+    internal data class Pick(val songId: Long, val identity: String, val display: String, val title: String,
+                             val artist: String, val choices: List<JsonObject>, val search: Boolean = false) {
         val refs: List<String> get() = choices.map { (it["ref"] as JsonPrimitive).content }
     }
 
@@ -79,11 +82,13 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         if (pick == null) LookupForms.notIgnored(song, overrides)
         if (pick == null && song.review) {
             throw Refused(409, NOTHING, "${song.display} has no candidates to pick. Drop the review on its card to " +
-                                        "stop asking.")
+                                        "stop asking.", link = card(song))
         }
-        if (pick == null) throw Refused(409, NOTHING, "${song.display} needs no review. Nothing to pick.")
+        if (pick == null) {
+            throw Refused(409, NOTHING, "${song.display} needs no review. Nothing to pick.", link = card(song))
+        }
         if (pick.choices.isEmpty()) {
-            throw Refused(409, NOTHING, "Nothing close to ${song.display} in UG's catalogue.")
+            throw Refused(409, NOTHING, "Nothing close to ${song.display} in UG's catalogue.", link = card(song))
         }
         return MessagePage.answer(200, page(pick, csrf, LibraryName.phone(libraryName())))
     }
@@ -93,7 +98,8 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
      * looked up at once with `fetch`, or "none", which rejects the candidates `shown`. They must be the song's
      * candidates now; a song not found takes one of its search hits, the same way. Or "drop" ([DROP]), which drops the
      * review of a song in review whatever its candidates are now, `shown` unread, and fetches nothing. The song's own
-     * request, if one waits or runs, goes first.
+     * request, if one waits or runs, goes first; one that gives this very answer is the answer's: tapped twice, the
+     * library slow to come up.
      */
     private fun review(form: Map<String, String>): Response {
         val asked = LookupForms.songId(form["song"].orEmpty())
@@ -105,6 +111,11 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
             Triple(song, overrides, if (pick == DROP) null else offer(db, song, overrides, search = true))
         }
         LookupForms.notIgnored(song, overrides)
+        val given = JobCommands.reviewSteps(song.display, pick = pick.takeIf { it != NONE },
+                                            seen = Py.split(form["shown"].orEmpty()), drop = pick == DROP).single().args
+        fun gives(job: Job): Boolean = job.steps.any { it.args == given }
+        parts.queue.snapshot().firstOrNull { it.active && it.key == song.key && gives(it) }
+            ?.let { return queued(it) }  // its review may be settled by now, with nothing left to pick
         val (title, commands, fetch) = if (pick == DROP) {  // a song not found, or one matched since, has none to drop
             if (!song.review) throw noReviewNow(song)
             Triple("Drop the review of ${song.display}", JobCommands.reviewSteps(song.display, drop = true), false)
@@ -117,12 +128,16 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
                            fetching = fetch)
         // Never into the song's own request, nor after its lookup: checked under the queue's lock.
         val (job, new) = parts.queue.submitOrRefuse(spec)
-        if (!new) {
+        if (!new && !gives(job)) {
             throw Refused(409, "Wait for its request",
-                          "A request for ${song.display} is queued or running. Pick once it ends.")
+                          "A request for ${song.display} is queued or running. Pick once it ends.",
+                          link = "/${Status.detailsHref(job.id)}" to "See its request")
         }
-        return Answers.queued(LookupForms.view(parts.database, parts.queue, parts.cards, job, clock()))
+        return queued(job)
     }
+
+    private fun queued(job: Job): Response =
+        Answers.queued(LookupForms.view(parts.database, parts.queue, parts.cards, job, clock()))
 
     /** review_routes._answer: a pick or None of these, checked against what the song offers now: the job's title, its
      * commands and whether it fetches. Refused when the song needs no review now, or the answer isn't one of what it
@@ -135,7 +150,7 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         if (Py.split(form["shown"].orEmpty()) != refs || refs.isEmpty()) {
             throw Refused(409, "The candidates changed",
                           "${song.display} was matched again since this page loaded; its candidates changed. " +
-                              "Reload and pick again.")
+                              "Reload and pick again.", link = "/review?song=${song.id}" to "Pick again")
         }
         if (pick == NONE && offered.search) {
             throw Refused(400, "Not an answer", "A song not found takes one of its search hits, or nothing.")
@@ -156,7 +171,10 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
     }
 
     private fun noReviewNow(song: SongRow): Refused =
-        Refused(409, NOTHING, "${song.display} needs no review now. Reload to see where it stands.")
+        Refused(409, NOTHING, "${song.display} needs no review now. Reload to see where it stands.", link = card(song))
+
+    /** _card: where a page with nothing to pick leads: the song's card on the library page, which most come from. */
+    private fun card(song: SongRow): Pair<String, String> = "/#song=${song.id}" to "Back to the song"
 
     /** review_routes._offer: what a song's picker offers: a review's candidates; for a song not found, with [search],
      * what `caracole search` finds for it, or without, no choices yet. Null for a song with nothing to pick: ignored,
@@ -166,23 +184,26 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
         val title = Normalize.cleanTitle(song.title)
         if (song.review) {
             val choices = Review.choices(db, song)
-            return if (choices.isNotEmpty()) Pick(song.id, song.display, title, song.artist, choices) else null
+            return if (choices.isNotEmpty()) Pick(song.id, song.key, song.display, title, song.artist, choices) else null
         }
         if (song.matchDecision != "not_found") return null
         val hits = if (search) Review.searchCandidates(db, song, overrides.reject[song.key].orEmpty()) else emptyList()
-        return Pick(song.id, song.display, title, song.artist, Review.choices(db, song, hits), search = true)
+        return Pick(song.id, song.key, song.display, title, song.artist, Review.choices(db, song, hits), search = true)
     }
 
     internal companion object {
         private const val NOTHING = "Nothing to pick"
         private const val NONE = "none"
         private const val DROP = "drop"
+
+        /** What None of these comes to: the computer's nightly run, which the phone says otherwise (PhoneWords). */
+        const val KEEPS_LOOKING = "Keep looking for it each night"
         private val FETCH = setOf("1", "on", "yes")
 
         /** pages.review_page: which of Ultimate Guitar's songs a song in review is, on a page of its own: a tile a
          * candidate, whose press picks it and fetches its sheet, then "None of these" and "Stop asking", each posted to
          * `/review`. Or a song not found's, with what `caracole search` finds for it: nothing proposed those, so there is
-         * nothing to turn down. */
+         * nothing to turn down. Its × leads to the song's card. */
         fun page(pick: Pick, csrf: String, name: LibraryName): String {
             val tiles = pick.choices.map { c ->
                 val ref = text(c, "ref")
@@ -199,13 +220,14 @@ class ReviewRoutes(val parts: PhoneParts, private val csrf: String,
             } else {
                 arrayOf(Parts.section("Which one is it?", Parts.tiles(tiles), held = held),
                         Parts.lead("Tap the right one and its sheet is fetched."),
-                        Parts.rows(Parts.row("search", "None of these", "Keep looking for it each night", submit = "pick" to NONE),
+                        Parts.rows(Parts.row("search", "None of these", KEEPS_LOOKING, submit = "pick" to NONE),
                                    Parts.row("stop", "Stop asking", "No sheet for this song", submit = "pick" to DROP)))
             }
-            val fields = listOf("csrf" to csrf, "song" to pick.songId.toString(), "shown" to pick.refs.joinToString(" "),
-                                "fetch" to "1")
+            val fields = listOf("csrf" to csrf, "song" to pick.songId.toString(), "identity" to pick.identity,
+                                "shown" to pick.refs.joinToString(" "), "fetch" to "1")
             return MessagePage.html("Pick the match", Parts.who(pick.artist, pick.title) + "\n" +
-                                                      Parts.form("/review", fields, *body), name)
+                                                      Parts.form("/review", fields, *body), name,
+                                    close = "/#song=${pick.songId}")
         }
 
         /** pages._COUNTED: how a type's tabs are said, one and more. */

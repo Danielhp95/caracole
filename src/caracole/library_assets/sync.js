@@ -732,13 +732,13 @@
     const steps = listOf(job && job.steps).filter((s) => objOf(s));
     const running = steps.find((s) => s.state === "running");
     const songs = steps.filter((s) => s.name !== "index");  // the library's stages and the songbooks', as one
-    const first = parts.find((part) => part !== "indexes");
+    const first = parts.find((part) => part !== "indexes") || parts[0];  // what is said first: the catalogues' alone too
     for (const box of rowsBox.children) {
       const part = box.dataset.part;
       const its = part === "indexes" ? steps.filter((s) => s.name === "index") : songs;
       const known = sent && sent.waits ? sent.waits[part] === "Up to date" : false;
       if ((its.length && its.every(isOver)) || (known && part !== first)) tellRow(box, "done", "Up to date");
-      else if (running && (part === "indexes" ? running.name === "index" : part === first && running.name !== "index")) {
+      else if (running && (running.name === "index" ? part === "indexes" : part === first)) {
         tellRow(box, "now", stageSaid(running));
       } else if (part === first && !running) tellRow(box, "now", job ? goingLine.textContent : "Sending the sync");
       else tellRow(box, "waiting", "Waiting");

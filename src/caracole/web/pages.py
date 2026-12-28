@@ -75,12 +75,14 @@ class Pick:
     artist: str
     choices: Sequence[Mapping[str, Any]] = field(default_factory=tuple)
     search: bool = False
+    identity: str = ""  # its key, sent beside its id, which another song may have once this one is removed
 
 
 def review_page(pick: Pick, csrf: str, *, library_name: LibraryName | None = None) -> str:
     """Which of Ultimate Guitar's songs a song in review is, on a page of its own: a tile a candidate, whose press picks
     it and fetches its sheet, then "None of these" and "Stop asking", each posted to ``/review``. Or a song not found's,
-    with what ``caracole search`` finds for it: nothing proposed those, so there is nothing to turn down."""
+    with what ``caracole search`` finds for it: nothing proposed those, so there is nothing to turn down. Its × leads to
+    the song's card."""
     tiles = []
     for c in pick.choices:
         name, ref = f"{c.get('artist')} – {c.get('title')}", str(c.get("ref"))
@@ -100,8 +102,10 @@ def review_page(pick: Pick, csrf: str, *, library_name: LibraryName | None = Non
                 parts.rows(parts.row("search", "None of these", "Keep looking for it each night", submit=("pick", "none")),
                            parts.row("stop", "Stop asking", "No sheet for this song", submit=("pick", "drop")))]
     shown = " ".join(str(c.get("ref")) for c in pick.choices)
-    form = parts.form("/review", (("csrf", csrf), ("song", str(pick.song_id)), ("shown", shown), ("fetch", "1")), *body)
-    return page("Pick the match", parts.who(pick.artist, pick.title) + "\n" + form, library_name=library_name)
+    form = parts.form("/review", (("csrf", csrf), ("song", str(pick.song_id)), ("identity", pick.identity),
+                                  ("shown", shown), ("fetch", "1")), *body)
+    return page("Pick the match", parts.who(pick.artist, pick.title) + "\n" + form, close=f"/#song={pick.song_id}",
+                library_name=library_name)
 
 
 _COUNTED = {"Chords": ("chords", "{} chords"), "Tabs": ("1 tab", "{} tabs"),

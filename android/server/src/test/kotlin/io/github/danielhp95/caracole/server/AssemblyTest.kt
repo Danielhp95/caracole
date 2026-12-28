@@ -1,5 +1,14 @@
 package io.github.danielhp95.caracole.server
 
+import kotlinx.coroutines.awaitCancellation
+import java.util.concurrent.CountDownLatch
+import io.github.danielhp95.caracole.server.lookups.BackupRunner
+import io.github.danielhp95.caracole.server.lookups.InboxShare
+import io.github.danielhp95.caracole.server.jobs.JobQueue
+import io.github.danielhp95.caracole.server.jobs.JobHistory
+import io.github.danielhp95.caracole.core.catalogues.FakeGitHub
+import io.github.danielhp95.caracole.core.catalogues.CatalogueSource
+import io.github.danielhp95.caracole.core.backup.Backups
 import io.github.danielhp95.caracole.core.library.AudioStore
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.library.Versions
@@ -42,6 +51,7 @@ import org.junit.rules.TemporaryFolder
 import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.net.InetSocketAddress
+import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertContentEquals
@@ -434,6 +444,60 @@ class AssemblyTest {
                                                   run = { it.stage("add", "done", "done") })).first
             assertTrue(next.id > ran.id, "the ids go on after the history's: ${next.id} after ${ran.id}")
             runBlocking { phone.queue.await(next.id) }
+        }
+    }
+
+    /** Android ends the app with requests of the phone's own on their way: the next start's Journal says each was cut
+     * short, "Try again to finish", and its Try again does go again, the same work under the same key. */
+    @Test fun whatTheAppsEndCutShortIsTriedAgainFromTheJournal() {
+        val library = tmp.newFolder("cut-library")
+        val state = File(tmp.root, "cut-state").apply { mkdirs() }
+        val gone = FakeGitHub().also { it.close() }  // nobody answers: the download fails at once, asking no site
+        fun start(db: String, block: (Phone) -> Unit) {
+            val scope = CoroutineScope(SupervisorJob())
+            try {
+                TestDb.fresh(tmp.newFolder(db)).use { database ->
+                    block(Phone(PhoneDeps(database, library, state, null, scope, NoAddress, secret = "s".repeat(64),
+                                          csrf = "tok", transport = { RefusingTransport },
+                                          catalogues = { http -> CatalogueSource.Api(http, base = gone.base) })))
+                }
+            } finally {
+                scope.cancel()
+            }
+        }
+        // As a kill leaves them: each request's last line in the history says it runs.
+        val cut = mutableListOf<Pair<String, String>>()
+        start("cut-db1") { phone ->
+            val backup = phone.parts.database.writeBlocking { db ->
+                Backups.make(db, phone.parts.store, state, Instant.parse("2026-12-27T03:00:00Z"), Backups.DAILY)
+            }
+            val specs = listOf(phone.catalogues.spec(false), phone.catalogues.spec(true), phone.models.spec(false),
+                               BackupRunner(phone.parts).backup(Backups.DAILY),
+                               BackupRunner(phone.parts).restore(Backups.of(backup!!)!!), InboxShare.spec(phone.parts, "Creep.gp5"),
+                               JobSpec("Redraw the sheets", "redraw:${phone.render.build()}", "redraw", emptyList()))
+            val history = JobHistory.at(state)
+            val scope = CoroutineScope(SupervisorJob())
+            val ended = JobQueue(scope, history = history)
+            for (spec in specs) {
+                val begun = CountDownLatch(1)
+                val job = ended.submit(spec.copy(beside = false, run = { begun.countDown(); awaitCancellation() })).first
+                if (job.id == 1) begun.await()
+                cut += job.spec.kind to job.key
+            }
+            scope.cancel()
+        }
+        start("cut-db2") { phone ->
+            val read = phone.queue.snapshot().reversed()
+            assertEquals(cut, read.map { it.spec.kind to it.key })
+            assertEquals(setOf(Job.INTERRUPTED), read.map { it.state }.toSet())
+            val again = read.map { job ->
+                runCatching { phone.queue.again(job.id) }.fold({ it.spec.kind to it.key }, { "$it" to job.key })
+            }
+            assertEquals(cut, again)
+            runBlocking { for (job in phone.queue.snapshot().filter { it.active }) phone.queue.await(job.id) }
+            assertEquals(listOf(Job.DONE, Job.DONE), listOf("backup", "restore").map { kind ->
+                phone.queue.snapshot().first { it.spec.kind == kind }.state
+            })
         }
     }
 

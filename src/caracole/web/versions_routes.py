@@ -31,10 +31,14 @@ from the song's state, read again, never from the command's exit (a block, a spe
 exits 0, the sheet as it was): the version the one, else its ``[pin]`` recorded for the nightly run, else
 nothing changed; a version kept or not; the ``[pin]`` gone or still there.
 
-Each refusal is a ``Refused``: a sheet that is no viewer caracole wrote for a song of the library (404; a
-version's page that went once that version became the one still names its song, and Back to the sheet opens
-sheet.html), a tab
-that isn't a number (400) or isn't one of the song's chords versions on Ultimate Guitar (404), and, posted, what
+The request a page follows may put away the viewer it was asked from: a version's page once that version is the one,
+an auto sheet's once a version is kept as the sheet, sheet.html once no pin chooses it. The page finds its song by the
+request then, and leads to the sheet there is. A ``[pin]`` is a new match, whose versions count only once a page of
+Ultimate Guitar's is read again: until then the page of the version you chose still names it, on its way or not.
+
+Each refusal is a ``Refused``, leading to the song's sheet where it keeps one: a sheet that is no viewer caracole
+wrote for a song of the library (404), a tab that isn't a number (400) or isn't one of the song's chords versions on
+Ultimate Guitar (404; 409, Fetch it first, for one the match before found), and, posted, what
 can't be done (409): Make it the default on the one, Keep it on a version kept already, either on a version UG no
 longer has or one under ``[block]`` (as ``caracole versions`` refuses it), Back to caracole's pick on a song
 with no ``[pin]`` of its sheet (any other pin stays, a tab's, as ``caracole versions --clear`` leaves it), Fetch
@@ -50,7 +54,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from caracole.web import pages, parts
-from caracole.web.app import Response, Route, WebApp, html_response, not_ignored, same_song
+from caracole.web.app import Response, Route, WebApp, html_response, ignored, same_song
 from caracole.web.jobs import Job, version_steps
 from caracole.web.pages import Refused
 from caracole.web.status import details_href
@@ -94,8 +98,8 @@ class _Asked:
     the song's sheet.html) and its folder (as a quoted address), the version (None for Back to caracole's pick
     and Fetch them), every version, what the song's sheet is now, the song's ``[pin]`` tabs that choose
     its sheet (``caracole versions --clear`` takes out those alone, never another pin, a tab's) and every one it
-    has, the tabs under ``[block]``, the viewer Back to the sheet opens, and the versions a keep may still keep
-    (``sheet_versions.may_keep``, what Fetch them keeps)."""
+    has, the tabs under ``[block]``, the viewer Back to the sheet opens, the versions a keep may still keep
+    (``sheet_versions.may_keep``, what Fetch them keeps), and why nothing is asked for it, an ignored song."""
 
     song: Song
     sheet: str
@@ -106,8 +110,9 @@ class _Asked:
     sheet_pins: tuple[int, ...]
     pins: tuple[int, ...]
     blocked: frozenset[int]
-    back: str  # the viewer to go back to: ``sheet``, or sheet.html once the version whose page that was is the one
+    back: str  # the viewer to go back to: ``sheet``, or, that one gone, the song's sheet now ("" for none: the library)
     to_keep: tuple[SheetVersion, ...]
+    ignored: str | None
 
     @property
     def pinned(self) -> bool:
@@ -126,8 +131,10 @@ def versions_page(app: WebApp, target: str) -> Response:
     job_id = params.get("job")
     if job_id is not None and not (job_id.isascii() and job_id.isdigit() and len(job_id) < 12):
         raise _NOT_AN_ADDRESS
-    asked = _asked(app, params.get("sheet", ""), params.get("tab", ""), do)
+    # The request first, then what the song keeps: one that ends in between is shown running, and the page looks again.
+    # The other way round, its work would go unseen, and the page would say for good that it did nothing
     job = app.queue.job(int(job_id)) if job_id is not None else None
+    asked = _asked(app, params.get("sheet", ""), params.get("tab", ""), do, job)
     if job is not None and (job.song_key != asked.song.key or not _runs(job, _steps(do, asked))):
         job = None  # another request's: not this page's to show
     return html_response(200, _body(app, do, asked, job))
@@ -141,10 +148,11 @@ def versions_post(app: WebApp, do: str, form: dict[str, str]) -> Response:
         asked = _asked_song(app, form, do)
     else:
         asked = _asked(app, form.get("sheet", ""), form.get("tab", ""), do)
-    why = _cant(do, asked)
-    if why is not None:
-        raise Refused(409, "Nothing to do", why)
-    not_ignored(asked.song, app.overrides())
+    link = None if by_song else _leads(asked.song, asked.back)
+    if (why := _cant(do, asked)) is not None:
+        raise Refused(409, "Nothing to do", why, link)
+    if asked.ignored is not None:
+        raise Refused(409, "Ignored", asked.ignored, link)
     song = asked.song
     titles = {"choose": f"Choose a version: {song.display}", "keep": f"Keep a version of {song.display}",
               "clear": f"Let caracole pick the version of {song.display}",
@@ -164,12 +172,19 @@ def _a_tab(tab: str, do: str) -> None:
         raise Refused(400, "Not a version", "The address names no version of Ultimate Guitar's.")
 
 
-def _asked(app: WebApp, sheet: str, tab: str, do: str) -> _Asked:
+def _leads(song: Song, back: str) -> tuple[str, str] | None:
+    """The way on from a page that turns one down: the song's sheet, its viewer ``back``; None where it keeps none."""
+    from caracole.normalize import clean_title
+
+    return (f"/{quote(back)}", f"Open {clean_title(song.title)}") if back else None
+
+
+def _asked(app: WebApp, sheet: str, tab: str, do: str, job: Job | None = None) -> _Asked:
     """The song a viewer's library path names, as caracole wrote that viewer for it, and its version ``tab`` (not
-    for ``clear`` and ``keep-more``); raises Refused."""
+    for ``clear`` and ``keep-more``); ``job``, the request its page follows; raises Refused."""
     from caracole.library import songs_in_folder
     from caracole.render import AUTO_OUTPUTS, HUMAN_OUTPUTS, written_file
-    from caracole.sheet_versions import SHEET_PAGE, in_library
+    from caracole.sheet_versions import in_library
     from caracole.web.app import version_page_tab
 
     _a_tab(tab, do)
@@ -181,15 +196,13 @@ def _asked(app: WebApp, sheet: str, tab: str, do: str) -> _Asked:
     page_tab = version_page_tab(parts[-1])
     with app.db() as conn:
         songs = songs_in_folder(conn, parts[:-1])
-        song = next((s for s in songs if written_file(conn, s.id, parts[-1])), None)
-        if song is None and page_tab is not None:
-            # A version's page goes once the version is the one (its viewer is sheet.html then): the page asked from
-            # it, Make it the default's, still says how that went
-            song = next((s for s in songs if any(v.tab_id == page_tab and v.chosen
-                                                 for v in in_library(conn, s.id, app.cfg.rank))), None)
-            back = f"{'/'.join(parts[:-1])}/{SHEET_PAGE}"
-        else:
-            back = sheet
+        song, back = next((s for s in songs if written_file(conn, s.id, parts[-1])), None), sheet
+        if song is None:
+            # What was asked for may have put the viewer it was asked from away: a version's, once it is the one (its
+            # viewer is sheet.html then); an auto sheet's, once a version is kept as the sheet; sheet.html, once no pin
+            # chooses it and caracole has no pick. The page still says how that went, and leads to the sheet there is
+            song, back = next((s for s in songs if job is not None and job.song_key == s.key or page_tab is not None and any(
+                v.tab_id == page_tab and v.chosen for v in in_library(conn, s.id, app.cfg.rank))), None), None
         if song is None:
             raise _NO_SHEET
         return _of(conn, app, overrides, song, tab, do, sheet, "/".join(quote(p) for p in parts[:-1]), back,
@@ -218,26 +231,38 @@ def _asked_song(app: WebApp, form: dict[str, str], do: str) -> _Asked:
 
 
 def _of(conn, app: WebApp, overrides: Overrides, song: Song, tab: str, do: str, sheet: str, folder: str,
-        back: str, *, opens: bool = False) -> _Asked:
-    """What a page or a post names, once its song is found; Refused (404) for a ``tab`` that isn't one of the song's
-    versions, its page leading to ``back`` where that is a viewer caracole wrote (``opens``)."""
+        back: str | None, *, opens: bool = False) -> _Asked:
+    """What a page or a post names, once its song is found, ``back`` None for the sheet it opens with now; Refused for
+    a ``tab`` that isn't one of the song's versions (404), or one it had before its match changed (409, but the one
+    you choose, which changed it), its page leading to ``back`` where that is a viewer caracole wrote (``opens``)."""
     from caracole.normalize import clean_title
     from caracole.sheet_versions import in_library, may_keep, sheet_pins
 
     versions = in_library(conn, song.id, app.cfg.rank)
-    the_one = _the_one(conn, song.id, versions)
-    pins = tuple(sheet_pins(conn, song.id, overrides.pin.get(song.key, ())))
+    # Your pin is a new match, and Ultimate Guitar's versions are its own only once a page of theirs is read: until
+    # then the one you chose, and the sheet, are among those the match before found
+    held = in_library(conn, song.id, app.cfg.rank, stale=True)
+    the_one = _the_one(conn, song.id, held)
+    if back is None:
+        back = "/".join((*sheet.split("/")[:-1], the_one.page)) if the_one is not None else ""
+    yours = tuple(overrides.pin.get(song.key, ()))
+    pins = tuple(sheet_pins(conn, song.id, yours))
     to_keep = tuple(may_keep(conn, song.id, versions, overrides.block))
     version = None
     if do not in TABLESS:
-        version = next((v for v in versions if v.tab_id == tab), None)
+        before = next((v for v in held if v.tab_id == tab), None)
+        version = next((v for v in versions if v.tab_id == tab), None) or (
+            before if do == "choose" and int(tab) in yours else None)
         if version is None:
-            title = clean_title(song.title)
-            mine = f" Your own sheet of {title} is still here." if opens else ""
-            raise Refused(404, "That version is gone", f"Ultimate Guitar doesn't have it any more.{mine}",
-                          (f"/{quote(back)}", f"Open {title}") if opens else None)
-    return _Asked(song, sheet, folder, version, versions, the_one, pins, tuple(overrides.pin.get(song.key, ())),
-                  overrides.block, back, to_keep)
+            title, link = clean_title(song.title), _leads(song, back) if opens else None
+            if before is not None:
+                raise Refused(409, "Fetch it first", f"Ultimate Guitar's versions of {title} are read again at its next "
+                                                     "fetch. Fetch it on its card, then choose.",
+                              (f"/#song={song.id}", "Back to the song"))
+            mine = f" Your own sheet of {title} is still here." if link else ""
+            raise Refused(404, "That version is gone", f"Ultimate Guitar doesn't have it any more.{mine}", link)
+    return _Asked(song, sheet, folder, version, versions, the_one, pins, yours, overrides.block, back, to_keep,
+                  ignored(song, overrides))
 
 
 def _the_one(conn, song_id: int, versions: list[SheetVersion]) -> _Now | None:
@@ -312,10 +337,11 @@ def _name(v: SheetVersion) -> str:
 
 
 def _rated(v: SheetVersion) -> str:
-    """"★ 4.86 · 408 votes"; "" for a version nobody rated."""
-    if v.rating is None:
-        return ""
-    return f"★ {v.rating:g}" + (f" · {v.votes:,} vote{'' if v.votes == 1 else 's'}" if v.votes is not None else "")
+    """"★ 4.86 · 408 votes", rounded as the card and the sheet's own list round it, and "New", their word, for a version
+    nobody rated yet (Ultimate Guitar says 0, of 0 votes)."""
+    if v.rating is None or not v.votes:
+        return "New"
+    return f"★ {v.rating:.2f} · {v.votes:,} vote{'' if v.votes == 1 else 's'}"
 
 
 _DOES = {"choose": ("Make it the default", "check"), "keep": ("Keep this version", "download"),
@@ -351,7 +377,7 @@ def _body(app: WebApp, do: str, asked: _Asked, job: Job | None) -> str:
                           cls="on" if state else "")
         said.append(parts.section("This version", parts.tiles(tile),
                                   *([f'<p class="quote">{parts.esc(v.note)}</p>'] if v.note else [])))
-    why = _cant(do, asked)
+    why = _cant(do, asked) or asked.ignored
     if went:
         said.append(went)
     if did and (made := _made(app, do, asked)):
@@ -401,10 +427,9 @@ def _came_to(app: WebApp, do: str, asked: _Asked, job: Job) -> tuple[bool, str]:
 
 
 def _made(app: WebApp, do: str, asked: _Asked) -> str:
-    """The address of what a request that did its work made: the sheet, or the version kept beside it."""
-    from caracole.sheet_versions import SHEET_PAGE
-
-    page = _kept_page(app, asked) if do == "keep" else SHEET_PAGE
+    """The address of what a request that did its work made: the sheet the song opens with now ("" for one that keeps
+    none, its choice gone and nothing to pick), or the version kept beside it."""
+    page = _kept_page(app, asked) if do == "keep" else asked.the_one.page if asked.the_one is not None else None
     return f"/{asked.folder}/{quote(page)}" if page is not None else ""
 
 

@@ -31,7 +31,6 @@ import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.TestParts
 import io.github.danielhp95.caracole.server.testing.json
 import io.github.danielhp95.caracole.server.testing.replays.ExportReplay
-import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
@@ -373,24 +372,6 @@ class ExportRoutesTest {
     private fun mirrorWith(dir: File, path: String, unit: String): Mirror {
         writeMirror(dir, path, unit)
         return Mirror(dir)
-    }
-
-    /** A mirror's files in [dir]: a manifest that lists [path] under [unit], made at the unit's [digest], and its
-     * blob. */
-    private fun writeMirror(dir: File, path: String, unit: String, digest: String = "0".repeat(64)) {
-        val bytes = "<!doctype html><meta name=\"caracole-pages\" content=\"${PagesDesign.VERSION}\">".toByteArray()
-        val sha = io.github.danielhp95.caracole.core.json.Canonical.sha256Hex(bytes)
-        File(dir, "blobs").apply { mkdirs() }.resolve(sha).writeBytes(bytes)
-        val entry = buildJsonObject {
-            put("path", path); put("url", "/" + path.split('/').joinToString("/") { URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20") })
-            put("size", bytes.size); put("sha256", sha)
-            put("type", "text/html; charset=utf-8"); put("headers", buildJsonObject {}); put("unit", unit)
-            put("digest", digest)
-        }
-        File(dir, "manifest.json").writeText(buildJsonObject {
-            put("format", 1); put("start", path)
-            put("files", kotlinx.serialization.json.JsonArray(listOf(entry))); put("skipped", kotlinx.serialization.json.JsonArray(emptyList()))
-        }.toString())
     }
 
     private companion object {

@@ -433,7 +433,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   --seen`, the candidates `shown` the song's now) or `drop` (`DROP`: `review_steps(display, drop=True)`, "Drop the
   review of …", no fetch, `shown` unread, so a review with no candidates takes it, the card's `.drop-review` button);
   a drop of a song not in review now (matched since, or not found) is the 409 "needs no review now", an ignored song's
-  the 409 "Ignored", and every answer waits for the song's own request (409). The phone's ReviewRoutes answers alike
+  the 409 "Ignored", and an answer waits for the song's own request (409, a link to it), but for one that gives this
+  very answer, which is the answer's: a row tapped twice (`_gives`). The phone's ReviewRoutes answers alike
   (vectors/web/review.jsonl).
 
 ### The router
@@ -581,7 +582,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     `caracole harmonica --as` or `--clear`), linked from the tab's page by harptab.js when served, each job under
     `jobs.READING`, the song's change as Make this my version's `EXPORTING` is (status.py, jobs_routes.py).
 - What a done job came to is read from the song's state and overrides.toml again (`caracole get` exits 0 on a block or
-  a spent budget, the sheet unchanged).
+  a spent budget, the sheet unchanged), after the job itself: one that ends in between is shown running, and the page
+  looks again.
 - **Its Export PDF is no page**: `GET /export.pdf` (export_routes.py) renders the version in this process (render.py
   `version_pdf`, in a private folder under the cache) and answers it as an attachment, writing nothing into the
   library and recording nothing, with no lock and no queue.

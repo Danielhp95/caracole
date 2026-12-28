@@ -587,6 +587,18 @@ def test_a_videos_title_a_rule_reads_is_read_so_before_its_channel_counts(conn):
     assert read_names(conn, "Love Me Tender", channel="Elvis Presley - Topic") == ("Elvis Presley", "Love Me Tender")
 
 
+def test_a_topic_channels_title_is_its_artists_song_whatever_artist_its_words_name(conn):
+    # YouTube makes such a channel from the label's own names; the songs are ones no index has a title of.
+    index(conn, [*songs_of("queen", 6, 67000), *songs_of("grace", 6, 68000)])
+    for title, channel, names in [("Queen of My Heart", "Westlife - Topic", ("Westlife", "Queen of My Heart")),
+                                  ("Love by Grace", "Lara Fabian - Topic", ("Lara Fabian", "Love by Grace")),
+                                  ("Creep - Acoustic", "Radiohead - Topic", ("Radiohead", "Creep - Acoustic")),
+                                  # no one's channel, and a fan's: their words are read as any
+                                  ("Queen - Innuendo", "Various Artists - Topic", ("Queen", "Innuendo")),
+                                  ("Queen Innuendo", "kintanedu", ("Queen", "Innuendo"))]:
+        assert read_names(conn, title, channel=channel) == names
+
+
 # --- rule 5: the suggested video's song -----------------------------------------------------------------------------
 
 def test_the_channel_of_the_video_suggested_for_a_query_is_a_known_artist_for_it(conn):

@@ -103,7 +103,41 @@ class VersionsPageTest {
         }
     }
 
+    /** The computer's page of a song a sync brought, most of what a paired phone shows: its list's Keep reaches the page
+     * that asks for the version, whose one button is taken. No site is asked here, so the request ends without it. */
+    @Test fun aSyncedSongsOtherVersionIsAskedForFromItsSheet() {
+        assumeTrue("needs -e server http://10.0.2.2:<port>", server != null)
+        Settings(context).server = server!!
+        SyncDevice.mayNotify()
+        started { main ->
+            val sheet = SyncSheet { script -> evaluate(main, script) }
+            sheet.libraryLoaded()
+            Pages.tapElement(main, "#app-sync")
+            sheet.compared()
+            sheet.click("sync-go")
+            waitUntil("the sync's summary", timeoutMs = 5 * 60_000) {
+                when (sheet.state().getString("view")) {
+                    "conflict" -> { sheet.click("sync-keep-there"); false }
+                    "done" -> true
+                    else -> false
+                }
+            }
+            val viewer = Pages.address(SYNCED)
+            open(main, viewer)
+            loaded(main, viewer, "document.documentElement.dataset.ready === '1'")
+            val keep = "a.ver-do[href*=\"do=keep\"]"
+            assertTrue("the list offers the other version", evaluate(main, "document.querySelector('$keep') !== null") == true)
+            evaluate(main, "document.querySelector('$keep').click()")
+            loaded(main, "${Pages.origin()}/versions?", "document.title.length > 0")
+            assertTrue(text(main), "Keep this version" in text(main))
+            evaluate(main, "document.querySelector('form[action=\"/versions/keep\"] button').click()")
+            loaded(main, "${Pages.origin()}/versions?", "location.search.includes('job=')")
+            assertTrue(text(main), "No such sheet" !in text(main) && "gone" !in text(main))
+        }
+    }
+
     private companion object {
+        const val SYNCED = "Traditional/Greensleeves/sheet.html"  // of its two versions the computer chose one
         const val SHEET = "Soda Stereo/De Música Ligera/sheet.html"
         const val OTHER = "1064463"
     }

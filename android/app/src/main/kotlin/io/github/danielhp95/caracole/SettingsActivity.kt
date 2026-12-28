@@ -478,7 +478,7 @@ class SettingsActivity : Activity() {
         scope.launch {
             val phone = phone() ?: return@launch
             val last = withContext(Dispatchers.IO) {
-                guarded("the backups couldn't be listed") { Backups.list(phone.parts.stateDir).firstOrNull() }
+                guarded("the backups couldn't be listed") { BackupRows.lastMade(Backups.list(phone.parts.stateDir)) }
             }.getOrNull()
             findViewById<BoxRow>(R.id.backups).line = BackupRows.last(this@SettingsActivity, last)
         }

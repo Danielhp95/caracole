@@ -196,8 +196,7 @@ class PoliteClient(override val provider: String, override var policy: ProviderP
         heard(sent, got.status, null, began)
         val next = try {
             redirect(sent, got)
-        } catch (e: UrlError) {
-            if (e.kind != "RemoteProtocolError") throw e
+        } catch (e: UrlError) {  // no address a request can go to, as a short link's that opens an app ("spotify:track:…")
             throw fail(url, null, "${e.kind}: ${e.message}")
         }
         val answer = Answer(got.status, got.headers, got.body, next)

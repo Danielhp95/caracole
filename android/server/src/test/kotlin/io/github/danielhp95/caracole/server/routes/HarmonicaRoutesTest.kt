@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.health.Alerts
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.LibraryStore
+import io.github.danielhp95.caracole.core.library.OverrideWriters
 import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.lookup.Clients
@@ -13,9 +14,11 @@ import io.github.danielhp95.caracole.core.lookup.RenderStats
 import io.github.danielhp95.caracole.core.lookup.SongPages
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
 import io.github.danielhp95.caracole.core.py.PyUrl
+import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.core.testing.Fixtures
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.core.testing.TestDb
+import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.PhoneDeps
 import io.github.danielhp95.caracole.server.PhoneParts
@@ -32,6 +35,8 @@ import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.header
 import io.github.danielhp95.caracole.server.testing.replays.ChoicesReplay
 import io.github.danielhp95.caracole.server.testing.text
+import io.github.danielhp95.caracole.viewer.harptab.HarpTabs
+import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,9 +83,13 @@ class HarmonicaRoutesTest {
         database.writeBlocking { db ->
             Fixtures.loadRecords(db, ChoicesReplay.scene(ChoicesReplay.HARMONICA, "spokey"), library)
         }
-        phone = Phone(PhoneDeps(database, library, tmp.newFolder("state"), null, scope, NoAddress, TestApp.SECRET,
-                                TestApp.CSRF, transport = { RefusingTransport }, searchesLacuerda = false))
+        phone = phone()
     }
+
+    /** The phone whole; [mirror], the copy of the computer's pages it holds. */
+    private fun phone(mirror: Mirror? = null): Phone =
+        Phone(PhoneDeps(database, library, tmp.newFolder(), mirror, scope, NoAddress, TestApp.SECRET, TestApp.CSRF,
+                        transport = { RefusingTransport }, searchesLacuerda = false))
 
     @After fun down() {
         scope.cancel()
@@ -157,6 +166,44 @@ class HarmonicaRoutesTest {
         val chosen = navigate(cleared.header("Location")!!).text
         assertFalse("Your choice is still there" in chosen || "Let caracole choose" in chosen, chosen)
         assertEquals(409, post("/harmonica/clear", "page" to PAGE).status, "nothing pinned to take out")
+    }
+
+    @Test fun `the computer's page of a tab, as a sync copied it, names the tab as the phone's own does`() {
+        val digest = database.writeBlocking { db ->
+            WrittenPages.forget(db, spokey().id, WrittenPages.record(db, spokey().id).keys)  // none the mirror serves
+            Units.digestOf(db, RenderNames.unitOf(spokey().key))!!
+        }
+        assertEquals(404, navigate(readings()).status, "no page of it, the phone's or the computer's")
+        val copy = tmp.newFolder("copy")
+        writeMirror(copy, PAGE, RenderNames.unitOf(spokey().key), digest)
+        phone = phone(Mirror(copy))
+        assertEquals(200, navigate(readings()).status)
+        val posted = post("/harmonica/pin", "page" to PAGE, "as" to "letters")
+        assertEquals(303, posted.status, posted.text)
+        assertEquals(Job.DONE, done(posted.header("Location")!!.substringAfterLast("=").toInt()).state)
+        assertEquals(mapOf("harmonica-1.txt" to JsonPrimitive("letters")), pinned())
+        assertEquals(200, navigate(posted.header("Location")!!).status)
+    }
+
+    @Test fun `a reading that ends as its page is read is never said to have failed`() {
+        // The page follows the request by reloading: how the tab is read taken before, the request after, it said "It
+        // isn't read that way yet" of what was just done, and looked no more
+        val location = post("/harmonica/pin", "page" to PAGE, "as" to "letters").header("Location")!!
+        val job = done(location.substringAfterLast("=").toInt())
+        val pin = { reading: JsonPrimitive? ->
+            database.writeBlocking { db ->
+                OverrideWriters.addHarmonica(db, "Cowboy Bebop - Spokey Dokey", "harmonica-1.txt", reading, HarpTabs::checkSpec)
+            }
+        }
+        pin(null)
+        val route = HarmonicaRoutes(phone.parts, TestApp.CSRF, jobOf = { id ->
+            pin(JsonPrimitive("letters"))  // it ends as the page asks after it
+            job.takeIf { it.id == id }
+        }).routes.single { it.method == "GET" }
+        val page = route.get!!.answer(TestApp.request("GET", location, emptyMap(), ByteArray(0), TestApp.SECRET))
+        assertEquals(200, page.status)
+        assertFalse("It isn&#x27;t read that way yet" in page.text, page.text)
+        assertTrue("Let caracole choose" in page.text, page.text)
     }
 
     /** A runner over the phone's database whose render is [pages]. */

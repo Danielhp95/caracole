@@ -932,6 +932,25 @@ def test_a_sync_under_way_says_how_far_it_is_as_a_bar_and_ticks_each_part_that_i
 
 
 @in_chromium
+def test_the_catalogues_synced_alone_say_how_it_goes_from_the_start(served, tmp_path):
+    """With nothing else ticked their row has the sync's words and its bar while it queues and compares: "Waiting", with
+    no bar on the sheet, said that nothing was on its way."""
+    fake = FakeSync(state=PHONE_STATE, views=[sync_view("queued", {}), under_way({"compare": ("running", "")})])
+    with opened(tmp_path, served(fake, sync="sheet") + "#sheet=sync", width=390, height=844, mobile=True) as page:
+        at_view(page, "what")
+        assert page.wait(COMPARED)
+        for part in ("library", "songbooks"):
+            page.click(f".sync-part[data-part={part}] input")
+        page.click("#sync-go")
+        at_view(page, "going")
+        assert page.wait("document.querySelector('#sync-rows .sync-line').textContent === 'Queued'"), rows(page)
+        assert [(r["state"], r["bar"]) for r in rows(page).values()] == [("now", "moving")]
+        fake.at = 1
+        assert page.wait("document.querySelector('#sync-rows .sync-line').textContent === 'Comparing'"), rows(page)
+        assert [(r["state"], r["bar"]) for r in rows(page).values()] == [("now", "moving")]
+
+
+@in_chromium
 def test_the_panel_is_rows_in_a_box_over_one_wide_button_at_a_phones_width(served, tmp_path):
     """The approved look (docs/superpowers/specs/2026-12-28-buttons-to-be-seen.md): each part a row of the song card's
     kind, its glyph in a square, its switch at the end; what changed on both a row of its own; Sync as wide as they

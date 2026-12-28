@@ -20,7 +20,7 @@ again, never from the command's exit.
 
 Each refusal is a ``Refused``: a page that is no harmonica tab's page caracole wrote for a song of the library (404),
 a reading that is none (400: no notation's name, no table harptab.py's ``check_spec`` takes), the tab read so already
-or no pin to take out (409), and an ignored song.
+or no pin to take out (409), and an ignored song (409), whose page says so and offers no other reading.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from caracole.web import pages, parts
-from caracole.web.app import Response, Route, WebApp, html_response, not_ignored
+from caracole.web.app import Response, Route, WebApp, html_response, ignored
 from caracole.web.jobs import MINE, READING, Job
 from caracole.web.pages import Refused
 from caracole.web.status import details_href
@@ -59,7 +59,8 @@ _NOT_A_READING = Refused(400, "Not a reading", "Read how? The form names no nota
 @dataclass(frozen=True)
 class _Asked:
     """What a page or a post names: the song, the tab's page (its library path) and its folder (quoted), the tab,
-    its text, how overrides.toml has it read (``pin``, None for caracole's guess), and how it is read now."""
+    its text, how overrides.toml has it read (``pin``, None for caracole's guess), how it is read now, and why nothing
+    is asked for it, an ignored song."""
 
     song: Song
     page: str
@@ -68,6 +69,12 @@ class _Asked:
     text: str
     pin: Any
     now: Reading
+    ignored: str | None
+
+    @property
+    def href(self) -> str:
+        """The tab's page, as an address of the server's."""
+        return f"/{self.folder}/{quote(self.tab.page)}"
 
 
 def harmonica_page(app: WebApp, target: str) -> Response:
@@ -79,8 +86,9 @@ def harmonica_page(app: WebApp, target: str) -> Response:
     job_id = params.get("job")
     if job_id is not None and not (job_id.isascii() and job_id.isdigit() and len(job_id) < 12):
         raise _NOT_AN_ADDRESS
-    asked = _asked(app, params.get("page", ""))
+    # The request first, then how the tab is read: versions_routes.versions_page says why
     job = app.queue.job(int(job_id)) if job_id is not None else None
+    asked = _asked(app, params.get("page", ""))
     if job is not None and not (job.song_key.startswith(f"{READING}{asked.song.key}:{asked.tab.name}:")
                                 and job.steps and job.steps[0].args[:1] == (COMMAND,)):
         job = None  # another request's: not this page's to show
@@ -91,11 +99,13 @@ def harmonica_post(app: WebApp, do: str, form: dict[str, str]) -> Response:
     """``POST /harmonica/<do>``: the command queued, and back to the page, which says how it goes."""
     asked = _asked(app, form.get("page", ""))
     spec = _reading(form.get("as", "")) if do == "pin" else None
+    tab_page = (asked.href, "Open the tab")
     if do == "pin" and spec == asked.pin:
-        raise Refused(409, "Nothing to do", "The tab is read that way already.")
+        raise Refused(409, "Nothing to do", "The tab is read that way already.", tab_page)
     if do == "clear" and asked.pin is None:
-        raise Refused(409, "Nothing to do", "caracole chooses how to read it already.")
-    not_ignored(asked.song, app.overrides())
+        raise Refused(409, "Nothing to do", "caracole chooses how to read it already.", tab_page)
+    if asked.ignored is not None:
+        raise Refused(409, "Ignored", asked.ignored, tab_page)
     song, tab = asked.song, asked.tab
     if spec is None:
         title = f"Let caracole read {tab.name} of {song.display}"
@@ -162,7 +172,7 @@ def _asked(app: WebApp, page: str) -> _Asked:
         except ValueError:
             notation = None
     now = parse(text, harp=tab.harp, notation=notation).reading
-    return _Asked(song, page, "/".join(quote(p) for p in parts[:-1]), tab, text, pin, now)
+    return _Asked(song, page, "/".join(quote(p) for p in parts[:-1]), tab, text, pin, now, ignored(song, overrides))
 
 
 # --- the page --------------------------------------------------------------------------------------
@@ -177,14 +187,16 @@ def _fits(q: float) -> str:
 
 def _body(app: WebApp, asked: _Asked, job: Job | None) -> str:
     """The ways to read the tab, best first, a tile each: how it writes a hole blown and one drawn, how many notes fit,
-    and Use, which pins it; the one it is read by now in green. With one pinned, a row that takes the pin out."""
+    and Use, which pins it; the one it is read by now in green. With one pinned, a row that takes the pin out. While a
+    request waits or runs, the reading it is for says so, caracole's own best for one that takes the pin out."""
     from caracole.normalize import clean_title
     from caracole.viewer.harptab import parse, pinned, readings, spec_of
 
     song, tab = asked.song, asked.tab
     listed = readings(asked.text, harp=tab.harp)
     specs = [spec_of(r) for r in listed]
-    current = asked.pin if asked.pin is not None else specs[0]
+    best = specs[0]
+    current = asked.pin if asked.pin is not None else best
     if asked.pin is not None and asked.pin not in specs:  # a pin of yours caracole weighs no candidate for
         listed.insert(0, asked.now)
         specs.insert(0, asked.pin)
@@ -193,15 +205,18 @@ def _body(app: WebApp, asked: _Asked, job: Job | None) -> str:
         specs.append("signs")
     running = job is not None and job.active
     wanted = job.song_key.removeprefix(f"{READING}{song.key}:{tab.name}:").removesuffix(MINE) if running else ""
+    if wanted == _key(None):
+        wanted = _key(best)
+    waits = "Waiting for its turn" if running and job.state == "queued" else "Reading it this way"
     tiles = []
     for reading, spec in zip(listed, specs):
         said = " · ".join(part for part in (_fits(reading.q), reading.others()) if part)
         if running and _key(spec) == wanted:
-            tiles.append(parts.tile("harmonica", reading.written(), "Reading it this way", parts.bar()))
+            tiles.append(parts.tile("harmonica", reading.written(), waits, parts.bar()))
         elif spec == current:
             tiles.append(parts.tile("harmonica", reading.written(), said, parts.state("Now"), cls="on"))
         else:
-            use = "" if running else parts.form("/harmonica/pin", (
+            use = "" if running or asked.ignored else parts.form("/harmonica/pin", (
                 ("csrf", app.csrf), ("page", asked.page),
                 ("as", spec if isinstance(spec, str) else json.dumps(spec, ensure_ascii=False))),
                 '<button class="btn" type="submit">Use</button>')
@@ -212,12 +227,14 @@ def _body(app: WebApp, asked: _Asked, job: Job | None) -> str:
             parts.section("Ways to read it", parts.tiles(*tiles), held="best first")]
     if running:
         said.append(parts.lead("You can go back to the tab. It goes on by itself."))
+    elif asked.ignored is not None:
+        said.append(parts.lead(asked.ignored))
     elif asked.pin is not None:
         said.append(parts.form("/harmonica/clear", (("csrf", app.csrf), ("page", asked.page)), parts.rows(parts.row(
             "undo", "Let caracole choose", "It takes the one that fits best", submit=("clear", "1")))))
     head = f'<meta http-equiv="refresh" content="{pages.REFRESH}">\n' if running else ""
     return pages.page(f"How it's read · {song.display}", "\n".join(filter(None, said)), heading="How it's read",
-                      close=f"/{asked.folder}/{quote(tab.page)}", head=head, library_name=app.library_name)
+                      close=asked.href, head=head, library_name=app.library_name)
 
 
 def _came_to(asked: _Asked, job: Job) -> str:

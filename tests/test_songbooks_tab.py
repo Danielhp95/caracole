@@ -778,6 +778,34 @@ def test_new_songbook_takes_the_step_out_of_the_library_back_so_one_back_after_m
         assert page.wait("window.before === undefined && document.readyState === 'complete'")
 
 
+def test_requests_under_way_leave_the_panel_of_the_songs_picked_alone(serve, cfg, conn, library, tmp_path):
+    # Two requests or more have a list of their own at the page's lower right, where the panel is: it stuck out from
+    # under it, and took the room the page's end keeps for the panel.
+    add_song(conn, "Muse", "Uprising")
+    conn.commit()
+    hold = threading.Event()
+    url, _ = serve(Fake(cfg, hold=hold))
+    boxes = """(() => { const r = (n) => n.getBoundingClientRect(); const tray = document.getElementById('tray');
+      return {tray: tray.checkVisibility() ? r(tray).bottom : null, panel: r(document.querySelector('.pickbar')).top,
+        end: r(document.querySelector('.lib-about')).bottom}; })()"""
+    try:
+        with opened(tmp_path, 800, 700) as page:
+            page.open(url)
+            for title in ("Hysteria", "Uprising"):
+                page.js(f"[...document.querySelectorAll('#list article')].find((a) => a.querySelector('h3').textContent "
+                        f"=== '{title}').querySelector('form.fetch button').click()")
+            assert page.wait(f"{SHOWN}('#tray')", timeout=10)
+            new_songbook(page)
+            # The page's end scrolls clear of the panel.
+            assert page.wait(f"(window.scrollTo(0, document.documentElement.scrollHeight), {boxes}.end <= {boxes}.panel)"), (
+                page.js(boxes))
+            assert page.js(boxes)["tray"] is None
+            page.click(".pick-done")
+            assert page.js(f"{SHOWN}('#tray')")
+    finally:
+        hold.set()
+
+
 def test_select_adds_to_a_songbook_there_is_and_the_tab_opens_on_it(serve, cfg, library, tmp_path):
     hold = threading.Event()
     url, posted = serve(Fake(cfg, hold=hold))

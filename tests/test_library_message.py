@@ -4,8 +4,10 @@ said for a few seconds with one action at most, a link to this page; Open of a s
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime
 
+import pytest
 from helpers import browser
 from helpers.browser import CHROMIUM_MARKS
 from helpers.guitar import keep_guitar
@@ -39,6 +41,27 @@ def library(conn, cfg) -> tuple[str, int]:
     page = write_library_page(cfg.library_dir, build_library_page(
         conn, cfg, Overrides(), NOW, controls=WebControls(csrf="tok", sync="tab", timers={"say": 600})))
     return page.as_uri(), green
+
+
+def test_a_message_waits_for_a_page_out_of_sight(conn, cfg, tmp_path):
+    """Said while another tab, another app or the app's Settings is over the page, it still shows as the page comes
+    back, then leaves as ever: how a download asked for here ended isn't said to nobody."""
+    url, _ = library(conn, cfg)
+    shows = "!document.getElementById('say-box').hidden"
+    with browser.Browser(tmp_path / "chrome", width=390, height=844, mobile=True) as page:
+        page.open(url)
+        targets = page._send("Target.getTargets")["targetInfos"]
+        mine = next(t["targetId"] for t in targets if t["type"] == "page" and t["url"].startswith(url))
+        other = page._send("Target.createTarget", url="about:blank")["targetId"]
+        page._send("Target.activateTarget", targetId=other)
+        assert page.wait("document.hidden")
+        page.js(say("Not imported: no room"))
+        time.sleep(1.5)  # more than twice what it shows for
+        assert page.js(shows)
+        page._send("Target.activateTarget", targetId=mine)
+        assert page.wait("!document.hidden")
+        assert page.js(shows)
+        assert page.wait("document.getElementById('say-box').hidden")
 
 
 def test_open_opens_the_songs_card(conn, cfg, tmp_path):
@@ -90,3 +113,26 @@ def test_the_address_a_notification_loads_opens_the_songs_card_with_what_it_hold
         assert page.wait(f"window.before === undefined && document.readyState === 'complete' && {expanded(green.id)}",
                          timeout=15)
         assert page.wait(f"/Guitar Pro/.test({card(green.id)})", timeout=5), page.js(card(green.id))
+
+
+@pytest.mark.parametrize("size", [(390, 844), (1280, 900)], ids=["phone", "laptop"])
+def test_a_message_stands_over_the_panel_of_the_songs_picked_as_it_folds_opens_and_goes(conn, cfg, tmp_path, size):
+    url, _ = library(conn, cfg)
+    # How far the message's foot is over the panel's top, and over the window's foot.
+    over = ("(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const say = r('#say-box'); "
+            "return [r('.pickbar').top - say.bottom, innerHeight - say.bottom]; })()")
+    with browser.Browser(tmp_path / "chrome", width=size[0], height=size[1], mobile=size[0] < 500) as page:
+        page.open(url)
+        page.js("window.caracoleMessage.leaveAfter(60000)")
+        page.click("#tab-songbooks")
+        page.click("#songbooks .new-book")
+        page.js("Promise.all(document.querySelector('.pickbar').getAnimations().map((a) => a.finished)).then(() => true)")
+        if size[0] < 720:
+            page.click(".pick-fold")
+        page.js(say("Synced with your laptop: 3 songs are new"))
+        assert page.wait(f"Math.abs({over}[0] - 16) < 1"), page.js(over)
+        if size[0] < 720:
+            page.click(".pick-fold")  # its songbooks, its name and its button again, none of them under the message
+            assert page.wait(f"Math.abs({over}[0] - 16) < 1"), page.js(over)
+        page.click(".pick-done")
+        assert page.wait(f"Math.abs({over}[1] - 16) < 1"), page.js(over)

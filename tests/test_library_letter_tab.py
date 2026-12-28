@@ -132,3 +132,20 @@ def test_sorted_by_title_a_jump_to_the_end_says_its_letter_at_once(big, tmp_path
         assert soon == later
     finally:
         b.close()
+
+
+def test_the_slider_ends_where_the_panel_of_the_songs_picked_begins(big, tmp_path):
+    # Under the panel its tab showed no letter and took no finger: the list's end was out of its reach.
+    b = _open(tmp_path, big)
+    try:
+        b.click("#tab-songbooks")
+        b.click("#songbooks .new-book")
+        assert b.wait("document.body.classList.contains('selecting')")
+        b.js("scrollTo(0, document.scrollingElement.scrollHeight)")
+        b.scroll_settled()
+        b.js(FRAMES)
+        tab, panel = b.js(f"[{SLIDER}.querySelector('.lt-tab').getBoundingClientRect().bottom, "
+                          "document.querySelector('.pickbar').getBoundingClientRect().top]")
+        assert tab <= panel + 1, (tab, panel)
+    finally:
+        b.close()

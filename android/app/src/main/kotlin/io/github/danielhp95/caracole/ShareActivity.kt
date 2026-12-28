@@ -226,7 +226,8 @@ class ShareActivity : Activity() {
      * The audio file at [uri], its share's one: staged through the phone's audio routes (AudioRoutes.stageShared, its
      * stream read once, a chunk at a time), then the library screen opened at its page (`/share/audio?upload=ID`);
      * where the phone makes no sheet, nothing read and the page of its name, which says why; what is said of it
-     * where the store refuses it (the store's words) or it can't be read.
+     * where the store refuses it (the store's words) or it can't be read; and, this screen closed or left meanwhile, no
+     * page over what the owner went on to: that it is to be shared again, its upload let go with the next one.
      */
     private suspend fun audio(uri: Uri, about: About, phone: Result<Phone>): Queued {
         val name = about.name ?: "the file"
@@ -244,9 +245,11 @@ class ShareActivity : Activity() {
             Log.w(TAG, "a shared audio file not read: $uri", e)
             return Queued("$name couldn't be read (${e.message ?: e::class.java.simpleName})")
         }
-        withContext(Dispatchers.Main) {
-            startActivity(Intent(this@ShareActivity, MainActivity::class.java).putExtra(SharedLink.PAGE, page))
+        val here = withContext(Dispatchers.Main) {
+            if (showing) startActivity(Intent(this@ShareActivity, MainActivity::class.java).putExtra(SharedLink.PAGE, page))
+            showing
         }
+        if (!here) return Queued("$name was still being read. Share it again to make a sheet from it.")
         opened = page
         openedPage = true
         return Queued(null)

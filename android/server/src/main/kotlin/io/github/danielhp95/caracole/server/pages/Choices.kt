@@ -6,8 +6,10 @@ import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.py.PyText
 import io.github.danielhp95.caracole.core.py.PyUrl
+import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.http.Refused
 import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import java.io.File
 import java.io.IOException
@@ -19,8 +21,8 @@ import java.nio.file.attribute.BasicFileAttributes
 /**
  * What the versions page and the page of a harmonica tab's readings share (web/versions_routes.py and
  * web/harmonica_routes.py): the reload of a page that follows a request (every [REFRESH] seconds), an address read as
- * parse_qsl reads it, the songs a library folder is, the files the phone wrote for a song (WrittenPages,
- * render.written_file's), a kept file read, and the job a page shows; each in Python's words.
+ * parse_qsl reads it, the songs a library folder is, the pages caracole wrote for a song, on the phone or on the
+ * computer, a kept file read, and the job a page shows; each in Python's words.
  */
 internal object Choices {
     /** pages.REFRESH: seconds between reloads of a page that follows a request while it waits or runs. */
@@ -83,8 +85,19 @@ internal object Choices {
         return Songs.list(db).filter { SafeName.songFolder(it.artist, it.title).toList() == folder }
     }
 
-    /** render.written_file: whether the phone recorded writing the file [name] in the song's folder. */
-    fun written(db: Db, songId: Long, name: String): Boolean = WrittenPages.written(db, songId, name) != null
+    /**
+     * Whether caracole wrote the page [name] in the folder of [song]: the phone (render.written_file's record, kv
+     * `render:files:<id>`), or the computer, whose pages a sync or a file left in [mirror] and its layers, listed under
+     * the song's unit. Most of what a paired phone shows is the computer's: the phone makes no page of its own of a song
+     * the mirror serves.
+     */
+    fun written(db: Db, song: SongRow, name: String, mirror: Mirror?): Boolean {
+        if (WrittenPages.written(db, song.id, name) != null) return true
+        if (mirror == null) return false
+        val path = (SafeName.songFolder(song.artist, song.title).toList() + name).joinToString("/")
+        return (listOf(mirror.lookup(path)) + mirror.layers().map { it.lookup(path) })
+            .any { it?.entry?.unit == RenderNames.unitOf(song.key) }
+    }
 
     /** library.read_regular of a kept file: its bytes, never through a symbolic link in its place, or null for
      * anything but a regular file (or one that can't be read). */

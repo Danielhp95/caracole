@@ -414,6 +414,20 @@ class BackupsTest {
         assertEquals(emptyList(), filesNotHoldingTheirRows(phone), "the library's own files are never touched")
     }
 
+    /** What the Backups screen says they take, beside its list's head: a kept file is there once, however many of them
+     * hold it. */
+    @Test fun whatTheBackupsTakeCountsAKeptFileOnce() {
+        val phone = phone()
+        for ((day, label) in listOf(1 to Backups.BY_HAND, 2 to Backups.BY_HAND, 3 to Backups.DAILY)) make(phone, at(day), label)
+        val listed = Backups.list(phone.state)
+        assertTrue(blobs(phone).isNotEmpty())
+        assertEquals(backups(phone).walk().filter { it.isFile }.sumOf { it.length() }, Backups.takes(listed))
+        assertEquals(listed.first().size, Backups.takes(listed.take(1)), "one alone, its own size")
+        // what Delete all asks about, and then says it freed: not the files a backup it leaves holds too
+        val gone = listed.drop(1)
+        assertEquals(Backups.takes(gone, beside = listed.take(1)), Backups.delete(phone.state, gone.map { it.file.name }).bytes)
+    }
+
     @Test fun everyBackupDeletedLeavesNoCopyNorKeptFileAndTheLibraryAsItWas() {
         val phone = phone()
         make(phone, at(1), Backups.BY_HAND)

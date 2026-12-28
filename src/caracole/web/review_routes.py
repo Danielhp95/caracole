@@ -24,6 +24,7 @@ from caracole.web import pages
 from caracole.web.app import Response, Route, WebApp, html_response, no_such_song, not_ignored, query, same_song, song_id
 from caracole.web.jobs import Job, fetch_steps, review_steps
 from caracole.web.pages import Refused
+from caracole.web.status import details_href
 
 if TYPE_CHECKING:
     from caracole.overrides import Overrides
@@ -52,11 +53,11 @@ def picker(app: WebApp, song_field: str) -> Response:
     if pick is None and song.review:
         # Its card's button, the answer a page offers it, on the phone too (which has no caracole review).
         raise Refused(409, "Nothing to pick", f"{song.display} has no candidates to pick. Drop the review on its "
-                                              "card to stop asking.")
+                                              "card to stop asking.", _card(song))
     if pick is None:
-        raise Refused(409, "Nothing to pick", f"{song.display} needs no review. Nothing to pick.")
+        raise Refused(409, "Nothing to pick", f"{song.display} needs no review. Nothing to pick.", _card(song))
     if not pick.choices:
-        raise Refused(409, "Nothing to pick", f"Nothing close to {song.display} in UG's catalogue.")
+        raise Refused(409, "Nothing to pick", f"Nothing close to {song.display} in UG's catalogue.", _card(song))
     return html_response(200, pages.review_page(pick, app.csrf, library_name=app.library_name))
 
 
@@ -69,7 +70,8 @@ def review(app: WebApp, form: dict[str, str]) -> Response:
     loaded. A song not found takes one of its search hits, the same way. Or
     "drop" (``DROP``), which drops the review of a song in review whatever its
     candidates are now, ``shown`` unread, and fetches nothing. The song's own
-    request, if one waits or runs, goes first.
+    request, if one waits or runs, goes first; one that gives this very answer
+    is the answer's: tapped twice, the library slow to come up.
     """
     from caracole.songs import get_song
 
@@ -81,6 +83,12 @@ def review(app: WebApp, form: dict[str, str]) -> Response:
         same_song(song, form)
         offered = None if pick == DROP else _offer(conn, song, overrides, search=True)  # a drop reads none
     not_ignored(song, overrides)
+    [(_, given)] = review_steps(song.display, pick=None if pick == "none" else pick, seen=form.get("shown", "").split(),
+                                drop=pick == DROP)
+    again = next((job for job in app.queue.snapshot() if job.active and job.song_key == song.key and _gives(job, given)),
+                 None)
+    if again is not None:  # its review may be settled by now, with nothing left to pick
+        return app.queued(again)
     if pick == DROP:  # a song not found, or one matched since, has no review to drop
         if not song.review:
             raise _no_review_now(song)
@@ -89,10 +97,16 @@ def review(app: WebApp, form: dict[str, str]) -> Response:
         title, steps, fetch = _answer(song, offered, pick, form)
     # Never into the song's own request, nor after its fetch: checked under the queue's lock.
     job, new = app.submit(title, song.key, steps, fetching=fetch, join=False, display=song.display)
-    if not new:
+    if not new and not _gives(job, given):
         raise Refused(409, "Wait for its request",
-                      f"A request for {song.display} is queued or running. Pick once it ends.")
+                      f"A request for {song.display} is queued or running. Pick once it ends.",
+                      (f"/{details_href(job.id)}", "See its request"))
     return app.queued(job)  # the card's line says how it goes, as Fetch now's
+
+
+def _gives(job: Job, answer: tuple[str, ...]) -> bool:
+    """Whether the job gives a review this ``answer``, its ``caracole review`` command."""
+    return any(step.args == answer for step in job.steps)
 
 
 def _answer(song: Song, offered: pages.Pick | None, pick: str,
@@ -107,7 +121,7 @@ def _answer(song: Song, offered: pages.Pick | None, pick: str,
     if form.get("shown", "").split() != refs or not refs:
         raise Refused(409, "The candidates changed",
                       f"{song.display} was matched again since this page loaded; its candidates "
-                      "changed. Reload and pick again.")
+                      "changed. Reload and pick again.", (f"/review?song={song.id}", "Pick again"))
     if pick == "none" and offered.search:
         raise Refused(400, "Not an answer", "A song not found takes one of its search hits, or nothing.")
     if pick != "none" and pick not in refs:
@@ -123,7 +137,13 @@ def _answer(song: Song, offered: pages.Pick | None, pick: str,
 
 
 def _no_review_now(song: Song) -> Refused:
-    return Refused(409, "Nothing to pick", f"{song.display} needs no review now. Reload to see where it stands.")
+    return Refused(409, "Nothing to pick", f"{song.display} needs no review now. Reload to see where it stands.",
+                   _card(song))
+
+
+def _card(song: Song) -> tuple[str, str]:
+    """Where a page with nothing to pick leads: the song's card on the library page, which most come from."""
+    return f"/#song={song.id}", "Back to the song"
 
 
 def review_first(song: Song, overrides: Overrides) -> bool:
@@ -184,9 +204,10 @@ def _offer(conn: sqlite3.Connection, song: Song, overrides: Overrides, *, search
     title = clean_title(song.title)
     if song.review:
         choices = review_choices(conn, song)
-        return pages.Pick(song.id, song.display, title, song.artist, tuple(choices)) if choices else None
+        return pages.Pick(song.id, song.display, title, song.artist, tuple(choices),
+                          identity=song.key) if choices else None
     if song.match_decision != "not_found":
         return None
     hits = search_candidates(conn, song, rejected=overrides.reject.get(song.key, frozenset())) if search else []
     return pages.Pick(song.id, song.display, title, song.artist, tuple(review_choices(conn, song, hits)),
-                      search=True)
+                      search=True, identity=song.key)

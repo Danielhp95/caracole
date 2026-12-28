@@ -125,8 +125,8 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
 
     /** Redraw (the library page's answer, Settings' Redraw sheets): this design taken (PagesDesign.accept) and every
      * song's pages owed, whatever build made them (each record's build forgotten, its unit and script kept), so the
-     * render job draws every page again, the mirror's served only where it is at least as new. Called in a write;
-     * the caller queues the render job. */
+     * render job draws every page again, the mirror's served only where it is at least as new. That job's first write
+     * (Phone.renderAgain), so no pass goes on in the design before. */
     fun redraw(db: Db) {
         PagesDesign.accept(db)
         val ids = db.query("SELECT key FROM kv WHERE key GLOB 'render:[0-9]*${RenderNames.PHONE_KV}'") { it.text(0)!! }

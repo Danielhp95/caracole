@@ -8,8 +8,10 @@ import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.Phone
 import io.github.danielhp95.caracole.server.PhoneDeps
+import io.github.danielhp95.caracole.server.http.Refused
 import io.github.danielhp95.caracole.server.http.Response
 import io.github.danielhp95.caracole.server.jobs.CommandExit
+import io.github.danielhp95.caracole.server.jobs.CommandRunner
 import io.github.danielhp95.caracole.server.jobs.Commands
 import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
@@ -17,6 +19,7 @@ import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.lookups.ReviewRunner
 import io.github.danielhp95.caracole.server.testing.TestApp
+import io.github.danielhp95.caracole.server.testing.TestParts
 import io.github.danielhp95.caracole.server.testing.header
 import io.github.danielhp95.caracole.server.testing.json
 import io.github.danielhp95.caracole.server.testing.replays.ReviewReplay
@@ -26,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
@@ -185,7 +189,7 @@ class ReviewRoutesTest {
         // The form as a browser sends it: its hidden fields, the first candidate's tile, which fetches it.
         val hidden = Regex("<input type=\"hidden\" name=\"([a-z]+)\" value=\"([^\"]*)\">").findAll(html)
             .map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(listOf("csrf", "song", "shown", "fetch"), hidden.map { it.first })
+        assertEquals(listOf("csrf", "song", "identity", "shown", "fetch"), hidden.map { it.first })
         val pick = Regex("name=\"pick\" value=\"([^\"]*)\"").find(html)!!.groupValues[1]
         val answer = handle(
             "POST", "/review",
@@ -219,6 +223,32 @@ class ReviewRoutesTest {
         val after = post("/review", "song" to "${creep.id}", "pick" to "radiohead/creep", "shown" to SHOWN)
         assertEquals(200, after.status, "once it ended, the pick is taken: ${after.text}")
         done(after.json.jsonObject.getValue("job").jsonObject.getValue("id").jsonPrimitive.int)
+    }
+
+    @Test fun `a pick tapped again while its sheet is on its way is still its request`() {
+        // The library is slow to come up, and the page there to be tapped: "Wait for its request. Pick once it ends.",
+        // it said of the very pick it was making; and once noted, with the review settled, that there was nothing to pick
+        val fetching = CompletableDeferred<Unit>()
+        val runner = ReviewRunner(phone.parts)
+        val queue = JobQueue(scope, commands = Commands(mapOf(
+            "review" to runner, "get" to CommandRunner { _, _ -> fetching.await() })))
+        val route = ReviewRoutes(TestParts.of(phone.parts.database, tmp.root, scope, queue), TestApp.CSRF)
+            .routes.single { it.method == "POST" }
+        val fields = mapOf("song" to "${creep.id}", "pick" to "radiohead/creep", "shown" to SHOWN, "fetch" to "1")
+        fun tap(form: Map<String, String> = fields): String? =
+            route.post!!.answer(TestApp.request("POST", "/review", emptyMap(), ByteArray(0), TestApp.SECRET), form).header("location")
+        try {
+            val first = tap()
+            runBlocking { withTimeout(60_000) { while (creep.review) delay(10) } }
+            assertEquals(first, tap(), "noted, its review settled")
+            assertEquals(1, queue.snapshot().size)
+            val another = runCatching { tap(fields + ("pick" to "radiohead/creep-acoustic")) }.exceptionOrNull() as Refused
+            assertEquals(409, another.status)
+        } finally {
+            fetching.complete(Unit)
+        }
+        runBlocking { withTimeout(60_000) { queue.await(queue.snapshot().single().id) } }
+        assertEquals("Nothing to pick", (runCatching { tap() }.exceptionOrNull() as Refused).title, "over: a new answer")
     }
 
     @Test fun `a page from elsewhere is refused`() {

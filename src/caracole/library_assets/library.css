@@ -135,8 +135,8 @@ details.name-more > summary::after { margin-inline-start: auto; }
 :root { --bar-h: 0px; }
 .searchbar { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 10px 16px 8px; background: var(--bg); }
 /* Filter's popover is the bar's (body.html): while it is open the bar is over the list of requests in the corner (.tray,
-   z-index 3), so the popover is drawn over it and takes its own taps. */
-.searchbar:has(> .filter-panel[open]) { z-index: 4; }
+   z-index 3) and Select's panel (.pickbar, 10), so the popover is drawn over them and takes its own taps. */
+.searchbar:has(> .filter-panel[open]) { z-index: 11; }
 .searchbar.stuck { box-shadow: 0 1px 0 var(--border-strong), 0 8px 16px -10px rgb(0 0 0 / 35%); }
 .bar-edge { height: 0; }
 .field { position: relative; }
@@ -651,14 +651,15 @@ form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 .card-close:hover { background: var(--raised); color: var(--text); }
 .card-close svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
 /* The list's letter slider (library.js letterTab, the owner's pick E of 2026-12-20): no room of its own, an overlay at
-   the list's right edge, from the bar's foot (--lt-top) to the window's, 8 px right of the list (--lt-right). The strip
+   the list's right edge, from the bar's foot (--lt-top) to the window's, or to the top of Select's panel, 8 px right of the list (--lt-right). The strip
    (22 px, unseen) alone takes a finger; its thumb (--lt-y down it) is at rest a faint short line in the accent, and
    while the page moves, or a finger or the focus holds it, a small tab that says the letter at the top of the screen,
    or under the finger: in the dark a picked button's tones (--sel, the accent's text), in the light solid rust (the
    owner's pick); no bubble beside it (the owner's word). The two cross-fade: nothing moves but with the page.
    Under the tray and the panels. */
 .letter-tab { --lt-fill: var(--accent); --lt-ink: var(--on-accent);  /* the owner's pick of 2026-12-20: solid rust */
-  --lt-edge: transparent; position: fixed; z-index: 2; top: var(--lt-top, 0); bottom: env(safe-area-inset-bottom); right: var(--lt-right, 0);
+  --lt-edge: transparent; position: fixed; z-index: 2; top: var(--lt-top, 0);
+  bottom: max(var(--pick-room, 0px), env(safe-area-inset-bottom)); right: var(--lt-right, 0);
   width: 22px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .letter-tab.dragging { cursor: grabbing; }
 .letter-tab:focus-visible { outline: none; }

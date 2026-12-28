@@ -3,7 +3,8 @@
 // the words, and one action at most, a link to this page (#song=ID, #sheet=sync, #tab=requests&job=N) or one of the
 // phone's app's own (/app/…, which the app answers itself); any other address is no action. A second say replaces
 // the first. It leaves by itself SAY_FOR ms after it shows (leaveAfter sets it: library.js, from the page's timers),
-// the count held while a pointer is over it or the focus is in it, and at once when its action is pressed. #song=ID
+// the count held while a pointer is over it, the focus is in it or the page is out of sight (another tab, the app's
+// Settings over it: it is there as the page comes back), and at once when its action is pressed. #song=ID
 // is no link: "caracole:song" (library.js openSong) opens that song's card. The region is always in the page, a
 // status, so each message is read once; no <dialog>, which the app's pull to sync would read as a layer open.
 // window.caracoleMessage.unsay(text): gone at once where it still says ``text``, no longer so (after.js).
@@ -40,8 +41,9 @@
   };
   const count = () => {
     stop();
-    if (!box.hidden && !pointed && !focused) timer = setTimeout(leave, sayFor);
+    if (!box.hidden && !pointed && !focused && !document.hidden) timer = setTimeout(leave, sayFor);
   };
+  document.addEventListener("visibilitychange", count);
   // An action this page or the app answers: an address of this page's (#…), or the app's (/app/…).
   const ours = (href) => typeof href === "string" && (href.startsWith("#") || href.startsWith("/app/"));
   const say = (words, label, href) => {
@@ -51,10 +53,6 @@
     go.textContent = acts ? String(label) : "";
     if (acts) go.setAttribute("href", href);
     else go.removeAttribute("href");
-    // Over Select's panel, fixed at the page's foot too (songbooks.css .pickbar): the box rises above it.
-    const bar = document.querySelector(".pickbar");
-    const lift = bar && !bar.hidden && bar.getClientRects().length ? bar.getBoundingClientRect().height : 0;
-    region.style.setProperty("--say-lift", lift + "px");
     box.hidden = false;
     document.body.classList.add("saying");
     document.documentElement.style.setProperty("--say-h", box.offsetHeight + "px");

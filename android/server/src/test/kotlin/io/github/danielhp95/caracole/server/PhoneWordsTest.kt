@@ -30,6 +30,7 @@ import io.github.danielhp95.caracole.server.jobs.JobQueue
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.lookups.ReviewRunner
 import io.github.danielhp95.caracole.server.routes.RequestsRoutes
+import io.github.danielhp95.caracole.server.routes.ReviewRoutes
 import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.TestParts
 import io.github.danielhp95.caracole.server.testing.json
@@ -224,6 +225,28 @@ class PhoneWordsTest {
 
     // --- said as the phone serves its answers ---
 
+    /** The page a match is picked on, whose words are no data's: None of these promised a look each night, which a phone
+     * alone never takes, and a paired one's computer takes after a sync. */
+    @Test fun thePageAMatchIsPickedOnPromisesNoNightlyLook() {
+        TestApp(tmp.newFolder(), { database ->
+            listOf(ReviewRoutes(TestParts.of(database, tmp.root, scope), TestApp.CSRF))
+        }, words = { PhoneWords.Speaker(it) { now } }).use { test ->
+            val creep = test.database.writeBlocking { db ->
+                val song = LibraryStore(test.libraryDir).add(db, "Radiohead", "Creep", now = "2026-12-01T00:00:00Z")
+                db.execute("UPDATE songs SET match_decision = 'review', review = 1, match_candidates = ? WHERE id = ?",
+                           """[{"artist_key": "radiohead", "song_key": "creep", "score": 88.0, "step": "fuzzy_title"}]""", song.id)
+                song
+            }
+            fun page(): String = test.get("/review?song=${creep.id}").text
+            assertTrue("Fetch on its card looks again" in page(), page())
+            assertFalse(NIGHTLY.containsMatchIn(page().substringAfter("</style>")), page())
+            test.database.writeBlocking { db ->
+                db.kvSet("sync:base:0f1e2d3c4b5a6978", """{"format": 3, "units": {"song/x": [null, "2026-12-05T10:00:00Z"]}}""")
+            }
+            assertTrue("Your computer keeps looking, after a sync" in page(), page())
+        }
+    }
+
     @Test fun theJournalSaysALookupThatMetNoCatalogueWaitsForTheCataloguesNeverAMiss() {
         val empty = "${MatchStage.MATCH_NOT_FOUND} (${MatchStage.EMPTY})"
         val commands = Commands(mapOf("get" to CommandRunner { _, context ->
@@ -341,6 +364,6 @@ class PhoneWordsTest {
 
     private companion object {
         /** What promises a run by itself at night, as tests/test_phone_swaps.py looks for it. */
-        val NIGHTLY = Regex("tonight|nightly|next run|every night", RegexOption.IGNORE_CASE)
+        val NIGHTLY = Regex("tonight|nightly|next run|(every|each) night", RegexOption.IGNORE_CASE)
     }
 }

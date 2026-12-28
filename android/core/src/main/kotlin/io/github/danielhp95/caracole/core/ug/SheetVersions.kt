@@ -182,9 +182,11 @@ object SheetVersions {
     }
 
     /** sheet_versions.in_library: [songSheetVersions] with the one, the kept versions and those a kept one's text,
-     * as the library holds them now. */
-    fun inLibrary(db: Db, songId: Long, policy: RankPolicy): List<SheetVersion> =
-        listings(db, listOf(songId), policy)[songId].orEmpty()
+     * as the library holds them now; with [stale], those an earlier match found too, which the one now hasn't listed
+     * again: a pin is a new match, so the version you choose, and the sheet it takes the place of, are among those until
+     * Ultimate Guitar's page is read. */
+    fun inLibrary(db: Db, songId: Long, policy: RankPolicy, stale: Boolean = false): List<SheetVersion> =
+        listings(db, listOf(songId), policy, stale)[songId].orEmpty()
 
     /** sheet_versions.in_library_of: [inLibrary] of each song that has UG versions listed, by song id in ascending
      * order (a song with none left out), in four queries for them all. */
@@ -196,10 +198,11 @@ object SheetVersions {
     /** json.dumps of a list of ids, as the queries' json_each reads it. */
     private fun jsonIds(ids: Collection<Long>): String = ids.joinToString(", ", "[", "]")
 
-    /** sheet_versions._rows_of: by song id, each version with its note; its raw left empty. */
-    private fun rowsOf(db: Db, ids: String): Map<Long, List<Pair<VersionRow, String?>>> {
+    /** sheet_versions._rows_of: by song id, each version with its note, an earlier match's among them with [stale]; its
+     * raw left empty. */
+    private fun rowsOf(db: Db, ids: String, stale: Boolean = false): Map<Long, List<Pair<VersionRow, String?>>> {
         val found = LinkedHashMap<Long, MutableList<Pair<VersionRow, String?>>>()
-        db.query(ROWS, PROVIDER, *KINDS.toTypedArray(), Versions.STALE, ids) { r ->
+        db.query(ROWS, PROVIDER, *KINDS.toTypedArray(), if (stale) -1 else Versions.STALE, ids) { r ->
             VersionRow(
                 id = r.long(0)!!, provider = r.text(1)!!, tabId = r.text(2)!!, songId = r.long(3)!!, slot = r.text(4)!!,
                 kind = r.text(5)!!, rating = r.double(6)!!, votes = r.long(7)!!.toInt(), version = r.long(8)!!.toInt(),
@@ -307,8 +310,9 @@ object SheetVersions {
 
     /** sheet_versions._listings: [inLibrary]'s list of each song with a version recorded, by song id: its rows, its
      * library state, its same-pages record and its variant, each read for every song at once. */
-    private fun listings(db: Db, songIds: Collection<Long>, policy: RankPolicy): Map<Long, List<SheetVersion>> {
-        val rows = rowsOf(db, jsonIds(songIds.toSortedSet()))
+    private fun listings(db: Db, songIds: Collection<Long>, policy: RankPolicy,
+                         stale: Boolean = false): Map<Long, List<SheetVersion>> {
+        val rows = rowsOf(db, jsonIds(songIds.toSortedSet()), stale)
         if (rows.isEmpty()) return emptyMap()
         val ids = jsonIds(rows.keys.sorted())
         val states = states(db, ids)

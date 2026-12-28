@@ -369,7 +369,7 @@ def _resolve(base: str, location: str) -> Any:
     response = httpx.Response(302, headers=[(b"Location", location.encode("utf-8", "surrogatepass"))], request=request)
     try:
         return str(client._redirect_url(request, response))
-    except (httpx.HTTPError, httpx.InvalidURL, ValueError) as e:  # InvalidURL: no HTTPError, so a client lets it out
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError) as e:  # InvalidURL: no HTTPError
         return err(e)
 
 
@@ -918,6 +918,9 @@ def sessions() -> list[Session]:
                                                                                   status=307), [get(T.OLD)]),
         Session("a redirect's Location httpx can't read is an error",
                 in_turn((301, {"Location": "https://[::zz]/x"}, b""), (200, {}, b"page")), [get(T.OLD), get(T.NEW)]),
+        Session("a redirect to an app's address is an error, whether the caller accepts it or not",
+                in_turn((302, {"Location": "spotify:track:x"}, b""), (302, {"Location": "spotify:track:x"}, b""),
+                        (200, {}, b"page")), [get(T.OLD), get(T.OLD, accept=(200, 302)), get(T.NEW)]),
         Session("a 300 or a 304 with a Location is no redirect",
                 in_turn((300, {"Location": "/x"}, b""), (304, {"Location": "/x"}, b"")), [get(X1), get(X2)]),
         Session("a redirect with no Location is the caller's answer", in_turn((302, {}, b"moved")),

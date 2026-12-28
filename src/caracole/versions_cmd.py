@@ -135,11 +135,12 @@ def show(cfg: Config, display: str) -> None:
             typer.echo(f"Back to caracole's pick: caracole versions {quoted} --clear.")
 
 
-def _listed(conn: sqlite3.Connection, cfg: Config, song: Song, tab: int) -> SheetVersion:
-    """The song's version ``tab``, one UG still has; otherwise say why there is none, and exit 1."""
+def _listed(conn: sqlite3.Connection, cfg: Config, song: Song, tab: int, *, yours: bool = False) -> SheetVersion:
+    """The song's version ``tab``, one UG still has; otherwise say why there is none, and exit 1. ``yours``: it is under
+    ``[pin]`` already, by a choice whose fetch was cut short, so it may be one the match before found."""
     from caracole.sheet_versions import in_library
 
-    v = next((v for v in in_library(conn, song.id, cfg.rank) if v.tab_id == str(tab)), None)
+    v = next((v for v in in_library(conn, song.id, cfg.rank, stale=yours) if v.tab_id == str(tab)), None)
     if v is None:
         fail(f'Tab {tab} isn\'t one of the Ultimate Guitar chords versions of {song.display}: '
              f'caracole versions "{song.display}" lists them.')
@@ -397,7 +398,7 @@ def choose(cfg: Config, display: str, tab: int, *, progress: bool = False) -> No
     overrides = load_ovr(cfg)
     with closing(open_db(cfg)) as conn:
         song = song_named(conn, display, overrides)
-        v = _listed(conn, cfg, song, tab)
+        v = _listed(conn, cfg, song, tab, yours=tab in overrides.pin.get(song.key, ()))
     if tab in overrides.block:
         fail(f"Tab {tab} is under [block] in overrides.toml: take it out first to make it the sheet.")
     _get(cfg, song.artist, song.title, None, None, None, v.url, show=False, progress=progress)

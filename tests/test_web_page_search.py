@@ -730,3 +730,36 @@ def test_a_title_that_names_a_key_is_searched_on_the_sites(cfg, conn, tmp_path):
         server.server_close()
     assert alone == []
     assert [t for t in heard if t.startswith("/api/search")]
+
+
+@pytest.mark.parametrize("size", [(360, 740), (1280, 800)], ids=["phone", "laptop"])
+def test_songs_of_yours_among_the_sites_results_are_picked_for_a_songbook(cfg, live, tmp_path, size):
+    # Songbook on a song's card there turns Select on, on the results: each of your songs has its box, the one picked
+    # its place on it, and a tap on a line picks it. A site's song, which no songbook holds, stays as it was.
+    url, _, _ = live
+    sites(cfg, ug=[("radiohead", "creep", 3), ("radiohead", "paranoid-android", 2)])
+    library(cfg, ("Radiohead", "Creep"), ("Radiohead", "Lucky"))
+    line = "[...document.querySelectorAll('#found article')].find((a) => a.querySelector('h3').textContent === '{}')"
+    # What the site's line shows, each part's place in it.
+    parts = (f"(() => {{ const a = {line.format('Paranoid Android')}; const at = a.getBoundingClientRect(); "
+             "return [...a.children].filter((c) => c.checkVisibility()).map((c) => { const r = c.getBoundingClientRect(); "
+             "return [c.className, r.left, r.top - at.top, r.width, r.height].map((n) => Math.round(n) || n); }); })()")
+    ticked = "[...document.querySelectorAll('#found .pick')].filter((p) => p.checkVisibility()).map((p) => p.innerText.trim())"
+    with driven(tmp_path, width=size[0], height=size[1], mobile=size[0] < 500) as page:
+        page.open(url)
+        into_sites(page, "radiohead")
+        before = page.js(parts)
+        page.js(f"{line.format('Creep')}.querySelector('.line-more').click()")
+        songbook = "[...document.querySelectorAll('button')].find((b) => b.textContent === 'Songbook' && b.checkVisibility())"
+        assert page.wait(f"{songbook} !== undefined")
+        page.js(f"{songbook}.click()")
+        assert page.wait("document.querySelector('.pick-count').textContent === '1 song picked'")
+        numbers = [t.split("\n")[0] for t in page.js(ticked)]
+        assert numbers == ["1", "Pick Lucky by Radiohead"], numbers
+        assert not page.js("[...document.querySelectorAll('#found .line-panel')].some((p) => p.checkVisibility())")
+        x, y = page.js(f"(() => {{ const r = {line.format('Lucky')}.querySelector('h3').getBoundingClientRect(); "
+                       "return [r.left + 4, r.top + r.height / 2]; })()")
+        for kind in ("mousePressed", "mouseReleased"):
+            page.send("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left", clickCount=1)
+        assert page.wait("document.querySelector('.pick-count').textContent === '2 songs picked'")
+        assert page.js(parts) == before

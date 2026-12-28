@@ -513,6 +513,24 @@ def test_choose_pins_a_version_and_clear_goes_back_to_caracoles_pick(config, sit
 
 
 @pytest.mark.slow
+def test_a_choice_whose_page_was_never_read_can_be_made_again(config, sites, conn, tmp_path):
+    # The choice is pinned, a new match, before Ultimate Guitar's page is read. With no answer then, every version the song
+    # has is one the match before found: the same choice made again (the page's button, the Journal's Try again) said
+    # "Tab 104 isn't one of the Ultimate Guitar chords versions of Radiohead - Creep".
+    looked_up(config, sites, conn, tmp_path)
+    page, sites.pages[url(104)] = sites.pages[url(104)], (500, "")
+    first = versions(config, CREEP, "--choose", "104")
+    assert load_overrides(tmp_path / "library" / "overrides.toml").pin["radiohead/creep"] == (104,), first.output
+    assert "sheet 102" in (folder(tmp_path) / "sheet.txt").read_text()
+
+    sites.pages[url(104)] = page
+    again = versions(config, CREEP, "--choose", "104")
+
+    assert again.exit_code == 0, again.output
+    assert "sheet 104" in (folder(tmp_path) / "sheet.txt").read_text()
+
+
+@pytest.mark.slow
 def test_clear_without_a_pin_changes_nothing(config, sites, conn, tmp_path):
     looked_up(config, sites, conn, tmp_path)
     result = versions(config, CREEP, "--clear")

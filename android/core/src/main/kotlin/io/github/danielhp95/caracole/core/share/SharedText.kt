@@ -9,9 +9,10 @@ import io.github.danielhp95.caracole.core.py.PyUrl
 /**
  * What a share says of its song, before read_names reads it: the music app that sent it ([app], its name as a page
  * says it; null for one caracole doesn't know), the text that names the song ([said]: "Queen - Bohemian Rhapsody";
- * null when nothing shared names one, a link alone), and the first link shared ([link]; null for none).
+ * null when nothing shared names one, a link alone), the first link shared ([link]; null for none), and what the text
+ * names if its last part is an album, which nothing in it tells ([less]: Audile's; null for any other).
  */
-data class Shared(val app: String?, val said: String?, val link: String?)
+data class Shared(val app: String?, val said: String?, val link: String?, val less: String? = null)
 
 /**
  * A song shared to the phone from a music app (the app's share target, text alone), read with no request to any
@@ -98,8 +99,8 @@ object SharedText {
         Shape("Ultrasonic", "(?m)^(?:Title|Título|Titel|Titre|Tytuł|Заголовок|タイトル|标题): (?P<title>.+)\\n" +
                   "(?:Artist|Artista|Künstler|Artiste|Artiest|Wykonawca|Артист|アーティスト|艺术家): (?P<artist>.+)$",
               fields = setOf(TEXT), lines = true),
-        // Audile: "{title} - {artist}", the album and the year after them only when ticked, the lyrics and the
-        // services' links under a blank line (ResultNotificationHelper.kt, ShareBottomSheet.kt).
+        // Audile: "{title} - {artist}", " - {album}" and " ({year})" after them only when ticked ([lessAlbum]), the
+        // lyrics and the services' links under a blank line (ResultNotificationHelper.kt, ShareBottomSheet.kt).
         Shape("Audile", "(?s)^(?P<title>[^\\n]+) - (?P<artist>[^\\n]+?)(?: \\((?:19|20)\\d\\d\\))?(?:\\n.*)?$",
               fields = setOf(TEXT), lines = true, only = "Audile"),
         // Deezer: "I've found a song for you... {title} by {artist} 🔥 Listen now on #Deezer {link}".
@@ -114,6 +115,9 @@ object SharedText {
                   "#?Musixmatch\\W*$"),
         // YouTube's subject: "Watch "{the video's title}" on YouTube".
         Shape("YouTube", "^Watch [\"“](?P<said>.+)[\"”] on YouTube$", fields = setOf(SUBJECT, TITLE)),
+        // The same in the phone's language ("Mira "…" en YouTube", "„…“ auf YouTube ansehen"), of YouTube's shares alone.
+        Shape("YouTube", "^[^\"“„«]{0,30}[\"“„«](?P<said>.+)[\"”“»] \\S{1,6} YouTube(?: \\S+){0,2}$",
+              fields = setOf(SUBJECT, TITLE), only = "YouTube"),
         // Spotify's page title: "{title} - song by {artist} | Spotify" ("song and lyrics by" too).
         Shape("Spotify", "(?i)^(?P<title>.+) - song(?: and lyrics)? by (?P<artist>.+?) \\| Spotify$"),
         // "Listen to {title} by {artist} on #SoundCloud" (SoundCloud's), and as any app may word it.
@@ -163,7 +167,7 @@ object SharedText {
                 }
                 val said = said(m, app) ?: continue
                 if (app == null) app = shape.app ?: m.groups["app"]?.value?.let { named(it) }
-                return Shared(app, said, link)
+                return Shared(app, said, link, if (app == "Audile") lessAlbum(said) else null)
             }
         }
         if (app == null) app = bare.firstNotNullOfOrNull { b -> MENTIONED.find(b)?.value?.let { named(it) } }
@@ -183,6 +187,16 @@ object SharedText {
         val sender = APPS.firstOrNull { it.name == (app ?: runCatching { m.groups["app"] }.getOrNull()?.value?.let(::named)) }
         if (sender?.uploads == true && MARK.containsMatchIn(songTitle)) return songTitle
         return "$artist - $songTitle"
+    }
+
+    /** What Audile's words name ([said], split at their last " - ") where that last part is the album, there only when
+     * ticked: "Radiohead - Creep" of "Creep - Radiohead - Pablo Honey", the title with its own version words, which
+     * clean_title drops; null for a title and an artist alone. */
+    private fun lessAlbum(said: String): String? {
+        val parts = said.split(" - ").drop(1)
+        fun first(n: Int) = parts.take(n).joinToString(" - ")
+        val at = (1 until parts.size).firstOrNull { Normalize.cleanTitle(first(it + 1)) != Normalize.cleanTitle(first(it)) }
+        return at?.let { "${parts[it]} - ${first(it)}" }
     }
 
     /** The app of [sender], a package; null for none caracole knows. */

@@ -5,7 +5,9 @@ finished request's next step, worked out once, is worked out again once its id i
 (jobs_routes.py ``song_of``)."""
 
 import json
+import re
 from dataclasses import replace
+from html import unescape
 
 import pytest
 
@@ -76,6 +78,24 @@ def test_the_question_of_a_song_still_its_ids_is_answered(app, cfg, conn):
 def test_a_songs_form_by_an_id_another_song_has_now_does_nothing(app, cfg, conn, queue, path, more):
     line, _ = given_again(app, cfg, conn)
     refused(post(app, path, {"song": str(line["id"]), "identity": line["identity"], **more}, accept=JSON), queue)
+
+
+def test_an_answer_of_a_match_page_made_before_the_id_was_given_again_is_given_to_none(app, cfg, conn, queue):
+    # "Stop asking" on the old page would have dropped the review of the song that has the id now.
+    def in_review(artist, title):
+        song = add_song(conn, artist, title)
+        update_song(conn, song.id, match_decision="review", review=True, match_candidates=[
+            {"artist_key": "radiohead", "song_key": "creep", "artist": "Radiohead", "title": "Creep", "score": .6}])
+        return song
+
+    typo = in_review("Radiohed", "Creap")
+    page = text(get(app, f"/review?song={typo.id}"))
+    fields = {name: unescape(value) for name, value in re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)">', page)}
+    remove_song(conn, cfg, plan_removal(conn, cfg, typo))
+    assert in_review("Radiohead", "Creep").id == typo.id
+    del fields["csrf"]
+    for pick in ("drop", "none", "radiohead/creep"):
+        refused(post(app, "/review", fields | {"pick": pick}), queue)
 
 
 def test_a_sheet_from_youtube_by_an_id_another_song_has_now_is_made_for_none(cfg, conn, queue, tmp_path, monkeypatch):

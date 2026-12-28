@@ -108,7 +108,9 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   - A line under the results (rows.js `lacuerdaSearcher`, library.js `lcBox`) says how it goes, and why it waits when
     the gate says `spent`.
   - Its rows come with the search asked again once the job is over, the focus Enter moved to a result staying on it:
-    test_web_page_lacuerda_search.py.
+    test_web_page_lacuerda_search.py. What you did in the results by then stays (library.js `showSites`): a song you
+    fetched keeps its own line, the songs you listed stay listed, a card stays open, the line at the top of the screen
+    stays there: test_web_page_newer_answer.py.
   - An artist whose page caracole hasn't read has the same foot row as one it has, "More on LaCuerda", which reads the
     page and lists their songs in one press (`readLaCuerda`); a "Did you mean" of one opens the same way
     (test_web_page_lacuerda.py).
@@ -426,11 +428,12 @@ It is rows.js's, shared by both pages:
   count since 2026-12-10 (the owner's pick; test_library_wanted_count.py).
 - **A message at the foot** (message.js, message.css: the spec's 4.6): `window.caracoleMessage.say(text, label, href)`,
   one action at most, a link to this page (`#…`) or the phone's app's (`/app/…`), any other address none; it leaves
-  after `SAY_FOR` (6 s; `timers.say`), held while pointed at or focused; `#song=<id>` opens that song's card
+  after `SAY_FOR` (6 s; `timers.say`), held while pointed at, focused or out of sight (another tab, the app's Settings over
+  the page: it shows as the page comes back); `#song=<id>` opens that song's card
   (`caracole:song`, library.js `openSong`: only the app says one, a share's answer, so the page loads again at
   `#song=<id>&open=1`, no search or filter, the card holding what was filed); the address `#song=<id>&open=1` reached
   on the page already shown (a share's notification's Open the song, `LibraryAt`) loads it again the same way; the
-  tray rises above it (`body.saying`, `--say-h`), and it rises above Select's panel, drawn over it (`--say-lift`). A status region always in the page, never a `<dialog>`
+  tray rises above it (`body.saying`, `--say-h`), and it rises above Select's panel, drawn over it (`--pick-room`). A status region always in the page, never a `<dialog>`
   (test_library_message.py).
 - **What an update leaves to do** (after.js, after.css; the owner's pick 5D of 2026-12-28,
   docs/superpowers/specs/2026-12-28-buttons-to-be-seen.md; test_library_after.py, test_web_pages_design.py): a card over
@@ -439,7 +442,8 @@ It is rows.js's, shared by both pages:
   - A row each, asked by the served data: the sheets' design (`server.redraw`: `{sheets, version, here}`,
     pages_design.py, the phone's PagesDesign), Redraw posted to `/pages/redraw`; and a newer file of the site catalogues
     (`server.catalogues`: `{said}`, "1 Dec · 52 MB", the phone's alone, CataloguesCheck), Download the app's link
-    `/app/catalogues`. Its heading: "After the update" with the first, "New to download" with the second alone.
+    `/app/catalogues`. Its heading: "After the update" with the first or with both rows, "New to download" with the
+    second alone, "Your sheets" over a redraw that nothing asked for here.
   - Not now (`/pages/not-now`) puts away every row not running; the phone notes both answers.
   - A row whose job waits or runs says how far it has got over a bar (tiles.css `.how-far`, the Sync sheet's too):
     `redraw`'s view's `count` ("84 of 150", jobs_routes.redraw_progress), `catalogues`' own line ("Downloading · 31 of
@@ -448,7 +452,7 @@ It is rows.js's, shared by both pages:
   - It hears of a job as `caracole:job` (library.js `track`, quiet: the tray leaves out both kinds), whoever asked: this
     page, the app (PageJob), another page, or one found running as the page loads (`server.jobs`).
   - Every end of either is said at the foot with the Journal, a first download's too, which has no row (and marks
-    Getting started's step done). Done, its row goes; failed, stopped or waiting for a metered network's go-ahead, it is
+    Getting started's step done); ends heard in one answer, or while the page is out of sight, are said together. Done, its row goes; failed, stopped or waiting for a metered network's go-ahead, it is
     offered again, and those words leave the foot as it goes again (`caracoleMessage.unsay`).
 - songs.id has no AUTOINCREMENT, so the next song added may get a removed song's id:
   - library.js knows a song gone by its removal done on the page, or by a view or a card of `/jobs.json` that names
@@ -648,11 +652,12 @@ It is rows.js's, shared by both pages:
   normalize.fold, for Add a song; and `stepList`, requests.js's) and tells it every job's view (`caracole:job`) and
   the songbooks (`caracole:songbooks`).
 - **The panel of the songs picked** (select.js `.pickbar`; the owner's "All" of 2026-12-28): the Library tab's alone, over
-  the list, which stays to be picked from, never dimmed; a sheet at a phone's foot, which its handle (`.pick-fold`) or
-  Escape folds to its head, else a card in the page's lower right corner, from 1200 px where the song's pane is out of
-  Select. "3 songs picked", Clear (once there is one) and a × that leaves the picks; a segment a songbook, the new one's
-  first (`.pick-into`, radios of no form); its name, the request form's row; one wide button. The list keeps its room
-  (`--pick-room`, its height).
+  the list, which stays to be picked from, never dimmed; a sheet at a phone's foot (on its side too: a window lower than
+  500 px), which its handle (`.pick-fold`) or Escape folds to its head, else a card in the page's lower right corner,
+  from 1200 px where the song's pane is out of Select. "3 songs picked", Clear (once there is one) and a × that leaves
+  the picks; a segment a songbook, the new one's first (`.pick-into`, radios of no form); its name, the request form's
+  row; one wide button. The list, the letter slider and a message keep clear of it (`--pick-room`, the room it takes at
+  the window's foot). Songs of yours among the sites' results are picked as the list's are.
 - songbooks.js posts Select's songbook too, and gives the panel its ticks back when that make fails
   (`caracole:unmade`; the songbook stays on the tab until it is made, under its name or with those ticks under
   another, or its Forget is pressed: songbooks.js `letGo`).
@@ -757,8 +762,10 @@ It is rows.js's, shared by both pages:
   Requests tab, whose 403 while the showing's ask is on its way, `catchingUp()`, or a reload is under way hands the
   page to library.js's `reloadOnce`; once that ask is answered or failed, a 403 there is said as on any page) or where
   the token moved, but for a page restored alive that was left while a request it sent itself was still on its way
-  (`sentHere`, the jobs it `track`ed, not those of elsewhere busy as it loaded; `ownLeft`, read at `pagehide`): that
-  request moved the token, and this ask catches up with it. Such a page misses a change from elsewhere until a later
+  (`sentHere`, the jobs it `track`ed, not those of elsewhere busy as it loaded, a redraw or a download of the
+  catalogues that after.js found running among them: `found`; `ownLeft`, read at `pagehide`): that
+  request moved the token, and this ask catches up with it. An end that the answer brings and no line says (`quiet`) is
+  told before the page loads again, so its message goes along (message.js `carry`). Such a page misses a change from elsewhere until a later
   showing once its requests are over, when the token (its own requests moved it too) differs and it loads again; a
   page whose requests were over before it left loads again on a moved token, its own requests' or another's. Nor does
   it load again while it holds unsent text (`unsent()`): a text field of the page (an `input` of a text kind, a

@@ -25,10 +25,14 @@ from helpers.library_search import into_sites
 from helpers.viewer_pages import back
 from test_viewer_back import LIBRARY_AGAIN, NAVIGATION, SHEET_SONG, library, link_of, opened_library, to_the_sheet
 
+from caracole import pages_design
+from caracole.db import kv_set
+from caracole.get import progress_line
 from caracole.overrides import override_key
 from caracole.songs import find_song, update_song
 from caracole.web.app import Response, WebApp
 from caracole.web.jobs import JobQueue, lookup_steps
+from caracole.web.pages_routes import REDRAW, redraw_steps
 from caracole.web.security import allowed_hosts
 from caracole.web.server import make_server
 
@@ -318,6 +322,70 @@ def test_a_restored_page_whose_job_from_elsewhere_ended_reloads(conn, serving, t
             back(page)
             assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
             assert page.js(SHOWN) == ["navigate:false", "navigate:true", "reload:false"]
+    finally:
+        go.set()
+
+
+def redrawing(conn, serving, go, ends):
+    """The library served in an older design, so its card asks (after.js), its queue drawing the sheets until ``go``,
+    then saying how it ``ends``, a state and its words."""
+    kv_set(conn, "render:files:1", "{}")
+    kv_set(conn, pages_design.DESIGN_KEY, "1")
+    conn.commit()
+
+    def runner(args, emit):  # caracole render --redraw --progress
+        go.wait(30)
+        emit(progress_line({"stage": "redraw", "state": ends[0], "detail": ends[1]}))
+        return 0 if ends[0] == "done" else 1
+
+    return serving(JobQueue(runner), timers=SLOW | {"say": 60_000})
+
+
+def test_a_restored_page_that_found_a_redraw_running_reloads_and_says_how_it_ended(conn, serving, tmp_path):
+    """The sheets being redrawn as the page loads, asked for elsewhere and followed by its card (after.js), and over once
+    the page is back, a song changed meanwhile: it was no request of the page's own, so the page loads again for the
+    song, and the redraw's end, which that answer alone brings, is said at its foot."""
+    go = threading.Event()
+    served = redrawing(conn, serving, go, ("done", "Sheets redrawn · 1 song"))
+    queue = served.app.queue
+    try:
+        job, _ = queue.submit("Redraw the sheets", REDRAW, redraw_steps(), display="Redraw the sheets")
+        with browser(tmp_path) as page:
+            opened_library(page, served.url)
+            assert page.wait("document.querySelector('#after [data-what=redraw] button').hidden")
+            to_the_sheet(page)
+            update_song(conn, filler(conn).id, status="ignored")  # the nightly run, a sync, another tab
+            conn.commit()
+            go.set()
+            ended(served, job.id)
+            back(page)
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+            assert songs_status(page, FILLER[1]) == "ignored"
+            assert page.wait("!document.getElementById('say-box').hidden")
+            assert page.js("document.getElementById('say-text').textContent") == "Sheets redrawn · 1 song"
+    finally:
+        go.set()
+
+
+def test_a_page_told_to_check_says_first_how_its_redraw_ended(conn, serving, tmp_path):
+    """Redraw tapped on the card, the app's Settings opened over the page and closed once it has failed: the answer that
+    says the library moved is the one that says why, and the page loaded again says it at its foot."""
+    go = threading.Event()
+    served = redrawing(conn, serving, go, ("failed", "Not redrawn: No space left on device"))
+    try:
+        with browser(tmp_path) as page:
+            opened_library(page, served.url)
+            page.click("#after [data-what=redraw] button")
+            assert page.wait("document.querySelector('#after [data-what=redraw] button').hidden")
+            job = served.app.queue.snapshot()[0]
+            go.set()
+            ended(served, job.id)
+            page.js("window.caracoleLibrary.check()")
+            assert page.wait(f"{NAVIGATION} === 'reload' && {LIBRARY_AGAIN}"), page.js(SHOWN)
+            assert page.wait("!document.getElementById('say-box').hidden")
+            assert page.js("['say-text', 'say-go'].map((id) => document.getElementById(id).textContent)") == [
+                "Not redrawn: No space left on device.", "Journal"]
+            assert page.js("document.getElementById('say-go').getAttribute('href')") == f"#tab=requests&job={job.id}"
     finally:
         go.set()
 

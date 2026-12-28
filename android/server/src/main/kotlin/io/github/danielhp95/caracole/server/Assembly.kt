@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server
 
+import io.github.danielhp95.caracole.core.backup.Backups
 import io.github.danielhp95.caracole.core.json.Canonical
 import io.github.danielhp95.caracole.core.catalogues.CatalogueSource
 import io.github.danielhp95.caracole.core.models.ModelFiles
@@ -66,6 +67,7 @@ import io.github.danielhp95.caracole.server.lookups.HarmonicaRunner
 import io.github.danielhp95.caracole.server.lookups.HarpTabsRunner
 import io.github.danielhp95.caracole.server.lookups.InboxRetry
 import io.github.danielhp95.caracole.server.lookups.InboxRunner
+import io.github.danielhp95.caracole.server.lookups.InboxShare
 import io.github.danielhp95.caracole.server.lookups.LaCuerdaRunner
 import io.github.danielhp95.caracole.server.lookups.LyricsRunner
 import io.github.danielhp95.caracole.server.lookups.RenderRunner
@@ -117,8 +119,11 @@ import io.github.danielhp95.caracole.viewer.sheet.KeyMemo
 import io.github.danielhp95.caracole.viewer.version.Versions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -454,6 +459,24 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
     init {
         queue.onEnd = ::afterJob
+        queue.remake = ::remade
+    }
+
+    /** A request of the phone's own that an earlier start left in the Journal (Android ended the app in its middle, say),
+     * for its Try again: what its kind and its key say whole (a download, with its go-ahead, the pages, a backup, a
+     * restore of a backup still here, a shared file still waiting). Null for the rest, asked again where they were
+     * asked. */
+    private fun remade(job: Job): JobSpec? = when (job.spec.kind) {
+        PhoneKinds.CATALOGUES.kind -> catalogues.spec(job.key == PhoneKinds.CATALOGUES.key + CataloguesRunner.GO)
+        PhoneKinds.MODELS.kind -> models.spec(job.key == PhoneKinds.MODELS.key + ModelsRunner.GO)
+        PhoneKinds.RENDER.kind -> renderSpec(PhoneKinds.RENDER)
+        PhoneKinds.REDRAW.kind -> renderSpec(PhoneKinds.REDRAW)
+        PhoneKinds.BACKUP.kind -> BackupRunner(parts).backup(job.key.removePrefix(PhoneKinds.BACKUP.key))
+        PhoneKinds.RESTORE.kind ->
+            Backups.of(File(File(deps.stateDir, Backups.FOLDER), job.key.removePrefix(PhoneKinds.RESTORE.key)))
+                ?.let { BackupRunner(parts).restore(it) }
+        PhoneKinds.INBOX.kind -> InboxShare.spec(parts, job.key.removePrefix(PhoneKinds.INBOX.key))
+        else -> null
     }
 
     /** Whether the app's start goes on after the phone's server answers ([startLater]): until [start] is over. */
@@ -533,8 +556,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     /** After each job: the search's answers forgotten (a lookup, a sync or an import may have changed what it
      * finds), a job that failed told ([Alerts.failed]: the app decides whether its owner was looking), the pages of
      * its song owed and the render job queued when it moved the song and made no page of it ([PhoneRender.moved]: a
-     * review's answer, a LaCuerda pick noted; a full queue leaves them owed, for the next start), and the files
-     * shared to the app that wait for a song tried again ([InboxRetry]). */
+     * review's answer, a LaCuerda pick noted; a full queue leaves them owed, for the next start), what a restore owes
+     * ([afterRestore]), and the files shared to the app that wait for a song tried again ([InboxRetry]). */
     private fun afterJob(job: Job) {
         search.invalidate()
         if (job.state == Job.FAILED && !job.quiet) {
@@ -552,8 +575,22 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
             } catch (_: QueueFull) {
             }
         }
+        if (job.spec.kind == PhoneKinds.RESTORE.kind && (job.state == Job.DONE || job.state == Job.FAILED)) afterRestore()
         inbox.afterJob(job)
         if (noteNoSheet(job)) onNoSheet()
+    }
+
+    /** After a restore, asked on the Backups screen or run again from the Journal, done, or failed once its tables came
+     * back (Backups.PartlyRestored; nothing for one refused whole): the copy of the computer's library read again, and
+     * the phone's pages, every one owed, made again by the render job; a full queue leaves them owed, for the next
+     * start's. */
+    private fun afterRestore() {
+        deps.mirror?.reload()
+        if (!render.stale()) return
+        try {
+            renderAgain()
+        } catch (_: QueueFull) {
+        }
     }
 
     /** The automatic YouTube pass (the design's §5.3): what the app's YouTubeWorker runs. */
@@ -579,22 +616,26 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         return true
     }
 
-    /** Redraw (the library page's answer, Settings' Redraw sheets): this design taken and every song's pages owed
-     * (PhoneRender.redraw), then the render job queued, which draws them, its progress in the Journal. */
-    fun redrawPages(): Job {
-        deps.database.writeBlocking { db -> render.redraw(db) }
-        return renderAgain(PhoneKinds.REDRAW)
-    }
+    /** Redraw (the library page's answer, Settings' Redraw sheets): the render job queued under its name, which takes
+     * this design as it starts and owes every song's pages ([renderAgain], PhoneRender.redraw), then draws them, its
+     * progress in the Journal. Nothing is written before: one cancelled in the queue leaves the question and the sheets
+     * as they were (caracole serve's `render --redraw` alike), a render job that runs ends in the design it began in,
+     * and the tap waits for no other job's write (the catalogues' import is one, of a minute or more). */
+    fun redrawPages(): Job = renderAgain(PhoneKinds.REDRAW)
 
     /** Not now (the library page's answer): what its card offers put away, which Settings offers still. The design
      * declined noted, where the page asked, the pages left as they are; and the newer file of the site catalogues said
-     * (CataloguesCheck), unless it is on its way. */
+     * (CataloguesCheck); neither while its own job waits or runs. Noted within [NOTED_MILLIS], or, while another job
+     * writes for longer than that (the catalogues' import), once it has: the answer never waits for it. */
     fun keepPages() {
-        val coming = queue.snapshot().any { it.active && it.spec.kind == PhoneKinds.CATALOGUES.kind }
-        deps.database.writeBlocking { db ->
-            if (PagesDesign.question(db) != null) PagesDesign.decline(db)
-            if (!coming) CataloguesCheck.toSay(db)?.let { CataloguesCheck.said(db, it.name) }
+        val going = queue.snapshot().filter { it.active }.map { it.spec.kind }
+        val noted = deps.scope.async(Dispatchers.IO) {
+            deps.database.write { db ->
+                if (PhoneKinds.REDRAW.kind !in going && PagesDesign.question(db) != null) PagesDesign.decline(db)
+                if (PhoneKinds.CATALOGUES.kind !in going) CataloguesCheck.toSay(db)?.let { CataloguesCheck.said(db, it.name) }
+            }
         }
+        runBlocking { withTimeoutOrNull(NOTED_MILLIS) { noted.await() } }
     }
 
     /** Whether the phone's pages are in this build's design (Settings' line): false while the question waits. */
@@ -605,34 +646,35 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      * owes made by this build, the lookups queued meanwhile run first between two songs (JobContext.yieldToQueued), its
      * stage saying how far, then the songbook pages the phone made made again where their songs or the build moved
      * (SongbookPagesImpl.renderOwn); a song whose pages couldn't be made fails the job, with why. One waiting already
-     * is joined.
+     * is joined. A Redraw's ([redrawPages]) takes this build's design first and owes every song's pages.
      */
-    fun renderAgain(kind: PhoneKinds.Kind = PhoneKinds.RENDER): Job {
+    fun renderAgain(kind: PhoneKinds.Kind = PhoneKinds.RENDER): Job = queue.submit(renderSpec(kind)).first
+
+    private fun renderSpec(kind: PhoneKinds.Kind): JobSpec {
         val stage = kind.stage.first
-        return queue.submit(
-            JobSpec(
-                title = kind.title, key = kind.key + render.build(), kind = kind.kind,
-                display = kind.display, stages = listOf(kind.stage),
-                run = { job ->
-                    job.stage(stage, "running")
-                    val made = render.renderStale(between = { job.yieldToQueued() }) { done, total ->
-                        job.stage(stage, "running", PhoneKinds.fill(kind.running, "done" to done, "total" to total))
-                        job.progress(stage, done.toLong(), total.toLong())  // as numbers: the page's bar
-                    }
-                    deps.database.writeBlocking { db -> songbookPages.renderOwn(db) }
-                    search.invalidate()
-                    val failed = made.failed.values.firstOrNull()
-                    if (failed != null) {
-                        val line = PhoneKinds.fill(kind.failed, "why" to failed)
-                        job.stage(stage, "failed", line)
-                        throw IllegalStateException(line)
-                    }
-                    // a redraw counts every song it drew, whether or not its bytes changed
-                    val n = if (kind == PhoneKinds.REDRAW) made.written + made.unchanged else made.written
-                    job.stage(stage, "done", PhoneKinds.fill(kind.done, "songs" to PhoneKinds.songs(n.toLong())))
-                },
-            ),
-        ).first
+        return JobSpec(
+            title = kind.title, key = kind.key + render.build(), kind = kind.kind,
+            display = kind.display, stages = listOf(kind.stage),
+            run = { job ->
+                job.stage(stage, "running")
+                if (kind == PhoneKinds.REDRAW) deps.database.writeBlocking { db -> render.redraw(db) }
+                val made = render.renderStale(between = { job.yieldToQueued() }) { done, total ->
+                    job.stage(stage, "running", PhoneKinds.fill(kind.running, "done" to done, "total" to total))
+                    job.progress(stage, done.toLong(), total.toLong())  // as numbers: the page's bar
+                }
+                deps.database.writeBlocking { db -> songbookPages.renderOwn(db) }
+                search.invalidate()
+                val failed = made.failed.values.firstOrNull()
+                if (failed != null) {
+                    val line = PhoneKinds.fill(kind.failed, "why" to failed)
+                    job.stage(stage, "failed", line)
+                    throw IllegalStateException(line)
+                }
+                // a redraw counts every song it drew, whether or not its bytes changed
+                val n = if (kind == PhoneKinds.REDRAW) made.written + made.unchanged else made.written
+                job.stage(stage, "done", PhoneKinds.fill(kind.done, "songs" to PhoneKinds.songs(n.toLong())))
+            },
+        )
     }
 
     /** The songs a review must come first for (library_routes.library's `held`: LookupForms.reviewFirst, as POST
@@ -813,6 +855,9 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
 
         /** How long the page's check waits for the app's start ([startLater]) at most. */
         const val START_WAIT_SECONDS = 10L
+
+        /** How long Not now's answer waits for its note at most ([keepPages]). */
+        private const val NOTED_MILLIS = 1_000L
     }
 }
 

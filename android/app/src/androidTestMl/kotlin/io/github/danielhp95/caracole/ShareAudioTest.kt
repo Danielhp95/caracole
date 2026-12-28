@@ -1,7 +1,9 @@
 package io.github.danielhp95.caracole
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.webkit.WebView
 import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,6 +28,7 @@ import org.junit.Assume
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.RandomAccessFile
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -160,6 +163,24 @@ class ShareAudioTest {
         waitUntil("the file dropped") { staged().isEmpty() }
         // The screen went behind the app that shared (the launcher): stopped, never finished.
         waitUntil("the screen behind") { at(Stage.STOPPED) != null }
+    }
+
+    /** Closed while its file is read, as a long one's is: no page opens over what the owner went on to, and the
+     * notification the dialog promised says what to do. */
+    @Test fun aShareClosedWhileItsFileIsReadOpensNoPage() {
+        installed()
+        if (Build.VERSION.SDK_INT >= 33) {
+            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val name = "Calla Lake - Closed.mp3"
+        val file = uri(name, clip())
+        RandomAccessFile(File(File(context.cacheDir, "handoff/share-audio-test"), name), "rw").use { it.setLength(120L * 1024 * 1024) }
+        share("audio/mpeg", file)
+        waitUntil("the share's screen") { ShareActivity.current != null }
+        instrumentation.runOnMainSync { ShareActivity.current?.close() }
+        assertEquals(listOf(ShareAnswer("Not filed", "$name was still being read. Share it again to make a sheet from it.", null)),
+                     waitForAnswers())
+        assertNull(ShareActivity.opened)
     }
 
     @Test fun twoAudioFilesSharedTogetherAreAnsweredOneAtATimeAndAPdfStillGoesToTheInbox() {

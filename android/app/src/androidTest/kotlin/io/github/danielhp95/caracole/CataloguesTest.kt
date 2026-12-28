@@ -105,6 +105,7 @@ class CataloguesTest {
     private val fourth = "indexes-s${Database.SCHEMA_VERSION}-20261215T0312Z.sqlite.gz"
     private val fifth = "indexes-s${Database.SCHEMA_VERSION}-20261218T0312Z.sqlite.gz"
     private val sixth = "indexes-s${Database.SCHEMA_VERSION}-20261222T0312Z.sqlite.gz"
+    private val seventh = "indexes-s${Database.SCHEMA_VERSION}-20261225T0312Z.sqlite.gz"
 
     @Test fun a_theGettingStartedRowDownloadsThemAndSettingsSaysTheirDate() {
         github.publish(first)
@@ -295,6 +296,36 @@ class CataloguesTest {
         }
     }
 
+    /** Download tapped on the library's card on mobile data and Settings opened while GitHub is still asked: both follow
+     * the job, and the question answered in Settings isn't asked once more over the library. */
+    @Test fun g_aQuestionAnsweredInSettingsIsNotAskedAgainOverTheLibrary() {
+        val gate = CountDownLatch(1)
+        github.publish(seventh, listed = gate)
+        Caracole.meteredForTests = true
+        Caracole.phone(context).parts.database.writeBlocking { db ->
+            db.kvSet(CataloguesCheck.NEWER, """{"name": "$seventh", "bytes": 52000000}""")
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                waitUntil("the newer file offered", 60_000) { card(scenario).any { it.first == "catalogues" } }
+                Pages.tapElement(scenario, "#after [data-what=catalogues] a")
+                waitUntil("GitHub asked") { github.asked.isNotEmpty() }
+                Pages.tapElement(scenario, "#app-more")
+                val settings = resumed<SettingsActivity>()
+                gate.countDown()
+                var asked: AlertDialog? = null
+                waitUntil("the question in Settings", 60_000) { onMain { settings.asked }.also { asked = it } != null }
+                Thread.sleep(1_000)  // the library's own, were it asked, comes with it
+                onMain { asked!!.getButton(AlertDialog.BUTTON_NEGATIVE).performClick() }
+                onMain { settings.finish() }
+                val library = resumed<MainActivity>()
+                assertEquals("asked again over the library", null, onMain { library.cataloguesAsked })
+            }
+        } finally {
+            gate.countDown()
+        }
+    }
+
     // --- the screens ------------------------------------------------------------------------------------------------
 
     /** Pages.waitUntil, its failure saying where the catalogues stand. */
@@ -424,20 +455,21 @@ class CataloguesTest {
         }
 
         /** The release lists [name] among the files published so far, with its bytes, half of them sent before
-         * [until] opens. */
-        fun publish(name: String, until: CountDownLatch? = null) {
+         * [until] opens; half of the listing itself before [listed] does. */
+        fun publish(name: String, until: CountDownLatch? = null, listed: CountDownLatch? = null) {
             val gz = export()
             assets += name
             val path = "/repos/${Catalogues.REPO}/releases/assets/${assets.size}"
             routes[path] = gz
             until?.let { held[path] = it }
-            val listed = assets.mapIndexed { i, each ->
+            val release = "/repos/${Catalogues.REPO}/releases/tags/${Catalogues.TAG}"
+            listed?.let { held[release] = it }
+            val files = assets.mapIndexed { i, each ->
                 val bytes = routes.getValue("/repos/${Catalogues.REPO}/releases/assets/${i + 1}")
                 """{"name": "$each", "url": "$base/repos/${Catalogues.REPO}/releases/assets/${i + 1}", """ +
                     """"size": ${bytes.size}, "digest": "sha256:${sha256(bytes)}", "state": "uploaded"}"""
             }
-            routes["/repos/${Catalogues.REPO}/releases/tags/${Catalogues.TAG}"] =
-                """{"tag_name": "${Catalogues.TAG}", "assets": [${listed.joinToString(", ")}]}""".toByteArray()
+            routes[release] = """{"tag_name": "${Catalogues.TAG}", "assets": [${files.joinToString(", ")}]}""".toByteArray()
         }
 
         private fun answer(client: Socket) = client.use {

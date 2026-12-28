@@ -921,6 +921,9 @@ def names_records(corpus: Corpus) -> list[dict]:
     videos = [*_cases(tsn, VIDEO_TESTS),
               (*tsn.VIKINGOS_VIDEO, None), (*tsn.SILVANA_VIDEO, None), ("Wonderwall - Oasis", "Oasis", None),
               ("Silvana Estrada Que problema", "kintanedu", None), ("Love Me Tender", "Elvis Presley - Topic", None),
+              # a Topic channel's title is the song's whole, but no one's channel's
+              ("Love Alone Again Or", "Lumbre - Topic", None), ("Que problema - Silvana Estrada", "Nick Cani - Topic", None),
+              ("Silvana Estrada - Que problema", "Various Artists - Topic", None),
               *_cases(tsn, VIDEO_TESTS_CJK)]
     videos = list(dict.fromkeys((title, channel) for title, channel, *_ in videos))  # a title of two tests once
     texts = ["Silvana Estrada - Que problema", "Silvana Estrada – Que problema", "Silvana Estrada — Que problema",

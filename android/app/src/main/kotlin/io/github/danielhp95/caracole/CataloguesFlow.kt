@@ -95,6 +95,12 @@ class CataloguesFlow(
         askedFor = null
     }
 
+    /** The question's window taken away once it was answered on another screen (Settings, opened over the library while
+     * the job was on its way there: both follow it, so both ask). */
+    fun closeAnswered() {
+        if (askedFor != null && askedFor == settings.cataloguesAnswered) close()
+    }
+
     /** Job [id] followed: its line as it goes, then its end and the question. */
     private fun follow(id: Int) {
         following?.cancel()

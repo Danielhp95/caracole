@@ -4315,6 +4315,7 @@
       if (!checking) checking = requestAnimationFrame(check);
     };
     addEventListener("resize", checkSoon, { passive: true });
+    new ResizeObserver(checkSoon).observe(strip);  // Select's panel opened, folded or gone: the strip ends where it begins
     document.addEventListener("caracole:tab", () => {
       if (!away()) checkSoon();
     });
@@ -5355,6 +5356,53 @@
     if (!model.lines.has(item.key)) model.lines.set(item.key, indexLine(item, { get: getIt, again: addAgain, tiles: card.siteTiles }));
     return model.lines.get(item.key);
   };
+  // A newer answer to the query on the screen (``now``; the end of LaCuerda's search brings one, seconds after the
+  // first): the songs listed by hand since the older one (``old``: More by…, an artist's page read, a suggestion
+  // opened) stay listed, and a line stays the one it was, its card open or shut, drawn again only where the newer
+  // answer says something else of its song.
+  const keepListed = (old, now) => {
+    const rows = [...ROW_SITES, "removed"];
+    for (const g of old.groups.values()) {
+      if (!g.ugOffset && !g.lcListed && !g.htListed) continue;
+      const to = groupOf(now, now.alias.get(g.key) || g.key, g.name);
+      for (const source of ["ug", "lacuerda", "harptabs"]) if (!to[source]) to[source] = g[source];
+      for (const item of g.items) {
+        for (const source of ROW_SITES) {
+          if (!item[source]) continue;
+          const kept = addSong(now, source, item[source], to);
+          if (!item.meant) kept.meant = false;
+        }
+      }
+      to.ugOffset = g.ugOffset;
+      to.ugListed = Math.max(to.ugListed, g.ugListed);
+      to.lcListed = to.lcListed || g.lcListed;
+      to.htListed = to.htListed || g.htListed;
+    }
+    for (const [key, line] of old.lines) {
+      const item = now.items.get(key), was = old.items.get(key);
+      if (!item || !was || item.mine !== undefined || now.lines.has(key)) continue;
+      const same = rows.every((source) => JSON.stringify(item[source]) === JSON.stringify(was[source]));
+      const held = !same && line.contains(document.activeElement);
+      now.lines.set(key, same ? line : refill(line, lineOfItem(now, item)));
+      if (held) now.lines.get(key).focus({ preventScroll: true });  // the song's line, as drawGroups does
+    }
+  };
+  // The line at the top of the screen, for it to stay there as the results are drawn again: what this gives puts it back.
+  const holdLine = () => {
+    const bar = document.querySelector(".searchbar");
+    const top = bar ? bar.getBoundingClientRect().bottom : 0;
+    const line = scrollY > 0 ? Array.from(groupsBox.querySelectorAll("article")).find((a) =>
+      a.getBoundingClientRect().bottom > top) : null;
+    const at = line ? line.getBoundingClientRect().top : 0;
+    return () => {
+      const now = !line || line.isConnected ? line : answer.model && answer.model.lines.get(hitKey(line));
+      if (now && now.isConnected) window.scrollBy(0, now.getBoundingClientRect().top - at);
+    };
+  };
+  // The group of ``m``'s artist in the answer on the screen, as the songs asked for it come: a newer answer to the same
+  // query has made it anew. Null once another query's answer is there, or the results are left.
+  const groupNow = (was, m) => (state.all && answer && answer.model && answer.q === was.q
+    ? answer.model.groups.get(m.key) || null : null);
 
   // An artist's group's foot, made once: a box of rows, each what it lists and how many at its end (footRow; the
   // owner's pick 2C, with 2D's icons, of 2026-12-28), "More by Estopa · 57" (the rest of their songs on Ultimate Guitar,
@@ -5381,10 +5429,8 @@
         m.tail.box.appendChild(m.tail.ugOffer);
       }
       if (m.meant && !m.ug && !m.lacuerda && !m.harptabs) {
-        const model = answer.model;
         const s = m.meant;
-        const go = footRow("search", "Their " + songsOn({ source: s.source }), (e) => openSuggested(model, s,
-          e.currentTarget));
+        const go = footRow("search", "Their " + songsOn({ source: s.source }), (e) => openSuggested(s, e.currentTarget));
         go.classList.add("their-songs");
         go.lastChild.textContent = Number(s.songs) ? Number(s.songs).toLocaleString("en") : "";
         go.setAttribute("aria-label", "List their " + songsOn(s));
@@ -5435,7 +5481,7 @@
   const moreOf = (m, source) => {
     const was = answer;
     const go = source === "ug" ? m.tail.ug : source === "harptabs" ? m.tail.ht : m.tail.lc;
-    const before = new Set(m.items);
+    const before = new Set(m.items.map((item) => item.key));
     go.disabled = true;
     say(m.name + " songs");
     const listing = source === "ug" ? artistPage(String(m.ug.artist_key || ""), m.ugOffset)
@@ -5443,21 +5489,23 @@
       : sitePage({ slug: String(m.lacuerda.slug || "") });
     listing.then((page) => {
       go.disabled = false;
-      if (!page || answer !== was || !state.all) return;
+      const g = groupNow(was, m);
+      if (!page || !g) return;
       const got = objects(page.songs);
       if (source === "ug") {
-        for (const h of got) addSong(was.model, "ug", h, m).meant = false;  // listed now: found, no guess
-        m.ugOffset += got.length;
-        m.ugListed = got.length ? Math.max(m.ugListed, m.ugOffset) : Number(m.ug.songs);
-        say(m.name + ": " + many(page.total, "song") + " on UG");
+        for (const h of got) addSong(answer.model, "ug", h, g).meant = false;  // listed now: found, no guess
+        g.ug = g.ug || m.ug;
+        g.ugOffset = m.ugOffset + got.length;
+        g.ugListed = got.length ? Math.max(g.ugListed, g.ugOffset) : Number(g.ug.songs);
+        say(g.name + ": " + many(page.total, "song") + " on UG");
       } else if (source === "harptabs") {
-        listHarptabs(m, page);
+        listHarptabs(g, page);
       } else {
-        listLaCuerda(m, page);
+        listLaCuerda(g, page);
       }
       drawGroups();
-      const first = m.items.find((item) => !before.has(item));
-      const line = first ? (first.mine !== undefined ? lines.get(first.mine) : was.model.lines.get(first.key)) : null;
+      const first = g.items.find((item) => !before.has(item.key));
+      const line = first ? (first.mine !== undefined ? lines.get(first.mine) : answer.model.lines.get(first.key)) : null;
       if (go.isConnected) go.focus();
       else if (line && line.isConnected) line.focus();
     });
@@ -5500,22 +5548,23 @@
     const was = answer;
     go.disabled = true;
     readArtistPage(server.csrf, { ugPage: String(m.directory.url || "") }, say).then((read) => {
-      if (answer !== was || !state.all) return;
+      if (!groupNow(was, m)) return;
       if (read.error) {
         go.disabled = false;
         say(read.error);
         return;
       }
       artistPage(String(m.directory.artist_key || ""), 0).then((page) => {
-        if (answer !== was || !state.all) return;
+        const g = groupNow(was, m);
+        if (!g) return;
         const got = page ? objects(page.songs) : [];
         if (got.length) {
-          m.ug = { artist_key: page.artist_key, artist: page.artist, songs: page.total, tabs: page.tabs,
-            group_key: m.key, top: [] };
-          for (const h of got) addSong(was.model, "ug", h, m).meant = false;  // listed now: found, no guess
-          m.ugOffset = got.length;
-          m.ugListed = got.length;
-          m.tail = null;  // made again: the rest of their songs, More by…
+          g.ug = { artist_key: page.artist_key, artist: page.artist, songs: page.total, tabs: page.tabs,
+            group_key: g.key, top: [] };
+          for (const h of got) addSong(answer.model, "ug", h, g).meant = false;  // listed now: found, no guess
+          g.ugOffset = got.length;
+          g.ugListed = got.length;
+          g.tail = null;  // made again: the rest of their songs, More by…
           drawGroups();
           say(String(page.artist) + ": " + many(page.total, "song") + " on UG");
           return;
@@ -5536,23 +5585,23 @@
     const box = el("div", "read-page");
     box.appendChild(el("p", null, name + "'s page on harptabs not read yet. Reading it costs 1 request."));
     box.appendChild(button("Read page", "small primary", (e) => readThenShow(
-      { harptabs: String(m.harptabs.path || "") }, e.currentTarget, box, (page) => {
-        listHarptabs(m, page);
+      { harptabs: String(m.harptabs.path || "") }, e.currentTarget, box, m, (g, page) => {
+        listHarptabs(g, page);
         drawGroups();
       }), "Read " + name + "'s page on harptabs"));
     return box;
   };
   // The songs of a LaCuerda artist whose page caracole has never read: the page read now (one request, a job of its own),
   // then listed in their group.
-  const readLaCuerda = (m) => readThenShow({ slug: String(m.lacuerda.slug || "") }, m.tail.lc, m.tail.box, (page) => {
-    listLaCuerda(m, page);
+  const readLaCuerda = (m) => readThenShow({ slug: String(m.lacuerda.slug || "") }, m.tail.lc, m.tail.box, m, (g, page) => {
+    listLaCuerda(g, page);
     drawGroups();
   });
   // An artist the answer suggests ("Did you mean Lynyrd Skynyrd?"), or the artist of a song it does, opened: their
   // songs (/api/artist, fifty, or those LaCuerda's or harptabs.com's index holds, or the offer to read their page), in
   // their group, first, as an artist the query names is; the focus to it. It reads the indexes alone, but for an artist
   // of LaCuerda's whose page caracole hasn't read, read now.
-  const openSuggested = (model, s, go) => {
+  const openSuggested = (s, go) => {
     const was = answer;
     const ug = s.source !== "lacuerda" && s.source !== "harptabs";
     go.disabled = true;
@@ -5561,7 +5610,8 @@
       : sitePage(s.source === "harptabs" ? { harptabs: String(s.path || "") } : { slug: String(s.slug || "") });
     listing.then((page) => {
       go.disabled = false;
-      if (!page || answer !== was || !state.all) return;
+      if (!page || !state.all || !answer || !answer.model || answer.q !== was.q) return;
+      const model = answer.model;  // the same query's newer answer, if one came meanwhile
       const g = groupOf(model, model.alias.get(String(s.group_key)) || String(s.group_key || ""), page.artist);
       g.tail = null;  // made again, with what this group has now
       if (ug) {
@@ -6360,23 +6410,30 @@
   // What a result's line stands for, the same in an older answer and a newer one: its song's identity.
   const hitKey = (row) => String(row.dataset.hit || "");
   // The answer of the newest search, in one go: the old one stays until then, so nothing flashes. A line whose
-  // request is on its way stays, its request line in it, where the newer answer has its song; one the newer answer
-  // lacks becomes its line under the bar (settleSpots), its request line going on there.
+  // request is on its way stays, its request line in it, where the newer answer has its song, and so does the line of a
+  // song made here since the page loaded, to play it from; one on its way the newer answer lacks becomes its line under
+  // the bar (settleSpots), its request line going on there.
   const showSites = (data, q) => {
-    const going = new Map();
+    const going = new Map(), came = new Map();
     for (const [id, node] of spots) {
-      if (found.contains(node) && node.classList.contains("hit") && views.has(id) && isActive(views.get(id))) {
-        going.set(hitKey(node), node);
-      }
+      if (!found.contains(node) || !hitKey(node)) continue;
+      if (!node.classList.contains("hit")) {
+        if (arrived.has(Number(node.dataset.id))) came.set(hitKey(node), node);
+      } else if (views.has(id) && isActive(views.get(id))) going.set(hitKey(node), node);
     }
+    const was = answer;
+    const again = Boolean(was && was.model && was.q === q);  // the same query's: what you did here since stays
+    const hold = again ? holdLine() : null;
     answer = { data, q, model: data.short ? null : mergeSites(data) };
     found.dataset.query = q;
-    for (const [key, node] of answer.model ? going : []) {
+    for (const [key, node] of answer.model ? [...going, ...came] : []) {
       if (!answer.model.items.has(key)) continue;
       answer.model.lines.set(key, node);
       going.delete(key);
     }
+    if (answer.model && again) keepListed(was.model, answer.model);
     drawGroups();
+    if (hold) hold();
     if (going.size) settleSpots(true);
     // Asked now, if Enter came first.
     const lcLine = searcher && !data.short ? searcher.show(data.lacuerda_search, q) : null;
@@ -6438,22 +6495,24 @@
       say(UNREACHABLE.line.text);
       return null;
     });
-  // Read a LaCuerda page (``who``: { slug }), or a harptabs.com one ({ harptabs }), from the button ``go`` in ``offer``, then ``done(page)`` with the artist's songs; a read that leaves none to list says what the site
-  // answered, under the offer.
-  const readThenShow = (who, go, offer, done) => {
+  // Read a LaCuerda page (``who``: { slug }), or a harptabs.com one ({ harptabs }), from the button ``go`` in ``offer``,
+  // the foot of the group ``m``, then ``done(group, page)`` with the artist's songs and their group as it is by then
+  // (groupNow); a read that leaves none to list says what the site answered, under the offer.
+  const readThenShow = (who, go, offer, m, done) => {
     const was = answer;
     go.disabled = true;
     readArtistPage(server.csrf, who, say).then((read) => {
-      if (answer !== was || !state.all) return;
+      if (!groupNow(was, m)) return;
       if (read.error) {
         go.disabled = false;
         say(read.error);
         return;
       }
       sitePage(Object.assign({ quiet: true }, who)).then((page) => {
-        if (answer !== was || !state.all) return;
+        const g = groupNow(was, m);
+        if (!g) return;
         if (page && page.read) {
-          done(page);
+          done(g, page);
           return;
         }
         const line = read.job && read.job.line && typeof read.job.line === "object" ? read.job.line : {};
@@ -6657,7 +6716,11 @@
     const answered = reviewAnswered(data);
     songAgain(data);
     const spot = spots.get(Number(view.id));  // a result's row, or a line under the bar: the song's line, now
-    if (spot) spots.set(Number(view.id), refill(spot, lineFor(data)));
+    if (spot) {
+      const key = hitKey(spot), made = refill(spot, lineFor(data));
+      if (key) made.dataset.hit = key;  // the answer's row it was, whose place it takes in a newer answer (showSites)
+      spots.set(Number(view.id), made);
+    }
     const now = spots.get(Number(view.id));
     if (now && now.closest("#requested-list") && view.state === "done" && view.line && view.line.tone === "ready") {
       madeNow(Number(view.id), data, now);  // its sheet is made: the tick, the wash, then its artist's songs
@@ -7147,7 +7210,8 @@
   // from the start for a page drawn again by a Back or Forward, which asks once it is shown), so that requests.js hands
   // a 403 of that showing alone to the reload.
   const TOKEN = server && typeof server.page === "string" ? server.page : "";
-  const sentHere = new Set();  // the jobs this page asked for itself (track): not those of elsewhere busy as it loaded
+  const sentHere = new Set();  // the jobs this page asked for itself (track): not those of elsewhere busy as it
+  // loaded, though after.js tracks one (``found``)
   let reloading = false;
   let left = 0;
   let ownLeft = false;
@@ -7322,6 +7386,11 @@
         if (asks && typeof now === "string") owed = false;
         if (asks && TOKEN && typeof now === "string" && now !== TOKEN && !(again && again.restored && ownLeft) &&
             reloadOnce()) {
+          // An end this answer brings that no line says (``quiet``: the foot does, after.js) is told first, or nothing
+          // would say it: the page loaded again finds the job over, and the message goes along (message.js carry).
+          for (const view of listOf(answer.body.jobs)) {
+            if (view && quiet.has(Number(view.id)) && !isActive(view)) apply(view);
+          }
           return;
         }
         misses = 0;
@@ -7351,20 +7420,21 @@
         if (owed && !timer && !stopped) timer = setTimeout(poll, later);
       });
   };
-  track = (view) => {
+  track = (view, found) => {
     watched.add(Number(view.id));
-    sentHere.add(Number(view.id));
+    if (!found) sentHere.add(Number(view.id));
     trayClosed = false;
     apply(view);
     schedule();
   };
   // The Songbooks tab's seam (songbooks.js, which runs after this script): a job it asked for, followed as this
-  // page's own are (``quiet``: its set list says how a lookup goes, so the list of requests leaves it out), each of
-  // its views told back ("caracole:job"), a request's line, written as this page writes them, and the search's fold.
+  // page's own are (``quiet``: its set list says how a lookup goes, so the list of requests leaves it out; ``found``:
+  // one running as the page loaded, no request of its own), each of its views told back ("caracole:job"), a request's
+  // line, written as this page writes them, and the search's fold.
   window.caracoleLibrary = Object.freeze({
     track: (view, options) => {
       if (options && options.quiet) quiet.add(Number(view.id));
-      track(view);
+      track(view, Boolean(options && options.found));
     },
     showLine,
     stepList,
@@ -7468,10 +7538,11 @@
       ["artist", "title", "fetch"], row, go, (answer) => answer.job);
     // Back in your songs: a request's line in the results that is a song new to the library becomes its line
     // under the bar, which goes on saying how it goes; a song the list has says it on its own line. With
-    // ``dropped``, only the lines a newer answer left out, at once.
+    // ``dropped``, only the lines a newer answer left out, at once; else a row's whose song is here by now too (redraw).
     settleSpots = (dropped) => {
       for (const [id, node] of Array.from(spots)) {
-        const left = !node.isConnected && node.classList.contains("hit");  // a newer answer has no such row
+        // A newer answer has no such row.
+        const left = !node.isConnected && (node.classList.contains("hit") || (!dropped && hitKey(node) !== ""));
         if (dropped ? !left : !left && !results.contains(node)) continue;
         const view = views.get(id);
         const song = view ? songOf(view) : null;

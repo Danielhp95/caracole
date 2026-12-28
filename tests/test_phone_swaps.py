@@ -3,8 +3,8 @@ in a JSON answer (android/server's PhoneWords.SWAPS), listed in tests/fixtures/p
 holds to SWAPS. The phone's App swaps those words in what it serves; one inside an inlined script or stylesheet would
 change the bytes its policy hashes. Kotlin's PhoneWordsTest says the same; this is its quick half, for the ui gate.
 
-And all the words that promise the computer's nightly run ("tonight", "the next run") and that can reach a phone's page, in
-the Kotlin source, the data it reads or a page's script, have a swap, or their reason here."""
+And all the words that promise the computer's nightly run ("tonight", "the next run", "each night") and that can reach a
+phone's page, in the Kotlin source, the data it reads or a page's script, have a swap, or their reason here."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ KOTLIN = sorted(ROOT.glob("android/*/src/main/kotlin/**/*.kt"))
 DATA = sorted((ROOT / "tests/conformance/data/caracole").rglob("*.json"))
 
 # As a sentence says it: not a constant's name in a template (UNTIL_TONIGHT), nor a swap's own ("until-tonight")
-NIGHTLY = re.compile(r"(?<![-\w])[Tt]onight|[Nn]ightly|[Nn]ext run|[Ee]very night")
+NIGHTLY = re.compile(r"(?<![-\w])[Tt]onight|[Nn]ightly|[Nn]ext run|(?:[Ee]very|[Ee]ach) night")
 
 # Words of a nightly run with no swap of their own in swaps.json: a part of them, and why the phone never says them
 UNSWAPPED = {
@@ -33,6 +33,7 @@ UNSWAPPED = {
     "The nightly run then looks there for their songs.": "rows.js, drawn only where the answer has no `unseen.said`, "
                                                          "which the phone's always has",
     ". The next run lists it here.": "library.js, in the page opened as a file alone, never a served one",
+    "caracole keeps looking each night": "LibraryPage.KEEPS, for which the app's own page has KEEPS_PHONE",
 }
 
 _KOTLIN_TOKENS = re.compile(r'/\*.*?\*/|//[^\n]*|"""(.*?)"""|"((?:\\.|[^"\\\n])*)"', re.DOTALL)

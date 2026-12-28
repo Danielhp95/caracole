@@ -550,6 +550,152 @@ class ShareRoutesTest {
         assertTrue(">Its subject: “a &amp; b”.<" in html, shown(html))
     }
 
+    // --- what strangers' words and links become ----------------------------------------------------------------------
+
+    /** [title] by [artist] in Ultimate Guitar's catalogue, [tabs] chord tabs of it, from [id] on. */
+    private fun onUg(db: Db, id: Long, artist: String, title: String, tabs: Int = 1) {
+        for (n in 0 until tabs) {
+            db.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, path, sitemap, first_seen) " +
+                           "VALUES (?, ?, ?, 'chords', ?, '1', 'x')", id + n, artist, title, "$artist/$title-chords-${id + n}")
+        }
+    }
+
+    /** Spotify's page of a track, [title] by [artist]. */
+    private fun spotifyPage(title: String, artist: String) = HttpAnswer(200, listOf("content-type" to "text/html; charset=utf-8"),
+        Corpus.fixture("spotify/track.html").toString(Charsets.UTF_8).replace("Bohemian Rhapsody - Remastered 2011", title)
+            .replace("content=\"Queen\"", "content=\"$artist\"").replace("by Queen |", "by $artist |").toByteArray())
+
+    /** The title waiting in the page's field, to be sent with the artist typed over it. */
+    private fun typedTitle(html: String): String? = Regex("""name="title" value="([^"]*)"""").find(html)?.groupValues?.get(1)
+
+    @Test fun `a title alone offers the song it matches best, the first of those it may be`() {
+        val phone = phone()
+        for ((text, best) in listOf("Hotel California" to "Hotel California · Eagles · 1 version · UG",
+                                    "Wonderwall" to "Wonderwall · Oasis · 3 versions · UG")) {
+            val html = unescape(page(phone.get(share("text" to text, "from" to "com.mrsep.musicrecognizer"))))
+            assertEquals(best, tiles(html, "Maybe one of these").second.firstOrNull(), shown(html))
+        }
+    }
+
+    @Test fun `a title alone waits for its artist without the words a video adds to it`() {
+        val phone = phone()
+        val html = unescape(page(phone.get(share("text" to "Hotel California (Official Video) [4K]"))))
+        assertEquals("Hotel California", typedTitle(html), shown(html))
+        val typed = unescape(page(phone.get(share("artist" to "Eagles", "title" to typedTitle(html)!!))))
+        assertEquals("eagles/hotel-california", forms(typed, "/lookup").first().toMap()["ug"], shown(typed))
+    }
+
+    @Test fun `words beside a link that name no song leave it to the link's service`() {
+        val oembed = Corpus.fixture("youtube/oembed.json").toString(Charsets.UTF_8)
+            .replace(Regex(""""title":"[^"]*""""), """"title":"Hotel California (2013 Remaster)"""").replace("Queen Official", "Eagles - Topic")
+        val phone = phone(sites = mapOf("GET $queenOembed" to HttpAnswer(200, emptyList(), oembed.toByteArray()),
+                                        "GET $spotifyTrack" to spotifyPage))
+        val video = unescape(page(phone.get(share("text" to "https://youtu.be/fJ9rUzIMcZQ?si=Qx1",
+                                                   "subject" to "Watch \"Hotel California (2013 Remaster)\" on YouTube",
+                                                   "from" to "com.google.android.youtube"))))
+        assertEquals("Eagles – Hotel California", heading(video), shown(video))
+        val chat = unescape(page(phone.get(share("text" to "you have to hear this one $spotifyTrack?si=0f3"))))
+        assertEquals("Queen – Bohemian Rhapsody", heading(chat), shown(chat))
+        assertEquals(2, asked.get(), "one request a link")
+        // Words that name a song still ask nothing, and another site's page asks nothing whatever they say.
+        page(phone.get(share("text" to "Eagles - Desperado https://open.spotify.com/track/1aBcDeFgHiJkLmNoPqRsTu")))
+        page(phone.getFrom("cross-site", share("text" to "hear this https://open.spotify.com/track/1aBcDeFgHiJkLmNoPqRsTu")))
+        assertEquals(2, asked.get())
+    }
+
+    @Test fun `a link's service that fails leaves the words shared with it`() {
+        val html = unescape(page(phone().get(share("text" to "Wonderwall $spotifyTrack"))))
+        assertEquals("Wonderwall", typedTitle(html), shown(html))
+        assertEquals("Wonderwall · Oasis · 3 versions · UG", tiles(html, "Maybe one of these").second.firstOrNull())
+        assertEquals(1, asked.get())
+    }
+
+    @Test fun `an artist a service names stays the artist, a title that is another one's name the title`() {
+        val phone = phone(sites = mapOf("GET $spotifyTrack" to spotifyPage("Soda Stereo", "Los Nadie")))
+        val html = unescape(page(phone.get(share("text" to spotifyTrack))))
+        assertEquals("Los Nadie – Soda Stereo", heading(html), shown(html))
+        assertEquals(listOf("csrf" to TestApp.CSRF, "artist" to "Los Nadie", "title" to "Soda Stereo"), forms(html, "/lookup").first())
+    }
+
+    @Test fun `a song of YouTube Music's is its channel's, whatever artist its title begins with`() {
+        val oembed = Corpus.fixture("youtube/oembed.json").toString(Charsets.UTF_8)
+            .replace(Regex(""""title":"[^"]*""""), """"title":"Queen of My Heart"""").replace("Queen Official", "Westlife - Topic")
+        val phone = phone(sites = mapOf("GET $queenOembed" to HttpAnswer(200, emptyList(), oembed.toByteArray())),
+                          more = { db -> for (n in 1..6) onUg(db, 40_000L + n, "queen", "song-$n") })
+        val html = unescape(page(phone.get(share("text" to "https://music.youtube.com/watch?v=fJ9rUzIMcZQ&si=Qx1",
+                                                  "from" to "com.google.android.apps.youtube.music"))))
+        assertEquals("Westlife – Queen of My Heart", heading(html), shown(html))
+    }
+
+    @Test fun `an artist of two letters has their songs`() {
+        val phone = phone(more = { db -> for (n in 1..6) onUg(db, 50_000L + 10 * n, "u2", "song-$n", tabs = n) })
+        for (target in listOf(share("artist" to "U2", "title" to ""), share("text" to "https://www.youtube.com/@U2"))) {
+            val html = unescape(page(phone.get(target)))
+            assertEquals("Artist – U2", heading(html))
+            val (held, songs) = tiles(html, "Their most tabbed")
+            assertEquals("6 on UG", held, shown(html))
+            // all of them, as the library's search, where See all their songs leads, takes three letters or more
+            assertEquals((6 downTo 1).map { "Song $it" }, songs.map { it.substringBefore(" · ") })
+            assertFalse("See all their songs" in html, shown(html))
+        }
+    }
+
+    @Test fun `an artist's page has your songs of theirs, those no catalogue holds too`() {
+        val html = unescape(page(phone().get(share("artist" to "Shakira", "title" to ""))))
+        assertEquals("Artist – Shakira", heading(html))
+        assertEquals(listOf("La Tortura"), tiles(html, "In your library").second.map { it.substringBefore(" · ") }, shown(html))
+        assertFalse("None of their songs" in html, shown(html))
+    }
+
+    @Test fun `an artist's page says it when the phone has no catalogue to look in`() {
+        val phone = phone(fixture = null)
+        val said = io.github.danielhp95.caracole.server.PhoneWords.NO_INDEX
+        assertTrue(said in unescape(page(phone.get(share("text" to "Eagles - Hotel California")))), "a song's page")
+        val html = unescape(page(phone.get(share("artist" to "Eagles", "title" to ""))))
+        assertTrue(said in html, shown(html))
+    }
+
+    @Test fun `a song by several artists, or with a guest in its title, is the catalogue's and yours`() {
+        val phone = phone(more = { db ->
+            onUg(db, 60_000L, "luis-fonsi", "despacito", tabs = 3)
+            onUg(db, 60_010L, "queen", "under-pressure", tabs = 2)
+        })
+        for ((text, song) in listOf("Luis Fonsi - Despacito ft. Daddy Yankee" to "luis-fonsi/despacito",
+                                    "Luis Fonsi, Daddy Yankee - Despacito" to "luis-fonsi/despacito",
+                                    "Queen & David Bowie - Under Pressure" to "queen/under-pressure")) {
+            val html = unescape(page(phone.get(share("text" to text))))
+            assertEquals(song, forms(html, "/lookup").first().toMap()["ug"], "$text: ${shown(html)}")
+        }
+        // one of yours: its Fetch is that song's, never a second one's
+        for (text in listOf("Shakira - La Tortura ft. Alejandro Sanz", "Shakira, Alejandro Sanz - La Tortura")) {
+            val html = unescape(page(phone.get(share("text" to text))))
+            assertEquals("5", forms(html, "/lookup").first().toMap()["song"], "$text: ${shown(html)}")
+        }
+        // two artists' song is no song of one of them by another title
+        val other = unescape(page(phone.get(share("text" to "Queen & David Bowie - Heroes"))))
+        assertEquals(listOf("csrf" to TestApp.CSRF, "artist" to "Queen & David Bowie", "title" to "Heroes"), forms(other, "/lookup").first())
+    }
+
+    @Test fun `Audile's words are read with the album it adds when ticked where that is a song the phone knows`() {
+        val phone = phone()
+        for ((text, names) in listOf("Hotel California - Eagles - Hell Freezes Over (1994)" to "Eagles – Hotel California",
+                                     "Hotel California - Eagles" to "Eagles – Hotel California",
+                                     "Jupiter - The Bringer of Jollity - Gustav Holst" to "Gustav Holst – Jupiter - The Bringer of Jollity")) {
+            val html = unescape(page(phone.get(share("text" to text, "from" to "com.mrsep.musicrecognizer"))))
+            assertEquals(names, heading(html), shown(html))
+        }
+    }
+
+    @Test fun `a short link that leads to no address leaves the names to type`() {
+        for (to in listOf("spotify:track:4u7EnebtmKWzUH433cf5Qv", "javascript:alert(1)", "http://[::1", "")) {
+            val phone = phone(sites = mapOf("GET https://spotify.link/aBcD" to HttpAnswer(302, listOf("location" to to), ByteArray(0))))
+            val response = phone.get(share("text" to "https://spotify.link/aBcD", "from" to "com.spotify.music"))
+            assertEquals(200, response.status, "$to: ${response.text}")
+            assertEquals(listOf("+Search"), wides(page(response)), to)
+            phone.parts.database.close()
+        }
+    }
+
     // --- a YouTube video shared: Make it from this video (the phone-youtube design's §5.2) ----------------------------
 
     private val queenVideo = "https://www.youtube.com/watch?v=fJ9rUzIMcZQ"
@@ -600,6 +746,21 @@ class ShareRoutesTest {
         assertFalse("No sheets from YouTube here" in html || YouTubeRoutes.NO_NAMES in html, shown(html))
         assertEquals(emptyList(), forms(html, "/request"))
         assertEquals(0, asked.get())
+    }
+
+    @Test fun `a video of a song of yours under other letters makes that song's sheet, never a second song's`() {
+        val phone = phone(youtube = true)
+        val html = unescape(page(phone.get(share("text" to "https://youtu.be/fJ9rUzIMcZQ",
+                                                  "subject" to "Watch \"Soda Estéreo - De Musica Ligera (Video Oficial)\" on YouTube"))))
+        assertTrue("Best match: Soda Stereo – De Música Ligera." in html, shown(html))
+        val fetched = forms(html, "/lookup").first().toMap()
+        assertEquals("3", fetched["song"])
+        val made = forms(html, "/request").single()
+        assertEquals(listOf("csrf" to TestApp.CSRF, "song" to "3", "identity" to fetched["identity"], "youtube" to queenVideo), made)
+        val answer = phone.post("/request", made)
+        assertEquals(303, answer.status, answer.text)
+        val job = assertNotNull(phone.queue.job(answer.header("Location")!!.substringAfterLast('=').toInt()))
+        assertEquals(JobCommands.youtubeSheetSteps("Soda Stereo - De Música Ligera", queenVideo).map { it.args }, job.steps.map { it.args })
     }
 
     @Test fun `names typed keep the video, so its sheet is made under them, with no request`() {

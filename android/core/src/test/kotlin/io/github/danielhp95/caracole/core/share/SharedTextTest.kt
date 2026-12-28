@@ -32,7 +32,7 @@ class SharedTextTest {
             val source = text(share, "source")
             if (source.isNullOrEmpty()) wrong += "${share["sender"]}: no source"
             val got = SharedText.read(text(share, "text"), text(share, "subject"), text(share, "title"), text(share, "package"))
-            val want = Shared(text(share, "app"), text(share, "said"), text(share, "link"))
+            val want = Shared(text(share, "app"), text(share, "said"), text(share, "link"), text(share, "less"))
             if (got != want) wrong += "${text(share, "text")} / ${text(share, "subject")}: $got, not $want"
             val names = (share["names"] as? JsonArray)?.map { (it as JsonPrimitive).content }?.let { it[0] to it[1] }
             val read = got.said?.let { SongNames.readNames(null, it, emptyList()) }

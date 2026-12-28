@@ -11,6 +11,7 @@ import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
+import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.mirror.Http
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.jobs.PhoneKinds
@@ -39,7 +40,8 @@ import java.time.ZoneId
  * site indexes already are ([fresh]: SiteCatalogues.fresh's, the catalogues imported last or a computer's indexes a
  * sync merged, the newer); otherwise any note is forgotten. An error, a refusal or a listing it can't read is silent:
  * nothing noted, nothing alerted, the note it had kept, the next look a week on; a [Limited] keeps GitHub's time in kv
- * [Catalogues.NOT_BEFORE]. A download that ends (CataloguesRunner) and the switch turned off forget the note.
+ * [Catalogues.NOT_BEFORE]. A download that ends (CataloguesRunner) and the switch turned off forget the note; one a sync
+ * or an update left behind is read as none ([newer]).
  */
 class CataloguesCheck(
     val parts: PhoneParts,
@@ -152,7 +154,9 @@ class CataloguesCheck(
             if (!on) db.kvDelete(NEWER)
         }
 
-        /** The newer file noted, none for none or a record that doesn't read. */
+        /** The newer file noted, none for none or a record that doesn't read; nor one of another schema than this app's
+         * (an update since: a tap downloads none of it), nor one no later than what the phone took since the look
+         * ([taken]). */
         fun newer(db: Db): Newer? {
             val doc = try {
                 db.kvGet(NEWER)?.let(PyJson::loads)
@@ -161,9 +165,37 @@ class CataloguesCheck(
             } as? JsonObject ?: return null
             val name = (doc["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
             val bytes = (doc["bytes"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull ?: return null
-            val named = Names.read(name) ?: return null
+            val named = Names.read(name)?.takeIf { it.schema == Database.SCHEMA_VERSION } ?: return null
+            if (taken(db)?.isBefore(named.at) == false) return null
             return Newer(name, bytes, named.at)
         }
+
+        /** How fresh the site indexes the phone took are: the catalogues imported last, or the [computers]', the newer. */
+        private fun taken(db: Db): Instant? = listOfNotNull(db.kvGet(Catalogues.IMPORTED)?.let(Names::read)?.at,
+                                                            newest(computers(db).flatMap(::stampsOf))).maxOrNull()
+
+        /** Each computer's indexes as a sync merged them last: its kv [SyncEngine.INDEX_KEY] record, `{site: stamp}`. */
+        fun computers(db: Db): List<String?> =
+            db.query("SELECT value FROM kv WHERE key GLOB ?", SyncEngine.INDEX_KEY + "*") { it.text(0) }
+
+        /** A [computers] record's stamps; none of a record that isn't a JSON object of texts. */
+        fun stampsOf(record: String?): List<String> {
+            val doc = try {
+                record?.let(PyJson::loads)
+            } catch (e: Exception) {
+                null
+            } as? JsonObject ?: return emptyList()
+            return doc.values.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+        }
+
+        /** The newest of [stamps], none for none; a time Stamps can't read is none. */
+        fun newest(stamps: List<String>): Instant? = stamps.mapNotNull { stamp ->
+            try {
+                Stamps.parse(stamp)?.let(Stamps::instant)
+            } catch (e: ArithmeticException) {
+                null
+            }
+        }.maxOrNull()
 
         /** The newer file for the library page to offer (after.js) until it is answered: none when there is none, a
          * download that ended took it, or Not now put it away ([said]). */

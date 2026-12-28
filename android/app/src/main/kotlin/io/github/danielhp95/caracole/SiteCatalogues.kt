@@ -7,7 +7,6 @@ import io.github.danielhp95.caracole.core.catalogues.date
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.index.ListedIndexes
-import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.index.TabCounts
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.server.Phone
@@ -30,9 +29,6 @@ import java.time.ZoneId
  * the app's strings.xml; the ones it makes here are the job's ([size]) and core.catalogues' ([day]).
  */
 object SiteCatalogues {
-    /** kv: the computer's indexes' stamps as the phone merged them last, a record a computer (SyncEngine.INDEX_KEY). */
-    const val COMPUTERS = "sync:index:"
-
     /** Where the indexes Settings dates came from: the site catalogues imported, a computer's by a sync, or the
      * indexes the phone holds however they came (a `.caracole` file's, an index import). */
     enum class Source { CATALOGUES, COMPUTER, INDEXES }
@@ -42,7 +38,7 @@ object SiteCatalogues {
     /**
      * How fresh the phone's site indexes are, as Settings says it: the catalogues imported last ([imported], kv
      * `catalogues:imported`, the file's name, which names its minute: core.catalogues' Names), or the computer's
-     * indexes as a sync merged them ([computers], each kv [COMPUTERS] record, `{site: stamp}`), the newer of the two
+     * indexes as a sync merged them ([computers], CataloguesCheck.computers' records), the newer of the two
      * (the catalogues on a tie). When neither was ever taken but the phone holds tabs ([holdsTabs], asked last), the
      * newest of its sitemap and listing records ([listed], core.index's ListedIndexes), whoever merged them. Never the phone's own
      * reads (a lookup's UG artist page, an artist's Songs on harptabs.com), which say nothing of how old the rest is.
@@ -51,38 +47,17 @@ object SiteCatalogues {
     fun fresh(imported: String?, computers: List<String?>, listed: () -> List<String> = { emptyList() },
               holdsTabs: () -> Boolean = { false }): Fresh? {
         val catalogues = imported?.let(Names::read)?.let { Fresh(Source.CATALOGUES, it.at) }
-        val computer = newest(computers.flatMap(::stampsOf))?.let { Fresh(Source.COMPUTER, it) }
+        val computer = CataloguesCheck.newest(computers.flatMap(CataloguesCheck::stampsOf))?.let { Fresh(Source.COMPUTER, it) }
         listOfNotNull(catalogues, computer).maxByOrNull { it.at }?.let { return it }  // the first of the newest: the catalogues
-        val indexes = newest(listed()) ?: return null
+        val indexes = CataloguesCheck.newest(listed()) ?: return null
         return if (holdsTabs()) Fresh(Source.INDEXES, indexes) else null
     }
 
-    /** [fresh] as the phone's database [db] has it: kv `catalogues:imported`, each kv [COMPUTERS] record, then the
+    /** [fresh] as the phone's database [db] has it: kv `catalogues:imported`, each computer's record, then the
      * newest of its sitemap and listing records (ListedIndexes) and whether a site's index holds a tab (TabCounts). */
-    fun read(db: Db): Fresh? = fresh(db.kvGet(Catalogues.IMPORTED),
-                                     db.query("SELECT value FROM kv WHERE key >= ? AND key < ?", COMPUTERS,
-                                              COMPUTERS.dropLast(1) + ";") { it.text(0) },
+    fun read(db: Db): Fresh? = fresh(db.kvGet(Catalogues.IMPORTED), CataloguesCheck.computers(db),
                                      listed = { listOfNotNull(ListedIndexes.newest(db)) },
                                      holdsTabs = { TabCounts.of(db).values.any { it > 0 } })
-
-    /** A kv [COMPUTERS] record's stamps; none of a record that isn't a JSON object of texts. */
-    private fun stampsOf(text: String?): List<String> {
-        val doc = try {
-            text?.let(PyJson::loads)
-        } catch (e: Exception) {
-            null
-        } as? JsonObject ?: return emptyList()
-        return doc.values.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-    }
-
-    /** The newest of [stamps], none for none; a time Stamps can't read is none. */
-    private fun newest(stamps: List<String>): Instant? = stamps.mapNotNull { stamp ->
-        try {
-            Stamps.parse(stamp)?.let(Stamps::instant)
-        } catch (e: ArithmeticException) {
-            null
-        }
-    }.maxOrNull()
 
     /** [at]'s day as the pages say one, "3 Nov", its year only when it isn't this one, in the phone's time
      * (core.catalogues' date, core.web.Dates). */

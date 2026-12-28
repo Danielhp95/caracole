@@ -301,7 +301,7 @@ def test_make_this_the_one_from_a_versions_served_page(config, sites, conn, tmp_
     assert "The song, its PDF and your songbooks open with the default." in said and not browser.js("document.forms.length")
     # The page it was asked from went (the version is sheet.html now): its ×, the version's tile and Open lead there
     assert browser.js("[...document.querySelectorAll('a.close, main a')].map((a) => [a.innerText, a.getAttribute('href')])") == [
-        ["", f"/{FOLDER}/sheet.html"], ["Version 3\n★ 4.2 · 50 votes", f"/{FOLDER}/sheet.html"],
+        ["", f"/{FOLDER}/sheet.html"], ["Version 3\n★ 4.20 · 50 votes", f"/{FOLDER}/sheet.html"],
         ["Open the sheet", f"/{FOLDER}/sheet.html"]]
 
     assert "sheet 103" in (folder / "sheet.txt").read_text("utf-8")

@@ -51,11 +51,11 @@ import java.util.logging.Logger
  * command, and format 1 keeps a command's output alone: its line adds what format 1 can't say, `"phone": {"kind",
  * "done_line", "said"}` (its JobSpec.kind, its doneLine, what its run said), which history.py's reader leaves be, so
  * the file is one it reads still; a request of commands alone has none (its kind JobCommands.kindOf's, as caracole
- * serve's views tell it), so its line is caracole serve's byte for byte. Read back, such a request can't be run again (JobQueue.again's
- * JobNotRepeatable). Its times are read as Python 3.14's `datetime.fromisoformat` reads them ([parseIso]); its whole
- * numbers as Python's ints, but an id, a code, a count or a `together` past Int's range, which the phone never writes,
- * makes its line one that can't be read. [clock] is when a save writes the file whole (the requests of the last [days]
- * days kept).
+ * serve's views tell it), so its line is caracole serve's byte for byte. Read back, such a request has no run: Try
+ * again makes it again where its kind and key say it all (JobQueue.remake), else can't (JobNotRepeatable). Its times
+ * are read as Python 3.14's `datetime.fromisoformat` reads them ([parseIso]); its whole numbers as Python's ints, but
+ * an id, a code, a count or a `together` past Int's range, which the phone never writes, makes its line one that can't
+ * be read. [clock] is when a save writes the file whole (the requests of the last [days] days kept).
  */
 class JobHistory(val file: File, val keep: Int = JobQueue.KEEP, val days: Int = DAYS, val lines: Int = LINES,
                  val lineChars: Int = LINE_CHARS, val maxBytes: Long = MAX_BYTES,

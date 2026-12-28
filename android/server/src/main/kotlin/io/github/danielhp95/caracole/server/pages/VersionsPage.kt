@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.ug.SheetVersion
 import io.github.danielhp95.caracole.core.ug.SheetVersions
+import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.http.Parts
@@ -23,6 +24,7 @@ import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.Status
 import io.github.danielhp95.caracole.server.pages.Choices.quote
+import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
 import io.github.danielhp95.caracole.server.routes.search.Looked
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 
@@ -35,12 +37,13 @@ internal class OpensNow(val name: String, val said: String, val letters: String,
  * a post by song, the song's sheet.html) and its folder (as a quoted address), the version (null for Let caracole
  * pick), every version, what the song's sheet is now ([theOne]), the song's `[pin]` tabs that
  * choose its sheet ([sheetPins], those `caracole versions --clear` takes out) and every one it has ([pins]), the tabs
- * under `[block]`, the viewer Back to the sheet opens ([back]), and the versions a keep may still keep ([toKeep]).
+ * under `[block]`, the viewer Back to the sheet opens ([back]), the versions a keep may still keep ([toKeep]), and why
+ * nothing is asked for it, an ignored song ([ignored]).
  */
 internal class VersionsAsked(val song: SongRow, val sheet: String, val folder: String, val version: SheetVersion?,
                              val versions: List<SheetVersion>, val theOne: OpensNow?, val sheetPins: List<Long>,
                              val pins: List<Long>, val blocked: Set<Long>, val back: String,
-                             val toKeep: List<SheetVersion>) {
+                             val toKeep: List<SheetVersion>, val ignored: String?) {
     val pinned: Boolean get() = sheetPins.isNotEmpty()
 }
 
@@ -50,8 +53,8 @@ internal class VersionsAsked(val song: SongRow, val sheet: String, val folder: S
  * page is the server's own, with no script, its one form posting with the form token; with `&job=`, how the request
  * goes, read again from the song's state once it is done, never from the command's exit.
  *
- * A viewer is the phone's when the phone recorded writing it in the song's folder (render.written_file's kv
- * `render:files:<id>`): a path of any other names no sheet (404), the computer's pages the mirror serves among them.
+ * A viewer is the library's where caracole wrote it, on the phone or on the computer ([Choices.written]): a path of any
+ * other names no sheet (404).
  */
 internal object VersionsPage {
     /** versions_routes.DOINGS: the versions page's. */
@@ -84,12 +87,14 @@ internal object VersionsPage {
         SheetVersions.tabOf(name)?.takeIf { SheetVersions.versionNames(it).third == name }
 
     /**
-     * _asked: the song a viewer's library path names, as the phone wrote that viewer for it, and its version [tab]
-     * (none for clear); Refused. A version's page goes once the version is the one (its viewer is sheet.html then):
-     * the page asked from it still names its song, and Back to the sheet opens sheet.html.
+     * _asked: the song a viewer's library path names, as caracole wrote that viewer for it (the phone, or the computer in
+     * the pages of [mirror]), and its version [tab] (none for clear); [job], the request its page follows; Refused. What
+     * was asked for may have put the viewer it was asked from away: a version's, once it is the one (its viewer is
+     * sheet.html then); an auto sheet's, once a version is kept as the sheet; sheet.html, once no pin chooses it and
+     * caracole has no pick. The page still says how that went, and leads to the sheet there is.
      */
-    fun asked(db: Db, readOverrides: () -> Overrides, rank: RankPolicy, sheet: String, tab: String,
-              doing: String): VersionsAsked {
+    fun asked(db: Db, readOverrides: () -> Overrides, rank: RankPolicy, sheet: String, tab: String, doing: String,
+              mirror: Mirror?, job: Job? = null): VersionsAsked {
         aTab(tab, doing)
         val parts = sheet.split('/')
         if (parts.size < 2 || parts.any { it == "" || it == "." || it == ".." } ||
@@ -100,15 +105,13 @@ internal object VersionsPage {
         val pageTab = versionPageTab(parts.last())
         val folder = parts.dropLast(1)
         val songs = Choices.songsInFolder(db, folder)
-        var song = songs.firstOrNull { Choices.written(db, it.id, parts.last()) }
-        val back = if (song == null && pageTab != null) {
-            song = songs.firstOrNull { s -> SheetVersions.inLibrary(db, s.id, rank).any { it.tabId == pageTab && it.chosen } }
-            "${folder.joinToString("/")}/${SheetVersions.SHEET_PAGE}"
-        } else {
-            sheet
-        }
-        if (song == null) throw NO_SHEET
-        return of(db, overrides, rank, song, tab, doing, sheet, folder.joinToString("/") { quote(it) }, back, opens = true)
+        val viewed = songs.firstOrNull { Choices.written(db, it, parts.last(), mirror) }
+        val song = viewed ?: songs.firstOrNull { s ->
+            job?.key == s.key ||
+                pageTab != null && SheetVersions.inLibrary(db, s.id, rank).any { it.tabId == pageTab && it.chosen }
+        } ?: throw NO_SHEET
+        return of(db, overrides, rank, song, tab, doing, sheet, folder.joinToString("/") { quote(it) },
+                  if (viewed != null) sheet else null, opens = true)
     }
 
     /** _asked_song: the song a post names by its id (the library page's card), and its version [tab]; Refused. */
@@ -118,24 +121,40 @@ internal object VersionsPage {
         return of(db, overrides, rank, song, tab, doing, sheet, folder.joinToString("/") { quote(it) }, sheet)
     }
 
-    /** _of: what a page or a post names once its song is found; Refused (404) for a [tab] that is none of the song's
-     * versions, its page leading to [back] where that is a viewer the phone wrote ([opens]). */
+    /** _of: what a page or a post names once its song is found, [back] null for the sheet it opens with now; Refused for
+     * a [tab] that is none of the song's versions (404), or one it had before its match changed (409, but the one you
+     * choose, which changed it), its page leading to [back] where that is a viewer caracole wrote ([opens]). */
     private fun of(db: Db, overrides: Overrides, rank: RankPolicy, song: SongRow, tab: String, doing: String,
-                   sheet: String, folder: String, back: String, opens: Boolean = false): VersionsAsked {
+                   sheet: String, folder: String, back: String?, opens: Boolean = false): VersionsAsked {
         val versions = SheetVersions.inLibrary(db, song.id, rank)
-        val theOne = theOne(db, song.id, versions)
+        // Your pin is a new match, and Ultimate Guitar's versions are its own only once a page of theirs is read: until
+        // then the one you chose, and the sheet, are among those the match before found
+        val held = SheetVersions.inLibrary(db, song.id, rank, stale = true)
+        val theOne = theOne(db, song.id, held)
+        val leads = back ?: theOne?.let { "${sheet.substringBeforeLast('/')}/${it.page}" }.orEmpty()
         val songPins = overrides.pin[song.key].orEmpty()
         val sheetPins = SheetVersions.sheetPins(db, song.id, songPins)
         val toKeep = SheetVersions.mayKeep(db, song.id, versions, overrides.block)
         val version = if (doing in TABLESS) null else versions.firstOrNull { it.tabId == tab } ?: run {
+            val before = held.firstOrNull { it.tabId == tab }
+            if (before != null && doing == "choose" && tabNumber(before) in songPins) return@run before
             val title = Normalize.cleanTitle(song.title)
+            if (before != null) {
+                throw Refused(409, "Fetch it first", "Ultimate Guitar's versions of $title are read again at its next " +
+                                  "fetch. Fetch it on its card, then choose.",
+                              link = "/#song=${song.id}" to "Back to the song")
+            }
+            val link = if (opens) leads(song, leads) else null
             throw Refused(404, "That version is gone", "Ultimate Guitar doesn't have it any more." +
-                              if (opens) " Your own sheet of $title is still here." else "",
-                          link = if (opens) "/${quote(back)}" to "Open $title" else null)
+                              if (link != null) " Your own sheet of $title is still here." else "", link = link)
         }
-        return VersionsAsked(song, sheet, folder, version, versions, theOne, sheetPins, songPins, overrides.block, back,
-                             toKeep)
+        return VersionsAsked(song, sheet, folder, version, versions, theOne, sheetPins, songPins, overrides.block, leads,
+                             toKeep, LookupForms.ignored(song, overrides))
     }
+
+    /** _leads: the way on from a page that turns one down: the song's sheet, its viewer [back]; null where it keeps none. */
+    fun leads(song: SongRow, back: String): Pair<String, String>? =
+        if (back.isEmpty()) null else "/${quote(back)}" to "Open ${Normalize.cleanTitle(song.title)}"
 
     /** _the_one: the song's sheet now: its UG version, else the site or the auto-chords sheet it is; null for a song
      * that keeps no sheet. */
@@ -209,11 +228,13 @@ internal object VersionsPage {
     private fun name(v: SheetVersion): String =
         if (v.number != null && v.number != 0) "Version ${v.number}" else "Tab ${v.tabId}"
 
-    /** _rated: "★ 4.86 · 408 votes"; "" for a version nobody rated. */
+    /** _rated: "★ 4.86 · 408 votes", rounded as the card and the sheet's own list round it, and "New", their word, for a
+     * version nobody rated yet (Ultimate Guitar says 0, of 0 votes). */
     private fun rated(v: SheetVersion): String {
-        val rating = v.rating ?: return ""
-        val votes = v.votes?.let { " · ${Looked.grouped(it.toLong())} vote${if (it.toLong() == 1L) "" else "s"}" } ?: ""
-        return "★ ${PyFormat.general(rating)}$votes"
+        val rating = v.rating
+        val votes = (v.votes ?: 0).toLong()
+        if (rating == null || votes == 0L) return "New"
+        return "★ ${PyFormat.fixed(rating, 2)} · ${Looked.grouped(votes)} vote${if (votes == 1L) "" else "s"}"
     }
 
     private val DOES = mapOf("choose" to ("Make it the default" to "check"), "keep" to ("Keep this version" to "download"),
@@ -232,13 +253,16 @@ internal object VersionsPage {
 
     /** _body: the page of [doing] for what [asked] names: the version, its one button, which carries [csrf] (or why it
      * has none), and what the song opens with now; while [job], the request it follows, runs, a bar along the version's
-     * tile and no button; once it is over, what it came to, read from [db] again. The library is named as [name]. */
-    fun page(db: Db, doing: String, asked: VersionsAsked, job: Job?, csrf: String, name: LibraryName): Response {
+     * tile and no button; once it is over, what it came to, read from [db] again. The library is named as [name]; a
+     * version's page may be the computer's, of [mirror]. */
+    fun page(db: Db, doing: String, asked: VersionsAsked, job: Job?, csrf: String, name: LibraryName,
+             mirror: Mirror?): Response {
         val song = asked.song
         val v = asked.version
         val now = asked.theOne
         val running = job != null && job.active
-        val (did, went) = if (job != null && !running) cameTo(db, doing, asked, job) else false to ""
+        val kept = if (doing == "keep") keptPage(db, asked, mirror) else null
+        val (did, went) = if (job != null && !running) cameTo(doing, asked, job, kept) else false to ""
         val waits = if (job != null && job.state != Job.QUEUED) RUNNING.getValue(doing) else "Waiting for its turn"
         val said = mutableListOf(Parts.who(song.artist, Normalize.cleanTitle(song.title)))
         if (v != null) {
@@ -261,9 +285,9 @@ internal object VersionsPage {
             val note = v.note?.takeIf { it.isNotEmpty() }?.let { "<p class=\"quote\">${Parts.esc(it)}</p>" }.orEmpty()
             said += Parts.section("This version", Parts.tiles(tile), note)
         }
-        val why = cant(doing, asked)
+        val why = cant(doing, asked) ?: asked.ignored
         if (went.isNotEmpty()) said += went
-        val made = if (did) made(db, doing, asked) else ""
+        val made = if (did) made(doing, asked, kept) else ""
         if (made.isNotEmpty()) {
             said += Parts.wide(if (doing == "keep") "Open this version" else "Open the sheet", "sheet", href = made)
         } else if (why == null && !running) {
@@ -289,9 +313,9 @@ internal object VersionsPage {
                                                         head = Choices.refresh(job)))
     }
 
-    /** _came_to: whether a request that is over did what it was for, and, if it didn't, a box that says so, which leads
-     * to what it printed. */
-    private fun cameTo(db: Db, doing: String, asked: VersionsAsked, job: Job): Pair<Boolean, String> {
+    /** _came_to: whether a request that is over did what it was for (a keep, the version's page [kept]), and, if it
+     * didn't, a box that says so, which leads to what it printed. */
+    private fun cameTo(doing: String, asked: VersionsAsked, job: Job, kept: String?): Pair<Boolean, String> {
         val output = "/${Status.detailsHref(job.id)}"
         if (job.state != Job.DONE) return false to Parts.stopped(job.state, Choices.lastLine(job), output)
         val see = "See what it did"
@@ -302,7 +326,7 @@ internal object VersionsPage {
         if (doing == "clear") return if (asked.pinned) notDone("Your choice is still there") else true to ""
         val v = checkNotNull(asked.version)
         if (doing == "keep") {
-            return if (keptPage(db, asked) != null) true to "" else notDone("Not kept", stageDetail(job, "version").ifEmpty { see })
+            return if (kept != null) true to "" else notDone("Not kept", stageDetail(job, "version").ifEmpty { see })
         }
         if (v.chosen) return true to ""
         val why = stageDetail(job, "sheet")
@@ -312,13 +336,15 @@ internal object VersionsPage {
         return notDone("Still not the default", why.ifEmpty { see })
     }
 
-    /** _kept_page: the kept version's page, once the phone wrote it. */
-    private fun keptPage(db: Db, asked: VersionsAsked): String? =
-        SheetVersions.versionNames(checkNotNull(asked.version).tabId).third.takeIf { Choices.written(db, asked.song.id, it) }
+    /** _kept_page: the kept version's page, once caracole wrote it. */
+    private fun keptPage(db: Db, asked: VersionsAsked, mirror: Mirror?): String? =
+        SheetVersions.versionNames(checkNotNull(asked.version).tabId).third
+            .takeIf { Choices.written(db, asked.song, it, mirror) }
 
-    /** _made: the address of what a request that did its work made: the sheet, or the version kept beside it. */
-    private fun made(db: Db, doing: String, asked: VersionsAsked): String {
-        val page = (if (doing == "keep") keptPage(db, asked) else SheetVersions.SHEET_PAGE) ?: return ""
+    /** _made: the address of what a request that did its work made: the sheet the song opens with now ("" for one that
+     * keeps none, its choice gone and nothing to pick), or the version kept beside it, its page [kept]. */
+    private fun made(doing: String, asked: VersionsAsked, kept: String?): String {
+        val page = (if (doing == "keep") kept else asked.theOne?.page) ?: return ""
         return "/${asked.folder}/${quote(page)}"
     }
 

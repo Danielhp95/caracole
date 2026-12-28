@@ -25,8 +25,11 @@
 .quote { margin: 0; padding: 0 4px 0 12px; border-left: 3px solid var(--border-strong); color: var(--muted);
   font-size: .9rem; font-style: italic; overflow-wrap: anywhere; }
 
+/* A tile says all of its words here, a word longer than its line broken, never run under the tile's end or its marks; so
+   does a button. */
+.tile .tile-name, .tile .tile-from { white-space: normal; }
+.tile .tile-words { overflow-wrap: anywhere; }
 /* A tile's end, on these pages: a › where it opens a page, what it is now, ticked, its button, its ⬇. */
-.tile .tile-from { white-space: normal; }
 .tile-to, .card-row > .tile-to { display: grid; place-items: center; width: calc(30 * var(--sp));
   min-height: calc(44 * var(--sp)); margin-left: auto; color: var(--muted); }
 .tile-to svg.glyph { width: calc(18 * var(--sp)); height: calc(18 * var(--sp)); }
@@ -44,6 +47,17 @@
   padding: 0; border: 0; border-radius: var(--radius-b); background: none; color: var(--accent); cursor: pointer; }
 .tile-get svg.glyph { width: calc(21 * var(--sp)); height: calc(21 * var(--sp)); }
 @media (hover: hover) { .tile-get:hover { background: var(--raised); } }
+/* The text shown larger (a root line is 16 of its pixels, base.css --sp): a tile's words keep their row, and the marks of its
+   sites and what it does take one of their own under them, as there is no room for them beside a title. */
+@container tiles (max-width: 17rlh) {
+  .tile > .tile-source { grid-area: 2 / 1; padding: 0 0 calc(6 * var(--sp)) calc(56 * var(--sp)); }
+  .tile > :is(.tile-ends, .tile-get, .tile-state, form) { grid-area: 2 / 2 / auto / -1; justify-self: end; margin-bottom: calc(6 * var(--sp)); }
+  .tile:has(> :is(.tile-ends, .tile-get, .tile-state, form)) > .tile-open { grid-column: 1 / -1; }
+  .tile > .tile-to, .tile-fold > .tile::after { grid-row: 1 / span 2; }
+}
+@container tiles (max-width: 14rlh) {  /* a version's row in its drawer so too */
+  .drawer .vrow.site-row > :is(.vmain, .vbtns) { grid-column: 2 / -1; }
+}
 
 .card-row { text-decoration: none; }
 .card-row.still { cursor: default; }
@@ -76,9 +90,10 @@
 .hero.video { background: linear-gradient(135deg, #51636f, #26323a 55%, #43362c); }
 .hero.cover { background: linear-gradient(120deg, #40301f, #1c1f2d 60%, #4a3024); }
 .hero.photo { background: radial-gradient(circle at 50% 38%, #8b7a6a, #3b3f4d 58%, #1d2029); }
-.hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero.photo .hero-img { object-position: 50% 25%; }
-.hero-img.behind { inset: -10%; width: 120%; height: 120%; filter: blur(22px) brightness(.55); }
+/* Never both its sides set: Chromium draws its broken picture, alt="" or not, in an <img> of a set size that didn't come. */
+.hero-img { position: absolute; top: 50%; left: 0; width: 100%; min-height: 100%; object-fit: cover; transform: translateY(-50%); }
+.hero.photo .hero-img { top: 25%; transform: translateY(-25%); }
+.hero-img.behind { left: -10%; width: 120%; min-height: 120%; filter: blur(22px) brightness(.55); }
 .hero-art { position: relative; display: grid; place-items: center; height: 78.5%; aspect-ratio: 1; overflow: hidden;
   border-radius: var(--radius-m); background: linear-gradient(160deg, #f0a35c, #b4533c 45%, #2d2a4a);
   box-shadow: 0 8px 26px #0009; }

@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.routes.share
 
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.names.SongNames
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.share.ShareLinks
@@ -8,6 +9,7 @@ import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.http.Parts
 import io.github.danielhp95.caracole.server.http.Response
+import io.github.danielhp95.caracole.server.routes.search.SearchQuery
 
 /**
  * What the page of what an app shared shows ([SharePage]): the app that shared it ([app], null for one caracole doesn't
@@ -31,9 +33,11 @@ internal data class ShareView(
     val video: String? = null, val fromVideo: FromVideo? = null, val hero: Hero? = null,
 )
 
-/** An artist shared: their [name], as the share has it, their most tabbed [songs], and how many songs of theirs the
- * phone's catalogues hold in all ([held]), on which [sites]. */
-internal data class SharedArtist(val name: String, val songs: List<SongLine>, val held: Long, val sites: List<Site>)
+/** An artist shared: their [name], as the share has it, their most tabbed [songs], how many songs of theirs the phone's
+ * catalogues hold in all ([held]), on which [sites], and songs of theirs in your library that aren't among those
+ * ([yours]), of the [mine] it has. */
+internal data class SharedArtist(val name: String, val songs: List<SongLine>, val held: Long, val sites: List<Site>,
+                                 val yours: List<SongLine> = emptyList(), val mine: Int = 0)
 
 /**
  * A sheet from the YouTube video shared (the phone-youtube design's §5.2): [why] null where this phone makes one for
@@ -114,8 +118,9 @@ internal object SharePage {
         }
         val make = v.fromVideo?.takeIf { it.why == null }?.let {
             { cls: String ->
-                Parts.form("/request", listOf("csrf" to csrf, "artist" to names.first, "title" to names.second,
-                                              "youtube" to v.video.orEmpty()), Parts.wide(MAKE, "play", cls = cls))
+                val song = best?.yours() ?: listOf("artist" to names.first, "title" to names.second)
+                Parts.form("/request", listOf("csrf" to csrf) + song + ("youtube" to v.video.orEmpty()),
+                           Parts.wide(MAKE, "play", cls = cls))
             }
         }
         val open = best?.takeIf { it.held }?.open()
@@ -130,8 +135,8 @@ internal object SharePage {
     private fun wides(buttons: List<(String) -> String>): String =
         "<div class=\"wides\">" + buttons.mapIndexed { n, b -> b(if (n == 0) "" else "second") }.joinToString("") + "</div>"
 
-    /** Other songs the text may name, each a page like this one. */
-    private fun others(v: ShareView, heading: String): String = Parts.section(heading, Parts.tiles(v.others.map { l ->
+    /** Other [songs] the text may name, each a page like this one. */
+    private fun others(v: ShareView, heading: String, songs: List<SongLine> = v.others): String = Parts.section(heading, Parts.tiles(songs.map { l ->
         ShareParts.song(l, listOf(l.artist, if (l.held) YOURS else said(l)).filter { it.isNotEmpty() }.joinToString(" · "),
                         at(l.artist, l.title, v))
     }))
@@ -142,9 +147,17 @@ internal object SharePage {
 
     private fun artist(v: ShareView, a: SharedArtist, csrf: String): List<String> = buildList {
         add(ShareParts.artist(a.name))
-        if (a.songs.isEmpty()) add(Parts.lead(NONE_OF_THEIRS))
-        add(Parts.wide(if (a.songs.isEmpty()) "Search for them" else "See all their songs", "search",
-                       href = "/#q=${PyUrl.quote(a.name, safe = "")}&all=1"))
+        val none = a.songs.isEmpty() && a.yours.isEmpty()
+        if (none) add(Parts.lead(NONE_OF_THEIRS))
+        if (!SearchQuery.short(a.name)) {  // else the library's search takes no such name
+            add(Parts.wide(if (none) "Search for them" else "See all their songs", "search",
+                           href = "/#q=${PyUrl.quote(a.name, safe = "")}&all=1"))
+        }
+        if (a.yours.isNotEmpty()) {
+            add(Parts.section(YOURS, Parts.tiles(a.yours.map { l ->
+                ShareParts.song(l, if (l.held) "" else NO_SHEET, l.open()!!, sites = emptyList())
+            }), held = many(a.mine.toLong(), "song")))
+        }
         if (a.songs.isNotEmpty()) {
             add(Parts.section("Their most tabbed", Parts.tiles(a.songs.map { l ->
                 val open = if (l.held) l.open() else null
@@ -181,8 +194,9 @@ internal object SharePage {
             v.typed -> "Type the artist and the title."
             else -> "Nothing shared names a song. Type the artist and the title."
         }))
-        add(typing(v, "", heading.orEmpty(), "Search", second = false))
-        if (v.others.isNotEmpty()) add(others(v, "Maybe one of these"))
+        add(typing(v, "", heading?.let { SongNames.clean(it).ifEmpty { it } }.orEmpty(), "Search", second = false))
+        val maybe = listOfNotNull(v.best) + v.others
+        if (maybe.isNotEmpty()) add(others(v, "Maybe one of these", maybe))
         v.fromVideo?.why?.let { add(Parts.lead(it)) }
         v.note?.let { add(Parts.lead(it)) }
         add(sent(v))
@@ -232,6 +246,7 @@ internal object SharePage {
     const val TEXT = "Text"
 
     private const val YOURS = "In your library"
+    private const val NO_SHEET = "No sheet yet"
     const val WANTED = "In your library, with no sheet yet."
     private const val NOT_HERE = "Not in the phone's catalogues. Fetch looks it up on the sites."
     private const val NONE_OF_THEIRS = "None of their songs are in the phone's catalogues."

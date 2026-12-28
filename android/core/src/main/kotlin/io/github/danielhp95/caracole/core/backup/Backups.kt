@@ -41,9 +41,10 @@ import java.util.zip.ZipOutputStream
  * row's bytes as it was made). A restore of one that misses any is refused unless the library's files still hold
  * them, and it can't be exported. Its [schema] is caracole's schema version it was made at (null for a copy that
  * can't be read): one older than this caracole's is brought through the migrations as it is restored, one newer is
- * refused. */
+ * refused. [kept] is each kept file it holds, by SHA-256, with its bytes: the backups share them, so what several take is
+ * [Backups.takes]'s, never their sizes' sum. */
 data class Backup(val file: File, val at: Instant, val label: String?, val size: Long, val missing: Int = 0,
-                  val schema: Int? = null)
+                  val schema: Int? = null, val kept: Map<String, Long> = emptyMap())
 
 /** What a restore did to the library's files: how many it wrote (a kept file from its blob, the lyrics of a row) and
  * removed (a file kept since the backup, lyrics a row no longer has); and the backup it made first of the library as
@@ -231,8 +232,17 @@ object Backups {
         val (label, at) = named(file.name) ?: return null
         val blobs = File(file.parentFile, BLOBS)
         val shas = BackupTables.shasOf(file)
-        val held = shas.mapNotNull { sha -> File(blobs, sha).takeIf { it.isFile }?.length() }
-        return Backup(file, at, label, file.length() + held.sum(), shas.size - held.size, BackupTables.schemaOf(file))
+        val held = shas.mapNotNull { sha -> File(blobs, sha).takeIf { it.isFile }?.let { sha to it.length() } }.toMap()
+        return Backup(file, at, label, file.length() + held.values.sum(), shas.size - held.size, BackupTables.schemaOf(file), held)
+    }
+
+    /** The bytes [backups], of one folder, take on the phone: each one's copy, and a kept file once however many of them
+     * hold it; without those [beside] hold too, what deleting them frees. */
+    fun takes(backups: List<Backup>, beside: List<Backup> = emptyList()): Long {
+        val kept = HashMap<String, Long>()
+        for (backup in backups) kept.putAll(backup.kept)
+        for (backup in beside) kept.keys.removeAll(backup.kept.keys)
+        return backups.sumOf { it.size - it.kept.values.sum() } + kept.values.sum()
     }
 
     /** The name an exported [backup] is offered under: `caracole-<label>-<UTC time>.zip`. */

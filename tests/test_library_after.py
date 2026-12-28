@@ -180,6 +180,46 @@ def test_a_redraw_asked_for_elsewhere_shows_here_and_a_first_download_only_says_
 
 
 @in_chromium
+def test_two_ends_the_page_hears_at_once_are_both_said(phone):
+    """Both ended while a song was open over the library: one answer says both as it is shown again."""
+    page = phone(redraw=REDRAW, catalogues=NEWER)
+    news(page, "redraw", "running", "Redrawing sheets · 84 of 150", id=7, done=84, total=150, count="84 of 150")
+    news(page, "catalogues", "running", "Downloading · 31 of 52 MB", id=8, done=31, total=52)
+    page.js("window.heard = (views) => views.forEach((detail) => "
+            "document.dispatchEvent(new CustomEvent('caracole:job', { detail })))")
+    ends = [{"id": 8, "kind": "catalogues", "state": "failed", "line": {"text": "Not imported: no room", "tone": "failed"}},
+            {"id": 7, "kind": "redraw", "state": "done", "line": {"text": "Sheets redrawn · 150 songs", "tone": "done"}}]
+    page.js("heard(" + json.dumps(ends) + ")")
+    said = page.js(FOOT)
+    assert "Not imported: no room" in said[0] and "Sheets redrawn · 150 songs" in said[0], said
+    assert said[1] == ["Journal", "#tab=requests"]
+
+
+@in_chromium
+def test_a_view_that_brings_no_row_nor_takes_one_leaves_them_where_they_are(phone):
+    """A view comes every second and a half: the rows stay the page's (a bar that only moves goes on moving, a screen
+    reader keeps its place), and so does a press begun on Not now."""
+    page = phone(redraw=REDRAW, catalogues=NEWER)
+    news(page, "catalogues", "running", "Making the search index ready", id=8)
+    page.js("""window.gone = []; new MutationObserver((all) => all.forEach((m) => m.removedNodes.forEach((n) =>
+      gone.push(n.className || n.nodeName)))).observe(document.getElementById('after'), { childList: true })""")
+    for _ in range(3):
+        news(page, "catalogues", "running", "Making the search index ready", id=8)
+    assert page.js("gone") == []
+
+
+@in_chromium
+def test_a_redraw_a_page_finds_running_beside_a_newer_file_is_headed_as_both(phone):
+    """The page loaded again while the sheets are redrawn: the design is this one by then, its row the job's alone."""
+    page = phone(catalogues=NEWER)
+    news(page, "redraw", "running", "Redrawing sheets · 1 of 3", id=9, done=1, total=3, count="1 of 3")
+    seen = page.js(CARD)
+    assert [row[0] for row in seen["rows"]] == ["redraw", "catalogues"] and seen["head"] == "After the update", seen
+    news(page, "catalogues", "done", "Catalogues of 1 Dec", id=10)
+    assert page.js(CARD)["head"] == "Your sheets"
+
+
+@in_chromium
 def test_not_now_answers_what_is_unanswered_and_leaves_what_runs(phone):
     page = phone(redraw=REDRAW, catalogues=NEWER)
     page.js("""window.sent = []; window.fetch = (path, how) => { sent.push([String(path), String(how.body)]);

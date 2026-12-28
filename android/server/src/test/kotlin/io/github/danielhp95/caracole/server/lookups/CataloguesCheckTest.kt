@@ -107,6 +107,23 @@ class CataloguesCheckTest {
         assertEquals(emptyList(), phone.queue.snapshot(), "no job queued, so nothing downloads and nothing alerts")
     }
 
+    /** A note says what the phone lacked as the look was made. Since then a sync may have merged a computer's indexes
+     * newer than the file, or an update of the app moved the schema (a tap downloads none of another's): it is offered no
+     * more then, neither on the library page's card nor in Settings. */
+    @Test fun aNotedFileIsOfferedOnlyWhileItIsNewerThanWhatThePhoneHolds() {
+        val phone = phone()
+        publish(newest to 52_000_000L)
+        assertEquals(CataloguesCheck.Looked.NOTED, phone.look())
+        fun offered() = phone.parts.database.read { CataloguesCheck.toSay(it)?.name to CataloguesCheck.newer(it)?.name }
+        phone.set("sync:index:a-computer", """{"lacuerda": "2026-11-30T05:00:00Z", "ultimate-guitar": "2026-11-20T05:00:00Z"}""")
+        assertEquals(newest to newest, offered(), "a computer's indexes older than it")
+        phone.set("sync:index:another", """{"lacuerda": "2026-12-02T05:00:00Z", "ultimate-guitar": "2026-11-20T05:00:00Z"}""")
+        assertEquals(null to null, offered(), "a computer's newer than it, merged by a sync since")
+        phone.set("sync:index:another", "{}")
+        phone.set(CataloguesCheck.NEWER, """{"name": "indexes-s${schema - 1}-20261201T0312Z.sqlite.gz", "bytes": 52000000}""")
+        assertEquals(null to null, offered(), "a file for the version before the update")
+    }
+
     @Test fun noneWithinSevenDaysOfTheLast() {
         val phone = phone()
         publish(newest to 52_000_000L)

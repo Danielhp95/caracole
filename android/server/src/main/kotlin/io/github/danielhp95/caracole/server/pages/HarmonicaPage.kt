@@ -10,6 +10,7 @@ import io.github.danielhp95.caracole.core.library.Overrides
 import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyText
+import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.http.Parts
@@ -19,6 +20,7 @@ import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.Status
 import io.github.danielhp95.caracole.server.pages.Choices.quote
+import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
 import io.github.danielhp95.caracole.viewer.harptab.HarpTabs
 import io.github.danielhp95.caracole.viewer.harptab.Notation
 import io.github.danielhp95.caracole.viewer.harptab.Reading
@@ -30,12 +32,12 @@ import java.io.File
 /**
  * What a page of a harmonica tab's readings or a post names (harmonica_routes._Asked): the song, the tab's page (its
  * library path) and its folder (quoted), the tab, its text, how overrides.toml has it read ([pin], null for caracole's
- * guess), and how it is read now.
+ * guess), how it is read now, and why nothing is asked for it, an ignored song ([ignored]).
  */
 internal class HarmonicaAsked(val song: SongRow, val page: String, val folder: String, val tab: HarmonicaFile,
-                              val text: String, val pin: JsonElement?, val now: Reading) {
-    /** Its page's name in the song's folder ("harmonica-1.html"). */
-    val pageName: String get() = page.substringAfterLast('/')
+                              val text: String, val pin: JsonElement?, val now: Reading, val ignored: String?) {
+    /** The tab's page, as an address of the server's. */
+    val href: String get() = "/$folder/${quote(page.substringAfterLast('/'))}"
 }
 
 /**
@@ -85,17 +87,17 @@ internal object HarmonicaPage {
         return PyText.utf8(bytes, replace = true)
     }
 
-    /** _asked: the song and the harmonica tab a page's library path names, as the phone wrote that page for it;
-     * Refused (404) for anything else. */
-    fun asked(db: Db, readOverrides: () -> Overrides, libraryDir: File, page: String): HarmonicaAsked {
+    /** _asked: the song and the harmonica tab a page's library path names, as caracole wrote that page for it (the
+     * phone, or the computer in the pages of [mirror]); Refused (404) for anything else. */
+    fun asked(db: Db, readOverrides: () -> Overrides, libraryDir: File, page: String, mirror: Mirror?): HarmonicaAsked {
         val parts = page.split('/')
         if (parts.size != 3 || parts.any { it == "" || it == "." || it == ".." } ||
             PyRe.fullmatch(HarmonicaFiles.PAGE, parts.last()) == null) {
             throw NO_TAB
         }
         val overrides = readOverrides()
-        val song = Choices.songsInFolder(db, parts.dropLast(1)).firstOrNull { Choices.written(db, it.id, parts.last()) }
-            ?: throw NO_TAB
+        val song = Choices.songsInFolder(db, parts.dropLast(1))
+            .firstOrNull { Choices.written(db, it, parts.last(), mirror) } ?: throw NO_TAB
         val tab = HarmonicaFiles.of(db, song.id).firstOrNull { it.page == parts.last() }
             ?: throw NO_TAB
         val text = tabText(db, libraryDir, song, tab) ?: throw NO_TAB
@@ -108,7 +110,8 @@ internal object HarmonicaPage {
             }
         }
         val now = HarpTabs.parse(text, tab.harp, notation).reading
-        return HarmonicaAsked(song, page, parts.dropLast(1).joinToString("/") { quote(it) }, tab, text, pin, now)
+        return HarmonicaAsked(song, page, parts.dropLast(1).joinToString("/") { quote(it) }, tab, text, pin, now,
+                              LookupForms.ignored(song, overrides))
     }
 
     /** Whether [job] is a request of this page's: the tab's reading (its key's prefix), `caracole harmonica`. */
@@ -132,13 +135,15 @@ internal object HarmonicaPage {
 
     /** _body: the ways to read the tab, best first, a tile each: how it writes a hole blown and one drawn, how many
      * notes fit, and Use, which pins it (its form carrying [csrf]); the one it is read by now in green. With one pinned,
-     * a row that takes the pin out. [job], the request the page follows, if any; the library named as [name]. */
+     * a row that takes the pin out. While a request waits or runs ([job], the one the page follows, if any), the reading
+     * it is for says so, caracole's own best for one that takes the pin out. The library is named as [name]. */
     fun page(asked: HarmonicaAsked, job: Job?, csrf: String, name: LibraryName): Response {
         val song = asked.song
         val tab = asked.tab
         val listed = HarpTabs.readings(asked.text, tab.harp).toMutableList()
         val specs = listed.map { HarpTabs.specOf(it) }.toMutableList()
-        val current = asked.pin ?: specs[0]
+        val best = specs[0]
+        val current = asked.pin ?: best
         if (asked.pin != null && asked.pin !in specs) {  // a pin of yours caracole weighs no candidate for
             listed.add(0, asked.now)
             specs.add(0, asked.pin)
@@ -149,13 +154,15 @@ internal object HarmonicaPage {
             specs += signs
         }
         val running = job != null && job.active
-        val wanted = if (running) job!!.key else ""
+        var wanted = if (running) job!!.key else ""
+        if (wanted == key(asked, null)) wanted = key(asked, best)
+        val waits = if (job?.state == Job.QUEUED) "Waiting for its turn" else "Reading it this way"
         val tiles = listed.zip(specs).map { (reading, spec) ->
             val said = listOf(fits(reading.q), reading.others()).filter { it.isNotEmpty() }.joinToString(" · ")
             when {
-                key(asked, spec) == wanted -> Parts.tile("harmonica", reading.written(), "Reading it this way", Parts.bar())
+                key(asked, spec) == wanted -> Parts.tile("harmonica", reading.written(), waits, Parts.bar())
                 spec == current -> Parts.tile("harmonica", reading.written(), said, Parts.state("Now"), cls = "on")
-                else -> Parts.tile("harmonica", reading.written(), said, if (running) "" else Parts.form(
+                else -> Parts.tile("harmonica", reading.written(), said, if (running || asked.ignored != null) "" else Parts.form(
                     "/harmonica/pin", listOf("csrf" to csrf, "page" to asked.page, "as" to posted(spec)),
                     "<button class=\"btn\" type=\"submit\">Use</button>"))
             }
@@ -168,13 +175,15 @@ internal object HarmonicaPage {
         )
         if (running) {
             said += Parts.lead("You can go back to the tab. It goes on by itself.")
+        } else if (asked.ignored != null) {
+            said += Parts.lead(asked.ignored)
         } else if (asked.pin != null) {
             said += Parts.form("/harmonica/clear", listOf("csrf" to csrf, "page" to asked.page), Parts.rows(Parts.row(
                 "undo", "Let caracole choose", "It takes the one that fits best", submit = "clear" to "1")))
         }
         return MessagePage.answer(200, MessagePage.html(
             "How it's read · ${song.display}", said.filter { it.isNotEmpty() }.joinToString("\n"), name,
-            heading = "How it's read", close = "/${asked.folder}/${quote(asked.pageName)}", head = Choices.refresh(job)))
+            heading = "How it's read", close = asked.href, head = Choices.refresh(job)))
     }
 
     /** _came_to: a box that says a request that is over didn't do what it was for, the overrides read again; "" for one

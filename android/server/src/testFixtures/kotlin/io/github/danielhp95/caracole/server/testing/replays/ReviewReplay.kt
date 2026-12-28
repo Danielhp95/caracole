@@ -71,8 +71,8 @@ import java.time.Instant
  * - `GET /review`: the picker's page byte for byte (its style, the message page's, left out of both), its policy the
  *   message page's, or its refusal;
  * - `POST /review`: to a fresh queue that runs nothing (one of no room for a `full` record; one holding a request of
- *   the song's for a `busy` one), its refusal or its answer and the job it queued, its commands the phone's
- *   (`phone_steps`);
+ *   the song's for a `busy` one), after the picks `before` it, its refusal (where its page leads with it) or its answer
+ *   and the one job it queued, its commands the phone's (`phone_steps`);
  * - `caracole review`: the review runner over a fresh copy of the library, its exit status, its last word, its lines,
  *   then the phone's overrides and every song's match;
  * - `POST /review, run`: the job POST /review queues, run by the phone's queue and its review runner, then its line as
@@ -223,8 +223,11 @@ object ReviewReplay : AreaReplay {
                                  display = song.display, run = {}))
         }
         val route = routes(database, dir, queue).routes.first { it.method == "POST" }
-        val answer: Response = try {
+        fun posted(form: Map<String, String>): Response =
             route.post!!.answer(TestApp.request("POST", "/review", emptyMap(), ByteArray(0), TestApp.SECRET), form)
+        for (pick in r.getValue("before").jsonArray) posted(form + ("pick" to pick.jsonPrimitive.content))
+        val answer: Response = try {
+            posted(form)
         } catch (e: Refused) {
             return refused(misses, case, out, e)
         }
@@ -248,11 +251,10 @@ object ReviewReplay : AreaReplay {
     }
 
     private fun refused(misses: Misses, case: String, out: JsonObject, e: Refused) {
+        val link = e.link?.let { (href, label) -> JsonArray(listOf(JsonPrimitive(href), JsonPrimitive(label))) }
         val got = JsonObject(linkedMapOf("status" to JsonPrimitive(e.status), "title" to JsonPrimitive(e.title),
-                                         "message" to JsonPrimitive(e.message)))
-        val expected = JsonObject(linkedMapOf("status" to (out["status"] ?: JsonNull), "title" to (out["title"] ?: JsonNull),
-                                              "message" to (out["message"] ?: JsonNull)))
-        misses.check("message" in out && expected == got) { "$case: refused $got, caracole serve's $out" }
+                                         "message" to JsonPrimitive(e.message), "link" to (link ?: JsonNull)))
+        misses.check("message" in out && out == got) { "$case: refused $got, caracole serve's $out" }
     }
 
     private fun form(r: JsonObject): Map<String, String> {

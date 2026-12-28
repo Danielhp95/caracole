@@ -109,7 +109,9 @@ class VersionsRunner(val parts: PhoneParts, private val readOverrides: (Db) -> O
         val song = parts.database.writeBlocking { db ->
             val overrides = LookupJobs.overrides(db, readOverrides)
             val song = LookupJobs.songNamed(parts, db, display, overrides)
-            val v = SheetVersions.inLibrary(db, song.id, parts.config().rank).firstOrNull { it.tabId == tab.toString() }
+            // Under [pin] already, by a choice whose fetch was cut short: it may be one the match before found
+            val v = SheetVersions.inLibrary(db, song.id, parts.config().rank, stale = tab in overrides.pin[song.key].orEmpty())
+                .firstOrNull { it.tabId == tab.toString() }
                 ?: throw CommandExit(1, "Tab $tab isn't one of the Ultimate Guitar chords versions of ${song.display}: " +
                                         "caracole versions \"${song.display}\" lists them.")
             if (v.gone) throw CommandExit(1, "Ultimate Guitar no longer has tab $tab of ${song.display}.")

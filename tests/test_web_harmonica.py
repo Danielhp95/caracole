@@ -194,7 +194,25 @@ def test_what_cant_be_done_is_refused_and_nothing_queued(app, runner, spokey):
     add_harmonica(app.cfg.overrides_file, DISPLAY, "harmonica-1.txt", "letters")
     same = post(app, "/harmonica/pin", {"page": PAGE, "as": "letters"})
     assert same.status == 409 and "read that way already" in shown(same)
+    for page in (refused, same):  # the page was old: the tab is a tap away
+        assert f'<a class="wide" href="/{quote(PAGE)}">' in text(page) and "Open the tab" in shown(page)
     assert post(app, "/harmonica/pin", {"page": PAGE, "as": "letters"}, csrf="other").status == 403
+    app.queue.run_pending()
+    assert runner.calls == []
+
+
+def test_an_ignored_songs_tab_says_so_and_offers_no_other_reading(app, runner, spokey):
+    from caracole.overrides import add_ignore
+
+    add_harmonica(app.cfg.overrides_file, DISPLAY, "harmonica-1.txt", "signs")
+    add_ignore(app.cfg.overrides_file, DISPLAY)
+    why = f"{DISPLAY} is ignored in overrides.toml."
+    response = get(app, page_url())
+    assert response.status == 200 and forms(response) == [] and why in shown(response)
+    for do, fields in (("pin", {"as": "letters"}), ("clear", {})):
+        refused = post(app, f"/harmonica/{do}", {"page": PAGE, **fields})
+        assert refused.status == 409 and why in shown(refused)
+        assert f'<a class="wide" href="/{quote(PAGE)}">' in text(refused)
     app.queue.run_pending()
     assert runner.calls == []
 
@@ -208,12 +226,74 @@ def test_a_pinned_tab_offers_caracoles_own_choice_again(app, spokey):
     assert "signs" not in [fields.get("as") for _, fields, _ in forms(response)]  # it is, now
 
 
-def test_while_a_reading_is_on_its_way_its_tile_says_so_and_nothing_else_is_asked(app, spokey):
-    where = dict(post(app, "/harmonica/pin", {"page": PAGE, "as": "brackets"}).headers)["Location"]
-    waits = get(app, where)  # queued: the queue runs nothing yet
-    assert (False, "4 blow, (4) draw Reading it this way") in tiles(waits) and forms(waits) == []
-    assert '<span class="bar"' in text(waits) and "It goes on by itself." in shown(waits)
-    assert 'http-equiv="refresh"' in text(waits)
+@pytest.fixture
+def followed(cfg):
+    """Every page of the request asked for last (``followed.where``), as it runs."""
+    return Followed(cfg)
+
+
+class Followed(Pinning):
+    where = ""
+    app = None
+
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self.seen = []
+
+    def __call__(self, args, emit):
+        self.seen.append(get(self.app, self.where))
+        return super().__call__(args, emit)
+
+
+@pytest.fixture
+def follows(cfg, followed):
+    from caracole.web.app import WebApp
+    from caracole.web.jobs import JobQueue
+
+    followed.app = WebApp(cfg, JobQueue(followed, limit=5), allowed=ALLOWED, csrf="tok")
+    return followed.app
+
+
+def test_while_a_reading_is_on_its_way_its_tile_says_so_and_nothing_else_is_asked(follows, followed, spokey):
+    followed.where = dict(post(follows, "/harmonica/pin", {"page": PAGE, "as": "brackets"}).headers)["Location"]
+    waits = get(follows, followed.where)  # queued: the queue runs nothing yet
+    assert (False, "4 blow, (4) draw Waiting for its turn") in tiles(waits) and forms(waits) == []
+    follows.queue.run_pending()
+    [runs] = followed.seen
+    assert (False, "4 blow, (4) draw Reading it this way") in tiles(runs) and forms(runs) == []
+    for page in (waits, runs):
+        assert text(page).count('<span class="bar"') == 1 and "It goes on by itself." in shown(page)
+        assert 'http-equiv="refresh"' in text(page)
+
+
+def test_letting_caracole_choose_is_on_its_way_on_the_reading_it_takes(follows, followed, spokey):
+    # Nothing on the page said that it ran: the reading pinned was "Now" still, and Let caracole choose just went.
+    add_harmonica(follows.cfg.overrides_file, DISPLAY, "harmonica-1.txt", "signs")
+    followed.where = dict(post(follows, "/harmonica/clear", {"page": PAGE}).headers)["Location"]
+    waits = get(follows, followed.where)
+    follows.queue.run_pending()
+    [runs] = followed.seen
+    for page, says in ((waits, "Waiting for its turn"), (runs, "Reading it this way")):
+        assert tiles(page)[0] == (False, f"4b blow, 4d draw {says}"), tiles(page)  # caracole's own, the best
+        assert [now for now, _ in tiles(page)] == [False] * 5 + [True] and text(page).count('<span class="bar"') == 1
+    done = get(follows, followed.where)
+    assert [now for now, _ in tiles(done)] == [True] + [False] * 5 and '<span class="bar"' not in text(done)
+
+
+def test_a_reading_that_ends_as_its_page_is_read_is_never_said_to_have_failed(app, spokey, monkeypatch):
+    # How the tab is read taken before the request ended, the request after: "It isn't read that way yet", for good.
+    where = dict(post(app, "/harmonica/pin", {"page": PAGE, "as": "letters"}).headers)["Location"]
+    read = app.queue.job
+
+    def ends_now(job_id):
+        """The request ends as the page asks after it."""
+        app.queue.run_pending()
+        return read(job_id)
+
+    monkeypatch.setattr(app.queue, "job", ends_now)
+    page = get(app, where)
+    assert "It isn't read that way yet" not in shown(page), shown(page)
+    assert tiles(page)[1][0] and tiles(page)[1][1].startswith("4b blow, 4d draw")
 
 
 def test_a_job_that_failed_says_so_with_its_output(cfg, spokey):

@@ -12,6 +12,8 @@ from caracole import library_assets
 from caracole.library_name import LibraryName
 from caracole.web import pages, parts
 
+from helpers.browser import Browser, in_chromium
+
 ROWS = library_assets.read("rows.js")
 MADE_HERE = {"right", "pencil", "stop", "person", "note"}  # the small pages' own: no part of the library page's draws them
 
@@ -104,3 +106,30 @@ def test_a_section_is_its_heading_over_its_parts(held, end):
     said = parts.section("Ways to read it", "<i>1</i>", held=held)
     assert said.startswith('<section class="card-sect"><div class="versions-head"><p class="card-label">Ways to read it' + end)
     assert said.endswith("<i>1</i></section>")
+
+
+# --- as they are drawn, in Chromium -----------------------------------------------------------------------------------
+
+WORD = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft"
+PICK = pages.Pick(1, f"{WORD} - {WORD}", WORD, WORD, [
+    {"artist": WORD, "title": WORD, "ref": "a/b", "tabs": "Chords ×1", "href": "https://tabs.ultimate-guitar.com/tab/a/b"}])
+# How far right the words of each tile and button go, and where what comes after them starts: the tile's mark, else the page's edge
+WORDS = """[...document.querySelectorAll('.tile-name, .tile-from, .wide')].map((n) => {
+  const said = document.createRange(), after = n.closest('.tile')?.querySelector('.tile-source');
+  said.selectNodeContents(n);
+  return [Math.round(said.getBoundingClientRect().right),
+          Math.round(after ? after.getBoundingClientRect().left : document.documentElement.clientWidth)]; })"""
+
+
+@in_chromium
+@pytest.mark.parametrize("html", [pages.review_page(PICK, "tok"),
+                                  pages.message_page("Gone", "It's gone.", link=("/a", f"Open {WORD}"))],
+                         ids=["the match", "a message"])
+def test_a_word_longer_than_its_line_is_broken_never_run_past_its_tile_or_button(tmp_path, html):
+    # The title ran under the site's mark and out of the page, which could then be pushed sideways.
+    (tmp_path / "page.html").write_text(html, encoding="utf-8")
+    with Browser(tmp_path / "chrome", width=360, height=780, mobile=True) as page:
+        page.open((tmp_path / "page.html").as_uri())
+        assert page.js("document.documentElement.scrollWidth") == 360
+        ends = page.js(WORDS)
+        assert ends and all(right <= after for right, after in ends), ends

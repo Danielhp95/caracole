@@ -493,7 +493,7 @@ def panel_open(library, tmp_path, size):
     """The library page served, at ``size``, in Select from the Songbooks tab: the browser it is in."""
     conn, cfg = library
     path = write_library_page(cfg.library_dir, page(conn, cfg, WebControls(csrf="tok")))
-    b = browser.Browser(tmp_path / "chrome", width=size[0], height=size[1], mobile=size[0] < 500)
+    b = browser.Browser(tmp_path / "chrome", width=size[0], height=size[1], mobile=min(size) < 500)
     b.open(path.as_uri())
     b.click("#tab-songbooks")
     b.click("#songbooks .new-book")
@@ -589,6 +589,65 @@ def test_many_songbooks_leave_the_panel_within_the_page(library, tmp_path, size)
                     "const one = r('.pick-into label:has(:checked)'); return [box.left <= one.left + 1, one.right <= box.right + 1, "
                     "box.top <= one.top + 1, one.bottom <= box.bottom + 1]; })()")
         assert seen == [True] * 4, seen
+
+
+def songbooks_now(*names):
+    """The page told the songbooks there are, as after a request (library.js)."""
+    return ("document.dispatchEvent(new CustomEvent('caracole:songbooks', {detail: {songbooks: {books: "
+            + json.dumps([{"name": n} for n in names]) + "}}}))")
+
+
+@in_chromium
+def test_a_phone_on_its_side_has_the_panel_as_a_sheet_that_folds(library, tmp_path):
+    # Wide as a tablet and 360 px high: a card in the corner had Filter, Sort and half the list under it, for good.
+    room = ("document.querySelector('.pickbar').getBoundingClientRect().top - "
+            "document.querySelector('.searchbar').getBoundingClientRect().bottom")
+    with panel_open(library, tmp_path, (740, 360)) as b:
+        at = b.js(PLACES)
+        assert (at["panel"]["left"], at["panel"]["right"], at["panel"]["bottom"]) == (0, 740, 360), at
+        assert b.js(room) >= 0 and at["go"]["bottom"] <= 360, (b.js(room), at)
+        b.click(".pick-name")
+        b.press("Escape")
+        assert b.js("document.activeElement.className") == "pick-fold"
+        assert b.js(room) >= 120  # songs to pick, between the search box and the panel's head
+
+
+@in_chromium
+@pytest.mark.parametrize("size", [(360, 740), (1280, 800)], ids=["phone", "laptop"])
+def test_a_songbooks_long_name_stays_within_its_button(library, tmp_path, size):
+    name = "Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz"
+    with panel_open(library, tmp_path, size) as b:
+        b.js(songbooks_now("Campfire", name))
+        b.click("#list article.line")
+        b.js(f"document.querySelector('.pick-into input[value=\"{name}\"]').click()")
+        go = b.js("(() => { const b = document.querySelector('.pickbar-form button[type=submit]'); const p = "
+                  "document.querySelector('.pickbar'); return [b.textContent, b.scrollWidth - b.clientWidth, "
+                  "p.scrollWidth - p.clientWidth]; })()")
+        assert go == ["Add to " + name, 0, 0]
+
+
+@in_chromium
+def test_filter_opened_while_picking_is_over_the_panel(library, tmp_path):
+    # In a laptop's window 650 px high the panel had the popover's last rows under it, Clear all with them.
+    with panel_open(library, tmp_path, (1280, 650)) as b:
+        b.click("#filter")
+        assert b.wait("document.querySelector('.clear-all').checkVisibility()")
+        over = b.js("""(() => { const at = document.querySelector('.clear-all').getBoundingClientRect();
+          const panel = document.querySelector('.pickbar').getBoundingClientRect();
+          const popover = document.querySelector('.filter-panel').getBoundingClientRect();
+          const top = document.elementFromPoint(Math.max(popover.left, panel.left) + 20, Math.max(popover.top, panel.top) + 10);
+          return [popover.bottom > panel.top, Boolean(top.closest('.filter-panel')),
+                  document.elementFromPoint(at.right - 4, at.top + at.height / 2).className]; })()""")
+        assert over[:2] == [True, True] and "clear-all" in over[2], over
+
+
+@in_chromium
+def test_a_request_that_ends_leaves_the_focus_on_the_songbook_chosen(library, tmp_path):
+    with panel_open(library, tmp_path, (1280, 900)) as b:
+        b.js("document.querySelector('.pick-into input[value=Campfire]').focus()")
+        b.press(" ")
+        b.js(songbooks_now("Campfire"))  # a request is over: the songbooks as they are now
+        assert b.js("[document.activeElement.value, document.activeElement.checked]") == ["Campfire", True]
 
 
 # --- the Select mode for the thumb: a line that is one target -------------------------------------------------

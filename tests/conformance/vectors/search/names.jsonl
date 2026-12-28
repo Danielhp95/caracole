@@ -233,6 +233,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -550,6 +553,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -865,6 +871,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -1164,6 +1173,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -1476,6 +1488,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -1789,6 +1804,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -2066,6 +2084,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["Silvana Estrada","Que problema"]}
 {"args":["Love Me Tender"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -2354,6 +2375,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}
@@ -2627,6 +2651,9 @@
 {"args":["Wonderwall - Oasis"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"Oasis"},"out":["Oasis","Wonderwall"]}
 {"args":["Silvana Estrada Que problema"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"kintanedu"},"out":["kintanedu","Silvana Estrada Que problema"]}
 {"args":["Love Me Tender"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"Elvis Presley - Topic"},"out":["Elvis Presley","Love Me Tender"]}
+{"args":["Love Alone Again Or"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"Lumbre - Topic"},"out":["Lumbre","Love Alone Again Or"]}
+{"args":["Que problema - Silvana Estrada"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"Nick Cani - Topic"},"out":["Nick Cani","Que problema - Silvana Estrada"]}
+{"args":["Silvana Estrada - Que problema"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"Various Artists - Topic"},"out":["Silvana Estrada","Que problema"]}
 {"args":["周杰倫 Jay Chou【告白氣球 Love Confession】Official MV"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"周杰倫 Jay Chou"},"out":["周杰倫 Jay Chou","告白氣球 Love Confession"]}
 {"args":["告五人 Accusefive【愛人錯過 Somewhere in Time】Official Music Video"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"告五人 Accusefive"},"out":["告五人 Accusefive","愛人錯過 Somewhere in Time"]}
 {"args":["薛之谦 Joker Xue【演员】官方完整版 MV"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"channel":"薛之谦 Joker Xue"},"out":["薛之谦 Joker Xue","演员"]}

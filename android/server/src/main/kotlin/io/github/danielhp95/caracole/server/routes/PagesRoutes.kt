@@ -22,8 +22,8 @@ import java.time.Instant
  * sheets redrawn in this design (PagesDesign), while its data's `server.redraw` says so, and a newer file of the site
  * catalogues (`server.catalogues`), whose Download is the app's own link:
  *
- *     POST /pages/redraw    Redraw: the design taken, every song's pages owed and the render job queued ([redraw]:
- *                           Phone.redrawPages), the job's view the answer, its progress in the Journal
+ *     POST /pages/redraw    Redraw: the render job queued, which takes the design and owes every song's pages as it
+ *                           starts ([redraw]: Phone.redrawPages), the job's view the answer, its progress in the Journal
  *     POST /pages/not-now   Not now: both put away, each asked about alone ([notNow]: Phone.keepPages), the pages
  *                           left as they are
  *
@@ -37,13 +37,12 @@ class PagesRoutes(val database: Database, val queue: JobQueue, val cards: SongCa
         Route("POST", "/pages/not-now", "what the page's card offers put away", post = PostAnswer { _, _ -> kept() }),
     )
 
-    /** A full queue is refused, 503: the design is taken all the same and the pages owed, for the next start's job. */
+    /** A full queue is refused, 503, nothing taken: the question stands (caracole serve's words). */
     private fun redrawn(): Response {
         val job = try {
             redraw()
         } catch (_: QueueFull) {
-            throw Refused(503, "The queue is full", "The sheets are redrawn at the app's next start, or ask again once " +
-                "the queue empties.")
+            throw Refused(503, "The queue is full", "The queue is full: nothing queued. Ask again once it empties.")
         }
         return Answers.queued(LookupForms.view(database, queue, cards, job, Instant.now()))
     }

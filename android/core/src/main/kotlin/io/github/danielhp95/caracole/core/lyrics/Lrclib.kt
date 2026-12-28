@@ -97,7 +97,7 @@ object Lrclib {
     }
 
     /** lyrics._artist_pieces: the name and each artist it lists, features or names before its band. */
-    private fun artistPieces(name: String): List<String> =
+    fun artistPieces(name: String): List<String> =
         listOf(name) + PyRe.split(ARTISTS_SPLIT, name).filterNotNull().filter { Py.strip(it).isNotEmpty() }
 
     /** lyrics._artist_names: the whole names an artist's name is compared by: the keys and forms

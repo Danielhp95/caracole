@@ -12,9 +12,12 @@ names the scene it asks over. The viewers a song has are kv ``render:files:<id>`
 - versions_routes.jsonl's ``base``: De Música Ligera, its sheet Ultimate Guitar's Ver 1, Ver 2 kept beside it (its
   page written) with the tabber's note, Ver 3 not kept, Ver 4 gone from UG, Ver 5 under ``[block]``, and a ``[pin]``
   of a text tab (no pin of its sheet); Tren al Sur, LaCuerda's sheet, two chords versions on UG and a ``[pin]`` of one
-  of them, which chooses its sheet; Eres, ignored; Mariposa Tecknicolor, an auto sheet; Demoliendo Hoteles, no sheet
-  at all. ``chosen``: Ver 2 became the one (its page gone, its pin recorded); ``kept``: Ver 3 kept beside the sheet
-  too; ``pinned``: a ``[pin]`` of Ver 3 recorded, the sheet still Ver 1; ``unpinned``: Tren al Sur's pin gone.
+  of them, which chooses its sheet; Eres, ignored; Mariposa Tecknicolor, an auto sheet, and a version nobody rated
+  among UG's; Demoliendo Hoteles, no sheet at all. ``chosen``: Ver 2 became the one (its page gone, its pin recorded);
+  ``kept``: Ver 3 kept beside the sheet too; ``pinned``: a ``[pin]`` of Ver 3 recorded, the sheet still Ver 1;
+  ``stale``: as ``pinned``, once that pin made the song a new match, and UG's page not read since; ``landed``:
+  Mariposa's sheet UG's now, the auto one and its page gone; ``unpinned``: Tren al Sur's pin gone; ``bare``: its sheet
+  with it, no other to keep; ``auto-left``: an auto sheet in its place.
 - harmonica_routes.jsonl's ``spokey``: Spokey Dokey, harmonica-1.txt a tab with its own legend (its page written),
   harmonica-2.txt a tab of signs with a bend changed, harptabs.com's chip Diatonic, harmonica-3.txt one of chip
   Chromatic, harmonica-4.txt kept but its file gone, a page harmonica-5.html written of no tab kept; Eres, ignored,
@@ -218,7 +221,8 @@ def build_versions(conn, cfg) -> dict[str, Any]:
     auto = upsert_version(conn, provider="auto", tab_id="btc", song_id=mariposa.id, slot="sheet", kind="chords",
                           rating=None, votes=None, version=None, label=None, url="", raw={}, now=STAMP)
     _keep(conn, cfg, mariposa, auto, "sheet (auto).txt", b"auto-generated, unverified\n[D]Mariposa\n")
-    _ug(conn, mariposa, "4001", number=1, rating=4.2, votes=50)
+    _ug(conn, mariposa, "4001", number=1, rating=4.21768, votes=50)
+    _ug(conn, mariposa, "4002", number=2, rating=0.0, votes=0)
     _written(conn, mariposa, "sheet (auto).html")
 
     hoteles = songs["Demoliendo Hoteles"] = _song(conn, "Charly García", "Demoliendo Hoteles", 4)
@@ -271,11 +275,56 @@ def to_pinned(conn, cfg, songs) -> None:
             [SLUGGED.format(TEXT_TAB), SLUGGED.format(OTHER)])
 
 
+def to_stale(conn, cfg, songs) -> None:
+    """Ver 3's [pin] made the song a new match (match.py's _save), and nothing read UG's page since."""
+    from caracole.versions import mark_stale
+
+    to_pinned(conn, cfg, songs)
+    mark_stale(conn, songs["De Música Ligera"].id, "ug")
+
+
+def to_landed(conn, cfg, songs) -> None:
+    """Mariposa's sheet UG's now, the auto one gone with its page (ug/fetch.py's _retire_auto_sheet)."""
+    mariposa = songs["Mariposa Tecknicolor"]
+    vid = conn.execute("SELECT id FROM versions WHERE provider = 'ug' AND tab_id = '4001'").fetchone()[0]
+    _keep(conn, cfg, mariposa, vid, "sheet.txt", b"[D]Mariposa\n")
+    _without(conn, mariposa, "sheet (auto).txt", "sheet (auto).html")
+    _written(conn, mariposa, "sheet.html")
+    _settled(conn)
+
+
 def to_unpinned(conn, cfg, songs) -> None:
     """Tren al Sur's pin taken out."""
     from caracole.overrides import remove_pin
 
     remove_pin(cfg.overrides_file, songs["Tren al Sur"].display)
+
+
+def to_bare(conn, cfg, songs) -> None:
+    """Tren al Sur's pin taken out, and its sheet with it: nothing else to keep."""
+    to_unpinned(conn, cfg, songs)
+    _without(conn, songs["Tren al Sur"], "sheet.txt", "sheet.html")
+
+
+def to_auto_left(conn, cfg, songs) -> None:
+    """Tren al Sur's pin taken out, and an auto sheet in its sheet's place."""
+    from caracole.versions import upsert_version
+
+    to_bare(conn, cfg, songs)
+    tren = songs["Tren al Sur"]
+    auto = upsert_version(conn, provider="auto", tab_id="btc", song_id=tren.id, slot="sheet", kind="chords",
+                          rating=None, votes=None, version=None, label=None, url="", raw={}, now=STAMP)
+    _keep(conn, cfg, tren, auto, "sheet (auto).txt", b"auto-generated, unverified\n[Am]Tren\n")
+    _written(conn, tren, "sheet (auto).html")
+    _settled(conn)
+
+
+def _without(conn, song, name: str, page: str) -> None:
+    """The song keeps ``name`` no more, nor its viewer ``page``."""
+    from caracole.render import _forget_written
+
+    conn.execute("DELETE FROM files WHERE song_id = ? AND name = ?", (song.id, name))
+    _forget_written(conn, song.id, (page,))
 
 
 # --- jobs as the phone holds them ------------------------------------------------------------------------------------
@@ -399,6 +448,7 @@ def base_versions(cfg, songs) -> list[dict[str, Any]]:
           versions_url("", "clear", sheet=f"{TREN}/sheet.html"))
     s.get("LaCuerda's sheet is the one, a version", versions_url(TREN_TABS[0], "choose", sheet=f"{TREN}/sheet.html"))
     s.get("the auto sheet is the one", versions_url("4001", "keep", sheet=f"{MARIPOSA}/sheet (auto).html"))
+    s.get("a version nobody rated", versions_url("4002", "choose", sheet=f"{MARIPOSA}/sheet (auto).html"))
     s.get("an ignored song's page", versions_url("3002", "choose", sheet=f"{ERES}/sheet.html"))
     # the page refuses
     s.get("no doing", "/versions?" + urlencode([("sheet", SHEET), ("tab", KEPT)]))
@@ -571,10 +621,55 @@ def pinned_versions(cfg, songs) -> list[dict[str, Any]]:
     return s.records
 
 
-def unpinned_versions(cfg, songs) -> list[dict[str, Any]]:
-    s = _versions_scene("unpinned", cfg)
+def stale_versions(cfg, songs) -> list[dict[str, Any]]:
+    s = _versions_scene("stale", cfg)
+    ligera = songs["De Música Ligera"]
+    choose = {"sheet": SHEET, "tab": OTHER}
+    for state in ("running", "done"):
+        s.get(f"choose, {state}: pinned, UG's page not read yet", "", job=_posted("choose", choose, state, stages={
+            "sheet": ("failed", "no answer from Ultimate Guitar.")} if state == "done" else None))
+    s.get("the version pinned", versions_url(OTHER, "choose"))
+    s.get("the version pinned, keep", versions_url(OTHER, "keep"))
+    s.get("another version", versions_url(KEPT, "choose"))
+    s.get("a version gone since before", versions_url(GONE, "choose"))
+    s.get("a tab no version is", versions_url("424242", "choose"))
+    s.get("clear", versions_url("", "clear"))
+    s.post("choose the version pinned again", "choose", [("sheet", SHEET), ("tab", OTHER)])
+    s.post("by song: choose the version pinned again", "choose", [("song", str(ligera.id)), ("tab", OTHER)])
+    s.post("keep the version pinned", "keep", [("sheet", SHEET), ("tab", OTHER)])
+    s.post("choose another version", "choose", [("sheet", SHEET), ("tab", KEPT)])
+    s.post("by song: keep another version", "keep", [("song", str(ligera.id)), ("tab", KEPT)])
+    s.post("clear it", "clear", [("sheet", SHEET)])
+    return s.records
 
-    def cleared(app) -> tuple[str, dict[str, Any]]:
+
+def landed_versions(cfg, songs) -> list[dict[str, Any]]:
+    s = _versions_scene("landed", cfg)
+    auto_page = f"{MARIPOSA}/sheet (auto).html"
+
+    def job_of(title: str, sheet: str, tab: str) -> Callable:
+        """The job of a choice of ``title``'s, done, on the page of ``tab`` asked from ``sheet``."""
+        def made(app) -> tuple[str, dict[str, Any]]:
+            from caracole.web.jobs import version_steps
+
+            song = songs[title]
+            job, _ = app.submit(f"Make a version the one: {song.display}", song.key,
+                                version_steps(song.artist, song.title, choose=tab), fetching=True, display=song.display)
+            return versions_url(tab, "choose", sheet=sheet, extra=f"&job={job.id}"), _hold(app, job.id, "done")
+
+        return made
+
+    s.get("choose, done: from an auto sheet's page, gone since", "", job=job_of("Mariposa Tecknicolor", auto_page, "4001"))
+    s.get("an auto sheet's page gone, no job", versions_url("4001", "choose", sheet=auto_page))
+    s.get("an auto sheet's page gone, another song's job", "", job=job_of("Tren al Sur", auto_page, TREN_TABS[0]))
+    s.get("from the sheet there is now", versions_url("4001", "choose", sheet=f"{MARIPOSA}/sheet.html"))
+    s.post("choose from an auto sheet's page gone since", "choose", [("sheet", auto_page), ("tab", "4002")])
+    return s.records
+
+
+def _cleared(songs) -> Callable:
+    """The page of Tren al Sur's pin taken out, its job done."""
+    def made(app) -> tuple[str, dict[str, Any]]:
         from caracole.web.jobs import version_steps
 
         song = songs["Tren al Sur"]
@@ -582,8 +677,27 @@ def unpinned_versions(cfg, songs) -> list[dict[str, Any]]:
                             version_steps(song.artist, song.title), fetching=True, display=song.display)
         return versions_url("", "clear", sheet=f"{TREN}/sheet.html", extra=f"&job={job.id}"), _hold(app, job.id, "done")
 
-    s.get("clear, done: caracole picks again", "", job=cleared)
+    return made
+
+
+def unpinned_versions(cfg, songs) -> list[dict[str, Any]]:
+    s = _versions_scene("unpinned", cfg)
+    s.get("clear, done: caracole picks again", "", job=_cleared(songs))
     s.post("clear again", "clear", [("sheet", f"{TREN}/sheet.html")])
+    return s.records
+
+
+def bare_versions(cfg, songs) -> list[dict[str, Any]]:
+    s = _versions_scene("bare", cfg)
+    s.get("clear, done: no sheet to pick", "", job=_cleared(songs))
+    tren = songs["Tren al Sur"]
+    s.post("by song: clear again", "clear", [("song", str(tren.id))])
+    return s.records
+
+
+def auto_left_versions(cfg, songs) -> list[dict[str, Any]]:
+    s = _versions_scene("auto-left", cfg)
+    s.get("clear, done: the auto sheet again", "", job=_cleared(songs))
     return s.records
 
 
@@ -591,7 +705,9 @@ def versions_records(tmp: Path) -> list[dict[str, Any]]:
     out = []
     for scene, change, records in (("base", None, base_versions), ("chosen", to_chosen, chosen_versions),
                                    ("kept", to_kept, kept_versions), ("pinned", to_pinned, pinned_versions),
-                                   ("unpinned", to_unpinned, unpinned_versions)):
+                                   ("stale", to_stale, stale_versions), ("landed", to_landed, landed_versions),
+                                   ("unpinned", to_unpinned, unpinned_versions), ("bare", to_bare, bare_versions),
+                                   ("auto-left", to_auto_left, auto_left_versions)):
         with _library(tmp / f"versions-{scene}") as (cfg, conn):
             songs = build_versions(conn, cfg)
             if change is not None:
@@ -763,6 +879,8 @@ def harmonica_pages(scene: str, cfg) -> list[dict[str, Any]]:
                                                            json.dumps(PINS[scene][1], sort_keys=True), "done"))
         s.get("clear, done, but the pin still there", "", job=_submitted("harmonica-1.txt", ("--clear",), "clear",
                                                                          "done"))
+        for state in ("queued", "running"):
+            s.get(f"clear, {state}", "", job=_pin_posted("clear", {"page": SPOKEY_PAGE}, state))
     return s.records
 
 
@@ -915,6 +1033,23 @@ def test_the_versions_cases_meet_what_they_name(made):
         "page"]
     assert "caracole picks the version again." in out[("GET /versions", "unpinned", "clear, done: caracole picks again")][
         "page"]
+    assert "New</span>" in out[("GET /versions", "base", "a version nobody rated")]["page"]
+    assert "★ 4.22 · 50 votes" in out[("GET /versions", "base", "the auto sheet is the one")]["page"]
+    stale = "pinned, UG's page not read yet"
+    assert 'http-equiv="refresh"' in out[("GET /versions", "stale", f"choose, running: {stale}")]["page"]
+    assert "Noted, but not the default yet" in out[("GET /versions", "stale", f"choose, done: {stale}")]["page"]
+    assert 'action="/versions/choose"' in out[("GET /versions", "stale", "the version pinned")]["page"]
+    for case in ("the version pinned, keep", "another version"):
+        assert out[("GET /versions", "stale", case)]["title"] == "Fetch it first", case
+    assert out[("GET /versions", "stale", "a tab no version is")]["title"] == "That version is gone"
+    landed = out[("GET /versions", "landed", "choose, done: from an auto sheet's page, gone since")]["page"]
+    assert "Open the sheet</a>" in landed and "auto" not in landed
+    for case in ("an auto sheet's page gone, no job", "an auto sheet's page gone, another song's job"):
+        assert out[("GET /versions", "landed", case)]["status"] == 404, case
+    bare = out[("GET /versions", "bare", "clear, done: no sheet to pick")]["page"]
+    assert "caracole picks the version again." in bare and "sheet.html" not in bare and "Open the sheet" not in bare
+    left = out[("GET /versions", "auto-left", "clear, done: the auto sheet again")]["page"]
+    assert "sheet%20%28auto%29.html" in left and "/sheet.html" not in left
     posted = out[("POST /versions/choose", "base", "choose a version")]
     assert posted["status"] == 303 and posted["location"].startswith("/versions?") and posted["job"]["steps"]
     assert out[("POST /versions/keep", "base", "by song: keep")]["location"] == "/#tab=requests&job=1"
@@ -933,6 +1068,10 @@ def test_the_harmonica_cases_meet_what_they_name(made):
     assert out[("GET /harmonica", "spokey", "the page 'Cowboy Bebop/Spokey Dokey/harmonica-4.html'")]["status"] == 404
     assert out[("GET /harmonica", "spokey", "the page 'Cowboy Bebop/Spokey Dokey/harmonica-5.html'")]["status"] == 404
     assert "Let caracole choose" in out[("GET /harmonica", "letters", "harmonica-1")]["page"]
+    for case, said in (("clear, queued", "Waiting for its turn"), ("clear, running", "Reading it this way")):
+        for scene, best in (("letters", 0), ("table", 1), ("signs", 0)):  # a table of yours stands before caracole's best
+            tiles = out[("GET /harmonica", scene, case)]["page"].split('<span class="tile-name">')[1:]
+            assert [n for n, tile in enumerate(tiles) if said in tile] == [best], (scene, case)
     for case, status in (("pin no notation", 400), ("pin no JSON", 400), ("pin no meaning", 400),
                          ("clear with no pin", 409), ("pin an ignored song's tab", 409)):
         do = "clear" if case.startswith("clear") else "pin"

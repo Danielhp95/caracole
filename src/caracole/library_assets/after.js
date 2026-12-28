@@ -7,8 +7,9 @@
 //                      52 MB"). Download is the app's link, which asks about a metered network itself (CataloguesFlow).
 // A row whose job waits or runs says how far it has got over a bar of its own, so two are seen side by side, whoever
 // asked for it and wherever: library.js follows it ("caracole:job"), those the page found running (server.jobs) too. An
-// end is said at the foot (message.js), with the Journal: done, its row leaves; else it is offered again. The
-// catalogues' first download (Getting started's) has no row, only that end.
+// end is said at the foot (message.js), with the Journal: done, its row leaves; else it is offered again. Ends heard
+// in one answer, or while the page is out of sight, are said together. The catalogues' first download (Getting
+// started's) has no row, only that end.
 (() => {
   "use strict";
   const view = document.getElementById("library-view");
@@ -46,7 +47,7 @@
   const card = el("section", "after");
   card.id = "after";
   card.setAttribute("aria-labelledby", "after-head");
-  const head = el("h2", null, sheets ? "After the update" : newer ? "New to download" : "Your sheets");
+  const head = el("h2");
   head.id = "after-head";
   const no = el("button", "btn small edge after-no", "Not now");
   no.type = "button";
@@ -64,8 +65,9 @@
     words.append(el("b", "after-name", row.name), row.said, row.bar);
     row.node.append(words, row.act);
   }
-  // The card as things are now: a row for each that is asked or has its job, none and no card. The focus, where what
-  // had it left, goes to its row's line, else to the songs.
+  // The card as things are now: a row for each that is asked or has its job, none and no card. A view that brings no
+  // row and takes none leaves them in place, a press or a screen reader on one of them too. The focus, where what had
+  // it left, goes to its row's line, else to the songs.
   const draw = () => {
     const had = card.contains(document.activeElement) ? document.activeElement : null;
     const shown = Object.values(rows).filter((row) => row.offer || (row.job && row !== rows.catalogues));
@@ -81,7 +83,12 @@
         ? Math.round(Math.min(1, Number(step.done) / Number(step.total) || 0) * 100) + "%" : "";
     }
     no.hidden = shown.every((row) => row.job);
-    card.replaceChildren(top, ...shown.map((row) => row.node));
+    head.textContent = sheets || shown.length > 1 ? "After the update"
+      : shown[0] === rows.catalogues ? "New to download" : "Your sheets";
+    const nodes = [top, ...shown.map((row) => row.node)];
+    if (nodes.length !== card.children.length || nodes.some((node, i) => node !== card.children[i])) {
+      card.replaceChildren(...nodes);
+    }
     if (!shown.length) card.remove();
     else if (!card.isConnected) view.prepend(card);
     if (!had || had === document.activeElement) return;
@@ -90,12 +97,24 @@
     else library.focusOn(row ? row.said : document.getElementById("list"));
   };
   const ended = new Set();  // the jobs whose end was said
+  let ends = [];  // the ends no one has seen yet, each its row's
+  const sayEnds = () => {
+    if (!ends.length) return;
+    const words = ends.map((end, i) => end.words + (i < ends.length - 1 && !/[.!?…]$/.test(end.words) ? "." : "")).join(" ");
+    foot.say(words, "Journal", "#tab=requests" + (ends.length > 1 ? "" : "&job=" + ends[0].id));
+    for (const end of ends) end.row.end = words;
+    if (!document.hidden) ends = [];
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) ends = [];
+  });
   document.addEventListener("caracole:job", (e) => {
     const job = e.detail;
     const row = job && Object.hasOwn(rows, job.kind) ? rows[job.kind] : null;
     if (!row || ended.has(Number(job.id))) return;
     if (job.state === "queued" || job.state === "running") {
       row.job = job;
+      ends = ends.filter((end) => end.row !== row);
       foot.unsay(row.end);  // why the one before came to nothing: it goes again
     } else {
       ended.add(Number(job.id));
@@ -104,8 +123,8 @@
         row.offer = false;
         if (row === rows.catalogues && window.caracoleStart) window.caracoleStart.done("catalogues");
       }
-      row.end = wordsOf(job);
-      foot.say(row.end, "Journal", "#tab=requests&job=" + Number(job.id));
+      ends.push({ row, words: wordsOf(job), id: Number(job.id) });
+      queueMicrotask(sayEnds);
     }
     draw();
   });
@@ -131,6 +150,6 @@
   }));
   draw();
   for (const job of Array.isArray(server.jobs) ? server.jobs : []) {
-    if (job && Object.hasOwn(rows, job.kind)) library.track(job, { quiet: true });
+    if (job && Object.hasOwn(rows, job.kind)) library.track(job, { quiet: true, found: true });
   }
 })();

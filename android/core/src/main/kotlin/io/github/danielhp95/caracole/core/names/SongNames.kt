@@ -68,6 +68,8 @@ object SongNames {
             .filter { it.isNotEmpty() }
         val known = Known(db, songs, hints)
         val cleaned = untagged(clean(text, known))
+        if (channel != null && TOPIC.containsMatchIn(Py.split(channel).joinToString(" ")) &&
+            !Normalize.placeholderArtist(cleanChannel(channel))) return cleanChannel(channel) to own(cleaned)
         val named = twoParts(cleaned, known) ?: bracketed(cleaned, known) ?: knownArtistIn(cleaned, known)
         if (named != null) return named
         if (channel != null) return cleanChannel(channel) to own(cleaned)

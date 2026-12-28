@@ -27,6 +27,14 @@ class BackupRowsTest {
     }
 
     @Test
+    fun `the last backup is one the phone made, never a saved copy read in`() {
+        val copy = backup(Backups.FROM_FILE, "2026-12-03T10:00:00Z")  // another phone's, made this morning
+        val own = backup(Backups.DAILY, "2026-11-20T03:00:00Z")
+        assertEquals(own, BackupRows.lastMade(listOf(copy, own)))
+        assertEquals(null, BackupRows.lastMade(listOf(copy)))
+    }
+
+    @Test
     fun `a copy is saved only of a backup with every file`() {
         assertTrue(BackupRows.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z")))
         assertFalse(BackupRows.canSaveCopy(backup(Backups.DAILY, "2026-12-02T03:00:00Z", missing = 2)))

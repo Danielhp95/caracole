@@ -831,10 +831,12 @@ artist's photo).
   sent.
 
 caracole reads the artist and the title from the text the app shared, the way it reads what you type in a search box,
-with no request. When the app shared a link alone, caracole asks its service once what the link names (below).
+with no request. When the app shared a link alone, or beside words that don't say whose song it is, caracole asks its
+service once what the link names (below).
 
-**An artist's page** has **See all their songs**, which opens the library's search for them, and **Their most tabbed**
-songs: tap one for its page, or its ⬇ to fetch it. **Not this artist?** lets you type another name.
+**An artist's page** has **See all their songs**, which opens the library's search for them, your songs of theirs
+(**In your library**), and **Their most tabbed** songs: tap one for its page, or its ⬇ to fetch it. **Not this artist?**
+lets you type another name.
 
 The × takes you back to the app you shared from.
 
@@ -854,7 +856,8 @@ What each app shares (tests/fixtures/share/shares.jsonl lists them, each with wh
 - Any other app's text is read as you'd type it in the search box, less its links and the app's name at its end
   ("… | Spotify").
 
-**A link alone** of Apple Music, Spotify, TIDAL, YouTube or YouTube Music, and any artist's link of theirs, is read by
+**A link alone** of Apple Music, Spotify, TIDAL, YouTube or YouTube Music, or one beside words that don't say whose song
+it is ("Watch "Hotel California" on YouTube", a friend's "listen to this"), and any artist's link of theirs, is read by
 asking its service once, at a lookup's pace, with caracole's own user agent:
 
 | Link | Asked | Requests |

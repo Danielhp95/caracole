@@ -21,12 +21,12 @@ import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.jobs.Command
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.JobSpec
+import io.github.danielhp95.caracole.server.pages.Choices
 import io.github.danielhp95.caracole.server.page.MirrorPageData
 import io.github.danielhp95.caracole.server.page.PhonePageData
 import io.github.danielhp95.caracole.server.page.SongCards
 import io.github.danielhp95.caracole.server.routes.library.Answers
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
-import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import io.github.danielhp95.caracole.viewer.version.Version
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -43,7 +43,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * be (400: past [MAX_QUERY] characters, a control character in a value), a viewer that is no sheet the library keeps
  * (404), the auto sheet's viewer kept beside a human sheet and a kept version's page (409: their export would be the
  * human sheet's, with another sheet's chords), a song's sheet the viewer's code can't read (404). A viewer is a
- * sheet's of the library where caracole wrote it ([written]): the phone's own page, as render.written_file reads its
+ * sheet's of the library where caracole wrote it ([Choices.written]): the phone's own page, as render.written_file reads its
  * record, or the computer's the mirror holds for the song. An address naming no version is the song's own (render.py
  * `export_version`); the label is the PDF's (`ExportSheet.label`), in Traditional characters where the address says
  * `trad=1` of a Chinese sheet. Making no PDF, the phone names any version the viewer's code can read: where caracole
@@ -116,7 +116,7 @@ class ExportRoutes(val parts: PhoneParts, private val mirror: () -> Mirror? = { 
         val folder = pieces.dropLast(1)
         val name = pieces.last()
         val song = Songs.list(db).firstOrNull { s ->
-            SafeName.songFolder(s.artist, s.title).toList() == folder && written(db, s, folder, name)
+            SafeName.songFolder(s.artist, s.title).toList() == folder && Choices.written(db, s, name, mirror())
         } ?: throw NOT_FOUND
         if (name != Exports.viewer(db, song.id)) {
             if (name == Exports.AUTO_VIEWER) throw Refused(409, "Not this sheet", BESIDE)
@@ -129,16 +129,6 @@ class ExportRoutes(val parts: PhoneParts, private val mirror: () -> Mirror? = { 
         } catch (e: ExportError) {
             throw Refused(404, "No sheet to export", e.message ?: "")
         }
-    }
-
-    /**
-     * render.written_file on the phone: whether caracole wrote the viewer [name] in the song's [folder], the phone
-     * (its record, kv `render:files:<id>`) or the computer (the mirror's page of it, listed under the song's unit).
-     */
-    private fun written(db: Db, song: SongRow, folder: List<String>, name: String): Boolean {
-        if (WrittenPages.written(db, song.id, name) != null) return true
-        val served = mirror()?.lookup((folder + name).joinToString("/")) ?: return false
-        return served.entry.unit == "song/${song.key}"
     }
 
     /** The job Make this my version queues: `caracole render --song=… --version=… --mine` under the song's export key. */

@@ -25,6 +25,10 @@ object BackupRows {
         }
     }
 
+    /** The last backup of [backups] (newest first) this phone made of its library, null for none: never a saved copy read
+     * in, whose time is another library's, or this one's of long ago. */
+    fun lastMade(backups: List<Backup>): Backup? = backups.firstOrNull { it.label != Backups.FROM_FILE }
+
     /** When the [last] backup was made, on Settings' Backups row and Back up now's: "Last one today, 04:10"; with none,
      * what backups are for. */
     fun last(context: Context, last: Backup?): String {

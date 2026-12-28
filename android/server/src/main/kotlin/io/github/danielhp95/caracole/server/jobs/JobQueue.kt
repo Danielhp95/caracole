@@ -382,7 +382,8 @@ class JobStarted(val id: Int, val state: String) : Exception("request $id is $st
 class JobNotOver(val id: Int, val state: String) : Exception("request $id is $state")
 
 /** A job the queue remembers but can't run again: one of the phone's own (an add, a removal, a sync, an index import)
- * read back from the history, which keeps no run (format 1 keeps commands alone), so there is nothing to run. */
+ * read back from the history, which keeps no run (format 1 keeps commands alone), so there is nothing to run, unless
+ * [JobQueue.remake] makes it again. */
 class JobNotRepeatable(val id: Int) : Exception("request $id can't be run again: the phone ran it itself")
 
 /**
@@ -449,6 +450,10 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
     /** Told each job once it is over, cancelled ones too, outside the queue's lock, as a copy, before anyone awaiting
      * it hears it ended: the phone's afterJob (the search invalidated, Alerts.failed for a failed job). */
     var onEnd: (Job) -> Unit = {}
+
+    /** A job of the phone's own read back from the history made again for Try again ([again]), as its kind and its key
+     * say it (the phone's: a download, a redraw, a backup); null for one they don't say. */
+    var remake: (Job) -> JobSpec? = { null }
 
     init {
         if (history != null) {
@@ -519,13 +524,15 @@ class JobQueue(private val scope: CoroutineScope, val limit: Int = LIMIT, val ke
      * a run of the phone's own run again; the job it is now, a song's job that waits or runs if that is its answer.
      * [NoSuchElementException] for one the queue doesn't remember (jobs_routes.again's 404); [JobNotOver] for one
      * that waits or runs; [JobNotRepeatable] for one it remembers with nothing to run (the phone's own add, say, read
-     * back from the history).
+     * back from the history) that [remake] doesn't make again.
      */
     fun again(id: Int): Job {
+        job(id)?.takeIf { !it.active && it.spec.run == null && it.steps.isEmpty() }?.let { read ->
+            return submit(remake(read) ?: throw JobNotRepeatable(id)).first
+        }
         val spec = synchronized(lock) {
             val job = jobs.firstOrNull { it.id == id } ?: throw NoSuchElementException("no request $id")
             if (job.active) throw JobNotOver(id, job.state)
-            if (job.spec.run == null && job.steps.isEmpty()) throw JobNotRepeatable(id)
             val commands = job.steps.map { step ->
                 step.command.copy(args = withSongbooks(step.command.args.filter { it != "--auto" }))
             }

@@ -1,13 +1,18 @@
 package io.github.danielhp95.caracole.server.routes
 
+import io.github.danielhp95.caracole.core.db.Database
+import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.http.HttpAnswer
 import io.github.danielhp95.caracole.core.http.Transport
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.library.Kept
 import io.github.danielhp95.caracole.core.library.Versions
 import io.github.danielhp95.caracole.core.testing.Corpus
+import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.core.testing.FakeTransport
 import io.github.danielhp95.caracole.core.ug.SheetVersions
+import io.github.danielhp95.caracole.mirror.Mirror
+import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -58,6 +63,7 @@ class VersionsRoutesTest {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var phone: Phone
+    private lateinit var library: File
 
     /** The sites the phone reaches: every one refused, unless a test answers one. */
     @Volatile private var sites: Transport = RefusingTransport
@@ -69,13 +75,17 @@ class VersionsRoutesTest {
 
     @Before fun up() {
         val database = TestDb.fresh(tmp.newFolder("db"))
-        val library = tmp.newFolder("library")
+        library = tmp.newFolder("library")
         database.writeBlocking { db ->
             Fixtures.loadRecords(db, ChoicesReplay.scene(ChoicesReplay.VERSIONS, "base"), library)
         }
-        phone = Phone(PhoneDeps(database, library, tmp.newFolder("state"), null, scope, NoAddress, TestApp.SECRET,
-                                TestApp.CSRF, transport = { sites }, searchesLacuerda = false))
+        phone = phone(database)
     }
+
+    /** The phone whole over [database] and the library; [mirror], the copy of the computer's pages it holds. */
+    private fun phone(database: Database, mirror: Mirror? = null): Phone =
+        Phone(PhoneDeps(database, library, tmp.newFolder(), mirror, scope, NoAddress, TestApp.SECRET, TestApp.CSRF,
+                        transport = { sites }, searchesLacuerda = false))
 
     @After fun down() {
         scope.cancel()
@@ -178,8 +188,13 @@ class VersionsRoutesTest {
         // (get.py's _other_pins: the index's type, else the song's version's kind, else an artist page's type)
         assertEquals(listOf(OTHER.toLong(), TEXT_TAB), pins())
         // its pin is a new match (match.py's _save): the versions found under the old one wait, stale, for UG to list
-        // them again, which every site refused never did; the page then knows no such version, as caracole serve's
-        assertEquals(404, navigate(chose.header("Location")!!).status)
+        // them again, which every site refused never did. The page still knows the one chosen, and it is chosen again
+        val noted = navigate(chose.header("Location")!!)
+        assertEquals(200, noted.status, noted.text)
+        assertTrue("Noted, but not the default yet" in noted.text, noted.text)
+        assertTrue("<form method=\"post\" action=\"/versions/choose\">" in noted.text)
+        val again = done(jobOf(post("/versions/choose", "sheet" to SHEET, "tab" to OTHER).header("Location")!!))
+        assertTrue(again.state == job.state && again.output.none { "isn't one of" in it }, "${again.output}")
 
         val cleared = post("/versions/clear", "sheet" to SHEET)
         assertEquals(303, cleared.status, cleared.text)
@@ -189,6 +204,39 @@ class VersionsRoutesTest {
         assertEquals(listOf(TEXT_TAB), pins(), "the sheet's pin out, the text tab's stays")
         assertTrue("caracole picks the version again." in navigate(cleared.header("Location")!!).text)
         assertEquals(409, post("/versions/clear", "sheet" to SHEET).status, "no pin of its sheet to go back from")
+    }
+
+    @Test fun `a request that ends as its page is read is never said to have failed`() {
+        // The page follows the request by reloading: the song's state read before, the request after, it said "Still
+        // not the default" and "Not kept" of what was just done, and looked no more
+        val database = phone.parts.database
+        for ((doing, said) in listOf("keep" to "Kept", "choose" to "Default")) {
+            val posted = post("/versions/$doing", "sheet" to SHEET, "tab" to OTHER)
+            val job = done(jobOf(posted.header("Location")!!))
+            val route = VersionsRoutes(phone.parts, TestApp.CSRF, jobOf = { id ->
+                database.writeBlocking { db -> landed(db, doing) }  // it ends as the page asks after it
+                job.takeIf { it.id == id }
+            }).routes.single { it.method == "GET" }
+            val page = route.get!!.answer(TestApp.request("GET", posted.header("Location")!!, emptyMap(), ByteArray(0),
+                                                          TestApp.SECRET))
+            assertEquals(200, page.status)
+            assertFalse("Still not the default" in page.text || "Not kept" in page.text ||
+                            "Noted, but not the default yet" in page.text, page.text)
+            assertTrue("$said</span>" in page.text, page.text)
+        }
+    }
+
+    /** Ver 3 kept beside the sheet, with its page (`keep`), or as the sheet. */
+    private fun landed(db: Db, doing: String) {
+        val version = db.one("SELECT id FROM versions WHERE provider = 'ug' AND tab_id = ?", OTHER) { it.long(0) }!!
+        val (txt, data, page) = SheetVersions.versionNames(OTHER)
+        val names = if (doing == "keep") listOf(txt, data) else listOf("sheet.txt")
+        val song = Songs.byKey(db, Normalize.identityKey("Soda Stereo", "De Música Ligera"))!!
+        for (name in names) {
+            Kept.keepFile(db, phone.parts.store, song, version, name, "Otra $name".toByteArray(), rank = 3,
+                          now = "2026-11-03T10:00:00Z")
+        }
+        if (doing == "keep") WrittenPages.note(db, song.id, page, "<!doctype html>".toByteArray(), "0".repeat(64))
     }
 
     @Test fun `keep it keeps the version beside the sheet with its page, and the page opens it`() {
@@ -216,6 +264,31 @@ class VersionsRoutesTest {
         val said = navigate(posted.header("Location")!!).text
         assertTrue("It&#x27;s beside your default now" in said, said)
         assertTrue("<a class=\"wide\" href=\"/Soda%20Stereo/De%20M%C3%BAsica%20Ligera/$page\">" in said, said)
+    }
+
+    @Test fun `the computer's page of a song, most of what a paired phone shows, names its sheet as the phone's own does`() {
+        val song = ligera()
+        val digest = phone.parts.database.writeBlocking { db ->
+            WrittenPages.forget(db, song.id, WrittenPages.record(db, song.id).keys)  // the phone makes none the mirror serves
+            Units.digestOf(db, RenderNames.unitOf(song.key))!!
+        }
+        assertEquals(404, navigate(versions(OTHER, "keep")).status, "no page of it, the phone's or the computer's")
+        val copy = tmp.newFolder("copy")
+        writeMirror(copy, SHEET, RenderNames.unitOf(song.key), digest)
+        phone = phone(phone.parts.database, Mirror(copy))
+        assertEquals(200, handle("GET", "/" + PyUrl.quote(SHEET), mapOf("sec-fetch-site" to "same-origin")).status, "its page is read")
+        for (doing in listOf("keep", "choose")) {
+            val page = navigate(versions(OTHER, doing))
+            assertEquals(200, page.status, page.text)
+            val posted = post("/versions/$doing", "sheet" to SHEET, "tab" to OTHER)
+            assertEquals(303, posted.status, posted.text)
+            done(jobOf(posted.header("Location")!!))
+            assertEquals(200, navigate(posted.header("Location")!!).status, doing)
+        }
+        // a page the computer has of another song in that folder is no sheet of this one's
+        writeMirror(copy, SHEET, "song/another/song", digest)
+        phone = phone(phone.parts.database, Mirror(copy))
+        assertEquals(404, navigate(versions(OTHER, "keep")).status)
     }
 
     @Test fun `the phone's own viewer of the song, once PhoneRender made it, names a sheet the page answers`() {

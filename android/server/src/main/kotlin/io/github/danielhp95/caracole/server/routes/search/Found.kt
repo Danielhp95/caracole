@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.core.library.OverrideUrls
 import io.github.danielhp95.caracole.core.ug.UgLinks
 import io.github.danielhp95.caracole.core.ug.UgUrls
 import io.github.danielhp95.caracole.core.db.Db
+import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearch
 import io.github.danielhp95.caracole.core.library.Songs
@@ -150,16 +151,18 @@ internal class Found(
     }
 
     /**
-     * What the catalogues hold of the artist [name] names whole, for the page of an artist shared to the app: their
-     * songs as an answer's rows (`index`: Ultimate Guitar's [most] most tabbed; `lacuerda` and `harptabs`: all the
-     * index holds), each with its song of yours, `sites`, the catalogues that hold any, and `songs`, how many there are
-     * over all of them. No rows for a name no catalogue has.
+     * What the phone holds of the artist [name] names whole, however short ("U2"), for the page of an artist shared to
+     * the app: your songs of theirs (`library`), and the catalogues' as an answer's rows (`index`: Ultimate Guitar's
+     * [most] most tabbed; `lacuerda` and `harptabs`: all the index holds), each with its song of yours, `sites`, the
+     * catalogues that hold any, `songs`, how many there are over all of them, and the search's `hint`. No rows for a
+     * name no catalogue has.
      */
     fun theirs(name: String, most: Int = ARTIST_PAGE): JsonObject {
         val q = SearchQuery.of(name)
-        val kept = if (SearchQuery.short(q)) null else indexAnswers(q, Looked(db, enabled).skipped().first.mapTo(HashSet()) { it.source })
+        val kept = if (Normalize.nameWords(q).isEmpty()) null else indexAnswers(q, Looked(db, enabled).skipped().first.mapTo(HashSet()) { it.source })
         val ug = kept?.indexFound?.artists?.firstOrNull { !it.part && it.score >= SearchLimits.STRONG }
-        val rows = Rows(db, Songs.list(db), cards, forms, enabled)
+        val mine = Songs.list(db)
+        val rows = Rows(db, mine, cards, forms, enabled)
         fun songs(of: List<SiteArtist>?, theirs: (Db, String) -> List<SiteHit>): List<SiteHit> =
             of?.firstOrNull { !it.part && it.score >= SearchLimits.STRONG }?.let { theirs(db, it.slug) }.orEmpty()
         val lacuerda = songs(kept?.lcArtists) { d, slug -> LaCuerda.lacuerdaSongs(d, slug) }
@@ -168,8 +171,10 @@ internal class Found(
         val index = ug?.let { Search.artistSongs(db, it.artistKey, limit = most).first }.orEmpty()
         val held = HashSet(ug?.let { Search.artistSongKeys(db, it.artistKey) }.orEmpty())
         (lacuerda + harptabs).mapTo(held) { it.titleKey }
+        val (library, tabbed) = rows.rows(
+            Search.libraryByArtist(mine, q, ug?.artistKey).map { LibraryHit(it, 100.0, "artist") }, index.map { hitJson(db, it) })
         return obj(
-            "index" to rows.rows(emptyList(), index.map { hitJson(db, it) }).second,
+            "library" to library, "index" to tabbed, "hint" to kept?.hint,
             "lacuerda" to rows.lacuerda(lacuerda), "harptabs" to rows.harptabs(harptabs), "songs" to held.size,
             "sites" to listOf("ug" to index, "lacuerda" to lacuerda, "harptabs" to harptabs)
                 .filter { it.second.isNotEmpty() }.map { it.first },

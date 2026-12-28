@@ -25,6 +25,7 @@ import io.github.danielhp95.caracole.server.jobs.PhoneKinds
 import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.TestParts
 import io.github.danielhp95.caracole.server.testing.bytes
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
 import kotlinx.serialization.json.JsonArray
@@ -287,6 +288,21 @@ class BackupRunnerTest {
             // The page as it was backed up, there again: served, as the restored record names it.
             File(test.libraryDir, sheet).writeBytes(backedUp)
             assertContentEquals(backedUp, test.get(address(sheet)).bytes)
+        }
+    }
+
+    /** A backup of before an update, restored after its Redraw: every page is owed, and drawn in this design, so the
+     * library page's card has no older sheet to ask about. */
+    @Test fun aBackupMadeInAnOlderDesignIsRestoredAskingForNoRedraw() {
+        val phone = phone()
+        phone.parts.database.writeBlocking { db -> db.kvSet(PagesDesign.DESIGN_KEY, (PagesDesign.VERSION - 1).toString()) }
+        assertEquals(Job.DONE, run(phone, phone.runner.backup(Backups.DAILY)).state)
+        phone.parts.database.writeBlocking { db -> PagesDesign.accept(db) }
+        assertEquals(Job.DONE, run(phone, phone.runner.restore(Backups.list(phone.parts.stateDir).single())).state)
+        PhoneRender(phone.parts.database, phone.parts.store.libraryDir, null, "0.1.0").renderStale({})
+        phone.parts.database.read { db ->
+            assertTrue(PagesDesign.hasPages(db), "every song passed over once")
+            assertEquals(null to false, PagesDesign.question(db) to PagesDesign.pending(db))
         }
     }
 

@@ -739,7 +739,8 @@ class PoliteClient:
             try:
                 resp = self._http.send(request)
                 break
-            except httpx.HTTPError as e:
+            except (httpx.HTTPError, httpx.InvalidURL, ValueError) as e:
+                # InvalidURL, ValueError: a redirect to no address a request can go to ("spotify:track:…")
                 self._log_request(request.method, str(request.url), type(e).__name__, seconds=perf_counter() - sent,
                                   error=type(e).__name__)
                 wait = self._connect_wait() if isinstance(e, httpx.ConnectError) else None

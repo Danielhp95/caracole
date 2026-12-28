@@ -325,6 +325,7 @@ class MainActivity : Activity() {
         PageMessages.taker = ::sayOnPage
         if (!shown && origin != null) showLibrary()
         if (pageReady) PageMessages.sayKept()  // a share's answer nothing else could say (notifications refused)
+        cataloguesFlow?.closeAnswered()
         if (settingsOver) {
             settingsOver = false
             checkLibrary(unasked = false)

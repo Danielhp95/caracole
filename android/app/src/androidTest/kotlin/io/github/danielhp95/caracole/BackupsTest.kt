@@ -131,7 +131,7 @@ class BackupsTest {
                 val rows = screen.findViewById<ViewGroup>(R.id.backups_list).children.map { it as BoxRow }.toList()
                 assertEquals(backups.map { "${names.getValue(it.label!!)} · ${size(it.size)}" }, rows.map { "${it.line}" })
                 assertTrue("${rows.first().name}", Regex("Today, \\d\\d:\\d\\d").matches("${rows.first().name}"))
-                assertEquals("${backups.size} · ${size(backups.sumOf { it.size })}",
+                assertEquals("${backups.size} · ${size(Backups.takes(backups))}",
                              "${screen.findViewById<TextView>(R.id.backups_count).text}")
                 assertEquals("Back up now", "${row(R.id.backup_now_row).name}")
                 assertEquals("Last one t" + "${rows.first().name}".drop(1), "${row(R.id.backup_now_row).line}")
@@ -326,6 +326,52 @@ class BackupsTest {
             }
             waitUntil("its row gone", 10_000) { name !in listed(scenario) }
             assertTrue(Backups.list(phone.parts.stateDir).none { it.file.name == name })
+        }
+    }
+
+    /** Back up now, then a Restore, each asked as the screen turns: the screen that comes back says how it goes and how
+     * it ended, and lists what it made, both awaited in the process's own scope as a take-in is. */
+    @Test fun aBackupAndARestoreAskedAsTheScreenTurnsAreSaidAndListedByTheScreenThatComesBack() {
+        seed("Matador", "e|-2-4-5-|".toByteArray())
+        val phone = Caracole.phone(context)
+        fun files() = Backups.list(phone.parts.stateDir).map { it.file.name }
+        // A job ahead of each holds the queue's worker, so it is still to come as the screen turns.
+        fun held(): CountDownLatch = CountDownLatch(1).also { release ->
+            phone.queue.submit(JobSpec(title = "ahead", key = "ahead:${System.nanoTime()}", kind = "test", stages = emptyList(),
+                                       run = { release.await(60, TimeUnit.SECONDS) }))
+        }
+        val before = files()
+        var release = held()
+        try {
+            ActivityScenario.launch(BackupsActivity::class.java).use { scenario ->
+                waitUntil("the backups listed", 30_000) { listed(scenario) == before }
+                onActivity(scenario) { it.findViewById<Button>(R.id.backup_now).performClick() }
+                scenario.recreate()
+                waitUntil("the backup on its way said by the screen that came back", 10_000) {
+                    status(scenario) == context.getString(R.string.backup_working)
+                }
+                assertFalse(onActivity(scenario) { it.findViewById<Button>(R.id.backup_now).isEnabled })
+                release.countDown()
+                waitUntil("the backup said", 60_000) { status(scenario) == context.getString(R.string.backup_done) }
+                waitUntil("the backup listed", 10_000) { listed(scenario) == files() && files().first() !in before }
+
+                val backup = Backups.list(phone.parts.stateDir).first()
+                release = held()
+                onActivity(scenario) {
+                    it.window.decorView.findViewWithTag<Button>(BackupsActivity.RESTORE_TAG + backup.file.name).performClick()
+                }
+                waitUntil("the restore asked first", 10_000) { onActivity(scenario) { it.asked?.isShowing == true } }
+                onActivity(scenario) { it.asked!!.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+                scenario.recreate()
+                release.countDown()
+                val restored = "Restored the library of ${BackupRunner.date(backup.at)}"
+                waitUntil("the restore said by the screen that came back", 60_000) { status(scenario) == restored }
+                waitUntil("the way back listed", 10_000) {
+                    listed(scenario) == files() && files().any { it.startsWith(Backups.BEFORE_RESTORE) }
+                }
+            }
+        } finally {
+            release.countDown()
         }
     }
 

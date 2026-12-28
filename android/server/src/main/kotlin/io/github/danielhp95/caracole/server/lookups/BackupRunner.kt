@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.server.jobs.Job
 import io.github.danielhp95.caracole.server.jobs.JobContext
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.jobs.PhoneKinds
+import io.github.danielhp95.caracole.viewer.render.PagesDesign
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -46,8 +47,8 @@ import java.time.ZoneId
  * backup's name ([takenIn]).
  *
  * [backup] and [restore] are the jobs the app queues (BackupsActivity, BackupWorker): jobs of the phone's own, whose
- * lines are PhoneKinds' words (JobViews), each run by this runner as its command line says; Try again runs one again
- * while the app runs (one read back from the history after a restart has nothing to run, as the render job's).
+ * lines are PhoneKinds' words (JobViews), each run by this runner as its command line says; Try again runs one again,
+ * after a restart too (Phone.remade).
  */
 class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { Instant.now() },
                    private val zone: ZoneId = ZoneId.systemDefault()) : CommandRunner {
@@ -186,9 +187,12 @@ class BackupRunner(val parts: PhoneParts, private val clock: () -> Instant = { I
         fun date(at: Instant, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
             Dates.said(at, now, zone)
 
-        /** The phone's pages owed again, every song's: its record of each forgotten, and the build's. */
+        /** The phone's pages owed again, every song's: its record of each forgotten, and the build's; and the design the
+         * backup's were drawn in, with its Not now, as the render job draws them all in this one (PagesDesign.settle):
+         * nothing is left for the library page to ask. */
         fun owePages(db: Db) {
-            db.execute("DELETE FROM kv WHERE key = ? OR key GLOB ?", RenderNames.BUILD_KEY, "render:[0-9]*${RenderNames.PHONE_KV}")
+            db.execute("DELETE FROM kv WHERE key IN (?, ?, ?) OR key GLOB ?", RenderNames.BUILD_KEY, PagesDesign.DESIGN_KEY,
+                       PagesDesign.DECLINED_KEY, "render:[0-9]*${RenderNames.PHONE_KV}")
         }
     }
 }

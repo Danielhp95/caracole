@@ -1,6 +1,7 @@
 package io.github.danielhp95.caracole.server.routes
 
 import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.http.GetAnswer
 import io.github.danielhp95.caracole.server.http.LibraryName
@@ -39,11 +40,13 @@ import java.time.Instant
  * line in the Requests tab (or its job to the page's script). Fetch them, `POST /versions/keep-more`, is LookupRoutes'.
  * Every refusal is versions_routes.py's, in its words; the phone writes no overrides itself: the runner does.
  * vectors/web/versions_routes.jsonl holds each page and post to caracole serve's (ChoicesReplay). [jobOf] is the
- * queue's job by its id (a test's stand-in), [clock] the time a job's view is read at.
+ * queue's job by its id (a test's stand-in), [clock] the time a job's view is read at, [mirror] the copy of the
+ * computer's pages, whose viewers are asked from as the phone's own are.
  */
 class VersionsRoutes(val parts: PhoneParts, private val csrf: String,
                      private val jobOf: (Int) -> Job? = parts.queue::job,
-                     private val clock: () -> Instant = Instant::now) : RouteModule {
+                     private val clock: () -> Instant = Instant::now,
+                     private val mirror: () -> Mirror? = { ExportRoutes.mirrorOf(parts.cards) }) : RouteModule {
     override val routes: List<Route> = listOf(
         Route("GET", "/versions", "a sheet's version (sheet, tab, do), and how its request goes (job)",
               get = GetAnswer { page(it.target) }),
@@ -61,16 +64,18 @@ class VersionsRoutes(val parts: PhoneParts, private val csrf: String,
         if (doing !in VersionsPage.DOINGS) {
             throw Refused(400, "Not a version", "The address doesn't say what to do with the version.")
         }
-        val asked = params["job"]
-        if (asked != null && !Choices.digits(asked, 11)) throw Choices.NOT_AN_ADDRESS
+        // The request first, then what the song keeps: one that ends in between is shown running, and the page looks
+        // again. The other way round, its work would go unseen, and the page would say for good that it did nothing
+        val followed = Choices.job(params["job"], jobOf)
         val rank = parts.config().rank
+        val mirror = mirror()
         return parts.database.read { db ->
             val what = VersionsPage.asked(db, { LookupForms.overrides(db) }, rank, params["sheet"].orEmpty(),
-                                          params["tab"].orEmpty(), doing)
-            val job = Choices.job(asked, jobOf)?.takeIf {
+                                          params["tab"].orEmpty(), doing, mirror, followed)
+            val job = followed?.takeIf {
                 it.key == what.song.key && VersionsPage.runs(it, VersionsPage.steps(doing, what))
             }  // another request's: not this page's to show
-            VersionsPage.page(db, doing, what, job, csrf, name())
+            VersionsPage.page(db, doing, what, job, csrf, name(), mirror)
         }
     }
 
@@ -88,11 +93,12 @@ class VersionsRoutes(val parts: PhoneParts, private val csrf: String,
                 val song = LookupForms.song(db, id).also { LookupForms.sameSong(it, form) }
                 VersionsPage.askedSong(db, overrides, rank, song, tab, doing)
             } else {
-                VersionsPage.asked(db, { LookupForms.overrides(db) }, rank, form["sheet"].orEmpty(), tab, doing)
+                VersionsPage.asked(db, { LookupForms.overrides(db) }, rank, form["sheet"].orEmpty(), tab, doing, mirror())
             }
         }
-        VersionsPage.cant(doing, asked)?.let { throw Refused(409, "Nothing to do", it) }
-        LookupForms.notIgnored(asked.song, parts.database.read { db -> LookupForms.overrides(db) })
+        val link = if (bySong) null else VersionsPage.leads(asked.song, asked.back)
+        VersionsPage.cant(doing, asked)?.let { throw Refused(409, "Nothing to do", it, link = link) }
+        asked.ignored?.let { throw Refused(409, "Ignored", it, link = link) }
         val song = asked.song
         val spec = LookupForms.spec(VersionsPage.title(doing, song), song.key, VersionsPage.steps(doing, asked),
                                     display = song.display, fetching = true)

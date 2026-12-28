@@ -24,12 +24,13 @@ which the replay loads into a fresh database for each case that writes.
   the picker's choices, of the song's own candidates or of ``cands`` (a song not found's search hits);
 - ``{"fn": "GET /review", "case", "target", "out"}``: the picker's page (``review_routes.picker``, its song read
   from ``target``'s query as the route reads it), the form token ``CSRF`` and the library named ``NAME`` with the
-  phone's badge (``library_name.LibraryName(NAME, "Phone")``): a refusal, ``{status, title, message}``, or ``{status,
-  html}``, the page with its style (``pages.PAGE_STYLE``, the message page's, which ``message.json`` names)
-  left out, ``<style></style>``;
-- ``{"fn": "POST /review", "case", "form": [[name, value], ...], "busy", "full", "out"}``: the form posted to
+  phone's badge (``library_name.LibraryName(NAME, "Phone")``): a refusal, ``{status, title, message, link}`` (``link``,
+  where its page leads, or null), or ``{status, html}``, the page with its style (``pages.PAGE_STYLE``, the message
+  page's, which ``message.json`` names) left out, ``<style></style>``;
+- ``{"fn": "POST /review", "case", "form": [[name, value], ...], "busy", "full", "before", "out"}``: the form posted to
   ``review_routes.review`` over the library, to a fresh queue that runs nothing (``busy``: a request of the song's
-  waits in it already; ``full``: one that holds no job), the answer a refusal or ``{status, location, job: {title,
+  waits in it already; ``full``: one that holds no job), after the picks ``before`` posted in the same form (``pick``'s
+  value alone; one job in all), the answer a refusal or ``{status, location, job: {title,
   key, steps: [[label, [args]]], fetching, display}, phone_steps}``. ``phone_steps`` are the phone's commands for the
   job: the same ``caracole review``, and, for a pick with Fetch it now, the lookup Fetch now queues
   (``library_routes.fetch``'s ``lookup_steps`` of the song) in place of caracole serve's ``caracole fetch --song`` and
@@ -313,6 +314,10 @@ def rules(cfg, conn: sqlite3.Connection, songs: dict[str, Any]) -> list[dict[str
 # --- the routes ----------------------------------------------------------------------------------------------------
 
 
+def _refusal(e) -> dict[str, Any]:
+    return {"status": e.status, "title": e.title, "message": e.message, "link": list(e.link) if e.link else None}
+
+
 def picks(cfg, songs: dict[str, Any]) -> list[dict[str, Any]]:
     """GET /review: each song's picker, and every refusal."""
     from caracole.web import pages, review_routes
@@ -327,7 +332,7 @@ def picks(cfg, songs: dict[str, Any]) -> list[dict[str, Any]]:
         try:
             response = route.answer(app, Request("GET", target, {}))
         except Refused as e:
-            said: dict[str, Any] = {"status": e.status, "title": e.title, "message": e.message}
+            said = _refusal(e)
         else:
             html = response.body.decode("utf-8")
             assert html.count(pages.PAGE_STYLE) == 1
@@ -348,8 +353,8 @@ def picks(cfg, songs: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
-def _posted(cfg, conn, case: str, form: list[tuple[str, str]], *, busy: bool = False,
-            full: bool = False) -> dict[str, Any]:
+def _posted(cfg, conn, case: str, form: list[tuple[str, str]], *, busy: bool = False, full: bool = False,
+            before: tuple[str, ...] = ()) -> dict[str, Any]:
     from caracole.songs import find_song
     from caracole.web import review_routes
     from caracole.web.jobs import lookup_steps, review_steps
@@ -361,10 +366,12 @@ def _posted(cfg, conn, case: str, form: list[tuple[str, str]], *, busy: bool = F
         song = conn.execute("SELECT key, artist, title FROM songs WHERE id = ?", (int(asked["song"]),)).fetchone()
         app.queue.submit(f"Add {song[1]} - {song[2]}", song[0], [("Adding to the library",
                                                                  ("add", "--", song[1], song[2]))])
+    for pick in before:
+        review_routes.review(app, asked | {"pick": pick})
     try:
         response = review_routes.review(app, asked)
     except Refused as e:
-        said: dict[str, Any] = {"status": e.status, "title": e.title, "message": e.message}
+        said = _refusal(e)
     else:
         answered = ("Pick ", "None of these", "Drop the review")
         jobs = [j for j in app.queue.snapshot() if j.title.startswith(answered)]
@@ -384,7 +391,7 @@ def _posted(cfg, conn, case: str, form: list[tuple[str, str]], *, busy: bool = F
                         "display": job.display},
                 "phone_steps": phone}
     return {"fn": "POST /review", "case": case, "form": [list(f) for f in form], "busy": busy, "full": full,
-            "out": said}
+            "before": list(before), "out": said}
 
 
 def answers(cfg, conn, songs: dict[str, Any]) -> list[dict[str, Any]]:
@@ -466,6 +473,17 @@ def answers(cfg, conn, songs: dict[str, Any]) -> list[dict[str, Any]]:
                                                            ("shown", shown), ("fetch", "1")], busy=True))
     a(_posted(cfg, conn, "a full queue", [("song", s(creep.id)), ("pick", "radiohead/creep"), ("shown", shown)],
               full=True))
+    # an answer given twice, and another after it
+    for pick in ("radiohead/creep", "none", "drop"):
+        a(_posted(cfg, conn, f"{pick}, tapped twice", [("song", s(creep.id)), ("pick", pick), ("shown", shown),
+                                                       ("fetch", "1")], before=(pick,)))
+    a(_posted(cfg, conn, "another pick while one waits", [("song", s(creep.id)), ("pick", "radiohead/creep-acoustic"),
+                                                          ("shown", shown), ("fetch", "1")], before=("radiohead/creep",)))
+    a(_posted(cfg, conn, "a page of the song's own", [("song", s(creep.id)), ("identity", creep.key),
+                                                      ("pick", "drop"), ("shown", shown)]))
+    a(_posted(cfg, conn, "a page of another song's, its id given again", [("song", s(creep.id)),
+                                                                          ("identity", persiana.key), ("pick", "drop"),
+                                                                          ("shown", shown)]))
     return out
 
 
@@ -747,6 +765,19 @@ def test_the_cases_meet_what_they_name(made):
                          ("an ignored song", 409), ("a request of the song's waits", 409), ("a full queue", 503),
                          ("a search with nothing to show", 409), ("a review with no candidates", 409)):
         assert posts[case]["status"] == status, case
+    for case in ("radiohead/creep, tapped twice", "none, tapped twice", "drop, tapped twice"):
+        assert posts[case]["status"] == 303 and posts[case]["location"] == "/#tab=requests&job=1", case
+    assert posts["another pick while one waits"]["link"] == ["/#tab=requests&job=1", "See its request"]
+    assert posts["a page of the song's own"]["status"] == 303
+    assert posts["a page of another song's, its id given again"]["status"] == 409
+    song = {r["song"]: n for n, r in enumerate((r for r in made if r["fn"] == "caracole.review.candidates_of"), 1)}
+    creep = song["radiohead/creep"]
+    assert posts["the candidates changed"]["link"] == [f"/review?song={creep}", "Pick again"]
+    for case, title in (("the picker of Wonderwall", "oasis/wonderwall"), ("the picker of Qqqq Jjjj", "zyxwv/qqqq-jjjj"),
+                        ("the picker of Bohemian Rhapsody", "queen/bohemian-rhapsody")):
+        assert pages[case]["link"] == [f"/#song={song[title]}", "Back to the song"], case
+    assert 'name="identity" value="radiohead/creep"' in pages["the picker of Creep"]["html"]
+    assert f'<a class="close" href="/#song={creep}"' in pages["the picker of Creep"]["html"]
     commands = _by(made, "caracole review")
     alias = commands["a pick of another artist's: its [alias], the artist's songs matched again"]
     assert alias["code"] == 0 and any(r["tbl"] == "alias" and r["key"] == "soda" for r in alias["overrides"])
