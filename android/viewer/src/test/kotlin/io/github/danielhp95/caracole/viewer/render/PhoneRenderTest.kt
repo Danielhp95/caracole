@@ -500,6 +500,9 @@ class PhoneRenderTest {
         before.afterSync()
         assertEquals("the computer's are older too: asked", PagesDesign.Question(1, PagesDesign.VERSION),
                      database.read { db -> PagesDesign.question(db) })
+        // synced in the middle of the computer's Redraw: a page it hasn't come to is older yet
+        PhoneRender(database, library, mirror(database, later = UNTAGGED), "0.1.0").afterSync()
+        assertTrue(database.read { db -> PagesDesign.pending(db) })
         // the computer's sheets redrawn there, then synced: each page the phone shows is of this design
         PhoneRender(database, library, mirror(database), "0.1.0").afterSync()
         assertFalse(database.read { db -> PagesDesign.pending(db) })
@@ -528,15 +531,17 @@ class PhoneRenderTest {
     }
 
     /** A mirror holding the song's sheet.html at its unit's digest now, as a sync leaves one: [page], by default a
-     * page of this design. */
+     * page of this design; [later], where given, its auto sheet's page, listed after. */
     private fun mirror(database: Database, page: String = "<!doctype html>\n<html>\n<head>\n" +
-        "<meta name=\"caracole-pages\" content=\"${PagesDesign.VERSION}\">\n</head>computer's"): Mirror {
+        "<meta name=\"caracole-pages\" content=\"${PagesDesign.VERSION}\">\n</head>computer's",
+                       later: String? = null): Mirror {
         val mirror = Mirror(tmp.newFolder())
         mirror.blobs.mkdirs()
         val unit = database.read { db -> RenderNames.unitOf(Songs.byId(db, 1)!!.key) }
         val digest = database.read { db -> Units.digestOf(db, unit)!! }
-        val files = listOf(Triple("Soda Stereo/De Música Ligera/sheet.html", page, unit),
-                           Triple("index.html", "<!doctype html>start", null))
+        val files = listOfNotNull(Triple("Soda Stereo/De Música Ligera/sheet.html", page, unit),
+                                  later?.let { Triple("Soda Stereo/De Música Ligera/sheet (auto).html", it, unit) },
+                                  Triple("index.html", "<!doctype html>start", null))
         val entries = files.map { (path, content, of) ->
             val bytes = content.toByteArray()
             File(mirror.blobs, MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) })

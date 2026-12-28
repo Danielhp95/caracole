@@ -185,13 +185,14 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
     fun takeDesign() {
         val taken = database.read { db ->
             if (!PagesDesign.pending(db)) return@read false
-            val pages = mirror?.manifest()?.entries.orEmpty().filter { it.isPage && it.unit != null }
-            if (pages.isEmpty() || pages.any { mirroredDesign(it.path) < PagesDesign.VERSION }) return@read false
+            val pages = mirror?.manifest()?.entries.orEmpty().filter { it.isPage && it.unit != null }.map { it.path }
+            // a file opened for each design read: the first page's alone, until each song drawn here is served
+            if (pages.isEmpty() || mirroredDesign(pages.first()) < PagesDesign.VERSION) return@read false
             val served = served(1)
             drawnHere(db).all { song ->
                 val unit = RenderNames.unitOf(song.key)
                 Units.digestOf(db, unit) in served[unit].orEmpty()
-            }
+            } && pages.none { mirroredDesign(it) < PagesDesign.VERSION }
         }
         if (taken) database.writeBlocking { db -> PagesDesign.accept(db) }
     }
