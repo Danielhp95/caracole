@@ -112,10 +112,11 @@ object SheetPage {
         val body = body(sheet, title, read.key, read.origin, i.pdf, tuning, export = i.export, guitar = i.guitar.isNotEmpty() && !listsGuitar(i.kinds),
                         names = names, pdfTraditional = i.pdfTraditional, credit = i.video != null, model = i.model) +
             Inline.jsonBlock("song", JsonObject(data)) +
-            (if (names != null) Inline.jsonBlock("song-names", PageData.names(names)) else "")
+            (if (names != null) Inline.jsonBlock("song-names", PageData.names(names)) else "") +
+            PageConstants.RECORDING_PLACE // empty: the computer alone fills it, as it sends the page
         return page(pageTitle, body, ViewerAssets.styles(ViewerAssets.Page.SHEET),
                     ViewerAssets.scripts(ViewerAssets.Page.SHEET), names,
-                    ViewerAssets.headScripts(ViewerAssets.Page.SHEET))
+                    ViewerAssets.headScripts(ViewerAssets.Page.SHEET), media = true)
     }
 
     /** _with_chart: [sung] with an auto sheet's chart rows timed bar by bar (Sung.chartLines of [chartTiming]); [sung]
@@ -198,10 +199,11 @@ object SheetPage {
     fun isChinese(cho: String): Boolean = ViewerPinyin.isChinese(SheetView.drawnLines(Sheets.parse(cho)))
 
     /** _page: a whole page, [title] in its head with the icon, [styles], then [headScripts], the policy allowing them
-     * and [scripts] by their hashes; [body]; then the scripts. */
+     * and [scripts] by their hashes, and with [media] sound from the page's own server; [body]; then the scripts. */
     fun page(title: String, body: String, styles: List<String>, scripts: List<String>,
-             names: Map<String, Map<String, String>>? = null, headScripts: List<String> = emptyList()): String =
-        PageFrame.page(title, body, styles, scripts, names, headScripts)
+             names: Map<String, Map<String, String>>? = null, headScripts: List<String> = emptyList(),
+             media: Boolean = false): String =
+        PageFrame.page(title, body, styles, scripts, names, headScripts, media)
 
     /** _read_song: the sheet read, its key and where that came from, and its data, with `tuningName`, the tuning its
      * notes name (Sheets.splitPreamble, the PDF's rule), when they name one. */

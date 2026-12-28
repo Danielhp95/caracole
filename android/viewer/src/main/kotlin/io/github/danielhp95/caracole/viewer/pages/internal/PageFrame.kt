@@ -12,13 +12,14 @@ import io.github.danielhp95.caracole.core.web.Inline
  */
 internal object PageFrame {
     /** _page: [title] marked as a name [names] convert, [styles] then [headScripts] in the head, [scripts] after
-     * [body], each allowed by its hash, the scripts in the page's order. */
+     * [body], each allowed by its hash, the scripts in the page's order; with [media], sound from the page's own
+     * server too. */
     fun page(title: String, body: String, styles: List<String>, scripts: List<String>, names: Names? = null,
-             headScripts: List<String> = emptyList()): String {
+             headScripts: List<String> = emptyList(), media: Boolean = false): String {
         val policy = "default-src 'none'; " +
             "script-src ${(headScripts + scripts).joinToString(" ") { Inline.sha256Source(it) }}; " +
-            "style-src ${styles.joinToString(" ") { Inline.sha256Source(it) }}; img-src data:; base-uri 'none'; " +
-            "form-action 'none'"
+            "style-src ${styles.joinToString(" ") { Inline.sha256Source(it) }}; img-src data:; " +
+            (if (media) "media-src 'self'; " else "") + "base-uri 'none'; form-action 'none'"
         val size = body.length + styles.sumOf { it.length + 16 } + (headScripts + scripts).sumOf { it.length + 18 } +
             2048
         return buildString(size) {

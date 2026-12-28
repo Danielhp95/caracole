@@ -31,6 +31,7 @@ internal object PageConstants {
     val EXPORT_ASK: String by lazy { text("_EXPORT_ASK") }
     val CONTROLS: String by lazy { text("_CONTROLS") }
     val SHEET_CONTROLS: String by lazy { text("_SHEET_CONTROLS") }
+    val RECORDING_PLACE: String by lazy { text("RECORDING_PLACE") }
     val NOTHING: String by lazy { text("_NOTHING") }
 
     /** page.PAGES_VERSION: the sheets' design, which every page's head says (PageFrame), and the bytes of a page it is

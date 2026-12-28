@@ -9,8 +9,8 @@ The data, ``tests/conformance/data/caracole/viewer/page.json`` (caracole/viewer/
 ``ViewerData.table("page")``; ``viewer_corpus.data_json``), page.py's HTML and its constants under their own names,
 never retyped: ``LIBRARY_PAGE``, ``CREDIT_URL``, ``_TEMPO_FACT``, ``_MODEL_FACT``, ``_VIDEO_FACT``, ``_VERSIONS``, ``_VERSION_LIST``,
 ``_GUITAR_AFTER``, ``_GUITAR_ROW`` (``_with_guitar`` puts it after All chord shapes, once), ``_EXPORT_ROW``,
-``_EXPORT_ASK``, ``_CONTROLS``, ``_SHEET_CONTROLS`` (the sheet's: the export row and its question), ``_NOTHING`` (the
-header of a page whose policy can't be read), ``PAGES_VERSION`` (the sheets' design, which every page's head says) and
+``_EXPORT_ASK``, ``_CONTROLS``, ``_SHEET_CONTROLS`` (the sheet's: the export row and its question), ``RECORDING_PLACE``
+(a sheet's empty place for its song's recording), ``_NOTHING`` (the header of a page whose policy can't be read), ``PAGES_VERSION`` (the sheets' design, which every page's head says) and
 ``PAGES_HEAD`` (the bytes a page's design is read in); ``credit_notice``, chords-db's notice as the footer prints it
 (``_credit_notice()``); and ``patterns``: ``_META_POLICY`` and ``_PAGES_TAG`` (bytes patterns, written as their ASCII
 text: the phone runs them over the page's bytes read as Latin-1, one character a byte) and ``_HEADER_TEXT``, as Python
@@ -45,7 +45,7 @@ a mark, or null), ``{"chords": [int or string, …]}``, ``{"text": …}``, ``{"t
 - ``facts_html(key, [[origin, capo, tuning, chords, suffix, tempo, model, video], …])``: the song's facts' HTML for
   each (``key`` null for a sheet with none, ``tuning`` null for one whose notes name none, one of ``TUNINGS``;
   ``tempo`` and ``model`` null for a sheet that says none, ``model`` one of ``MODELS``);
-- ``_footer(links)``, ``_page(title, body, styles, scripts, names, head_scripts)``: their HTML;
+- ``_footer(links)``, ``_page(title, body, styles, scripts, names, head_scripts, media)``: their HTML;
 - ``viewer_csp(page)``: ``page`` as ``{"base64": …}`` (a page's head, its hashes one stand-in), the header;
 - ``shown_html(chords, pre, sections)`` (this module's): ``_preamble_html(pre, chords)`` (null for no ``pre``) and
   ``_section_html(section, chords)`` of each section, as ``page._sheet_html`` joins them: the sheet as
@@ -120,8 +120,8 @@ WORDS_EVERY = (12, 4)  # of the sheets' texts, one in this many ASCII ones, one 
 SHOWN_SKIPPED = ("qualities", "catalogue")  # tags whose sheets show nothing the others don't
 # The constants of page.py the phone reads, in this order.
 CONSTANTS = ("LIBRARY_PAGE", "CREDIT_URL", "_TEMPO_FACT", "_MODEL_FACT", "_VIDEO_FACT", "_VERSIONS", "_VERSION_LIST", "_GUITAR_AFTER",
-             "_GUITAR_ROW", "_EXPORT_ROW", "_EXPORT_ASK", "_CONTROLS", "_SHEET_CONTROLS", "_NOTHING", "PAGES_VERSION",
-             "PAGES_HEAD")
+             "_GUITAR_ROW", "_EXPORT_ROW", "_EXPORT_ASK", "_CONTROLS", "_SHEET_CONTROLS", "RECORDING_PLACE", "_NOTHING",
+             "PAGES_VERSION", "PAGES_HEAD")
 # build_viewer's keywords and their defaults: a record's kw holds the others alone.
 DEFAULTS: dict[str, Any] = {"key": None, "key_source": None, "transpose": 0, "start": None, "pdf": None,
                             "export": True, "versions": None, "guitar": (), "harmonica": (), "pdf_traditional": None,
@@ -535,15 +535,16 @@ def parts_records() -> list[dict[str, Any]]:
                                 for origin, capo, tuning, chords, suffix, tempo, model, video in cases]})
     for links in ("", page.pdf_line([("sheet.pdf", "PDF", "sheet (Traditional).pdf")])):
         records.append({"fn": P + "_footer", "args": [links], "out": page._footer(links)})
-    frames = [("Song · Artist", "<p>x</p>\n", ("a{}",), ("1", "2"), None, ()),
-              ("A <b> & \"c\"", "", ("a{}", "b{color:red}"), (), None, ("0",)),
+    frames = [("Song · Artist", "<p>x</p>\n", ("a{}",), ("1", "2"), None, (), False),
+              ("A <b> & \"c\"", "", ("a{}", "b{color:red}"), (), None, ("0",), True),
               ("斑马 · 宋冬野", "<div>\n</div>\n", ("é{}",), ("console.log('ü')",),
-               page.names_table(True, ["斑马", "宋冬野", "斑马 · 宋冬野"]), ("let ü = 1;", "2")),
-              ("Untitled", "body", (), ("",), {"simplified": {}, "traditional": {"Untitled": "x"}}, ())]
-    for title, body, styles, scripts, names, head in frames:
-        records.append({"fn": P + "_page", "args": [title, body, list(styles), list(scripts), names, list(head)],
+               page.names_table(True, ["斑马", "宋冬野", "斑马 · 宋冬野"]), ("let ü = 1;", "2"), True),
+              ("Untitled", "body", (), ("",), {"simplified": {}, "traditional": {"Untitled": "x"}}, (), False)]
+    for title, body, styles, scripts, names, head, media in frames:
+        records.append({"fn": P + "_page",
+                        "args": [title, body, list(styles), list(scripts), names, list(head), media],
                         "out": page._page(title, body, styles=styles, scripts=scripts, names=names,
-                                          head_scripts=head)})
+                                          head_scripts=head, media=media)})
     for raw in _csp_inputs():
         records.append({"fn": P + "viewer_csp", "args": [{"base64": base64.b64encode(raw).decode("ascii")}],
                         "out": page.viewer_csp(raw)})

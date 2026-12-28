@@ -231,6 +231,10 @@ PAGES_VERSION = 20  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # harmonica page's More say that a double tap beside the song hides the controls (2026-12-20); 20: a glyph a meaning:
 # Scroll two chevrons down, no longer Export PDF's arrow onto a line; the versions list's Guitar Pro file, text tab and
 # game tab each a glyph of its own, no longer one guitar (2026-12-20)
+# A sheet's empty place for its song's recording, the block ``recording`` (viewer/player.js reads it): caracole serve
+# fills it as it sends the page (web/recording.py), so nothing of a recording is ever in the library, and a page opened
+# from its file, or in the app's copy, finds null there and offers no Play.
+RECORDING_PLACE = json_block("recording", None)
 PAGES_HEAD = 8192  # the bytes of a page its design is read in, at most: the tag is in the head's first lines
 _PAGES_TAG = re.compile(rb'<meta name="caracole-pages" content="([1-9][0-9]{0,8})">')
 
@@ -448,6 +452,8 @@ def build_viewer(
     with no chord heard, the data has none. With it, the sheet's chart rows (its lines of chords alone) are timed bar
     by bar in ``sung`` too (``_with_chart``: ``sung.chart_lines`` of merge.py ``chart_rows``), where the layout run
     again writes them as the sheet does, so that a sheet of a chart alone has a ``sung`` of its own.
+    Last comes the empty place for the song's recording (``RECORDING_PLACE``), and the page's policy lets it load
+    sound from the server that sent it (``_page``'s ``media``).
     """
     sheet, song_key, origin, data = _read_song(cho, key, key_source, transpose)
     data["start"] = start
@@ -484,11 +490,12 @@ def build_viewer(
         _body(sheet, title, song_key, origin, pdf, tuning=data.get("tuningName"), export=export,
               guitar=bool(guitar) and not lists_guitar(kinds), names=names, pdf_traditional=pdf_traditional,
               credit=video is not None, model=model)
-        + json_block("song", data) + (json_block("song-names", names) if names else ""),
+        + json_block("song", data) + (json_block("song-names", names) if names else "") + RECORDING_PLACE,
         styles=(style,),
         scripts=(_sound(), _overlay(), _instruments(), _winds(), _handpan(), _layers(), _kinds(), _hold(), script),
         names=names,
         head_scripts=(_screen(),),
+        media=True,
     )
 
 
@@ -597,15 +604,17 @@ _NOTHING = "sandbox; default-src 'none'; base-uri 'none'; form-action 'none'"
 
 
 def _page(title: str, body: str, *, styles: tuple[str, ...], scripts: tuple[str, ...],
-          names: Mapping[str, Mapping[str, str]] | None = None, head_scripts: tuple[str, ...] = ()) -> str:
+          names: Mapping[str, Mapping[str, str]] | None = None, head_scripts: tuple[str, ...] = (),
+          media: bool = False) -> str:
     """A whole page, sheet.html or songbook.html: its head (its design, ``pages_meta``; ``title``, the icon, the stylesheets, then
     ``head_scripts``, which run before the body is read, and the policy that allows exactly them and the scripts, an
     image from a data: URI, the icon, and nothing to load, no form to send, no base to change), ``body``, then the
     scripts, which run once the page is read, in their order. The policy names the scripts in the page's order, the
-    head's first. The title is marked as a name the page's ``names`` convert (``zh_attr``)."""
+    head's first; with ``media`` it lets the page load sound from where the page itself came from. The title is marked as a name the page's ``names`` convert (``zh_attr``)."""
     policy = (
         f"default-src 'none'; script-src {' '.join(map(sha256_source, head_scripts + scripts))}; "
-        f"style-src {' '.join(map(sha256_source, styles))}; img-src data:; base-uri 'none'; form-action 'none'"
+        f"style-src {' '.join(map(sha256_source, styles))}; img-src data:; "
+        f"{"media-src 'self'; " if media else ''}base-uri 'none'; form-action 'none'"
     )
     # One join, so the page is copied once: its script and stylesheet alone are some 66 kB.
     return "".join((
