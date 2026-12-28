@@ -354,6 +354,10 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - The recording is an extra: whatever goes wrong with it is logged and the page sent as written.
   - test_web_recording.py; the phone's `Recordings` and viewer.follow's `Recorded` are held to it by
     vectors/web/recording.jsonl (test_conformance_recording.py, a scene a page).
+- **mp3.py**: a sheet gets an MP3 with an MP4's head, its bytes otherwise the file's (`song_audio`). An MP3 names no
+  frame's place, so a browser guesses after a jump, and the light stayed up to 0.75 s off in Chromium, 7 to 24 s in
+  Firefox. The card and the phone that copies it get the file itself. test_web_mp3.py (ffprobe reads every frame at its
+  time); the phone's `Mp3` is held to it by vectors/web/mp3.jsonl.
 - **follow.py** is what the page follows the recording by, from what was heard (`raw["heard"]`) and the page's own
   chords and lines: pure (no database, no file), so that test_web_follow.py tries it on beats of every kind.
   - The beats and bars are the sheet's (autochords/merge.py's grid and bar starts, called), each at the time it was

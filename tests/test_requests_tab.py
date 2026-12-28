@@ -45,12 +45,14 @@ def by_id(fed: dict) -> dict[int, dict]:
 # --- the six requests of the owner's mockup, as fake jobs -----------------------------------------------------
 
 
+NOW = datetime.now().astimezone().replace(hour=14, minute=3, second=0, microsecond=0)
+
+
 def today_at(hour: int, minute: int) -> datetime:
-    """A time of today in the server's local time zone."""
-    return datetime.now().astimezone().replace(hour=hour, minute=minute, second=0, microsecond=0)
+    """That time of ``NOW``'s day, which a run may outlast."""
+    return NOW.replace(hour=hour, minute=minute)
 
 
-NOW = today_at(14, 3)
 TODAY = f"{NOW.day} {NOW:%b}"  # today, as the Journal says a day (stamps.said)
 
 

@@ -10,6 +10,7 @@ import io.github.danielhp95.caracole.core.lookup.Clients
 import io.github.danielhp95.caracole.core.lookup.Pacing
 import io.github.danielhp95.caracole.core.lookup.SongPages
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
+import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.files.Recordings
@@ -22,14 +23,20 @@ import io.github.danielhp95.caracole.server.testing.TestApp
 import io.github.danielhp95.caracole.server.testing.header
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import java.io.File
+import java.util.Base64
 
 /** GET /audio/song on the phone (web/audio_routes.py's `song_audio`; tests/test_web_audio_play.py the computer's): a
  * song's recording, found by its record alone, whole or a range of it, for its card to play; nothing else. */
@@ -134,6 +141,29 @@ class AudioSongRouteTest {
         assertEquals(404, app.get(asked).status)
         file.delete()
         assertEquals(403, sheets(asked).status)
+    }
+
+    /** A browser that jumps in an MP3 guesses where it landed, and the light is wrong from there on (files/Mp3.kt). */
+    @Test fun `a sheets MP3 names every frames place and the cards is the file`() {
+        phone()
+        val mp3 = Corpus.records("web/mp3.jsonl").first { it.extra["file"] == JsonPrimitive("as LAME writes it, tagged") }
+        fun decoded(text: JsonElement) = Base64.getDecoder().decode(text.jsonPrimitive.content)
+        val data = decoded(mp3.extra.getValue("base64"))
+        val (head, begins) = mp3.out!!.jsonArray
+        val want = decoded(head) + data.copyOfRange(begins.jsonPrimitive.int, data.size)
+        val id = song(tmp.newFile("own.mp3").apply { writeBytes(data) }.path)
+        val song = app.database.read { db -> Songs.byId(db, id)!! }
+        val asked = "/audio/song?song=$id&key=${recordings.keyOf(song, recordings.playable(song)!!)}"
+        val whole = app.get(asked)
+        assertEquals(listOf(200, "audio/mp4"), listOf(whole.status, whole.header("Content-Type")))
+        assertContentEquals(want, bytes(whole))
+        val parts = want.indices.step(1000).map { app.get(asked, "range" to "bytes=$it-${it + 999}") }
+        assertEquals("bytes 1000-1999/${want.size}", parts[1].header("Content-Range"))
+        assertContentEquals(want, parts.fold(ByteArray(0)) { all, part -> all + bytes(part) })
+        assertEquals(416, app.get(asked, "range" to "bytes=${want.size}-").status)
+        val card = app.get("/audio/song?song=$id", "range" to "bytes=0-")
+        assertEquals("audio/mpeg", card.header("Content-Type"))
+        assertContentEquals(data, bytes(card))
     }
 
     @Test fun `a long file a multi range a number past a long and a 416 with no audio type`() {

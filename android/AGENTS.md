@@ -2221,6 +2221,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   followed (`heardIn`: its SHA-256 the auto version's `audio_sha16`, whoever heard it). Whatever goes wrong is logged
   and the page sent as written. vectors/viewer/follow.jsonl (`FollowReplay`, area `follow`), vectors/web/recording.jsonl
   (`RecordingReplay`, area `recording`), LibraryFilesTest.
+- A sheet gets an MP3 with an MP4's head (`Mp3`, web/mp3.py's twin), so that its clock is right after a jump; its card
+  gets the file itself. vectors/web/mp3.jsonl (`RecordingReplay`), AudioSongRouteTest.
 
 ### A sheet from an audio file on the phone
 

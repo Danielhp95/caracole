@@ -62,6 +62,7 @@ MODULES = (
     "azlyrics_fetch.py",
     "web/outcome.py", "web/status.py", "ireal_index.py", "search.py", "sites.py", "viewer/keyread.py",
     "viewer/sections.py", "viewer/colours.py", "web/follow.py", "web/recording.py",
+    "web/mp3.py",
 )
 
 
