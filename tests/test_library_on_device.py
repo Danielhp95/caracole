@@ -55,7 +55,7 @@ def laptop(tmp_path):
 def test_a_reload_keeps_on_device_and_its_tag_and_show_all_let_it_go(shelf, laptop):
     laptop.open(shelf.as_uri() + "#show=device")
     assert len(laptop.js(TITLES)) == 7
-    laptop.js("location.reload()")
+    laptop.leave("location.reload()")
     assert laptop.wait(f"{TITLES}.length === 7")
     assert laptop.js(TAGS) == ["On device"]
     laptop.click("#tags .tag")  # its ×
