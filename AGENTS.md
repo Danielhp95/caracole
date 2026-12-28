@@ -1292,7 +1292,9 @@ picks one).
     (`test_megalobiz_fetch.py::test_a_song_a_sync_removed_in_the_passs_pause_is_passed_over`,
     `test_youtube_fetch.py::test_a_song_a_lookup_kept_a_human_sheet_for_in_the_passs_pause_is_left_alone`), and the
     three lyrics passes `[lyrics]` too (lyrics.py `Turns`), keeping an answer of a turn a pick or a clear came in only
-    for a song still asked so;
+    for a song still asked so; YouTube `[youtube]` likewise, dropping what it downloaded for a song given another
+    recording, declined or removed in its own turn's pauses (youtube_fetch.py `_one`,
+    `test_youtube_fetch.py::test_a_file_you_give_a_song_during_its_own_turn_stays_its_recording`);
   - and `autochords_pending` and `render_all` read each song after and overrides.toml again (`render_all` after a
     hand-over in its re-lay of auto sheets too, before any PDF);
   - what comes after reads overrides.toml again too (`_common.overrides_since`): the run's next steps,

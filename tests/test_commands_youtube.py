@@ -366,6 +366,29 @@ def test_the_pages_after_a_lookup_went_first_read_overrides_toml_again(tmp_path,
     assert seen == [[(2,)]]
 
 
+def test_a_song_given_a_file_before_its_turn_gets_nothing_from_youtube(tmp_path, ntfy, fake, conn, monkeypatch):
+    # The command takes every song due; in a pause of the first one's turn it let `caracole audio` go first, which
+    # gave the second a file of yours.
+    to_buy(conn, added_at="2026-11-02T00:00:00Z")
+    second = to_buy(conn, "Oasis", "Wonderwall", added_at="2026-11-01T00:00:00Z")
+    creep(fake)
+    config = write_config(tmp_path, fake)
+    config.write_text(config.read_text(encoding="utf-8").replace("delay = [0, 0]", "delay = [5, 5]"), encoding="utf-8")
+    waiting = [lambda: update_song(conn, second.id, audio_path=str(tmp_path / "mine.flac"), audio_mtime=1.0)]
+
+    def hand_over(cfg, conn=None) -> bool:
+        if not waiting:
+            return False
+        waiting.pop()()
+        monkeypatch.setattr(_common, "_handoffs", _common.handoffs() + 1)
+        return True
+
+    monkeypatch.setattr(_common, "hand_over", hand_over)
+    result = invoke(config)
+    assert result.exit_code == 0 and "Radiohead - Creep: downloaded" in result.output
+    assert not waiting and not any("Wonderwall" in argv[-1] for argv in fake.argvs())
+
+
 @pytest.mark.slow
 def test_runs_that_all_failed_leave_youtubes_strikes(tmp_path, ntfy, fake, conn):
     # Two blocks in a row, the second's cooldown over: yt-dlp runs that all failed are no good run, as a
