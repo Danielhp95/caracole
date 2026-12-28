@@ -2779,6 +2779,7 @@
   // A song's recording (its card's ``recording``), played from its tile (card.js), whose body is ``go`` and its glyph
   // in ``ico``: ▶, and ❚❚ while it plays. One <audio> for the page, its source caracole serve's GET /audio/song
   // (web/audio_routes.py: the song's file by its record, never a path; media-src 'self'), asked for at the first press.
+  // In the app one of the computer's (``rec.on``, its name) comes from there first, and is on the phone from then on.
   let player = null;
   const isPlaying = (rec) => Boolean(player) && player.getAttribute("src") === rec.src && !player.paused;
   const playRecording = (s, rec, go, ico) => {
@@ -2789,7 +2790,6 @@
       document.body.appendChild(player);
     }
     const from = go.querySelector(".tile-from");
-    const said = from.textContent;
     from.setAttribute("aria-live", "polite");
     const show = () => {
       const on = isPlaying(rec);
@@ -2803,9 +2803,15 @@
         return;
       }
       if (player.error || player.getAttribute("src") !== rec.src) player.src = rec.src;
-      from.textContent = said;
-      player.play().catch((e) => {
-        if (e.name !== "AbortError") from.textContent = "Can't reach it. Reload the page and try again";
+      const far = rec.here !== true;
+      from.textContent = far ? "Getting it from " + rec.on : card.recordingSays(rec);
+      player.play().then(() => {
+        rec.here = true;
+        from.textContent = card.recordingSays(rec);
+      }, (e) => {
+        from.textContent = e.name === "AbortError" ? card.recordingSays(rec)
+          : far ? "Can't get it from " + rec.on + ". Is it on, and on this network?"
+          : "Can't reach it. Reload the page and try again";
         show();
       });
     });
@@ -2845,11 +2851,14 @@
           "Keeps them beside the sheet, 1 request each");
       },
       play: (rec, go, ico) => playRecording(s, rec, go, ico),
-      // Its recording let go of (caracole audio --remove): the copy of a file you gave, or a video's sound.
+      // Its recording let go of (caracole audio --remove): the copy of a file you gave, or a video's sound; in the app
+      // the phone's copy of the computer's.
       unrecord: (rec) => {
-        if (!free() || rec.here !== true || rec.kind === "bought") return null;
+        const copy = typeof rec.on === "string";
+        if (!free() || rec.here !== true || (rec.kind === "bought" && !copy)) return null;
         const form = versionsForm(s, "/audio/remove", "Remove", "Remove the recording of " + names,
-          "Deletes " + (rec.kind === "youtube" ? "the video's sound" : "caracole's copy of the file") + "; its sheets stay");
+          "Deletes " + (copy ? "this phone's copy; it stays on " + rec.on : (rec.kind === "youtube" ? "the video's sound"
+            : "caracole's copy of the file") + "; its sheets stay"));
         form.addEventListener("submit", () => {
           if (isPlaying(rec)) player.pause();
         });

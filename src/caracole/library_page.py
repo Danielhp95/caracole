@@ -1190,7 +1190,8 @@ def _recording(song: Song, video: Any, given: str | None, heard: tuple[str, bool
     library page (GET /audio/song), its mark (``audio_store.mark_of``) another once the recording is; null for a kind
     no browser plays. ``heard``: the digest of the audio the song's auto version was heard in (``heard``,
     ``_heard_in``) where that is this one, "" where its record is too old to name it, else null; told by the song's
-    record alone, no file read."""
+    record alone, no file read. The phone's card of one the computer has says so by ``on``, its name (``here`` once the
+    phone keeps a copy: android's ComputersRecordings, which reads the computer's own ``src`` and ``heard`` here)."""
     from caracole.audio_store import AUDIO_TYPES, given_sha16, mark_of
 
     if not song.audio_path:

@@ -3,33 +3,50 @@ package io.github.danielhp95.caracole.server
 import io.github.danielhp95.caracole.core.lookup.RenderStats
 import io.github.danielhp95.caracole.core.lookup.SongbookPages
 import io.github.danielhp95.caracole.core.songbooks.Songbooks
+import io.github.danielhp95.caracole.core.sync.KnownComputer
+import io.github.danielhp95.caracole.core.sync.SyncEngine
 import io.github.danielhp95.caracole.core.testing.RefusingTransport
 import io.github.danielhp95.caracole.core.testing.TestDb
 import io.github.danielhp95.caracole.server.jobs.Command
+import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.server.jobs.Job
+import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.JobSpec
 import io.github.danielhp95.caracole.server.jobs.JobsRoutes
 import io.github.danielhp95.caracole.server.page.PhonePageData
+import io.github.danielhp95.caracole.server.page.libraryPage
+import io.github.danielhp95.caracole.server.page.mirrorOf
+import io.github.danielhp95.caracole.server.page.mirroredData
+import io.github.danielhp95.caracole.server.page.obj
 import io.github.danielhp95.caracole.server.routes.ShareRoutes
 import io.github.danielhp95.caracole.server.routes.SyncFileRoutes
 import io.github.danielhp95.caracole.server.routes.SyncRoutes
 import io.github.danielhp95.caracole.server.routes.SyncSettings
+import io.github.danielhp95.caracole.server.testing.TestApp
+import io.github.danielhp95.caracole.server.testing.bytes
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import com.sun.net.httpserver.HttpServer
 import java.io.File
+import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -44,12 +61,13 @@ class AssemblyTest {
         override fun remember(address: String) = Unit
     }
 
-    private fun <T> phone(render: ((PhoneDeps) -> PhoneRender)? = null, block: (Phone) -> T): T {
+    private fun <T> phone(render: ((PhoneDeps) -> PhoneRender)? = null, mirror: Mirror? = null,
+                          settings: SyncSettings = NoAddress, block: (Phone) -> T): T {
         val scope = CoroutineScope(SupervisorJob())
         try {
             return TestDb.fresh(tmp.root).use { database ->
-                val deps = PhoneDeps(database, tmp.newFolder("library"), File(tmp.root, "state").apply { mkdirs() }, null, scope,
-                                     NoAddress, secret = "s".repeat(64), csrf = "tok", transport = { RefusingTransport })
+                val deps = PhoneDeps(database, tmp.newFolder("library"), File(tmp.root, "state").apply { mkdirs() }, mirror, scope,
+                                     settings, secret = "s".repeat(64), csrf = "tok", transport = { RefusingTransport })
                 block(Phone(deps, render?.invoke(deps)))
             }
         } finally {
@@ -186,6 +204,65 @@ class AssemblyTest {
             val again = File(folder, "8-0123456789abcdef.mp3").apply { writeBytes(ByteArray(8)) }
             phone.afterSync()
             assertTrue(!again.exists(), "and after a take")
+        }
+    }
+
+    /** A recording the computer's page says it has, "on Desk" on its card here: played from there once, on the phone
+     * from then on (the library page made anew), Remove deleting the copy, and a sync the copy of another. */
+    @Test fun theComputersRecordingIsPlayedFromItsCardKeptAndLetGoOf() {
+        val sound = ByteArray(64) { it.toByte() }
+        val desk = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/audio/song") { http ->
+                http.responseHeaders.add("Content-Type", "audio/mpeg")
+                http.sendResponseHeaders(200, sound.size.toLong())
+                http.use { it.responseBody.write(sound) }
+            }
+            start()
+        }
+        val address = "127.0.0.1:${desk.address.port}"
+        val settings = object : SyncSettings {
+            override val address: String = address
+            override fun remember(address: String) = Unit
+        }
+        fun page(mark: String) = libraryPage(mirroredData(listOf(obj("id" to 12, "identity" to "calla-lake/river-road", "recording" to mapOf(
+            "kind" to "bought", "name" to "river road.mp3", "seconds" to 198, "video" to null, "here" to true, "type" to "audio/mpeg",
+            "src" to "audio/song?song=12&v=$mark", "heard" to null)))))
+        val copy = tmp.newFolder("mirror")
+        phone(mirror = mirrorOf(copy, page("00112233aabbccdd")), settings = settings) { phone ->
+            val database = phone.parts.database
+            val song = database.writeBlocking { db -> phone.parts.store.add(db, "Calla Lake", "River Road", now = "2026-12-01T00:00:00Z") }
+            assertEquals("calla-lake/river-road", song.key)
+            fun card() = database.read { db -> phone.parts.cards.cards(db, listOf(song)) }.getValue(song.id)
+            fun recording() = card().getValue("recording").jsonObject.mapValues { it.value.jsonPrimitive.contentOrNull }
+            fun play() = phone.app.handle(TestApp.request("GET", "/" + recording().getValue("src"),
+                                                          mapOf("sec-fetch-site" to "same-origin"), ByteArray(0), "s".repeat(64)))
+            fun kept() = File(tmp.root, "state/cache/recordings").list().orEmpty().toList()
+            assertEquals(JsonNull, card()["recording"], "no sync with it yet")
+            database.writeBlocking { db ->
+                db.kvSetJson(KnownComputer.KV, obj("address" to SyncEngine.peerAddress(address), "name" to "Desk", "caracole" to null))
+            }
+            assertEquals(listOf("false", "Desk"), recording().let { listOf(it["here"], it["on"]) })
+            val before = phone.pageFingerprint()
+            val played = play()
+            assertEquals(200, played.status)
+            assertContentEquals(sound, played.bytes)
+            assertEquals(listOf("true", "Desk"), recording().let { listOf(it["here"], it["on"]) })
+            assertNotEquals(before, phone.pageFingerprint())
+
+            fun remove(): List<String> {
+                val steps = JobCommands.audioRemoveSteps("Calla Lake - River Road")
+                val job = phone.queue.submit(JobSpec("Remove the recording", JobCommands.AUDIO_REMOVE + song.key, "song",
+                                                     JobCommands.stages(steps.map { it.args }), commands = steps)).first
+                return runBlocking { phone.queue.await(job.id) }.steps.single().output
+            }
+            assertEquals(listOf("Removed Calla Lake - River Road's recording: river road.mp3."), remove())
+            assertEquals(emptyList(), kept())
+            assertEquals(200, play().status)
+            mirrorOf(copy, page("ffff2233aabbccdd"))
+            phone.afterSync()
+            assertEquals(emptyList(), kept(), "the computer's is another now")
+            desk.stop(0)
+            assertEquals(503, play().status)
         }
     }
 

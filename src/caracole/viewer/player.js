@@ -3,8 +3,8 @@
   // The song's recording on its sheet: its sound, the controls at the window's foot, and its beats, a cell each, the
   // one sounding lit (docs/superpowers/specs/2026-12-27-play-the-recording-design.md). On a sheet's page alone
   // (page.py: after hold.js, before viewer.js, which attaches it and lights the sheet by it), and only as caracole
-  // serve sent the page, with the recording in its empty place (#recording, web/recording.py): a page from its file, and
-  // the app's, holds null there and shows nothing of this.
+  // serve or the Android app's server sent the page, with the recording in its empty place (#recording,
+  // web/recording.py): a page from its file holds null there and shows nothing of this.
   //
   // The clock is the audio element's own (currentTime), asked every frame while it plays. Nothing is counted beside
   // it, so nothing drifts: the beat lit is the last one heard at or before it, however uneven the beats are. Nothing is
@@ -16,6 +16,10 @@
   // bar of 2 or 5 among 4s moves none of the others out of its place. A cell names its chord where the chord or a bar
   // begins, as a chart does, and holds a dot otherwise; the chord sounding is washed over all its beats. A song that is
   // a chart itself needs none of it (host.charted): its own cells light.
+  //
+  // In the app a recording may be on the computer alone (``recording.from``, its name): the app's server gets it as it
+  // is first asked for the sound, and answers then. Until it sounds the player says where it is coming from, in the
+  // beats' place, and where it doesn't come, that; ▶ asks again.
   //
   // window.caracolePlayer (frozen):
   //   attach(recording, host)  the player of what #recording holds, or null where there is nothing this browser can
@@ -100,6 +104,8 @@
     let state = "closed";
     let dragged = null;  // where the slider is held, in ms: shown at once, gone to as it is let go
     let failed = false;
+    const from = typeof recording.from === "string" ? recording.from : "";
+    let come = !from;
     const now = () => (state === "closed" ? 0 : audio.currentTime * 1000);
     const length = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Number(recording.seconds) || 0);
     const beatAt = (ms) => {
@@ -202,10 +208,12 @@
     };
 
     // --- its state ---------------------------------------------------------------------------------------------------
-    // Said in the rows' place: that there is no sound to be had, or no beat known, with the way to make them known.
+    // Said in the rows' place: that the sound is on its way, that there is none to be had, or no beat known, with the
+    // way to make them known.
     const say = () => {
       says.textContent = "";
-      if (failed) says.textContent = GONE;
+      if (failed) says.textContent = come ? GONE : "Can't get it from " + from + ". Is it on, and on this network?";
+      else if (!come) says.textContent = "Getting it from " + from;
       else if (!beats.length) {
         says.append("No beats known yet");
         if (typeof recording.makes === "string" && recording.makes.startsWith("/")) {
@@ -216,7 +224,7 @@
         }
       }
       says.hidden = !says.firstChild;
-      strip.hidden = !shown || failed;
+      strip.hidden = !shown || failed || !come;
     };
     let turning = false;
     const turn = () => {
@@ -307,6 +315,12 @@
       become("paused");
     });
     heeds("error", fail);
+    heeds("loadedmetadata", () => {
+      if (come) return;
+      come = true;
+      say();
+      fit();
+    });
     heeds("durationchange", measure);
     heeds("seeked", tick);
 

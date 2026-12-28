@@ -12,6 +12,7 @@ import io.github.danielhp95.caracole.mirror.Looked
 import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.mirror.UnitGate
 import io.github.danielhp95.caracole.mirror.pageFor
+import io.github.danielhp95.caracole.server.files.ComputersRecordings
 import io.github.danielhp95.caracole.server.files.PhoneGate
 import io.github.danielhp95.caracole.server.page.internal.cards.Cards
 import io.github.danielhp95.caracole.core.sync.SyncEngine
@@ -44,13 +45,15 @@ import java.time.temporal.ChronoUnit
  * builds its cards inside a read or a write it holds. [clock] is the buy list's time for [cards] (fetch_due's ages),
  * as /jobs.json's card is made now. [caracole]: the version of the caracole that writes the page, the data's
  * `caracole` beside its `generated` (build_library_page's), which the page's foot names ("Updated by caracole 0.9.9 ·
- * …"): the app's ([shownVersion]), never the computer's that wrote the mirror's page.
+ * …"): the app's ([shownVersion]), never the computer's that wrote the mirror's page. [recordings]: the computer's
+ * recordings the phone can play, which a song with none of its own shows.
  */
 class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
                     val config: (Db) -> PhoneConfig = { db -> PhoneConfig.read(db) },
                     val clock: () -> Instant = { Instant.now() },
                     val caracole: String = SyncEngine.CARACOLE,
-                    val youtubeProblem: (PhoneConfig) -> String? = { null }) : PageData, SongCards {
+                    val youtubeProblem: (PhoneConfig) -> String? = { null },
+                    private val recordings: ComputersRecordings? = null) : PageData, SongCards {
     /** The Sites tab's data, the phone's own (its counts of the tables read from sitemaps kept between pages). */
     private val sites = SitesTab()
 
@@ -97,9 +100,11 @@ class PhonePageData(val mirror: MirrorPageData, val store: LibraryStore,
     private fun made(db: Db, now: Instant): Cards {
         val served = Served(db, mirror.mirror)
         val computers = mirror.computerCards()
+        val theirs = recordings?.now(db)
         return Cards(db, store.libraryDir, config(db), Overrides.read(db), now,
                      names = { song -> Cards.folderNames(store.libraryDir, song) + served.names(song) },
-                     computers = { song -> computers[song.key]?.takeIf { served.asListed(song) } })
+                     computers = { song -> computers[song.key]?.takeIf { served.asListed(song) } },
+                     recordings = { song -> theirs?.invoke(song)?.let { recordings.card(song, it) } })
     }
 
     /**

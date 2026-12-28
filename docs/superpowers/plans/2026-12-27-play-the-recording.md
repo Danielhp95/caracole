@@ -221,14 +221,15 @@ The browser's part is whole here, and can be tried.
 ## Task 11: The computer's recordings on the phone
 
 - `Recordings`: a song's recording is the phone's own file or what the computer's card names (Task 8), the one its beats
-  were heard in first. `fetch`: whole, from the address the phone syncs with, into `cache/recordings/`, one at a time a
-  song, 4 s for the computer to answer; its digest in its name. `tidy` at the start and after a sync.
+  were heard in first. `ComputersRecordings`: got whole, from the address the phone syncs with, into `cache/recordings/`,
+  one at a time a song, 4 s for the computer to answer; named by the song and the computer's mark. `tidy` after a sync.
 - player.js: `recording.from`, the computer's name while the recording isn't on the phone: said while it comes, and
   where it doesn't; ▶ asks again. `Cards.kt`: the computer's `recording` on the phone's card, `here` false until kept.
-- [ ] Tests first: `RecordingsTest` (a fake computer: kept and played again with it gone; out of reach; refused by its
-      mark; cut short; two asked at once), `tests/test_viewer_player.py` (a recording that takes its time, one that
-      doesn't come, then comes), the phone's cards vectors.
-- [ ] `feat(android): a recording only the computer has, got at the first Play and kept`
+- [x] Tests first: `ComputersRecordingsTest` (a fake computer: kept and played again with it gone; out of reach; refused
+      by its mark; cut short; two asked at once), `tests/test_viewer_player.py` (a recording that takes its time, one
+      that doesn't come, then comes), the card's tile in `tests/test_web_audio_play.py`, the whole on `AssemblyTest`'s
+      phone.
+- [x] `feat(android): a recording only the computer has, got at the first Play and kept`
 
 ## Task 12: The app around it
 

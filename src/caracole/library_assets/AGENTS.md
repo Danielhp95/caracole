@@ -955,4 +955,5 @@ It is rows.js's, shared by both pages:
     served policy's `media-src 'self'`; a card made again finds it playing and says so), not made to play where the file
     isn't `here` or no browser plays its `type`, its line saying which; never folded away as a tile of versions is; its
     drawer the video and Remove (`acts.unrecord`, `/audio/remove`), none of a bought one (test_web_audio_play.py,
-    test_web_page_audio.py);
+    test_web_page_audio.py). In the app one of the computer's (`on`, its name) plays too, "on Desk" until its first
+    play has brought it (`here` from then on), and Remove lets go of the phone's copy, a bought one's too;

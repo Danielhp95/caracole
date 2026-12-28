@@ -30,6 +30,7 @@ import io.github.danielhp95.caracole.core.youtube.YouTubeEngine
 import io.github.danielhp95.caracole.mirror.Http
 import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.mirror.ServerAddress
+import io.github.danielhp95.caracole.server.files.ComputersRecordings
 import io.github.danielhp95.caracole.server.files.LibraryFiles
 import io.github.danielhp95.caracole.server.files.PhoneGate
 import io.github.danielhp95.caracole.server.files.Recordings
@@ -201,8 +202,16 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      * as the phone is made, written after a page build that added to them. */
     private val keyMemo = File(deps.stateDir, KEY_MEMO).also { KeyMemo.load(it, deps.version) }
 
-    private val cards = PhonePageData(MirrorPageData(deps.mirror), store, caracole = PhonePageData.shownVersion(deps.version),
-                                      youtubeProblem = { cfg -> youtubeProblemOf(cfg) })
+    private val mirrored = MirrorPageData(deps.mirror)
+
+    /** The computer's recordings, which the phone gets from it as they are first played and keeps in
+     * `stateDir/cache/recordings/`: of the computer the last sync was with, while its address is the one typed. */
+    private val computers = ComputersRecordings(File(deps.stateDir, "cache/recordings"), mirrored::computerCards, computer = { db ->
+        deps.settings.address?.let { at -> KnownComputer.at(db, at)?.let { ComputersRecordings.Computer(at, it.name) } }
+    }).also { it.sweep() }
+
+    private val cards = PhonePageData(mirrored, store, caracole = PhonePageData.shownVersion(deps.version),
+                                      youtubeProblem = { cfg -> youtubeProblemOf(cfg) }, recordings = computers)
 
     /** The pages the phone makes itself (milestone 5). */
     val render: PhoneRender = render ?: PhoneRender(deps.database, deps.libraryDir, deps.mirror, deps.version)
@@ -267,7 +276,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         audio = AudioStore(deps.stateDir, deps.examiner, sounds = deps.sounds)
         commands[AudioRunner.COMMAND] = AudioRunner(parts, deps.chords, audio, problem = ::audioProblem,
                                                     names = models::names,
-                                                    hold = { hearing -> models.holding(hearing) })
+                                                    hold = { hearing -> models.holding(hearing) },
+                                                    letGoCopy = computers::letGo)
         commands["lyrics"] = LyricsRunner(parts, deps.chords, audio, problem = ::audioProblem, names = models::names,
                                           hold = { hearing -> models.holding(hearing) })
         tidyAudio()  // the given audio no song names (a merge's older file, a removal's), as the phone starts
@@ -321,7 +331,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     }
 
     /** The songs' recordings, put in their sheets' pages as they are sent, and played from there. */
-    private val recordings = Recordings(deps.database, audio, makes = { audioProblem() == null })
+    private val recordings = Recordings(deps.database, audio, makes = { audioProblem() == null }, computers = computers)
 
     /** The audio routes (a sheet from an audio file: the "+", a card's entry), and an audio file shared to the app
      * staged through them (AudioRoutes.stageShared, the app's ShareActivity) for ShareRoutes' `/share/audio`. */
@@ -498,6 +508,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     internal fun afterSync() {
         tidyAudio()  // a song the take removed, or merged into another, leaves its given audio to go
         deps.mirror?.reload()
+        deps.database.read(computers::tidy)  // and the copies of what the computer's new page names no more
         val owed = render.afterSync()
         if (!owed) deps.database.writeBlocking { db -> songbookPages.renderOwn(db) }
         search.invalidate()
@@ -634,7 +645,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      *   the layers as read and each one's list's identity: a sync's or an import's pages;
      * - each folder two deep in the library (each song's, `Artist/Title`, and each songbook's, `_songbooks/<folder>`),
      *   and each one above them, by name with its identity: a file in, out of or put in place of one in a song's
-     *   folder, a songbook's pages made.
+     *   folder, a songbook's pages made;
+     * - the folder of the computer's recordings the phone keeps: a card says whether its own is here.
      *
      * A file edited in place in a folder whose time doesn't move is missed for KeptPage.KEPT_MILLIS at most.
      *
@@ -652,7 +664,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
             ended, writes, KeyMemo.identity(File(db.path + "-wal")), mirror?.let { Same(it.manifest()) }, layers?.let(::Same),
             // what survives it ([pageStamp]: from [SURVIVES] on)
             KeyMemo.identity(db), mirror?.let { KeyMemo.identity(it.manifestFile) },
-            layers?.map { KeyMemo.identity(it.manifestFile) }, folders(deps.libraryDir),
+            layers?.map { KeyMemo.identity(it.manifestFile) }, folders(deps.libraryDir), KeyMemo.identity(computers.folder),
         )
     }
 

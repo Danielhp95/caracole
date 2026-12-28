@@ -10,6 +10,7 @@ are as far apart, so a light that kept a tempo of its own would be caught.
 from __future__ import annotations
 
 import tempfile
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote
@@ -24,6 +25,7 @@ from helpers.viewer_pages import WAKE_LOCK
 from caracole.overrides import Overrides
 from caracole.render import render_all
 from caracole.songs import update_song
+from caracole.web import recording
 
 CONTENT = ("[Intro]\r\n[ch]G[/ch] [ch]D[/ch]\r\n\r\n[Verse]\r\n"
            "[tab][ch]G[/ch]           [ch]D[/ch]\r\nPaper boats are drifting[/tab]\r\n"
@@ -270,6 +272,46 @@ def test_a_recording_gone_since_the_page_was_sent_is_said_and_the_bar_comes_back
         assert b.wait("document.getElementById('player-said').textContent.trim() !== ''")
         assert b.js(f"{AUDIO}.paused")
         assert b.wait("document.getElementById('bar').getBoundingClientRect().top < innerHeight - 40")
+
+
+@pytest.fixture
+def desk(monkeypatch):
+    """The page of a recording only another caracole has, "Desk", as the Android app's server sends it: that server gets
+    it from there as the sound is first asked for (its ComputersRecordings), and only then answers. Called with what
+    the answer waits for, true once the recording has come."""
+    told, found = recording.recording_of, recording.playable
+    monkeypatch.setattr(recording, "recording_of", lambda *asked: told(*asked) | {"from": "Desk"})
+    return lambda came: monkeypatch.setattr(recording, "playable", lambda song: found(song) if came() else (None, None))
+
+
+SAID = "(() => { const p = document.getElementById('player-said'); return p.hidden ? '' : p.textContent; })()"
+
+
+@in_chromium
+def test_a_recording_on_its_way_says_where_from_until_it_sounds(conn, cfg, song, tmp_path, desk):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        here = threading.Event()
+        desk(lambda: here.wait(20))
+        b.click("#play")
+        assert b.wait(f"{SAID}.includes('Desk')") and b.js(f"{AUDIO}.currentTime === 0")
+        here.set()
+        assert sounds(b) and b.js(BEAT) is not None and b.js(SAID) == ""
+        b.click("#player-end")
+        b.click("#play")
+        assert sounds(b) and b.js(SAID) == ""
+
+
+@in_chromium
+def test_one_that_cant_be_got_says_from_where_and_play_asks_for_it_again(conn, cfg, song, tmp_path, desk):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        desk(lambda: False)
+        b.click("#play")
+        assert b.wait(f"{SAID}.includes('Desk') && document.getElementById('player').dataset.state === 'paused'")
+        desk(lambda: True)
+        b.click("#player-go")
+        assert sounds(b) and b.js(BEAT) is not None and b.js(SAID) == ""
 
 
 @in_chromium

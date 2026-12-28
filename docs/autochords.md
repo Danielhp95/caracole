@@ -163,6 +163,9 @@ never leaves the phone: no audio is sent anywhere to make the sheet, and the fil
 synced. The sheet you sync names the file, its full path included, and goes only to your own other caracole, which
 keeps it, unless it hears the words itself where every lyrics site missed (above).
 
+The file is the song's recording there too: its sheet plays it, and follows it beat by beat. So do the sheets whose
+recording only the computer has, once you press Play ([on the phone](phone.md#playing-along-with-the-recording)).
+
 On an arm64 phone the app also makes a sheet from a YouTube video you paste or share, with its own yt-dlp and the same
 models: the lyrics sites first, then the chords ([the phone](phone.md#a-sheet-from-a-youtube-video)).
 

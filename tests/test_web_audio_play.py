@@ -6,11 +6,15 @@ its record, never a path from the request; Range requests for seeking; nothing w
 from __future__ import annotations
 
 import json
+import tempfile
 from datetime import UTC, datetime
+from pathlib import Path
 
 from conftest import add_song
-from helpers.browser import in_chromium
+from helpers import cards
 from helpers.audio_files import audio, given
+from helpers.browser import Browser, in_chromium
+from helpers.demo_library import serve
 from test_library_page import attribute_of, put
 from test_web_audio import ALLOWED, HOST, Recorder
 
@@ -252,8 +256,6 @@ def test_a_file_shrunk_after_it_was_found_is_read_as_it_is_now(conn, cfg, monkey
 
 
 def test_a_file_gone_after_it_was_found_is_not_found(conn, cfg, monkeypatch):
-    from pathlib import Path
-
     song = auto_song(conn, cfg)
     path = given(conn, cfg.state_dir, song, "MP3", 2.0)
     path.unlink()
@@ -323,3 +325,38 @@ def test_a_track_you_bought_has_no_remove(conn, cfg, tmp_path):
     update_song(conn, song.id, audio_path=str(bought), audio_mtime=1.0)
     tile, src, drawer = tile_of(conn, cfg, tmp_path)
     assert tile["plays"] and src and not tile["drawer"] and drawer is None
+
+
+@in_chromium
+def test_the_computers_recording_in_the_app_is_said_to_be_there_until_its_first_play(conn, cfg, tmp_path, monkeypatch):
+    # As the app's server says a recording only the computer has ("on", its name: Cards.kt), and gets it at the first
+    # Play; what the phone then keeps is a copy, which Remove lets go of, of a track you bought too.
+    from caracole import library_page
+
+    song, told = auto_song(conn, cfg), library_page._recording
+    bought = cfg.state_dir / "Greensleeves.mp3"
+    update_song(conn, song.id, audio_path=str(bought), audio_mtime=1.0)
+
+    def on_the_phone(here):
+        monkeypatch.setattr(library_page, "_recording", lambda *asked: told(*asked) | {"here": here, "on": "Desk"})
+
+    on_the_phone(False)
+    server, url = serve(cfg)
+    try:
+        with Browser(Path(tempfile.mkdtemp(prefix="profile-", dir=tmp_path)), width=390, height=844, mobile=True) as b:
+            b.open(url)
+            tile = f"{cards.open_card(b, '#list article.line')} .tile-recording"
+            says = f"document.querySelector('{tile} .tile-from').textContent"
+            assert "Desk" in b.js(says) and b.js(f"document.querySelector('{tile} .tile-more')") is None
+            b.js(f"window.first = {says}")
+            b.click(f"{tile} .tile-open")  # Desk doesn't answer
+            assert b.wait(f"{says}.includes('Desk') && {says} !== first && document.querySelector('audio').error !== null")
+            bought.write_bytes(audio("MP3", 2.0))
+            b.click(f"{tile} .tile-open")
+            assert b.wait("document.querySelector('audio').currentTime > 0.05") and "Desk" not in b.js(says)
+    finally:
+        server.shutdown()
+        server.server_close()
+    on_the_phone(True)
+    tile, src, drawer = tile_of(conn, cfg, tmp_path)
+    assert tile["plays"] and src and "Desk" not in tile["says"] and drawer["remove"]

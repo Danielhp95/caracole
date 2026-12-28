@@ -113,6 +113,7 @@ class AudioRunner(
     private val readOverrides: (Db) -> Overrides = Overrides::read,
     private val stages: SiteStages = SiteStages.ALL,
     private val hold: (() -> Heard) -> Heard = { it() },
+    private val letGoCopy: (Db, SongRow) -> String? = { _, _ -> null },
 ) : CommandRunner {
     override suspend fun run(args: List<String>, context: JobContext) {
         val line = LookupJobs.line(args, setOf("--upload", "--song"))
@@ -149,11 +150,13 @@ class AudioRunner(
 
     /** commands/audio.py `_remove`: the recording of the song [display] names let go of; the command's one line. A
      * video's sound goes with no "none" under `[youtube]`, which the computer writes against its nights: here only a song
-     * with no sheet is taken by itself, and a sync would carry the word to the computer, whose recording stays. */
+     * with no sheet is taken by itself, and a sync would carry the word to the computer, whose recording stays. With
+     * none of its own, the phone's copy of the computer's ([letGoCopy]: ComputersRecordings.letGo). */
     private fun remove(display: String): String = parts.database.writeBlocking { db ->
         val song = LookupJobs.songNamed(parts, db, display, LookupJobs.overrides(db, readOverrides))
-        val name = recordingName(db, store, song)
-            ?: return@writeBlocking Words.text("nothing_there").replace("{display}", song.display)
+        val name = recordingName(db, store, song) ?: letGoCopy(db, song)?.let { copy ->
+            return@writeBlocking Words.text("removed").replace("{display}", song.display).replace("{name}", copy)
+        } ?: return@writeBlocking Words.text("nothing_there").replace("{display}", song.display)
         if (YouTubeAudio.youtubeAudio(db, song) != null) {
             YouTubeAudio.letGo(db, YouTubeAudio.folder(File(parts.stateDir, "cache")), song, Stamps.of(LookupJobs.now(parts)))
         } else if (!store.letGo(db, song)) {

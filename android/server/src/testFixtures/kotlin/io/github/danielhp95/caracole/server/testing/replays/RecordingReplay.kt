@@ -43,24 +43,9 @@ object RecordingReplay : AreaReplay {
 
     private fun scene(misses: Misses, dir: File, database: Database, scene: Record) {
         fun member(name: String) = scene.extra.getValue(name)
-        val state = File(dir, "state")
-        fun here(text: String) = text.replace("{state}", state.path).replace("{cache}", File(state, "cache").path)
-        database.writeBlocking { db ->
-            Fixtures.loadRecords(db, Json.parseToJsonElement(here(member("records").toString())).jsonArray.map { it.jsonObject },
-                                 File(dir, "library"))
-        }
-        val audio = member("audio") as? JsonObject
-        if (audio != null) {
-            val file = File(here(audio.getValue("path").jsonPrimitive.content))
-            val bytes = audio["base64"]
-            (if (bytes == null) file else file.parentFile).mkdirs()
-            if (bytes != null) {
-                file.writeBytes(Base64.getDecoder().decode(bytes.jsonPrimitive.content))
-                Files.setLastModifiedTime(file.toPath(), FileTime.from(audio.getValue("mtime_ns").jsonPrimitive.long, TimeUnit.NANOSECONDS))
-            }
-        }
-        val length = audio?.get("length")?.takeIf { it !is JsonNull }?.jsonPrimitive?.double
-        val store = AudioStore(state, { _, format -> AudioStore.Audio(format, length ?: error("no audio"), emptyMap()) })
+        load(scene, dir, database)
+        val length = (member("audio") as? JsonObject)?.get("length")?.takeIf { it !is JsonNull }?.jsonPrimitive?.double
+        val store = AudioStore(File(dir, "state"), { _, format -> AudioStore.Audio(format, length ?: error("no audio"), emptyMap()) })
         val recordings = Recordings(database, store, makes = { member("makes").jsonPrimitive.boolean })
         val (name, written) = member("page").jsonArray.map { it.jsonPrimitive.content }
         val key = database.read { db -> db.one("SELECT key FROM songs") { it.text(0) } }
@@ -68,6 +53,27 @@ object RecordingReplay : AreaReplay {
         val want = scene.out?.jsonPrimitive?.contentOrNull?.let { written.replace(PLACE, it) } ?: written
         val got = KEY.replace(sent, "key=KEY")
         misses.check(got == want) { "${member("scene")}:\n   $got\n   Python's $want" }
+    }
+
+    /** The scene [scene] of the vector put in [database] and in `state` under [dir]: its rows and its audio, the file
+     * returned (null for none). */
+    fun load(scene: Record, dir: File, database: Database): File? {
+        fun member(name: String) = scene.extra.getValue(name)
+        val state = File(dir, "state")
+        fun here(text: String) = text.replace("{state}", state.path).replace("{cache}", File(state, "cache").path)
+        database.writeBlocking { db ->
+            Fixtures.loadRecords(db, Json.parseToJsonElement(here(member("records").toString())).jsonArray.map { it.jsonObject },
+                                 File(dir, "library"))
+        }
+        val audio = member("audio") as? JsonObject ?: return null
+        val file = File(here(audio.getValue("path").jsonPrimitive.content))
+        val bytes = audio["base64"]
+        (if (bytes == null) file else file.parentFile).mkdirs()
+        if (bytes != null) {
+            file.writeBytes(Base64.getDecoder().decode(bytes.jsonPrimitive.content))
+            Files.setLastModifiedTime(file.toPath(), FileTime.from(audio.getValue("mtime_ns").jsonPrimitive.long, TimeUnit.NANOSECONDS))
+        }
+        return file
     }
 
     private const val PLACE = "<script type=\"application/json\" id=\"recording\">null</script>\n"

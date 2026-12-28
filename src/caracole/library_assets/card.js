@@ -257,6 +257,13 @@ const caracoleCard = (icons, rows) => {
     return sec > 0 ? Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") : "";
   };
   const markOf = (rec) => (rec && rec.kind === "youtube" ? "youtube" : "auto");
+  // In the app a recording may be the computer's (``on``, its name): its server gets it at the first Play and keeps a
+  // copy (``here`` from then on). Whether the page can play one, and what its tile says of it.
+  const isCopy = (rec) => rec.here === true && typeof rec.on === "string";
+  const canPlay = (rec) => typeof rec.src === "string" && (rec.here === true || typeof rec.on === "string");
+  const recordingSays = (rec) => [canPlay(rec) ? (rec.here === true ? "" : "on " + rec.on)
+    : rec.here === true ? "no browser plays this kind of file" : "not on this device",
+    lengthOf(rec), String(rec.name)].filter(Boolean).join(" · ");  // a long name is cut, and nothing else
   // The auto chords beside a human sheet, or alone (``autoSheet``; the sheet's own for an auto sheet alone): a row
   // that opens them, named by the recording they were heard in, with its length and its mark. No Use: caracole has no
   // way yet to make the auto chords the sheet in use.
@@ -267,7 +274,8 @@ const caracoleCard = (icons, rows) => {
       note: [rec ? lengthOf(rec) : ""], cls: "auto-row" }));
     if (rec && rec.kind !== "youtube" && rec.name) row.dataset.copy = String(rec.name);  // held: the file's name (viewer/hold.js)
   };
-  // The recording's drawer, one row: its video, and Remove (``acts.unrecord``), which a track you bought never has.
+  // The recording's drawer, one row: its video, and Remove (``acts.unrecord``), which a track you bought never has (the
+  // phone's copy of the computer's has it: the track stays there).
   const recordingRow = (s, ol, rec, acts) => {
     const video = typeof rec.video === "string" && /^https:[/][/]/.test(rec.video) ? rec.video : null;
     ol.appendChild(versionRow({ source: markOf(rec), ver: String(rec.name), href: video, how: { external: true },
@@ -521,16 +529,14 @@ const caracoleCard = (icons, rows) => {
         unit: "version" });
     }
 
-    // Its recording, on the page caracole serve serves alone (``acts.play``): the file on disk has nothing to play it.
+    // Its recording, on the page a server serves alone (``acts.play``): the file on disk has nothing to play it.
     const rec = recordingOf(s);
     if (rec && acts.play) {
-      const plays = rec.here === true && typeof rec.src === "string";
       made.push({ kind: "recording", glyph: "play", name: "Recording", unit: "recording",
-        play: plays ? (go, ico) => acts.play(rec, go, ico) : null,
-        from: [plays ? "" : rec.here === true ? "no browser plays this kind of file" : "not on this device",
-          lengthOf(rec), String(rec.name)].filter(Boolean).join(" · "),  // a long name is cut, and nothing else
+        play: canPlay(rec) ? (go, ico) => acts.play(rec, go, ico) : null, from: recordingSays(rec),
         chips: [{ source: markOf(rec), count: 1, unit: "recording",
-          fixed: rec.kind === "bought" || (rec.here !== true && !rec.video),  // neither a video nor anything to remove
+          // neither a video nor anything to remove
+          fixed: rec.kind === "bought" ? !isCopy(rec) : rec.here !== true && !rec.video,
           fill: (ol) => recordingRow(s, ol, rec, acts) }], downloads: [] });
     }
 
@@ -956,5 +962,5 @@ const caracoleCard = (icons, rows) => {
     return listOf(s.lacuerdaVersions).some((x) => x && typeof x === "object" && !x.sheet && String(x.href) === url);
   };
   return { plays, aimSheet, sheetPage, opensHere, tiles, siteTiles, sites: sitesOf, harmony, band, findElsewhere,
-    lacuerdaInDrawer };
+    lacuerdaInDrawer, recordingSays };
 };

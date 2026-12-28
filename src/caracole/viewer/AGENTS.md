@@ -498,6 +498,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   - nothing is loaded before Play (`preload="none"`), nothing kept after × (`src` taken away); a recording gone or
     unreachable is said (`GONE`) and Play tries it again; none of its beats known says so, with the way to the song's
     card (`recording.makes`);
+  - one the app's server has to get from the computer first (`recording.from`, its name) says so in the strip's place
+    until it sounds (`loadedmetadata`), and, where it doesn't come, that: the server answers once it has it;
   - its height is `--player` on `<html>`, which `--foot` holds, so the bar, the pills, the panels and the song's end
     all stand on it; the bar slides away as it starts and is back, on top of it, once it pauses;
   - a pause it wasn't asked for (earphones pulled out, the phone's own) pauses it as asked.

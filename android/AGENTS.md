@@ -2180,8 +2180,28 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `App` of a GET's route where the cookie is missing, also before a body is read (`App.refusedUnread`). The library
   page's policy allows it (`media-src 'self'`, LibraryPage's `csp`); Cards.kt's `recording` is
   library_page._recording, held by the cards vectors (vectors/web/cards_full.jsonl: a video's, files given, purchases,
-  each heard in its own way). No sync carries `audio_path`: a song with none on the phone shows the computer's card's
-  (`Cards.elsewhere`: `here` false, no `src`, the file and the address being the computer's).
+  each heard in its own way). No sync carries `audio_path`: a song with none on the phone shows the computer's
+  (next), else, of a kind that can't be played or with no computer known, the computer's card's (`Cards.elsewhere`:
+  `here` false, no `src`).
+- The computer's recordings (`server.files.ComputersRecordings`; the owner's ask of 2026-12-27, "for android too"):
+  - what the computer has is read of its library page as the mirror holds it (`MirrorPageData.computerCards`: its
+    card's `recording`, whatever the phone did to the song since), and only while the address typed is that of the
+    computer last synced with (`KnownComputer`), but for a copy already here. No sync brings a recording, and none
+    leaves the phone;
+  - on the song's card it has the phone's own address (`audio/song?song=<the phone's id>&v=<the computer's mark>`), `on`
+    (the computer's name) and `here` once a copy is kept, which moves the page's fingerprint (the folder's identity);
+  - the first request for it, a card's by `v` or a sheet's by `key`, gets it whole (`copy`: 4 s to connect, once however
+    many ask meanwhile, checked by status, type and length, moved into place), then is answered as any other; 503
+    where it doesn't come. The computer is asked by its own mark, so one changed since the sync is refused there;
+  - kept in `cache/recordings/` as `<song id>-<mark><ext>`: a page's key is of the mark, never of the file, so its
+    address is the same before and after. Gone by Remove (AudioRunner's `letGoCopy`), and after a sync where no card
+    names it any more (`tidy`, none while the computer's page can't be read);
+  - a sheet plays the recording its beats were heard in: the phone's own by `heardIn`, the computer's where its card's
+    `heard` is the digest the phone's auto version names (`heardThere`); with neither, its own first. `from`, the
+    computer's name, is in the block until a copy is kept (player.js says it while it comes);
+  - its card's `seconds` is the song's length, not the file's (but a video's), so no lyrics are laid by it before the
+    file is here;
+  - ComputersRecordingsTest, AssemblyTest.theComputersRecordingIsPlayedFromItsCardKeptAndLetGoOf.
 - A sheet's page, the phone's own or the computer's (LibraryFiles' `sent`), goes out with its song's recording in its
   empty place, as web/recording.py's `filled` puts it (`Recordings.filled`): the keyed address, type and name; then
   viewer.follow's `Recorded.of`, the length and the lyrics' shift (`_shift`), and `Follow`, web/follow.py function for

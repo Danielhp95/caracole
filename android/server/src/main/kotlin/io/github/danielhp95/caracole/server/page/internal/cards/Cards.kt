@@ -54,9 +54,9 @@ import java.time.Instant
  * kv), a purchase linked from Music/ (`audio_path`) and its YouTube route. For a song [computers] gives the computer's
  * card of (one the mirror lists as the phone holds it: PhonePageData's), those are the computer's card's
  * ([COMPUTERS]: `transpose`, `buy`, `youtube`, `youtubeSheet`, `sites`, and the files' exports by its `version`
- * entries), as are its `progressions` and `hanzi` while the phone has recorded none of its own, and its `recording`
- * ([elsewhere]: the computer's file) while the phone has none of the song; any other song's card
- * says what the phone knows.
+ * entries), as are its `progressions` and `hanzi` while the phone has recorded none of its own; any other song's card
+ * says what the phone knows. A song the phone has no recording of shows the computer's, whatever its unit: one the phone
+ * can play ([recordings], ComputersRecordings.card), else its file as one that isn't here ([elsewhere]).
  *
  * Reads only, through [db]; [now] is the buy list's time (fetch_due's ages), and the one a site's day looked is said
  * against (SongSites).
@@ -64,7 +64,8 @@ import java.time.Instant
 internal class Cards(private val db: Db, private val libraryDir: File, private val config: PhoneConfig,
                      private val overrides: Overrides, private val now: Instant,
                      private val names: (SongRow) -> Set<String> = { folderNames(libraryDir, it) },
-                     private val computers: (SongRow) -> JsonObject? = { null }) {
+                     private val computers: (SongRow) -> JsonObject? = { null },
+                     private val recordings: (SongRow) -> JsonObject? = { null }) {
 
     /** song_cards: the cards of [songs], or of every song (Songs.list's order) with [only] false. */
     fun cards(songs: List<SongRow>, only: Boolean): List<JsonObject> {
@@ -112,7 +113,7 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
                 ?.let { card["colourParts"] = it }
             (own?.get("partCount") ?: theirParts?.get("partCount")?.takeIf { it is JsonPrimitive && !it.isString && it.longOrNull != null })
                 ?.let { card["partCount"] = it }
-            if (card["recording"] is JsonNull) card["recording"] = elsewhere(computer?.get("recording"))
+            if (card["recording"] is JsonNull) card["recording"] = recordings(song) ?: elsewhere(computer?.get("recording"))
             if (song.id in chinese) {
                 val title = (card.getValue("title") as JsonPrimitive).content
                 val artist = (card.getValue("artist") as JsonPrimitive).content

@@ -160,6 +160,7 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   page as the computer does (see [caracole fetch](usage.md#caracole-fetch)), so a song a search
   lists from an artist's page is fetched from it. A jazz standard the sheet sites lack gets its iReal Pro
   chart, and a search's iReal Pro line fetches that chart.
+- [Playing along with the recording](#playing-along-with-the-recording): the song's own sound, its beats lit.
 - Making and editing songbooks, and choosing a sheet's version.
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.
 - [Chords from audio](autochords.md#on-the-phone), on an arm64 phone: an audio file you pick
@@ -185,6 +186,24 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   computer's page does, on Wi-Fi only: its row fills the request form, and nothing goes until you
   send it.
 
+## Playing along with the recording
+
+A song that has a recording has **Play** on its sheet, and the sheet follows the sound, as in the
+browser ([how it plays](usage.md#playing-the-recording)). It plays what the phone has itself (an
+audio file you gave it, the sound of a video) and what the computer has: a track you bought, a
+file you gave it there, a video's sound.
+
+A sync brings no recordings. The first time you press **Play** on one the computer has, the phone
+gets it from the computer, a few seconds on your network, and keeps it: from then on it plays
+anywhere. The player says "Getting it from Desk" (your computer's name) meanwhile. If the computer
+is off or out of reach it says that, and ▶ asks again. So before a trip, press Play once on the
+songs you want with you.
+
+The song's card says which is where: its **Recording** says "on Desk" until the phone has it. Tap
+it to hear it. **Remove** in its drawer deletes the phone's copy, and the computer keeps its own.
+A video's sound takes about 1 MB a minute, a bought track more. When the computer's recording
+changes, the next sync deletes the old copy. No recording goes from the phone to the computer.
+
 ## A sheet from a YouTube video
 
 A song no site has chords for can get a sheet made from a YouTube video, on the phone itself
@@ -195,8 +214,8 @@ audio** downloads them.
 Paste the video into the request form's YouTube field, or into a song's card and tap **Make
 sheet**, or share it from the YouTube app and tap **Make its sheet from this video**. The phone
 downloads the audio with yt-dlp, asks the lyrics sites for the words, works out the chords and
-keeps the sheet, with the audio as the song's recording (about 1 MB a minute): its card plays it,
-and **Remove** there deletes it. It works on Wi-Fi or mobile data. A song that has a sheet
+keeps the sheet, with the audio as the song's recording (about 1 MB a minute): the sheet plays it,
+and **Remove** on the song's card deletes it. It works on Wi-Fi or mobile data. A song that has a sheet
 already gets its auto chords beside it (the card's **Make auto chords**), and keeps its own as its
 sheet; only an ignored song is refused.
 
@@ -226,6 +245,7 @@ add on the phone without fetching it is picked up by the computer's next nightly
 | Search, offline | Yes | Yes, once synced or downloaded |
 | Fetch one song now | Yes | Yes |
 | Sheets, songbooks, versions, Guitar Pro | Yes | Yes |
+| Play a song's recording, its sheet following | Yes | Yes, the computer's too |
 | PDF files | Yes | No, prints instead |
 | Chords from audio | Optional | From a file you give it (an arm64 phone) |
 | YouTube | Optional | A sheet from a video (an arm64 phone) |

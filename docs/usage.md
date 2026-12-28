@@ -2621,8 +2621,8 @@ starting one ends the other.
 
 Beats are known once caracole has made auto chords from the recording. Without them it plays, and
 the player says so, with a link to the song's card. A sheet opened from the folder, a songbook and a
-harmonica tab have no **Play**. In the Android app a sheet has it where the recording is on the
-phone.
+harmonica tab have no **Play**. In the Android app it is the same, and plays the computer's
+recordings too ([on the phone](phone.md#playing-along-with-the-recording)).
 
 #### Auto-scroll
 

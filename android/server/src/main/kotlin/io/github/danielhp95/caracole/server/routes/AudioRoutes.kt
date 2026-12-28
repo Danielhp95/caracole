@@ -13,6 +13,7 @@ import io.github.danielhp95.caracole.core.py.PyFormat
 import io.github.danielhp95.caracole.core.py.PyRegex
 import io.github.danielhp95.caracole.core.py.PyUrl
 import io.github.danielhp95.caracole.core.youtube.Records
+import io.github.danielhp95.caracole.mirror.SyncError
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.files.Recordings
 import io.github.danielhp95.caracole.server.http.App
@@ -63,15 +64,16 @@ import java.time.Instant
  *                          asked again while one waits or runs, that one is the answer and this file is let go. With
  *                          `keep=1` the file is only kept as the song's recording (`--only-keep`); with `linked=1` there
  *                          is no upload, the sheet made from the recording the library's song has (409 with none)
- *     POST /audio/remove    the song's recording let go of (`song`, `identity`), a file given or a video's sound; 409 with
- *                          none
+ *     POST /audio/remove    the song's recording let go of (`song`, `identity`), a file given or a video's sound, or the
+ *                          phone's copy of the computer's; 409 with none
  *     POST /audio/drop      a staged upload deleted now (JSON `{"upload"}`: the dialog's Cancel)
  *     GET /audio/song?song= the song's recording ([songAudio]), read-only, for its card to play: the file its record
  *                          names (`audio_path`: the phone's store's, a video's sound), never a path from the request;
  *                          its audio type, `Accept-Ranges`,
  *                          206 for one `Range` ([RANGE_MOST] at most; several: the whole file), 416 past its end or
  *                          what is there now (no audio type); 404 no song, no recording, its file gone, or `v=`, the
- *                          mark of a card's address (AudioStore.markOf), of another; 403
+ *                          mark of a card's address (AudioStore.markOf), of another; the computer's, by its own
+ *                          mark or key, got from it first where the phone has no copy yet (503 where it can't be); 403
  *                          to another site (`Sec-Fetch-Site: cross-site`), but for a sheet, whose sandbox makes it one:
  *                          let in, without the launch's cookie, by the key its page was given (`key=`, [recordings]);
  *                          `no-store`; nothing written
@@ -123,14 +125,18 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
             ?: throw Refused(400, "Not a song", "Which song? The address names none.")
         val song = parts.database.read { db -> Songs.byId(db, id) }
             ?: throw Refused(404, "No such song", "That song isn't in the library.")
-        if (fields["v"]?.let { it != AudioStore.markOf(song) } == true) {
-            throw Refused(404, "No audio", "That recording isn't the song's any more. Reload the page.")
-        }
-        if (key != null && !recordings.opens(song, key)) {
-            throw Refused(404, "No audio", "That recording isn't the song's any more. Reload its sheet.")
-        }
-        val file = song.audioPath?.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isFile }
-            ?: throw Refused(404, "No audio", NOT_HERE_NOW)
+        val mark = fields["v"]
+        val file = try {
+            recordings.file(song, key, mark)
+        } catch (e: IOException) {
+            throw Refused(503, "Not got", "The recording couldn't be got from the computer: ${e.message}.")
+        } catch (e: SyncError) {
+            throw Refused(503, "Not got", "The recording couldn't be got from the computer: ${e.message}")
+        } ?: throw Refused(404, "No audio", when {
+            key != null -> "That recording isn't the song's any more. Reload its sheet."
+            mark != null && mark != AudioStore.markOf(song) -> "That recording isn't the song's any more. Reload the page."
+            else -> NOT_HERE_NOW
+        })
         val size = measure(file)
         val kind = AudioStore.typeOf(file.name) ?: "application/octet-stream"
         val headers = mutableListOf("Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
@@ -316,7 +322,7 @@ class AudioRoutes(val parts: PhoneParts, val store: AudioStore, private val prob
             }
         }
         val refused = when (kind) {
-            null -> Words.text("nothing_there")
+            null -> if (recordings.keeps(song)) null else Words.text("nothing_there")
             "purchase" -> Words.text("bought").replace("{file}", File(song.audioPath!!).name) + "."
             else -> null
         }
