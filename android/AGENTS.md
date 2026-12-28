@@ -1454,9 +1454,10 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     block ends, committed or not: every job's, the sync's take, a restore, the catalogues' merge, a WorkManager pass, the
     overrides and the settings), caracole.sqlite's and its `-wal`'s identity, `JobQueue.ended` (a request that ran
     ended, never one queued or started: the page's `busy` and `jobs` are each request's), the mirror's list as read
-    and its file's identity, its layers' (a sync's or an import's pages), and every folder two deep in the library
-    (each song's, each `_songbooks/<folder>`); after `KeptPage.KEPT_MILLIS` (five minutes) whatever it says. Missed
-    for those five minutes at most, as caracole serve's are: a file edited in place in a folder whose time doesn't
+    and its file's identity, its layers' (a sync's or an import's pages), the folder of the computer's recordings kept
+    here, and every folder two deep in the library (each song's, each `_songbooks/<folder>`); after
+    `KeptPage.KEPT_MILLIS` (five minutes) whatever it says. Missed for those five minutes at most, as caracole serve's
+    are: a file edited in place in a folder whose time doesn't
     move, and a song's own audio file appearing or going (a card's `audio.here`, Cards' `file.isFile` of the song's
     `audioPath`), which no signal sees. One build at a time: a page asked during a build waits for it and takes its
     data. A page answered from the kept data builds nothing and calls no `afterBuild`, whose error is logged
@@ -1473,9 +1474,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     process's first page, nothing kept in memory, reads it once (never again after `forget`) when its stamp is the
     Phone's, and builds nothing; a file cut short, changed (its digest), of another format or another stamp is never
     served: the page is built and written again. Such data isn't `vouched`: a write to the database alone after the
-    last build, by a process Android then ended, moves no part of the stamp. Its page says `server.check` (true, after
-    `page`; so does a page served while the app's start goes on, `Phone.startLater` until `Phone.start` is over), and
-    library.js asks `/jobs.json?page=1` once it is whole; `PageRoutes.token` then waits for the start
+    last build, by a process Android then ended, moves no part of the stamp, nor does a recording got from the computer
+    (its card's `here`; a start after a sheet's first Play would build the page before showing it). Its page says
+    `server.check` (true, after `page`; so does a page served while the app's start goes on, `Phone.startLater` until
+    `Phone.start` is over), and library.js asks `/jobs.json?page=1` once it is whole; `PageRoutes.token` then waits for
+    the start
     (`START_WAIT_SECONDS`, 10 at most) and vouches (`KeptPage.vouch`: one build under the fingerprint of now, for data
     read from the file or built under a fingerprint a write has moved since). The token is of the kept data's `basis`:
     the fingerprint it was built under; data read from the file, that fingerprint marked `FROM_FILE`; a build or a
@@ -2217,11 +2220,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   empty place, as web/recording.py's `filled` puts it (`Recordings.filled`): the keyed address, type and name; then
   viewer.follow's `Recorded.of`, the length and the lyrics' shift (`_shift`), and `Follow`, web/follow.py function for
   function over AutoSheet's grid and bars, Sung's match and Theory's chords, reading the sheet back from the page's
-  bytes (`drawnOf`; of its sections and data alone, `sheetOf`, the rest four fifths of it), so that the computer's page is
-  followed as the phone's is. Only what was heard in this very file is
-  followed (`heardIn`: its SHA-256 the auto version's `audio_sha16`, whoever heard it). Whatever goes wrong is logged
-  and the page sent as written. vectors/viewer/follow.jsonl (`FollowReplay`, area `follow`), vectors/web/recording.jsonl
-  (`RecordingReplay`, area `recording`), LibraryFilesTest.
+  bytes (`drawnOf`; of its sections and data alone, `sheetOf`, the rest four fifths of it), so that the computer's page
+  is followed as the phone's is. Only what was heard in this very file is followed (`heardIn`: its SHA-256 the auto
+  version's `audio_sha16`, whoever heard it). Whatever goes wrong is logged and the page sent as written.
+  vectors/viewer/follow.jsonl (`FollowReplay`, area `follow`), vectors/web/recording.jsonl (`RecordingReplay`, area
+  `recording`), LibraryFilesTest.
 
 ### A sheet from an audio file on the phone
 

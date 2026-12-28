@@ -660,11 +660,13 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         val mirror = deps.mirror
         val layers = mirror?.layers()
         return listOf(
-            // what a process starts again (a count, a list as read) or moves as it opens the database (its WAL's time)
+            // what a process starts again (a count, a list as read) or moves as it opens the database (its WAL's time), and
+            // the recordings, which a sheet's Play moves with no page built after it: the next start's check sees them
             ended, writes, KeyMemo.identity(File(db.path + "-wal")), mirror?.let { Same(it.manifest()) }, layers?.let(::Same),
+            KeyMemo.identity(computers.folder),
             // what survives it ([pageStamp]: from [SURVIVES] on)
             KeyMemo.identity(db), mirror?.let { KeyMemo.identity(it.manifestFile) },
-            layers?.map { KeyMemo.identity(it.manifestFile) }, folders(deps.libraryDir), KeyMemo.identity(computers.folder),
+            layers?.map { KeyMemo.identity(it.manifestFile) }, folders(deps.libraryDir),
         )
     }
 
@@ -673,8 +675,8 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
      * what of it survives a process (caracole.sqlite's identity, which a checkpoint moves; the mirror's list's file and
      * its layers'; every folder two deep in the library), the app's version and [PhoneDeps.build], the sheets' design
      * (PagesDesign.VERSION), and the day (the cards' and the Sites tab's days said relative to it). A write to the
-     * database alone, made after the last build by a process Android then ended, moves none of it: the page's check
-     * builds once to see (PageRoutes.token).
+     * database alone, made after the last build by a process Android then ended, moves none of it, nor does a recording
+     * got from the computer: the page's check builds once to see (PageRoutes.token).
      */
     internal fun pageStamp(fingerprint: List<Any?>): String = Canonical.sha256Hex(
         listOf(deps.version, deps.build, PagesDesign.VERSION, LocalDate.now(), fingerprint.drop(SURVIVES))
@@ -791,7 +793,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         const val KEPT_PAGE = "cache/page/library.kept"
 
         /** Where [pageFingerprint]'s parts that survive a process begin ([pageStamp]). */
-        private const val SURVIVES = 5
+        private const val SURVIVES = 6
 
         /** How long the page's check waits for the app's start ([startLater]) at most. */
         const val START_WAIT_SECONDS = 10L
