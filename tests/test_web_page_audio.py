@@ -422,6 +422,28 @@ def test_a_file_is_only_kept_as_the_songs_recording_then_played_and_removed(keep
     assert browser.wait(gone), keeper.fake.ran
 
 
+def test_the_next_press_plays_a_recording_that_failed_to_load(keeper, browser, able):
+    conn = db.connect(able.db_path)
+    try:
+        kept = given(conn, able.state_dir, keeper.song, "MP3", 2.0)
+        conn.commit()
+    finally:
+        conn.close()
+    tile = card_of(browser, keeper) + " .tile-recording button.tile-open"
+    # As in Firefox, and the standard: a load that fails leaves ``paused`` false.
+    browser.js("""(() => {
+      const { get } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "paused");
+      Object.defineProperty(HTMLMediaElement.prototype, "paused", { get() { return !this.error && get.call(this); } });
+    })()""")
+    sound = kept.read_bytes()
+    kept.unlink()
+    browser.click(tile)
+    assert browser.wait(f"document.querySelector({json.dumps(tile + ' .tile-from')}).textContent.startsWith(\"Can't\")")
+    kept.write_bytes(sound)
+    browser.click(tile)
+    assert browser.wait("document.querySelector('audio').currentTime > 0")
+
+
 def test_the_sound_goes_on_as_a_card_is_drawn_again_and_its_new_tile_stops_it(keeper, browser, able):
     conn = db.connect(able.db_path)
     try:
