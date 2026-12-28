@@ -101,7 +101,7 @@ class Recordings(private val database: Database, private val store: AudioStore, 
             if (!theirs.here) out["from"] = JsonPrimitive(theirs.on)
             // Its card's length may be the song's, not the file's (but for a video's): told, and no lyrics laid by it.
             val listed = theirs.said["seconds"] ?: JsonNull
-            out += Recorded.of(song, theirsHeard, page, auto) {
+            out += Recorded.of(song, theirsHeard, sheetOf(page), auto) {
                 if (theirs.here) at(theirs.file)?.let(::length)
                 else (listed as? JsonPrimitive)?.takeIf { theirs.said["kind"] == JsonPrimitive("youtube") }?.doubleOrNull
             }
@@ -109,10 +109,21 @@ class Recordings(private val database: Database, private val store: AudioStore, 
             if ("beats" !in out) out["makes"] = JsonNull  // the computer's to make
         } else {
             out = told(song, keyOf(song, own ?: return null), own.file, said.called)
-            out += Recorded.of(song, ownHeard, page, auto) { length(own) }
+            out += Recorded.of(song, ownHeard, sheetOf(page), auto) { length(own) }
             if ("beats" !in out) out["makes"] = if (makes()) JsonPrimitive("/#song=${song.id}&open=1") else JsonNull
         }
         return out
+    }
+
+    /** What a [page]'s sheet is read back from (viewer.follow), its sections to the end of its data: a fifth of it, the
+     * rest its styles, fonts and scripts, which took longer to look through than all else a sheet's opening does. The
+     * whole page where its data doesn't come after its sections. */
+    private fun sheetOf(page: ByteArray): ByteArray {
+        val text = String(page, Charsets.ISO_8859_1)  // a character a byte
+        val from = text.indexOf("<section class=\"sec")
+        val data = if (from < 0) from else text.indexOf("<script type=\"application/json\" id=\"song\">", from)
+        val to = if (data < 0) data else text.indexOf(END, data)
+        return if (to < 0) page else page.copyOfRange(from, to + END.length)
     }
 
     private fun told(song: SongRow, key: String, file: File, name: String?) = linkedMapOf<String, JsonElement>(
@@ -206,6 +217,7 @@ class Recordings(private val database: Database, private val store: AudioStore, 
 
     private companion object {
         const val SONG = "song/"
+        const val END = "</script>"
         val log: Logger = Logger.getLogger("caracole.recording")
     }
 }

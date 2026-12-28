@@ -2217,7 +2217,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   empty place, as web/recording.py's `filled` puts it (`Recordings.filled`): the keyed address, type and name; then
   viewer.follow's `Recorded.of`, the length and the lyrics' shift (`_shift`), and `Follow`, web/follow.py function for
   function over AutoSheet's grid and bars, Sung's match and Theory's chords, reading the sheet back from the page's
-  bytes (`drawnOf`), so that the computer's page is followed as the phone's is. Only what was heard in this very file is
+  bytes (`drawnOf`; of its sections and data alone, `sheetOf`, the rest four fifths of it), so that the computer's page is
+  followed as the phone's is. Only what was heard in this very file is
   followed (`heardIn`: its SHA-256 the auto version's `audio_sha16`, whoever heard it). Whatever goes wrong is logged
   and the page sent as written. vectors/viewer/follow.jsonl (`FollowReplay`, area `follow`), vectors/web/recording.jsonl
   (`RecordingReplay`, area `recording`), LibraryFilesTest.
