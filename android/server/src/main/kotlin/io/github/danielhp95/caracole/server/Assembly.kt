@@ -205,9 +205,9 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     private val mirrored = MirrorPageData(deps.mirror)
 
     /** The computer's recordings, which the phone gets from it as they are first played and keeps in
-     * `stateDir/cache/recordings/`: of the computer the last sync was with, while its address is the one typed. */
+     * `stateDir/cache/recordings/`: of the computer the last sync was with, at the address typed now. */
     private val computers = ComputersRecordings(File(deps.stateDir, "cache/recordings"), mirrored::computerCards, computer = { db ->
-        deps.settings.address?.let { at -> KnownComputer.at(db, at)?.let { ComputersRecordings.Computer(at, it.name) } }
+        deps.settings.address?.let { at -> KnownComputer.last(db)?.let { ComputersRecordings.Computer(at, it.name) } }
     }).also { it.sweep() }
 
     private val cards = PhonePageData(mirrored, store, caracole = PhonePageData.shownVersion(deps.version),

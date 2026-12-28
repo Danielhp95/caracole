@@ -37,13 +37,19 @@ object KnownComputer {
      * null for none, another address, or one that isn't an address. */
     fun at(db: Db, typed: String): Known? {
         val address = runCatching { SyncEngine.peerAddress(Py.strip(typed)) }.getOrNull() ?: return null
-        val kept = runCatching { db.kvGetJson(KV) }.getOrNull() as? JsonObject ?: return null
-        val at = (kept["address"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-        if (at != address) return null
-        val name = (kept["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-        val version = (kept["caracole"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { Py.strip(it).isNotEmpty() }
-        return Known(name, version)
+        return kept(db)?.takeIf { text(it, "address") == address }?.let(::known)
     }
+
+    /** What the last sync learned of the computer it was with, wherever that one is now: its network may have given it
+     * another address since. Null before any. */
+    fun last(db: Db): Known? = kept(db)?.let(::known)
+
+    private fun kept(db: Db): JsonObject? = runCatching { db.kvGetJson(KV) }.getOrNull() as? JsonObject
+
+    private fun known(kept: JsonObject): Known? =
+        text(kept, "name")?.let { name -> Known(name, text(kept, "caracole")?.takeIf { Py.strip(it).isNotEmpty() }) }
+
+    private fun text(kept: JsonObject, name: String): String? = (kept[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /** PeerState's version for a state that names none. */
     private const val UNNAMED = "?"

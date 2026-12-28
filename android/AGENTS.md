@@ -2199,9 +2199,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `here` false, no `src`).
 - The computer's recordings (`server.files.ComputersRecordings`; the owner's ask of 2026-12-27, "for android too"):
   - what the computer has is read of its library page as the mirror holds it (`MirrorPageData.computerCards`: its
-    card's `recording`, whatever the phone did to the song since), and only while the address typed is that of the
-    computer last synced with (`KnownComputer`), but for a copy already here. No sync brings a recording, and none
-    leaves the phone;
+    card's `recording`, whatever the phone did to the song since), and asked of the computer last synced with
+    (`KnownComputer.last`) at the address typed now, which its network may have changed since. No sync brings a
+    recording, and none leaves the phone;
   - on the song's card it has the phone's own address (`audio/song?song=<the phone's id>&v=<the computer's mark>`), `on`
     (the computer's name) and `here` once a copy is kept, which moves the page's fingerprint (the folder's identity);
   - the first request for it, a card's by `v` or a sheet's by `key`, gets it whole (`copy`: 4 s to connect, once however

@@ -25,10 +25,7 @@ import io.github.danielhp95.caracole.PlayedSheet.open
 import io.github.danielhp95.caracole.PlayedSheet.opened
 import io.github.danielhp95.caracole.PlayedSheet.play
 import io.github.danielhp95.caracole.PlayedSheet.sounding
-import io.github.danielhp95.caracole.core.sync.KnownComputer
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -92,11 +89,7 @@ class RecordingTest {
             found.put("the light", followed(main))
             shot("recording-playing", hold)
         }
-        val gone = "http://10.0.2.2:9"  // the same computer, and nothing answers there
-        Caracole.phone(context).parts.database.writeBlocking { db ->
-            db.kvSetJson(KnownComputer.KV, JsonObject(db.kvGetJson(KnownComputer.KV) as JsonObject + ("address" to JsonPrimitive(gone))))
-        }
-        Settings(context).server = gone
+        Settings(context).server = "http://10.0.2.2:9"  // the same computer at another address, where nothing answers
         ActivityScenario.launch(MainActivity::class.java).use { main ->
             open(main, SHEET)
             assertEquals("on the phone now", null, evaluate(main, "$RECORDING.from || null"))
