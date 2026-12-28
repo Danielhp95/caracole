@@ -443,9 +443,9 @@ class WebControls:
     takes one (web/lyrics_routes.py, library.js ``lyricsPanel``): caracole serve's, and the phone's (LyricsRoutes).
     ``start``: the Getting started card's ``server.start`` as given, the phone's (StartCard.kt: the site catalogues,
     the first song, a computer); without it caracole serve's (``sync == "tab"``) is ``start_member``'s.
-    ``behind``: the phone's alone, while its version and the computer's differ (core.sync.Behind): ``said``, the
-    sentence the Sync sheet says at its top, and ``named``, the Sync button's dot for a screen reader; caracole
-    serve's page says nothing of the phone.
+    ``behind``: the phone's alone, while its version and the computer's differ (core.sync.Behind) as its last sync left
+    them (a comparison's answer says it anew): ``said``, the sentence the Sync sheet says at its top, and ``named``, the
+    Sync button's dot for a screen reader; caracole serve's page says nothing of the phone.
     ``page``: the served page's token (web/library_kept.py ``page_token``: its data's fingerprint and the queue's
     change count as it was served), its ``server.page``, which the page compares with ``/jobs.json?page=1``'s once
     shown again from the browser's cache; None (the conformance cases', a test's) writes none.

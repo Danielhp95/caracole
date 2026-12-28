@@ -84,8 +84,9 @@
   const sub = byId("sync-sub");
   const check = byId("sync-check");
   const behindLine = byId("sync-behind");
-  // The phone's: its version and the computer's differ (core.sync.Behind's words), none on caracole serve's page.
-  const behind = server && server.behind && typeof server.behind === "object" ? server.behind : null;
+  // The phone's: its version and the computer's differ (core.sync.Behind's words), none on caracole serve's page: as the
+  // last sync left it, then as each comparison reads the computer (it may have been updated since).
+  let behind = objOf(server.behind);
   const chips = byId("sync-chips");
   const counts = byId("sync-counts");
   const status = byId("sync-status");
@@ -532,6 +533,10 @@
       return;
     }
     compared = answer.body;
+    if (!isFile()) {
+      behind = objOf(compared.behind);
+      if (lib) lib.syncBehind(behind);
+    }
     choices.clear();
     for (const d of differences()) {
       if (kept.has(keyOf(d))) choices.set(d.id, kept.get(keyOf(d)));

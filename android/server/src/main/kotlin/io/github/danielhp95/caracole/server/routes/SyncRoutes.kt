@@ -10,6 +10,7 @@ import io.github.danielhp95.caracole.core.sync.Compare
 import io.github.danielhp95.caracole.core.sync.Comparison
 import io.github.danielhp95.caracole.core.sync.Behind
 import io.github.danielhp95.caracole.core.sync.Conflicts
+import io.github.danielhp95.caracole.core.sync.KnownComputer
 import io.github.danielhp95.caracole.core.sync.OtherKeys
 import io.github.danielhp95.caracole.core.sync.PeerError
 import io.github.danielhp95.caracole.core.sync.SameCaracole
@@ -131,7 +132,8 @@ class SyncRoutes(val engine: SyncEngine, val queue: JobQueue, val settings: Sync
     private fun compare(form: Map<String, String>): Response {
         val address = address(form)
         settings.remember(address)
-        return Answers.json(SyncJson.comparison(asking { engine.compare(address) }))
+        val found = asking { engine.compare(address) }
+        return Answers.json(SyncJson.comparison(found, Behind.of(engine.version, KnownComputer.of(found.peer))))
     }
 
     /** `GET /api/sync/unit` (sync_routes.unit_documents): a unit of a comparison kept, its two documents; 409 for a

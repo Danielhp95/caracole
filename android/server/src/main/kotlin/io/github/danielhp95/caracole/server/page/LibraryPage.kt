@@ -143,9 +143,7 @@ class LibraryPage(val assets: LibraryAssets, val requests: RequestsTab = Request
                                                      "version" to JsonPrimitive(it.version),
                                                      "here" to JsonPrimitive("phone"))))
             }
-            controls.behind?.let {  // one side behind (library_page.py's member): the sheet's top, Sync's dot
-                put("behind", JsonObject(linkedMapOf("said" to JsonPrimitive(it.said), "named" to JsonPrimitive(it.named))))
-            }
+            controls.behind?.let { put("behind", it.json) }  // one side behind (library_page.py's member)
         })
 
     /** [data] with [server] where the page has it: in place of the data's own, else before the songbooks, else last. */

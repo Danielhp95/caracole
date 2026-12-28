@@ -514,6 +514,28 @@ def test_a_conflict_stops_it_card_by_card_with_each_sides_lines_and_the_sides_na
         assert fake.posted("/sync/apply") == []  # nothing sent until the last card is answered
 
 
+OLDER = {"said": "Studio's caracole is older (0.9.0). Update it.", "named": "The computer's caracole is older"}
+NEWER = {"said": "This app is older than Studio's caracole (9.0.0). Update the app.",
+         "named": "This app is older than the computer's caracole"}
+
+
+@in_chromium
+@pytest.mark.parametrize(("loaded", "now"), [(OLDER, None), (OLDER, NEWER), (None, OLDER)],
+                         ids=["updated", "newer than the app", "older"])
+def test_the_side_behind_is_the_comparisons_word_not_the_last_syncs(served, tmp_path, loaded, now):
+    """The phone's page loads with what its last sync learned of the computer: one updated since was still called older
+    at the sheet's top, and by the dot of the tab row's Sync, until the page loaded again."""
+    fake = FakeSync(state=PHONE_STATE, comparison=dict(COMPARISON, **({"behind": now} if now else {})))
+    url = served(fake, sync="sheet", in_app=True, behind=loaded) + "#sheet=sync"
+    with opened(tmp_path, url, width=390, height=844, mobile=True) as page:
+        at_view(page, "what")
+        assert page.wait("!document.getElementById('sync-go').disabled")  # compared
+        name = "Sync · " + now["named"] if now else "Sync"
+        assert page.js("""(() => { const line = document.getElementById('sync-behind'), dot = document.getElementById('app-sync');
+            return [line.hidden ? null : line.textContent, dot.classList.contains('behind'), dot.getAttribute('aria-label'),
+                    dot.title]; })()""") == [now["said"] if now else None, bool(now), name, name]
+
+
 def auto_sheet_doc(raw: dict, *, lyrics="found", lyrics_json=None) -> dict:
     """A song's document whose one sheet is its auto sheet, its version's raw record ``raw``."""
     doc = song_doc("Eagles", "Hotel California", pick=("auto", "42"), lyrics=lyrics)

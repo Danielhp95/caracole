@@ -42,6 +42,8 @@ told to the phone in its state at a sync.
   computer's caracole is older" / "This app is older than the computer's caracole"), and the Sync sheet it opens
   says the same sentence as A at its top, so the dot leads to its reason (the owner's yes of 2026-12-04, asked
   whether the sheet should say it too: "it should say "behind" indeed"; the mockup had the reason in Settings alone).
+  The page loads with the last sync's word of it; each comparison the sheet makes tells both anew, the computer as it is
+  then (2026-12-28: one updated since the last sync was still called older).
 - Nothing else on the library page: no band under the tab row (option B, not chosen).
 
 ### What is not built

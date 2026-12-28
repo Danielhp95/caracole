@@ -104,14 +104,16 @@
     return set > 0 && set < Infinity ? set : ms;
   };
   // The phone's: while its version and the computer's differ (core.sync.Behind), its Sync carries an accent dot, named
-  // for a screen reader; the sheet it opens says why at its top (sync.js).
-  const behind = server && server.behind && typeof server.behind === "object" ? server.behind : null;
+  // for a screen reader; the sheet it opens says why at its top (sync.js), and tells it anew as it compares.
   const appSync = document.getElementById("app-sync");
-  if (behind && appSync && behind.named) {
-    appSync.classList.add("behind");
-    appSync.setAttribute("aria-label", "Sync · " + String(behind.named));
-    appSync.title = "Sync · " + String(behind.named);
-  }
+  const syncBehind = (found) => {
+    if (!appSync) return;
+    const name = "Sync" + (found ? " · " + String(found.named) : "");
+    appSync.classList.toggle("behind", Boolean(found));
+    appSync.setAttribute("aria-label", name);
+    appSync.title = name;
+  };
+  syncBehind(server && server.behind && typeof server.behind === "object" ? server.behind : null);
 
   // The same folding as caracole's normalize.fold: NFKD, no accents, a few letters spelled out, lowercase.
   // An accent is a mark with a canonical combining class (unicodedata.combining), not every \p{Mn}: a Devanagari
@@ -7429,6 +7431,7 @@
     stepList,
     focusOn,
     fold,
+    syncBehind,
     // The Requests tab's Transcribe the lyrics (requests.js): the song a request names when it is offered one now, as
     // its card offers it, and its words; the song asked for there, so neither offers it again; and a request of a song
     // over, for the offer to be read again.

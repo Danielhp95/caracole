@@ -235,6 +235,18 @@ class SyncRoutesTest {
         assertNull(failed.outcome?.get("behind"), failed.outcome.toString())
     }
 
+    /** The page's dot and the sheet's line are the last sync's word: a computer updated since was still called older. */
+    @Test fun `a comparison says which side is behind as the computer is now, not as the last sync left it`() {
+        val alike = computer.caracole
+        assertNull(compare()["behind"], "the same version: nothing")
+        computer.caracole = "0.0.9"
+        runBlocking { withTimeout(20_000) { queue.await(assertNotNull(routes.alone(computer.address.toString())).id) } }
+        assertEquals(mapOf("said" to JsonPrimitive("Desk's caracole is older (0.0.9). Update it."),
+                           "named" to JsonPrimitive("The computer's caracole is older")), compare()["behind"]?.jsonObject?.toMap())
+        computer.caracole = alike
+        assertNull(compare()["behind"], "updated since")
+    }
+
     @Test fun `a conflict without a choice is refused, 409, and nothing is queued`() {
         onPhone("Oasis", "Wonderwall", album = "A")
         onComputer("Oasis", "Wonderwall", album = "B")

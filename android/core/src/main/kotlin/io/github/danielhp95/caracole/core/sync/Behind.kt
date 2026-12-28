@@ -38,6 +38,9 @@ data class Behind(val side: Side, val name: String, val computer: String?, val p
         Side.PHONE -> "This app is older than the computer's caracole"
     }
 
+    /** As the library page reads it (its `server.behind`, and a comparison's `behind`): [said] and [named]. */
+    val json: JsonObject get() = JsonObject(linkedMapOf("said" to JsonPrimitive(said), "named" to JsonPrimitive(named)))
+
     companion object {
         /** The pair of versions a sync's message said last: `{"phone", "computer"}`. */
         const val SAID_KV = "phone:behind-said"

@@ -24,12 +24,16 @@ object KnownComputer {
         fun line(): String = "$name · " + (version?.let { "caracole $it" } ?: "an older caracole")
     }
 
-    /** What [state], read at [address] (a [SyncEngine.peerAddress]), says of the computer, kept. */
+    /** What [state] says of the computer. */
+    fun of(state: PeerState): Known =
+        Known(state.name, state.caracole.takeIf { Py.strip(it).isNotEmpty() && it != UNNAMED })
+
+    /** [of] [state], read at [address] (a [SyncEngine.peerAddress]), kept. */
     fun take(db: Db, address: String, state: PeerState) {
-        val version = state.caracole.takeIf { Py.strip(it).isNotEmpty() && it != UNNAMED }
+        val computer = of(state)
         db.kvSetJson(KV, JsonObject(linkedMapOf(
-            "address" to JsonPrimitive(address), "name" to JsonPrimitive(state.name),
-            "caracole" to (version?.let(::JsonPrimitive) ?: JsonNull),
+            "address" to JsonPrimitive(address), "name" to JsonPrimitive(computer.name),
+            "caracole" to (computer.version?.let(::JsonPrimitive) ?: JsonNull),
         )))
     }
 

@@ -2,6 +2,7 @@ package io.github.danielhp95.caracole.server.routes.library
 
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.py.Py
+import io.github.danielhp95.caracole.core.sync.Behind
 import io.github.danielhp95.caracole.core.sync.Comparison
 import io.github.danielhp95.caracole.core.sync.Scope
 import io.github.danielhp95.caracole.core.sync.SyncEngine
@@ -29,9 +30,10 @@ internal object SyncJson {
      * (Scope.changeOf), its part (Scope.partOf) and the songbooks that list it; each songbook difference's two
      * documents; the indexes (IndexWaiting: with the computer, each its Sync takes and gives; with a file, each
      * site whose newest read differs); and why its Sync takes and gives none (`indexes_skipped`: a computer of
-     * another schema, in the phone's words; null else).
+     * another schema, in the phone's words; null else). `behind` is the phone's own: one side behind ([Behind.of] the
+     * computer as this comparison read it), none when neither is; the page's is the last sync's.
      */
-    fun comparison(c: Comparison): JsonObject = JsonObject(linkedMapOf(
+    fun comparison(c: Comparison, behind: Behind? = null): JsonObject = JsonObject(linkedMapOf<String, JsonElement>(
         "comparison" to JsonPrimitive(c.id),
         "peer" to JsonObject(linkedMapOf(
             "address" to JsonPrimitive(c.address), "server" to text(c.peer.server),
@@ -65,7 +67,7 @@ internal object SyncJson {
             ))
         }),
         "indexes_skipped" to text(c.indexesSkipped),
-    ))
+    ).apply { behind?.let { put("behind", it.json) } })
 
     /** A sync job's outcome: the units taken here, given there, left (with why: [SyncOutcome.changesLeft], a removal
      * whose song is here none), how many the two agree on, the
