@@ -704,8 +704,8 @@ def song_cards(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, now:
     from_youtube = videos_by_audio(conn)  # the audio caracole took from YouTube: any other linked is a purchase
     given = {int(k.removeprefix(NAME_KEY)): v for k, v in conn.execute(
         "SELECT key, value FROM kv WHERE key LIKE ?", (f"{NAME_KEY}%",)) if k.removeprefix(NAME_KEY).isdigit()}
-    heard = _heard_in(conn)
     asked = None if songs is None else {s.id for s in songs}  # a card or a few: their rows alone
+    heard = _heard_in(conn, asked)
     met = _lacuerda_versions(conn, asked)
     ug = _ug_versions(conn, cfg, overrides, library)
     cards = [_song(cfg.library_dir, s, overrides, keys.get(s.id), s.id in to_buy,
@@ -1161,19 +1161,21 @@ def _auto_sheet(library_dir: Path, song: Song, names: set[str]) -> dict[str, Any
                       for n, label in _AUTO_FILES if n in names]}
 
 
-def _heard_in(conn: sqlite3.Connection) -> dict[int, tuple[str, bool]]:
-    """What each song's auto version was heard in (``versions.auto_version_of``'s, of every song at once), by its
-    record: the first 16 hex digits of its audio's SHA-256 ("" in a record older than those), and whether this caracole
-    heard it. None for one that keeps nothing heard."""
+def _heard_in(conn: sqlite3.Connection, ids: set[int] | None = None) -> dict[int, tuple[str, bool]]:
+    """What each song's auto version was heard in (``versions.auto_version_of``'s, of every song at once, or of ``ids``
+    alone), by its record: the first 16 hex digits of its audio's SHA-256 ("" in a record older than those), and whether
+    this caracole heard it. None for one that keeps nothing heard."""
     from caracole.peer_sync import own_id
     from caracole.versions import AUTO
 
     own = own_id(conn)
+    only = "" if ids is None else "AND song_id IN (SELECT value FROM json_each(?)) "
     found: dict[int, tuple[str, bool] | None] = {}
-    for song_id, heard, sha16, by in conn.execute(
+    for song_id, heard, sha16, by in conn.execute(  # a version's files by its song: no index finds them by version_id
             "SELECT song_id, json_type(raw, '$.heard'), json_extract(raw, '$.audio_sha16'), "
-            "json_extract(raw, '$.made_by') FROM versions v WHERE provider = ? AND json_valid(raw) "
-            "ORDER BY EXISTS (SELECT 1 FROM files f WHERE f.version_id = v.id) DESC, id", (AUTO,)):
+            f"json_extract(raw, '$.made_by') FROM versions v WHERE provider = ? {only}AND json_valid(raw) "
+            "ORDER BY EXISTS (SELECT 1 FROM files f WHERE f.song_id = v.song_id AND f.version_id = v.id) DESC, id",
+            (AUTO,) if ids is None else (AUTO, json.dumps(sorted(ids)))):
         found.setdefault(song_id, None if heard in (None, "null") else (
             sha16 if isinstance(sha16, str) else "", not isinstance(by, str) or by == own))
     return {song_id: said for song_id, said in found.items() if said is not None}

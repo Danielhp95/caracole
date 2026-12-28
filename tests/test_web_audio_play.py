@@ -18,11 +18,11 @@ from helpers.demo_library import serve
 from test_library_page import attribute_of, put
 from test_web_audio import ALLOWED, HOST, Recorder
 
-from caracole import audio_store
+from caracole import audio_store, library_page
 from caracole.db import kv_set, kv_set_json
 from caracole.library_page import WebControls, build_library_page, song_cards
 from caracole.overrides import Overrides
-from caracole.songs import update_song
+from caracole.songs import get_song, update_song
 from caracole.web.app import Request, WebApp
 from caracole.web.jobs import JobQueue
 
@@ -132,6 +132,24 @@ def test_a_recording_says_whether_the_songs_auto_chords_were_heard_in_it(conn, c
     assert recording(conn, cfg, song)["heard"] is None
     given(conn, cfg.state_dir, song, "MP3", 2.0)
     assert recording(conn, cfg, song)["heard"] is None
+
+
+def test_a_card_reads_what_was_heard_of_its_song_alone(conn, cfg):
+    # 0.3 s of every card and page, of 2,000 songs with a thousand hearings, while each read the whole table of files.
+    from helpers.reads import Reads
+    from helpers.recording import give, played
+
+    songs = [auto_song(conn, cfg, title) for title in ("Greensleeves", "Scarborough Fair", "Shenandoah")]
+    for song in songs:
+        give(conn, cfg, song, played([("G", 4), ("D", 4)]))
+    with Reads(conn) as read:
+        assert set(library_page._heard_in(conn)) == {song.id for song in songs}
+        assert read.scans("f", "files") == []
+    with Reads(conn) as read:
+        [card] = song_cards(conn, cfg, Overrides(), NOW, [get_song(conn, songs[1].id)])
+    [asked] = [s for s in read.statements if "'$.heard'" in s]
+    assert card["recording"]["heard"] and f"'[{songs[1].id}]'" in asked
+    assert set(library_page._heard_in(conn, {songs[1].id})) == {songs[1].id}
 
 
 def test_the_cards_address_is_another_once_the_recording_is(conn, cfg):
