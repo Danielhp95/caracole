@@ -267,11 +267,16 @@ def test_render_redraw_takes_this_design_and_draws_every_page_in_it(conn, cfg, c
 
 def test_render_redraw_with_progress_says_how_far_as_caracole_serve_reads_it(conn, cfg, chordpro):
     """caracole serve's Redraw (web/pages_routes.py): its one stage, ``redraw``, as get.py's JSON lines, each song
-    drawn counted in the phone's words (PhoneKinds.REDRAW: "Redrawing sheets · 1 of 2"), then done."""
+    drawn counted in the phone's words (PhoneKinds.REDRAW: "Redrawing sheets · 1 of 2"), then done; of the songs the
+    question counted (pages_design.sheets), a song with no sheet none of them."""
+    from caracole import pages_design
     from caracole.get import read_progress_line
 
     song_in_em(conn, cfg)
     song_in_em(conn, cfg, artist="B", title="U", tab="2")
+    add_song(conn, "C", "V")  # on no site: it has no page
+    assert render(cfg, chordpro).exit_code == 0
+    assert len(pages_design.sheets(conn)) == 2
     result = render(cfg, chordpro, "--redraw", "--progress")
     assert result.exit_code == 0, result.output
     events = [e for e in map(read_progress_line, result.output.splitlines()) if e is not None]

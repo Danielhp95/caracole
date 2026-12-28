@@ -461,12 +461,14 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     }
 
     /** The design the phone's pages are in, noted before any is made (PagesDesign.settle: a phone with none takes this
-     * design silently); read first, so that a start writes nothing once it is noted (a write moves the library page's
-     * fingerprint). */
+     * design silently), and the question a newer one asks not asked where the mirror's pages are all of it already
+     * (PhoneRender.takeDesign); read first, so that a start writes nothing once it is noted (a write moves the library
+     * page's fingerprint). */
     private fun settle() {
         if (deps.database.read { db -> db.kvGet(PagesDesign.DESIGN_KEY) == null }) {
             deps.database.writeBlocking { db -> PagesDesign.settle(db) }
         }
+        if (deps.database.read { db -> PagesDesign.question(db) != null }) render.takeDesign()
     }
 
     private fun starting(): Boolean = later && started.count > 0

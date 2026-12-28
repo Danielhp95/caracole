@@ -1385,7 +1385,8 @@ redraw them. It renders nothing. Both go alone, with no other option, but `--red
 how far it has got as JSON lines, which is how `caracole serve`'s Redraw shows "Redrawing sheets ·
 3 of 40" in the Journal, and, where the question was, "3 / 40 sheets redrawn" with a bar, then
 "Sheets redrawn · 40 songs". The phone keeps its own
-design and asks its own question; its Settings, Your library, has Redraw sheets.
+design and asks its own question, but not once a sync has brought it every page redrawn: redraw
+on the computer first, then sync the phone. Its Settings, Your library, has Redraw sheets.
 
 ### caracole render --version
 

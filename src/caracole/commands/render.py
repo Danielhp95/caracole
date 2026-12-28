@@ -103,11 +103,14 @@ def register(app: typer.Typer) -> None:
         if version is not None and not mine:
             _export(cfg, overrides, song, version)
             return
+        paged: set[int] = set()  # a Redraw's songs, those the question counted: one with no sheet is none of them
+        drawn = 0
         with exclusive(cfg, "render", interactive=bool(song) or redraw), closing(open_db(cfg)) as conn:
             if redraw:
                 from caracole import pages_design
 
                 pages_design.accept(conn)
+                paged = pages_design.sheets(conn)
             if mine:
                 _make_mine(conn, cfg, overrides, song, version)
                 overrides = load_ovr(cfg)
@@ -118,8 +121,11 @@ def register(app: typer.Typer) -> None:
                 on_song = rendering(ticker)
 
                 def counted(n: int, total: int, one) -> None:
+                    nonlocal drawn
                     on_song(n, total, one)
-                    stage("running", f"Redrawing sheets · {n:,} of {total:,}", done=n, total=total)
+                    if one.id in paged:
+                        drawn += 1
+                        stage("running", f"Redrawing sheets · {drawn:,} of {len(paged):,}", done=drawn, total=len(paged))
 
                 stats = render_all(conn, cfg, overrides, force=force, between=lambda: _common.hand_over(cfg, conn),
                                    song_ids=song_ids, on_song=counted)
@@ -138,7 +144,6 @@ def register(app: typer.Typer) -> None:
             stage("failed", f"Sheets not redrawn: {stats.failed:,} failed" if stats.failed else
                   "Songbooks: songbooks.toml can't be read" if books.error else "Songbooks: some not rendered")
             raise typer.Exit(1)
-        drawn = stats.rendered + stats.skipped
         stage("done", f"Sheets redrawn · {drawn:,} song" + ("" if drawn == 1 else "s"))
 
 

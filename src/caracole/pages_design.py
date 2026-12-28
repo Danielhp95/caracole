@@ -42,9 +42,10 @@ def has_pages(conn: sqlite3.Connection) -> bool:
     return conn.execute("SELECT 1 FROM kv WHERE key GLOB ? LIMIT 1", (_FILES,)).fetchone() is not None
 
 
-def sheets(conn: sqlite3.Connection) -> int:
-    """How many songs caracole wrote pages of: the question's count."""
-    return conn.execute("SELECT COUNT(*) FROM kv WHERE key GLOB ?", (_FILES,)).fetchone()[0]
+def sheets(conn: sqlite3.Connection) -> set[int]:
+    """The songs caracole wrote pages of, by id: those the question counts, and a Redraw as it goes."""
+    return {row[0] for row in conn.execute("SELECT CAST(substr(key, ?) AS INTEGER) FROM kv WHERE key GLOB ?",
+                                           (_FILES.index("[") + 1, _FILES))}
 
 
 def design(conn: sqlite3.Connection) -> int:
@@ -80,7 +81,7 @@ def question(conn: sqlite3.Connection) -> dict[str, Any] | None:
     None."""
     if not pending(conn) or declined(conn):
         return None
-    count = sheets(conn)
+    count = len(sheets(conn))
     return {"sheets": count, "version": viewer_page.PAGES_VERSION, "here": "computer"} if count else None
 
 

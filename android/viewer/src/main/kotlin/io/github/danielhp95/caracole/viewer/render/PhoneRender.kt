@@ -178,11 +178,32 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
         return tally.stats()
     }
 
-    /** After a sync's take, inside the sync's job, holding no write: the phone's pages the take superseded forgotten
+    /** The design question (PagesDesign.pending) answered by itself where Redraw would draw nothing: the computer drew
+     * its sheets anew first, so each of the mirror's pages is of this design (the first older one ends the look), and
+     * it serves every song the phone has files of its own of, which the pass a new build owes then forgets. At the
+     * app's start while the question is asked (Phone.settle), and after a sync. */
+    fun takeDesign() {
+        val taken = database.read { db ->
+            if (!PagesDesign.pending(db)) return@read false
+            val pages = mirror?.manifest()?.entries.orEmpty().filter { it.isPage && it.unit != null }.map { it.path }
+            // a file opened for each design read: the first page's alone, until each song drawn here is served
+            if (pages.isEmpty() || mirroredDesign(pages.first()) < PagesDesign.VERSION) return@read false
+            val served = served(1)
+            drawnHere(db).all { song ->
+                val unit = RenderNames.unitOf(song.key)
+                Units.digestOf(db, unit) in served[unit].orEmpty()
+            } && pages.none { mirroredDesign(it) < PagesDesign.VERSION }
+        }
+        if (taken) database.writeBlocking { db -> PagesDesign.accept(db) }
+    }
+
+    /** After a sync's take, inside the sync's job, holding no write: the design question answered where the mirror
+     * brought every page in it ([takeDesign]), the phone's pages the take superseded forgotten
      * ([forgetSuperseded]), then whether pages are owed now ([owed], each song's digest read), [owe]d if so, so that
      * an app stopped before the render job ran makes them at its next start. It makes none itself: the phone queues
      * the render job for them after the sync, so the sync ends when its stages do and a lookup goes first. */
     open fun afterSync(): Boolean {
+        takeDesign()
         database.writeBlocking { db -> forgetSuperseded(db) }
         val owed = database.read { db -> owed(db).isNotEmpty() }
         if (owed) database.writeBlocking { db -> owe(db) }
@@ -200,10 +221,8 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
      */
     fun forgetSuperseded(db: Db) {
         val served = served(PagesDesign.design(db))
-        val songs = db.query("SELECT key FROM kv WHERE key GLOB '${RenderNames.FILES_KEY}[0-9]*'") { it.text(0)!! }
-            .mapNotNull { it.removePrefix(RenderNames.FILES_KEY).toLongOrNull() }
-        for (id in songs) {
-            val song = Songs.byId(db, id) ?: continue
+        for (song in drawnHere(db)) {
+            val id = song.id
             val unit = RenderNames.unitOf(song.key)
             val now = Units.digestOf(db, unit) ?: continue
             if (now !in served[unit].orEmpty()) continue
@@ -223,6 +242,11 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
             if (moved.isNotEmpty()) WrittenPages.forgetSongbook(db, folder, moved, libraryDir)
         }
     }
+
+    /** The songs the phone keeps files of its own of (kv `render:files:<song id>`). */
+    private fun drawnHere(db: Db): List<SongRow> =
+        db.query("SELECT key FROM kv WHERE key GLOB '${RenderNames.FILES_KEY}[0-9]*'") { it.text(0)!! }
+            .mapNotNull { it.removePrefix(RenderNames.FILES_KEY).toLongOrNull() }.mapNotNull { Songs.byId(db, it) }
 
     /** The songs the phone owes a pass over, newest added first: every song not ignored whose record
      * (`render:<song id>:phone`) isn't of its unit's digest now and this [build]; while the design question waits

@@ -1492,8 +1492,8 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     served is vouched for (no `check`); a message the app said at its foot meanwhile is said again after that reload
     (library.js `reloadOnce`, message.js `carry`). A vouch that fails keeps nothing: the token
     moves, and the page loaded again is told why (a 503). `pages:design` is noted by `Phone.startLater` (before the
-    server starts) or `Phone.start`, written only when it isn't yet, so what the start does after the first page moves
-    no fingerprint (StartupTest: a first start's page isn't loaded again).
+    server starts) or `Phone.start`, written only when it isn't yet or is taken there (`takeDesign`, below), so what
+    the start does after the first page moves no fingerprint (StartupTest: a first start's page isn't loaded again).
   - The page's headers are caracole serve's (web/AGENTS.md, library_routes.py): PageRoutes sends `Cache-Control:
     private, no-cache` (`App.LIBRARY_CACHE`; every other answer keeps `COMMON_HEADERS`' `no-store`), which the app's
     back/forward cache restores the page under (never under `no-store`), and App gives such an answer its `ETag` of
@@ -1889,6 +1889,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     design (a tie the computer's), so the phone draws its own (`forgetSuperseded` keeps it).
   - While the design is older (`pending`), a new build redraws nothing by itself (`stale`, `owed`: a song never made,
     or changed, alone); the served page's `server.redraw` (`{sheets, version, here: "phone"}`) asks at its foot.
+  - Nothing is asked where Redraw would draw nothing (`PhoneRender.takeDesign`, after a sync and at a start that would
+    ask): the computer drew its sheets anew first, so the mirror's pages are all of this design and serve every song
+    the phone has files of its own of. The design is taken, and the pass a new build owes follows.
   - Redraw (`PagesRoutes` `POST /pages/redraw`, Settings' Redraw sheets in Your library: `Phone.redrawPages`) takes
     the design, forgets each record's build (`PhoneRender.redraw`) and queues the render job as PhoneKinds' `REDRAW`
     ("Redrawing sheets · 120 of 312", the foreground notification's bar, as a sync's; and as numbers,
