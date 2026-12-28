@@ -269,6 +269,24 @@ class PhonePageDataTest {
     }
 
     @Test
+    fun `of two auto versions, the one that keeps a sheet says what the recording was heard in`() {
+        val store = LibraryStore(library)
+        val id = database.writeBlocking { db ->
+            val song = store.add(db, "Calla Lake", "River Road", now = now)
+            Versions.updateSong(db, song.id, mapOf("audio_path" to "/audio/${song.id}-$HEARD_IN.m4a"))
+            fun heard(tab: String, sha16: String) = Versions.upsert(
+                db, "auto", tab, song.id, "sheet", "auto", 0.0, 0, 1, null, "file:///audio.m4a",
+                obj("heard" to mapOf("contract" to 1), "audio_sha16" to sha16), now)
+            heard("one merged into it", "ffff000011112222")
+            Kept.keepFile(db, store, Songs.byId(db, song.id)!!, heard("its own", HEARD_IN), Versions.SHEET_FILE_NAMES[1],
+                          "[Am]River [F]road\n".toByteArray(), 1, now)
+            song.id
+        }
+        val card = database.read { db -> data().cards(db, listOf(Songs.byId(db, id)!!)) }.getValue(id)
+        assertEquals(JsonPrimitive(HEARD_IN), card.getValue("recording").jsonObject.getValue("heard"))
+    }
+
+    @Test
     fun `the mirror's cards of songs the phone hasn't got come after the phone's`() {
         loadFull()
         val theirs = mirroredCard(99, "beck/loser", "Beck", "Loser")
@@ -316,6 +334,7 @@ class PhonePageDataTest {
         const val HTML = "text/html; charset=utf-8"
         const val PDF_TYPE = "application/pdf"
         val PDF = "%PDF-1.4 x".toByteArray()
+        const val HEARD_IN = "00112233aabbccdd"
 
         /** library_page._song's members, in its order (initials, for a title of more than one word, last). */
         val SONG = listOf(

@@ -495,8 +495,8 @@ internal class Cards(private val db: Db, private val libraryDir: File, private v
         val found = HashMap<Long, Pair<String, Boolean>?>()
         db.query("SELECT song_id, json_type(raw, '$.heard'), json_extract(raw, '$.audio_sha16'), " +
                      "json_type(raw, '$.audio_sha16'), json_extract(raw, '$.made_by'), json_type(raw, '$.made_by') " +
-                     "FROM versions v WHERE provider = 'auto' AND json_valid(raw) ORDER BY EXISTS (SELECT 1 FROM files f " +
-                     "WHERE f.version_id = v.id) DESC, id") { row ->
+                     "FROM versions WHERE provider = 'auto' AND json_valid(raw) " +
+                     "ORDER BY id IN (SELECT version_id FROM files) DESC, id") { row ->
             val by = if (row.text(5) == "text") row.text(4) else null
             row.long(0)!! to (if ((row.text(1) ?: "null") == "null") null
                               else (if (row.text(3) == "text") row.text(2)!! else "") to (by == null || by == own))
