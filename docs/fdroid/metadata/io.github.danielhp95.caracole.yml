@@ -30,6 +30,9 @@ Description: |-
   * Guitar Pro on the phone: a file drawn as score and tab and played.
   * Play along: a song's recording plays on its sheet, the beat, the chord and
     the line sung lit as it goes.
+  * Tuner: a chromatic tuner, A at 440 Hz, a tap away on each sheet. It hears
+    your instrument through the microphone, asked for the first time you open
+    it; nothing is recorded or sent.
   * Share to caracole: share a song or an artist from a music app to find or
     fetch what the sites have of them.
   * Chords from audio: give it a song's audio file and it works out the
