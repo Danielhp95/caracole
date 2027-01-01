@@ -1,0 +1,6 @@
+- Tuner: a new look. The note rises and falls as you tune, bars move with the sound, and it turns orange in tune
+- A Tuner widget for your home screen
+- Search for a song and its top three YouTube videos show too: pick one to make its sheet (with the chord models)
+- Filter by type (chords, tab, lyrics and more), and smaller keys
+- Redrawing your sheets is much faster, and the credits at their foot are gone
+- Tap Redraw for the sheets you have. With a computer: update it, redraw there, then sync
