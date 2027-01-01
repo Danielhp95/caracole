@@ -21,12 +21,13 @@ is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpower
    *Instead*: 5, as thetwom's Tuner has by default.
 3. **Chromatic alone**: no strings to pick, no presets. The sheet's own tuning is one line at the top, in the words the
    sheet's head has ("Tuning E A D G B E", "Tuning Drop D"), for the instrument you chose there.
-4. **One setting, what A is** (440 Hz; 415 to 466), kept on the device. *Why*: some play at 442, and baroque at 415.
+4. **One setting, Concert A** (440 Hz; 415 to 466), kept on the device. *Why*: some play at 442, and baroque at 415.
    Everything else tuners offer (temperaments, transposing, needle styles, a tone to match, history) is left out.
 5. **On the sheets, a kept version's page and the songbooks; not on a harmonica tab's page**, whose bar has no room for
    it on a phone without cutting the harp's name, and whose player can't tune their instrument. Nor on the Guitar Pro
    page: its bar is another one; a later step if you miss it.
-6. **On a narrow phone the bar gives up the word "Instruments", never a tool or the key**: see The bar.
+6. **On a narrow phone the bar's buttons are 44 px wide in place of 48**, so that every word and the whole key stay:
+   see The bar.
 7. **The Android app now asks for the microphone**, the first time you press Tuner and never before. F-Droid shows the
    new permission at the update, so the release that brings it says why.
 
@@ -49,11 +50,13 @@ is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpower
               −12                                        −1
 
 
- A is             [ − │ 440 Hz │ + ]        A is             [ − │ 440 Hz │ + ]
+ Concert A        [ − │ 440 Hz │ + ]        Concert A        [ − │ 440 Hz │ + ]
 ```
 
 - Press **Tuner**: the page opens and asks for the microphone; say yes, and it listens at once. Play a note: its name
   large, its octave small, and where it stands between its neighbours on one fixed scale, flat on the left.
+- A black key has both names in music; it is shown with a sharp, and with a flat where the sheet's own tuning names one
+  (E♭ A♭ D♭ G♭ B♭ E♭).
 - The words say the same as the marker: "Too low", "Too high", "✓ In tune", and the cents under them. So nothing hangs
   on telling green from grey.
 - The note stays, dimmed, for 3 seconds after it has died away, so you can look up from the peg. With nothing heard:
@@ -67,20 +70,27 @@ When it can't listen it says why, and what to do, with **Listen** to try again:
 | What happened | What it says |
 |---|---|
 | Waiting for your answer | Allow the microphone, so that caracole can hear your instrument. |
-| You, or the browser, said no | caracole isn't allowed to use the microphone. Then where to allow it: in the browser, or in Android's settings for the app. |
+| You, or the browser, said no | caracole isn't allowed to use the microphone. Allow it in the browser's settings for this page or, in the app, in Android's settings for caracole. |
 | No microphone | No microphone found. |
 | It won't open | The microphone didn't open. Another app may be using it. |
-| Opened over plain http from another device | Browsers allow the microphone only at a safe address. On the computer itself open it at 127.0.0.1 (a link); on a phone, use the caracole app. |
+| It is open, but gives nothing for 3 seconds (muted, or its switch off) | No sound from the microphone |
+| It is unplugged, or taken away | The microphone went away. |
+| Opened over plain http from another device | Browsers give the microphone only to a page at a safe address. On a phone, use the caracole app. On the computer caracole runs on, open 127.0.0.1:8737/tuner. |
 | The browser waits for a press | Press Listen to start. |
 
 ## The bar
 
-The sheet's bar on a phone had 107 px for the key at 360 wide; "mixolydian" needs 58. Measured with one tool more: 63
-at 360, 73 at 390, but 19 and 25 on a song with Play. So, on a phone:
+A sheet's bar on a phone: ‹, − key +, Tuner, Instruments, Settings, and Play on a song with its recording. One tool more
+took the key from 107 px to 63 on a phone 360 px wide, and to 19 with Play; "mixolydian" needs 58. So:
 
-- Instruments says its word while there is room, and is its icon alone where there isn't: under 360 px always (it did so
-  already on a song with Play), and under 480 px on a song with Play. Its name stays for a screen reader and as its tip.
-- With Play and Tuner both, under 480 px, each tool is 44 px wide, the least a finger needs, in place of 48.
+- Every button of the bar is 44 px wide on a phone narrower than 412 px with Play, the least a finger needs, in place of
+  48; its height stays.
+- The key's own text may reach 12 px into the empty side of − and +, which stay as wide to a finger as they were.
+- Every tool keeps its word from 360 px up, Play or not. Under that, with Play, Instruments is its icon alone, as it was.
+- From 360 px up nothing is narrower than 44 px, and the key shows whole: "mixolydian" and "Am (+2)" at every width from
+  320 px; only "C#m (+2)" at 360 px with Play loses 8 px of its end (11 before the tuner).
+- On a computer the toolbar's tools are icons alone when its row is narrower than 44 rem (37.5 before): five tools with
+  their words need it.
 
 ## Approaches
 

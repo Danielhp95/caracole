@@ -590,12 +590,12 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;
   text-decoration: none; }
 
-/* The bar at the foot: the key between − and +, the necks' button, Aa, Scroll's arrow and ⋯, each of those after the
-   key with its word under it, on a background of its own, so it never sits over the words; 63 px tall with its
-   padding and its line (--foot). It slides away as you scroll down (.away) and back as you scroll up;
+/* The bar at the foot: the key between − and +, Tuner (served), the necks' button, Aa, Scroll's arrow and ⋯, each of
+   those after the key with its word under it, on a background of its own, so it never sits over the words; 63 px tall
+   with its padding and its line (--foot). A button is as wide as --cell. It slides away as you scroll down (.away) and back as you scroll up;
    while the song scrolls by itself it is out of the way, back when it pauses, under the pill. From 1200 px it is a
    toolbar under the song's title instead (below, after the room it leaves at the foot). */
-.bar { --bar-l: max(8px, env(safe-area-inset-left)); --bar-r: max(8px, env(safe-area-inset-right));
+.bar { --cell: 44px; --bar-l: max(8px, env(safe-area-inset-left)); --bar-r: max(8px, env(safe-area-inset-right));
   position: fixed; z-index: 8; left: 0; right: 0; bottom: 0;
   padding: 4px var(--bar-r) calc(4px + env(safe-area-inset-bottom)) var(--bar-l);
   border-top: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -603,9 +603,9 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 .bar.away { transform: translateY(calc(100% + 14px)); }  /* its shadow out of sight too */
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 .bar-in { display: flex; align-items: center; gap: 4px; max-width: 728px; margin: 0 auto; }
-.bar button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0;
-  border-radius: var(--radius-b); background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; }
+.bar button, .bar a:where(.tool) { flex: none; display: grid; place-items: center; width: var(--cell); height: 44px;
+  padding: 0; border: 0; border-radius: var(--radius-b); background: none; color: inherit; font: inherit;
+  line-height: 1; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .bar svg { width: 16px; height: 16px; fill: currentColor; }
 /* − Em +: the song a semitone down or up, its key in short between them, a button that opens the key list; the rest
    sit at the end. */
@@ -650,15 +650,16 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 /* A harmonica tab's More: the text size and the theme in a small box over the bar, beside the song (nothing behind it
    is dimmed). */
 .size-box { position: relative; flex: none; margin-left: auto; }  /* at the end, keys or none */
-/* The necks' button, the first of the tools at the end, right after the key (viewer.js, harptab.js): from 1200 px,
+/* The tools stand at the end, the first of them pushing them there: Tuner, or from a file the necks' button.
+   That one, right after it (viewer.js, harptab.js): from 1200 px,
    where there is a rail, the rail of necks shown or hidden, pressed while it shows; below it, where there is none,
    in its place the neck, the overlay's sheet up or down, tinted while the sheet is open. Pressed or open, tinted and
    ringed in the accent (the ring 3:1 at least against the bar, light and dark). The strip of chord shapes is the
    settings' All chord shapes alone. */
-.bar .necks-toggle, .bar .necks-open { margin-left: auto; }
-.bar .necks-toggle:not([hidden]) ~ .necks-open, .bar .necks-toggle:not([hidden]) ~ .size-box,
+.bar #tuner, .bar .necks-toggle, .bar .necks-open { margin-left: auto; }
+.bar #tuner:not([hidden]) ~ .tool, .bar .necks-toggle:not([hidden]) ~ .necks-open, .bar .necks-toggle:not([hidden]) ~ .size-box,
 .bar .necks-open:not([hidden]) ~ .size-box, .bar #scroll ~ .size-box { margin-left: 0; }
-.bar .necks-toggle svg, .bar .necks-open svg { width: 18px; height: 18px; }
+.bar a.tool svg, .bar .necks-toggle svg, .bar .necks-open svg { width: 18px; height: 18px; }
 /* Instruments, a longer word than a 44 px box holds: the button as wide as its word, a little room each side. */
 .bar .necks-toggle, .bar .necks-open { width: auto; padding: 0 3px; }
 /* Scroll starts the tools' end where no tool is before it (a sheet with no overlay), as Aa's box did. */
@@ -674,6 +675,25 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   .keys { margin-right: 2px; }
   .now, .bar button.now { padding: 0; }
 }
+/* A phone whose song has a recording, five tools after the key (Tuner, Instruments, Play, Scroll, More), each still a
+   finger's 44 px from 360 px up. The key's two lines may reach 12 px into − and + (their glyphs in the middle of 44 px
+   leave more empty each side), painted over them and letting a touch through to them, as the harmonica page's harp: a
+   key moved ("Am (+2)") and "mixolydian" whole. Under 412 px Instruments is hardly wider than the others, its word a
+   little smaller and reaching into its neighbours' empty sides. */
+@media (max-width: 479.98px) {
+  #key-now :is(.k, .d) { position: relative; z-index: 1; margin: 0 -12px; pointer-events: none; }
+  .bar-in:has(#play:not([hidden])) { gap: 0; }
+}
+@media (max-width: 411.98px) {
+  .bar-in:has(#play:not([hidden])) { --cell: min(44px, (100vw - 52px) / 7); }
+  .bar-in:has(#play:not([hidden])) :is(.necks-toggle, .necks-open) { width: clamp(var(--cell), 100vw - 326px, 50px);
+    padding: 0; }
+  .bar-in:has(#play:not([hidden])) :is(.necks-toggle, .necks-open) .bw { font-size: .58rem; letter-spacing: -.02em; }
+}
+/* A 320 px phone with Tuner and no Play: the buttons share what the key's words leave. */
+@media (max-width: 339.98px) {
+  .bar-in:has(#tuner:not([hidden])):not(:has(#play:not([hidden]))) { --cell: calc((100vw - 76px) / 6); }
+}
 /* The narrowest phones, with Play among the tools: Instruments its icon alone, its word a screen reader's, so that the
    key keeps its mode's. */
 @media (max-width: 359.98px) {
@@ -684,11 +704,14 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
    tall and --foot 63 px). Under 380 px a phone keeps its 44 px widths, 48 tall: six of 48 px would leave a 320 px
    phone's key 24 px. */
 @media (pointer: coarse) {
-  .bar .tool, .keys .step, .sizes button, .sizes .seg > button, .pill button { min-width: 48px; min-height: 48px; }
+  .bar { --cell: 48px; }
+  .sizes button, .sizes .seg > button, .pill button { min-width: 48px; }
+  .bar .tool, .keys .step, .sizes button, .sizes .seg > button, .pill button { min-height: 48px; }
   .pill .ring { width: 48px; height: 48px; }
 }
 @media (pointer: coarse) and (max-width: 379.98px) {
-  .bar .tool, .keys .step, .sizes button, .pill button { min-width: 44px; }
+  .bar { --cell: 44px; }
+  .sizes button, .pill button { min-width: 44px; }
   .pill .ring { width: 44px; }
 }
 /* Where the bar spans the screen (a phone's, under 744 px), its corner buttons take taps up to the screen's edges:
@@ -716,7 +739,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 /* Hover only where a pointer hovers: on a phone it would stay on the last button tapped, in the bar
    and in the pill alike. */
 @media (hover: hover) {
-  .bar button:hover, .pill button:hover { background: var(--raised); }
+  .bar button:hover, .bar a:where(.tool):hover, .pill button:hover { background: var(--raised); }
   .keys .step:hover, .bar button.now:not(:disabled):not([aria-expanded="true"]):hover { background: var(--border); }
   .pill .go:hover { background: var(--accent); }
   .sizes button[aria-disabled="true"]:hover { background: none; }
@@ -973,7 +996,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
   .bar .tool { flex-direction: row; gap: 7px; width: auto; height: 44px; padding: 0 15px 0 12px; border-radius: var(--radius-b);
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
   .bar .tool > :first-child { height: auto; }
-  .bar .necks-toggle, .bar .necks-open, .size-box { margin-left: 0; }
+  .bar #tuner, .bar .necks-toggle, .bar .necks-open, .size-box { margin-left: 0; }
   .bar #scroll { margin-left: 0; }
   .bw { font-size: .84rem; color: var(--text); }
   .bar .play .disc { width: 26px; height: 26px; }
@@ -987,7 +1010,7 @@ html[data-pill], html[data-found] { --pill: 64px; }  /* the pill's 52 px and the
     max-width: min(728px, calc(100% - 32px)); }
   html[data-necks] .pill.found-pill { left: var(--necks); }
   html[data-panel] .pill.found-pill { right: var(--rail); }
-  @container toolbar (max-width: 37.5rem) {
+  @container toolbar (max-width: 44rem) {  /* five tools with their words and the key at its floor: 701 px */
     .bar .tool { justify-content: center; min-width: 44px; padding: 0 13px; }
     .bar .tool .bw { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
       clip-path: inset(50%); white-space: nowrap; }

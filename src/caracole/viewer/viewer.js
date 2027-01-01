@@ -388,6 +388,7 @@
     } catch (err) { /* an address the page can't change */ }
     exportLink();
     guitarLinks();
+    tunerLink();
     if (kinds) kinds.links();  // each link to another version, with the text size and the screen's choices now
   };
 
@@ -541,6 +542,17 @@
     for (const a of document.querySelectorAll("#guitar-links a[data-guitar]")) {
       a.setAttribute("href", a.dataset.guitar + (choices ? "#" + choices : ""));
     }
+  }
+
+  // The bar's Tuner, served: a link to caracole's own page (/tuner, web/tuner_page.py), as no browser gives a sheet, in
+  // its sandbox, the microphone. Its fragment hands that page the instrument's tuning, the theme and the way back, this
+  // address with the sheet's choices. From a file there is none.
+  function tunerLink() {
+    if (!served) return;
+    const to = new URLSearchParams({ from: location.pathname + location.search + location.hash });
+    if (tuningNow()) to.set("tuning", tuningNow());
+    $("tuner").href = "/tuner#" + screenKit.carry(to);
+    $("tuner").hidden = false;
   }
 
   // The song's Guitar Pro files (``guitar``: their names, beside the sheet), in the settings, a row each, ↗: served,

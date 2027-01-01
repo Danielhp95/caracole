@@ -446,7 +446,7 @@
   };
 
   const TOOLBAR = "(min-width: 1200px)";
-  const FACTS_ROOM = 1000;  // px: the tools with their words (about 560) and the facts on two rows at most beside them
+  const FACTS_ROOM = 1000;  // px: the tools with their words (650, 750 with Play) and the facts on two rows at most beside them
   const FACTS_LEAST = 240;  // px: what the facts keep beside the byline on the row, on two rows at most
   const REACH_EDGE = 24;  // px: the toolbar's row ends this far left of the room's right edge
   const IDLE_MS = 2500;  // the toolbar stuck over the song rests this long after the last scroll, move or touch

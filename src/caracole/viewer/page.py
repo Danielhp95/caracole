@@ -207,7 +207,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 22  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 23  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -235,7 +235,7 @@ PAGES_VERSION = 22  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # its song's recording: the recording heard, its beats in a strip at the foot, the line, chord and bar sounding lit
 # (2026-12-27); 22: the Mode menu marks the song's mode "original", no longer "the song's own"; the
 # capo's Reset and the settings' Reset all are buttons to be seen; the versions list, opened from a file, says Make it
-# the default and Let caracole pick (2026-12-28)
+# the default and Let caracole pick (2026-12-28); 23: the bar's Tuner, served, left of Instruments (2026-12-31)
 # A sheet's empty place for its song's recording, the block ``recording`` (viewer/player.js reads it): caracole serve
 # fills it as it sends the page (web/recording.py), so nothing of a recording is ever in the library, and a page opened
 # from its file, or in the app's copy, finds null there and offers no Play.
@@ -1336,6 +1336,7 @@ _CONTROLS = """<div class="bar" id="bar" data-controls hidden role="region" aria
 <button type="button" class="now" id="key-now" aria-haspopup="dialog" aria-controls="key-list" aria-expanded="false"><span class="k" aria-hidden="true"></span><span class="d" aria-hidden="true"></span><span class="vh" id="key-full"></span></button>
 <button type="button" class="step" id="t-up" aria-label="Up a semitone">+</button>
 </span>
+<a class="tool" id="tuner" hidden title="Tuner"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.25 1h1.5v5.25a2.25 2.25 0 0 0 4.5 0V1h1.5v5.25a3.75 3.75 0 0 1-3 3.675V15h-1.5V9.925a3.75 3.75 0 0 1-3-3.675z"/></svg><span class="bw">Tuner</span></a>
 <button type="button" class="tool necks-toggle" id="necks-toggle" hidden title="Instruments" aria-pressed="true" aria-controls="necks"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5zM3.5 4.5h3v7h-3z"/></svg><span class="bw">Instruments</span></button>
 <button type="button" class="tool necks-open" id="necks-open" hidden title="Instruments" aria-haspopup="dialog" aria-controls="necks" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.75 4.25h10.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H2.75a1.5 1.5 0 0 1-1.5-1.5v-4.5a1.5 1.5 0 0 1 1.5-1.5zM2.5 5.5v5h11v-5zm2.25 0h1v5h-1zM8 5.5h1v5H8zm3.25 0h1v5h-1zM6.875 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg><span class="bw">Instruments</span></button>
 <button type="button" class="tool play" id="scroll" aria-label="Auto-scroll" aria-pressed="false"><span class="disc">""" + _SCROLL_ICON + """</span><span class="bw">Scroll</span></button>
