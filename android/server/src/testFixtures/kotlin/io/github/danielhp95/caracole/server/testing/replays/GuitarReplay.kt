@@ -190,7 +190,7 @@ object GuitarReplay : AreaReplay {
     }
 
     /** What a page caracole serve answers may inline of library_assets/ and web/ (the generator's `page_assets`): the
-     * Guitar Pro page's style (base.css, then guitar.css) and scripts, a message page's stylesheets. */
+     * Guitar Pro page's style (base.css, then theme.css and guitar.css) and scripts, a message page's stylesheets. */
     private val ASSETS: List<Pair<String, String>> by lazy {
         val base = LibraryAssets.file("base.css")
         listOf("base.css" to base, "tiles.css" to LibraryAssets.file("tiles.css"),

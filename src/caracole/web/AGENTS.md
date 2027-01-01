@@ -93,7 +93,7 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     while a loop is on), `#gp-view` (`#view`, Tab only or Score and tab) and `#gp-more`, which holds `section#gp-settings`
     (Settings, `#gp-settings-x` its ×): Text, the tab's size (`#smaller`, `output#size-now`, `#bigger`: 75 to 200 % of
     the scale the page draws at, `aria-disabled` at its ends) and the theme (`#theme`: `#theme-auto`, `-light`, `-dark`,
-    `aria-pressed`, `html[data-theme]`, guitar.css holding base.css's palettes under it), then File, the file
+    `aria-pressed`, `html[data-theme]`, theme.css holding base.css's palettes under it), then File, the file
     (`#gp-file`) and `#stop` (Back to the start: alphaTab's Pause stops where it is). The choices live in the hash, the
     sandbox having no storage: `size` (none at 100), `theme` (none for Auto), `countin` and `metronome` (`1` while
     on), written in place by guitar.js `keep`

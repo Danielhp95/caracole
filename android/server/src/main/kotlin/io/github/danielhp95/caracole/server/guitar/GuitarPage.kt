@@ -27,7 +27,7 @@ class AlphaTab(val name: String, val body: ByteArray, val integrity: String, val
  * holding the slider and the chips), Loop, which guitar.js adds as it does the clicks, View (Tab only or Score and
  * tab) and More, which opens Settings (the tab's size and the theme, kept in the page's
  * address; the file itself, as a download, and Back to the start). The page holds the file's bytes (base64, in a
- * `<script type="application/octet-stream">` block, which nothing runs), its stylesheet (base.css, then guitar.css)
+ * `<script type="application/octet-stream">` block, which nothing runs), its stylesheet (base.css, theme.css, then guitar.css)
  * and its scripts ([THEME_HEAD] in its head, then textab.js and guitar.js), all copied from caracole's own files at
  * build time, and loads one thing: alphaTab's bundle, by its hash. Its policy ([policy]) is that and nothing else. The
  * files a song keeps are :core's GuitarFiles.of (inbox.guitar_files).
@@ -46,12 +46,16 @@ object GuitarPage {
     const val THEME_HEAD = """(()=>{try{const t=new URLSearchParams(location.hash.slice(1)).get("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}})();"""
 
     private val styleText: String by lazy {
-        caracoleResource("caracole/library_assets/base.css") + readText(caracoleResource("caracole/web/guitar.css"))
+        caracoleResource("caracole/library_assets/base.css") + themeStyle() +
+            readText(caracoleResource("caracole/web/guitar.css"))
     }
     private val scriptText: String by lazy { readText(caracoleResource("caracole/web/guitar.js")) }
     private val textabText: String by lazy { readText(caracoleResource("caracole/web/textab.js")) }
 
-    /** guitar_page.style: BASE_STYLE, then guitar.css. */
+    /** guitar_page.theme_style: theme.css, base.css's two palettes for the theme [THEME_HEAD] sets. */
+    fun themeStyle(): String = readText(caracoleResource("caracole/web/theme.css"))
+
+    /** guitar_page.style: BASE_STYLE, theme.css, then guitar.css. */
     fun style(): String = styleText
 
     /** guitar_page.script: guitar.js. */

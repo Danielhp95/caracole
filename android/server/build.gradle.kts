@@ -29,7 +29,7 @@ val copyLibraryAssets by tasks.registering(Sync::class) {
 // guitar.js), as caracole serve inlines them.
 val copyGuitarAssets by tasks.registering(Sync::class) {
     from("../../src/caracole/web") {
-        include("guitar.js", "guitar.css", "textab.js")
+        include("guitar.js", "guitar.css", "textab.js", "theme.css")
     }
     into(generatedAssets.map { it.dir("caracole/web") })
 }
@@ -80,6 +80,6 @@ val pageAssets: File = file("../../src/caracole")
 tasks.withType<Test>().configureEach {
     inputs.files(fileTree(pageAssets) {
         include("library_assets/*.js", "library_assets/*.css", "library_assets/*.html", "viewer/*.js", "viewer/*.css",
-                "web/guitar.js", "web/guitar.css", "web/textab.js")
+                "web/guitar.js", "web/guitar.css", "web/textab.js", "web/theme.css")
     }).withPropertyName("pageAssets").withPathSensitivity(PathSensitivity.RELATIVE)
 }

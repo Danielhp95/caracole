@@ -28,7 +28,7 @@ scrolls nothing: playing, the page moves only to bring the bar played back above
 target is 44 px each way at the least.
 
 The page holds the file's bytes (base64, in a ``<script type="application/octet-stream">`` block, which nothing runs),
-its stylesheet (base.css, then guitar.css) and its scripts (``THEME_HEAD`` in its head, then textab.js and guitar.js),
+its stylesheet (base.css, theme.css, then guitar.css) and its scripts (``THEME_HEAD`` in its head, then textab.js and guitar.js),
 and loads one thing: alphaTab's bundle, from caracole serve (``alphatab.ASSETS``), checked by its hash. Its policy
 (``policy``) is that and nothing else: the bundle and the page's three scripts by their hashes, its stylesheet, the
 empty one that keeps alphaTab from adding its shared rules (``SHARED_STUB``) and the one alphaTab adds for its font, by
@@ -72,8 +72,14 @@ THEME_HEAD = ('(()=>{try{const t=new URLSearchParams(location.hash.slice(1)).get
 
 
 @lru_cache(maxsize=1)
+def theme_style() -> str:
+    """theme.css, base.css's two palettes for the theme ``THEME_HEAD`` sets (the tuner's page has them too)."""
+    return (HERE / "theme.css").read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
 def style() -> str:
-    return BASE_STYLE + (HERE / "guitar.css").read_text(encoding="utf-8")
+    return BASE_STYLE + theme_style() + (HERE / "guitar.css").read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=1)

@@ -153,7 +153,7 @@ def bundle_records(tmp: Path) -> list[dict[str, Any]]:
 
 def page_assets() -> list[tuple[str, str]]:
     """What a page caracole serve answers inlines of library_assets/ and web/, as ``helpers.corpus.masked`` takes
-    them: the Guitar Pro page's style (base.css, then guitar.css), its scripts, and a message page's stylesheets."""
+    them: the Guitar Pro page's style (base.css, then theme.css and guitar.css), its scripts, and a message page's stylesheets."""
     from caracole.library_assets import BASE_STYLE, read
     from caracole.web.pages import STYLESHEETS
 
