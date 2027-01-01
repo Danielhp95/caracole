@@ -163,7 +163,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     accent, never green;
   - the chart: high is up, 270 cents from top to bottom (both drawings' viewBox, tuner.js's `EDGE`, tuner.css's
     `--semitone` and `.tn-mid`: one change, four places), the dot drawn between two readings, so a reading late; less
-    motion asked for, no trail;
+    motion asked for, no trail. The note's name stands large at the end of its line, between its neighbours' small ones:
+    the owner missed it there at their size ("we have the note in the visualizer, but not on the one we want");
   - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
     frequencies");
   - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and

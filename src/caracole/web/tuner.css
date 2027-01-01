@@ -45,9 +45,9 @@
 #words:empty::before { content: "\a0"; }  /* its line stays */
 /* The chart: high is up. It is 270 cents high (the drawing's viewBox, tuner.js's EDGE), the note's line in its middle,
    within 3 cents of which a note is in tune, its neighbours' a semitone over and under it, a tick every ten cents, and each
-   one's name at the right, on a level with its line. The sound is the dot, which moves up and down alone; what it did
-   trails off to its left. */
-.tn-plot { --semitone: calc(100% * 100 / 270); --names: calc(50 * var(--sp)); position: relative; flex: 1 1 auto;
+   one's name at the right, on a level with its line, the note's the largest (the owner's word: it was easily missed). The
+   sound is the dot, which moves up and down alone; what it did trails off to its left. */
+.tn-plot { --semitone: calc(100% * 100 / 270); --names: calc(86 * var(--sp)); position: relative; flex: 1 1 auto;
   min-height: 170px; max-height: 36rem; margin-inline: calc(-1 * var(--side)); }
 .tn-chart { position: absolute; inset: 0 var(--names) 0 0; overflow: hidden; }
 .tn-line { position: absolute; top: 50%; right: 0; left: 0; height: 1px; color: var(--border-strong);
@@ -77,7 +77,8 @@
 .tn-name small { margin-left: 1px; font-size: .72em; }
 #above { top: calc(50% - var(--semitone)); }
 #below { top: calc(50% + var(--semitone)); }
-#here { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
+#here { color: var(--text); font-size: 2.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+#here small { margin-left: 2px; font-size: .45em; }
 :is(.tn-dot, .tn-name) { visibility: hidden; }
 html:is([data-tuner="low"], [data-tuner="near"], [data-tuner="high"], [data-tuner="tuned"], [data-tuner="last"])
   :is(.tn-dot, .tn-name) { visibility: visible; }

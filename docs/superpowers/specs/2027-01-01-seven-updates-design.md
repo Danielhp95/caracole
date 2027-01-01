@@ -30,7 +30,10 @@ The same day, once it did:
 
 > Give me 5 differnet visual companion views for it, I want to make it look pretty
 
-Five were drawn, then five mixes of two of them, and the first, A, was picked: "Do A for the tuner".
+Five were drawn, then five mixes of two of them, and the first, A, was picked: "Do A for the tuner". Of its picture:
+
+> For the tuner, we are missing having the note that we are closest too in the centre of the screen, for the half tone
+> above and below, we have the note in the visualizer, but not on the one we want. I want to change that
 
 ```
  ‹  Tuner        Tuning E A D G B E
@@ -41,13 +44,14 @@ Five were drawn, then five mixes of two of them, and the first, A, was picked: "
  - - ─────────────────────────  ╌    G4   the note above
                                 ╌
                   ___●          ╌         the sound now, its last seconds behind it
- - - ═════════════════════════  ─    F#4  the note, in tune within the band round its line
+ - - ═════════════════════════  ─  F#₄    the note, large, in tune within the band round its line
                                 ╌
                                 ╌
  - - ─────────────────────────  ╌    F4   the note below
 ```
 
-- **High is up, low is down**, on a line for the note and one for each of its neighbours, named at the right. The dot
+- **High is up, low is down**, on a line for the note and one for each of its neighbours, named at the right: the note
+  large (40 px), its neighbours small beside it (15 px), so that the one to reach is read in the chart itself. The dot
   stays at one place from left to right and moves up and down alone; what it did in the last seconds trails off to its
   left. F-Droid's Tuner is GPL: its look is taken from the screenshot, none of its code.
 - **On the note**, everything that was green is the accent: the note, its words, the dot, the line and its band, its name.
