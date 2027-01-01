@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="same-origin">
+__ICON__<title>__TITLE__</title>
+<style>__STYLE__</style>
+<script>__THEME__</script>
+</head>
+<body>
+<main class="page tn">
+<header class="tn-head"><a class="tn-back" id="back" href="/" aria-label="Back" title="Back">‹</a><h1>Tuner</h1></header>
+<p class="tn-facts" id="tuning" hidden>Tuning <b id="tuning-now"></b></p>
+<div class="tn-middle">
+<div class="tn-face" id="face" aria-hidden="true">
+<div class="tn-note" id="note"><span id="letter">–</span><span class="tn-marks"><span id="sharp"></span><span id="octave"></span></span></div>
+<div class="tn-scale"><span class="tn-box"></span><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M10 0v3M20 0v3M30 0v3M40 0v3M60 0v3M70 0v3M80 0v3M90 0v3M10 7v3M20 7v3M30 7v3M40 7v3M60 7v3M70 7v3M80 7v3M90 7v3"/></svg><span class="tn-end">low</span><span class="tn-end high">high</span><span class="tn-hand" id="hand"></span></div>
+<p class="tn-words" id="words"></p>
+<p class="tn-cents" id="cents"></p>
+</div>
+<div class="tn-off" id="off" hidden><p id="message"></p><button type="button" class="btn primary" id="listen">Listen</button></div>
+<noscript><p class="tn-off">Turn on JavaScript to use the tuner.</p></noscript>
+<p class="visually-hidden" id="said" role="status"></p>
+</div>
+<div class="tn-a"><span id="a-w">Concert A</span><span class="tn-step" role="group" aria-labelledby="a-w"><button type="button" id="a-down" aria-label="Lower">−</button><output id="a-now">440 Hz</output><button type="button" id="a-up" aria-label="Higher">+</button></span></div>
+</main>
+<script>__PITCH__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

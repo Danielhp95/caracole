@@ -10,10 +10,11 @@
 // sounding (0: none), is kept to while the sound still repeats at it: as a string dies away its octave often outlasts
 // it, and a hum outlasts both.
 //
-// ear() -> hear(reading, now, a4) -> { note, cents, tuned, ringing } or null: the readings made steady enough to
-// look at. ``note`` is a MIDI number (69 the A above middle C, which ``a4`` is the hertz of), ``tuned`` once it has
-// stayed in tune, ``ringing`` false while the last note is only remembered; null with nothing to show. ``near()``
-// is the pitch to hand the detector's next reading.
+// ear() -> hear(reading, now, a4) -> { note, cents, side, tuned, ringing } or null: the readings made steady enough to
+// look at. ``note`` is a MIDI number (69 the A above middle C, which ``a4`` is the hertz of); ``side`` -1 when it is
+// too low, 1 too high, 0 close enough to be in tune, which ``tuned`` says once it has stayed so; ``ringing`` false
+// while the last note is only remembered; null with nothing to show. ``near()`` is the pitch to hand the detector's
+// next reading.
 
 (() => {
   "use strict";
@@ -202,7 +203,7 @@
       const near = Math.abs(cents) <= (shown && shown.tuned && shown.note === note ? OUT_OF_TUNE : IN_TUNE);
       if (!near || (shown && shown.note !== note)) since = null;
       if (near && since === null) since = now;
-      shown = { note, cents, tuned: near && now - since >= SETTLED, ringing: true };
+      shown = { note, cents, side: near ? 0 : Math.sign(cents), tuned: near && now - since >= SETTLED, ringing: true };
       return shown;
     };
 

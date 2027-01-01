@@ -1,0 +1,279 @@
+"""The tuner's page in Chromium (web/tuner.js), its microphone stood in for (helpers/tuner.py): what it makes of a note, the
+ways a microphone is refused or lost, when it listens and when it must not, and the way back to the sheet. What it hears
+is test_web_tuner_pitch.py's."""
+
+import threading
+from urllib.parse import urlencode
+
+import pytest
+from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.tuner import ARGS, state, tuner
+
+from caracole.web.app import WebApp
+from caracole.web.jobs import JobQueue
+from caracole.web.security import allowed_hosts
+from caracole.web.server import make_server
+
+pytestmark = CHROMIUM_MARKS
+
+SHEET = "/Traditional/Greensleeves/sheet.html#key=2&inst=ukulele"
+
+
+@pytest.fixture
+def base(cfg):
+    app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1"), csrf="tok")
+    server = make_server(app, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture
+def page(tmp_path):
+    try:
+        browser = Browser(tmp_path / "chrome", args=ARGS)
+    except BrowserError as e:
+        pytest.skip(f"chromium couldn't run: {e}")
+    yield browser
+    browser.close()
+
+
+def becomes(page, *states, timeout=10):
+    """Whether the tuner comes to one of ``states``, and which one it is at if not."""
+    there = page.wait(f"{list(states)}.includes(document.documentElement.dataset.tuner)", timeout)
+    return True if there else state(page)
+
+
+def note(page):
+    return page.js("document.getElementById('note').textContent")
+
+
+def cents(page):
+    return int(page.js("document.getElementById('cents').textContent").replace("−", "-").split()[0])
+
+
+def hash_of(**asked):
+    return "#" + urlencode(asked)
+
+
+# --- what it shows ------------------------------------------------------------------------------------------------
+
+
+def test_it_asks_for_the_microphone_as_it_is_and_names_the_note(page, base):
+    page.send("Network.enable")
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    assert note(page) == "A2" and abs(cents(page)) <= 1
+    want = page.js("mic.want")["audio"]
+    assert [want[name] for name in ("echoCancellation", "noiseSuppression", "autoGainControl")] == [False] * 3
+    assert page.js("refused") == []
+    asked = [e["params"]["request"]["url"] for e in page.events if e.get("method") == "Network.requestWillBeSent"]
+    assert [url for url in asked if not url.startswith("data:")] == [base + "/tuner"]
+
+
+@pytest.mark.parametrize("off, said", [(-12, "low"), (17, "high")])
+def test_it_says_which_way_a_note_is_off_and_how_far(page, base, off, said):
+    tuner(page, base + "/tuner", f"mic.hertz = 196 * 2 ** ({off} / 1200);")
+    assert becomes(page, said) is True
+    assert page.wait(f"Math.abs(parseInt(document.getElementById('cents').textContent.replace('−', '-')) - {off}) <= 1")
+    assert note(page) == "G3"
+
+
+def test_a_string_brought_up_to_its_note_comes_into_tune(page, base):
+    tuner(page, base + "/tuner", "mic.hertz = 142;")
+    assert becomes(page, "low", "high") is True
+    page.js("mic.tone.frequency.linearRampToValueAtTime(146.83, mic.tone.context.currentTime + 1); 0")
+    assert becomes(page, "tuned") is True
+    assert note(page) == "D3"
+
+
+def test_the_note_stays_to_be_read_once_it_has_died_away_and_then_goes(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    page.js("mic.loud.gain.value = 0; 0")
+    assert becomes(page, "last") is True and note(page) == "A2"
+    assert becomes(page, "waiting", "dumb") is True and "A" not in note(page)
+
+
+def test_a_microphone_that_gives_no_sound_at_all_is_told_from_a_quiet_room(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    page.js("mic.loud.gain.value = 0; 0")
+    assert becomes(page, "dumb") is True
+    page.js("mic.loud.gain.value = 0.1; 0")
+    assert becomes(page, "tuned") is True
+
+
+@pytest.mark.parametrize("rate", [16000, 96000])
+def test_it_hears_at_the_rate_its_microphone_has(page, base, rate):
+    tuner(page, base + "/tuner", f"""const Plain = window.AudioContext;
+      window.AudioContext = class extends Plain {{ constructor(how) {{ super({{ ...how, sampleRate: {rate} }}); }} }};""")
+    assert becomes(page, "tuned") is True
+    assert note(page) == "A2"
+
+
+def test_what_a_is_moves_the_note_and_is_kept(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    for _ in range(4):
+        page.click("#a-up")
+    assert becomes(page, "low") is True
+    assert page.wait("Math.abs(parseInt(document.getElementById('cents').textContent.replace('−', '-')) + 16) <= 1")
+    page.leave("location.reload()")
+    assert page.js("document.getElementById('a-now').textContent").startswith("444")
+    assert becomes(page, "low") is True
+
+
+def test_what_a_is_goes_from_415_to_466_and_nothing_else_is_believed(page, base):
+    tuner(page, base + "/tuner", "if (!localStorage.length) localStorage.setItem('caracole-tuner-a', '9000');")
+    now = "parseInt(document.getElementById('a-now').textContent)"
+    assert page.js(now) == 440
+    for button, end in (("a-up", 466), ("a-down", 415)):
+        page.js(f"for (let i = 0; i < 99; i++) document.getElementById('{button}').click(); 0")
+        assert page.js(now) == end
+        assert page.js(f"document.getElementById('{button}').getAttribute('aria-disabled')") == "true"
+
+
+# --- the sheet it was opened from ---------------------------------------------------------------------------------
+
+
+def test_the_sheets_tuning_is_shown_as_its_words_alone(page, base):
+    tuner(page, base + "/tuner" + hash_of(tuning="E A D G B E"))
+    assert page.js("[document.getElementById('tuning').hidden, document.getElementById('tuning-now').textContent]") == [
+        False, "E A D G B E"]
+    page.open(base + "/tuner?another" + hash_of(tuning="<img src=x onerror=alert(1)>"))
+    assert page.js("document.getElementById('tuning-now').textContent").startswith("<img src=x")
+    assert page.js("document.querySelectorAll('img').length") == 0
+    page.open(base + "/tuner?none")
+    assert page.js("document.getElementById('tuning').hidden") is True
+
+
+def test_notes_are_named_as_the_sheets_tuning_names_them(page, base):
+    tuner(page, base + "/tuner" + hash_of(tuning="Eb Ab Db Gb Bb Eb"), "mic.hertz = 77.78;")
+    assert becomes(page, "tuned") is True and note(page) == "Eb2"
+    page.open(base + "/tuner?another" + hash_of(tuning="Drop D"))
+    assert becomes(page, "tuned") is True and note(page) == "D#2"
+
+
+@pytest.mark.parametrize("asked, leads", [
+    (SHEET, SHEET), ("", "/"), ("https://elsewhere.example/sheet.html", "/"), ("//elsewhere.example/x", "/"),
+    ("/\\elsewhere.example/x", "/"), ("javascript:alert(1)", "/"), ("http://[", "/")])
+def test_the_way_back_is_the_sheets_address_and_never_another_sites(page, base, asked, leads):
+    tuner(page, base + "/tuner" + (hash_of(**{"from": asked}) if asked else ""))
+    assert page.js("document.getElementById('back').href") == base + leads
+
+
+def test_back_goes_back_to_the_page_it_was_opened_from_and_closes_the_microphone(page, base):
+    tuner(page, base + "/search?q=before")
+    page.leave(f"location.assign('/tuner' + {hash_of(**{'from': '/search?q=elsewhere'})!r})")
+    assert becomes(page, "tuned") is True
+    page.js("window.caracoleLeft = true")
+    page.click("#back")
+    assert page.wait("location.search === '?q=before' && document.readyState === 'complete'")
+
+
+def test_back_in_a_tab_of_its_own_opens_the_sheet(page, base):
+    page.js(f"location.replace({base + '/tuner' + hash_of(**{'from': '/search?q=sheet'})!r}); 0")
+    assert page.wait("location.pathname === '/tuner' && document.readyState === 'complete' && history.length === 1")
+    page.click("#back")
+    assert page.wait("location.search === '?q=sheet'")
+
+
+# --- a microphone refused, lost, or not to be held -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("fails, said", [("NotAllowedError", "refused"), ("NotFoundError", "none"),
+                                         ("NotReadableError", "busy"), ("AbortError", "busy")])
+def test_a_microphone_it_cant_have_is_said_and_asked_for_again_by_listen(page, base, fails, said):
+    tuner(page, base + "/tuner", f"mic.fail = {fails!r};")
+    assert becomes(page, said) is True
+    assert page.js("document.getElementById('message').textContent.trim().length") > 10
+    page.js("mic.fail = ''; 0")
+    page.click("#listen")
+    assert becomes(page, "tuned") is True
+    assert page.js("[mic.open, document.getElementById('listen').checkVisibility()]") == [1, False]
+
+
+def test_at_an_address_browsers_dont_trust_it_says_so_and_asks_for_nothing(page, base):
+    # Over http from another device: no secure context, and no navigator.mediaDevices at all.
+    tuner(page, base + "/tuner", """Object.defineProperty(window, "isSecureContext", { get: () => false });
+      Object.defineProperty(navigator, "mediaDevices", { get: () => undefined });""")
+    assert becomes(page, "insecure") is True
+    assert page.js("mic.asked") == 0
+    here = page.js("[...document.querySelectorAll('#message a')].map((a) => a.href)")
+    assert here == [f"http://127.0.0.1:{base.rsplit(':', 1)[1]}/tuner"]
+
+
+def test_a_browser_that_wants_a_press_first_gets_one(page, base):
+    tuner(page, base + "/tuner", """window.held = true;
+      const Plain = window.AudioContext;
+      window.AudioContext = class extends Plain {
+        get state() { return held ? "suspended" : super.state; }
+        resume() { return held ? new Promise(() => {}) : super.resume(); }
+      };""")
+    assert becomes(page, "press") is True
+    assert page.js("mic.open") == 0
+    page.js("window.held = false; 0")
+    page.click("#listen")
+    assert becomes(page, "tuned") is True
+
+
+def test_a_microphone_that_goes_away_leaves_no_note_standing(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    page.js("mic.track.dispatchEvent(new Event('ended')); 0")
+    assert becomes(page, "gone") is True
+    page.click("#listen")
+    assert becomes(page, "tuned") is True and page.js("mic.open") == 1
+
+
+def test_hidden_it_closes_the_microphone_and_shown_it_opens_it_again(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    page.js("shown(false); 0")
+    assert page.wait("mic.open === 0")
+    page.js("shown(true); 0")
+    assert becomes(page, "tuned") is True and page.js("mic.open") == 1
+
+
+def test_shown_and_hidden_in_quick_turns_it_never_holds_two(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    page.js("for (let i = 0; i < 9; i++) { shown(false); shown(true); } 0")
+    assert becomes(page, "tuned") is True and page.js("[mic.open, mic.most]") == [1, 1]
+    page.js("for (let i = 0; i < 9; i++) { shown(true); shown(false); } 0")
+    assert page.wait("mic.open === 0 && mic.waiting.length === 0")
+
+
+@pytest.mark.parametrize("leaves", ["shown(false)", "dispatchEvent(new PageTransitionEvent('pagehide'))"])
+def test_a_microphone_allowed_once_you_have_gone_is_closed_at_once(page, base, leaves):
+    tuner(page, base + "/tuner", "mic.hold = true;")
+    assert page.wait("mic.asked === 1")
+    page.js(f"{leaves}; mic.hold = false; mic.answer(); 0")
+    assert page.wait("mic.most === 1 && mic.open === 0")
+    page.js("shown(true); 0")
+    assert becomes(page, "tuned") is True and page.js("mic.open") == 1
+
+
+def test_a_refusal_is_not_asked_again_by_the_page_itself(page, base):
+    # Android's own question hides the page while it is up: shown again, the page must not ask once more.
+    tuner(page, base + "/tuner", "mic.hold = true; mic.fail = 'NotAllowedError';")
+    assert page.wait("mic.asked === 1")
+    page.js("shown(false); mic.answer(); 0")
+    assert becomes(page, "refused") is True
+    page.js("shown(true); 0")
+    assert state(page) == "refused" and page.js("mic.asked") == 1
+
+
+def test_it_stops_listening_after_two_minutes_without_a_note(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    page.js("clock.ahead += 119000; 0")  # the note still sounds: it goes on
+    assert becomes(page, "low", "high", "near", "tuned") is True and page.js("mic.open") == 1
+    page.js("mic.loud.gain.value = 0; 0")
+    assert becomes(page, "last", "waiting", "dumb") is True
+    page.js("clock.ahead += 121000; 0")
+    assert becomes(page, "quiet") is True and page.js("mic.open") == 0
+    page.click("#listen")
+    assert page.wait("mic.open === 1")

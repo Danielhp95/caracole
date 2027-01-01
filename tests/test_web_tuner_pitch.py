@@ -150,13 +150,13 @@ def test_in_tune_is_said_once_it_is_held_and_unsaid_past_five_cents(page):
         for (const end = now + ms; now < end; now += 50) {
           last = e.hear({ hertz: 440 * 2 ** (cents / 1200), clear: 0.95, level: 0.05 }, now, 440);
         }
-        out.push([cents, last.tuned, Math.round(last.cents)]);
+        out.push([cents, last.side, last.tuned, Math.round(last.cents)]);
       };
       give(-20, 1000); give(1, 250); give(1, 1000); give(4, 1000); give(8, 1000); give(4, 1000); give(0, 1500);
       return out;""")
-    assert [(cents, tuned) for cents, tuned, _ in told] == [
-        (-20, False), (1, False), (1, True), (4, True), (8, False), (4, False), (0, True)]
-    assert all(abs(cents - shown) <= 1 for cents, _, shown in told if cents != 1), told
+    assert [(cents, side, tuned) for cents, side, tuned, _ in told] == [
+        (-20, -1, False), (1, 0, False), (1, 0, True), (4, 0, True), (8, 1, False), (4, 1, False), (0, 0, True)]
+    assert all(abs(cents - shown) <= 1 for cents, _, _, shown in told if cents != 1), told
 
 
 def test_the_last_note_stays_three_seconds_as_one_no_longer_ringing(page):
