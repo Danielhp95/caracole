@@ -84,17 +84,34 @@ object SongNames {
     /**
      * video_names: the artist and the title a video offered for [query] names ([title], [channel], one of the videos
      * /api/search's `youtube` lists), once it is picked: the query's own where it says both, its title in the video's
-     * and another song than the video's title reads as; else the video's; null where neither says both. [songs] are
-     * your library's.
+     * and another song than the video's title reads as, unless the video says it is another artist's ([anothers]); else
+     * the video's; null where neither says both. [songs] are your library's.
      */
     fun videoNames(db: Db?, query: String, title: String, channel: String, songs: List<SongRow>): Pair<String, String>? {
         fun whole(named: Pair<String, String>?) = named?.takeIf { it.first.isNotEmpty() && it.second.isNotEmpty() }
         val own = readNames(db, title, songs, channel = channel)
         val typed = whole(readNames(db, query, songs))
         if (typed != null && Normalize.nameWords(title).containsAll(Normalize.nameWords(typed.second)) &&
-            (own == null || Normalize.identityKey(typed.first, typed.second) != Normalize.identityKey(own.first, own.second))
+            (own == null || Normalize.identityKey(typed.first, typed.second) != Normalize.identityKey(own.first, own.second)) &&
+            !anothers(Known(db, songs, emptyList()), whole(own), typed, title, channel)
         ) return typed
         return whole(own)
+    }
+
+    /** _anothers: whether a video is another artist's song of the title typed ("Nine Inch Nails - Hurt" for "Johnny
+     * Cash - Hurt"): its title, or its channel of an artist's recordings ("… - Topic"), names an artist your library or
+     * an index knows (never the channel alone: a fan's), the song named is of the very title typed, and nothing there
+     * names the artist typed. */
+    private fun anothers(known: Known, own: Pair<String, String>?, typed: Pair<String, String>, title: String,
+                         channel: String): Boolean {
+        if (own == null ||
+            Normalize.identityKey(typed.first, own.second) != Normalize.identityKey(typed.first, typed.second) ||
+            known.artist(own.first) == null
+        ) return false
+        val said = Normalize.nameWords(title).toSet()
+        val topic = TOPIC.containsMatchIn(Py.split(channel).joinToString(" "))
+        return (topic || said.containsAll(Normalize.nameWords(own.first))) &&
+            !(said + Normalize.nameWords(channel)).containsAll(Normalize.nameWords(typed.first))
     }
 
     // --- the text, cleaned ---------------------------------------------------------------------------------------

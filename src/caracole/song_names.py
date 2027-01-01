@@ -358,17 +358,32 @@ def video_names(conn: sqlite3.Connection | None, query: str, title: str, channel
     """The artist and the title of a video YouTube has for ``query``, which the request form is filled in with once it
     is picked: the video's own (``read_names`` of its title, with its channel); but the query's where it names a song
     by itself, another than those, whose title's words are all in the video's title (a fan's upload of it: "Somos
-    vikingos veganos - Hyperfanes" for "Nick Cani - Vikingos veganos"). None where neither says both."""
-    if songs is None and conn is not None:
+    vikingos veganos - Hyperfanes" for "Nick Cani - Vikingos veganos"), unless the video says it is another artist's
+    (``_anothers``). None where neither says both."""
+    if songs is None:
         from caracole.songs import list_songs
 
-        songs = list_songs(conn)
+        songs = list_songs(conn) if conn is not None else ()
     own = read_names(conn, title, songs=songs, channel=channel)
     typed = read_names(conn, query, songs=songs)
     if typed is not None and all(typed) and set(name_words(typed[1])) <= set(name_words(title)) \
-            and (own is None or identity_key(*typed) != identity_key(*own)):
+            and (own is None or identity_key(*typed) != identity_key(*own)) \
+            and not _anothers(_Known(conn, songs, ()), own, typed, title, channel):
         return typed
     return own if own is not None and all(own) else None
+
+
+def _anothers(known: _Known, own: tuple[str, str] | None, typed: tuple[str, str], title: str, channel: str) -> bool:
+    """Whether a video is another artist's song of the title typed ("Nine Inch Nails - Hurt" for "Johnny Cash - Hurt"):
+    its title, or its channel of an artist's recordings ("… - Topic"), names an artist your library or an index knows
+    (never the channel alone: a fan's), the song named is of the very title typed, and nothing there names the artist
+    typed."""
+    if own is None or not all(own) or identity_key(typed[0], own[1]) != identity_key(*typed) \
+            or known.artist(own[0]) is None:
+        return False
+    said = set(name_words(title))
+    topic = _TOPIC.match(" ".join(channel.split())) is not None
+    return (topic or set(name_words(own[0])) <= said) and not set(name_words(typed[0])) <= said | set(name_words(channel))
 
 
 def _two_parts(text: str, known: _Known) -> tuple[str, str] | None:

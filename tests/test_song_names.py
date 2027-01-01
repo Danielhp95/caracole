@@ -646,3 +646,20 @@ def test_an_uploads_title_is_cleaned(text, cleaned):
 @pytest.mark.parametrize("query,title,channel,expected", OFFERED)
 def test_a_video_offered_for_a_query_is_its_own_song_unless_it_is_the_one_typed(conn, query, title, channel, expected):
     assert video_names(conn, query, title, channel) == expected
+
+
+def test_a_video_of_another_artist_caracole_knows_is_theirs(conn):
+    add_song(conn, "Nine Inch Nails", "Closer")
+    hurt, theirs = ("Johnny Cash", "Hurt"), ("Nine Inch Nails", "Hurt")
+    for title, channel, expected in [
+        ("Nine Inch Nails - Hurt", "someone", theirs),
+        ("Nine Inch Nails - Hurt (Official Video)", "Nine Inch Nails", theirs),
+        ("Hurt", "Nine Inch Nails - Topic", theirs),
+        # the artist typed is named there too, or the song isn't of the very title typed: a fan's upload of it
+        ("Nine Inch Nails - Hurt (Johnny Cash version)", "someone", hurt),
+        ("Nine Inch Nails - Hurt", "Johnny Cash fans", hurt),
+        ("I hurt myself today - Nine Inch Nails", "someone", hurt),
+        ("Hurt", "Nine Inch Nails", hurt),  # a channel's name alone may be a fan's
+        ("Some Fan - Hurt", "Some Fan", hurt),
+    ]:
+        assert video_names(conn, "Johnny Cash - Hurt", title, channel) == expected, (title, channel)

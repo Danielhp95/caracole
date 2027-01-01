@@ -510,7 +510,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
   - caracole serve's Transcribe the lyrics runs it (web/transcribe_routes.py).
 - youtube_search.py is `caracole youtube --search`: a search's first three videos and their thumbnails, offered on
   the library page (`gate`, `names_an_artist`, `checked_jpeg`). Each video's own "Artist - Title" is
-  `song_names.video_names`'s.
+  `song_names.video_names`'s: the one typed for a fan's upload of it, another artist's song theirs (`_anothers`).
   - And `caracole youtube --video`: a pasted video's metadata (`video_gate`, `read_video`, `song_of_video`).
 - A pasted video's "Artist - Title" is song_names.py's, from its title and channel.
 

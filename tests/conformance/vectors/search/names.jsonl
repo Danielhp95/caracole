@@ -367,6 +367,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -698,6 +701,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -1027,6 +1033,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -1340,6 +1349,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -1666,6 +1678,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -1993,6 +2008,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -2284,6 +2302,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -2586,6 +2607,9 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -2873,5 +2897,8 @@
 {"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
 {"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
 {"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Official Video)","Radiohead"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Creep","Radiohead - Topic"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
+{"args":["Nick Cani - Creep","Radiohead - Creep (Nick Cani cover)","kintanedu"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Creep"]}
 {"args":["creep","",""],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["creep","(Official Video)","Oasis"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":null}

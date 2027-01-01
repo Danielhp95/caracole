@@ -126,6 +126,10 @@ OFFERED: list[tuple[str, str, str, tuple[str, str] | None]] = [
     # Another song, a word of the title typed not in the video's: the video's own.
     ("Radiohead - Creep", "Radiohead - No Surprises", "Radiohead", ("Radiohead", "No Surprises")),
     ("Estopa - Como Camarón", "Camarón", "Camarón de la Isla - Topic", ("Camarón de la Isla", "Camarón")),
+    # Another artist's song of that title: theirs where caracole knows the artist, else the one typed, as a fan's.
+    ("Nick Cani - Creep", "Radiohead - Creep (Official Video)", "Radiohead", ("Nick Cani", "Creep")),
+    ("Nick Cani - Creep", "Creep", "Radiohead - Topic", ("Nick Cani", "Creep")),
+    ("Nick Cani - Creep", "Radiohead - Creep (Nick Cani cover)", "kintanedu", ("Nick Cani", "Creep")),
     # A video that doesn't say whose song it is, nor the query.
     ("creep", "", "", None),
     ("creep", "(Official Video)", "Oasis", None),
