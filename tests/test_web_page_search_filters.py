@@ -1,6 +1,6 @@
-"""The Filter panel while the sites' results show, in a real browser: its Matches (Chords, Guitar, Ukulele, Harmonica,
-Score) keep the sites' songs as they keep yours, by what each one's rows have something for, its Status and Key your
-songs alone; the panel opens over the results, stays open as you tap, and counts what they show.
+"""The Filter panel while the sites' results show, in a real browser: its Types (Chords, Tab, Lyrics, Ukulele, Harmonica,
+Score) keep the sites' songs as they keep yours, by what each one's rows have something for (none says it has lyrics),
+its Status and Key your songs alone; the panel opens over the results, stays open as you tap, and counts what they show.
 
 The owner's ask of 2026-11-22: "I want to be able to do things like "search yoko kanno" while looking only for
 harmonica songs." A real ``caracole serve`` serves the page (test_web_page_search.py's ``live``), over UG's index and
@@ -47,7 +47,7 @@ def harmonica(cfg, song):
 
 
 def chip(page, name):
-    """The Matches chip ``name``: whether it is pressed, its count, and whether it can be pressed."""
+    """The Type chip ``name``: whether it is pressed, its count, and whether it can be pressed."""
     q = json.dumps(CHIP.format(name))
     return page.js(f"(() => {{ const c = document.querySelector({q}); return [c.getAttribute('aria-pressed'), "
                    "c.querySelector('.n').textContent, !c.disabled]; })()")
@@ -123,7 +123,7 @@ def test_searching_billy_joel_for_harmonica_tabs_the_panel_filters_the_results_a
     assert browser.js("document.body.classList.contains('searching-all')") is True
 
 
-def test_matches_keep_the_sites_songs_and_the_status_your_songs_alone(cfg, live, browser):  # noqa: F811
+def test_types_keep_the_sites_songs_and_the_status_your_songs_alone(cfg, live, browser):  # noqa: F811
     base, _, _ = live
     sites(cfg, ug=BILLY)
     harptabs(cfg)
@@ -133,3 +133,19 @@ def test_matches_keep_the_sites_songs_and_the_status_your_songs_alone(cfg, live,
     harps = [["Billy Joel", [["Piano Man", "ug+harptabs"], ["Vienna!", "harptabs"], ["She's Always a Woman", "harptabs"]]]]
     assert browser.wait(f"{answer_to('billy joel')} && {same(LINES, harps)}"), browser.js(LINES)
     assert browser.js(f"{NOTE}.firstChild.textContent") == "With harmonica tab · yours here: found"
+
+
+def test_the_lyrics_type_keeps_your_songs_alone_as_no_sites_row_says_it_has_lyrics(cfg, live, browser):  # noqa: F811
+    base, _, _ = live
+    sites(cfg, ug=[("eagles", "take-it-easy", 2), ("eagles", "hotel-california", 3)])
+    hotel, _ = library(cfg, ("Eagles", "Hotel California"), ("Eagles", "Desperado"))
+    folder = song_dir(cfg.library_dir, hotel)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "lyrics.txt").write_bytes(b"On a dark desert highway\n")
+    browser.open(base + "#inst=lyrics")
+    into_sites(browser, "eagles", answered=False)
+    assert browser.wait(f"{answer_to('eagles')} && {same(LINES, [['Eagles', [['Hotel California', 'yours']]]])}"), \
+        browser.js(LINES)
+    assert browser.js(f"{NOTE}.firstChild.textContent") == "With lyrics"
+    browser.click("#results p.filtered > button")  # Show all: the sites' songs too
+    assert browser.wait(f"{LINES}.length === 1 && {LINES}[0][1].length === 3"), browser.js(LINES)

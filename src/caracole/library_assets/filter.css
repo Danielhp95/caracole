@@ -96,10 +96,14 @@ html.sheet-open { overflow: hidden; }
 .fchip[aria-pressed="true"] { border-color: transparent; background: var(--sel); color: var(--accent); }
 .fchip[aria-pressed="true"] .n, .fchip[aria-pressed="true"] .glyph { color: var(--accent); }
 .fchip:disabled { opacity: .5; cursor: default; }
-/* The twelve tonics, by the circle of fifths: one with no song in the mode chosen dashed. */
-.tonics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
-.tonics button { min-height: calc(32 * var(--sp)); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-b);
-  background: var(--surface); color: var(--text); font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; }
+/* The twelve tonics, by the circle of fifths: one with no song in the mode chosen dashed. Each is 85 % of a chip's
+   size (--key: the owner's ask of 2027-01-01, "make each key 15% smaller"), in height, in words and in the width its
+   sixth of a row would be, 5 px apart; the room that leaves between them, as the row keeps both its edges. */
+.tonics { --key: .85; display: grid; grid-template-columns: repeat(6, calc((100% - 25px) / 6 * var(--key)));
+  justify-content: space-between; gap: 5px 0; margin-top: 8px; }
+.tonics button { position: relative; min-height: calc(32 * var(--sp) * var(--key)); padding: 0; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-b); background: var(--surface); color: var(--text); font: inherit;
+  font-size: calc(.84rem * var(--key)); font-weight: 650; cursor: pointer; }
 .tonics button[aria-pressed="true"] { border-color: transparent; background: var(--sel); color: var(--accent); }
 .tonics button:disabled { border-style: dashed; color: var(--muted); opacity: .6; cursor: default; }
 .ffoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px;
@@ -140,7 +144,11 @@ dialog.audio-sheet::backdrop { background: rgb(0 0 0 / 45%); }
 }
 /* A thumb's targets: every control of the toolbar and of the panel. */
 @media (pointer: coarse) {
-  .tool, .bar-row .tool, .tag, .btn.clear-filters, .fchip, .tonics button { min-height: calc(44 * var(--sp)); }
+  .tool, .bar-row .tool, .tag, .btn.clear-filters, .fchip { min-height: calc(44 * var(--sp)); }
+  /* A key's target is 44 px still: it takes a press in the room round it too, half way to the next. */
+  .tonics { row-gap: calc(44 * var(--sp) * (1 - var(--key))); }
+  .tonics button { min-height: calc(44 * var(--sp) * var(--key)); }
+  .tonics button::after { content: ""; position: absolute; inset: calc(-22 * var(--sp) * (1 - var(--key)) - 1px) -5px; }
   .tool#add-audio, .bar-row .tool#add-audio { min-width: calc(44 * var(--sp)); }
   .seg [role="radio"] { min-height: calc(44 * var(--sp)); }
 }

@@ -2235,7 +2235,7 @@ filters as you tap.
 | Group | What it keeps |
 |---|---|
 | Status | The songs that are Found, On device, Wanted or in Review. On device: those with something this device opens with no network (a sheet, a tab, a Guitar Pro file, a harmonica tab or a score; lyrics alone don't count), never an ignored one. While it is on, typing searches those songs alone and never opens the sites' results by itself; **Search the sites for…**, **More by…** and Enter still do, and set Status back to All, as the message at the foot says. |
-| Matches | The songs with something for any instrument you tap: Chords (a human or an auto sheet), Guitar (a Guitar Pro file or a text tab), Ukulele, Harmonica or Score. |
+| Type | The songs with any of the kinds you tap: Chords (a human or an auto sheet), Tab (a Guitar Pro file or a text tab), Lyrics, Ukulele (Ukulele Chords), Harmonica (a harmonica tab) or Score. |
 | Key | Major or Minor, a tonic, or both. "F# minor" and "Gb minor" are one key. |
 
 The filters that are on show as tags under the box. Click a tag to drop it. **Clear** drops them
@@ -3212,11 +3212,11 @@ A song several sites have is one line, with each site's mark and counts ("chords
 · Guitar Pro file"). The indexes hold no ratings, so lines show counts, not stars. A site's song
 that you already have is your own line.
 
-**Filter** works on the results too. Its Matches keep sites' songs by what the site has (UG's
+**Filter** works on the results too. Its Types keep sites' songs by what the site has (UG's
 chords, tabs or Ukulele Chords, LaCuerda's chords, an iReal Pro chart, a Guitar Pro file, a game
 tab, a harmonica tab). With Harmonica on, "yoko kanno" shows her harmonica tabs
-and nothing else. Status, Key and progressions apply to your songs only. The results' head says
-what the filters keep, with **Show all**.
+and nothing else. No site's index says which songs have lyrics, so Lyrics keeps your songs only, as
+Status, Key and progressions do. The results' head says what the filters keep, with **Show all**.
 
 A progression typed as numerals ("vi IV I V") or named ("andalusian", "the pop progression",
 "blues") finds your songs that play it, first in the results, with **Show them**. Short words such

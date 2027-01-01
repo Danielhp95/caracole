@@ -2,7 +2,7 @@
 row structured information", as a song's card has its About): a rule, then a row a fact, Songs, Wanted, Need review,
 Ignored, Updated and Version. Its wanted and review counts are links that set the Filter's Status as the panel does
 and bring the list's top into view (the owner's picks of 2026-12-10, which took the count out of the header). A count
-of zero is left out. The numbers are library-wide: a query, a Key or Matches never shrinks them.
+of zero is left out. The numbers are library-wide: a query, a Key or a Type never shrinks them.
 """
 
 from __future__ import annotations

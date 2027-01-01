@@ -171,19 +171,16 @@ def test_new_songbook_starts_picking_in_the_library_as_it_was_left(shelf, tmp_pa
 # can be pressed.
 CHIPS = """[...document.querySelectorAll('#filter-panel [data-inst]')].map((c) => ({
   inst: c.dataset.inst, text: c.textContent.replace(/\\s+/g, ' ').trim(), on: c.getAttribute('aria-pressed'),
-  off: c.disabled, glyph: c.querySelector('svg.glyph').getAttribute('class'),
+  off: c.disabled,
   faded: Number(getComputedStyle(c).opacity) < 1 }))"""
 
 
-def test_instrument_chips_count_and_filter_any_of(shelf, laptop):
+def test_type_chips_count_and_filter_any_of(shelf, laptop):
     laptop.open(shelf.as_uri())
-    assert laptop.js("document.querySelector('#f-inst').textContent.replace(/\\s+/g, ' ').trim()") == (
-        "Matches")
     chips = laptop.js(CHIPS)
-    assert [(c["inst"], c["text"], c["glyph"]) for c in chips] == [
-        ("sheet", "Chords 7", "glyph glyph-sheet"), ("guitar", "Guitar 2", "glyph glyph-guitar"),
-        ("ukulele", "Ukulele 1", "glyph glyph-ukulele"), ("harmonica", "Harmonica 4", "glyph glyph-harmonica"),
-        ("score", "Score 1", "glyph glyph-score")], chips
+    assert [(c["inst"], c["text"]) for c in chips] == [
+        ("sheet", "Chords 7"), ("guitar", "Tab 2"), ("lyrics", "Lyrics 1"), ("ukulele", "Ukulele 1"),
+        ("harmonica", "Harmonica 4"), ("score", "Score 1")], chips
     assert not any(c["off"] or c["faded"] for c in chips) and {c["on"] for c in chips} == {"false"}
     laptop.click("#filter")
     assert laptop.wait(f"{PANEL}.open")
@@ -193,12 +190,32 @@ def test_instrument_chips_count_and_filter_any_of(shelf, laptop):
     laptop.click("#filter-panel [data-inst=guitar]")  # any of them: Creep's text tab too
     assert laptop.wait(f"{TITLES}.length === 5"), laptop.js(TITLES)
     assert "Creep" in laptop.js(TITLES)
-    assert [c["on"] for c in laptop.js(CHIPS)] == ["false", "true", "false", "true", "false"]
+    assert [c["inst"] for c in laptop.js(CHIPS) if c["on"] == "true"] == ["guitar", "harmonica"]
     assert laptop.js(f"{FILTER}.getAttribute('aria-label')") == "Filter 2"
     assert laptop.js("document.getElementById('filter-live').textContent") == "5 songs"
     laptop.click("#filter-panel [data-inst=guitar]")  # pressed again: off
     assert laptop.wait(f"{TITLES}.length === 4"), laptop.js(TITLES)
     assert laptop.js(f"{PANEL}.open")  # still open: the list filtered behind it
+
+
+def test_the_lyrics_type_keeps_the_songs_whose_lyrics_are_kept(conn, cfg, shelf, laptop):
+    # The owner's ask of 2027-01-01, "filtering for type of thing. Like tab, chords, lyrics": a song with its words and
+    # nothing else, and the one that holds one of everything; a song whose lyrics no site had isn't one.
+    words = add_song(conn, "Violeta Parra", "Gracias a la Vida")
+    put(cfg, words, "lyrics.lrc")
+    update_song(conn, words.id, lyrics_status="found")
+    missing = add_song(conn, "Violeta Parra", "Volver a los 17")
+    update_song(conn, missing.id, lyrics_status="missing")
+    page = write_library_page(cfg.library_dir, build_library_page(conn, cfg, Overrides(), NOW))
+    laptop.open(page.as_uri())
+    laptop.click("#filter")
+    assert laptop.wait(f"{PANEL}.open")
+    laptop.click("#filter-panel [data-inst=lyrics]")
+    assert laptop.wait(f"{TITLES}.length === 2"), laptop.js(TITLES)
+    assert sorted(laptop.js(TITLES)) == ["Gracias a la Vida", "Hotel California"]
+    assert "inst=lyrics" in laptop.js("location.hash")
+    laptop.click("#filter-panel [data-inst=guitar]")  # any of them: what has a tab too
+    assert laptop.wait(f"{TITLES}.length === 3"), laptop.js(TITLES)
 
 
 def test_inst_is_kept_in_the_address_and_read_back(shelf, laptop):
@@ -213,7 +230,7 @@ def test_inst_is_kept_in_the_address_and_read_back(shelf, laptop):
     assert parse_qs(laptop.js("location.hash.slice(1)"))["inst"] == ["harmonica,score"]  # in the panel's order
     # Read back, however written, a name the page doesn't know left out.
     laptop.open(shelf.as_uri() + "#inst=score,nonsense,harmonica&show=found")
-    assert [c["on"] for c in laptop.js(CHIPS)] == ["false", "false", "false", "true", "true"]
+    assert [c["inst"] for c in laptop.js(CHIPS) if c["on"] == "true"] == ["harmonica", "score"]
     assert laptop.js(TITLES) == ["Blowin' in the Wind", "Like a Rolling Stone", "Hotel California", "Heart of Gold"]
     laptop.js("document.querySelector('[data-show=found]').click()")  # the page's next change writes it its own way
     assert parse_qs(laptop.js("location.hash.slice(1)")) == {"inst": ["harmonica,score"], "show": ["found"]}
@@ -225,15 +242,18 @@ def test_counts_follow_the_other_filters_and_the_search(shelf, laptop):
     counts = "Object.fromEntries(CHIPS.map((c) => [c.inst, c.text.replace(/^\\D+/, '')]))".replace("CHIPS", CHIPS)
     laptop.open(shelf.as_uri() + "#inst=harmonica")
     assert laptop.js(status) == ["All 4", "Found 4", "On device 4", "Wanted 0", "Review 0"]
-    # An instrument's count is the songs it would show itself, with the status and the key as they are.
-    assert laptop.js(counts) == {"sheet": "7", "guitar": "2", "ukulele": "1", "harmonica": "4", "score": "1"}
+    # A type's count is the songs it would show itself, with the status and the key as they are.
+    assert laptop.js(counts) == {"sheet": "7", "guitar": "2", "lyrics": "1", "ukulele": "1", "harmonica": "4",
+                                 "score": "1"}
     laptop.open(shelf.as_uri() + "#show=wanted")
-    assert laptop.js(counts) == {"sheet": "0", "guitar": "0", "ukulele": "0", "harmonica": "0", "score": "0"}
+    assert set(laptop.js(counts).values()) == {"0"}
     laptop.open(shelf.as_uri() + "#q=dylan&inst=harmonica")
     assert laptop.js(status) == ["All 2", "Found 2", "On device 2", "Wanted 0", "Review 0"]
-    assert laptop.js(counts) == {"sheet": "2", "guitar": "0", "ukulele": "0", "harmonica": "2", "score": "0"}
+    assert laptop.js(counts) == {"sheet": "2", "guitar": "0", "lyrics": "0", "ukulele": "0", "harmonica": "2",
+                                 "score": "0"}
     laptop.open(shelf.as_uri() + "#q=eagles")
-    assert laptop.js(counts) == {"sheet": "1", "guitar": "1", "ukulele": "0", "harmonica": "1", "score": "1"}
+    assert laptop.js(counts) == {"sheet": "1", "guitar": "1", "lyrics": "1", "ukulele": "0", "harmonica": "1",
+                                 "score": "1"}
 
 
 # --- the key: a mode, a tonic, or both -----------------------------------------------------------------------------

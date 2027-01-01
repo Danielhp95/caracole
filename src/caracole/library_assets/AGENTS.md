@@ -120,20 +120,25 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
   `instrumentBadges`: Ukulele for UG's Ukulele Chords, Harmonica for harptabs.com's tabs, Score for a score you filed,
   Guitar, Bass… for gametabs.net's, as its game pages name them; a song's card's `instruments`, library_page.py
   `instruments_of`).
-  - The Filter panel's Matches keep a site's songs too while the sites' results show, the owner's ask of 2026-11-22
+  - The Filter panel's second group is Type (body.html's `data-inst` chips, library.js `INSTRUMENTS`, `inst=` in the
+    address): Chords, Tab (`guitar`), Lyrics, Ukulele, Harmonica, Score, the owner's ask of 2027-01-01 ("allow for
+    filtering for type of thing. Like tab, chords, lyrics"; "Matches", with Guitar for Tab and no Lyrics, until then).
+    Its keys are 85 % of a chip, the same day's ask, and a touch screen's target for each 44 px still (filter.css
+    `.tonics`).
+  - Its Types keep a site's songs too while the sites' results show, the owner's ask of 2026-11-22
     ("search yoko kanno while looking only for harmonica songs"): a site's song by what its rows have something for
     (library.js `rowHas`, `itemHas`: UG's chords, tabs or Ukulele Chords by its counts, LaCuerda's chords, iReal Pro's
     chart, gtptabs.com's Guitar Pro file, gametabs.net's tab by its instruments, harptabs.com's harmonica tab),
     a group's More by… rows and read offers and a title alone by what its site has (`SITE_HAS`,
-    `siteKeeps`), your songs as in the list (`instOf`, a line's holds read the same way). Status, Key and a progression
-    keep to your songs alone: a site's song has no status and no key its index knows. The panel is the search bar's
+    `siteKeeps`), your songs as in the list (`instOf`, a line's holds read the same way). Lyrics, Status, Key and a
+    progression keep to your songs alone: a site's song has no status, and its index knows no key and no lyrics. The panel is the search bar's
     (body.html), so it opens over the results, under Filter, and stays open as you tap (the bar over the list of
     requests meanwhile, `.searchbar:has(> .filter-panel[open])`; its body, `.fbody`, the one that scrolls on a short
     window, its arrow outside it; the sheet from the bottom where less than `POPOVER_LEAST`, 240 of the text's pixels,
     would show under Filter with the bar stuck at the window's top, the same kind wherever the page is scrolled to:
     test_library_filter.py); its chips and its Show N songs count what the results show
     (`resultsHas`, `resultsShown`, drawGroups); the marks under the box count the lines shown (`foundNow`); the results'
-    head says what is kept, with Show all (`keptSaid`), and what the Matches hide whole is said, with Show all
+    head says what is kept, with Show all (`keptSaid`), and what the Types hide whole is said, with Show all
     (`filteredOut`; test_web_page_search_filters.py), each giving the focus to the first result (`focusList`).
 - **harptabs.com is searched as UG's index is** (`search.search_harptabs`, `/api/search`'s `harptabs_artists` and
   `harptabs`):
@@ -417,7 +422,7 @@ It is rows.js's, shared by both pages:
   never the mirror's computer's). Its numbers are library-wide, less the removed: Songs the songs the
   page has and those that arrived since (drawn under the bar), the ignored among them; wanted by `SHOWS.wanted` and
   review by `SHOWS.review` (the Filter panel's own predicates) of the songs the list can show alone (`listSongs`), so
-  that a count pressed with no other filter shows that many lines: no query, Key or Matches narrows them. The wanted
+  that a count pressed with no other filter shows that many lines: no query, Key or Type narrows them. The wanted
   and need review counts are real links (`#show=wanted`, `#show=review`, named "14 wanted" to a screen reader, a
   thumb's 44 px), whose press takes the panel's
   own path (`chooseShow`: the query kept, the Status replaced, its tag and the address as a press in the panel; the

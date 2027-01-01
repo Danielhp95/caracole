@@ -2672,10 +2672,10 @@
     if (plays("score")) holds.push("score");
     return holds;
   };
-  // What a song has something for, as the Filter panel asks it (``inst=``, any of them): its closed line's holds,
-  // read the same way: a chord sheet (the auto one, UG's Ukulele Chords), a guitar's (a Guitar Pro file or a text
-  // tab), and, from its instruments, UG's Ukulele Chords, a harmonica tab and a score you filed.
-  const INSTRUMENTS = ["sheet", "guitar", "ukulele", "harmonica", "score"];
+  // What a song has something for, as the Filter panel's Type asks it (``inst=``, any of them): its closed line's
+  // holds, read the same way: a chord sheet (the auto one, UG's Ukulele Chords), a tab (``guitar``: a Guitar Pro file
+  // or a text tab), its lyrics, and, from its instruments, UG's Ukulele Chords, a harmonica tab and a score you filed.
+  const INSTRUMENTS = ["sheet", "guitar", "lyrics", "ukulele", "harmonica", "score"];
   const instruments = new WeakMap();  // a song's data -> what it has something for, until the data changes
   const instOf = (s) => {
     if (!instruments.has(s)) {
@@ -2684,18 +2684,22 @@
       const has = new Set();
       if (holds.some((h) => h === "sheet" || h === "auto" || h === "ukulele")) has.add("sheet");
       if (holds.indexOf("guitar") >= 0 || holds.indexOf("tab") >= 0) has.add("guitar");
+      if (holds.indexOf("lyrics") >= 0) has.add("lyrics");
       for (const x of ["ukulele", "harmonica", "score"]) if (plays.indexOf(x) >= 0) has.add(x);
       instruments.set(s, has);
     }
     return instruments.get(s);
   };
+  const noneOfAny = () => Object.fromEntries(INSTRUMENTS.map((x) => [x, 0]));  // a count of each, to add to
   // A list of them as the address writes it: the known ones, in the panel's order, each once.
   const instList = (names) => INSTRUMENTS.filter((x) => names.indexOf(x) >= 0).join(",");
-  // Each as a tag names it, and as a sentence does ("with a harmonica tab or a score").
-  const INST_TAG = { sheet: "Chord sheet", guitar: "Guitar tab", ukulele: "Ukulele", harmonica: "Harmonica",
-    score: "Score" };
-  const INST_SAID = { sheet: "chord sheet", guitar: "guitar tab", ukulele: "ukulele chords",
+  // Each as a tag names it, and as a sentence does ("with a harmonica tab or a score"); and the glyph of each, its own
+  // name's but the tab's, which is no guitar but a tab.
+  const INST_TAG = { sheet: "Chord sheet", guitar: "Guitar tab", lyrics: "Lyrics", ukulele: "Ukulele",
+    harmonica: "Harmonica", score: "Score" };
+  const INST_SAID = { sheet: "chord sheet", guitar: "guitar tab", lyrics: "lyrics", ukulele: "ukulele chords",
     harmonica: "harmonica tab", score: "score" };
+  const instGlyph = (x) => (x === "guitar" ? "tab" : x);
   // A song's facts, its card's last section, About (the owner's card sections of 2026-12-19): a line each, its name and
   // its value: the PDF's transposition, the lyrics' state where it needs one, its other artists, the day it came ("22
   // Oct", its year when not this one; its whole date a tap tip's, rows.js tapTip), the video its auto sheet's chords
@@ -3564,7 +3568,7 @@
     byId("tonics").appendChild(b);
     return b;
   });
-  // The filters of the panel that are on, as Filter counts them: the status, each instrument, and the key.
+  // The filters of the panel that are on, as Filter counts them: the status, each type, and the key.
   const instsChosen = () => (state.inst ? state.inst.split(",") : []);
   const keyChosen = () => Boolean(state.mode || state.tonic);
   const filtersOn = () => (state.show !== "all" ? 1 : 0) + instsChosen().length + (keyChosen() ? 1 : 0);
@@ -3594,7 +3598,7 @@
   const showN = byId("show-n");
   const glyphFor = caracoleRows({}).glyph;
   filterButton.prepend(glyphFor("sliders"));
-  for (const c of instChips) c.prepend(glyphFor(c.dataset.inst));
+  for (const c of instChips) c.prepend(glyphFor(instGlyph(c.dataset.inst)));
   sort.before(glyphFor("sort"));
   const save = () => {
     const params = new URLSearchParams();
@@ -3710,7 +3714,7 @@
   // The page's foot, About this library (body.html #lib-about; the owner's ask of 2026-12-28), a row a fact as a song's
   // card has its own (factsOf): its Songs, those Wanted and those that Need review, each a link (statusLinks), the
   // Ignored, a count of zero left out; when caracole Updated the page, and which Version (none named by a page an older
-  // one wrote). Its numbers are the Filter panel's predicates (SHOWS), library-wide: no query, Key or Matches narrows
+  // one wrote). Its numbers are the Filter panel's predicates (SHOWS), library-wide: no query, Key or Type narrows
   // them. Songs counts the ignored, as the box's placeholder does, and the songs just asked for; the links, the list's
   // songs alone. Drawn again only when its words change, so a link the focus rests on keeps it.
   const summarize = () => {
@@ -3867,13 +3871,13 @@
   let matchingNow = [];
   let shownNow = [];
   // While the sites' results show (drawGroups): how many lines they show, yours and the sites' songs, and what the
-  // sites' songs among them have something for, the Matches aside (each chip's count of them).
+  // sites' songs among them have something for, the Types aside (each chip's count of them).
   let resultsShown = 0;
   let resultsHas = null;
   const keyFits = (i) => (!state.mode || modeOf(i) === state.mode) && (!state.tonic || pitchOf(i) === Number(state.tonic));
   const instFits = (i) => !state.inst || instsChosen().some((x) => instOf(songs[i]).has(x));
   // Whether no song of yours shows for ``text`` as the list would draw it (render's ``shown``: the Status, key,
-  // Matches and progression filters, a removed song none): then a search has nothing of yours to hide, and goes on
+  // Type and progression filters, a removed song none): then a search has nothing of yours to hide, and goes on
   // to the sites at once.
   const noneOfYours = (text) => {
     const fits = typedMatch(parseQuery(text));
@@ -3897,7 +3901,7 @@
   // An option's count: the songs it would show chosen, the panel's other groups as they are.
   const tallyChips = () => {
     const tally = { all: 0, found: 0, device: 0, wanted: 0, review: 0 };
-    const having = { sheet: 0, guitar: 0, ukulele: 0, harmonica: 0, score: 0 };
+    const having = noneOfAny();
     const onTonic = CIRCLE.map(() => 0);  // by pitch class: the songs on it in the mode chosen
     for (const i of matchingNow) {
       if (!counted(songs[i])) continue;
@@ -3911,7 +3915,7 @@
       if (keyed && shows) for (const x of instOf(songs[i])) having[x] += 1;
       if (held && shows && pitchOf(i) >= 0 && (!state.mode || modeOf(i) === state.mode)) onTonic[pitchOf(i)] += 1;
     }
-    // Searching the sites, a Matches chip counts the results' songs of the sites it would show too: they have no
+    // Searching the sites, a Type chip counts the results' songs of the sites it would show too: they have no
     // status and no key the indexes know, which keep to your songs.
     const sitesToo = Boolean(server) && state.all && resultsHas;
     if (sitesToo) for (const x of INSTRUMENTS) having[x] += resultsHas[x];
@@ -3933,8 +3937,8 @@
         (n ? plural(n, "song") : "no songs"));
       b.disabled = !on && n === 0;
     }
-    // An instrument no song has here is greyed and can't be pressed, unless it is on: pressed again, it goes. The
-    // group shows once a song has something but a chord sheet, and each line's glyph of one that is on is lit.
+    // A type no song has here is greyed and can't be pressed, unless it is on: pressed again, it goes. The group
+    // shows once a song has something but a chord sheet, and each line's glyph of one that is on is lit.
     const chosen = instsChosen();
     for (const c of instChips) {
       const on = chosen.indexOf(c.dataset.inst) >= 0;
@@ -4595,7 +4599,9 @@
     const on = [];
     if (state.show !== "all") on.push([state.show === "review" ? "Needs review" : label(STATUS_TEXT, state.show),
       () => { state.show = "all"; }]);
-    for (const x of instsChosen()) on.push([INST_TAG[x], () => { state.inst = instList(instsChosen().filter((y) => y !== x)); }, x]);
+    for (const x of instsChosen()) on.push([INST_TAG[x], () => {
+      state.inst = instList(instsChosen().filter((y) => y !== x));
+    }, instGlyph(x)]);
     if (keyChosen()) on.push([state.mode && state.tonic ? keyNamed(Number(state.tonic), state.mode)
       : state.mode ? (state.mode === "major" ? "Major" : "Minor") : tonicName(Number(state.tonic), ""),
     () => { state.mode = ""; state.tonic = ""; }]);
@@ -4887,7 +4893,7 @@
   const asPopover = () => wide.matches && underFilter() >= POPOVER_LEAST * textPixel();
   // The popover under Filter, its right edge with Filter's, kept within the window; its arrow at Filter's middle. It is
   // the search bar's (body.html), so it sticks with the bar, and what the list or the sites' results under it do moves
-  // it nowhere: a Matches chip pressed while they show leaves it under Filter. On a window too short for it, it ends
+  // it nowhere: a Type chip pressed while they show leaves it under Filter. On a window too short for it, it ends
   // 8 px above the window's foot and its body scrolls, the page under it scrolling it nowhere; placed again as the
   // window resizes and as the page scrolls (the bar comes to stick at the window's top, or leaves it).
   const placePanel = () => {
@@ -5063,7 +5069,7 @@
     drawCountMarks(barCounts, answer.data, mine, found);
     if (!fresh && !barSaid.classList.contains("counted")) return;  // what followed the answer stays said
     const meant = objects(answer.data.suggest).filter((x) => x.artist);
-    // With Matches chosen, the counts are of what they keep: "With harmonica tab: 1 of your songs · 3 on
+    // With a Type chosen, the counts are of what they keep: "With harmonica tab: 1 of your songs · 3 on
     // harptabs.com", or "Nothing with harmonica tab".
     const any = Number(mine) > 0 || Object.values(found).some((n) => n > 0);
     const words = !state.inst ? countsSaid(answer.data, mine, found)
@@ -5159,7 +5165,7 @@
   const artistKeyOf = (s) => String((s && s.identity) || "").split("/")[0] || "~" + String((s && s.sortArtist) || "");
   const titleKeyOf = (s) => String((s && s.identity) || "").split("/").slice(1).join("/");
 
-  // What a site's row of a song has something for, as the Filter panel's Matches asks it (``inst=``) and a song of
+  // What a site's row of a song has something for, as the Filter panel's Type asks it (``inst=``) and a song of
   // yours is read (instOf): a chord sheet (Ultimate Guitar's chords or Ukulele Chords, LaCuerda's chords, iReal Pro's
   // chart), a guitar's (UG's tabs, gtptabs.com's Guitar Pro file, gametabs.net's text tab, whatever it is for but the
   // ukulele), the ukulele's (UG's Ukulele Chords, gametabs.net's ukulele tab) and a harmonica tab (harptabs.com's);
@@ -5185,7 +5191,7 @@
   };
   // A site's song (an item of mergeSites's model): what its rows have, together.
   const itemHas = (item) => new Set(ROW_SITES.flatMap((source) => (item[source] ? rowHas(source, item[source]) : [])));
-  // Whether the Matches chosen keep what has something for ``has`` (a set), any of them; none chosen, everything.
+  // Whether the Types chosen keep what has something for ``has`` (a set), any of them; none chosen, everything.
   const instKeeps = (has) => !state.inst || instsChosen().some((x) => has.has(x));
   const siteKeeps = (source) => instKeeps(new Set(own.call(SITE_HAS, source) ? SITE_HAS[source] : []));
 
@@ -5268,8 +5274,8 @@
   };
   // How many songs of each site the results show (the marks under the box count them: drawCounts): a line each that
   // has the site's row, but a song it may have meant, and one the filters show (kept, a song of yours; a site's, what
-  // the Matches chosen keep); an artist the query names there none of whose songs is listed, one; a title alone
-  // (harptabs.com's tabs by their title, iReal Pro's threads), one; each while the Matches chosen
+  // the Types chosen keep); an artist the query names there none of whose songs is listed, one; a title alone
+  // (harptabs.com's tabs by their title, iReal Pro's threads), one; each while the Types chosen
   // keep what its site has.
   const FOUND_SITES = ["ug", "gtptabs", "lacuerda", "harptabs", "gametabs", "ireal"];
   const foundNow = (model) => {
@@ -5409,7 +5415,7 @@
   // fifty at a time, from /api/artist), "More on LaCuerda · 3" (the rest the index holds of theirs), the same on
   // harptabs.com, and, for an artist the query may have meant, until their songs are listed, "Their songs on UG · 7"
   // (openSuggested); then the offers to read their page: on harptabs.com where caracole never has, on UG for an artist
-  // its artist directory names (ugOffer). LaCuerda's row reads a page caracole never has (readLaCuerda). A group with a foot never folds; each shows while the Matches chosen
+  // its artist directory names (ugOffer). LaCuerda's row reads a page caracole never has (readLaCuerda). A group with a foot never folds; each shows while the Types chosen
   // keep what its site has (SITE_HAS: no "More by Estopa" on UG with Harmonica on). None when there is nothing more: null.
   const footRow = (icon, name, onclick) => {
     const go = cardRow(el("button"), icon, name);
@@ -5640,7 +5646,7 @@
   };
 
   // Of your songs, those the Filter panel's filters show, in the list as in the results; of the sites' songs among the
-  // results, those its Matches keep (what their rows have something for: itemHas), as a site's song has no status and
+  // results, those its Types keep (what their rows have something for: itemHas), as a site's song has no status and
   // no key the indexes know, nor a progression read. And that in words, for the results' head, which hides the
   // toolbar: "With harmonica tab · yours here: wanted · in A minor", "Yours here: wanted", or nothing when they show
   // every song.
@@ -5655,7 +5661,7 @@
     return [every, yours.length ? (every ? "yours here: " : "Yours here: ") + yours.join(" · ") : ""]
       .filter(Boolean).join(" · ");
   };
-  // Show all of yours, or Show all while the Matches keep the sites' songs too: every status, instrument, key and
+  // Show all of yours, or Show all while the Types keep the sites' songs too: every status, instrument, key and
   // progression, here and in the list; the focus to the first line it shows (focusList), as the button goes with its
   // note.
   const showAll = (go) => {
@@ -5674,7 +5680,7 @@
     focusList();
   }, "Show all of yours: every status, instrument, key and progression"));
   keptNote.hidden = true;
-  // What the sites' answer and your songs had, all hidden by the Matches chosen: said, with Show all, as the list's
+  // What the sites' answer and your songs had, all hidden by the Types chosen: said, with Show all, as the list's
   // empty state says it; the focus to the first result it shows, as the button goes with what it said.
   const filteredOut = () => {
     const box = el("section", "filtered-out");
@@ -5748,7 +5754,7 @@
     const drawn = new Set(shown);
     const keys = new Set(shown.map((i) => String(songs[i].identity || "")));
     const box = document.createDocumentFragment();
-    const has = { sheet: 0, guitar: 0, ukulele: 0, harmonica: 0, score: 0 };  // the sites' songs', the Matches aside
+    const has = noneOfAny();  // the sites' songs', the Types aside
     let lines = 0;  // the sites' songs drawn
     let yoursDrawn = 0;  // your songs drawn, and the first group that holds one
     let firstYours = null;
@@ -5784,7 +5790,7 @@
       yoursDrawn += theirs.length;
       if (theirs.length && !firstYours) firstYours = section;
     }
-    // Titles alone, each group while the Matches chosen keep what its site has: a harmonica tab, a chart.
+    // Titles alone, each group while the Types chosen keep what its site has: a harmonica tab, a chart.
     const titled = (n, source) => {
       for (const x of SITE_HAS[source]) has[x] += n;
       if (siteKeeps(source)) lines += n;
@@ -5812,7 +5818,7 @@
       if (!model.card || model.cardYours !== yoursNow) model.card = nothingFound(answer.q, yoursNow);
       model.cardYours = yoursNow;
       box.appendChild(model.card);
-    } else if (model && state.inst && !box.childNodes.length) box.appendChild(filteredOut());  // the Matches hid it all
+    } else if (model && state.inst && !box.childNodes.length) box.appendChild(filteredOut());  // the Types hid it all
     groupsBox.replaceChildren(box);
     groupsBox.hidden = !groupsBox.childNodes.length;  // no empty box: nothing matches yet
     rejoin();  // a line made since the page loaded, with its artist's songs here
