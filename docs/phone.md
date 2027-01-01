@@ -166,6 +166,8 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
 - The [tuner](usage.md#the-tuner), on a sheet's bar. Android asks whether caracole may use the microphone the first time
   you press **Tuner**, and the app listens only while the tuner is on the screen. If you said no and Android asks no
   more, allow it in Android's settings: Apps › caracole › Permissions.
+  To open it from your home screen, add its button: hold a finger on an empty place there, tap **Widgets**, and drag
+  caracole's **Tuner** out.
 - Making and editing songbooks, and choosing a sheet's version.
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.
 - [Chords from audio](autochords.md#on-the-phone), on an arm64 phone: an audio file you pick

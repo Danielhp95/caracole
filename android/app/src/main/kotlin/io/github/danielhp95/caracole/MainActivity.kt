@@ -70,7 +70,7 @@ import kotlin.coroutines.resume
  * outcome is a message at its foot ([SyncMessage]). An intent's [LibraryAt.EXTRA] (the notification of a sync that left
  * conflicts) opens the library page there ([LibraryAt]); Settings' Sync, Export and Import a file open the sheet alone
  * over Settings instead ([SyncSheetActivity]).
- * The tuner's page, which a sheet's bar opens, is given the phone's microphone, and no other page ([microphone]).
+ * The tuner's page, which a sheet's bar and the home screen's button (TunerWidget) open, is given the phone's microphone, and no other page ([microphone]).
  * The app has no JavaScript bridge: the page reaches it by its `/app/…` links, answered on a tap ([AppLinks]), and it
  * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
@@ -114,8 +114,8 @@ class MainActivity : Activity() {
     private var early: EarlyStart? = null
     /** The launch's cookie being set beside the start ([withCookie], [Caracole.COOKIE_ORIGIN]), until [start] takes it. */
     private var cookie: Deferred<Boolean>? = null
-    /** The page an intent asked the screen to show (a song shared to the app: ShareLinkActivity's), until the server
-     * has started. */
+    /** The page an intent asked the screen to show ([AskedPage]: a song shared to the app, ShareLinkActivity's, or the
+     * tuner, TunerWidget's), until the server has started. */
     private var asked: String? = null
     /** Where on the library page an intent asked to open it ([LibraryAt.EXTRA]), until the server has started. */
     private var askedSheet: String? = null
@@ -282,11 +282,16 @@ class MainActivity : Activity() {
             opening.failed(getString(R.string.no_cookie)) { screen.launch { start(saved) } }
             return
         }
-        val page = asked ?: if (saved == null) SharedLink.shown(intent?.getStringExtra(SharedLink.PAGE)) else null
-        val sheet = askedSheet ?: if (saved == null) intent?.getStringExtra(LibraryAt.EXTRA) else null
+        // The intent's ask, for a screen that has shown no page yet: a new one, or one made again before its first page
+        // (the phone's colours changed as it opened), which saved none. Once one was shown, the ask was answered.
+        val first = saved?.getString(SavedScreen.ORIGIN) == null
+        val page = asked ?: if (first) AskedPage.of(intent?.getStringExtra(SharedLink.PAGE)) else null
+        val sheet = askedSheet ?: if (first) intent?.getStringExtra(LibraryAt.EXTRA) else null
         asked = null
         askedSheet = null
         if (page != null) {
+            // The tuner asked of a screen Android had put away: over the history it had, so Back is the page left there.
+            if (page == AskedPage.TUNER) historyBack(saved, origin)
             showPage(page)
         } else if (sheet != null) {
             showSheet(sheet)
@@ -296,22 +301,30 @@ class MainActivity : Activity() {
             // the renderer died: the page it showed, opened again
             web.loadUrl(saved.getString(SavedScreen.GONE_AT)!!)
             shown = true
-        } else if (saved != null && SavedScreen.restores(saved.getString(SavedScreen.ORIGIN), origin) &&
-            web.restoreState(saved) != null) {
+        } else if (historyBack(saved, origin)) {
             shown = true
-            backCallback()  // its history back at once: Back goes back in it, never out of the app
         } else {
             showLibrary()
         }
     }
 
-    /** A song shared to the app while the screen was open (MainActivity is single-task): its page; or the sync sheet
-     * an intent asked for ([LibraryAt.EXTRA]); either once the server has started. */
+    /** The WebView's history as Android saved it with the screen ([SavedScreen]), when it is today's [origin]'s; false
+     * with none to bring back. */
+    private fun historyBack(saved: Bundle?, origin: String): Boolean {
+        if (saved == null || !SavedScreen.restores(saved.getString(SavedScreen.ORIGIN), origin)) return false
+        if (web.restoreState(saved) == null) return false
+        backCallback()  // at once: Back goes back in it, never out of the app
+        return true
+    }
+
+    /** A song shared to the app, or the home screen's tuner button pressed, while the screen was open (MainActivity is
+     * single-task): its page; or the sync sheet an intent asked for ([LibraryAt.EXTRA]); either once the server has
+     * started. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         Answered.cancel(this, intent)
-        val page = SharedLink.shown(intent.getStringExtra(SharedLink.PAGE))
+        val page = AskedPage.of(intent.getStringExtra(SharedLink.PAGE))
         val sheet = intent.getStringExtra(LibraryAt.EXTRA)
         when {
             page != null -> if (origin != null) showPage(page) else asked = page
@@ -455,12 +468,15 @@ class MainActivity : Activity() {
     internal val loadShownAt: Long get() = pageLoad.shownAt
     internal val loadEndedAt: Long get() = pageLoad.endedAt
 
-    /** A page of the phone's server by its path and query ("/share?text=…", already encoded), once it has started. */
+    /** A page of the phone's server by its path and query ("/share?text=…", already encoded), once it has started; the
+     * tuner when it is open already stays as it is, listening ([AskedPage.isOpen]). */
     private fun showPage(page: String) {
         val origin = origin ?: return
-        leaving(opensNew = true)
-        pageLoad.start(origin + page)
-        web.loadUrl(origin + page)
+        if (!AskedPage.isOpen(page, web.url, origin)) {
+            if (shown) leaving(opensNew = true)  // a history just brought back shows no page yet: no place to keep
+            pageLoad.start(origin + page)
+            web.loadUrl(origin + page)
+        }
         shown = true
     }
 

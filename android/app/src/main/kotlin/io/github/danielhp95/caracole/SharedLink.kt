@@ -13,7 +13,7 @@ internal object SharedLink {
     /** logcat's tag for every share's raw extras: `adb logcat -s caracole-share`. */
     const val TAG = "caracole-share"
 
-    /** The intent's extra that hands the library screen the page to show (a share's alone). */
+    /** The intent's extra that hands the library screen the page to show (a share's, or the tuner: [AskedPage]). */
     const val PAGE = "io.github.danielhp95.caracole.PAGE"
 
     /** The share page's path on the phone's server, and its Cancel's. */
@@ -38,8 +38,8 @@ internal object SharedLink {
         return SHARE + "?" + fields.joinToString("&") { (name, value) -> name + "=" + encode(value!!) }
     }
 
-    /** [page] when it is a share's page, a song's or an audio file's (the one page the library screen takes from an
-     * intent), else null. */
+    /** [page] when it is a share's page, a song's or an audio file's (what the library screen takes from an
+     * intent, the tuner besides: [AskedPage]), else null. */
     fun shown(page: String?): String? =
         page?.takeIf { it == SHARE || it.startsWith("$SHARE?") || it == AUDIO || it.startsWith("$AUDIO?") }
 

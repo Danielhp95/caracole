@@ -12,20 +12,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.danielhp95.caracole.Pages.evaluate
 import io.github.danielhp95.caracole.Pages.url
 import io.github.danielhp95.caracole.Pages.waitUntil
-import io.github.danielhp95.caracole.core.keys.SafeName
-import io.github.danielhp95.caracole.core.library.Kept
-import io.github.danielhp95.caracole.core.library.LibraryStore
-import io.github.danielhp95.caracole.core.library.Versions
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * The tuner on the phone, on a device or an emulator, with no computer:
@@ -50,14 +41,14 @@ class TunerPageTest {
         assertFalse("caracole may use the microphone already: clear the app's data first (pm clear)", allowed())
         // A first start with no computer named opens Settings over the library screen: name one, never asked here.
         Settings(context).server = "http://10.0.2.2:9"
-        sheet()
+        TestSheet.make(context)
         ActivityScenario.launch(MainActivity::class.java).use { main ->
             fun js(script: String) = evaluate(main, script)
             fun state() = js("document.documentElement.dataset.tuner") as String?
             waitUntil("the library page", 60_000) {
                 url(main).startsWith(Pages.address("")) && js("document.readyState") == "complete"
             }
-            val sheet = Pages.address(SHEET) + "#t=2"
+            val sheet = Pages.address(TestSheet.PATH) + "#t=2"
             main.onActivity { it.findViewById<WebView>(R.id.web).loadUrl(sheet) }
             waitUntil("the sheet, its Tuner there") {
                 js("document.documentElement.dataset.ready === '1' && document.getElementById('tuner').checkVisibility()") == true
@@ -124,31 +115,7 @@ class TunerPageTest {
         waitUntil("Android's question gone") { there() == null }
     }
 
-    /** A song's sheet in the phone's library, its page made by the phone's own render. */
-    private fun sheet() {
-        val phone = Caracole.phone(context)
-        val first = phone.queue.snapshot().filter { it.state == "queued" || it.state == "running" }
-        runBlocking { withTimeout(120_000) { for (job in first) phone.queue.await(job.id) } }
-        val store = LibraryStore(phone.parts.store.libraryDir)
-        phone.parts.database.writeBlocking { db ->
-            val song = store.add(db, ARTIST, TITLE, now = NOW)
-            val raw = buildJsonObject { put("id", 85002); put("tonality_name", "G") }
-            val version = Versions.upsert(db, "ug", "85002", song.id, "sheet", "chords", 4.5, 10, 1, null,
-                                          "https://tabs.ultimate-guitar.com/tab/x/y-chords-85002", raw, NOW)
-            Kept.keepFile(db, store, song, version, "sheet.txt", "G D\nPalabras\n".toByteArray(), 1, NOW)
-            val (artist, title) = SafeName.songFolder(ARTIST, TITLE)
-            File(store.libraryDir, "$artist/$title/sheet.json").writeText(
-                """{"content": "[tab][ch]G[/ch]           [ch]D[/ch]\r\nPalabras de prueba[/tab]\r\n", "meta": []}""")
-            val made = phone.render.render(db, listOf(song.id), null)
-            assertTrue("its page made: ${made.failed}", made.failed.isEmpty())
-        }
-    }
-
     private companion object {
-        const val ARTIST = "caracole tests"
-        const val TITLE = "Synthetic Strings"
-        const val SHEET = "caracole tests/Synthetic Strings/sheet.html"
-        const val NOW = "2026-12-31T10:00:00Z"
         val LISTENS = setOf("waiting", "dumb", "low", "near", "high", "tuned", "last")
         val YES = listOf("permission_allow_foreground_only_button", "permission_allow_button")
         val NO = listOf("permission_deny_button", "permission_deny_and_dont_ask_again_button")

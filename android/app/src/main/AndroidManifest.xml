@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- The tuner a sheet's bar opens hears the microphone in the WebView, which needs both. Android asks for it the first
+    <!-- The tuner, which a sheet's bar and the home screen's button open, hears the microphone in the WebView, which needs both. Android asks for it the first
          time a Tuner is pressed, never before (MainActivity.microphone), and no page but the tuner has it
          (MicrophoneAsk). Nothing it hears is recorded, kept or sent. A device with no microphone can have caracole. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -159,6 +159,20 @@
         <receiver
             android:name=".NotNowReceiver"
             android:exported="false" />
+
+        <!-- The tuner's button for the home screen (TunerWidget), which opens MainActivity at the tuner. Not exported:
+             Android itself asks for it, and the home screen hears only of what Android made of the answer. -->
+        <receiver
+            android:name=".TunerWidget"
+            android:exported="false"
+            android:label="@string/tuner">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tuner_widget" />
+        </receiver>
 
         <!-- A file of the library that isn't a page (a PDF, a Guitar Pro file) goes to another app from here. -->
         <provider

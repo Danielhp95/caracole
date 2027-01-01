@@ -2069,7 +2069,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `onPermissionRequest`), never at a start. `MicrophoneAsk.grants` gives it to `/tuner` at the server's own origin, in
   the main page, and to nothing else: no other page, no camera beside it. A no denies the page, which says so.
 - The page closes the microphone as the app goes out of sight (its `visibilitychange`) and opens it again after.
-- Tests: TunerPageTest (server's: the vector, the hashes its policy names), MicrophoneAskTest, and androidTest's
+- **The home screen's button** (`TunerWidget`, res/xml/tuner_widget.xml, res/layout/tuner_widget.xml): a widget can't hear
+  the microphone, so a press opens MainActivity at `/tuner`, its pending intent's extra `SharedLink.PAGE`, as a share
+  does. `AskedPage` holds all an intent may ask for, the share's pages and `/tuner` with nothing after it: MainActivity is
+  exported. The tuner open already stays as it is (`AskedPage.isOpen`); a screen Android had put away gets its history
+  back first, so Back is the page left there. The layout never cuts its word: it sizes itself, with no code.
+- Tests: TunerPageTest (server's: the vector, the hashes its policy names), MicrophoneAskTest, AskedPageTest, androidTest's
+  TunerWidgetTest (the widget in a host of the test's, pressed: the tuner, and Back) and androidTest's
   TunerPageTest (Android's question answered no, then yes, by its own buttons; the microphone as Android counts it,
   open and closed; the way back; the library page refused). The emulator's microphone is silent unless it is started
   with `-allow-host-audio`: none of them hears the computer's.
