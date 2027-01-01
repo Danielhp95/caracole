@@ -266,6 +266,7 @@
       location.replace(here.href);  // in this page's place, so that its ‹ is at the sheet
     });
     $("message").append(here, ".");
+    put("said", `${$("title").textContent}. ${$("message").textContent}`);
   } else if (document.visibilityState === "hidden") {
     say("starting");
     again = true;

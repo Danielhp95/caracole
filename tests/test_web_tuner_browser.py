@@ -204,6 +204,8 @@ def test_at_an_address_browsers_dont_trust_it_says_so_and_asks_for_nothing(page,
     assert page.js("document.getElementById('listen').checkVisibility()") is False
     here = page.js("[...document.querySelectorAll('#message a')].map((a) => a.href)")
     assert here == [base + "/tuner#tuning=DADGAD"]
+    title, message, said = page.js("['title', 'message', 'said'].map((id) => document.getElementById(id).textContent)")
+    assert said == f"{title}. {message}"  # what a screen reader is told, its address too
 
 
 def test_from_the_safe_address_it_gives_back_is_at_the_sheet(page, base):
