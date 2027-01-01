@@ -151,11 +151,12 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - a page of its own because a sheet is served in a sandbox, whose origin no browser gives the microphone; this one is
     at caracole's own origin, in none. So it holds nothing of a song and nothing another site wrote: what the sheet
     hands it is in the fragment, read as text (`from`, followed only within caracole's origin; `tuning`; `theme`);
-  - tuner_page.py (`style`, `scripts`, `policy`, `build_page`, the phone's `TunerPage`), tuner.html, tuner.css (`tn-`),
+  - tuner_page.py (`style`, `scripts`, `policy`, `build_page`, the phone's `TunerPage`), tuner.html, tuner.css (`tn-`,
+    after pages.PAGE_STYLE: not listening, the page is a message as pages.message_page writes one, page.css's `.msg`),
     tuner_pitch.js (`window.caracolePitch`: `detector`, a window's pitch by McLeod's normalized square difference,
     followed while the note rings, the strings that ring on under it taken out; `ear`, the note shown, how far off, In
-    tune once held; numbers alone, no DOM) and
-    tuner.js (the microphone and the page; `html[data-tuner]` names each state, its header lists them);
+    tune once held; numbers alone, no DOM) and tuner.js (the microphone and the page; `html[data-tuner]` names each
+    state, its header lists them);
   - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
     frequencies");
   - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and

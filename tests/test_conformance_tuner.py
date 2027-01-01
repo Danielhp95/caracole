@@ -19,12 +19,12 @@ from typing import Any
 import pytest
 from helpers.corpus import VECTORS, check, jsonl, masked, masked_digest
 
-from caracole.library_assets import BASE_STYLE, read
+from caracole.library_assets import read
 from caracole.library_name import LibraryName
 from caracole.web import tuner_page
 from caracole.web.app import Request, WebApp
 from caracole.web.jobs import JobQueue
-from caracole.web.pages import STYLESHEETS
+from caracole.web.pages import PAGE_STYLE, STYLESHEETS
 
 MADE_BY = "tests/test_conformance_tuner.py"
 VECTOR = VECTORS / "web" / "tuner.jsonl"
@@ -38,10 +38,10 @@ TARGETS = ("/tuner", "/tuner?", "/tuner?from=%2FA%2FB%2Fsheet.html&tuning=E+A+D+
 
 
 def page_assets() -> list[tuple[str, str]]:
-    """What an answer may inline, as ``helpers.corpus.masked`` takes it: a message page's stylesheets, the tuner's own
-    (theme.css, then tuner.css) and its scripts."""
+    """What an answer may inline, as ``helpers.corpus.masked`` takes it: the stylesheets caracole serve's own pages
+    share, the tuner's own (theme.css, then tuner.css) and its scripts."""
     pitch, script = tuner_page.scripts()
-    return [*((name, read(name)) for name in STYLESHEETS), ("tuner.css", tuner_page.style().removeprefix(BASE_STYLE)),
+    return [*((name, read(name)) for name in STYLESHEETS), ("tuner.css", tuner_page.style().removeprefix(PAGE_STYLE)),
             ("tuner_pitch.js", pitch), ("tuner.js", script)]
 
 

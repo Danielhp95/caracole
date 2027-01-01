@@ -126,6 +126,6 @@
 .msg-ico { display: grid; place-items: center; width: calc(76 * var(--sp)); height: calc(76 * var(--sp));
   border-radius: var(--radius-l); background: var(--surface); color: var(--accent); }
 .msg-ico svg.glyph { width: calc(36 * var(--sp)); height: calc(36 * var(--sp)); }
-.msg h1 { margin: 6px 0 0; font-size: 1.35rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.msg :is(h1, h2) { margin: 6px 0 0; font-size: 1.35rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
 .msg p { margin: 0; max-width: 34rem; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
 .msg .wides { width: 100%; max-width: 24rem; margin-top: 6px; }

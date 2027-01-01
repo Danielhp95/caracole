@@ -5,6 +5,7 @@ import io.github.danielhp95.caracole.core.testing.Corpus
 import io.github.danielhp95.caracole.core.testing.Masked
 import io.github.danielhp95.caracole.core.testing.Misses
 import io.github.danielhp95.caracole.server.http.LibraryName
+import io.github.danielhp95.caracole.server.http.MessagePage
 import io.github.danielhp95.caracole.server.page.LibraryAssets
 import io.github.danielhp95.caracole.server.routes.TunerRoutes
 import io.github.danielhp95.caracole.server.testing.TestApp
@@ -31,10 +32,10 @@ object TunerReplay : AreaReplay {
     const val VECTOR = "web/tuner.jsonl"
 
     private val ASSETS: List<Pair<String, String>> by lazy {
-        val base = LibraryAssets.file("base.css")
         val (pitch, script) = TunerPage.scripts()
-        listOf("base.css" to base, "tiles.css" to LibraryAssets.file("tiles.css"), "page.css" to LibraryAssets.file("page.css"),
-               "tuner.css" to TunerPage.style().removePrefix(base), "tuner_pitch.js" to pitch, "tuner.js" to script)
+        listOf("base.css" to LibraryAssets.file("base.css"), "tiles.css" to LibraryAssets.file("tiles.css"),
+               "page.css" to LibraryAssets.file("page.css"),
+               "tuner.css" to TunerPage.style().removePrefix(MessagePage.style), "tuner_pitch.js" to pitch, "tuner.js" to script)
     }
 
     override fun replay(misses: Misses) {

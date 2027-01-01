@@ -1,6 +1,7 @@
-/* caracole serve's tuner (tuner_page.py), after base.css and theme.css: the sheet viewer's head and its line of facts,
-   the note large in the middle over one fixed scale, and what to do in words. One column, as wide on a computer as a
-   hand held away still reads. */
+/* caracole serve's tuner (tuner_page.py), after the style its own pages share (base.css, tiles.css, page.css) and
+   theme.css: the sheet viewer's head and its line of facts, the note large in the middle over one fixed scale, and what
+   to do in words. One column, as wide on a computer as a hand held away still reads. Not listening, it is a message as
+   those pages write theirs (page.css's .msg). */
 .page.tn { display: flex; flex-direction: column; max-width: 40rem; min-height: 100vh; min-height: 100dvh;
   padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .tn-head { display: flex; align-items: center; gap: 4px; padding: 6px 0 4px; }
@@ -13,8 +14,9 @@
 .tn-facts { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); color: var(--muted);
   overflow-wrap: anywhere; }
 .tn-facts b { color: var(--text); font-weight: 500; }
-.tn-middle { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; padding: 16px 0; }
-.tn-face { text-align: center; }
+/* A little over the middle, where the eye looks for it. */
+.tn-face { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; align-items: center;
+  padding: 16px 0 min(120px, 14vh); text-align: center; }
 /* The letter stays in the middle whatever stands beside it: a sharp or a flat over the octave's number. Its size is
    the screen's, so how much larger the app's pinch draws text, as a root line tells (base.css --sp), is taken off it
    again (viewer.css's bar says why --line is registered). */
@@ -25,9 +27,12 @@
   justify-content: space-between; padding: .28em 0 .3em .1em; font-size: .36em; line-height: 1; letter-spacing: 0;
   text-align: left; }
 #octave { color: var(--muted); font-weight: 600; }
+/* No note yet: the bar's tuning fork in its place. */
+.tn-fork { display: none; width: 1em; height: 1em; padding: .16em 0; fill: var(--border-strong); }
 /* Half a semitone to each side, a line every 10 cents; the box is in tune, 3 cents to each side. */
-.tn-scale { position: relative; height: clamp(44px, 11vh, 76px); margin: clamp(8px, 2.5vh, 24px) 0 clamp(6px, 2vh, 18px); overflow: hidden;
-  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); }
+.tn-scale { position: relative; align-self: stretch; height: clamp(44px, 11vh, 76px);
+  margin: clamp(8px, 2.5vh, 24px) 0 clamp(6px, 2vh, 18px); overflow: hidden; border: 1px solid var(--border);
+  border-radius: var(--radius-l); background: var(--surface); }
 .tn-scale svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--border-strong); }
 .tn-scale path { stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .tn-box { position: absolute; top: 0; bottom: 0; left: 47%; width: 6%; border-inline: 1px solid var(--control-edge);
@@ -46,25 +51,26 @@ html:is([data-tuner="low"], [data-tuner="near"], [data-tuner="high"], [data-tune
 html[data-tuner="tuned"] :is(.tn-note, #octave, .tn-words) { color: var(--found); }
 html[data-tuner="tuned"] .tn-hand::before { background: var(--found); }
 html[data-tuner="tuned"] .tn-box { border-color: var(--found); background: var(--found-bg); }
-@media (forced-colors: active) { .tn-hand::before { background: CanvasText; } }
+@media (forced-colors: active) {
+  html[data-tuner] .tn-hand::before { background: CanvasText; }
+  .tn-fork { fill: GrayText; }
+}
 html[data-tuner="last"] :is(.tn-note, .tn-hand, .tn-words, .tn-cents) { opacity: .45; }
-html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) #letter { color: var(--border-strong);
-  font-weight: 300; }
-html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-words { color: var(--muted); font-weight: 550; }
+html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-fork { display: block; }
+html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-words { color: var(--muted);
+  font-weight: 550; }
 @media (prefers-reduced-motion: no-preference) {
   .tn-hand { transition: transform .08s linear; }
   .tn-note, .tn-hand, .tn-words, .tn-cents { transition: opacity .2s; }
   .tn-hand { transition: transform .08s linear, opacity .2s; }
 }
-/* Not listening: why, and what to do about it. */
-.tn-off { max-width: 24rem; margin: 0 auto; text-align: center; }
-.tn-off p { margin: 0 0 16px; font-size: 1.05rem; text-wrap: balance; }
-.tn-off .btn { min-width: 9rem; }
 /* A phone on its side: what stands still gives its room to the note. */
 @media (max-height: 440px) {
   .tn-head { padding: 0; }
   .tn-facts { margin-top: 2px; padding-top: 4px; }
-  .tn-middle { padding: 2px 0; }
+  .tn-face { padding: 2px 0; }
+  .page.tn .msg { gap: 8px; padding-block: 8px; }
+  .page.tn .msg-ico { display: none; }
   .tn-note { font-size: clamp(4rem, 22vh, 6rem); }
   .tn-words { font-size: 1.15rem; }
   .page.tn { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }

@@ -72,17 +72,17 @@
 
   const WORDS = { low: "Too low", near: "", high: "Too high", tuned: "✓ In tune", waiting: "Play a note",
                   dumb: "No sound from the microphone", starting: "" };
-  const MESSAGES = {
-    asking: "Allow the microphone, so that caracole can hear your instrument.",
-    refused: "caracole isn't allowed to use the microphone. Allow it in the browser's settings for this page or, in " +
-      "the app, in Android's settings for caracole.",
-    none: "No microphone found.",
-    busy: "The microphone didn't open. Another app may be using it.",
-    gone: "The microphone went away.",
-    press: "Press Listen to start.",
-    quiet: "No note for 2 minutes, so the tuner stopped listening.",
-    insecure: "Browsers give the microphone only to a page at a safe address. On a phone, use the caracole app. On " +
-      "the computer caracole runs on, open ",
+  const MESSAGES = {  // why it doesn't listen, and a line more
+    asking: ["Allow the microphone", "The tuner hears your instrument through it. Nothing is recorded or sent."],
+    refused: ["Microphone not allowed",
+      "Allow it in the browser's settings for this page or, in the app, in Android's settings for caracole."],
+    none: ["No microphone found", "Connect one, then press Listen."],
+    busy: ["Microphone didn't open", "Another app may be using it."],
+    gone: ["Microphone went away", "Connect it again, then press Listen."],
+    press: ["Ready to listen", "Press Listen to start."],
+    quiet: ["Stopped listening", "There was no note for 2 minutes."],
+    insecure: ["No microphone here", "Browsers give it only to a page at a safe address. On a phone, use the caracole " +
+      "app. On the computer caracole runs on, open "],
   };
   const TOLD = 2000;  // ms at least between two things said to a screen reader
   let told = 0;
@@ -91,9 +91,9 @@
     if (root.dataset.tuner !== state) root.dataset.tuner = state;
   };
   const show = (note, state) => {
-    const name = note ? NAMES[note.note % 12] : "–";
+    const name = note ? NAMES[note.note % 12] : "";
     const cents = note ? Math.round(note.cents) : 0;
-    put("letter", name[0]);
+    put("letter", name.slice(0, 1));
     put("sharp", name.slice(1));
     put("octave", note ? String(Math.floor(note.note / 12) - 1) : "");
     put("words", WORDS[state]);
@@ -103,13 +103,14 @@
     is(state);
   };
   const say = (state) => {
-    const message = MESSAGES[state] || "";
-    $("face").hidden = Boolean(message);
-    $("off").hidden = !message;
+    const [title, line] = MESSAGES[state] || ["", ""];
+    $("face").hidden = Boolean(title);
+    $("off").hidden = !title;
     $("listen").hidden = state === "asking" || state === "insecure";
-    put("message", message);
-    put("said", message);
-    if (message) is(state);
+    put("title", title);
+    put("message", line);
+    put("said", title && `${title}. ${line}`);
+    if (title) is(state);
     else show(null, state);
   };
   const tell = (now) => {

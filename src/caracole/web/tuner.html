@@ -13,17 +13,20 @@ __ICON__<title>__TITLE__</title>
 <main class="page tn">
 <header class="tn-head"><a class="tn-back" id="back" href="/" aria-label="Back" title="Back">‹</a><h1>Tuner</h1></header>
 <p class="tn-facts" id="tuning" hidden>Tuning <b id="tuning-now"></b></p>
-<div class="tn-middle">
 <div class="tn-face" id="face" aria-hidden="true">
-<div class="tn-note" id="note"><span id="letter">–</span><span class="tn-marks"><span id="sharp"></span><span id="octave"></span></span></div>
+<div class="tn-note" id="note"><svg class="tn-fork" viewBox="0 0 16 16"><use href="#fork"/></svg><span id="letter"></span><span class="tn-marks"><span id="sharp"></span><span id="octave"></span></span></div>
 <div class="tn-scale"><span class="tn-box"></span><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M10 0v3M20 0v3M30 0v3M40 0v3M60 0v3M70 0v3M80 0v3M90 0v3M10 7v3M20 7v3M30 7v3M40 7v3M60 7v3M70 7v3M80 7v3M90 7v3"/></svg><span class="tn-end">low</span><span class="tn-end high">high</span><span class="tn-hand" id="hand"></span></div>
 <p class="tn-words" id="words"></p>
 <p class="tn-cents" id="cents"></p>
 </div>
-<div class="tn-off" id="off" hidden><p id="message"></p><button type="button" class="btn primary" id="listen">Listen</button></div>
-<noscript><p class="tn-off">Turn on JavaScript to use the tuner.</p></noscript>
-<p class="visually-hidden" id="said" role="status"></p>
+<div class="in msg" id="off" hidden>
+<span class="msg-ico"><svg class="glyph" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="fork" d="M4.25 1h1.5v5.25a2.25 2.25 0 0 0 4.5 0V1h1.5v5.25a3.75 3.75 0 0 1-3 3.675V15h-1.5V9.925a3.75 3.75 0 0 1-3-3.675z"/></svg></span>
+<h2 id="title"></h2>
+<p id="message"></p>
+<div class="wides"><button type="button" class="wide" id="listen">Listen</button></div>
 </div>
+<noscript><p>Turn on JavaScript to use the tuner.</p></noscript>
+<p class="visually-hidden" id="said" role="status"></p>
 </main>
 <script>__PITCH__</script>
 <script>__SCRIPT__</script>

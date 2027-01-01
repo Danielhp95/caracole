@@ -46,7 +46,7 @@ is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpower
               A₂                                         A₂            (green)
 
 
- ♭  | · · · ┃ · [   ] · · · · |  ♯          ♭  | · · · · [ ┃ ] · · · · |  ♯
+ | low · · ┃ · [   ] · · · high |           | low · · · [ ┃ ] · · · high |
 
             Too low                                  ✓ In tune
               −12                                        −1
@@ -59,23 +59,26 @@ is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpower
 - The words say the same as the marker: "Too low", "Too high", "✓ In tune", and the cents under them. So nothing hangs
   on telling green from grey.
 - The note stays, dimmed, for 3 seconds after it has died away, so you can look up from the peg. With nothing heard:
-  "Play a note".
+  the bar's tuning fork, pale, in the note's place, and "Play a note".
 - The screen stays on while it listens. After 2 minutes with no note it stops listening, and says so, with **Listen**.
 - It listens only while you look at it: another tab, another app or a locked phone closes the microphone, and coming
   back opens it. Nothing is recorded, kept or sent anywhere.
 
-When it can't listen it says why, and what to do, with **Listen** to try again:
+When it can't listen it says why, and what to do, as caracole's other pages say a message (2026-12-28-buttons-to-be-
+seen.md: "a glyph, one line, and a button that leads on"): the fork in a square, a heading, a line, and **Listen**, as
+wide as they are, to try again. The page takes their stylesheet for it, so that the two stay one look.
 
 | What happened | What it says |
 |---|---|
-| Waiting for your answer | Allow the microphone, so that caracole can hear your instrument. |
-| You, or the browser, said no | caracole isn't allowed to use the microphone. Allow it in the browser's settings for this page or, in the app, in Android's settings for caracole. |
-| No microphone | No microphone found. |
-| It won't open | The microphone didn't open. Another app may be using it. |
-| It is open, but gives nothing for 3 seconds (muted, or its switch off) | No sound from the microphone |
-| It is unplugged, or taken away | The microphone went away. |
-| Opened over plain http from another device | Browsers give the microphone only to a page at a safe address. On a phone, use the caracole app. On the computer caracole runs on, open 127.0.0.1:8737/tuner. |
-| The browser waits for a press | Press Listen to start. |
+| Waiting for your answer | **Allow the microphone.** The tuner hears your instrument through it. Nothing is recorded or sent. |
+| You, or the browser, said no | **Microphone not allowed.** Allow it in the browser's settings for this page or, in the app, in Android's settings for caracole. |
+| No microphone | **No microphone found.** Connect one, then press Listen. |
+| It won't open | **Microphone didn't open.** Another app may be using it. |
+| It is open, but gives nothing for 3 seconds (muted, or its switch off) | No sound from the microphone (in the place of "Play a note") |
+| It is unplugged, or taken away | **Microphone went away.** Connect it again, then press Listen. |
+| Opened over plain http from another device | **No microphone here.** Browsers give it only to a page at a safe address. On a phone, use the caracole app. On the computer caracole runs on, open 127.0.0.1:8737/tuner. |
+| The browser waits for a press | **Ready to listen.** Press Listen to start. |
+| No note for 2 minutes | **Stopped listening.** There was no note for 2 minutes. |
 
 ## The bar
 
@@ -189,7 +192,8 @@ the top of each part of the file.
   WebView): the page listens with no press, keeps the screen on by its own request, and closes the microphone as the app
   goes out of sight; Android's switch for every microphone, turned off, shows "No sound from the microphone", and Android
   itself offers to turn it on.
-- The theme's two palettes leave guitar.css for a file of their own, `theme.css`, which both pages take.
+- The theme's two palettes leave guitar.css for a file of their own, `theme.css`, which both pages take. The tuner's
+  stylesheet is the one caracole serve's own pages share (`pages.PAGE_STYLE`), then that, then `tuner.css`.
 - `PAGES_VERSION` goes up by one: the bar of every sheet changes.
 
 ## Left out, and why

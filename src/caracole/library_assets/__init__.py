@@ -20,8 +20,9 @@ file, and none of it loads anything from the network.
   it), a box of rows (``.card-rows``), a section's heading, and a tile's drawer: the open card's (card.js) and the small
   pages' (web/parts.py), the same markup.
 - page.css: the frame of the pages caracole serve writes itself (web/pages.py: a version, a harmonica tab's readings, the
-  match to pick, a removal's question, a message; the phone's share screens too): a column with an × and a name over it,
-  its wide buttons, and what a tile says there that a card's doesn't. After base.css and tiles.css; not index.html's.
+  match to pick, a removal's question, a message; the phone's share screens too, and the tuner for its messages): a
+  column with an × and a name over it, its wide buttons, and what a tile says there that a card's doesn't. After
+  base.css and tiles.css; not index.html's.
 - steps.css (``STEPS_STYLE``): a request's steps (web/outcome.py's) on index.html: a song's line, a bar of them while its lookup runs, frozen under the line once it ended otherwise than Ready, and
   the list of them (library.js ``stepList``, a line a step) under the song's open card and in the Requests tab, the
   running request's and every finished one's (requests.js), the same markup.
