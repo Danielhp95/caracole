@@ -5,8 +5,9 @@ tuner. Do a deep research for simple yet good tuners that we could draw from. I 
 this yourself as I won't be near the computer". And, later that day: "After you are done, do a bug-hunt.Then a check
 that the aesthetics and design fits with the rest of the app".
 
-So the decisions below are Claude's, taken alone, each with its reason and its other way. Branch `feat/tuner`; the plan
-is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpowers/` (not in git).
+So the decisions below were taken while they were away, each with its reason and its other way. It is out since 1.10.0
+(2027-01-01); the plan is `docs/superpowers/plans/2026-12-31-tuner.md`; the research and the scripts that judged the
+hearing (`tuner-eval/`) are in `.superpowers/` (not in git).
 
 ## Decisions you may want otherwise
 
