@@ -4,7 +4,7 @@
    those pages write theirs (page.css's .msg). */
 .page.tn { display: flex; flex-direction: column; max-width: 40rem; min-height: 100vh; min-height: 100dvh;
   padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-.tn-head { display: flex; align-items: center; gap: 4px; padding: 6px 0 4px; }
+.tn-head { display: flex; align-items: center; padding: 6px 0 4px; }
 .tn-back { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px;
   margin: 0 0 0 -14px; color: var(--muted); font-size: 1.75rem; line-height: 1; text-decoration: none; }
 .tn-back:hover { color: var(--text); }
@@ -12,8 +12,10 @@
 .tn-back:focus-visible { outline-offset: -3px; }
 .tn-head h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; }
 .tn-facts { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); color: var(--muted);
-  overflow-wrap: anywhere; }
-.tn-facts b { color: var(--text); font-weight: 500; }
+  font-size: .9rem; overflow-wrap: anywhere; }
+.tn-facts b { color: var(--text); font-weight: 400; }
+/* A message as wide as the other pages', inside this one's own margins. */
+.page.tn .msg { padding-inline: 10px; }
 /* A little over the middle, where the eye looks for it. */
 .tn-face { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; align-items: center;
   padding: 16px 0 min(120px, 14vh); text-align: center; }
@@ -55,13 +57,12 @@ html[data-tuner="tuned"] .tn-box { border-color: var(--found); background: var(-
   html[data-tuner] .tn-hand::before { background: CanvasText; }
   .tn-fork { fill: GrayText; }
 }
-html[data-tuner="last"] :is(.tn-note, .tn-hand, .tn-words, .tn-cents) { opacity: .45; }
+html[data-tuner="last"] :is(.tn-note, .tn-hand, .tn-words) { opacity: .7; }  /* still to be read, from the peg */
 html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-fork { display: block; }
 html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-words { color: var(--muted);
   font-weight: 550; }
 @media (prefers-reduced-motion: no-preference) {
-  .tn-hand { transition: transform .08s linear; }
-  .tn-note, .tn-hand, .tn-words, .tn-cents { transition: opacity .2s; }
+  .tn-note, .tn-words { transition: opacity .2s; }
   .tn-hand { transition: transform .08s linear, opacity .2s; }
 }
 /* A phone on its side: what stands still gives its room to the note. */
