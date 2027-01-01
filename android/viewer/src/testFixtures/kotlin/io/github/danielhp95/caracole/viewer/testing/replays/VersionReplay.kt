@@ -333,7 +333,7 @@ object VersionReplay : AreaReplay {
         val text = if (cho is JsonObject) Corpus.fixture(cho.getValue("fixture").jsonPrimitive.content).toString(Charsets.UTF_8)
                    else cho.jsonPrimitive.content
         val found = Progressions.sheetProgressions(text, text(k), text(source), provider, auto)?.let { PyJson.dumps(it) }
-        Progressions.record(recording, 7, text, text(k), text(source), provider, auto)
+        Progressions.record(recording, 7, Progressions.sheetProgressions(text, text(k), text(source), provider, auto))
         val written = recording.kvGet("${Progressions.KV}7")
         misses.check(written == found) { "record($item) wrote $written, sheet_progressions said $found" }
         return json(found)

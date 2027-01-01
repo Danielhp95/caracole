@@ -279,11 +279,11 @@ def build_full(conn, cfg) -> Library:
                      (path, song.id))
 
     # Progressions, as each song's last render read its sheet
-    from caracole.progressions import record
+    from caracole.progressions import record, sheet_progressions
 
-    record(conn, letitbe.id, PROGRESSIONS, "C")
-    record(conn, zebra.id, POP, "C")
-    record(conn, hotel.id, POP, "C")
+    record(conn, letitbe.id, sheet_progressions(PROGRESSIONS, "C"))
+    record(conn, zebra.id, sheet_progressions(POP, "C"))
+    record(conn, hotel.id, sheet_progressions(POP, "C"))
     _settle(conn, lib)
     return lib
 

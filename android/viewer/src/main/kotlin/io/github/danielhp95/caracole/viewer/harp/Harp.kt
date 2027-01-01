@@ -304,12 +304,15 @@ object Harp {
         if (key == null) return JsonObject(emptyMap())
         val forms = ArrayList<JsonElement>()
         val known = HashMap<List<JsonElement>, Int>()
+        val formOf = HashMap<Chord, JsonPrimitive>()  // a chord is asked for in many modes, and as many chords' alternative
         fun form(chord: Chord?): JsonElement {
             if (chord == null) return JsonNull
-            val entries = (0 until 12).map { entry(play(chord, Math.floorMod(key.tonic + it, 12))) ?: JsonNull }
-            val index = known.getOrPut(entries) { forms.size }
-            if (index == forms.size) forms.add(JsonArray(entries))
-            return JsonPrimitive(index)
+            return formOf.getOrPut(chord) {
+                val entries = (0 until 12).map { entry(play(chord, Math.floorMod(key.tonic + it, 12))) ?: JsonNull }
+                val index = known.getOrPut(entries) { forms.size }
+                if (index == forms.size) forms.add(JsonArray(entries))
+                JsonPrimitive(index)
+            }
         }
         fun steps(chord: Chord?): JsonElement = if (chord == null) JsonNull else intsOf(chordSteps(chord, key.tonic))
         val harps = LinkedHashMap<String, JsonElement>()

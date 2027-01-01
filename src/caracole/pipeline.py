@@ -622,12 +622,12 @@ def _scan(ctx: StepContext) -> StepResult:
 
 
 def _render(ctx: StepContext) -> StepResult:
-    from caracole.commands._common import hand_over
+    from caracole.commands._common import hand_over, hand_over_due
     from caracole.render import render_all, rendering
 
     # Many PDFs to make (a new font, say) take minutes: a waiting lookup goes between two songs.
     s = render_all(ctx.conn, ctx.cfg, ctx.overrides, now=ctx.now, between=lambda: hand_over(ctx.cfg, ctx.conn),
-                   on_song=rendering(ctx.ticker))
+                   waiting=lambda: hand_over_due(ctx.cfg), on_song=rendering(ctx.ticker))
     ctx.read_overrides_again()  # and what such a lookup changed, for the songbooks
     tail = f"; {s.font_error}" if s.font_error else ""
     result = StepResult(title="PDFs", done=_counted((s.rendered, "rendered"), _n(s.given, "auto sheet", "given lyrics")),

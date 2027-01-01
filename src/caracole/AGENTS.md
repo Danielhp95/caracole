@@ -526,6 +526,16 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     --redraw` takes this design (`accept`), `--not-now` notes it declined (test_render_design.py). A songbook's
     songbook.html is held so too (songbook.py `_make_files`' `hold`, its record's `held`: its inputs but the assets;
     the phone's SongbookPagesImpl alike); its PDF and .cho, chordpro's, follow their inputs as before.
+  - **Several songs at once** (page_workers.py; tests/test_render_workers.py): a pass over 16 songs or more builds
+    its pages in up to 6 processes of its own, one a core, several songs in hand (`_Hand`), each begun and then
+    finished in the pass's order (`_Turn`: `begin`, `then`, `page`).
+    - One thread has the database, the lock and the library's files: a worker is given all a page is built of,
+      pickled, and answers its text. So what a page is built of is read as its turn begins, never in `build_viewer`.
+    - What it writes, records, counts and logs is what it is with none (`workers=0`, a few songs', one core's): a
+      call a worker can't make (it raises, it dies) is made again in the pass, whose error it then is.
+    - Whatever a page is built with is plain data and functions a module names, which pickle; anything else costs a
+      pass its speed alone.
+    - Stopped (Ctrl-C, a bug), it puts and records the pages already built and leaves the others as they were.
   - **First steps**: `render_all` puts lyrics on a chart made before `heard` was kept (sheet_lyrics.py
     `lyrics_onto_sheets`), then lays a sheet that keeps it out again over other words (`relay_onto_sheets`, its
     `between`), both counted in `RenderStats.given`, then renders as ever, those songs' PDFs and pages with the rest.

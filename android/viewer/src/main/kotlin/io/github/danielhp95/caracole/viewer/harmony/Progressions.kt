@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.viewer.theory.Chord
 import io.github.danielhp95.caracole.viewer.theory.Key
 import io.github.danielhp95.caracole.viewer.theory.Theory
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * harmony.py's progressions half, line for line: a section's chords as numerals, the cycle its repeats fold to
@@ -202,14 +203,20 @@ object HarmonyProgressions {
         return chords.zip(after).map { (c, a) -> HarmonyChords.numeral(c, key, a).text }
     }
 
+    private val closedForms = ConcurrentHashMap<String, Map<Int, List<Pair<List<Pair<Int, String>>, String>>>>()
+
+    /** _closed_forms: the forms of a key in [mode]'s rows, closed ([closed]), by how many chords they have: each with
+     * its row's name, in the rows' order. */
+    private fun closedForms(mode: String): Map<Int, List<Pair<List<Pair<Int, String>>, String>>> = closedForms.getOrPut(mode) {
+        rows(mode).flatMap { row -> (if (row.loops) row.forms else listOf(closed(row.tokens))).map { it to row.name } }
+            .groupBy { (form, _) -> form.size }
+    }
+
     /** _whole: the catalogue's name for a cycle played whole, the first row that fits, those on the tonic first. */
     fun whole(tokens: List<Pair<Int, String>>, mode: String): String? {
         val cycle = closed(tokens)
-        for (row in rows(mode)) {
-            val forms = if (row.loops) row.forms else listOf(closed(row.tokens))
-            if (forms.any { form -> form.size == cycle.size && cycle.indices.all { fits(cycle[it], form[it]) } }) return row.name
-        }
-        return null
+        return closedForms(mode)[cycle.size].orEmpty()
+            .firstOrNull { (form, _) -> cycle.indices.all { fits(cycle[it], form[it]) } }?.second
     }
 
     private class Candidate(val k: Int, val order: Int, val own: Boolean, val closes: Boolean, val name: String)
@@ -439,20 +446,27 @@ object HarmonyProgressions {
         for ((i, section) in sections.withIndex()) for (c in section.second) if (c != null) played.add(i to c)
         val texts = List(sections.size) { ArrayList<String>() }
         val after = HarmonyChords.goesTo(played.map { it.second })
-        for ((j, p) in played.withIndex()) texts[p.first].add(HarmonyChords.numeral(p.second, keyOf(p.first), after[j]).text)
+        for ((j, p) in played.withIndex()) {
+            texts[p.first].add(HarmonyChords.numeral(p.second, keyOf(p.first), HarmonyChords.heading(after[j])).text)
+        }
         val out = ArrayList<Pair<String, Progression>>()
         for ((i, pair) in sections.zip(texts).withIndex()) {
             val (section, numerals) = pair
-            if (numerals.isEmpty()) continue
-            val mode = keyOf(i).mode
-            val held = collapse(numerals)
-            val fold = fold(held)
-            val whole = whole(merged(fold.cycle).map { it.first }, mode)
-            val contains = contained(held, mode, fold.seams).filter { it.name != whole }
-            out.add(section.first to Progression(fold.cycle, fold.repeats, whole, ending(held.map(::core)), fold.varied,
-                                                 frozen(contains)))
+            if (numerals.isNotEmpty()) out.add(section.first to progression(numerals, keyOf(i).mode))
         }
         return frozen(out)
+    }
+
+    private val folded = Kept<Pair<List<String>, String>, Progression>(4096)
+
+    /** _progression: a section's progression, from its chords' [numerals] in a key in [mode]: a song's verses play the
+     * same one, and so do many songs. */
+    private fun progression(numerals: List<String>, mode: String): Progression = folded.getOrPut(numerals to mode) {
+        val held = collapse(numerals)
+        val fold = fold(held)
+        val whole = whole(merged(fold.cycle).map { it.first }, mode)
+        val contains = contained(held, mode, fold.seams).filter { it.name != whole }
+        Progression(fold.cycle, fold.repeats, whole, ending(held.map(::core)), fold.varied, frozen(contains))
     }
 
     private fun <T> frozen(items: List<T>): List<T> = Collections.unmodifiableList(ArrayList(items))

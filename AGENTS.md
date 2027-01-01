@@ -85,7 +85,7 @@ src/caracole/AGENTS.md has a section for each step whose modules have more to sa
 | harptabs | harptabs.py, harptabs_fetch.py, harptabs_index.py |
 | gametabs | gametabs.py, gametabs_fetch.py, gametabs_index.py |
 | youtube | youtube.py, youtube_urls.py, youtube_fetch.py, youtube_sheet.py, youtube_search.py |
-| render | chordpro.py, render.py, pdf_text.py, viewer/, songbook.py |
+| render | chordpro.py, render.py, page_workers.py, pdf_text.py, viewer/, songbook.py |
 | todo | todo.py (`_todo.md`), library_page.py (`index.html`), library_assets/, songbook_section.py, song_sites.py |
 | backup | backup.py |
 
@@ -1297,7 +1297,10 @@ picks one).
     lookup (every `HANDOFF_SLICE` s), then pause a whole `delay` again
     (`test_commands_common.py::test_the_youtube_steps_pauses_hand_the_lock_to_a_waiting_lookup_too`).
   - Work that sends no request does it between two songs (a `between` callback): `autochords_pending`
-    (commands/autochords.py) and `render_all` (pipeline.py's render step, commands/render.py).
+    (commands/autochords.py) and `render_all` (pipeline.py's render step, commands/render.py). `render_all` has
+    several songs in hand, their pages being built by its workers: it asks between two whether a lookup waits
+    (`waiting`, `_common.hand_over_due`), and then finishes those in hand before it lets go
+    (`test_render_workers.py::test_a_pass_has_no_song_in_hand_as_it_hands_the_lock_over_and_asks_only_when_one_waits`).
   - UG's artist directory's client, which has no pause, between two batches of its requests, none in flight
     (ug/directory.py, the client's `between`: a block the lookup met is its too).
 - A bulk caller holding state across a handoff re-reads it after one:

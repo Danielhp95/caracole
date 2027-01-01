@@ -418,6 +418,7 @@ def _major_or_minor(key: Key | None) -> Key | None:
     return Key(key.tonic, "ionian" if key.mode in ("ionian", "lydian", "mixolydian") else "aeolian")
 
 
+@functools.cache
 def scale(key: Key) -> frozenset[int]:
     """The key's pitch classes."""
     return frozenset((key.tonic + i) % 12 for i in SCALES[key.mode])

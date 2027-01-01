@@ -4,6 +4,7 @@ progressions, on top of viewer/theory.py."""
 from __future__ import annotations
 
 import dataclasses
+import random
 import re
 
 import pytest
@@ -781,6 +782,32 @@ def test_a_progressions_key_is_the_same_for_every_rotation_and_repeat():
 
 
 # --- kept answers -------------------------------------------------------------------------------
+
+
+def test_a_run_starts_wherever_each_of_its_chords_fits_the_one_played_there():
+    """What ``_starts`` finds by numbers is what trying every place finds: a chord played with no third fits either
+    one, a text that is no numeral none, and a section may be longer than a number of 64 bits tells."""
+    rng = random.Random(7)
+    chords = [(root, third) for root in range(4) for third in "Mm?"]
+    for _ in range(500):
+        played = [rng.choice([*chords, harmony._NO_TOKEN]) for _ in range(rng.randrange(90))]
+        form = [rng.choice(chords) for _ in range(rng.randrange(1, 5))]
+        fits = [at for at in range(len(played) - len(form) + 1)
+                if all(harmony._fits(played[at + j], wanted) for j, wanted in enumerate(form))]
+        assert harmony._starts(harmony._where(played), form) == fits, (played, form)
+
+
+def test_a_chord_reads_the_same_by_the_heading_of_the_one_it_goes_to():
+    names = "C Cm C7 Cmaj7 C7sus4 C/E Dm7 D7 E7 F Fm G G7 G#dim7 Am Bb Bdim".split()
+    for key in (C, A_MINOR, Key(2, "dorian"), Key(0, "mixolydian")):
+        for chord in map(ch, names):
+            for after in map(ch, names):
+                by = harmony.heading(after)
+                assert numeral(chord, key, after) == numeral(chord, key, by)
+                assert relation(chord, key, after) == relation(chord, key, by)
+                assert explain(chord, key, after) == explain(chord, key, by)
+    assert harmony.heading(ch("C/E")) == harmony.heading(ch("Cmaj7")) != harmony.heading(ch("C9"))
+    assert harmony.heading(None) is None
 
 
 def test_answers_are_frozen_and_a_list_handed_out_is_a_copy():

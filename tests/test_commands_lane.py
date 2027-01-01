@@ -227,6 +227,7 @@ def test_no_turn_in_a_transaction_nor_outside_the_lane(cfg, conn, monkeypatch):
         with db.savepoint(conn, "half"):
             assert not _common.pass_turn(cfg, conn)
         assert waited == []  # no turn begun in either
+        assert not _common.hand_over_due(cfg)
         assert not _common.hand_over(cfg, conn)  # a lane process takes turns, never hands over (a render's between)
         assert _common.pass_turn(cfg, conn)  # in no transaction, a lookup waiting: a turn
         assert waited[0]["lane"] is True and waited[0]["ticket"].name.startswith(_common.LANE_TICKET)
@@ -404,11 +405,12 @@ def test_what_the_owner_asked_for_now_hands_the_lock_to_the_lane_alone_never_wai
         folder.mkdir(mode=0o700, exist_ok=True)
         asked = folder / f"{os.getpid()}.9"  # a removal asked for now waits: not the lane's
         asked.write_text("remove C - D\n", encoding="utf-8")
-        assert _common.lookups_waiting(cfg) and not _common.hand_over(cfg)  # it waits for this one's end
+        assert _common.lookups_waiting(cfg) and not _common.hand_over_due(cfg)
+        assert not _common.hand_over(cfg)  # it waits for this one's end
         asked.unlink()
         a_lookup_waiting_in_the_lane(cfg)
         handed = _common.handoffs()
-        assert _common.hand_over(cfg)
+        assert _common.hand_over_due(cfg) and _common.hand_over(cfg)
         [(what, kwargs, let_go, gated, announced)] = waited
         assert what == "fetch --song A - B" and not kwargs.get("lane")
         assert not kwargs["ticket"].name.startswith(_common.LANE_TICKET)  # a ticket of its own, not the lane's

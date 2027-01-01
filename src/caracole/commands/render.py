@@ -128,7 +128,7 @@ def register(app: typer.Typer) -> None:
                         stage("running", f"Redrawing sheets · {drawn:,} of {len(paged):,}", done=drawn, total=len(paged))
 
                 stats = render_all(conn, cfg, overrides, force=force, between=lambda: _common.hand_over(cfg, conn),
-                                   song_ids=song_ids, on_song=counted)
+                                   waiting=lambda: _common.hand_over_due(cfg), song_ids=song_ids, on_song=counted)
             overrides = _common.overrides_since(cfg, overrides, handed)  # what such a lookup changed
             # After the sheets, which they hold; --force --song forces that song's PDFs alone.
             books = render_songbooks(conn, cfg, overrides, force=force and not song)

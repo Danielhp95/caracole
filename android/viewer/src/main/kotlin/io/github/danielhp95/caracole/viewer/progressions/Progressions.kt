@@ -268,13 +268,10 @@ object Progressions {
 
     private fun strings(xs: List<String>): JsonArray = JsonArray(xs.map(::JsonPrimitive))
 
-    /** record: keep what the song's sheet [cho] plays ([sheetProgressions]), from [provider] ([auto]: an auto sheet's,
-     * heard), in kv `render:progressions:<song id>`, written only when it changed (as json.loads reads what is there);
-     * a sheet that plays nothing leaves no record. A record there that is no JSON is PyJson.DecodeError, as
-     * kv_get_json's is. */
-    fun record(db: Db, songId: Long, cho: String, key: String?, keySource: String? = null, provider: String? = null,
-               auto: Boolean = false) {
-        val found = sheetProgressions(cho, key, keySource, provider, auto)
+    /** record: keep what the song's sheet plays, [found] of it ([sheetProgressions]), in kv
+     * `render:progressions:<song id>`, written only when it changed (as json.loads reads what is there); a sheet that
+     * plays nothing leaves no record. A record there that is no JSON is PyJson.DecodeError, as kv_get_json's is. */
+    fun record(db: Db, songId: Long, found: JsonObject?) {
         if (found == null) {
             forget(db, songId)
             return

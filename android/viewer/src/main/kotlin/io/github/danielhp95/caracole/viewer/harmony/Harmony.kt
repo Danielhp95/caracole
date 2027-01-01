@@ -7,7 +7,7 @@ import io.github.danielhp95.caracole.viewer.theory.Key
 data class Numeral(val accidental: String, val roman: String, val quality: String, val extension: String,
                    val bass: String?, val of: String?) {
     /** "♭VII", "vii°7", "V7/V", "I/3", "V/V/3": a secondary chord's target first, then its bass. */
-    val text: String get() = buildString {
+    val text: String = buildString {
         append(accidental).append(roman).append(quality).append(extension)
         if (of != null) append('/').append(of)
         if (bass != null) append('/').append(bass)

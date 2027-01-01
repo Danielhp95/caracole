@@ -613,6 +613,15 @@ def _away_announced(cfg: Config, fd: int, *, lane: bool, refused: str) -> bool:
     return True
 
 
+def hand_over_due(cfg: Config) -> bool:
+    """Whether ``hand_over`` has a lookup to let go first: this process holds caracole's lock, out of the lane, and a
+    lookup it hands it to waits. For work that puts down what it has in hand before it hands over (render.py)."""
+    path = cfg.state_dir / LOCK_NAME
+    if path not in _held or path in _lane:
+        return False
+    return bool(lane_tickets(cfg) if path in _as_lookup else lookups_waiting(cfg))
+
+
 def hand_over(cfg: Config, conn: sqlite3.Connection | None = None) -> bool:
     """Let a waiting lookup have caracole's lock now, and take it back once it is done; True when it did.
 
@@ -639,14 +648,11 @@ def hand_over(cfg: Config, conn: sqlite3.Connection | None = None) -> bool:
     Without the gate's file, nothing is handed over.
     """
     global _handoffs
+    if (conn is not None and conn.in_transaction) or not hand_over_due(cfg):
+        return False
     path = cfg.state_dir / LOCK_NAME
-    held = _held.get(path)
-    if held is None or path in _lane or (conn is not None and conn.in_transaction):
-        return False
     asked_now = path in _as_lookup
-    if not (lane_tickets(cfg) if asked_now else lookups_waiting(cfg)):
-        return False
-    fd, _ = held
+    fd, _ = _held[path]
     try:
         gate = os.open(cfg.state_dir / HANDOFF_NAME, os.O_RDWR | os.O_CREAT, 0o600)
     except OSError as e:

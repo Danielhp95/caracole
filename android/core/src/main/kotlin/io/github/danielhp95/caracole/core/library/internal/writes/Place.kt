@@ -75,6 +75,14 @@ internal object Place {
      * the folder synced; the bytes' SHA-256.
      */
     fun writeAtomic(path: Path, data: ByteArray): String {
+        put(path, data)
+        syncFolder(path.toAbsolutePath().parent)
+        return Canonical.sha256Hex(data)
+    }
+
+    /** [writeAtomic] but for the folder's sync ([syncFolder]), which a caller that puts several files there owes once,
+     * before it records any of them as made. */
+    fun put(path: Path, data: ByteArray) {
         val dir = path.toAbsolutePath().parent
         Files.createDirectories(dir)
         val tmp = dir.resolve(temporary(path.fileName.toString()))
@@ -93,14 +101,12 @@ internal object Place {
             }
             throw e
         }
-        syncFolder(dir)
-        return Canonical.sha256Hex(data)
     }
 
     /** The folder's entries to the disk, as os.fsync of its descriptor: a sync that fails raises, as Python's does,
      * so no caller records a file the rename may not have put on the disk. Only a platform that can't open a folder
      * as a channel at all (none caracole runs on: Linux and Android can) leaves it to the file system. */
-    private fun syncFolder(dir: Path) {
+    fun syncFolder(dir: Path) {
         val folder = try {
             FileChannel.open(dir, StandardOpenOption.READ)
         } catch (_: IOException) {

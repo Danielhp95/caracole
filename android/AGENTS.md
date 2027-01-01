@@ -1862,6 +1862,17 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     (JobContext.yieldToQueued: PhoneRenderJobTest on the real queue), passing over a song a lookup made meanwhile, then
     kv `phone:render-build`; a song's pass that fails, on a bug too ("a bug in caracole"), costs the others nothing
     and is stamped all the same.
+  - It works the next songs out ahead, on up to 4 threads of its own (`PhoneRender.Ahead`; `threads()`: the cores but
+    two, one a 48 MB of the app's memory). There is one pass, `SongPass`, run twice: looking ahead, on a reader, it
+    writes nothing and only learns what the song's pages are made of (`Made`: each answer, a page whole among them, by
+    all it was asked with), built once the reader is given back; in the song's turn it reads the song again, takes each
+    answer asked with the very same inputs, and works any other out itself. So a song changed meanwhile is drawn as it
+    is then, and the pages and records are those of one song after another (RedrawThreadsTest, every library of
+    render.jsonl). What a page is made of must all be in its key: a new input of a page goes into `ViewerInputs` or
+    `TabPage`, never read beside them. A song's files are put in place one by one and its folder synced once
+    (`SongPass.sync`), before its record says they are made.
+  - `gradle -p android :viewer:bench --tests '*RedrawBench' -Pcaracole.redraw.dir=DIR` times a redraw of the library in
+    DIR (as tests/helpers/e2e_library.py makes one) with none to six threads, and says where the job's own time goes.
   - `stale` is the start's, one query (a song this build never made, or kv `phone:render-build` not this build's);
     `afterSync` reads every song's digest, inside the sync's job, and `owe`s (that kv forgotten) what moved, as a change
     on the phone that makes no page of its song does.
