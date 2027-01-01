@@ -62,7 +62,8 @@ so ``LibraryHit.song`` is the song's key). A record whose ``fn`` is a compositio
   ``lacuerda_leads(find_index(conn, q), search_lacuerda(conn, q)[0])``; ``lacuerda_search.wanted``, its page null or
   ``{"artist", "listed"}``.
 - names.jsonl: ``song_names.clean``, ``clean_channel``; ``read_names`` with the fixture's database and its songs
-  (``songs=list_songs(conn)``), or, with no fixture, no database and no songs (``read_names(None, text, songs=())``).
+  (``songs=list_songs(conn)``), or, with no fixture, no database and no songs (``read_names(None, text, songs=())``);
+  ``video_names`` the same way, its args the query, a video's title and its channel.
 
 **/api/search and /api/artist** (``vectors/web/api_search.jsonl``): records ``{fn: "caracole.web.app.WebApp.handle",
 fixture, args: ["GET", path], kw: {}, out: {status, json}}``, each answered by a real ``WebApp`` over the fixture
@@ -888,6 +889,7 @@ TEXT_TESTS = ("test_a_part_of_brackets_alone_is_its_first_brackets_content",
               "test_a_part_less_its_title_brackets_is_its_own_words",
               "test_a_bracket_is_the_title_when_no_mark_parts_the_text",
               "test_two_parts_are_the_artist_and_the_title_whoever_they_are")  # (text,) alone
+OFFERED_TESTS = ("test_a_video_offered_for_a_query_is_its_own_song_unless_it_is_the_one_typed",)
 # Those it can't take: their cases need a library no fixture has, each pinned on the phone by a hand test.
 NAMES_BY_HAND = {
     "test_an_uploads_title_names_its_song_by_an_artist_of_yours":
@@ -902,7 +904,7 @@ def _cases(tsn: object, names: tuple[str, ...]) -> list[tuple]:
 def names_records(corpus: Corpus) -> list[dict]:
     import test_song_names as tsn
 
-    from caracole.song_names import clean, clean_channel, read_names
+    from caracole.song_names import clean, clean_channel, read_names, video_names
     from caracole.songs import list_songs
 
     out = []
@@ -957,6 +959,10 @@ def names_records(corpus: Corpus) -> list[dict]:
             for text, video in _suggested_videos(tsn):
                 out.append(record("caracole.song_names.read_names", name, [text], {"video": list(video)},
                                   lambda: read_names(conn, text, songs=songs, video=video)))
+            # the names a press of each video offered for a query fills in
+            for query, title, channel, _ in _cases(tsn, OFFERED_TESTS):
+                out.append(record("caracole.song_names.video_names", name, [query, title, channel], {},
+                                  lambda: video_names(conn, query, title, channel, songs=songs)))
     return out
 
 
@@ -1194,14 +1200,14 @@ def test_every_names_case_reaches_the_corpus():
 
     import test_song_names as tsn
 
-    taken = {*CLEAN_TESTS, *CHANNEL_TESTS, *VIDEO_TESTS, *VIDEO_TESTS_CJK, *TEXT_TESTS}
+    taken = {*CLEAN_TESTS, *CHANNEL_TESTS, *VIDEO_TESTS, *VIDEO_TESTS_CJK, *TEXT_TESTS, *OFFERED_TESTS}
     missed = []
     for name, test in vars(tsn).items():
         marks = getattr(test, "pytestmark", [])
         if not name.startswith("test_") or not any(mark.name == "parametrize" for mark in marks):
             continue
         source = inspect.getsource(test)
-        if re.search(r"\b(?:read_names|clean)\(", source) and name not in taken and name not in NAMES_BY_HAND:
+        if re.search(r"\b(?:read_names|clean|video_names)\(", source) and name not in taken and name not in NAMES_BY_HAND:
             missed.append(name)
     assert missed == []
     assert not (taken | set(NAMES_BY_HAND)) - set(vars(tsn))  # every name listed is a test there

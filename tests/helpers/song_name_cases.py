@@ -9,6 +9,7 @@ replays.
 - ``KNOWN``: (title, an artist your library has two songs of, what ``read_names`` gives), no channel. The corpus has no
   fixture that knows these artists: the phone's SongNamesTest pins them by hand.
 - ``CLEAN``: (text, what ``clean`` gives).
+- ``OFFERED``: (query, a video's title, its channel, the artist and title ``video_names`` gives, or None), with no library.
 """
 
 from __future__ import annotations
@@ -105,4 +106,27 @@ CLEAN: list[tuple[str, str]] = [
     ("Artist - Song (Live [HD])", "Artist - Song (Live)"),
     ("Artist - Song [Lyrics (HD)]", "Artist - Song [Lyrics]"),
     ("Song [Official Video (HD)]", "Song [Official Video]"),
+]
+
+OFFERED: list[tuple[str, str, str, tuple[str, str] | None]] = [
+    # A query that says no artist: each video's own names.
+    ("la llorona", "Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)", "Natalia Lafourcade",
+     ("Natalia Lafourcade", "La Llorona (En Manos de Los Macorinos)")),
+    ("la llorona", "Ángela Aguilar - La Llorona (Video Oficial)", "Ángela Aguilar", ("Ángela Aguilar", "La Llorona")),
+    ("silvana estrada que problema", "Silvana Estrada — Qué Problema (Visualizer)", "Silvana Estrada",
+     ("Silvana Estrada", "Qué Problema")),
+    # One that names its song: a fan's upload of it is that song, under the names typed.
+    ("Nick Cani - Vikingos veganos", "Somos vikingos veganos - Hyperfanes", "kintanedu",
+     ("Nick Cani", "Vikingos veganos")),
+    ("Radiohead - Creep", "Creep (acoustic cover)", "kintanedu", ("Radiohead", "Creep")),
+    ("宋冬野 - 安和桥", "安和桥【Live】", "某up主", ("宋冬野", "安和桥")),
+    # The same song: as the video writes it.
+    ("silvana estrada - que problema", "Silvana Estrada — Qué Problema (Visualizer)", "Silvana Estrada",
+     ("Silvana Estrada", "Qué Problema")),
+    # Another song, a word of the title typed not in the video's: the video's own.
+    ("Radiohead - Creep", "Radiohead - No Surprises", "Radiohead", ("Radiohead", "No Surprises")),
+    ("Estopa - Como Camarón", "Camarón", "Camarón de la Isla - Topic", ("Camarón de la Isla", "Camarón")),
+    # A video that doesn't say whose song it is, nor the query.
+    ("creep", "", "", None),
+    ("creep", "(Official Video)", "Oasis", None),
 ]

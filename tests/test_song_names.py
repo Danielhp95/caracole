@@ -10,11 +10,11 @@ upload whose title names the song first.
 
 import pytest
 
-from caracole.song_names import clean, clean_channel, read_names
+from caracole.song_names import clean, clean_channel, read_names, video_names
 from caracole.songs import list_songs
 
 from conftest import add_song
-from helpers.song_name_cases import CLEAN, KNOWN, READ
+from helpers.song_name_cases import CLEAN, KNOWN, OFFERED, READ
 from test_search import gtptabs_pages, harptabs_index, index, keep_sheet, lacuerda, songs_of
 
 SILVANA = [*songs_of("silvana-estrada", 6, 65000), *songs_of("silvanas", 6, 65100),
@@ -641,3 +641,8 @@ def test_an_uploads_title_names_its_song_by_an_artist_of_yours(conn, title, arti
 @pytest.mark.parametrize("text,cleaned", CLEAN)
 def test_an_uploads_title_is_cleaned(text, cleaned):
     assert clean(text) == cleaned
+
+
+@pytest.mark.parametrize("query,title,channel,expected", OFFERED)
+def test_a_video_offered_for_a_query_is_its_own_song_unless_it_is_the_one_typed(conn, query, title, channel, expected):
+    assert video_names(conn, query, title, channel) == expected

@@ -3,7 +3,7 @@
 Those paths, each reading names here and nowhere else (no page splits a text itself):
 
 - the request form the library page fills in from a query (``/api/search``'s ``names``, read with
-  the YouTube video suggested for the query), the video picked in the library page's form too;
+  the first of the YouTube videos found for the query), and from a video of them you pick (``video_names``);
 - the guess a pasted YouTube link's panel shows (web/youtube_routes.py ``pasted_video``: the video's title, read with
   its channel);
 - ``/request`` and ``/lookup`` given one text, ``q``, in place of an artist and a title (web/library_routes.py
@@ -72,7 +72,7 @@ written, as "(Live)" is ("周深 大鱼【Live】" from 周深's channel is 大�
    A "… - Topic" channel, which YouTube makes for an artist from the label's own names, comes before the other rules:
    its titles are songs' whole ("Queen of My Heart" from "Westlife - Topic" is no Queen's), but no one's channel
    ("Various Artists - Topic").
-5. **The suggested video's song.** A query none of these reads, whose suggested video (``video``) is that song, names
+5. **The first video's song.** A query none of these reads, whose first video on YouTube (``video``) is that song, names
    the video's artist: the video's own title read by these rules, with its channel, gives a title of the query's very
    words ("creep", and Radiohead's "Creep"; "que problema", and Silvana Estrada's "Qué Problema"). A video of another
    song names no one ("vikingos veganos", and a fan's "Somos vikingos veganos - Hyperfanes").
@@ -89,7 +89,7 @@ placeholder ("misc", "Various Artists"), is written as the first of these knows 
   site (``sheet.txt``, never auto-chords'), the library has two songs or more of theirs, or an index below knows them
   too, by a song or more. So one mistaken line in wanted.txt ("Silvana - Estrada") makes no artist "Silvana" for the
   queries after it;
-- the channel of the video the text is the title of, or of the video suggested for the query, as the channel writes
+- the channel of the video the text is the title of, or of the first found for the query, as the channel writes
   it ("Silvana Estrada", for "silvana estrada que problema");
 - an artist of an index, read locally, never a site: Ultimate Guitar's and the artist pages caracole read,
   LaCuerda's listings, gtptabs.com's and harptabs.com's. One of two words or more with a song there; one of one word
@@ -330,7 +330,7 @@ def read_names(conn: sqlite3.Connection | None, text: str, *, songs: Sequence[So
 
     ``songs`` are your library's (None: the database's, ``songs.list_songs``); no database (``conn`` None) knows
     nothing but the channels given. ``channel``: ``text`` is the title of a video of that channel's, whose song it
-    always names, "" for a part it can't tell. ``video``: the title and the channel of the video suggested for
+    always names, "" for a part it can't tell. ``video``: the title and the channel of the first video found for
     ``text``, a query."""
     if songs is None:
         from caracole.songs import list_songs
@@ -351,6 +351,24 @@ def read_names(conn: sqlite3.Connection | None, text: str, *, songs: Sequence[So
         if artist and name_words(title) == name_words(cleaned):
             return artist, cleaned
     return None
+
+
+def video_names(conn: sqlite3.Connection | None, query: str, title: str, channel: str, *,
+                songs: Sequence[Song] | None = None) -> tuple[str, str] | None:
+    """The artist and the title of a video YouTube has for ``query``, which the request form is filled in with once it
+    is picked: the video's own (``read_names`` of its title, with its channel); but the query's where it names a song
+    by itself, another than those, whose title's words are all in the video's title (a fan's upload of it: "Somos
+    vikingos veganos - Hyperfanes" for "Nick Cani - Vikingos veganos"). None where neither says both."""
+    if songs is None and conn is not None:
+        from caracole.songs import list_songs
+
+        songs = list_songs(conn)
+    own = read_names(conn, title, songs=songs, channel=channel)
+    typed = read_names(conn, query, songs=songs)
+    if typed is not None and all(typed) and set(name_words(typed[1])) <= set(name_words(title)) \
+            and (own is None or identity_key(*typed) != identity_key(*own)):
+        return typed
+    return own if own is not None and all(own) else None
 
 
 def _two_parts(text: str, known: _Known) -> tuple[str, str] | None:

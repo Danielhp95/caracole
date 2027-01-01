@@ -358,6 +358,17 @@
 {"args":["安和桥"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":null,"fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":null,"fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -678,6 +689,17 @@
 {"args":["安和桥"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"ug","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"ug","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -996,6 +1018,17 @@
 {"args":["安和桥"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"by_word","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"by_word","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -1298,6 +1331,17 @@
 {"args":["安和桥"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"titles","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"titles","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -1613,6 +1657,17 @@
 {"args":["安和桥"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"sites","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"sites","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -1929,6 +1984,17 @@
 {"args":["安和桥"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"lacuerda","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"lacuerda","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -2209,6 +2275,17 @@
 {"args":["安和桥"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"names","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"names","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -2500,6 +2577,17 @@
 {"args":["安和桥"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"common","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"common","fn":"caracole.song_names.video_names","kw":{},"out":null}
 {"args":["Silvana Estrada - Que problema"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada – Que problema"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
 {"args":["Silvana Estrada — Que problema"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{},"out":["Silvana Estrada","Que problema"]}
@@ -2776,3 +2864,14 @@
 {"args":["安和桥"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"video":["宋冬野 - 安和桥","宋冬野"]},"out":["宋冬野","安和桥"]}
 {"args":["lemon"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"video":["MV「Lemon」","米津玄師"]},"out":["米津玄師","lemon"]}
 {"args":["Que Problema"],"fixture":"empty","fn":"caracole.song_names.read_names","kw":{"video":["Silvana Estrada - Qué Problema","kintanedu"]},"out":["Silvana Estrada","Que Problema"]}
+{"args":["la llorona","Natalia Lafourcade - La Llorona (En Manos de Los Macorinos)","Natalia Lafourcade"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Natalia Lafourcade","La Llorona (En Manos de Los Macorinos)"]}
+{"args":["la llorona","Ángela Aguilar - La Llorona (Video Oficial)","Ángela Aguilar"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Ángela Aguilar","La Llorona"]}
+{"args":["silvana estrada que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Nick Cani - Vikingos veganos","Somos vikingos veganos - Hyperfanes","kintanedu"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Nick Cani","Vikingos veganos"]}
+{"args":["Radiohead - Creep","Creep (acoustic cover)","kintanedu"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","Creep"]}
+{"args":["宋冬野 - 安和桥","安和桥【Live】","某up主"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["宋冬野","安和桥"]}
+{"args":["silvana estrada - que problema","Silvana Estrada — Qué Problema (Visualizer)","Silvana Estrada"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Silvana Estrada","Qué Problema"]}
+{"args":["Radiohead - Creep","Radiohead - No Surprises","Radiohead"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Radiohead","No Surprises"]}
+{"args":["Estopa - Como Camarón","Camarón","Camarón de la Isla - Topic"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":["Camarón de la Isla","Camarón"]}
+{"args":["creep","",""],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":null}
+{"args":["creep","(Official Video)","Oasis"],"fixture":"empty","fn":"caracole.song_names.video_names","kw":{},"out":null}
