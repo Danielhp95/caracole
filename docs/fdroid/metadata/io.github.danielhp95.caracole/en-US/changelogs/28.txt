@@ -1,0 +1,4 @@
+- Tuner: a new button on each sheet, beside Instruments. Play a string and see its note, and whether it is too low, too high or in tune
+- It names any note, whatever the instrument, so there are no strings to pick. A is 440 Hz
+- It listens through the microphone: Android asks you the first time, and nothing is recorded or sent
+- Sheets you have get the button once redrawn. With a computer: update it, redraw there, then sync
