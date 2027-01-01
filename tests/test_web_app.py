@@ -3202,7 +3202,7 @@ def test_the_router_answers_the_routes_of_each_route_module_and_each_lists_its_o
                      "journal_export_routes",
                      "library_routes", "lyrics_routes", "offline_routes", "pages_routes", "peer_routes", "remove_routes",
                      "review_routes", "search_routes", "songbook_routes", "sync_file_routes", "sync_routes",
-                     "transcribe_routes", "ug_link_routes", "versions_routes", "youtube_routes"]
+                     "transcribe_routes", "tuner_routes", "ug_link_routes", "versions_routes", "youtube_routes"]
     gathered = []
     for name in names:
         module = importlib.import_module(f"caracole.web.{name}")
