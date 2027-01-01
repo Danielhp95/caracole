@@ -160,7 +160,7 @@ def test_from_the_tuner_back_it_stands_where_it_was_paused(conn, cfg, song, tmp_
         b.click("#play")
         assert sounds(b)
         b.click("#player-go")
-        b.js(f"document.querySelector('#beats [data-beat=\"6\"]').click()")
+        b.js("document.querySelector('#beats [data-beat=\"6\"]').click()")
         assert b.wait(f"{BEAT} === 6")
         at = b.js(f"{AUDIO}.currentTime")
         b.js("document.getElementById('tuner').click()")
