@@ -179,8 +179,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     lookup), its stages its line's steps (status.py, outcome.py `YOUTUBE_STEPS`).
   - Offered only where `youtube_fetch.route_problem` says it can be made, the request form saying why not otherwise
     (library_page.py `server.youtube`, a card's `youtubeSheet`).
-  - `POST /youtube/search`: a search's first video (`caracole youtube --search --progress`, `jobs.YOUTUBE_SEARCH`,
-    among `INDEX_READS`), and `GET /youtube/thumb/`, its thumbnail.
+  - `POST /youtube/search`: a search's first three videos (`caracole youtube --search --progress`, `jobs.YOUTUBE_SEARCH`,
+    among `INDEX_READS`), and `GET /youtube/thumb/`, a video's thumbnail.
   - `GET /api/youtube/video` and `POST /youtube/video`: a video pasted into the library page's search box
     (`caracole youtube --video --progress`).
 - **transcribe_routes.py** is `POST /transcribe` (`song`, `identity`): a song's lyrics transcribed from its own

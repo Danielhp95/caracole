@@ -1130,8 +1130,8 @@ def kinds_jobs() -> list[tuple[str, _Job, int | None, int, _status.SongFacts | N
     video = queued_job("Search YouTube for “creep”", _jobs.YOUTUBE_SEARCH + "creep",
                        _jobs.youtube_search_steps("creep"))
     add("a video searched for, done", in_state(video, "done", {"video": ("done", ""), "thumbnail": ("done", "")},
-                                               output=["Searched: YouTube's first video for “creep” is Creep "
-                                                       "(Radiohead), https://www.youtube.com/watch?v=XFkzRNyygfk."]),
+                                               output=["Creep (Radiohead), https://www.youtube.com/watch?v="
+                                                       "XFkzRNyygfk", "Searched: 1 video on YouTube for “creep”."]),
         None)
 
     # Each kind in every state a request passes through, beside the kind's own records above.

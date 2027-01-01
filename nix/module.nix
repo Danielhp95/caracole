@@ -1,6 +1,6 @@
 # services.caracole: a nightly `caracole run` as a hardened oneshot on a timer
 # (with auto-chords on, the auto-chords package's, which also takes the audio
-# of up to 25 songs a night from YouTube), an optional auto-chords unit after
+# of up to 50 songs a night from YouTube), an optional auto-chords unit after
 # it with no network, an optional caracole-web (`caracole serve`: the library
 # page and song requests), an ntfy message when one fails, `caracole-admin`
 # for the interactive commands, and /etc/caracole/service, which tells a
@@ -471,7 +471,7 @@ in
       enable = lib.mkEnableOption ''
         the caracole-autochords unit, run after each successful caracole run. The
         nightly run then runs the auto-chords package too, so that it takes the
-        audio of up to 25 songs nobody has charted from YouTube each night, for this
+        audio of up to 50 songs nobody has charted from YouTube each night, for this
         unit to make chords of, unless settings.providers.youtube.enabled is false'';
 
       package = lib.mkOption {
@@ -722,9 +722,9 @@ in
           # of what they were before 2026-11-03, the owner's choice): 100 UG (60 before 2026-12-05), 30 LaCuerda,
           # 20 gtptabs.com, 20 harptabs.com and 20 iReal Pro forum requests 2.5-5 s apart, 20 gametabs.net
           # ones 0.25 s apart, 200 LRCLIB ones 0.25-0.5 s apart, 60 Megalobiz ones 0.5-1 s
-          # apart; 50 yt-dlp runs 3.75-7.5 s apart add about 4 minutes, 6 at most (50 since 2026-11-27, 6 before). AZLyrics has no pause.
+          # apart; 100 yt-dlp runs 3.75-7.5 s apart add about 9 minutes, 12.5 at most (50 before 2027-01-01, 6 before 2026-11-27). AZLyrics has no pause.
           # The answers, yt-dlp's downloads (a usual song under a minute; at their time limits, 17 minutes a song,
-          # 25 songs would pass this timeout: such a night is cut here and its songs wait for the next), the PDFs and the lookups the run hands its lock to
+          # 50 songs would pass this timeout: such a night is cut here and its songs wait for the next), the PDFs and the lookups the run hands its lock to
           # come on top; a hung run must not hold the next night's.
           TimeoutStartSec = "3h";
         };

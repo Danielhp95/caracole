@@ -5157,7 +5157,11 @@
   };
   let settleSpots = () => {};
   let prefill = () => {};
-  let pickVideo = () => {};
+  // The video picked in the request form, of those YouTube has for the search: { video, q, auto: by itself }, or null;
+  // a row of it pressed; and the videos of an answer, none to let go of it. Each the form's own (below).
+  let picked = null;
+  let pressVideo = () => {};
+  let offerVideos = () => {};
   let getIt = () => {};
   let addAgain = () => {};
   const objects = (value) => listOf(value).filter((x) => x && typeof x === "object");
@@ -5861,7 +5865,7 @@
   };
   // The request form under the results: open by itself, once a query, where a search found nothing at all (the one
   // Request on the screen), filled in from the query (prefill), the focus left in the box; folded again once a search
-  // finds something, unless you are in it or typed in it.
+  // finds something, unless you are in it, typed in it or pressed a video for it.
   const requestBox = byId("request-box");
   let openedFor = null;  // the query it opened by itself for
   let requestTyped = () => false;
@@ -5872,7 +5876,8 @@
       openedFor = answer.q;
     } else if (openedFor !== null) {
       openedFor = null;
-      if (!requestBox.contains(document.activeElement) && !requestTyped()) requestBox.open = false;
+      if (!requestBox.contains(document.activeElement) && !requestTyped() &&
+        !(picked && !picked.auto)) requestBox.open = false;
     }
   };
   const drawResults = (query, answerInList) => {
@@ -5936,59 +5941,121 @@
   const searcher = server ? lacuerdaSearcher(server.csrf, () => normal(state.q), (q) => {
     if (state.all && normal(state.q) === q) askSources(true);
   }, (line) => lcBox.replaceChildren(line), state.all) : null;
-  // A YouTube video suggested for a search with no sheet on the sites (web/youtube_routes.py): /api/search's
-  // ``youtube``. "found": the video goes inside the request form, picked already (``pickVideo``, the owner's pick 2B
-  // of 2026-12-18: one way to request, no card and no button of its own), and one quiet line says a video was found:
-  // under the form while it is folded (``ytPlace``). "auto": sent by itself
-  // (POST youtube/search: one yt-dlp run, then the thumbnail) once the query has settled, the box unchanged for
-  // YT_SETTLE ms, or at once by Enter; followed on /api/jobs, the sites searched again once the video is known and
-  // once it is over. Once a query a page. Any other state shows nothing.
+  // YouTube's first three videos for the song searched for, whatever the sites have of it (web/youtube_routes.py; the
+  // owner's "search for the top 3 YouTube videos" and their pick A, 2027-01-01): /api/search's ``youtube``. "auto": sent
+  // by itself (POST youtube/search: one yt-dlp run, then the thumbnails) once the query has settled, the box unchanged
+  // for YT_SETTLE ms, or at once by Enter; followed on /api/jobs, the sites searched again once the videos are known
+  // and once it is over. Once a query a page. "found": a row a video under the sites' results (``ytBox``), its picture,
+  // title, channel and length, a button that picks it in the request form (``pressVideo``), and a way out to watch it.
+  // Rows of their height keep their place while YouTube is asked. Where it can't be asked now, why, one quiet line
+  // under the form (``ytNote``); nothing found says nothing.
   const YT_SETTLE = 1500;
   const YT_THUMB = /^[/]youtube[/]thumb[/][A-Za-z0-9_-]{11}[.]jpg$/;
   const ytBox = el("div", "youtube-box");
+  const ytNote = el("p", "hint youtube-note");
+  ytNote.setAttribute("role", "status");
   const ytSent = new Set();  // the keys this page asked YouTube for
   const ytShownAt = new Map();  // when each query's first answer showed
   let ytRunning = "";  // the key whose search is on its way
   let ytTimer = 0;
   let ytKeyAt = 0;
   let ytWaiting = null;  // { gate, q }
+  let ytRows = null;  // the videos shown: { q, ids, section, rows: a video's id -> { video, button, picture } }
   const ytLength = (seconds) => {
     const s = Math.round(Number(seconds));
-    return s > 0 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
+    const two = (n) => String(n).padStart(2, "0");
+    return s >= 3600 ? Math.floor(s / 3600) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60)
+      : s > 0 ? Math.floor(s / 60) + ":" + two(s % 60) : "";
   };
-  // What the search says of YouTube now (``ytLine``: "Looking on YouTube", or that a video was found),
-  // under the results and the request form; the video found is unsaid while that form is open, which shows it picked
-  // (library.css).
-  let ytLine = null;
-  const ytPlace = () => {
-    if (ytBox.firstChild !== ytLine || ytBox.childNodes.length > 1) {
-      ytBox.replaceChildren(...(ytLine ? [ytLine] : []));
+  // One section: its heading, ``note`` beside it, and its rows.
+  const ytSection = (note, rows) => {
+    const section = el("section", "yt");
+    const head = el("h2", "card-label miss-said", "On YouTube");
+    head.append(" ", note);
+    const list = el("ul", "yt-rows");
+    list.append(...rows);
+    section.append(head, list);
+    return section;
+  };
+  const ytLooking = (() => {
+    const note = el("em", null, "looking");
+    note.setAttribute("role", "status");
+    const section = ytSection(note, [0, 1, 2].map(() => {
+      const row = el("li", "yt-row");
+      const words = el("span", "yt-words");
+      words.append(el("span", "yt-name"), el("span", "yt-from"));
+      const blank = el("span", "yt-pick");
+      blank.append(el("span", "yt-pic"), words);
+      row.appendChild(blank);
+      row.setAttribute("aria-hidden", "true");
+      return row;
+    }));
+    section.classList.add("looking");
+    return section;
+  })();
+  const ytPlace = (section, why) => {
+    if (section !== ytBox.firstChild) ytBox.replaceChildren(...(section ? [section] : []));
+    if (!ytRows || section !== ytRows.section) ytRows = null;
+    const said = why ? "YouTube not searched: " + why : "";
+    if (ytNote.textContent !== said) ytNote.textContent = said;
+  };
+  const ytRow = (video, q) => {
+    const row = el("li", "yt-row");
+    const pick = el("button", "yt-pick");
+    pick.type = "button";
+    pick.setAttribute("aria-pressed", "false");
+    const picture = el("span", "yt-pic");
+    const length = ytLength(video.duration);
+    if (length) picture.appendChild(el("span", "yt-len", length));
+    const words = el("span", "yt-words");
+    const title = String(video.title || "A video");
+    words.append(el("span", "yt-name", title), " ", el("span", "yt-from", String(video.channel || "")));
+    pick.append(picture, " ", words);
+    const made = { video, button: pick, picture };
+    pick.addEventListener("click", () => pressVideo(made.video, q));
+    const watch = link({ label: "", href: video.url }, "yt-watch", true);
+    watch.replaceChildren(glyph("away"));
+    watch.title = "Watch on YouTube";
+    watch.setAttribute("aria-label", "Watch on YouTube: " + title);
+    row.append(pick, watch);
+    return [row, made];
+  };
+  // The videos' rows, the very ones shown while the answer's are the same (the focus stays on one): what a newer answer
+  // knows of them, a thumbnail come since, goes into them.
+  const ytShowVideos = (videos, q) => {
+    const ids = videos.map((v) => String(v.id)).join(" ");
+    if (!ytRows || ytRows.q !== q || ytRows.ids !== ids) {
+      const made = videos.map((v) => ytRow(v, q));
+      ytRows = { q, ids, rows: new Map(made.map(([, r]) => [r.video.id, r])),
+        section: ytSection(el("em", null, "pick one to make its sheet"), made.map(([row]) => row)) };
     }
-  };
-  const ytFoundLine = () => {
-    const said = el("p", "hint youtube-said youtube-found", "A video was found on YouTube");
-    said.title = "Request it by name shows it, picked in the form: the sheet is made from it";
-    return said;
+    for (const video of videos) {
+      const shown = ytRows.rows.get(video.id);
+      shown.video = video;
+      if (typeof video.thumb !== "string" || !YT_THUMB.test(video.thumb) || shown.picture.querySelector("img")) continue;
+      const img = el("img");
+      img.src = video.thumb;
+      img.alt = "";
+      img.decoding = "async";
+      shown.picture.prepend(img);
+    }
+    ytPlace(ytRows.section, "");
   };
   const ytSend = (gate, q) => {
-    if (offline()) return;  // a network's: nothing sent while the browser says there is none
+    if (offline()) {  // a network's: nothing sent while the browser says there is none
+      ytPlace(null, "");
+      return;
+    }
     const key = String(gate.key);
     ytSent.add(key);
     ytRunning = key;
-    const said = el("p", "hint youtube-said", "Looking on YouTube");
-    said.setAttribute("role", "status");
-    ytLine = said;
-    ytPlace();
+    ytPlace(ytLooking, "");
     const again = () => {
       if (state.all && normal(state.q) === q) askSources(true);
     };
     const over = () => {
-      ytRunning = "";
-      if (ytLine === said) {
-        ytLine = null;
-        ytPlace();
-      }
-      again();
+      if (ytRunning === key) ytRunning = "";
+      again();  // whose answer takes the place of the rows that wait
     };
     let early = false;
     fetch("youtube/search", { method: "POST", headers: { Accept: "application/json" },
@@ -6007,7 +6074,7 @@
               return;
             }
             if (!early && listOf(job.steps).some((s) => s && s.name === "video" && s.state === "done")) {
-              early = true;  // the video is known: its row now, its thumbnail once it is over
+              early = true;  // the videos are known: their rows now, their thumbnails once it is over
               again();
             }
             setTimeout(follow, 700);
@@ -6031,21 +6098,25 @@
     ytWaiting = null;
     ytSend(w.gate, w.q);
   };
+  // What an answer says of YouTube (``gate``: its ``youtube``), shown; the videos it has, for the request form.
   const ytShow = (gate, q) => {
     if (!ytShownAt.has(q)) ytShownAt.set(q, performance.now());
     const g = gate && typeof gate === "object" && typeof gate.key === "string" && gate.key ? gate : null;
-    if (!g) return null;
-    if (g.state === "found" && g.video && typeof g.video === "object") {
-      // Said only where the request form takes a video (its field: none where no sheet is made from one).
-      return document.querySelector("form.request-form [name=youtube]") ? ytFoundLine() : null;
+    const videos = g && g.state === "found" ? objects(g.videos).filter((v) => v.id && v.url) : [];
+    // Only where the request form takes a video (its field: none where no sheet is made from one).
+    if (videos.length && document.querySelector("form.request-form [name=youtube]")) {
+      ytShowVideos(videos, q);
+      return videos;
     }
-    if (ytRunning && ytRunning === g.key) return ytLine;
-    if (g.state === "auto" && !ytSent.has(g.key)) {
+    const waits = Boolean(g && g.state === "auto" && !ytSent.has(g.key) && !offline());
+    if (waits) {
       ytWaiting = { gate: g, q };
       clearTimeout(ytTimer);
       ytTimer = setTimeout(ytFire, YT_SETTLE);
     }
-    return null;
+    const looking = waits || Boolean(g && ytRunning === g.key);
+    ytPlace(looking ? ytLooking : null, looking || !g ? "" : String(g.why || ""));
+    return [];
   };
   // Enter, the query's answer on the screen: its YouTube search at once, when the answer says it may go.
   const ytEnter = (q) => {
@@ -6068,8 +6139,8 @@
   let linkPanel = null;
   let linkAsk = null;  // asks what caracole knows of the panel's link, and reads its page when it may
   const linkMode = (on) => {
-    for (const node of [progNote, groupsBox, ytBox, notesBox]) node.classList.toggle("link-off", on);
-    if (on) pickVideo(null, "");  // a link is no query: no video of a search stays picked in the form
+    for (const node of [progNote, groupsBox, ytBox, ytNote, notesBox]) node.classList.toggle("link-off", on);
+    if (on) offerVideos([], "");  // a link is no query: no video of a search stays picked in the form
     results.classList.toggle("link-mode", on);
     linkBox.hidden = !on;
   };
@@ -6444,12 +6515,10 @@
     // Asked now, if Enter came first.
     const lcLine = searcher && !data.short ? searcher.show(data.lacuerda_search, q) : null;
     lcBox.replaceChildren(...(lcLine ? [lcLine] : []));
-    // YouTube's: its line, and the video it found for this query in the request form, picked (none found: none).
-    const tube = server && !data.short && data.youtube && typeof data.youtube === "object" ? data.youtube : null;
-    const video = tube && tube.state === "found" && tube.video && typeof tube.video === "object" ? tube.video : null;
-    ytLine = server && !data.short ? ytShow(data.youtube, q) : null;
-    ytPlace();
-    pickVideo(q === normal(state.q) ? video : null, q);
+    // YouTube's: its videos for this query, under the results; the form's let go of where none is this answer's.
+    const videos = server && !data.short ? ytShow(data.youtube, q) : [];
+    if (data.short) ytPlace(null, "");
+    offerVideos(q === normal(state.q) ? videos : [], q);
     if (data.short) {
       say("3 letters or more to search the sites");
       return;
@@ -6559,7 +6628,7 @@
     if (searcher) searcher.leave();  // an Enter waiting for the answer: LaCuerda's search with it too
     clearTimeout(ytTimer);  // and YouTube's, waiting for the query to settle
     ytWaiting = null;
-    pickVideo(null, "");  // the video found for the search left: picked in the request form no more
+    offerVideos([], "");  // the video of the search left: picked in the request form no more
     clearTimeout(askTimer);
     if (asking) asking.abort();
     asked += 1;
@@ -6576,7 +6645,7 @@
     const head = el("div", "results-head");  // what of yours the filters keep here (the way back is the box's ←)
     head.appendChild(keptNote);
     linkBox.hidden = true;
-    found.append(head, linkBox, progNote, groupsBox, ...(requestBox ? [requestBox] : []), ytBox, notesBox);
+    found.append(head, linkBox, progNote, groupsBox, ytBox, ...(requestBox ? [requestBox] : []), ytNote, notesBox);
   }
   // A key that ends an input method's word (pinyin, kana) is still typing, never a command.
   const composing = (e) => e.isComposing || e.keyCode === 229;
@@ -7645,11 +7714,14 @@
     }
     // The request form, under the results: a line for the song at once, under the bar, which says how its
     // request goes. It is filled in with the artist and the title the search's answer reads in what was searched
-    // (``names``: song_names.py's reading, the server's, with the YouTube video suggested for it; the page splits no
-    // text itself); else all of it the artist's name when an artist leads, else the title, never the query cut at a
-    // space. Each field until you type into it yourself.
+    // (``names``: song_names.py's reading, the server's, with the first of YouTube's videos for it; the page splits no
+    // text itself), or with those read from the video picked in it (the video's own ``names``); else all of it the
+    // artist's name when an artist leads, else the title, never the query cut at a space. Each field until you type
+    // into it yourself.
     const requestForm = document.querySelector("form.request-form");
     const typedInto = new Set();
+    let queried = { lead: null, names: null };  // what the search's answer read in the query
+    let fillNames = () => {};
     requestTyped = () => typedInto.size > 0;
     if (requestForm) {
       for (const name of ["artist", "title", "youtube"]) {
@@ -7657,8 +7729,13 @@
         if (field) field.addEventListener("input", () => typedInto.add(name));
       }
       prefill = (lead, names) => {
+        queried = { lead, names };
+        fillNames();
+      };
+      fillNames = () => {
         const q = normal(state.q);
-        const read = names && typeof names === "object" && names.artist && names.title ? names : null;
+        const { lead, names } = queried;
+        const read = [picked && picked.video.names, names].find((n) => n && typeof n === "object" && n.artist && n.title);
         const values = read ? { artist: String(read.artist), title: String(read.title) }
           : lead === "artist" ? { artist: q, title: "" } : { artist: "", title: q };
         for (const name of ["artist", "title"]) {
@@ -7667,75 +7744,74 @@
         }
       };
     }
-    // The video YouTube has for the search (``video``, /api/search's ``youtube.video``, for the query ``q``), inside
-    // the request form (the owner's pick 2B of 2026-12-18: one way to request): its YouTube video field shown as that
-    // video picked already, a tile (its thumbnail, served by caracole serve, its title a link to the video, its
-    // channel and length) with a ×, "Don't use this video", which drops it and gives the plain field back, empty, for
-    // that query from then on. While it is picked the field, out of sight, holds the video's address, which the one
-    // Request sends. None found (``video`` null): none picked. A field you typed in yourself is left as it is, and
-    // while the artist or the title is yours, typed by hand, no video is picked for them; a form
+    // A video of YouTube's for the search, picked in the request form: its row pressed, or by itself the first where the
+    // form opened by itself, nothing found on the sites or of yours, and no name is typed in it. The form's YouTube field
+    // gives its place to one line, the video's title (a link to it) and a ×, and holds, out of sight, the address the one
+    // Request sends; the names are the video's, where none was typed. Its row pressed again, or the ×, lets go of it: the
+    // plain field back, empty, and the query's own names; none picks itself for that query from then on, nor once
+    // Request sent one. A press takes the place of an address you typed in yourself; what picks itself never does. A form
     // with no such field (no sheet is made from a video here) picks nothing.
     const videoField = requestForm ? requestForm.elements.namedItem("youtube") : null;
     const videoLabel = videoField ? videoField.closest("label") : null;
-    const videoDropped = new Set();  // the queries whose video was dropped by hand
-    let videoTile = null;
-    const unpickVideo = () => {
-      if (!videoTile) return false;
-      const focused = videoTile.contains(document.activeElement);
-      videoTile.remove();
-      videoTile = null;
+    const videoDropped = new Set();  // the queries no video picks itself for any more
+    let videoLine = null;
+    const markPicked = () => {
+      for (const [id, row] of ytRows ? ytRows.rows : []) {
+        row.button.setAttribute("aria-pressed", String(Boolean(picked && picked.video.id === id)));
+      }
+    };
+    const letGo = () => {
+      if (!picked) return;
+      picked = null;
+      videoLine.remove();
+      videoLine = null;
       videoLabel.hidden = false;
       videoField.value = "";
-      return focused;
+      markPicked();
+      fillNames();
     };
-    pickVideo = (video, q) => {
-      if (!videoField || !videoLabel) return;
-      const url = video ? String(video.url || "") : "";
-      if (!url || videoDropped.has(q)) {
-        unpickVideo();
-        return;
-      }
-      if (typedInto.has("youtube") && !videoTile) return;  // yours: left as typed
-      // Names typed by hand are another song's, perhaps: no search's video is picked to be sent with them.
-      if (typedInto.has("artist") || typedInto.has("title")) return;
-      if (videoTile && videoTile.dataset.url === url && videoTile.dataset.thumb === String(video.thumb || "")) return;
-      const focused = unpickVideo();
-      const tile = el("div", "yt-picked");
-      tile.dataset.url = url;
-      tile.dataset.thumb = String(video.thumb || "");
-      tile.setAttribute("role", "group");
-      tile.setAttribute("aria-label", "YouTube video, picked for this request");
-      tile.appendChild(el("span", "yt-picked-label", "Sheet from this video"));
-      const row = el("div", "yt-picked-row");
-      if (typeof video.thumb === "string" && YT_THUMB.test(video.thumb)) {
-        const img = el("img", "yt-thumb");
-        img.src = video.thumb;
-        img.alt = "";
-        img.width = 64;
-        img.height = 48;
-        img.decoding = "async";
-        row.appendChild(img);
-      }
-      const text = el("div", "yt-text");
-      const title = el("p", "yt-title");
-      title.appendChild(link({ label: String(video.title || "A video"), href: url }, null, true));
-      text.appendChild(title);
-      const meta = [String(video.channel || ""), ytLength(video.duration)].filter(Boolean).join(" · ");
-      if (meta) text.appendChild(el("p", "yt-meta", meta));
-      row.appendChild(text);
-      row.appendChild(button("×", "yt-drop", () => {
+    const pickVideo = (video, q, auto) => {
+      letGo();
+      picked = { video, q, auto };
+      typedInto.delete("youtube");
+      videoLine = el("div", "name-row yt-field");
+      videoLine.setAttribute("role", "group");
+      videoLine.setAttribute("aria-label", "YouTube video, picked for this request");
+      const title = link({ label: "", href: video.url }, "yt-video", true);
+      title.textContent = String(video.title || "A video");
+      title.title = "Watch on YouTube";
+      const drop = button("×", "yt-drop", () => {
         videoDropped.add(q);
-        unpickVideo();
+        letGo();
         videoField.focus({ preventScroll: true });
-      }, "Don't use this video"));
-      row.lastChild.title = "Don't use this video";
-      tile.appendChild(row);
-      videoLabel.before(tile);
+      }, "Don't use this video");
+      drop.title = "Don't use this video";
+      videoLine.append(el("span", null, "YouTube"), title, drop);
+      videoLabel.before(videoLine);
       videoLabel.hidden = true;
-      videoField.value = url;
-      videoTile = tile;
-      if (focused) row.lastChild.focus({ preventScroll: true });
+      videoField.value = String(video.url);
+      markPicked();
+      fillNames();
     };
+    if (videoLabel && requestBox) {
+      pressVideo = (video, q) => {
+        if (picked && picked.video.id === video.id) {
+          videoDropped.add(q);
+          letGo();
+          return;
+        }
+        pickVideo(video, q, false);
+        requestBox.open = true;
+        requestBox.scrollIntoView({ block: "nearest", behavior: smooth() });
+      };
+      offerVideos = (videos, q) => {
+        const nothing = openedFor === q && requestBox.open;  // the form open by itself for this very query
+        const same = picked && picked.q === q ? videos.find((v) => v.id === picked.video.id) : null;
+        if (picked && (!same || (picked.auto && !requestBox.open))) letGo();
+        else if (picked) picked.video = same;
+        if (!picked && nothing && videos.length && !videoDropped.has(q) && !typedInto.size) pickVideo(videos[0], q, true);
+      };
+    }
     const refused = new Set();  // the lines of requests the server refused, gone at the next one
     // The line #requested shows already for the job's song (or, before the song is in the library, for the
     // same "Artist - Title"), if any, or the line made here that joined its artist (``made``): asked for again, it is
@@ -7816,7 +7892,8 @@
             refusedUnsent(requestForm);
             return;
           }
-          unpickVideo();  // sent: no video stays picked, the plain field back
+          for (const q of [normal(state.q), picked && picked.q]) if (q) videoDropped.add(q);
+          letGo();  // sent: no video stays picked, the plain field back
           for (const name of ["artist", "title", "album", "duration", "youtube"]) {
             if (field(name)) field(name).value = "";  // a YouTube video's field only where a sheet can be made of one
           }

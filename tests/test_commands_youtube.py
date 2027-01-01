@@ -119,7 +119,7 @@ def test_youtube_downloads_the_due_songs_and_says_what_comes_next(tmp_path, ntfy
     assert result.exit_code == 0, result.output
     assert (f"Radiohead - Creep: downloaded Creep (Radiohead - Topic), https://www.youtube.com/watch?v={TOPIC}"
             in result.output)
-    assert "YouTube: 1 downloaded, 0 not there, 0 unavailable, 0 errors (2 yt-dlp runs of 50)." in result.output
+    assert "YouTube: 1 downloaded, 0 not there, 0 unavailable, 0 errors (2 yt-dlp runs of 100)." in result.output
     assert "caracole autochords" in result.output
     assert get_song(conn, song.id).audio_path.endswith(f"{song.id}-{TOPIC}.m4a")
     assert get_state(conn, "youtube").last_ok is not None
@@ -167,7 +167,7 @@ def test_by_hand_the_pass_counts_its_yt_dlp_runs_on_a_live_line(tmp_path, ntfy, 
     screen = on_screen(monkeypatch)
     result = invoke(write_config(tmp_path, fake))
     assert result.exit_code == 0, result.output
-    assert screen.shown() == ["YouTube · 1 of up to 50 yt-dlp runs", "YouTube · 2 of up to 50 yt-dlp runs"]
+    assert screen.shown() == ["YouTube · 1 of up to 100 yt-dlp runs", "YouTube · 2 of up to 100 yt-dlp runs"]
     assert screen.getvalue().endswith("\r")
     assert "Radiohead - Creep: downloaded Creep" in result.stdout and "up to 6" not in result.stdout
 
@@ -683,7 +683,7 @@ def test_sheet_without_auto_chords_asks_nothing_and_exits_1(tmp_path, fake, conn
     assert fake.argvs() == [] and not (tmp_path / "lib" / "wanted.txt").exists()
 
 
-# --- --search: a video suggested for a search (youtube_search.py) ------------------------------------------
+# --- --search: YouTube's first videos for a search (youtube_search.py) ---------------------------------------
 
 THUMB = (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
          b"\xff\xc0\x00\x0b\x08\x01\x68\x01\xe0\x01\x01\x11\x00\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00\x12\x34\xff\xd9")
@@ -722,29 +722,49 @@ def vikingos_found(fake):
                 entry(OTHER, "Not this one", "someone", 200))
 
 
+def thumb_of(video_id):
+    return f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+
+
 @pytest.mark.slow
-def test_search_keeps_youtubes_first_video_and_its_thumbnail_for_the_page(tmp_path, fake, conn, image_host):
+def test_search_keeps_youtubes_first_three_videos_and_their_thumbnails_for_the_page(tmp_path, fake, conn, image_host):
     from caracole.youtube_search import query_key
 
-    vikingos_found(fake)
+    third, fourth = "aaaaaaaaaa3", "aaaaaaaaaa4"
+    fake.search(SEARCHED, entry(VIKINGOS, "Somos vikingos veganos - Hyperfanes", "kintanedu", 222),
+                entry(OTHER, "Not this one", "someone", 200), entry(third, "Nor this", "someone", 210),
+                entry(fourth, "A fourth", "someone", 220))
     config = write_config(tmp_path, fake)
     result = invoke(config, "--search", SEARCHED)
     assert result.exit_code == 0, result.output
-    assert result.output.splitlines()[-1] == (f"Searched: YouTube's first video for “{SEARCHED}”: Somos vikingos "
-                                              f"veganos - Hyperfanes (kintanedu), https://www.youtube.com/watch?v={VIKINGOS}.")
-    # One yt-dlp run: the first result's metadata alone, the query after "--", nothing retried, nothing downloaded.
+    assert result.output.splitlines() == [
+        f"Somos vikingos veganos - Hyperfanes (kintanedu), https://www.youtube.com/watch?v={VIKINGOS}",
+        f"Not this one (someone), https://www.youtube.com/watch?v={OTHER}",
+        f"Nor this (someone), https://www.youtube.com/watch?v={third}",
+        f"Searched: 3 videos on YouTube for “{SEARCHED}”."]
+    # One yt-dlp run: the first results' metadata alone, the query after "--", nothing retried, nothing downloaded.
     [argv] = fake.argvs()
-    assert argv[-2:] == ["--", f"ytsearch1:{SEARCHED}"]
+    assert argv[-2:] == ["--", f"ytsearch3:{SEARCHED}"]
     assert {"--flat-playlist", "--dump-single-json", "--ignore-config", "--no-cookies"} <= set(argv)
     assert argv[argv.index("--retries") + 1] == "0" and "-x" not in argv
-    assert image_host.asked == [f"https://i.ytimg.com/vi/{VIKINGOS}/hqdefault.jpg"]
+    assert image_host.asked == [thumb_of(VIKINGOS), thumb_of(OTHER), thumb_of(third)]
     assert (tmp_path / "cache" / "youtube-thumbs" / f"{VIKINGOS}.jpg").read_bytes() == THUMB
     said = kv_get_json(conn, f"youtube-search:{query_key(SEARCHED)}")
-    assert said["video"]["id"] == VIKINGOS and said["thumb"] is True
-    # Asked again within 30 days, nothing is asked: the page shows it from the record.
+    assert [(v["id"], v["thumb"]) for v in said["videos"]] == [(VIKINGOS, True), (OTHER, True), (third, True)]
+    # Asked again within 30 days, nothing is asked: the page shows them from the record.
     again = invoke(config, "--search", "vikingos veganos - nick cani")
-    assert again.exit_code == 0 and again.output.startswith("Searched: YouTube's first video for")
-    assert len(fake.argvs()) == 1 and len(image_host.asked) == 1
+    assert again.exit_code == 0 and again.output.splitlines()[:3] == result.output.splitlines()[:3]
+    assert again.output.splitlines()[-1] == "Searched: 3 videos on YouTube for “vikingos veganos - nick cani”."
+    assert len(fake.argvs()) == 1 and len(image_host.asked) == 3
+
+
+@pytest.mark.slow
+def test_a_stream_still_running_is_none_of_a_searchs_videos(tmp_path, fake, conn, image_host):
+    live = {**entry(OTHER, "24/7 radio", "someone", None), "live_status": "is_live"}
+    fake.search(SEARCHED, live, entry(VIKINGOS, "Somos vikingos veganos - Hyperfanes", "kintanedu", 222))
+    result = invoke(write_config(tmp_path, fake), "--search", SEARCHED)
+    assert result.exit_code == 0 and result.output.splitlines()[-1] == f"Searched: 1 video on YouTube for “{SEARCHED}”."
+    assert image_host.asked == [thumb_of(VIKINGOS)]
 
 
 @pytest.mark.slow
@@ -760,13 +780,14 @@ def test_search_with_progress_says_its_stages(tmp_path, fake, conn, image_host):
 
 
 @pytest.mark.slow
-def test_a_thumbnail_that_isnt_a_jpeg_is_none_and_the_video_is_suggested_all_the_same(tmp_path, fake, conn,
+def test_a_thumbnail_that_isnt_a_jpeg_is_none_and_the_videos_are_offered_all_the_same(tmp_path, fake, conn,
                                                                                      image_host):
     vikingos_found(fake)
     image_host.answer = httpx.Response(200, content=b"<html>not an image</html>", headers={"content-type": "text/html"})
     result = invoke(write_config(tmp_path, fake), "--search", SEARCHED)
-    assert result.exit_code == 0 and result.output.startswith("Searched:")
+    assert result.exit_code == 0 and result.output.splitlines()[-1].startswith("Searched: 2 videos")
     assert not (tmp_path / "cache" / "youtube-thumbs" / f"{VIKINGOS}.jpg").exists()
+    assert image_host.asked == [thumb_of(VIKINGOS), thumb_of(OTHER)]  # one that is none says nothing of the next
 
 
 @pytest.mark.slow
@@ -799,7 +820,7 @@ def test_a_search_that_finds_nothing_is_kept_as_none(tmp_path, fake, conn, image
     result = invoke(write_config(tmp_path, fake), "--search", SEARCHED)
     assert result.exit_code == 0 and result.output.splitlines()[-1] == (
         f"Nothing found: YouTube has no video for “{SEARCHED}”.")
-    assert kv_get_json(conn, "youtube-search:cani-nick-veganos-vikingos")["video"] is None
+    assert kv_get_json(conn, "youtube-search:cani-nick-veganos-vikingos")["videos"] == []
     assert image_host.asked == []
 
 
@@ -818,18 +839,18 @@ def test_search_goes_alone(tmp_path, fake, conn, image_host, args):
 
 
 @pytest.mark.slow
-def test_the_thumbnail_comes_right_after_the_search_with_no_pause(tmp_path, fake, conn, image_host):
-    # YouTube's pause between two yt-dlp runs is 3.75–7.5 s; the thumbnail is YouTube's image host's, a provider of its
-    # own with none: neither that pause nor YouTube's last request (the search, just now) delays it.
+def test_the_thumbnails_come_right_after_the_search_with_no_pause(tmp_path, fake, conn, image_host):
+    # YouTube's pause between two yt-dlp runs is 3.75–7.5 s; the thumbnails are YouTube's image host's, a provider of its
+    # own with none: neither that pause nor YouTube's last request (the search, just now) delays them.
     vikingos_found(fake)
     config = write_config(tmp_path, fake)
     config.write_text(config.read_text().replace("delay = [0, 0]", "delay = [3.75, 7.5]"), encoding="utf-8")
     result = invoke(config, "--search", SEARCHED)
     assert result.exit_code == 0, result.output
-    assert image_host.asked == [f"https://i.ytimg.com/vi/{VIKINGOS}/hqdefault.jpg"]
+    assert image_host.asked == [thumb_of(VIKINGOS), thumb_of(OTHER)]
     assert image_host.slept == []  # not a slice of a pause, before the search or after it
     ran = conn.execute("SELECT provider, url FROM events ORDER BY id").fetchall()
-    assert [p for p, _ in ran] == ["youtube", "ytimg"]  # the search's run, then the thumbnail, each its own provider
+    assert [p for p, _ in ran] == ["youtube", "ytimg", "ytimg"]  # the search's run, then its thumbnails
 
 
 @pytest.mark.slow
@@ -838,11 +859,12 @@ def test_a_thumbnail_block_cools_down_youtubes_images_alone(tmp_path, fake, conn
     image_host.answer = httpx.Response(429, text="Too Many Requests")
     config = write_config(tmp_path, fake, ntfy=True)
     result = invoke(config, "--search", SEARCHED)
-    assert result.exit_code == 0 and result.output.splitlines()[-1].startswith("Searched:")  # the video, all the same
+    assert result.exit_code == 0 and result.output.splitlines()[-1].startswith("Searched:")  # the videos, all the same
+    assert image_host.asked == [thumb_of(VIKINGOS)]  # a block: nothing more is asked of it
     assert is_cooling(conn, "ytimg", _common.utcnow()) and not is_cooling(conn, "youtube", _common.utcnow())
     assert [p.headers.get("title") for p in ntfy.posts] == ["caracole: YouTube's images blocked"]
     assert not (tmp_path / "cache" / "youtube-thumbs" / f"{VIKINGOS}.jpg").exists()
-    # While it cools down, the next suggestion comes without a thumbnail, and the image host is asked nothing.
+    # While it cools down, the next search's videos come without thumbnails, and the image host is asked nothing.
     fake.search("Nick Cani - Vegan Vikings", entry(OTHER, "Vegan Vikings", "Nick Cani", 223))
     again = invoke(config, "--search", "Nick Cani - Vegan Vikings")
     assert again.exit_code == 0 and again.output.splitlines()[-1].startswith("Searched:")
@@ -883,9 +905,9 @@ def test_video_reads_a_pasted_videos_metadata_and_thumbnail_with_no_download(tmp
     assert {"--skip-download", "--flat-playlist", "--dump-single-json", "--no-cookies"} <= set(argv)
     assert argv[argv.index("--retries") + 1] == "0" and "-x" not in argv and "-o" not in argv
     assert not (tmp_path / "cache" / "youtube").exists()  # nothing downloaded
-    assert image_host.asked == [f"https://i.ytimg.com/vi/{VIKINGOS}/hqdefault.jpg"] and image_host.slept == []
-    said = kv_get_json(conn, f"youtube-search:video:{VIKINGOS}")
-    assert said["video"]["title"] == "Somos vikingos veganos - Hyperfanes" and said["thumb"] is True
+    assert image_host.asked == [thumb_of(VIKINGOS)] and image_host.slept == []
+    [said] = kv_get_json(conn, f"youtube-search:video:{VIKINGOS}")["videos"]
+    assert said["title"] == "Somos vikingos veganos - Hyperfanes" and said["thumb"] is True
     events = [e for e in map(read_progress_line, result.output.splitlines()) if e is not None]
     assert [(e["stage"], e["state"]) for e in events] == [("video", "running"), ("video", "done"),
                                                          ("thumbnail", "running"), ("thumbnail", "done")]
@@ -902,7 +924,7 @@ def test_a_video_youtube_wont_give_is_kept_as_none(tmp_path, fake, conn, image_h
     result = invoke(write_config(tmp_path, fake), "--video", VIKINGOS)  # the id alone, as the page's job passes it
     assert result.exit_code == 0 and result.output.splitlines()[-1].startswith("Nothing found: YouTube won't give")
     said = kv_get_json(conn, f"youtube-search:video:{VIKINGOS}")
-    assert said["video"] is None and "Private video" in said["unavailable"] and image_host.asked == []
+    assert said["videos"] == [] and "Private video" in said["unavailable"] and image_host.asked == []
 
 
 @pytest.mark.slow

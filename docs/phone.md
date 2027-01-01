@@ -229,7 +229,7 @@ sheet; only an ignored song is refused.
 The phone also does it by itself, on Wi-Fi with the battery not low: a few minutes after a lookup
 finds no sheet on the sites, and once a day while charging on a phone that hasn't synced with a
 computer in 14 days. It takes only songs with no sheet at all, whose sites were asked, and stops at a
-block, near the day's limit of 50 runs, or after 8 minutes, going on later with the songs it
+block, near the day's limit of 100 runs, or after 8 minutes, going on later with the songs it
 didn't reach. Settings › **Find audio on YouTube by
 itself** turns that off.
 A video you paste while caracole is finding audio for that song by itself is the one its sheet is made from.

@@ -267,9 +267,10 @@ def test_the_file_on_disk_offers_none_of_it(able, conn):
     assert "server" not in json.loads(JSON_BLOCK.search(html).group(1))
 
 
-# --- a video suggested for a search ----------------------------------------------------------------------
+# --- the videos offered for a search ----------------------------------------------------------------------
 
 SEARCHED = "Nick Cani - Vikingos veganos"
+OTHER = "aaaaaaaaaa2"
 JPEG = (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
         b"\xff\xc0\x00\x0b\x08\x01\x68\x01\xe0\x01\x01\x11\x00\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00\x12\x34\xff\xd9")
 
@@ -298,30 +299,55 @@ def searched_already(conn, *, thumb=True, video=True):
     from caracole.youtube_search import query_key
 
     kv_set_json(conn, f"youtube-search:{query_key(SEARCHED)}", {
-        "at": _recently(), "query": SEARCHED, "thumb": thumb,
-        "video": {"id": VIKINGOS, "title": "Somos vikingos veganos - Hyperfanes", "channel": "kintanedu",
-                  "duration": 222.0, "url": WATCH} if video else None})
+        "at": _recently(), "query": SEARCHED,
+        "videos": [{"id": VIKINGOS, "title": "Somos vikingos veganos - Hyperfanes", "channel": "kintanedu",
+                    "duration": 222.0, "url": WATCH, "thumb": thumb},
+                   {"id": OTHER, "title": "Nick Cani - Vegan Vikings", "channel": "Nick Cani", "duration": None,
+                    "url": f"https://www.youtube.com/watch?v={OTHER}", "thumb": False},
+                   {"id": "NoNameVid01", "title": "", "channel": "", "duration": 10.0,
+                    "url": "https://www.youtube.com/watch?v=NoNameVid01", "thumb": False}] if video else []})
 
 
-def test_a_search_with_no_sheet_says_youtube_may_be_searched_for_it(able, queue, conn):
+def test_a_search_for_a_song_says_youtube_may_be_searched_for_it(able, queue, conn):
     from caracole.youtube_search import query_key
 
     said = search_answer(app_for(able, queue))["youtube"]
     assert said == {"state": "auto", "query": SEARCHED, "key": query_key(SEARCHED)}
 
 
-def test_a_search_with_a_sheet_or_where_none_can_be_made_says_nothing_of_youtube(able, cfg, queue, conn):
-    add_song(conn, "Nick Cani", "Vikingos veganos")  # yours, by its title: a sheet on the screen
-    assert search_answer(app_for(able, queue))["youtube"] is None
+def test_a_song_the_sites_or_your_library_have_is_offered_youtubes_videos_all_the_same(able, queue, conn):
+    from test_search import index
+
+    index(conn, [(1, "nick-cani", "vikingos-veganos", "chords")])
+    said = search_answer(app_for(able, queue))
+    assert said["index"] and said["youtube"]["state"] == "auto"
+    add_song(conn, "Nick Cani", "Vikingos veganos")
+    assert search_answer(app_for(able, queue))["youtube"]["state"] == "auto"
+
+
+def test_an_artists_name_or_a_caracole_that_makes_no_sheet_from_a_video_says_nothing_of_youtube(able, cfg, queue,
+                                                                                                conn):
+    from test_search import index, songs_of
+
+    index(conn, songs_of("estopa", 6, 100))
+    assert search_answer(app_for(able, queue), "Estopa")["youtube"] is None
     assert search_answer(app_for(cfg, queue), "Someone - Something")["youtube"] is None  # no yt-dlp here
 
 
-def test_a_video_found_this_month_comes_back_with_its_thumbnail_and_no_request(able, queue, conn):
+def test_videos_found_this_month_come_back_with_their_thumbnails_and_names_and_no_request(able, queue, conn):
     searched_already(conn)
-    said = search_answer(app_for(able, queue), "vikingos veganos nick cani")["youtube"]
-    assert said["state"] == "found" and said["video"] == {
+    answered = search_answer(app_for(able, queue))
+    said = answered["youtube"]
+    assert said["state"] == "found" and said["videos"][0] == {
         "id": VIKINGOS, "title": "Somos vikingos veganos - Hyperfanes", "channel": "kintanedu", "duration": 222.0,
-        "url": WATCH, "thumb": f"/youtube/thumb/{VIKINGOS}.jpg"}
+        "url": WATCH, "thumb": f"/youtube/thumb/{VIKINGOS}.jpg",
+        "names": {"artist": "Nick Cani", "title": "Vikingos veganos"}}  # a fan's upload of the song typed
+    assert [(v["id"], v["thumb"], v["names"]) for v in said["videos"][1:]] == [
+        (OTHER, None, {"artist": "Nick Cani", "title": "Vegan Vikings"}),  # another song: its own names
+        ("NoNameVid01", None, None)]  # it says no name
+    assert answered["names"] == {"artist": "Nick Cani", "title": "Vikingos veganos"}
+    again = search_answer(app_for(able, queue), "vikingos veganos nick cani")["youtube"]
+    assert [v["id"] for v in again["videos"]] == [v["id"] for v in said["videos"]]
     assert queue.snapshot() == []
 
 
@@ -349,8 +375,10 @@ def test_the_search_of_youtube_is_refused_where_its_gate_refuses_it(able, queue,
     assert post(app, "/youtube/search", {"q": ""}, accept="application/json").status == 400
     searched_already(conn)
     assert post(app, "/youtube/search", {"q": SEARCHED}, accept="application/json").status == 409
-    add_song(conn, "Estopa", "Como Camarón")
-    assert post(app, "/youtube/search", {"q": "Estopa - Como Camarón"}, accept="application/json").status == 409
+    from test_search import index, songs_of
+
+    index(conn, songs_of("estopa", 6, 100))
+    assert post(app, "/youtube/search", {"q": "Estopa"}, accept="application/json").status == 409  # an artist's name
     record_block(conn, "youtube", datetime.now(UTC), "bot check")
     refused = post(app, "/youtube/search", {"q": "Someone - Something"}, accept="application/json")
     assert refused.status == 429 and "turned us back" in answer(refused)["error"]
@@ -403,8 +431,9 @@ def known_video(conn, *, thumb=True, title="Somos vikingos veganos - Hyperfanes"
     from caracole.db import kv_set_json
 
     kv_set_json(conn, f"youtube-search:video:{VIKINGOS}", {
-        "at": _recently(), "thumb": thumb,
-        "video": {"id": VIKINGOS, "title": title, "channel": channel, "duration": 222.0, "url": WATCH}})
+        "at": _recently(),
+        "videos": [{"id": VIKINGOS, "title": title, "channel": channel, "duration": 222.0, "url": WATCH,
+                    "thumb": thumb}]})
 
 
 def test_a_pasted_video_not_read_yet_may_be_read(able, queue, conn):

@@ -45,16 +45,23 @@ JPEG = (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
 
 VIKINGOS_VIDEO = {"id": VIKINGOS, "title": "Somos vikingos veganos - Hyperfanes", "channel": "kintanedu",
                   "duration": 222.0}
+# YouTube's other two videos for that search: a cover of it, and another song of its singer's.
+COVER_VIDEO = {"id": "CoverVideo2", "title": "Vikingos veganos (cover)", "channel": "Lumbre", "duration": 190.0}
+TREGUA_VIDEO = {"id": "OtherSong03", "title": "Nick Cani - Tregua vegana", "channel": "Nick Cani", "duration": 3700.0}
 SILVANA = "7e4wO8wrHh0"  # the owner's second example: the artist's own upload
 SILVANA_VIDEO = {"id": SILVANA, "title": "Silvana Estrada — Qué Problema (Visualizer)", "channel": "Silvana Estrada",
                  "duration": 206.0}
 
 
+def address(video) -> str:
+    return f"https://www.youtube.com/watch?v={video['id']}"
+
+
 class FakeSheet:
     """``caracole youtube --sheet --progress``: its stages said, up to the chords, which run until ``hold`` is set.
     ``caracole youtube --search --progress`` (``searches``: the queries asked), once ``cfg`` is set: what the real one
-    keeps, the video the owner gave as YouTube's first (``example``: Vikingos veganos, unless a test sets another) and
-    its thumbnail, at once."""
+    keeps, YouTube's videos for it (``examples``: the one the owner gave, Vikingos veganos, and two more, unless a test
+    sets others) and their thumbnails, at once. A pasted video is the first of them."""
 
     def __init__(self):
         self.ran: list[tuple[str, ...]] = []
@@ -62,7 +69,7 @@ class FakeSheet:
         self.videos: list[str] = []
         self.hold = threading.Event()
         self.cfg = None
-        self.example = VIKINGOS_VIDEO
+        self.examples = [VIKINGOS_VIDEO, COVER_VIDEO, TREGUA_VIDEO]
 
     def search(self, query, stage):
         from caracole.youtube_search import KV_PREFIX, query_key, thumb_path
@@ -74,14 +81,15 @@ class FakeSheet:
             from caracole.db import kv_set_json
 
             kv_set_json(conn, KV_PREFIX + query_key(query), {
-                "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "query": query, "thumb": True,
-                "video": {**self.example, "url": f"https://www.youtube.com/watch?v={self.example['id']}"}})
+                "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "query": query,
+                "videos": [{**v, "url": address(v), "thumb": True} for v in self.examples]})
             conn.commit()
         finally:
             conn.close()
-        path = thumb_path(self.cfg, self.example["id"])
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(JPEG)
+        for video in self.examples:
+            path = thumb_path(self.cfg, video["id"])
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(JPEG)
         stage("video", "done")
         stage("thumbnail", "done")
         return 0
@@ -96,8 +104,9 @@ class FakeSheet:
         conn = db.connect(self.cfg.db_path)
         try:
             kv_set_json(conn, f"{KV_PREFIX}video:{video_id}", {
-                "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "thumb": True,
-                "video": {**self.example, "id": video_id, "url": f"https://www.youtube.com/watch?v={video_id}"}})
+                "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "videos": [{**self.examples[0], "id": video_id, "url": f"https://www.youtube.com/watch?v={video_id}",
+                            "thumb": True}]})
             conn.commit()
         finally:
             conn.close()
@@ -301,107 +310,189 @@ def test_where_no_sheet_can_be_made_the_form_says_why_and_nothing_offers_one(cfg
         queue.stop()
 
 
-# The video YouTube has for the search, picked in the request form (library.js pickVideo): its tile's thumbnail, its
-# title's address, its channel and length, whether the plain field shows, and the address the form will send.
-FOUND = "document.querySelector('#found .youtube-found')"
-PICKED = """(() => {
-  const form = document.querySelector('form.request-form'), tile = form.querySelector('.yt-picked');
-  const field = form.elements.namedItem('youtube');
-  if (!tile) return { tile: false, field: field.closest('label').checkVisibility(), sends: field.value };
-  const img = tile.querySelector('img.yt-thumb');
-  return { tile: true, thumb: img ? img.getAttribute('src') : null, served: img ? img.naturalWidth : 0,
-           title: tile.querySelector('.yt-title a').getAttribute('href'), meta: tile.querySelector('.yt-meta').textContent,
-           drop: tile.querySelector('button.yt-drop').getAttribute('aria-label'),
-           field: field.closest('label').checkVisibility(), sends: field.value };
+# YouTube's videos under the sites' results, a button each: its words, whether it is the one picked, its thumbnail's
+# width once caracole serve sent it, and where its way out to YouTube goes.
+FOUND = "document.querySelector('#found button[aria-pressed] img')"
+VIDEOS = """[...document.querySelectorAll('#found .youtube-box button[aria-pressed]')].map((b) => ({
+  words: b.textContent, picked: b.getAttribute('aria-pressed') === 'true',
+  thumb: b.querySelector('img') ? b.querySelector('img').getAttribute('src') : null,
+  served: b.querySelector('img') ? b.querySelector('img').naturalWidth : 0,
+  out: b.closest('li').querySelector('a').getAttribute('href') }))"""
+PICKED = f"{VIDEOS}.findIndex((v) => v.picked)"  # which one; -1 for none
+# The request form: open or not, its names, and the address it will send.
+FORM = """(() => {
+  const form = document.querySelector('form.request-form'), value = (n) => form.elements.namedItem(n).value;
+  return { open: document.getElementById('request-box').open, names: [value('artist'), value('title')],
+           sends: value('youtube'), typed: form.elements.namedItem('youtube').checkVisibility() };
 })()"""
-# Every button under the results that requests or makes something, by its words: the form's Request
-# while it is open, and no Make sheet.
-ASKS = ("[...document.querySelectorAll('#results button')].filter((b) => b.checkVisibility() && "
-        "/Request|Make/.test(b.textContent)).map((b) => b.textContent.trim())")
+QUERY = "Nick Cani - Vikingos veganos"
 
 
-def test_a_search_with_no_sheet_finds_youtubes_first_video_and_the_request_form_has_it_picked(able, live, sheet,
-                                                                                            browser):
-    # The owner's pick 2B of 2026-12-18. The query settles: the page asks YouTube once (POST /youtube/search, a job);
-    # the video found has no card and no button of its own: the request form, open as nothing was
-    # found, has it picked, its thumbnail from caracole serve, and one quiet line says so while the form is folded.
-    from test_web_page_search import answer_to, search, sites
+def press(browser, n: int) -> None:
+    """The ``n``-th of YouTube's videos pressed, the focus on it first as a key's press has it."""
+    browser.js(f"(() => {{ const b = document.querySelectorAll('#found .youtube-box button[aria-pressed]')[{n}]; "
+               "b.focus({ preventScroll: true }); b.click(); })()")
+
+
+def found_for(browser, query: str) -> None:
+    from test_web_page_search import answer_to
+
+    assert browser.wait(f"{answer_to(query)} && {FOUND} !== null", timeout=20), \
+        browser.js("document.getElementById('found').textContent")
+
+
+def test_a_song_the_sites_have_is_offered_youtubes_three_videos_and_a_press_picks_one(able, live, sheet, browser):
+    # The owner's words of 2027-01-01. The query settles on the sites' results: YouTube is asked once, and its three
+    # videos come under what the sites found, none picked and the form folded, as the sites have the song.
+    from test_web_page_search import search, sites
+
+    base, posted = live
+    sites(able, ug=[("nick-cani", "vikingos-veganos", 4)])
+    browser.open(base)
+    search(browser, QUERY)
+    found_for(browser, QUERY)
+    assert sheet.searches == [QUERY] and [p for p, _ in posted] == ["/youtube/search"]
+    assert browser.js("document.querySelectorAll('#results .hit').length") == 1
+    assert browser.wait(f"{VIDEOS}.every((v) => v.served === 480)")
+    videos = browser.js(VIDEOS)
+    assert [v["thumb"] for v in videos] == [f"/youtube/thumb/{v['id']}.jpg" for v in sheet.examples]
+    assert [v["out"] for v in videos] == [address(v) for v in sheet.examples]
+    for said, video, length in zip(videos, sheet.examples, ("3:42", "3:10", "1:01:40"), strict=True):
+        assert all(part in said["words"] for part in (video["title"], video["channel"], length)), said
+    assert browser.js(PICKED) == -1 and browser.js(FORM)["open"] is False
+    # Pressed: the form opens in view with that video and the names read from it, the focus still on the video.
+    press(browser, 2)
+    assert browser.js(PICKED) == 2
+    assert browser.js(FORM) == {"open": True, "names": ["Nick Cani", "Tregua vegana"], "sends": address(TREGUA_VIDEO),
+                                "typed": False}
+    assert browser.js("document.activeElement.getAttribute('aria-pressed')") == "true"
+    assert browser.wait("(() => { const r = document.querySelector('.request-go').getBoundingClientRect(); "
+                        "return r.top >= 0 && r.bottom <= innerHeight; })()")
+    # Another pressed takes its place; that one pressed again is let go, and the query's own names come back.
+    press(browser, 1)
+    assert browser.js(PICKED) == 1 and browser.js(FORM)["sends"] == address(COVER_VIDEO)
+    press(browser, 1)
+    assert browser.js(PICKED) == -1
+    assert browser.js(FORM) == {"open": True, "names": ["Nick Cani", "Vikingos veganos"], "sends": "", "typed": True}
+    assert len(posted) == 1  # nothing sent until you press Request
+    # The answer drawn again keeps what you did: the video picked, the very button the focus is on.
+    press(browser, 2)
+    browser.js("document.activeElement.dataset.same = '1'; window.dispatchEvent(new Event('online'))")
+    time.sleep(0.5)
+    assert browser.js(PICKED) == 2 and browser.js("document.activeElement.dataset.same") == "1"
+    assert browser.js(FORM)["sends"] == address(TREGUA_VIDEO)
+    browser.click('form.request-form button[type="submit"]')
+    path, fields = posted.next(1)
+    assert path == "/request" and (fields["artist"], fields["title"], fields["youtube"]) == (
+        "Nick Cani", "Tregua vegana", address(TREGUA_VIDEO))
+    assert browser.wait(f"!{FORM}.open && {PICKED} === -1 && {FORM}.sends === ''")
+
+
+def test_where_nothing_was_found_the_first_video_is_picked_and_dropped_stays_dropped(able, live, sheet, browser):
+    from test_web_page_search import search, sites
 
     base, posted = live
     sites(able, ug=[("radiohead", "creep", 4)])
     browser.open(base)
-    search(browser, "Nick Cani - Vikingos veganos")
-    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20), \
-        browser.js("document.getElementById('found').textContent")
-    assert sheet.searches == ["Nick Cani - Vikingos veganos"]
-    assert [p for p, _ in posted] == ["/youtube/search"]
-    assert browser.js(f"{FOUND}.textContent") == "A video was found on YouTube"
-    assert browser.js(f"{FOUND}.querySelector('button, a') === null")
-    assert browser.wait("document.getElementById('request-box').open")
-    fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
-                        "document.querySelector(`form.request-form [name=${n}]`).value)")
-    address = f"https://www.youtube.com/watch?v={VIKINGOS}"
-    assert fields == ["Nick Cani", "Vikingos veganos", address]
-    assert browser.wait(f"{PICKED}.served === 480")  # its thumbnail, served
-    assert browser.js(PICKED) == {"tile": True, "thumb": f"/youtube/thumb/{VIKINGOS}.jpg", "served": 480,
-                                  "title": address, "meta": "kintanedu · 3:42", "drop": "Don't use this video",
-                                  "field": False, "sends": address}
-    assert browser.js(ASKS) == ["Request"]  # the one way
-    assert len(posted) == 1  # nothing sent until you press Request
-    # ×: the video dropped, the plain field back, empty, the focus in it; the search's next answer picks it no more.
+    search(browser, QUERY)
+    found_for(browser, QUERY)
+    assert sheet.searches == [QUERY]
+    assert browser.js(PICKED) == 0
+    assert browser.js(FORM) == {"open": True, "names": ["Nick Cani", "Vikingos veganos"],
+                                "sends": address(VIKINGOS_VIDEO), "typed": False}
+    # ×: let go, the plain field back, empty, the focus in it; the search's next answer picks it no more.
     browser.click("form.request-form .yt-drop")
-    assert browser.js(PICKED) == {"tile": False, "field": True, "sends": ""}
+    assert browser.js(PICKED) == -1 and browser.js(FORM)["sends"] == "" and browser.js(FORM)["typed"] is True
     assert browser.js("document.activeElement === document.querySelector('form.request-form [name=youtube]')")
-    search(browser, "Nick Cani - Vikingos veganos")  # typed again: its answer drawn again
-    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null")
+    search(browser, QUERY)  # typed again: its answer drawn again
+    found_for(browser, QUERY)
     time.sleep(0.3)
-    assert browser.js(PICKED)["tile"] is False and browser.js(PICKED)["sends"] == ""
-    # Searched otherwise, the video comes back from what was kept ("found": the page sends nothing for it), picked.
+    assert browser.js(PICKED) == -1 and browser.js(FORM)["sends"] == ""
+    # Searched otherwise, the videos come back from what was kept (the page sends nothing for them).
     browser.press("Escape")
     search(browser, "vikingos veganos - nick cani")
-    assert browser.wait(f"{answer_to('vikingos veganos - nick cani')} && {FOUND} !== null && {PICKED}.tile")
-    assert sheet.searches == ["Nick Cani - Vikingos veganos"] and len(posted) == 1
-    # A query YouTube was asked nothing about: no video stays picked from the one before.
+    found_for(browser, "vikingos veganos - nick cani")
+    assert browser.js(PICKED) == 0 and sheet.searches == [QUERY] and len(posted) == 1
+    # A query YouTube was asked nothing about: none of the one before's.
     browser.press("Escape")
     search(browser, "zz")
-    assert browser.wait(f"!{PICKED}.tile && {PICKED}.sends === ''")
+    assert browser.wait(f"!document.querySelector('.youtube-box').checkVisibility() && {FORM}.sends === ''")
 
 
 def test_the_one_request_sends_the_video_picked_and_the_form_closes(able, live, sheet, browser):
     # The form's Request: POST /request with the names and the video found; the form closes,
     # nothing stays picked, and the song's line under "Just requested" says how it goes.
-    from test_web_page_search import answer_to, search, sites
+    from test_web_page_search import search, sites
 
     base, posted = live
     sites(able, ug=[("radiohead", "creep", 4)])
     browser.open(base)
-    search(browser, "Nick Cani - Vikingos veganos")
-    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20)
-    assert browser.wait(f"document.getElementById('request-box').open && {PICKED}.tile")
+    search(browser, QUERY)
+    found_for(browser, QUERY)
+    assert browser.wait(f"{FORM}.open && {PICKED} === 0")
     browser.click('form.request-form button[type="submit"]')
     path, fields = posted.next(1)
     assert path == "/request" and fields["youtube"] == f"https://www.youtube.com/watch?v={VIKINGOS}"
     assert (fields["artist"], fields["title"]) == ("Nick Cani", "Vikingos veganos")
-    assert browser.wait("!document.getElementById('request-box').open")
+    assert browser.wait(f"!{FORM}.open")
     assert browser.wait("(document.querySelector('#requested-list .progress') || {}).dataset.tone === 'running'")
-    assert browser.js(PICKED) == {"tile": False, "field": False, "sends": ""}  # folded away with the form, empty
+    assert browser.js(PICKED) == -1 and browser.js(FORM)["sends"] == ""
     assert browser.js("document.activeElement === document.querySelector('#requested-list .progress')")
 
 
-def test_a_video_you_pasted_in_the_form_yourself_is_never_replaced_by_the_one_found(able, live, sheet, browser):
+def test_a_video_you_pasted_in_the_form_yourself_gives_way_to_one_you_press_alone(able, live, sheet, browser):
     from test_web_page_search import answer_to, search, sites
 
     base, posted = live
     sites(able, ug=[("radiohead", "creep", 4)])
     browser.open(base)
-    search(browser, "radiohead")  # an artist the index names whole: YouTube is asked nothing for it
+    search(browser, "radiohead")  # an artist's name: YouTube is asked nothing for it
     assert browser.wait(f"{answer_to('radiohead')} && document.getElementById('request-box').checkVisibility()")
     browser.click("#request-box > summary")
     browser.js("document.querySelector('form.request-form input[name=youtube]').focus()")
     browser.type(PASTED)
-    search(browser, "Nick Cani - Vikingos veganos")
-    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20)
-    assert browser.js(PICKED) == {"tile": False, "field": True, "sends": PASTED}
+    time.sleep(2)  # past the 1.5 s a query settles in
+    assert sheet.searches == [] and browser.js(VIDEOS) == []
+    search(browser, QUERY)
+    found_for(browser, QUERY)
+    assert browser.js(PICKED) == -1 and browser.js(FORM)["sends"] == PASTED
+    press(browser, 1)
+    assert browser.js(PICKED) == 1 and browser.js(FORM)["sends"] == address(COVER_VIDEO)
+
+
+def test_where_youtube_cant_be_asked_now_the_page_says_why_and_offers_nothing(able, live, sheet, browser):
+    from caracole.health import record_block
+    from test_web_page_search import answer_to, search
+
+    conn = db.connect(able.db_path)
+    try:
+        record_block(conn, "youtube", datetime.now(UTC), "bot check")
+        conn.commit()
+    finally:
+        conn.close()
+    base, posted = live
+    browser.open(base)
+    search(browser, QUERY)
+    assert browser.wait(f"{answer_to(QUERY)} && document.getElementById('found').textContent.includes("
+                        "'YouTube turned us back')")
+    assert browser.js("document.querySelector('.youtube-box').checkVisibility()") is False
+    time.sleep(2)
+    assert posted == [] and browser.js(VIDEOS) == []
+
+
+def test_offline_youtube_is_asked_once_the_network_is_back(able, live, sheet, browser):
+    from test_web_page_search import answer_to, search
+
+    base, posted = live
+    browser.open(base)
+    browser.js(OFFLINE)
+    search(browser, QUERY)
+    assert browser.wait(answer_to(QUERY))
+    time.sleep(2)
+    assert posted == [] and browser.js("document.querySelector('.youtube-box').checkVisibility()") is False
+    browser.js(ONLINE)
+    found_for(browser, QUERY)
+    assert sheet.searches == [QUERY]
 
 
 PASTE = ("(() => { const q = document.getElementById('q'); q.focus(); q.value = %s; "
@@ -501,24 +592,19 @@ def test_the_owners_silvana_estrada_never_comes_out_as_silvana_and_estrada(able,
     # The owner's session, as caracole serve's requests kept it: no Ultimate Guitar index at all; the query typed in
     # lower case, "silvana estrada que problema", whose first video on YouTube is Silvana Estrada's own upload, "Silvana
     # Estrada — Qué Problema (Visualizer)"; then that video's link pasted. The request form is filled in with the
-    # artist the video's channel names at the query's start and the title after her, the video picked in it; the
+    # artist and the title the video's own title names, the video picked; the
     # pasted link's panel with the name its title gives. Never artist "Silvana" and title "Estrada".
-    from test_web_page_search import answer_to, search
+    from test_web_page_search import search
 
     base, posted = live
-    sheet.example = SILVANA_VIDEO
+    sheet.examples = [SILVANA_VIDEO]
     browser.open(base)
     query = "silvana estrada que problema"
     search(browser, query)
-    assert browser.wait(f"{answer_to(query)} && {FOUND} !== null", timeout=20), \
-        browser.js("document.getElementById('found').textContent")
-    assert browser.wait("(document.querySelector('form.request-form [name=artist]') || {}).value === 'Silvana Estrada'")
-    assert browser.wait("document.getElementById('request-box').open")
-    assert browser.js(PICKED)["meta"] == "Silvana Estrada · 3:26"
-    fields = browser.js("['artist', 'title', 'youtube'].map((n) => "
-                        "document.querySelector(`form.request-form [name=${n}]`).value)")
-    assert fields[:2] != ["Silvana", "Estrada"]
-    assert fields == ["Silvana Estrada", "que problema", f"https://www.youtube.com/watch?v={SILVANA}"]
+    found_for(browser, query)
+    assert browser.wait(f"{PICKED} === 0")
+    assert browser.js(FORM) == {"open": True, "names": ["Silvana Estrada", "Qué Problema"],
+                                "sends": address(SILVANA_VIDEO), "typed": False}
     assert [p for p, _ in posted] == ["/youtube/search"]  # nothing sent until you press Request
     # The link pasted: its panel, the name read from the video's title.
     paste(browser, f"https://www.youtube.com/watch?v={SILVANA}")
@@ -546,11 +632,15 @@ def test_names_typed_by_hand_for_another_song_are_not_sent_with_the_video_found_
         browser.js(f"document.querySelector('form.request-form input[name={name}]').focus()")
         browser.js(f"document.querySelector('form.request-form input[name={name}]').select()")
         browser.type(text)
-    search(browser, "Nick Cani - Vikingos veganos")
-    assert browser.wait(f"{answer_to('Nick Cani - Vikingos veganos')} && {FOUND} !== null", timeout=20)
+    search(browser, QUERY)
+    found_for(browser, QUERY)
     names = browser.js("['artist', 'title'].map((n) => document.querySelector(`form.request-form [name=${n}]`).value)")
     assert names == ["Radiohead", "Creep"]  # left as typed
     assert browser.wait("document.getElementById('request-box').open")
+    assert browser.js(PICKED) == -1
+    press(browser, 0)  # one you press goes with the names you typed
+    assert browser.js(FORM)["names"] == ["Radiohead", "Creep"]
+    press(browser, 0)
     browser.click('form.request-form button[type="submit"]')
     path, fields = posted.next(1)
     assert path == "/request" and (fields["artist"], fields["title"]) == ("Radiohead", "Creep")

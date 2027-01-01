@@ -61,21 +61,25 @@ Searching from the pages, the list, the tabs, the Sync sheet, the Songbooks tab 
 - **Enter in a search box never spends a request on a guess**:
   - Enter in your songs enters the sites' results (`/api/search`, which asks no site), and in
     them it only moves the focus to the first result;
-  - the exceptions are LaCuerda, which Enter asks at once when its gate allows, and YouTube's suggestion, below.
-- **YouTube's first video**: a served library page's search with no sheet on the sites
-  (`youtube_search.sheet_on_screen`) asks YouTube for its first video once the query has settled (1.5 s; Enter at
-  once), when `/api/search`'s `youtube` says `auto` (`youtube_search.gate`).
-  - `POST /youtube/search`, a queued `caracole youtube --search --progress`, one yt-dlp run and the video's thumbnail.
-  - The video found has no card and no button of its own (the owner's pick 2B of 2026-12-18: one way to request):
-    one quiet line, "A video was found on YouTube", under the request form, gone while that form is open and shows it
-    (library.css), and only where the form has its YouTube field.
-  - It is inside the request form, picked already (library.js `pickVideo`, from `/api/search`'s `youtube.video`): a
-    tile in the field's place, "Sheet from this video", its thumbnail (`/youtube/thumb/<id>.jpg`, checked by
-    `YT_THUMB`), its title a link to the video, its channel and length, and a ×, "Don't use this video", which drops
-    it for that query and gives the plain field back, empty; meanwhile the field, out of sight, holds the video's
-    address, which the form's one Request sends. A field you typed in yourself is never replaced, and while the
-    artist or the title is typed by hand (another song's, perhaps) no video is picked for them; leaving the
-    results, a pasted link or a query with no video found unpicks it; nothing is sent until Request
+  - the exceptions are LaCuerda, which Enter asks at once when its gate allows, and YouTube, below.
+- **YouTube's first three videos** (the owner's words of 2027-01-01, and their pick A of its looks): a served library
+  page's search for a song, whatever the sites have of it (never an artist's name: `youtube_search.names_an_artist`),
+  asks YouTube once the query has settled on the sites' results (1.5 s; Enter at once), when `/api/search`'s `youtube`
+  says `auto` (`youtube_search.gate`).
+  - `POST /youtube/search`, a queued `caracole youtube --search --progress`, one yt-dlp run and the videos' thumbnails.
+  - "On YouTube", under the results and above the request form (`ytBox`): a row a video, its thumbnail
+    (`/youtube/thumb/<id>.jpg`, checked by `YT_THUMB`), title, channel and length, and a way out to watch it; side by
+    side from 720 px. Rows of the same height keep their place from the moment a search is to go, so that nothing
+    moves. Where none may go, why, one quiet line under the form (`ytNote`); nothing found says nothing.
+  - The rows shown stay the very same nodes while the answer's videos are the same (`ytShowVideos`): the focus stays.
+  - A row is a toggle button (`aria-pressed`, `pressVideo`): pressed, the request form opens in view with that video
+    and the names read from it (its `names`), the focus staying on the row. The form's YouTube field gives its place
+    to one line, the title (a link to the video) and a ×, and holds the address, out of sight, which the form's one
+    Request sends. Pressed again, or ×: let go, the query's own names back.
+  - A name you typed stays; an address you typed gives way to a video you press.
+  - The first video picks itself only where the form opened by itself (nothing on the sites or of yours) with nothing
+    typed in it, and never again for a query whose video you let go of or sent. Leaving the results, a pasted link or a
+    query without that video lets go of it (`offerVideos`); nothing is sent until Request
     (test_web_page_youtube.py).
 - **A YouTube video's link** typed or pasted into that box (library.js `youtubeVideo`, youtube_urls.py's shapes) is no
   query at all: no site, LaCuerda or YouTube search goes for it.

@@ -281,7 +281,7 @@ details.name-more > summary::after { margin-inline-start: auto; }
 .search-sites { margin: 12px 0 0; }
 .group-tail.more-sites { padding-top: 12px; }
 .badge.removed { color: var(--ignored); background: var(--ignored-bg); }
-.groups:has(> .nothing) + .request { margin-top: 0; }  /* right under its heading */
+.groups:has(> .nothing) + .youtube-box:empty + .request { margin-top: 0; }  /* right under its heading */
 .file-answer { display: grid; gap: 8px; max-width: 72ch; margin: 6px 0 12px; padding: 12px 14px;
   border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); font-size: .92rem; }
 .file-answer p { margin: 0; }
@@ -561,29 +561,70 @@ form.youtube-sheet { display: grid; gap: 8px; margin: 0; }
 .make-body .make-hint { margin: 0; color: var(--muted); font-size: .85rem; }
 /* Lyrics transcribed from a song's audio: its button and how long it takes, on its card and its request. */
 form.transcribe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
-/* A YouTube video found for a search with no sheet (library.js ytShow, the owner's pick 2B of 2026-12-18): one quiet
-   line says so under the request form while it is folded (ytPlace), and the video is inside the request
-   form, picked (pickVideo): a tile in its YouTube video field's place, outlined in the accent, its thumbnail, its
-   title (a link to the video), its channel and length, and a × that drops it; no card and no button of its own. */
-.youtube-box:empty { display: none; }
-.youtube-said { margin: 8px 2px 0; }
-.request[open]:has(.yt-picked) + .youtube-box > .youtube-found { display: none; }
+/* YouTube's three videos for a song searched for (library.js ytShowVideos; the owner's pick A of 2027-01-01): a heading as
+   the results' own (.miss-said), then one tile of rows, each a button that picks its video and a way out to watch it;
+   side by side from 720 px, where the title in the form is the way out. While YouTube is asked, rows of the same height
+   keep their place. */
+.yt { margin: 18px 0 0; }
+.yt-rows { display: grid; margin: 0; padding: 0; overflow: hidden; border-radius: var(--radius-l); background: var(--surface);
+  list-style: none; }
+.yt-row { display: flex; min-width: 0; }
+.yt-row + .yt-row { border-top: 1px solid var(--border); }
+.yt-pick { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; margin: 0; padding: 10px; border: 0;
+  background: none; color: inherit; font: inherit; text-align: start; }
+button.yt-pick { cursor: pointer; }
+.yt-pick:focus-visible, .yt-watch:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px;
+  border-radius: var(--radius-l); }
+.yt-pic { position: relative; flex: none; width: 104px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px;
+  background: var(--border); }
+/* YouTube's picture is 4:3, black above and below a wide one: cut to 16:9, and a hair more, so no black edge shows. */
+.yt-pic img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.03); }
+.yt-len { position: absolute; right: 4px; bottom: 4px; padding: 0 4px; border-radius: 4px; background: rgb(0 0 0 / 78%);
+  color: #fff; font-size: .7rem; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
+/* A title of two lines at most, and room for two: a row is as tall looking as found, whatever its title's length. */
+.yt-words { display: grid; align-content: center; gap: 2px; min-width: 0; min-height: calc(2 * 1.3 * .94rem + 2px + 1.4 * .84rem); }
+.yt-name { display: -webkit-box; overflow: hidden; font-size: .94rem; font-weight: 600; line-height: 1.3;
+  overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.yt-from { overflow: hidden; color: var(--muted); font-size: .84rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.yt-watch { display: grid; flex: none; place-items: center; width: 44px; color: var(--muted); font-size: 1.4rem;
+  text-decoration: none; }
+.yt-watch:hover { color: var(--text); }
+.yt-row:has(> [aria-pressed="true"]) { background: var(--sel); }
+[aria-pressed="true"] .yt-name, [aria-pressed="true"] + .yt-watch { color: var(--accent); }
+[aria-pressed="true"] > .yt-pic::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--accent);
+  border-radius: 6px; }
+@media (forced-colors: active) {
+  .yt-rows, .yt-len { border: 1px solid; }
+  .yt-row:has(> [aria-pressed="true"]) { outline: 3px solid Highlight; outline-offset: -3px; }
+}
+.looking .yt-words { flex: 1 1 auto; gap: 8px; }
+.looking :is(.yt-pic, .yt-name, .yt-from) { background: color-mix(in srgb, var(--text) 8%, var(--surface)); }
+.looking :is(.yt-name, .yt-from) { height: 11px; border-radius: 4px; }
+.looking .yt-from { width: 45%; }
+@media (min-width: 720px) {
+  .yt-rows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .yt-row + .yt-row { border-top: 0; border-left: 1px solid var(--border); }
+  .yt-pic { width: 88px; }
+  .yt-watch { display: none; }
+}
+.youtube-box:not(:empty) + .request { margin-top: 10px; }
+.youtube-note { margin: 8px 2px 0; overflow-wrap: anywhere; }
+:is(.youtube-box, .youtube-note):empty { display: none; }
+/* The video picked, a line of the request form as its Artist and Song are (library.js pickVideo). */
+.yt-video { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--text); font-size: .94rem; font-weight: 600;
+  text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.yt-video:hover { text-decoration: underline; }
+.btn.yt-drop { flex: none; min-width: calc(32 * var(--sp)); min-height: calc(32 * var(--sp)); margin-right: -8px; padding: 0;
+  border-color: transparent; background: none; color: var(--muted); font-size: 1.2rem; font-weight: 400; line-height: 1; }
+.btn.yt-drop:hover { color: var(--text); }
+@media (pointer: coarse) { .btn.yt-drop { min-width: 44px; min-height: 44px; } }
+.yt-field ~ .hint { display: none; }
+/* A video's picture and words in the panel of its link pasted (library.js panelFor). */
 .yt-thumb { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: var(--radius-m); background: var(--border); }
 .yt-text { min-width: 0; }
 .yt-title { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
-.yt-label, .yt-meta { margin: 0; color: var(--muted); font-size: .85rem; }
+.yt-meta { margin: 0; color: var(--muted); font-size: .85rem; }
 @media (max-width: 559px) { .yt-thumb { width: 96px; height: 72px; } }
-.yt-picked { display: grid; padding: 10px 14px; gap: 4px; min-width: 0; }
-.yt-picked-label { color: var(--muted); font-size: .85rem; }
-.yt-picked-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px;
-  border: 1px solid var(--accent); border-radius: var(--radius-m); }
-.yt-picked .yt-thumb { flex: none; width: 64px; height: 48px; }
-.yt-picked .yt-text { flex: 1 1 0; }
-.yt-picked .yt-title { font-size: .94rem; font-weight: 600; }
-.yt-picked .yt-title a { color: inherit; text-underline-offset: 2px; }
-.btn.yt-drop { flex: none; min-width: calc(32 * var(--sp)); min-height: calc(32 * var(--sp)); padding: 0 10px;
-  font-size: 1.1rem; line-height: 1; }
-@media (pointer: coarse) { .btn.yt-drop { min-width: 44px; min-height: 44px; } }
 /* A link pasted into the box, a YouTube video's or a UG page's (library.js linkMode): its panel in the results' place. */
 .link-off { display: none !important; }
 .results.link-mode .request { display: none; }

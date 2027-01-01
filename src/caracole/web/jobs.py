@@ -48,8 +48,8 @@ so it never runs beside the song's pick or transcription; a record of that searc
 --record --progress`` (``lyrics_pick_steps``), its JSON lines its stages (lyrics_pick.py's), under ``LYRICS_PICK``
 and the song's identity key, the queue's and the song's, joining no lookup, nor a lookup it; and that record taken
 back is ``caracole lyrics --song --clear`` (``lyrics_clear_steps``), under ``LYRICS_CLEAR`` and the song's identity
-key, the queue's and the song's, with no stages, its line its last line. A video
-suggested for a search is ``caracole youtube --search --progress`` (``youtube_search_steps``),
+key, the queue's and the song's, with no stages, its line its last line. YouTube's
+first videos for a search are ``caracole youtube --search --progress`` (``youtube_search_steps``),
 a job of no song's (``YOUTUBE_SEARCH`` and the query's key, among ``INDEX_READS``), whose stages are
 ``YOUTUBE_SEARCH_STAGES``, as are a pasted video's (``youtube_video_steps``: ``caracole youtube --video``, under
 ``YOUTUBE_SEARCH`` and ``video:<id>``). A UG link pasted into that box is read by ``caracole ug --link --progress``
@@ -504,10 +504,10 @@ def lacuerda_artist_steps(slug: str, name: str) -> list[tuple[str, tuple[str, ..
 
 LACUERDA_SEARCH = "lacuerda-search:"  # a query of LaCuerda's search: its job's key, the query's key after it
 HARPTABS_ARTIST = "harptabs-artist:"  # a harptabs.com artist page's read: its job's key, the page's path after it
-YOUTUBE_SEARCH = "youtube-search:"  # a video suggested for a search: its job's key, the query's key after it
+YOUTUBE_SEARCH = "youtube-search:"  # YouTube's first videos for a search: its job's key, the query's key after it
 UG_LINK = "ug-link:"  # a UG link pasted into the library page's search box, read: its job's key, its page's address after
 LYRICS_SEARCH = "lyrics-search:"  # a song's lyrics searched under a name: its job's key, the song's identity key after
-# what a site's index reads, a search's suggestion, and a song's lyrics searched: jobs of no song's
+# what a site's index reads, a search of YouTube, and a song's lyrics searched: jobs of no song's
 INDEX_READS = (LACUERDA_ARTIST, LACUERDA_SEARCH, HARPTABS_ARTIST, YOUTUBE_SEARCH, UG_LINK, LYRICS_SEARCH)
 SEARCH_STAGES = (("search", "Search LaCuerda"),)  # ``caracole lacuerda --search --progress``'s one stage
 YOUTUBE_SEARCH_STAGES = (("video", "Search YouTube"), ("thumbnail", "Thumbnail"))  # ``caracole youtube --search``'s
@@ -521,8 +521,8 @@ def lacuerda_search_steps(query: str) -> list[tuple[str, tuple[str, ...]]]:
 
 
 def youtube_search_steps(query: str) -> list[tuple[str, tuple[str, ...]]]:
-    """YouTube's first video for a query, suggested beside the search's results: ``caracole youtube --search
-    --progress``, one yt-dlp run and the video's thumbnail (youtube_search.py)."""
+    """YouTube's first three videos for a query, offered under the search's results: ``caracole youtube --search
+    --progress``, one yt-dlp run and the videos' thumbnails (youtube_search.py)."""
     return [("Searching YouTube", ("youtube", f"--search={query}", "--progress"))]
 
 

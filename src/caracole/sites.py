@@ -95,7 +95,7 @@ SITES: tuple[Site, ...] = (
          "Closes /results and /youtubei/, which yt-dlp uses: we go against them, by your choice.",
          (("/results", "search results"), ("/youtubei/", "the player's API")),
          terms="The one site whose closed paths we ask for, by your choice: a few of your songs a night, the "
-               "videos you give, and a search's first video.",
+               "videos you give, and a search's first three videos.",
          asked="Searched song by song"),
 )
 

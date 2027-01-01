@@ -83,10 +83,13 @@ time, and given to that page alone.
 
 ## 3. A song's search shows YouTube's top three
 
+The look is A of the pictures shown on 2027-01-01, the rows under what the sites found, picked in the owner's words: "Do
+A for both phone and desktop for the youtube design". B had them over the results.
+
 - **For every search for a song**, once you are in the sites' results: a sheet found or not (until now only where the
   sites had none, and one video). None for a query that is an artist's name (the answer's `lead`), which names no song.
 - **On YouTube**, under the results: three rows, each the video's picture, its title, its channel and its length. They
-  come a few seconds after the results ("Looking on YouTube" meanwhile), below them, so nothing moves under your finger.
+  come a few seconds after the results ("On YouTube", "looking", over grey rows of their height meanwhile), below them, so nothing moves under your finger.
 - **A press picks that video**: the request form opens under the rows with it, the artist and the title read from that
   very video; **Request** makes the sheet from it, as now. Pressed again, it is let go. Where the sites have nothing, the
   form is open already and the first video picked, as now. The title in the form is a link to the video on YouTube.

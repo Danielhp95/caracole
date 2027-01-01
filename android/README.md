@@ -1529,10 +1529,10 @@ video's audio with its yt-dlp, asks the lyrics sites for the words, hears the ch
 sheet, and the audio as the song's recording. Nothing downloads before you press the button. A video pasted into the
 search box shows its title and thumbnail first: one yt-dlp run of its metadata, one request for the picture. It works
 on Wi-Fi or mobile data, on YouTube's terms as the computer keeps them (AGENTS.md, "The one exception is YouTube"):
-within YouTube's budget of 50 runs, one run at a time, a pause between two, a block honoured with no retry, audio
+within YouTube's budget of 100 runs, one run at a time, a pause between two, a block honoured with no retry, audio
 alone.
 
-Settings' **YouTube audio** row says where it stands: "On · 2 of 50 YouTube visits in the last 24 hours" (each a yt-dlp run), "Off
+Settings' **YouTube audio** row says where it stands: "On · 2 of 100 YouTube visits in the last 24 hours" (each a yt-dlp run), "Off
 (the computer's settings)", "Needs the chord models", "Cooling down until …" or "Out of date: …" (`YouTubeRow`); a
 build without yt-dlp has no row. When it says out of date, see [A release when YouTube
 changes](#a-release-when-youtube-changes).
@@ -1556,8 +1556,8 @@ emulator the bench reaches a loopback clip alone (`YouTubeBenchTest`, `device-te
 It keeps the owner's terms by itself, on the phone's own records. Every run of the phone's counted (kv `ytbench:runs`
 and the `events` rows of provider `youtube` of the last 24 hours, the larger): each run reserves its slot in the main
 process before its gate opens, so it counts whatever ends it, and only a run that never started gives its slot back; a
-clock set back only counts more runs, never fewer. Its cap, YouTube's budget (50 runs in any 24 hours since
-2026-11-27, 6 before), is lifted while the feature is
+clock set back only counts more runs, never fewer. Its cap, YouTube's budget (100 runs in any 24 hours since
+2027-01-01, 50 since 2026-11-27, 6 before), is lifted while the feature is
 developed, the owner's word of 2026-11-27 ("ignore the run limits while developing this feature. as connection is
 patchy"): no count refuses a session, the screen says the count and that there is no daily limit, and the report's
 `budget` says `lifted`; `DbLedger.DAY_CAP_LIFTED = false` puts it back (a session that would pass the cap then refused,

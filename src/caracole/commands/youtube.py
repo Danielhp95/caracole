@@ -39,7 +39,7 @@ from __future__ import annotations
 
 from contextlib import closing
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import typer
 
@@ -107,8 +107,8 @@ def register(app: typer.Typer) -> None:
                                                                 "too, for caracole serve."),
         search: str | None = typer.Option(
             None, "--search", metavar="QUERY",
-            help="YouTube's first video for the query (one yt-dlp run, no download) and its thumbnail, kept for "
-                 "caracole serve to suggest.",
+            help="YouTube's first three videos for the query (one yt-dlp run, no download) and their thumbnails, kept "
+                 "for caracole serve to offer.",
         ),
         video: str | None = typer.Option(
             None, "--video", metavar="URL|ID",
@@ -276,15 +276,19 @@ QUOTED = "“{query}”"
 NO_WORD = "{query} has no word to search for."
 NO_SHEETS_HERE = "no YouTube sheets here ({problem})."
 NOTHING_TO_SEARCH = "nothing to search for"
-SEARCHED = "Searched: YouTube's first video for {query}: {title} ({channel}), {url}."
+SEARCHED = "Searched: {videos} on YouTube for {query}."  # ``videos``: VIDEO_ONE or VIDEO_MANY filled in
+FOUND_LINE = "{title} ({channel}), {url}"  # a line a video found, before SEARCHED
+VIDEO_ONE = "{n} video"
+VIDEO_MANY = "{n} videos"
+THUMBS_SOME = "{n} of {of} kept"  # some of a search's thumbnails; THUMB_KEPT for all of them
 NONE_LATELY = "Nothing found: YouTube had no video for {query} lately."
 NONE_NOW = "Nothing found: YouTube has no video for {query}."
 
 
 def _search(cfg: Config, query: str, *, progress: bool) -> None:
-    """``--search``: YouTube's first video for ``query`` and its thumbnail (youtube_search.py), as caracole serve's
-    library page asks for them. Its last line starts with what came of it, which the request's line shows
-    (web/status.py): "Searched: " (the video, found now or within 30 days), "Nothing found: " or "Not searched: "
+    """``--search``: YouTube's first videos for ``query`` and their thumbnails (youtube_search.py), as caracole serve's
+    library page asks for them: a line a video, then what came of it, which the request's line shows
+    (web/status.py), "Searched: " (how many, found now or within 30 days), "Nothing found: " or "Not searched: "
     (no word, no sheet from YouTube here, a cooldown, the hour's searches spent, a search that failed lately, a
     block, a spent budget, or an error, which is remembered for an hour). It exits 0 but for a bug."""
     from contextlib import closing
@@ -294,12 +298,7 @@ def _search(cfg: Config, query: str, *, progress: bool) -> None:
     from caracole.health import answered_any, record_block, record_error, record_ok
     from caracole.http import BudgetExhausted, ProviderBlocked, ProviderError
     from caracole.youtube_fetch import route_problem
-    from caracole.youtube_search import (
-        RUN,
-        query_key,
-        record_failure,
-        search,
-    )
+    from caracole.youtube_search import RUN, query_key, record_failure, search, videos_of
     from caracole.youtube_search import gate as search_gate
 
     shown_query = QUOTED.format(query=query)
@@ -312,6 +311,11 @@ def _search(cfg: Config, query: str, *, progress: bool) -> None:
         say("video", state, line)
         typer.echo(line)
 
+    def found_lines(videos: list[dict[str, Any]]) -> None:
+        for v in videos:
+            typer.echo(FOUND_LINE.format(title=v.get("title"), channel=v.get("channel"), url=v.get("url")))
+        typer.echo(SEARCHED.format(videos=videos_word(len(videos)), query=shown_query))
+
     if not query_key(query):
         end(NOT_SEARCHED + NO_WORD.format(query=shown_query))
         return
@@ -322,12 +326,12 @@ def _search(cfg: Config, query: str, *, progress: bool) -> None:
     say("video", "running", ASKING)
     with exclusive(cfg, f"youtube --search {query}", interactive=True), closing(open_db(cfg)) as conn:
         now = utcnow()
-        said = search_gate(cfg, conn, query, on_screen=False, now=now)
+        said = search_gate(cfg, conn, query, artist=False, now=now)
         if said is not None and said.asked is not None:
-            video = said.asked.get("video")
-            if isinstance(video, dict):
-                end(SEARCHED.format(query=shown_query, title=video.get('title'), channel=video.get('channel'),
-                                    url=video.get('url')), "done")
+            videos = videos_of(said.asked)
+            if videos:
+                say("video", "done", videos_word(len(videos)))
+                found_lines(videos)
             else:
                 end(NONE_LATELY.format(query=shown_query), "done")
             return
@@ -357,12 +361,17 @@ def _search(cfg: Config, query: str, *, progress: bool) -> None:
             runner.close()
         if answered_any(conn, run_id, PROVIDER, runner.requests_made):
             record_ok(conn, PROVIDER, now)
-        if found is None:
+        if not found:
             end(NONE_NOW.format(query=shown_query), "done")
             return
-        say("video", "done", VIDEO_DONE.format(title=found.title, channel=found.channel))
-        _thumbnail(cfg, conn, found.id, query_key(query), run_id, now, say)
-    typer.echo(SEARCHED.format(query=shown_query, title=found.title, channel=found.channel, url=found.url))
+        say("video", "done", videos_word(len(found)))
+        _thumbnails(cfg, conn, [v.id for v in found], query_key(query), run_id, now, say)
+    found_lines([v.as_json() for v in found])
+
+
+def videos_word(n: int) -> str:
+    """ "1 video", "3 videos"."""
+    return (VIDEO_ONE if n == 1 else VIDEO_MANY).format(n=n)
 
 
 def _video(cfg: Config, link: str, *, progress: bool) -> None:
@@ -378,7 +387,7 @@ def _video(cfg: Config, link: str, *, progress: bool) -> None:
     from caracole.get import progress_line
     from caracole.health import answered_any, record_block, record_error, record_ok
     from caracole.http import BudgetExhausted, ProviderBlocked, ProviderError
-    from caracole.youtube_search import RUN, read_video, record_failure, video_gate, video_key
+    from caracole.youtube_search import RUN, read_video, record_failure, video_gate, video_key, videos_of
     from caracole.youtube_urls import VIDEO_ID, video_id_from_url
 
     video_id = link.strip() if VIDEO_ID.fullmatch(link.strip()) else video_id_from_url(link)  # an id, as jobs pass it
@@ -399,9 +408,10 @@ def _video(cfg: Config, link: str, *, progress: bool) -> None:
         now = utcnow()
         said = video_gate(cfg, conn, video_id, now)
         if said.asked is not None:
-            found = said.asked.get("video")
-            if isinstance(found, dict):
-                end(SEARCHED_VIDEO.format(id=video_id, title=found.get('title'), channel=found.get('channel')), "done")
+            found = videos_of(said.asked)
+            if found:
+                end(SEARCHED_VIDEO.format(id=video_id, title=found[0].get('title'), channel=found[0].get('channel')),
+                    "done")
             else:
                 end(WONT_GIVE.format(id=video_id, unavailable=said.asked.get('unavailable')), "done")
             return
@@ -436,14 +446,15 @@ def _video(cfg: Config, link: str, *, progress: bool) -> None:
             end(WONT_GIVE.format(id=video_id, unavailable=reason.get('unavailable')), "done")
             return
         say("video", "done", VIDEO_DONE.format(title=found_video.title, channel=found_video.channel))
-        _thumbnail(cfg, conn, video_id, key, run_id, now, say)
+        _thumbnails(cfg, conn, [video_id], key, run_id, now, say)
     typer.echo(SEARCHED_VIDEO.format(id=video_id, title=found_video.title, channel=found_video.channel))
 
 
-def _thumbnail(cfg: Config, conn: sqlite3.Connection, video_id: str, key: str, run_id: str, now: datetime,
-               say: Callable[[str, str, str], None]) -> None:
-    """A suggested video's thumbnail, right after the search, from YouTube's image host (provider ``ytimg``: no pause,
-    its own cooldown and alert); none while it cools down or is turned off, and none is no failure."""
+def _thumbnails(cfg: Config, conn: sqlite3.Connection, video_ids: list[str], key: str, run_id: str, now: datetime,
+                say: Callable[[str, str, str], None]) -> None:
+    """The thumbnails of the videos found, one stage, in their order, right after the search, from YouTube's image host
+    (provider ``ytimg``: no pause, its own cooldown and alert); none while it cools down or is turned off, and none is
+    no failure. One that is none or errs goes on to the next; a block or a spent budget stops the rest."""
     from caracole.health import answered_any, get_state, is_cooling, record_block, record_error, record_ok
     from caracole.http import BudgetExhausted, ProviderBlocked, ProviderError
     from caracole.youtube_search import THUMBS_PROVIDER, fetch_thumbnail
@@ -456,24 +467,30 @@ def _thumbnail(cfg: Config, conn: sqlite3.Connection, video_id: str, key: str, r
         return
     say("thumbnail", "running", "")
     client = make_client(cfg, conn, THUMBS_PROVIDER, run_id)
+    kept, why = 0, THUMB_NONE
     try:
-        kept = fetch_thumbnail(cfg, conn, client, video_id, key, now)
-        say("thumbnail", "done" if kept else "skipped", THUMB_KEPT if kept else THUMB_NONE)
-    except ProviderBlocked as e:
-        state = record_block(conn, THUMBS_PROVIDER, now, str(e))
-        _common.alert_block(cfg, THUMBS_PROVIDER, THUMBS_ALERT.format(error=e, until=shown(state.cooldown_until),
-                                                                      strikes=state.strikes), conn=conn, state=state)
-        say("thumbnail", "skipped", THUMB_BLOCKED.format(until=said_soon(state.cooldown_until, '?')))
-        return
-    except BudgetExhausted:
-        say("thumbnail", "skipped", THUMB_SPENT)
-        return
-    except ProviderError as e:
-        record_error(conn, THUMBS_PROVIDER, now, str(e))
-        say("thumbnail", "skipped", THUMB_FAILED)
-        return
+        for video_id in video_ids:
+            try:
+                kept += fetch_thumbnail(cfg, conn, client, video_id, key, now)
+            except ProviderBlocked as e:
+                state = record_block(conn, THUMBS_PROVIDER, now, str(e))
+                _common.alert_block(cfg, THUMBS_PROVIDER,
+                                    THUMBS_ALERT.format(error=e, until=shown(state.cooldown_until),
+                                                        strikes=state.strikes), conn=conn, state=state)
+                why = THUMB_BLOCKED.format(until=said_soon(state.cooldown_until, '?'))
+                break
+            except BudgetExhausted:
+                why = THUMB_SPENT
+                break
+            except ProviderError as e:
+                record_error(conn, THUMBS_PROVIDER, now, str(e))
+                why = THUMB_FAILED
     finally:
         client.close()
+    if kept:
+        say("thumbnail", "done", THUMB_KEPT if kept == len(video_ids) else THUMBS_SOME.format(n=kept, of=len(video_ids)))
+    else:
+        say("thumbnail", "skipped", why)
     if answered_any(conn, run_id, THUMBS_PROVIDER, client.requests_made):
         record_ok(conn, THUMBS_PROVIDER, now)
 

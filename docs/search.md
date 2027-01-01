@@ -58,8 +58,8 @@ video, or an Ultimate Guitar link to keep that exact version. caracole reads tha
 - **LaCuerda** is asked for the artists and songs that caracole's copy of it doesn't have yet. The
   page does it by itself, with nothing to press: each search once in 30 days, within the 60 requests
   an hour that all your lookups share.
-- **YouTube's first video** for a search no site has a sheet for, if you have
-  [chords from audio](autochords.md) installed: at most 10 an hour.
+- **YouTube** is asked for its first three videos for a song, if you have
+  [chords from audio](autochords.md) installed: at most 20 searches an hour.
 
 The marks under the box show how many songs each site found, and whether a site is still being
 read or has blocked caracole.

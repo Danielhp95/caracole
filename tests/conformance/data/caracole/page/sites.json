@@ -291,7 +291,7 @@
    "provider_name": "YouTube",
    "robots": "Closes /results and /youtubei/, which yt-dlp uses: we go against them, by your choice.",
    "role": "Audio for auto-chords",
-   "terms": "The one site whose closed paths we ask for, by your choice: a few of your songs a night, the videos you give, and a search's first video."
+   "terms": "The one site whose closed paths we ask for, by your choice: a few of your songs a night, the videos you give, and a search's first three videos."
   }
  ],
  "streak": 3

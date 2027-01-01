@@ -17,7 +17,7 @@ library of:
 For a song nobody has charted, `caracole autochords` writes a sheet from audio with local models (torch, optional):
 
 - a purchase;
-- or audio the nightly run takes from YouTube with yt-dlp (youtube.py, youtube_fetch.py), up to 25 songs a night, only
+- or audio the nightly run takes from YouTube with yt-dlp (youtube.py, youtube_fetch.py), up to 50 songs a night, only
   where auto-chords is;
 - or that of a video the owner pastes on the library page, made into the song's sheet at once (youtube_sheet.py);
 - or an audio file the owner gives it, or the sound of a video file (video.py), `caracole audio FILE`, kept in `state_dir/audio/` (audio_store.py) and made
@@ -129,8 +129,8 @@ The pages caracole writes and serves are index.html, sheet.html, songbook.html a
   caracole's own origin in no sandbox, as no browser gives a sandboxed page the microphone: so it holds nothing of a
   song, loads nothing, and takes what its sheet hands it, in its address's fragment, as text. A sheet stays in its
   sandbox; the app gives the microphone to that page alone (`MicrophoneAsk`).
-- **A suggested video's thumbnail**: the served library page shows the thumbnail of a YouTube video it suggests for a
-  search from caracole serve (`GET /youtube/thumb/<id>.jpg`, youtube_routes.py: a JPEG of caracole's cache, checked by
+- **A search's videos' thumbnails**: the served library page shows the thumbnails of YouTube's videos for a search from
+  caracole serve (`GET /youtube/thumb/<id>.jpg`, youtube_routes.py: a JPEG of caracole's cache, checked by
   its bytes), which its policy allows with `img-src 'self'` alone; the file on disk has none.
 - **A search row's Fetch** carries what the lookup needs to reach what the row shows; a row whose tabs the lookup can't
   reach says so (tests/test_conformance_search_fetch.py).
@@ -472,9 +472,9 @@ picks one).
   - `ireal` 20 requests (its sitemap index and six children and the curated playlist, once in 30 days, then a song's
     candidates, `ireal_fetch.CANDIDATES` (3) thread pages at most, then, once the library has a song, the jazz forum's
     page and its playlists with what is left, `ireal_index.playlist_pass`);
-  - `youtube` 50 yt-dlp runs (6 until 2026-11-27: the owner's choice that day, "increase youtube's song request maximum to 50
-    (not 6)");
-  - `ytimg` 20 requests (YouTube's image host: the thumbnail of a video suggested for a search, one image a video,
+  - `youtube` 100 yt-dlp runs (6 until 2026-11-27: the owner's choice that day, "increase youtube's song request maximum to 50
+    (not 6)"; and 50 until 2027-01-01, theirs again, "Double YouTube limits for this", said of a search's three videos);
+  - `ytimg` 20 requests (YouTube's image host: the thumbnails of a search's three videos, one image a video,
     youtube_search.py).
 - `caracole index build`: at least 100 (`BUILD_BUDGET`, commands/index.py); and `caracole harptabs --index` and
   `caracole gametabs --index` their `--budget`, `BUILD_BUDGET` by default.
@@ -696,8 +696,8 @@ picks one).
 
 - Only a provider in `config.SWITCHABLE` (`megalobiz`, `azlyrics`, `gtptabs`, `harptabs`, `gametabs`,
   `ireal`, `youtube`, `ytimg`, and a shared link's `itunes`, `spotify`, `tidal`, `youtube-oembed`, `covers`) can be turned off
-  (`enabled = false`): then it gets no client and its step is skipped (`ytimg` off: a suggested video's row without
-  its thumbnail; a shared link's service off: the phone's share page says so, and asks it nothing; `covers` off: that
+  (`enabled = false`): then it gets no client and its step is skipped (`ytimg` off: a search's videos without
+  their thumbnails; a shared link's service off: the phone's share page says so, and asks it nothing; `covers` off: that
   page without its cover or photo).
 
 #### Blocks
@@ -753,7 +753,7 @@ picks one).
 - iReal Pro's forum's threads its sitemaps name are found by their names alone (`search.search_ireal_threads`), with
   no request: a thread is read only by the Fetch the owner presses on its line, a lookup with its `[ireal]` pick
   (`test_web_app.py::test_the_search_gives_irealpros_threads_known_by_their_names_alone_guessed_by_the_query`).
-- The exceptions are YouTube's first video for a search, under YouTube's exception below, and LaCuerda, which is always
+- The exceptions are YouTube's first three videos for a search, under YouTube's exception below, and LaCuerda, which is always
   asked (lacuerda_search.py; the owner's choice of 2026-12-28, An interactive lookup above):
   - as a queued job at the lookup pace (`caracole lacuerda --search`), for what the query wants
     (`lacuerda_search.wanted`): the page of an artist it lists whom the query names and caracole hasn't read, all of
@@ -774,7 +774,7 @@ picks one).
 #### The one exception is YouTube
 
 - The one exception is YouTube, the owner's explicit choice for their own songs (a handful a night at first; up to 25
-  since 2026-11-27, the budget's 50 runs): its robots.txt closes `/results` and `/youtubei/` to crawlers, and yt-dlp
+  since 2026-11-27 and 50 since 2027-01-01, the budget's 100 runs): its robots.txt closes `/results` and `/youtubei/` to crawlers, and yt-dlp
   uses both, against its terms too.
 - Provider `youtube` (youtube.py) is the one place caracole runs yt-dlp, and only on these terms, for:
   - a song with no human sheet (`todo.songs_to_buy`);
@@ -784,25 +784,30 @@ picks one).
     for all songs" and, asked whether from a YouTube video too, "I want that for both ways. The new sheet would
     indeed live besides it as auto chords"): the auto sheet beside the human one, which stays the song's sheet. Until
     that day only a song with no human sheet and no purchase linked. Nothing caracole does by itself is widened by
-    it: the nightly step, the phone's own pass and a search's suggested video keep their terms; `youtube_sheet.py`);
-  - or the first video of a search on the served library page, the owner's explicit choice of 2026-10-29
-    (`youtube_search.py`, `caracole youtube --search`, a queued job, never `caracole get`):
-    - metadata alone (`ytsearch1:`, `--flat-playlist --dump-single-json`, the query after `--`, `make_youtube`'s
+    it: the nightly step and the phone's own pass keep their terms, and a search's videos are
+    only shown; `youtube_sheet.py`);
+  - or the first three videos of a search on the served library page, the owner's explicit choice of 2027-01-01 ("When
+    searching for a song. If online, search for the top 3 YouTube videos based on the title. Double YouTube limits for
+    this. The idea behind this is to not need to exit caracole when wanting to find a song."); the first alone, by
+    their choice of 2026-10-29, until then (`youtube_search.py`, `caracole youtube --search`, a queued job, never
+    `caracole get`):
+    - one run, metadata alone (`ytsearch3:`, `--flat-playlist --dump-single-json`, the query after `--`, `make_youtube`'s
       pauses and lock);
-    - its thumbnail from `i.ytimg.com/vi/<id>/hqdefault.jpg` (a `PoliteClient` of provider `ytimg`, right after the
-      search with no pause, one request, cached forever, its own cooldown and alert, so that a block of either never
+    - each one's thumbnail from `i.ytimg.com/vi/<id>/hqdefault.jpg` (a `PoliteClient` of provider `ytimg`, right after the
+      search with no pause, one request a video, cached forever, its own cooldown and alert, so that a block of either never
       cools the other, kept in `cache_dir` once `checked_jpeg` reads a JPEG);
-    - only for a query with no sheet on the sites;
-    - a query once in 30 days (kv `youtube-search:<key>`, which keeps the video for the page);
-    - at most `SEARCHES_PER_HOUR` (10) an hour (`events`, runs named `youtube-search:`);
+    - for a song's name, whatever sheets the sites have (only where they had none until 2027-01-01), never for an
+      artist's (`names_an_artist`);
+    - a query once in 30 days (kv `youtube-search:<key>`, which keeps the videos for the page);
+    - at most `SEARCHES_PER_HOUR` (20; 10 until 2027-01-01) an hour (`events`, runs named `youtube-search:`);
     - none while YouTube cools down, none of a query that failed within the hour, none for the hour once three did;
-    - on the phone the same, on its own records, and none sent by itself on a metered network (the gate's `off`,
-      "waiting for Wi-Fi", the network checked again before the run): a search's suggested video goes on an
-      unmetered network alone;
+    - on the phone, on its own records, the first video alone still, only for a query with no sheet on the sites, and
+      none sent by itself on a metered network (the gate's `off`, "waiting for Wi-Fi", the network checked again
+      before the run), until its side follows (the owner's "If online": any network);
   - or the metadata of a video pasted into that box, the owner's explicit choice of 2026-10-29
     (`caracole youtube --video`, `youtube_search.read_video`):
     - `--skip-download --flat-playlist --dump-single-json` of the video's plain address after `--`, never a download;
-    - under the same gate keyed `video:<id>`, the hour's 10 shared with the searches;
+    - under the same gate keyed `video:<id>`, the hour's 20 shared with the searches;
     - its thumbnail as theirs.
 - And only where auto-chords can make chords of it (`youtube_fetch.route_problem`: the packages, both model files,
   yt-dlp; the default package never runs it).
@@ -820,8 +825,8 @@ picks one).
   - a bot check, an HTTP 429 or 403, a rate limit or a captcha is `ProviderBlocked`, honoured like any block
     (tests/test_youtube.py).
 - The debug build's YouTube bench (android/README.md, "The YouTube bench"), a few songs by hand on the owner's phone,
-  keeps these terms on the phone's records, but for one: its cap of YouTube's budget (50 yt-dlp runs in any 24 hours,
-  6 before 2026-11-27) is lifted while the feature is developed, the owner's choice of 2026-11-27 ("ignore the run
+  keeps these terms on the phone's records, but for one: its cap of YouTube's budget (100 yt-dlp runs in any 24 hours,
+  50 before 2027-01-01, 6 before 2026-11-27) is lifted while the feature is developed, the owner's choice of 2026-11-27 ("ignore the run
   limits while developing this feature. as connection is patchy"; `DbLedger.DAY_CAP_LIFTED`, `false` puts it back):
   the run count alone, every run still reserved, counted and reported; the pause, one run and one session at a time, a
   block and its cooldown, no retry, the provider's switch, the gate's hosts and three songs a session stay. Nothing
@@ -842,7 +847,7 @@ picks one).
   a video pasted, shared or named on a card (`YouTubeRoutes`, `YouTubeSheetRunner`), on any network, but by the
   automatic pass below.
 - The phone takes audio by itself ("automatic is okay"; and of its default: "1. yes and allow that setting"): at most
-  the provider's budget (50) of yt-dlp runs in any 24 hours, every run of the phone's counted (`DayBudget`: `events`
+  the provider's budget (100) of yt-dlp runs in any 24 hours, every run of the phone's counted (`DayBudget`: `events`
   and the runs reserved before their gate opens, the bench's too, as one set); only on an unmetered network, checked
   before each run (`YouTubeSearchRunner.METERED`, "waiting for Wi-Fi", after its pauses too, the song left noted;
   the job then ends, its later stages skipped in those words, no lyrics site asked: `StagedSheet.stopAfter`), and

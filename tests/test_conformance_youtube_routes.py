@@ -11,7 +11,7 @@ Y2.5; ``WebReplay.youtubeRoutes``).
   Lake's with a human sheet, an ignored one, one with audio of its own, one whose audio is a video's (its
   ``youtube:`` record), one with a video pasted under ``[youtube]``; a video read this month with its thumbnail, a
   video YouTube wouldn't give, a thumbnail kept that is no JPEG. ``cooling``: YouTube cooling down after a block.
-  ``spent``: the hour's 10 searches and reads of YouTube spent (``events``). ``failed``: a video's read and a query's
+  ``spent``: the hour's 20 searches and reads of YouTube spent (``events``). ``failed``: a video's read and a query's
   search failed within the hour.
 - ``{"fn": "POST /youtube" | "POST /request" | "POST /youtube/video" | "POST /youtube/search", "scene", "case",
   "form": [[name, value], ...], "json", "problem", "full", "twice", "out"}``: the form posted to a fresh queue that runs nothing (``full``: one that
@@ -29,8 +29,8 @@ Y2.5; ``WebReplay.youtubeRoutes``).
 - ``{"fn": "GET /youtube/thumb/", "scene", "case", "name", "out": {status, headers, sha256}}``: ``thumbnail``'s
   answer (its body's SHA-256), or its 404's ``body``.
 - ``{"fn": "GET /api/search", "scene", "case", "q", "problem", "out": {status, youtube, names, order}}``: what
-  /api/search says of YouTube's first video for ``q`` (``youtube``, search_routes._youtube_suggestion, caracole
-  serve's search of YouTube on) and the names it reads with that video (``names``), over the scene's library and the
+  /api/search says of YouTube's videos for ``q`` (``youtube``, search_routes._youtube_videos, each video with the
+  ``names`` read from it, caracole serve's search of YouTube on) and the names it reads with the first (``names``), over the scene's library and the
   queries searched this month (``SEARCHED``), the gate read at ``NOW``. ``POST /youtube/search`` records are the
   posts' above (``search_youtube``).
 
@@ -77,7 +77,7 @@ def _gate_at() -> Iterator[None]:
     video, query = youtube_search.video_gate, youtube_search.gate
     with mock.patch.object(youtube_search, "video_gate", lambda cfg, conn, vid, now: video(cfg, conn, vid, NOW)), \
             mock.patch.object(youtube_search, "gate",
-                              lambda cfg, conn, q, *, on_screen, now: query(cfg, conn, q, on_screen=on_screen, now=NOW)):
+                              lambda cfg, conn, q, *, artist, now: query(cfg, conn, q, artist=artist, now=NOW)):
         yield
 
 
@@ -97,8 +97,8 @@ def _read(vid: str, title: str, channel: str, *, thumb: bool, days: int = 3) -> 
     from caracole import stamps
     return (youtube_search.KV_PREFIX + youtube_search.video_key(vid),
             json.dumps({"at": stamps.stamp(NOW - timedelta(days=days)),
-                        "video": {"id": vid, "title": title, "channel": channel, "duration": 222.0,
-                                  "url": WATCH.format(vid)}, "thumb": thumb}, ensure_ascii=False))
+                        "videos": [{"id": vid, "title": title, "channel": channel, "duration": 222.0,
+                                    "url": WATCH.format(vid), "thumb": thumb}]}, ensure_ascii=False))
 
 
 def _fixture(w: World, scene: str) -> dict[str, Any]:
@@ -139,13 +139,16 @@ def library(tmp: Path, scene: str = "library") -> tuple[World, dict[str, Any]]:
                        _read(NOT_JPEG, "Somebody - Something", "Somebody", thumb=True),
                        _read(SHEETED, "Calla Lake - River Road (Live)", "Calla Lake", thumb=False),
                        (youtube_search.KV_PREFIX + youtube_search.video_key(WONT),
-                        json.dumps({"at": "2026-11-26T10:00:00Z", "video": None,
+                        json.dumps({"at": "2026-11-26T10:00:00Z", "videos": [],
                                     "unavailable": f"[youtube] {WONT}: Private video"}))):
         db.kv_set(w.conn, key, value)
-    for query, video, thumb in SEARCHED:
+    for query, *videos in SEARCHED:
         db.kv_set(w.conn, youtube_search.KV_PREFIX + youtube_search.query_key(query),
-                  json.dumps({"at": "2026-11-25T09:00:00Z", "query": query, "video": video, "thumb": thumb},
+                  json.dumps({"at": "2026-11-25T09:00:00Z", "query": query, "videos": videos},
                              ensure_ascii=False))
+    for n, song in enumerate(("vino-tinto", "como-camaron", "la-raja-de-tu-falda")):  # an artist UG's index has
+        w.conn.execute("INSERT INTO ug_index (tab_id, artist_key, song_key, type, sitemap, first_seen, path) "
+                       "VALUES (?, 'estopa', ?, 'chords', 's', ?, ?)", (900 + n, song, STAMP, f"estopa/{song}-chords-{900 + n}"))
     thumbs = w.cfg.cache_dir / youtube_search.THUMBS
     thumbs.mkdir(parents=True)
     (thumbs / f"{READ}.jpg").write_bytes(JPEG)
@@ -153,18 +156,22 @@ def library(tmp: Path, scene: str = "library") -> tuple[World, dict[str, Any]]:
     return w, {t: s.id for t, s in songs.items()}
 
 
-def _video(vid: str, title: str, channel: str, duration: float | None = 222.0) -> dict[str, Any]:
-    return {"id": vid, "title": title, "channel": channel, "duration": duration, "url": WATCH.format(vid)}
+def _video(vid: str, title: str, channel: str, duration: float | None = 222.0, *, thumb: bool = False) -> dict[str, Any]:
+    return {"id": vid, "title": title, "channel": channel, "duration": duration, "url": WATCH.format(vid), "thumb": thumb}
 
 
-# The queries searched this month (a query, YouTube's first video for it or none, its thumbnail kept): /api/search's
-# ``youtube`` found or none, and ``names`` read with the video's title and channel.
+# The queries searched this month, each with YouTube's videos for it (none, for nothing found): /api/search's
+# ``youtube`` found or none, each video's own ``names``, and the query's, read with the first's title and channel.
 SEARCHED = [
-    ("silvana estrada que problema", _video(READ, "Silvana Estrada — Qué Problema (Visualizer)", "Silvana Estrada"),
-     True),
-    ("creep", _video("RadioCreep1", "Creep", "Radiohead - Topic", 239.0), False),
-    ("radiohead nothing here", None, False),
-    ("una cancion sin nombre", _video("NoNameVid01", "", "", None), False),
+    ("silvana estrada que problema",
+     _video(READ, "Silvana Estrada — Qué Problema (Visualizer)", "Silvana Estrada", thumb=True),
+     _video("SilvanaLive", "Silvana Estrada - Qué Problema (En Vivo)", "Silvana Estrada", 221.0),
+     _video("SilvanaText", "Qué Problema - Silvana Estrada (Letra)", "Letras con alma", 207.0)),
+    ("creep", _video("RadioCreep1", "Creep", "Radiohead - Topic", 239.0),
+     _video("OtherCreep2", "Stone Temple Pilots - Creep (Official Video)", "Stone Temple Pilots", 333.0)),
+    ("calla lake river road", _video(SHEETED, "Calla Lake - River Road (Live)", "Calla Lake")),
+    ("radiohead nothing here",),
+    ("una cancion sin nombre", _video("NoNameVid01", "", "", None)),
 ]
 
 
@@ -360,7 +367,9 @@ def records(tmp: Path) -> list[dict[str, Any]]:
         ("searched this month: the video's channel names the song's artist", "creep", {}),
         ("searched this month, nothing found", "Radiohead nothing here", {}),
         ("searched this month, a video of no title or channel", "una cancion sin nombre", {}),
-        ("a song of the library by its title: a sheet on the screen", "Calla Lake River Road", {}),
+        ("a song of the library with a sheet: its videos all the same", "Calla Lake River Road", {}),
+        ("an artist the sites have: none looked for", "Estopa", {}),
+        ("a song of an artist the sites have", "Estopa Vino tinto", {}),
         ("a song of the library with no sheet, by its title", "Vikingos veganos", {}),
         ("an artist of the library", "Nick Cani", {}),
         ("a video's link: no query", WATCH.format(FRESH), {}),
@@ -374,7 +383,8 @@ def records(tmp: Path) -> list[dict[str, Any]]:
         ("its words spaced otherwise", [("q", "  una\tCANCIÓN   nueva ")], {}),
         ("searched this month", [("q", "creep")], {}),
         ("searched this month, nothing found", [("q", "radiohead nothing here")], {}),
-        ("a sheet on the screen", [("q", "Calla Lake River Road")], {}),
+        ("an artist's name", [("q", "Estopa")], {}),
+        ("a song the sites have", [("q", "Estopa Vino tinto")], {}),
         ("no word", [("q", "!!! ...")], {}),
         ("no query", [("q", "   ")], {}),
         ("a query too long", [("q", "x" * 201)], {}),
@@ -398,7 +408,7 @@ def records(tmp: Path) -> list[dict[str, Any]]:
         elif setup == "spent":
             w.conn.executemany("INSERT INTO events (run, at, provider, url, status, decision) VALUES (?, ?, 'youtube', ?, "
                                "NULL, 'ok')", [(f"youtube-search:2026-11-27T11:{n:02d}:00Z", f"2026-11-27T11:{n:02d}:00Z",
-                                                WATCH.format(READ)) for n in range(10)])
+                                                WATCH.format(READ)) for n in range(20)])
         else:
             youtube_search.record_failure(w.conn, youtube_search.video_key(FRESH), NOW, "yt-dlp: boom")
             youtube_search.record_failure(w.conn, youtube_search.query_key("Una canción nueva"), NOW, "yt-dlp: bang")
@@ -459,18 +469,23 @@ def test_the_routes_come_to_what_they_say(made):
     assert fresh["state"] == "auto" and fresh["key"] == youtube_search.query_key("Una canción nueva")
     silvana = by[("GET /api/search", "library",
                   "searched this month, its thumbnail kept: the video names its artist")]
-    assert silvana["youtube"]["video"]["thumb"] == f"/youtube/thumb/{READ}.jpg"
+    videos = silvana["youtube"]["videos"]
+    assert [v["thumb"] for v in videos] == [f"/youtube/thumb/{READ}.jpg", None, None]
+    assert videos[0]["names"] == {"artist": "Silvana Estrada", "title": "Qué Problema"}
     assert silvana["names"] == {"artist": "Silvana Estrada", "title": "que problema"}
     assert by[("GET /api/search", "library", "searched this month: the video's channel names the song's artist")][
         "names"] == {"artist": "Radiohead", "title": "creep"}
-    assert by[("GET /api/search", "library", "a song of the library by its title: a sheet on the screen")][
-        "youtube"] is None
+    for case, state in (("a song of the library with a sheet: its videos all the same", "found"),
+                        ("a song of an artist the sites have", "auto")):
+        assert by[("GET /api/search", "library", case)]["youtube"]["state"] == state, case
+    assert by[("GET /api/search", "library", "an artist the sites have: none looked for")]["youtube"] is None
     assert by[("GET /api/search", "library", "no sheet from a video here")]["youtube"] is None
     assert by[("GET /api/search", "cooling", "a query never searched")]["youtube"]["state"] == "spent"
     assert by[("GET /api/search", "spent", "a query never searched")]["youtube"]["state"] == "spent"
     assert by[("POST /youtube/search", "library", "a query never searched")]["status"] == 202
     assert by[("POST /youtube/search", "library", "searched this month")]["status"] == 409
-    assert by[("POST /youtube/search", "library", "a sheet on the screen")]["status"] == 409
+    assert by[("POST /youtube/search", "library", "an artist's name")]["status"] == 409
+    assert by[("POST /youtube/search", "library", "a song the sites have")]["status"] == 202
     assert by[("POST /youtube/search", "library", "no query")]["status"] == 400
     assert by[("POST /youtube/search", "cooling", "a query never searched")]["status"] == 429
     assert by[("POST /youtube/search", "spent", "a query never searched")]["status"] == 429

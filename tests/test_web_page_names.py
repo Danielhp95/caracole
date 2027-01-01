@@ -1,8 +1,7 @@
 """The names each page fills in for a text, in a real browser: every path reads them on the server (song_names.py) and
 no page splits a text itself, so the same text gives the same artist and title wherever it is typed or pasted.
 
-The paths: the library page's request form, filled in from a query; its Make the sheet, from the YouTube video
-suggested for the query; a pasted YouTube link's panel, from the video's
+The paths: the library page's request form, filled in from a query, and from the YouTube video picked in it; a pasted YouTube link's panel, from the video's
 title and channel. A real ``caracole serve`` serves the page (test_web_page_youtube.py's: its queue a FakeSheet that
 answers YouTube's searches and video reads with the video a test sets).
 """
@@ -28,7 +27,7 @@ pytestmark = CHROMIUM_MARKS  # every test here drives the pages in Chromium
 
 PANEL = "document.querySelector('#found .link-panel')"
 PANEL_FIELDS = f"['artist', 'title'].map((n) => {PANEL}.querySelector(`input[name=${{n}}]`).value)"
-YOUTUBE_FOUND = "document.querySelector('#found .youtube-found')"  # the line that says YouTube has a video for it
+YOUTUBE_FOUND = "document.querySelector('#found button[aria-pressed=true]')"  # the video picked, as nothing was found
 ESTOPA_VIDEO = {"id": "Wq3F0vFeYbU", "title": "Estopa - Como Camarón [Videoclip Oficial] HD", "channel": "EstopaVEVO",
                 "duration": 214.0}
 CREEP_VIDEO = {"id": "XFkzRNyygfk", "title": "Creep", "channel": "Radiohead - Topic", "duration": 238.0}
@@ -40,8 +39,8 @@ def same(expression: str, names: list[str]) -> str:
 
 
 def on_the_library_page(page, base, query, names, *, video=False):
-    """``query`` searched on the library page: its request form filled in with ``names`` (once the YouTube video
-    found for it is said, with ``video``)."""
+    """``query`` searched on the library page: its request form filled in with ``names`` (once the first
+    YouTube video found for it is picked, with ``video``)."""
     page.open(base)
     search(page, query)
     shown = f"{answer_to(query)} && {YOUTUBE_FOUND} !== null" if video else answer_to(query)
@@ -66,31 +65,22 @@ def test_artist_dash_title_with_any_dash_fills_the_form_alike(live, sheet, brows
     assert not [p for p, _ in posted if p in ("/request", "/lookup")]  # filled in, for you to check: nothing sent
 
 
-def test_the_video_suggested_for_a_query_gives_the_same_names_everywhere(live, sheet, browser):  # noqa: F811
-    # The owner's "silvana estrada que problema" with no index at all: YouTube's first video is her own upload, whose
-    # channel names her, so every path fills her in, as the channel writes her name, and the rest as the title.
+def test_the_video_found_for_a_query_gives_the_same_names_as_its_link_pasted(live, sheet, browser):  # noqa: F811
+    # The owner's "silvana estrada que problema" with no index at all: YouTube's first video is her own upload, picked
+    # in the form, open by itself as nothing was found: her name and the title, as the video writes them.
     base, posted = live
-    sheet.example = SILVANA_VIDEO
-    query, names = "silvana estrada que problema", ["Silvana Estrada", "que problema"]
-    on_the_library_page(browser, base, query, names, video=True)
-    # The form, open by itself as nothing was found, the video picked in it.
-    assert browser.wait("document.getElementById('request-box').open && "
-                        "!!document.querySelector('form.request-form .yt-picked')")
-    assert browser.js(REQUEST_FIELDS) == names
-    # "creep", whose video is Radiohead's "Creep" from "Radiohead - Topic": the video is the query's song.
-    sheet.example = CREEP_VIDEO
-    on_the_library_page(browser, base, "creep", ["Radiohead", "creep"], video=True)
-    assert browser.wait("document.getElementById('request-box').open && "
-                        "!!document.querySelector('form.request-form .yt-picked')")
-    assert browser.js(REQUEST_FIELDS) == ["Radiohead", "creep"]
-    pasted(browser, base, CREEP_VIDEO["id"], ["Radiohead", "Creep"])  # its link pasted: the video's own names
+    for video, query, names in ((SILVANA_VIDEO, "silvana estrada que problema", ["Silvana Estrada", "Qué Problema"]),
+                                (CREEP_VIDEO, "creep", ["Radiohead", "Creep"])):  # from "Radiohead - Topic"
+        sheet.examples = [video]
+        on_the_library_page(browser, base, query, names, video=True)
+        pasted(browser, base, video["id"], names)
     assert not [p for p, _ in posted if p in ("/request", "/lookup")]
 
 
 def test_a_videos_title_pasted_as_its_link_or_typed_gives_the_same_names(live, sheet, browser):  # noqa: F811
     # The owner's Estopa video: its link pasted, or its title typed into the box.
     base, posted = live
-    sheet.example = ESTOPA_VIDEO
+    sheet.examples = [ESTOPA_VIDEO]
     names = ["Estopa", "Como Camarón"]
     pasted(browser, base, ESTOPA_VIDEO["id"], names)
     on_the_library_page(browser, base, ESTOPA_VIDEO["title"], names)
@@ -100,7 +90,7 @@ def test_a_fans_song_dash_band_turns_round_everywhere_once_the_band_is_known(abl
     # The owner's "Somos vikingos veganos - Hyperfanes" from kintanedu, once an index knows Hyperfanes.
     base, posted = live
     sites(able, ug=[("hyperfanes", f"song-{i}", 1) for i in range(5)])
-    sheet.example = VIKINGOS_VIDEO
+    sheet.examples = [VIKINGOS_VIDEO]
     names = ["Hyperfanes", "Somos vikingos veganos"]
     pasted(browser, base, VIKINGOS, names)
     on_the_library_page(browser, base, VIKINGOS_VIDEO["title"], names)

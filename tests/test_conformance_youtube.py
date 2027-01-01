@@ -52,8 +52,8 @@ youtube.json (no budget, pause or switch: config/config.json holds ``youtube``'s
 - ``fetch``: youtube_fetch.py's ``recheck_after_days`` (``RECHECK_AFTER``), ``give_up_after`` (``GIVE_UP_AFTER``),
   ``audio_folder`` (``AUDIO_FOLDER``, the downloads' folder under the cache) and ``part_prefix`` (``_PART_PREFIX``, a
   download's own folder there until its file is in place);
-- ``search``: youtube_search.py's ``searches_per_hour``, ``results`` (``RESULTS``, the count of a search's suggested
-  video, ``ytsearch1:``; ``search_results`` above is a sheet's search's), ``asked_for_days`` (``ASKED_FOR``, the 30
+- ``search``: youtube_search.py's ``searches_per_hour``, ``results`` (``RESULTS``, the count of a search's videos,
+  ``ytsearch3:``; ``search_results`` above is a sheet's search's), ``asked_for_days`` (``ASKED_FOR``, the 30
   days), ``failed_for_seconds`` (``FAILED_FOR``) and ``failures_pause``;
 - ``gate``: the phone's gate (``PHONE_GATE``, which the computer never reads: it has no gate): ``names``, and a name
   under one of ``suffixes``, on ``port`` by CONNECT; ``apart``, allowed and reported apart; ``refused``, by name in
@@ -155,15 +155,17 @@ CHOOSE_KEY = ("of the videos that fit, the least of (tier, -title, closeness, -o
               "unwanted or not the song's own variant, else 0; title exact or alone; closeness 0 to 3 (3 with no "
               "length); official 3 the artist's Topic channel, 2 official audio, 1 the artist's own channel or an "
               "official video, else 0; rank the search's order")
-GATE_ORDER = ("a search's gate: no word in the query (query_key empty), a sheet on the screen or the route off: "
-              "none; then found or none (a record of the key within asked_for_days: its video an object, found), "
+GATE_ORDER = ("a search's gate: no word in the query (query_key empty), a query that names an artist or the "
+              "route off: none; then found or none (a record of the key within asked_for_days whose videos are a list: "
+              "found with one that is an object; a record with no such list is no record), "
               "spent while cooling (cooling_why), spent with searches_per_hour runs named run… of the last hour in "
               "events (spent_why), failed (own_failed_why, else failures_why once failures_pause did within "
               "failed_for_seconds), else auto; a video's gate the same of video_key + its id, off (off_why) where "
               "YouTube is turned off")
-ON_SCREEN = ("a sheet on the screen: a song of your library scored strong or more not by its artist alone, a song "
-             "of UG's index strong or more, an artist either index names whole (not part) strong or more, or a "
-             "LaCuerda song strong or more with a sheet")
+NAMES_AN_ARTIST = ("whether a query names an artist, whose songs the sites list, so that no video is looked for: never "
+                   "with a song of your library scored strong or more not by its artist alone; else, where UG's index "
+                   "leads with an artist, one scored strong or more; else, where LaCuerda leads (search.lacuerda_leads), "
+                   "no song of LaCuerda's scored strong or more not by its artist alone")
 RECORD_FIELDS = ["video", "source", "audio", "downloaded_at", "query", "skip", "error", "error_at", "unusable",
                  "unusable_reason", "failures"]
 RECORD_RULE = ("kv prefix + song id, json.dumps' text of fields in this order, then missing_at when it is set; read "
@@ -189,7 +191,8 @@ def _template(what: str) -> list[str]:
 VIDEO_CMD_WORDS = ("NOT_A_VIDEO", "ASKING", "SEARCHED_VIDEO", "WONT_GIVE", "NOT_SEARCHED", "TRY_LATER", "TURNED_BACK",
                    "NO_RUNS", "YTDLP_FAILED", "VIDEO_DONE", "RUNS_ALERT", "THUMB_OFF", "THUMB_COOLING", "THUMB_KEPT",
                    "THUMB_NONE", "THUMB_BLOCKED", "THUMB_SPENT", "THUMB_FAILED", "THUMBS_ALERT")
-SEARCH_CMD_WORDS = ("QUOTED", "NO_WORD", "NO_SHEETS_HERE", "NOTHING_TO_SEARCH", "SEARCHED", "NONE_LATELY", "NONE_NOW")
+SEARCH_CMD_WORDS = ("QUOTED", "NO_WORD", "NO_SHEETS_HERE", "NOTHING_TO_SEARCH", "SEARCHED", "NONE_LATELY", "NONE_NOW",
+                    "FOUND_LINE", "VIDEO_ONE", "VIDEO_MANY", "THUMBS_SOME")
 
 
 # Why a video is refused (youtube.py ``_refusal``), its ``{placeholders}`` filled as they are there
@@ -288,7 +291,7 @@ def youtube_json() -> str:
                    "own_failed_why": youtube_search.OWN_FAILED_WHY,
                    "failures_why": youtube_search.FAILURES_WHY, "off_why": youtube_fetch.OFF_REASON,
                    "thumb_route": youtube_search.THUMB_ROUTE, "strong": STRONG, "order": GATE_ORDER,
-                   "on_screen": ON_SCREEN},
+                   "names_an_artist": NAMES_AN_ARTIST},
         "record": {"prefix": youtube_fetch.RECORD_PREFIX, "fields": RECORD_FIELDS, "rule": RECORD_RULE},
         "thumb": {"provider": youtube_search.THUMBS_PROVIDER, "url": youtube_search.THUMB_URL,
                   "folder": youtube_search.THUMBS, "name": youtube_search.THUMB_NAME,
@@ -346,15 +349,15 @@ def fill(template: list[str], given: dict) -> list[str]:
 
 PHONE_CASES = [
     ("search", "ytsearch8:Radiohead Creep", None),
-    ("search", "ytsearch1:--exec rm -rf ~ Creep", None),  # the query is never an option
+    ("search", "ytsearch3:--exec rm -rf ~ Creep", None),  # the query is never an option
     ("search", "ytsearch8:宋冬野 斑马斑马", None),
     ("video", watch_url(ID), None),
     ("download", watch_url(ID), "/data/user/0/io.github.danielhp95.caracole/cache/youtube/.part-12-abc"),
     ("download", watch_url(ID), "/data/user/0/io.github.danielhp95.caracole/cache/youtube/.part-12-abc/"),
     ("download", watch_url(ID), "/data/x//y///"),
     # Placeholders in what a song's name gives: sent as they are, never filled.
-    ("search", "ytsearch1:<proxy> <into> <qjs> <cache_dir> <target>", None),
-    ("search", "ytsearch1:<proxy><proxy>", None),
+    ("search", "ytsearch3:<proxy> <into> <qjs> <cache_dir> <target>", None),
+    ("search", "ytsearch3:<proxy><proxy>", None),
 ]
 REFUSED = [
     ("video", "https://www.youtube.com/watch?v=short", None),
@@ -527,7 +530,7 @@ OFF_THE_LINE = [  # an out of date's words off the ERROR line: a warning, a -v l
     VERBOSE + "\n" + NO_FORMAT,
     VERBOSE + "\nERROR: unable to download video data: <urlopen error [Errno 104] Connection reset by peer>",
     # -v echoes the command line, the target in it: no [debug] line is read.
-    "[debug] Command-line config: ['-v', '--', 'ytsearch1:captcha not a bot Video unavailable']\n"
+    "[debug] Command-line config: ['-v', '--', 'ytsearch3:captcha not a bot Video unavailable']\n"
     "ERROR: Unable to download API page: [Errno -3] Temporary failure in name resolution",
 ]
 FIRST = [  # blocked and unavailable come first, anywhere in stderr
@@ -1201,7 +1204,13 @@ NOW = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 Q = "Radiohead Creep"
 QK = youtube_search.query_key(Q)
 VK = youtube_search.video_key(ID)
-FOUND = {"id": ID, "title": "Creep", "channel": "Radiohead - Topic", "duration": 239.0, "url": watch_url(ID)}
+VIDEO = {"id": ID, "title": "Creep", "channel": "Radiohead - Topic", "duration": 239.0, "url": watch_url(ID)}
+FOUND = {**VIDEO, "thumb": False}
+KEPT = {**FOUND, "thumb": True}  # its thumbnail kept
+COVER = {"id": "CoverVideo2", "title": "Creep (cover)", "channel": "Somebody", "duration": None,
+         "url": watch_url("CoverVideo2"), "thumb": False}
+LIVE = {"id": "LiveAtVideo", "title": "Radiohead - Creep (Live)", "channel": "Radiohead", "duration": 262.0,
+        "url": watch_url("LiveAtVideo"), "thumb": True}
 
 
 def _at(**ago) -> str:
@@ -1211,9 +1220,9 @@ def _at(**ago) -> str:
     return stamps.stamp(NOW - timedelta(**ago))
 
 
-def _searched(key: str, video, thumb=False, **ago) -> dict:
-    return {youtube_search.KV_PREFIX + key: json.dumps({"at": _at(**ago), "query": Q, "video": video,
-                                                        "thumb": thumb}, ensure_ascii=False)}
+def _searched(key: str, *videos, **ago) -> dict:
+    return {youtube_search.KV_PREFIX + key: json.dumps({"at": _at(**ago), "query": Q, "videos": list(videos)},
+                                                       ensure_ascii=False)}
 
 
 def _failed(**entries) -> dict:
@@ -1228,43 +1237,51 @@ def _cooling(**ago) -> dict:
     return {"block": _at(**ago)}
 
 
-# (name, what, the query or the video's id, on_screen, route on, kv, events, extra)
+# (name, what, the query or the video's id, whether it names an artist, route on, kv, events, extra)
 GATE_SCENES = [
     ("fresh", "gate", Q, False, True, {}, [], {}),
     ("no word", "gate", "!!! ...", False, True, {}, [], {}),
     ("empty", "gate", "", False, True, {}, [], {}),
-    ("on screen", "gate", Q, True, True, {}, [], {}),
+    ("an artist's name", "gate", Q, True, True, {}, [], {}),
     ("route off", "gate", Q, False, False, {}, [], {}),
     ("found", "gate", Q, False, True, _searched(QK, FOUND, days=10), [], {}),
-    ("found with its thumbnail", "gate", Q, False, True, _searched(QK, FOUND, True, days=10), [], {}),
-    ("none", "gate", Q, False, True, _searched(QK, None, days=1), [], {}),
+    ("found with its thumbnail", "gate", Q, False, True, _searched(QK, KEPT, days=10), [], {}),
+    ("found, three videos, one thumbnail kept", "gate", Q, False, True,
+     _searched(QK, FOUND, COVER, LIVE, days=10), [], {}),
+    ("none", "gate", Q, False, True, _searched(QK, days=1), [], {}),
     ("30 days ago to the second", "gate", Q, False, True, _searched(QK, FOUND, days=30), [], {}),
     ("30 days and a second ago", "gate", Q, False, True, _searched(QK, FOUND, days=30, seconds=1), [], {}),
     ("an unreadable time", "gate", Q, False, True,
-     {youtube_search.KV_PREFIX + QK: json.dumps({"at": "garbage", "video": FOUND})}, [], {}),
+     {youtube_search.KV_PREFIX + QK: json.dumps({"at": "garbage", "videos": [FOUND]})}, [], {}),
     ("a record that isn't an object", "gate", Q, False, True, {youtube_search.KV_PREFIX + QK: "[1, 2]"}, [], {}),
     ("a video that isn't an object", "gate", Q, False, True,
-     {youtube_search.KV_PREFIX + QK: json.dumps({"at": _at(days=1), "video": "x"})}, [], {}),
+     {youtube_search.KV_PREFIX + QK: json.dumps({"at": _at(days=1), "videos": ["x"]})}, [], {}),
+    ("a video that isn't an object beside one that is", "gate", Q, False, True,
+     {youtube_search.KV_PREFIX + QK: json.dumps({"at": _at(days=1), "videos": ["x", FOUND]})}, [], {}),
+    ("videos that aren't a list", "gate", Q, False, True,
+     {youtube_search.KV_PREFIX + QK: json.dumps({"at": _at(days=1), "videos": "x"})}, [], {}),
+    ("a record of before 2027, its one video: searched again", "gate", Q, False, True,
+     {youtube_search.KV_PREFIX + QK: json.dumps({"at": _at(days=1), "video": VIDEO, "thumb": True})}, [], {}),
     ("the words in another order", "gate", "creep  RADIOHEAD", False, True, _searched(QK, FOUND, days=2), [], {}),
     ("cooling", "gate", Q, False, True, {}, [], _cooling(hours=1)),
     ("found while cooling", "gate", Q, False, True, _searched(QK, FOUND, days=2), [], _cooling(hours=1)),
     ("a cooldown over", "gate", Q, False, True, {}, [], _cooling(days=3)),
     ("a cooldown over a second ago", "gate", Q, False, True, {}, [], _cooling(hours=26, seconds=1)),
     ("a cooldown over in a second", "gate", Q, False, True, {}, [], _cooling(hours=26, seconds=-1)),
-    ("the hour's 10", "gate", Q, False, True, {}, _runs(10), {}),
-    ("9 runs", "gate", Q, False, True, {}, _runs(9), {}),
+    ("the hour's 20", "gate", Q, False, True, {}, _runs(20), {}),
+    ("19 runs", "gate", Q, False, True, {}, _runs(19), {}),
     ("one run of 12 events", "gate", Q, False, True, {}, _runs(1, each=12), {}),
-    ("10 an hour ago to the second", "gate", Q, False, True, {}, _runs(10, minutes=60), {}),
-    ("10 an hour and a minute ago", "gate", Q, False, True, {}, _runs(10, minutes=61), {}),
-    ("10 of other runs", "gate", Q, False, True, {}, _runs(10, run="lookup:x"), {}),
-    ("10 of another provider", "gate", Q, False, True, {}, _runs(10, provider="ytimg"), {}),
-    ("a video's read among the hour's 10", "gate", Q, False, True, {},
-     _runs(9) + [[f"{youtube_search.RUN}{VK}:2026-11-26T11:50:00Z", _at(minutes=10), "youtube"]], {}),
-    ("a search among a video's hour's 10", "video", ID, False, True, {},
-     _runs(9, run=f"{youtube_search.RUN}{VK}:") + [[f"{youtube_search.RUN}2026-11-26T11:55:00Z", _at(minutes=5),
+    ("20 an hour ago to the second", "gate", Q, False, True, {}, _runs(20, minutes=60), {}),
+    ("20 an hour and a minute ago", "gate", Q, False, True, {}, _runs(20, minutes=61), {}),
+    ("20 of other runs", "gate", Q, False, True, {}, _runs(20, run="lookup:x"), {}),
+    ("20 of another provider", "gate", Q, False, True, {}, _runs(20, provider="ytimg"), {}),
+    ("a video's read among the hour's 20", "gate", Q, False, True, {},
+     _runs(19) + [[f"{youtube_search.RUN}{VK}:2026-11-26T11:50:00Z", _at(minutes=10), "youtube"]], {}),
+    ("a search among a video's hour's 20", "video", ID, False, True, {},
+     _runs(19, run=f"{youtube_search.RUN}{VK}:") + [[f"{youtube_search.RUN}2026-11-26T11:55:00Z", _at(minutes=5),
                                                      "youtube"]], {}),
     ("spent while failed", "gate", Q, False, True, _failed(**{QK: {"at": _at(minutes=5), "error": "boom"}}),
-     _runs(10), {}),
+     _runs(20), {}),
     ("its own failure", "gate", Q, False, True, _failed(**{QK: {"at": _at(minutes=10), "error": "boom"}}), [], {}),
     ("its failure an hour ago to the second", "gate", Q, False, True,
      _failed(**{QK: {"at": _at(hours=1), "error": "boom"}}), [], {}),
@@ -1291,12 +1308,12 @@ GATE_SCENES = [
      _searched(youtube_search.query_key("Guns N' Roses / AC/DC T.N.T."), FOUND, days=1), [], {}),
     ("video fresh", "video", ID, False, True, {}, [], {}),
     ("video off", "video", ID, False, False, _searched(VK, FOUND, days=1), [], {}),
-    ("video found", "video", ID, False, True, _searched(VK, FOUND, True, days=1), [], {}),
+    ("video found", "video", ID, False, True, _searched(VK, KEPT, days=1), [], {}),
     ("video unavailable", "video", ID, False, True,
-     {youtube_search.KV_PREFIX + VK: json.dumps({"at": _at(days=1), "video": None, "unavailable": "Private video"})},
+     {youtube_search.KV_PREFIX + VK: json.dumps({"at": _at(days=1), "videos": [], "unavailable": "Private video"})},
      [], {}),
     ("video cooling", "video", ID, False, True, {}, [], _cooling(minutes=30)),
-    ("video, the hour's 10", "video", ID, False, True, {}, _runs(10), {}),
+    ("video, the hour's 20", "video", ID, False, True, {}, _runs(20), {}),
     ("video failed", "video", ID, False, True, _failed(**{VK: {"at": _at(minutes=3), "error": "boom"}}), [], {}),
     ("video, three failed", "video", ID, False, True,
      _failed(a={"at": _at(minutes=1), "error": "x"}, b={"at": _at(minutes=2), "error": "y"},
@@ -1339,17 +1356,17 @@ def test_the_gate_corpus(tmp_path, monkeypatch):
     route = {"on": True}
     monkeypatch.setattr(youtube_fetch, "route_problem",
                         lambda cfg: None if route["on"] else "turned off ([providers.youtube] enabled = false)")
-    for n, (name, what, given, on_screen, on, kv, events, extra) in enumerate(GATE_SCENES):
+    for n, (name, what, given, artist, on, kv, events, extra) in enumerate(GATE_SCENES):
         conn = _scene_db(tmp_path, n, kv, events, extra)
         route["on"] = on
         if what == "gate":
-            got = youtube_search.gate(None, conn, given, on_screen=on_screen, now=NOW)
+            got = youtube_search.gate(None, conn, given, artist=artist, now=NOW)
             said = youtube_search.suggestion(got, given)
         else:
             got = youtube_search.video_gate(None, conn, given, NOW)
             said = None
         records.append({"fn": what, "scene": name, "now": youtube_search.stamps.stamp(NOW), "given": given,
-                        "on_screen": on_screen, "route": on, "kv": _kv_of(conn), "events": events,
+                        "artist": artist, "route": on, "kv": _kv_of(conn), "events": events,
                         "gate": _gate_out(got), "youtube": said})
         conn.close()
     for n, (key, error, before) in enumerate(FAILURES):
@@ -1359,55 +1376,65 @@ def test_the_gate_corpus(tmp_path, monkeypatch):
         records.append({"fn": "record_failure", "now": youtube_search.stamps.stamp(NOW), "kv": kv, "key": key,
                         "error": error, "after": db.kv_get(conn, youtube_search.FAILED_KEY)})
         conn.close()
-    for case in ON_SCREEN_CASES:
-        records.append({"fn": "sheet_on_screen", **case, "on_screen": _on_screen(case)})
+    for case in ARTIST_CASES:
+        records.append({"fn": "names_an_artist", **case, "artist": _names_an_artist(case)})
     states = {r["gate"]["state"] for r in records if r.get("gate")}
     assert states == set(youtube_search.STATES), states
     check(VECTORS / "youtube" / "gate.jsonl", jsonl(records, corpus="youtube/gate", made_by=MADE_BY))
 
 
-# sheet_on_screen's inputs: mine [score, via], songs [score], artists [score, part], lc_artists [score, part],
-# lc_songs [score, sheet or null]
-ON_SCREEN_CASES = [
-    {"mine": [], "songs": [], "artists": [], "lc_artists": [], "lc_songs": []},
-    {"mine": [[90.0, "title"]], "songs": [], "artists": [], "lc_artists": [], "lc_songs": []},
-    {"mine": [[89.9, "both"]], "songs": [], "artists": [], "lc_artists": [], "lc_songs": []},
-    {"mine": [[100.0, "artist"]], "songs": [], "artists": [], "lc_artists": [], "lc_songs": []},
-    {"mine": [], "songs": [90.0], "artists": [], "lc_artists": [], "lc_songs": []},
-    {"mine": [], "songs": [89.99], "artists": [], "lc_artists": [], "lc_songs": []},
-    {"mine": [], "songs": [], "artists": [[95.0, False]], "lc_artists": [], "lc_songs": []},
-    {"mine": [], "songs": [], "artists": [[95.0, True]], "lc_artists": [], "lc_songs": []},
-    {"mine": [], "songs": [], "artists": [], "lc_artists": [[90.0, False]], "lc_songs": []},
-    {"mine": [], "songs": [], "artists": [], "lc_artists": [[99.0, True]], "lc_songs": []},
-    {"mine": [], "songs": [], "artists": [], "lc_artists": [], "lc_songs": [[92.0, "https://acordes.lacuerda.net/x"]]},
-    {"mine": [], "songs": [], "artists": [], "lc_artists": [], "lc_songs": [[92.0, None]]},
-    {"mine": [], "songs": [], "artists": [], "lc_artists": [], "lc_songs": [[92.0, ""]]},
-    {"mine": [[50.0, "both"]], "songs": [80.0], "artists": [[89.0, False]], "lc_artists": [[70.0, False]],
-     "lc_songs": [[60.0, "s"]]},
+# names_an_artist's inputs: mine [score, via], lead (UG's index's), songs [score], artists [score, songs, part],
+# lc_artists [score, songs, part], lc_songs [score, via]
+def _case(mine=(), lead=None, songs=(), artists=(), lc_artists=(), lc_songs=()) -> dict:
+    return {"mine": [list(x) for x in mine], "lead": lead, "songs": list(songs), "artists": [list(x) for x in artists],
+            "lc_artists": [list(x) for x in lc_artists], "lc_songs": [list(x) for x in lc_songs]}
+
+
+ARTIST_CASES = [
+    _case(),
+    _case(lead="song", songs=[90.0]),
+    _case(lead="song", songs=[95.0], artists=[(90.0, 60, False)]),
+    _case(lead="artist", artists=[(90.0, 60, False)]),
+    _case(lead="artist", artists=[(89.9, 60, False)]),
+    _case(lead="artist", artists=[(95.0, 60, True)]),
+    _case(lead="artist", songs=[95.0], artists=[(100.0, 60, False)]),
+    _case(mine=[(90.0, "title")], lead="artist", artists=[(100.0, 60, False)]),
+    _case(mine=[(90.0, "both")], lead="artist", artists=[(100.0, 60, False)]),
+    _case(mine=[(100.0, "artist")], lead="artist", artists=[(100.0, 60, False)]),
+    _case(mine=[(89.9, "title")], lead="artist", artists=[(100.0, 60, False)]),
+    _case(lc_artists=[(100.0, 4, False)]),
+    _case(lc_artists=[(99.0, 4, False)]),
+    _case(mine=[(90.0, "title")], lc_artists=[(100.0, 4, False)]),
+    _case(lc_artists=[(100.0, 4, False)], lc_songs=[(90.0, "title")]),
+    _case(lc_artists=[(100.0, 4, False)], lc_songs=[(90.0, "artist")]),
+    _case(lc_artists=[(100.0, 4, False)], lc_songs=[(89.9, "title")]),
+    _case(lead="song", songs=[90.0], lc_artists=[(100.0, 4, False)]),
+    _case(lead="song", songs=[80.0], lc_artists=[(100.0, 4, False)]),
+    _case(lc_artists=[(95.0, 325, True)]),
+    _case(lc_artists=[(95.0, 2, True)]),
 ]
 
 
-def _on_screen(case: dict) -> bool:
+def _names_an_artist(case: dict) -> bool:
     from caracole.search import ArtistHit, IndexFound, IndexHit, LibraryHit, SiteArtist, SiteHit
     from caracole.songs import Song
 
     song = Song.__new__(Song)
     mine = [LibraryHit(song, s, via) for s, via in case["mine"]]
-    index = IndexFound(artists=tuple(ArtistHit("a", "A", s, 1, 1, part=p) for s, p in case["artists"]),
-                       songs=tuple(IndexHit("a", "b", {}, s, "u") for s in case["songs"]))
-    lc_artists = [SiteArtist("lacuerda", "A", "a", "u", s, part=p) for s, p in case["lc_artists"]]
-    lc_songs = [SiteHit("lacuerda", "T", "u", s, sheet=sheet) for s, sheet in case["lc_songs"]]
-    return youtube_search.sheet_on_screen(mine, index, lc_artists, lc_songs)
+    index = IndexFound(artists=tuple(ArtistHit("a", "A", s, n, n, part=p) for s, n, p in case["artists"]),
+                       songs=tuple(IndexHit("a", "b", {}, s, "u") for s in case["songs"]), lead=case["lead"])
+    lc_artists = [SiteArtist("lacuerda", "A", "a", "u", s, songs=n, part=p) for s, n, p in case["lc_artists"]]
+    lc_songs = [SiteHit("lacuerda", "T", "u", s, via=via) for s, via in case["lc_songs"]]
+    return youtube_search.names_an_artist(mine, index, lc_artists, lc_songs)
 
 
-# Each a stored kv text (None: no record), as load_record reads it and _save writes it back.
 RECORD_TEXTS = [
     None,
     "{}",
     "[1]",
     '"a record"',
     json.dumps(youtube_fetch.Record().as_json()),
-    json.dumps({"video": FOUND, "source": "search", "audio": "/c/youtube/7-dQw4w9WgXcQ.m4a",
+    json.dumps({"video": VIDEO, "source": "search", "audio": "/c/youtube/7-dQw4w9WgXcQ.m4a",
                 "downloaded_at": "2026-11-20T03:00:00Z", "query": "Radiohead Creep", "skip": ["AAAAAAAAAAA"],
                 "error": None, "error_at": None, "unusable": None, "unusable_reason": None,
                 "failures": {"AAAAAAAAAAA": 2}}),
@@ -1442,7 +1469,7 @@ def test_the_record_corpus(tmp_path):
 
 # --- video_cmd.jsonl ----------------------------------------------------------------------------------------------
 #
-# ``caracole youtube --video=URL|ID --progress`` (commands/youtube.py ``_video`` and ``_thumbnail``) over FakeYtDlp and
+# ``caracole youtube --video=URL|ID --progress`` (commands/youtube.py ``_video`` and ``_thumbnails``) over FakeYtDlp and
 # a fake i.ytimg.com (httpx.MockTransport for provider ``ytimg``), a scene a record: ``kw`` the command's ``link``,
 # whether ``youtube`` and ``ytimg`` are on, the kv texts and ``events`` (``[run, at, provider]``) before, FakeYtDlp's
 # answer for the video (``video_id``; ``video``: its fields, or ``stderr`` and ``exit``; null: never asked), the image host's
@@ -1467,7 +1494,7 @@ VIDEO_APART = ("http:last_request:", "songs:key_version")
 
 def _video_kv(**ago) -> dict:
     return {youtube_search.KV_PREFIX + VKEY: json.dumps(
-        {"at": _at(**ago), "video": {"id": PASTED_ID, "url": watch_url(PASTED_ID), **VIKINGOS}, "thumb": True},
+        {"at": _at(**ago), "videos": [{"id": PASTED_ID, "url": watch_url(PASTED_ID), **VIKINGOS, "thumb": True}]},
         ensure_ascii=False)}
 
 
@@ -1480,7 +1507,7 @@ VIDEO_SCENES = [
      {"title": "宋冬野 - 安和桥 (Live) «Café»", "channel": "宋冬野", "duration": 240.5}, JPEG_OK, None, None),
     ("read this month: nothing asked", PASTED_ID, True, True, _video_kv(days=3), [], None, None, None, None),
     ("read this month as none: nothing asked", PASTED_ID, True, True,
-     {youtube_search.KV_PREFIX + VKEY: json.dumps({"at": _at(days=2), "video": None,
+     {youtube_search.KV_PREFIX + VKEY: json.dumps({"at": _at(days=2), "videos": [],
                                                    "unavailable": "[youtube] x: Private video"})}, [], None, None,
      None, None),
     ("read 31 days ago: read again", PASTED_ID, True, True, _video_kv(days=31), [], VIKINGOS, JPEG_OK, None, None),
@@ -1496,7 +1523,7 @@ VIDEO_SCENES = [
      _failed(**{"other": {"at": _at(minutes=5), "error": "x"}, VKEY: {"at": _at(minutes=90), "error": "old"}}), [],
      VIKINGOS, JPEG_OK, None, None),
     ("YouTube cooling down: not read", PASTED_ID, True, True, {}, [], None, None, None, {"hours": 1}),
-    ("the hour's 10 spent: not read", PASTED_ID, True, True, {}, _runs(10), None, None, None, None),
+    ("the hour's 20 spent: not read", PASTED_ID, True, True, {}, _runs(20), None, None, None, None),
     ("failed within the hour: not read", PASTED_ID, True, True,
      _failed(**{VKEY: {"at": _at(minutes=10), "error": "boom"}}), [], None, None, None, None),
     ("YouTube off: not read, in the computer's words", PASTED_ID, False, True, {}, [], None, None, None, None),
@@ -1540,7 +1567,8 @@ def _video_record(tmp_path, monkeypatch, n: int, scene: tuple) -> dict:
 def _command(root, monkeypatch, args: list[str], plan, thumb_id: str, yt_on: bool, img_on: bool, kv: dict,
              events: list, thumb, kept, cooling) -> tuple[dict, dict]:
     """``caracole youtube ARGS --progress`` over FakeYtDlp (``plan`` its answers) and a fake i.ytimg.com, recorded:
-    its ``out`` (the module's comment over the video's records) and the kv texts seeded before it."""
+    its ``out`` (the module's comment over the video's records) and the kv texts seeded before it. ``thumb``: the image
+    host's one answer, or an answer a video (``{id: answer}``, null or none for one never asked)."""
     import httpx
     from typer.testing import CliRunner
 
@@ -1584,9 +1612,10 @@ def _command(root, monkeypatch, args: list[str], plan, thumb_id: str, yt_on: boo
 
     def handler(request):
         asked.append(str(request.url))
-        if thumb is None:
+        answer = thumb if thumb is None or "status" in thumb else thumb.get(request.url.path.split("/")[-2])
+        if answer is None:
             pytest.fail(f"the image host was asked {request.url}")
-        return httpx.Response(thumb["status"], content=base64.b64decode(thumb["base64"]),
+        return httpx.Response(answer["status"], content=base64.b64decode(answer["base64"]),
                               headers={"content-type": "image/jpeg"})
 
     def transport(provider):
@@ -1684,7 +1713,7 @@ def test_the_video_command_cases_come_to_what_they_say(tmp_path, monkeypatch):
     assert [p[:2] for p in first["progress"]] == [["video", "running"], ["video", "done"], ["thumbnail", "running"],
                                                   ["thumbnail", "done"]]
     assert first["thumb"] == hashlib.sha256(JPEG).hexdigest() and first["alerts"] == []
-    for case in ("read this month", "read this month as none", "YouTube cooling down", "the hour's 10 spent",
+    for case in ("read this month", "read this month as none", "YouTube cooling down", "the hour's 20 spent",
                  "failed within the hour", "YouTube off"):
         assert by[case]["out"]["runs"] == [], case
     assert by["YouTube off"]["out"]["lines"] == ["Not searched: YouTube is off. Try again later."]
@@ -1946,42 +1975,61 @@ def test_the_due_cases_come_to_what_they_say(tmp_path):
 
 # --- search_cmd.jsonl ---------------------------------------------------------------------------------------------
 #
-# ``caracole youtube --search=QUERY --progress`` (commands/youtube.py ``_search`` and ``_thumbnail``) as video_cmd.jsonl
+# ``caracole youtube --search=QUERY --progress`` (commands/youtube.py ``_search`` and ``_thumbnails``) as video_cmd.jsonl
 # records ``--video``, a scene a record: ``kw`` the command's ``query``, the video's ``video_id`` (its thumbnail's),
 # whether ``youtube`` and ``ytimg`` are on, ``problem`` (youtube_fetch.route_problem's reason this caracole makes no
 # sheet from a video, null for none: the phone's is its own, so the record names it), the kv texts and ``events`` before,
 # FakeYtDlp's answer for the search (``search``: its ``entries``, or ``stderr`` and ``exit``; null: never asked), the
-# image host's (``thumb``) and a thumbnail kept before (``kept``); ``out`` as video_cmd.jsonl's.
+# image host's (``thumb``: one answer for every video, or ``{video id: answer}``) and a thumbnail kept before (``kept``,
+# ``video_id``'s); ``out`` as video_cmd.jsonl's, and ``thumbs``, every thumbnail kept after (``{video id: SHA-256}``).
 
 SEARCHED_KV = youtube_search.KV_PREFIX + QK
 
 
-def _search_kv(video, *, thumb=True, **ago) -> dict:
-    return {SEARCHED_KV: json.dumps({"at": _at(**ago), "query": Q, "video": video, "thumb": thumb},
-                                    ensure_ascii=False)}
+def _search_kv(*videos, **ago) -> dict:
+    return _searched(QK, *videos, **ago)
 
 
 CREEP_ENTRY = entry(ID, "Radiohead - Creep", "Radiohead", 239)
+COVER_ENTRY = entry(COVER["id"], COVER["title"], COVER["channel"], None)
+LIVE_ENTRY = entry(LIVE["id"], LIVE["title"], LIVE["channel"], 262)
+THREE = {"entries": [CREEP_ENTRY, COVER_ENTRY, LIVE_ENTRY]}
+GONE, FORBIDDEN = {"status": 404, "base64": ""}, {"status": 403, "base64": ""}
+BROKEN = {"status": 500, "base64": ""}
 BLOCKED = {"stderr": "ERROR: [youtube] Sign in to confirm you’re not a bot.", "exit": 1}
 BOOM = {"stderr": "ERROR: Unable to download API page: HTTP Error 500: Internal Server Error", "exit": 1}
 OFF = "turned off ([providers.youtube] enabled = false)"
 
 # (case, query, youtube on, ytimg on, problem, kv, events, the search's answer, the thumbnail's, a thumbnail kept, cooling)
 SEARCH_SCENES = [
-    ("a query searched: its first video, its thumbnail kept", Q, True, True, None, {}, [],
-     {"entries": [CREEP_ENTRY]}, JPEG_OK, None, None),
+    ("a query searched: its first three videos, their thumbnails kept", Q, True, True, None, {}, [], THREE, JPEG_OK,
+     None, None),
+    ("one video alone: one in its words", Q, True, True, None, {}, [], {"entries": [CREEP_ENTRY]}, JPEG_OK, None, None),
+    ("a stream among them: the two others", Q, True, True, None, {}, [],
+     {"entries": [entry("StreamVideo", "Radiohead live now", "Radiohead", None, live_status="is_live"), CREEP_ENTRY,
+                  COVER_ENTRY]}, JPEG_OK, None, None),
+    ("one thumbnail not there (404): the two others kept", Q, True, True, None, {}, [], THREE,
+     {ID: JPEG_OK, COVER["id"]: GONE, LIVE["id"]: JPEG_OK}, None, None),
+    ("one thumbnail failing (500): the next asked", Q, True, True, None, {}, [], THREE,
+     {ID: BROKEN, COVER["id"]: JPEG_OK, LIVE["id"]: JPEG_OK}, None, None),
+    ("the image host blocking at the second: none asked after it", Q, True, True, None, {}, [], THREE,
+     {ID: JPEG_OK, COVER["id"]: FORBIDDEN}, None, None),
+    ("the first's thumbnail kept already: the others asked", Q, True, True, None, {}, [], THREE,
+     {COVER["id"]: JPEG_OK, LIVE["id"]: JPEG_OK}, JPEG_OK["base64"], None),
+    ("three searched this month: nothing asked", Q, True, True, None, _search_kv(KEPT, COVER, LIVE, days=3), [], None,
+     None, None, None),
     ("a query of other scripts", "宋冬野 安和桥", True, True, None, {}, [],
      {"entries": [entry(ID, "宋冬野 - 安和桥 (Live) «Café»", "宋冬野", 240.5)]}, JPEG_OK, None, None),
     ("a query that reads as placeholders", "{title} {url} Creep", True, True, None, {}, [],
      {"entries": [entry(ID, "{query} – a title", "{channel}", 200)]}, JPEG_OK, None, None),
-    ("its first video a live stream: none found", Q, True, True, None, {}, [],
+    ("its one video a live stream: none found", Q, True, True, None, {}, [],
      {"entries": [entry(ID, "Radiohead live now", "Radiohead", None, live_status="is_live")]}, None, None, None),
     ("no video: none found", Q, True, True, None, {}, [], {"entries": []}, None, None, None),
-    ("searched this month: nothing asked", Q, True, True, None, _search_kv(FOUND, days=3), [], None, None, None,
+    ("searched this month: nothing asked", Q, True, True, None, _search_kv(KEPT, days=3), [], None, None, None,
      None),
-    ("searched this month as none: nothing asked", Q, True, True, None, _search_kv(None, thumb=False, days=2), [],
+    ("searched this month as none: nothing asked", Q, True, True, None, _search_kv(days=2), [],
      None, None, None, None),
-    ("searched 31 days ago: searched again", Q, True, True, None, _search_kv(FOUND, days=31), [],
+    ("searched 31 days ago: searched again", Q, True, True, None, _search_kv(KEPT, days=31), [],
      {"entries": [CREEP_ENTRY]}, JPEG_OK, None, None),
     ("a block: the cooldown recorded, one alert, nothing kept", Q, True, True, None, {}, [], BLOCKED, None, None,
      None),
@@ -1990,9 +2038,9 @@ SEARCH_SCENES = [
      _failed(**{"other": {"at": _at(minutes=5), "error": "x"}, QK: {"at": _at(minutes=90), "error": "old"}}), [],
      {"entries": [CREEP_ENTRY]}, JPEG_OK, None, None),
     ("YouTube cooling down: not searched", Q, True, True, None, {}, [], None, None, None, {"hours": 1}),
-    ("the hour's 10 spent, pasted videos' reads among them: not searched", Q, True, True, None, {},
-     _runs(6) + _runs(4, run=youtube_search.RUN + youtube_search.VIDEO_KEY), None, None, None, None),
-    ("9 of the hour's spent: searched", Q, True, True, None, {}, _runs(9), {"entries": [CREEP_ENTRY]}, JPEG_OK, None,
+    ("the hour's 20 spent, pasted videos' reads among them: not searched", Q, True, True, None, {},
+     _runs(16) + _runs(4, run=youtube_search.RUN + youtube_search.VIDEO_KEY), None, None, None, None),
+    ("19 of the hour's spent: searched", Q, True, True, None, {}, _runs(19), {"entries": [CREEP_ENTRY]}, JPEG_OK, None,
      None),
     ("failed within the hour: not searched", Q, True, True, None,
      _failed(**{QK: {"at": _at(minutes=10), "error": "boom"}}), [], None, None, None, None),
@@ -2030,6 +2078,8 @@ def _search_record(tmp_path, monkeypatch, n: int, scene: tuple) -> dict:
     out, seeded = _command(tmp_path / f"search-{n}", monkeypatch, [f"--search={query}"], plan, ID, yt_on, img_on, kv,
                            events, thumb, kept, cooling)
     monkeypatch.undo()
+    folder = tmp_path / f"search-{n}" / "cache" / youtube_search.THUMBS
+    out["thumbs"] = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(folder.glob("*.jpg"))}
     return {"case": case, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "kw": {"query": query, "video_id": ID, "youtube": yt_on, "ytimg": img_on, "problem": problem,
                    "kv": {k: v for k, v in seeded.items() if k in kv or k.startswith("provider:")},
@@ -2048,18 +2098,29 @@ def test_the_search_command_corpus(tmp_path, monkeypatch):
 
 def test_the_search_command_cases_come_to_what_they_say(tmp_path, monkeypatch):
     by = {r["case"].split(":")[0]: r["out"] for r in _search_records(tmp_path, monkeypatch)}
-    first = by["a query searched"]
-    assert first["runs"] == [youtube.SEARCH_PREFIX.format(n=1) + Q]
-    assert first["asked"] == [youtube_search.THUMB_URL.format(id=ID)] and first["alerts"] == []
-    assert first["lines"] == [f"Searched: YouTube's first video for “{Q}”: Radiohead - Creep (Radiohead), {watch_url(ID)}."]
-    assert json.loads(first["kv"][SEARCHED_KV])["thumb"] is True
-    for case in ("searched this month", "searched this month as none", "YouTube cooling down",
-                 "the hour's 10 spent, pasted videos' reads among them", "failed within the hour",
+    first, ids = by["a query searched"], [ID, COVER["id"], LIVE["id"]]
+    assert first["runs"] == [youtube.SEARCH_PREFIX.format(n=3) + Q]
+    assert first["asked"] == [youtube_search.THUMB_URL.format(id=i) for i in ids] and first["alerts"] == []
+    assert len(first["lines"]) == 4 and first["lines"][-1] == f"Searched: 3 videos on YouTube for “{Q}”."
+    assert sorted(first["thumbs"]) == sorted(ids)
+
+    def kept(case: str) -> list[bool]:
+        return [v["thumb"] for v in json.loads(by[case]["kv"][SEARCHED_KV])["videos"]]
+
+    assert kept("a query searched") == [True] * 3 and kept("one thumbnail not there (404)") == [True, False, True]
+    assert kept("one thumbnail failing (500)") == [False, True, True]
+    assert kept("the image host blocking at the second") == [True, False, False]
+    assert len(by["the image host blocking at the second"]["asked"]) == 2
+    assert by["the image host blocking at the second"]["alerts"] == ["ytimg"]
+    assert kept("the first's thumbnail kept already") == [True] * 3
+    assert kept("a stream among them") == [True, True]
+    for case in ("three searched this month", "searched this month", "searched this month as none", "YouTube cooling down",
+                 "the hour's 20 spent, pasted videos' reads among them", "failed within the hour",
                  "three failed this hour", "YouTube off", "no sheet from a video here", "no word to search for"):
         assert by[case]["runs"] == [], case
-    assert len(by["9 of the hour's spent"]["runs"]) == 1
+    assert len(by["19 of the hour's spent"]["runs"]) == 1
     assert by["a block"]["alerts"] == ["youtube"] and SEARCHED_KV not in by["a block"]["kv"]
     assert QK in json.loads(by["an error"]["kv"][youtube_search.FAILED_KEY])
-    assert json.loads(by["its first video a live stream"]["kv"][SEARCHED_KV])["video"] is None
+    assert json.loads(by["its one video a live stream"]["kv"][SEARCHED_KV])["videos"] == []
     assert by["the image host blocking (403)"]["alerts"] == ["ytimg"]
     assert by["a thumbnail kept already"]["asked"] == []

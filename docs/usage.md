@@ -105,10 +105,10 @@ budget = 20
 delay = [2.5, 5]
 [providers.youtube]               # the audio of songs nobody has charted, for auto-chords
 enabled = true                    # false: caracole runs no yt-dlp; on only with auto-chords
-budget = 50                       # yt-dlp runs per run, each a search or a download
+budget = 100                      # yt-dlp runs per run, each a search or a download
 delay = [3.75, 7.5]               # seconds between two yt-dlp runs
-[providers.ytimg]                 # YouTube's image host: a suggested video's thumbnail
-enabled = true                    # false: suggestions come without thumbnails
+[providers.ytimg]                 # YouTube's image host: the thumbnails of a search's videos
+enabled = true                    # false: the videos come without thumbnails
 budget = 20
 delay = [0, 0]                    # no wait: right after the search
 [providers.itunes]                # an Apple Music link shared to the phone
@@ -473,8 +473,9 @@ is "大鱼". Then the first rule that fits names the song:
    not "Me Tender" by Love.
 4. **A video's channel.** A pasted video's title that names no artist is its channel's song:
    "Creep" from "Radiohead - Topic" is Radiohead's.
-5. **The video suggested for a search.** When YouTube's first video for a query is that very song,
-   its artist is used: "creep" is Radiohead's "Creep".
+5. **YouTube's videos for a search.** When YouTube's first video for a query is that very song,
+   its artist is used: "creep" is Radiohead's "Creep". A video you pick gives the names its own
+   title and channel say.
 
 If no rule fits, the text doesn't say who its artist is, and it is never cut at its first space. A
 command lists the songs of that name and exits 2. A page fills the text in as the title for you to
@@ -889,7 +890,7 @@ Each site gets a fixed number of requests a run, one at a time, with a random pa
 | harptabs.com | 20 | 2.5–5 s |
 | gametabs.net | 20 | 0.25 s. Its robots.txt asks for 5 s, which caracole doesn't keep. |
 | iReal Pro's forum | 20 | 2.5–5 s |
-| YouTube | 50 yt-dlp runs | 3.75–7.5 s |
+| YouTube | 100 yt-dlp runs | 3.75–7.5 s |
 
 The lyrics sites and LaCuerda have budgets too. You set them all under `[providers.…]` in
 caracole.toml (see [Configure](#configure)). Here is where the requests go:
@@ -1554,7 +1555,7 @@ does (see [Audio from YouTube](#audio-from-youtube)). The chords come next, from
 `caracole autochords`.
 
     Radiohead - Creep: downloaded Creep (Radiohead - Topic), https://www.youtube.com/watch?v=…
-    YouTube: 1 downloaded, 0 not there, 0 unavailable, 0 errors (2 yt-dlp runs of 50).
+    YouTube: 1 downloaded, 0 not there, 0 unavailable, 0 errors (2 yt-dlp runs of 100).
 
 | Option | What it does |
 |---|---|
@@ -1562,7 +1563,7 @@ does (see [Audio from YouTube](#audio-from-youtube)). The chords come next, from
 | `--url URL` | With `--song`. First writes the video under `[youtube]` in overrides.toml, so the song's audio comes from it. |
 | `--none` | With `--song`. Writes `"none"` there and lets go of any audio the song had from YouTube. It asks nothing, so it works with YouTube off, and for a song not in the library yet. |
 | `--sheet` | With `--song`. Does it all now: audio, chords and sheet. See "A sheet from a video, now" under [Audio from YouTube](#audio-from-youtube). |
-| `--search QUERY` | Asks YouTube for the query's first video and its thumbnail, as the library page's suggestion does, within the same limits. It prints `Searched: …`, `Nothing found: …` or `Not searched: …` with the reason, and exits 0. |
+| `--search QUERY` | Asks YouTube for the query's first three videos and their thumbnails, as the library page's search does, within the same limits. It prints a line a video, then `Searched: …`, `Nothing found: …` or `Not searched: …` with the reason, and exits 0. |
 | `--video URL` | Reads one video's title, channel, length and thumbnail, with no download, as a link pasted into the library page's search box does. |
 
 It needs the flake's `packages.autochords`, which has auto-chords and yt-dlp. Without them, or
@@ -1815,15 +1816,15 @@ caracole keeps to these terms:
   purchase in Music/ comes first, and a human sheet found later replaces the auto sheet. A song you
   name with its video for a sheet now (`--sheet`, the card's Make a sheet or Make auto chords) may
   have a human sheet: its auto sheet is made beside it, your choice of 2026-12-04. Nothing caracole
-  does by itself takes more: the nightly step, the phone's own pass and a search's suggested video
-  keep these terms.
+  does by itself takes more: the nightly step and the phone's own pass keep these terms, and a
+  search only shows its videos.
 - It takes none for a song whose auto sheet another caracole (the phone) made, since the nightly
   run never makes that sheet again; unless the sheet is chords alone, no lyrics site has the
   words, and words heard here would replace it. By hand, `caracole youtube --song` refuses
   it too; `--sheet` makes its sheet here.
 - It runs yt-dlp only where auto-chords can make chords of the audio. A caracole without
   auto-chords (the default package) or its model files runs none, and the to-do page says why.
-- A night's budget is 50 yt-dlp runs (a search or a download each), one at a time, 3.75–7.5
+- A night's budget is 100 yt-dlp runs (a search or a download each), one at a time, 3.75–7.5
   seconds apart.
 - It takes only the audio, as m4a, never a playlist, 100 MB at most. The file stays in the cache,
   outside the synced library (see [the library folder](#the-library-folder)).
@@ -1834,8 +1835,8 @@ caracole keeps to these terms:
   rate limit or a captcha. The cooldown starts at 24 hours and doubles, with one ntfy message.
   caracole never works around a block: no cookies, login, proxy, PO tokens or plugins. yt-dlp
   ignores your own yt-dlp config too.
-- On the library page, a video suggested for a search, or one whose link you paste, takes one
-  yt-dlp run for its metadata. Both together are limited to 10 an hour, and a query or a video is
+- On the library page, a search's three videos, or one whose link you paste, take one
+  yt-dlp run for their metadata. Both together are limited to 20 an hour, and a query or a video is
   asked once in 30 days.
 
 `caracole autochords` then makes `sheet (auto).txt` from the audio. The sheet's third line names
@@ -3228,7 +3229,7 @@ gametabs.net track. Chord sheets have no badge, since they suit every instrument
 
 Searching asks no site. It reads the local indexes (5–25 ms a query, up to about 0.15 s for
 common words), takes no lock and spends no budget. Two exceptions follow: LaCuerda, asked for what
-caracole's copy of it doesn't have, and a YouTube video suggested when the sites have no sheet. The address keeps the search
+caracole's copy of it doesn't have, and YouTube, asked for its first three videos for a song. The address keeps the search
 (`#q=wonderwall&all=1`).
 
 ##### More sites in the results
@@ -3525,29 +3526,33 @@ again with the chords alone, and that audio is never heard again (a new file is)
 says "You said it isn't sung." with Transcribe anyway. Each is posted in place, as Transcribe the
 lyrics is.
 
-#### A YouTube video for a search
+#### YouTube's videos for a search
 
-Where caracole can make a sheet from a video, a search with no sheet on the sites (no strong
-match among your songs, UG's index or LaCuerda's chords, and no artist named in full) asks YouTube
-for its first video. It does this once the query has been unchanged for 1.5 s, or at once on
-Enter. That is one yt-dlp run (`caracole youtube --search`, in the Journal) for the title, channel
-and length, never a download. Then comes one request for the thumbnail from `i.ytimg.com`
-(provider `ytimg`), cached. A block there only pauses thumbnails.
+Where caracole can make a sheet from a video, a search for a song shows YouTube's first three
+videos for it, **On YouTube**, under what the sites found, so you needn't leave caracole to find a
+song. An artist's name is no song, so YouTube isn't asked for it. caracole asks once the query has
+been unchanged for 1.5 s, or at once on Enter. That is one yt-dlp run (`caracole youtube --search`,
+in the Journal) for the titles, channels and lengths, never a download. Then comes one request a
+video for its thumbnail from `i.ytimg.com` (provider `ytimg`), cached. A block there only pauses
+thumbnails.
 
-The page then says "A video was found on YouTube", and the request form has the video picked
-already: a tile with its thumbnail, title, channel and length in place of the YouTube video field,
-beside the names read from the query. Its × ("Don't use this video") drops it and gives the empty
-field back. Nothing more is sent until you press Request. Limits: a query once in
-30 days, 10 searches an hour, none while YouTube cools down, none for a query that failed in the
-last hour, and none for an hour after three failures. A bot check, a 429 or a 403 is a block, with
-one ntfy message. The file on disk never does this (see [Audio from YouTube](#audio-from-youtube)).
+Press a video to pick it. The request form opens with it, and with the artist and title read from
+that video; names you typed yourself stay. **Request** then makes its sheet. Press the video again,
+or the × beside its title in the form, to let go of it. To watch one first, press the ↗ on its row,
+or its title in the form. When the sites and your songs have nothing, the form is open already and
+the first video picked. Nothing more is sent until you press Request.
+
+Limits: a query once in 30 days, 20 searches an hour, none while YouTube cools down, none for a
+query that failed in the last hour, and none for an hour after three failures. A bot check, a 429 or
+a 403 is a block, with one ntfy message. When YouTube can't be asked, a line under the form says
+why. The file on disk never does this (see [Audio from YouTube](#audio-from-youtube)).
 
 #### A pasted YouTube link
 
 Paste a video's link into the search box (`youtube.com/watch?v=…`, `youtu.be/…`, `m.` or
 `music.youtube.com`, `/shorts/…`) and it is treated as a song to add, not words to search. caracole
 reads the video's title, channel and length (one yt-dlp run, no download, within the same limits
-as a search's video), then shows the **Artist** and **Title** it guessed and **Add and make the
+as a search's videos), then shows the **Artist** and **Title** it guessed and **Add and make the
 sheet**. The guess reads the title as [one text](#one-text-read-as-a-songs-name), with the channel
 as the artist when nothing else names one: "Estopa - Como Camarón [Videoclip Oficial] HD" is
 Estopa's "Como Camarón", and "Creep" from "Radiohead - Topic" is Radiohead's. On the file on disk,

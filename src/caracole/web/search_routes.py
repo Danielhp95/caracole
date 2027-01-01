@@ -372,7 +372,7 @@ def _found_for(app: WebApp, conn: sqlite3.Connection, q: str) -> dict[str, Any]:
     songs, which leads, and the row Enter may act on (``best``: a song of yours by its id, or an
     Ultimate Guitar song by its keys; None for none). A song of your library comes as its card
     has it (``_rows``). ``names``: the artist and the title the query names (song_names.py ``read_names``, with the
-    YouTube video suggested for it), which the pages fill their form by name in with."""
+    first of YouTube's videos for it), which the pages fill their form by name in with."""
     from caracole.search import STRONG, found, lacuerda_leads, search_library, search_removed
     from caracole.songs import list_songs
 
@@ -395,8 +395,7 @@ def _found_for(app: WebApp, conn: sqlite3.Connection, q: str) -> dict[str, Any]:
     lead = "song" if leads and answer.lead == "artist" else answer.lead
     # A link pasted (a UG page's, a YouTube video's) is no query: no site's search is sent for it, nor a hint given.
     linked = is_link(q)
-    youtube = None if linked else _youtube_suggestion(app, conn, q, mine, kept.index_found, kept.lc_artists,
-                                                      kept.lacuerda)
+    youtube = None if linked else _youtube_videos(app, conn, q, mine, kept, songs)
     return {"query": q, "library": library, "index": hits, "artists": artists, "lead": lead,
             "best": _best_json(answer.best), "hint": None if linked else kept.hint, "progression": progression,
             "unseen": None if linked else kept.unseen,
@@ -419,7 +418,7 @@ def _found_for(app: WebApp, conn: sqlite3.Connection, q: str) -> dict[str, Any]:
             "lacuerda_leads": leads,
             "lacuerda_search": (_lacuerda_search_gate(app, conn, q, kept.lc_artists, kept.lacuerda)
                                 if app.searches_lacuerda and not linked else None),
-            # YouTube's first video for a query with no sheet on the sites, suggested (youtube_routes.py)
+            # YouTube's first videos for a song's name, offered under the sites' results (youtube_routes.py)
             "youtube": youtube,
             "suggest": [_suggestion_json(app, conn, s, songs) for s in close],
             "skipped": skipped, "partial": partial, "looked": _looked(app, conn, skipped, partial),
@@ -537,11 +536,11 @@ def _best_json(best: LibraryHit | IndexHit | None) -> dict[str, Any] | None:
 
 def _names_json(conn: sqlite3.Connection, q: str, songs: list[Song],
                 youtube: dict[str, Any] | None) -> dict[str, str] | None:
-    """The artist and the title the query names (song_names.py ``read_names``), the video suggested for it read too
+    """The artist and the title the query names (song_names.py ``read_names``), the first video found for it read too
     (``youtube``): its channel may name the artist, and its title the song; None for none."""
     from caracole.song_names import read_names
 
-    video = (youtube or {}).get("video") or {}
+    video = next(iter((youtube or {}).get("videos") or ()), {})
     named = read_names(conn, q, songs=songs,
                        video=(str(video.get("title") or ""), str(video.get("channel") or "")) if video else None)
     return None if named is None else {"artist": named[0], "title": named[1]}
@@ -1087,17 +1086,23 @@ def _lacuerda_search_gate(app: WebApp, conn: sqlite3.Connection, q: str, lc_arti
     return {"state": said.state, "query": q, "key": said.key} if said is not None else None
 
 
-def _youtube_suggestion(app: WebApp, conn: sqlite3.Connection, q: str, mine: Sequence[LibraryHit],
-                        index: IndexFound, lc_artists: Sequence[SiteArtist],
-                        lc_songs: Sequence[SiteHit]) -> dict[str, Any] | None:
-    """What the answer says of a YouTube video for ``q`` (youtube_routes.suggested), with no request: none while the
-    answer has a sheet for it (``youtube_search.sheet_on_screen``), or where caracole makes no sheet from a video."""
+def _youtube_videos(app: WebApp, conn: sqlite3.Connection, q: str, mine: Sequence[LibraryHit], kept: IndexAnswers,
+                    songs: list[Song]) -> dict[str, Any] | None:
+    """What the answer says of YouTube's videos for ``q`` (youtube_routes.suggested), with no request: none for a query
+    the answer reads as an artist's name (``youtube_search.names_an_artist``), or where caracole makes no sheet from a
+    video. Found, each video's ``names``: the artist and the title the request form is filled in with once it is picked
+    (song_names.py ``video_names``), None where neither it nor the query says both."""
+    from caracole.song_names import video_names
     from caracole.web.youtube_routes import suggested
-    from caracole.youtube_search import sheet_on_screen
+    from caracole.youtube_search import names_an_artist
 
     if not app.searches_youtube:
         return None
-    return suggested(app, conn, q, on_screen=sheet_on_screen(mine, index, lc_artists, lc_songs))
+    said = suggested(app, conn, q, artist=names_an_artist(mine, kept.index_found, kept.lc_artists, kept.lacuerda))
+    for video in (said or {}).get("videos") or ():
+        named = video_names(conn, q, video["title"], video["channel"], songs=songs)
+        video["names"] = None if named is None else {"artist": named[0], "title": named[1]}
+    return said
 
 
 def lacuerda_search(app: WebApp, form: dict[str, str], *, wants_json: bool) -> Response:

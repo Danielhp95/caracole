@@ -320,8 +320,8 @@ ROBOTS_DISALLOW: Mapping[str, tuple[str, ...]] = {
     # which is why a song is reached from its artist's page (azlyrics.py).
     "www.azlyrics.com": _AZLYRICS,
     "azlyrics.com": _AZLYRICS,
-    # YouTube's image host, of which caracole asks a suggested video's thumbnail alone (youtube_search.py); /sb/ is
-    # a video's storyboard frames.
+    # YouTube's image host, of which caracole asks the thumbnails of a search's or a pasted video alone
+    # (youtube_search.py); /sb/ is a video's storyboard frames.
     "i.ytimg.com": ("/sb/",),
     # The services a link shared to the phone is read from, each asked once a share (config.SHARE_PROVIDERS, the
     # phone's core.share.ShareLinks), each host's `User-agent: *` group as its live robots.txt had it on 2026-11-10

@@ -4,8 +4,8 @@
                           (``song``, its id: its card's Sheet from a YouTube video), or one by name (``artist``,
                           ``title``, and optionally ``album`` and ``duration``: written to wanted.txt first, as a
                           request is), with ``caracole youtube --sheet`` queued
-    POST /youtube/search  YouTube's first video for a query (``q``), suggested beside the search's results:
-                          ``caracole youtube --search --progress`` queued, one yt-dlp run and its thumbnail, when
+    POST /youtube/search  YouTube's first three videos for a query (``q``), offered under the search's results:
+                          ``caracole youtube --search --progress`` queued, one yt-dlp run and their thumbnails, when
                           its gate (youtube_search.py) says so
     GET  /api/youtube/video?url=
                           a video pasted into the library page's search box (``url``, any link to it, or ``id``): its id and
@@ -15,7 +15,7 @@
     POST /youtube/video   that video's metadata read (``url`` or ``id``): ``caracole youtube --video --progress`` queued, one yt-dlp run
                           with no download and its thumbnail, when its gate says so
     GET  /youtube/thumb[/<id>.jpg]
-                          a suggested video's thumbnail, as caracole kept it in its cache
+                          an offered video's thumbnail, as caracole kept it in its cache
 
 The library page's request form sends its YouTube video here (``POST /request`` with ``youtube``, which
 library_routes.py hands over: ``sheet_from_youtube``), in place of a lookup. The job is one ``caracole youtube
@@ -150,41 +150,41 @@ def youtube_is_for(conn: sqlite3.Connection, song: Song, overrides: Overrides) -
                       f"{song.display} has its own audio (bought or given); auto-chords uses that.")
 
 
-# --- a video suggested for a search ---------------------------------------------------------------------
+# --- the videos offered for a search ---------------------------------------------------------------------
 
 
-def suggested(app: WebApp, conn: sqlite3.Connection, q: str, *, on_screen: bool) -> dict[str, Any] | None:
-    """What /api/search says of a YouTube video for ``q`` (youtube_search.py's ``gate``, with no request): None, or
-    its ``state`` and, found, the video. ``on_screen``: the search's answer has a sheet for it already
-    (``youtube_search.sheet_on_screen``)."""
+def suggested(app: WebApp, conn: sqlite3.Connection, q: str, *, artist: bool) -> dict[str, Any] | None:
+    """What /api/search says of YouTube's videos for ``q`` (youtube_search.py's ``gate``, with no request): None, or
+    its ``state`` and, found, the videos. ``artist``: the search's answer reads the query as an artist's name
+    (``youtube_search.names_an_artist``)."""
     from datetime import UTC, datetime
 
     from caracole.youtube_search import gate, suggestion
 
-    return suggestion(gate(app.cfg, conn, q, on_screen=on_screen, now=datetime.now(UTC)), q)
+    return suggestion(gate(app.cfg, conn, q, artist=artist, now=datetime.now(UTC)), q)
 
 
-def _on_screen(conn: sqlite3.Connection, q: str) -> bool:
-    """``youtube_search.sheet_on_screen`` for ``q``, its searches made now, as /api/search makes them."""
+def _artist(conn: sqlite3.Connection, q: str) -> bool:
+    """``youtube_search.names_an_artist`` for ``q``, its searches made now, as /api/search makes them."""
     from caracole.search import IndexFound, find_index, search_lacuerda, search_library
     from caracole.ug.index import index_count
-    from caracole.youtube_search import sheet_on_screen
+    from caracole.youtube_search import names_an_artist
 
     index = find_index(conn, q) if index_count(conn) else IndexFound()
     lc_artists, lc_songs = search_lacuerda(conn, q, songs=5)
-    return sheet_on_screen(search_library(conn, q, 10), index, lc_artists, lc_songs)
+    return names_an_artist(search_library(conn, q, 10), index, lc_artists, lc_songs)
 
 
 def search_youtube(app: WebApp, form: dict[str, str], *, json: bool) -> Response:
-    """YouTube's first video for a query (``q``) and its thumbnail: ``caracole youtube --search --progress`` queued, a
+    """YouTube's first videos for a query (``q``) and their thumbnails: ``caracole youtube --search --progress`` queued, a
     job of no song's (asked again while it waits or runs, that job), when its gate says ``auto``; refused otherwise
-    (400 no query, 409 a sheet on the screen already, no sheet from a video here, or searched within 30 days, 429 a
+    (400 no query, 409 an artist's name, no sheet from a video here, or searched within 30 days, 429 a
     cooldown, the hour's searches spent, or one failed lately). The page follows it on /api/jobs, then searches again."""
     q = " ".join(form.get("q", "").split())
     if not q or len(q) > QUERY_LIMIT:
         raise Refused(400, "Not a query", f"Which query? 1 to {QUERY_LIMIT} characters.")
     with app.db() as conn:
-        said = suggested(app, conn, q, on_screen=_on_screen(conn, q))
+        said = suggested(app, conn, q, artist=_artist(conn, q))
     if said is None:
         raise Refused(409, "Not for this", "No YouTube search for this.")
     if said["state"] in ("found", "none"):
@@ -199,7 +199,7 @@ def search_youtube(app: WebApp, form: dict[str, str], *, json: bool) -> Response
 
 
 def thumbnail(app: WebApp, name: str) -> Response:
-    """A suggested video's thumbnail, ``<id>.jpg``, as caracole kept it (checked again: a JPEG alone), with a policy
+    """An offered video's thumbnail, ``<id>.jpg``, as caracole kept it (checked again: a JPEG alone), with a policy
     that lets it run nothing; 404 for any other name or a thumbnail not kept."""
     from caracole.youtube_search import read_thumbnail
 
@@ -240,15 +240,14 @@ def pasted_video(app: WebApp, asked: dict[str, list[str]]) -> Response:
     from caracole.normalize import identity_key
     from caracole.songs import HUMAN_SHEET, find_song
     from caracole.song_names import read_names
-    from caracole.youtube_search import song_of_video, video_gate
+    from caracole.youtube_search import song_of_video, video_gate, videos_of
     from caracole.youtube_urls import watch_url
 
     video_id = _pasted_id((asked.get("url") or [""])[0], (asked.get("id") or [""])[0])
     overrides = app.overrides()
     with app.db() as conn:
         said = video_gate(app.cfg, conn, video_id, datetime.now(UTC))
-        video = said.asked.get("video") if said.asked is not None else None
-        video = video if isinstance(video, dict) else None
+        video = next(iter(videos_of(said.asked)), None)
         artist, title = (read_names(conn, str(video.get("title") or ""), channel=str(video.get("channel") or ""))
                          or ("", "")) if video else ("", "")
         song = song_of_video(conn, overrides, video_id)
@@ -264,7 +263,7 @@ def pasted_video(app: WebApp, asked: dict[str, list[str]]) -> Response:
         "id": video_id, "url": watch_url(video_id), "state": said.state, **({"why": why} if why else {}),
         "video": {"title": video.get("title") or "", "channel": video.get("channel") or "",
                   "duration": video.get("duration"),
-                  "thumb": f"{THUMB}{video_id}.jpg" if said.asked and said.asked.get("thumb") else None}
+                  "thumb": f"{THUMB}{video_id}.jpg" if video.get("thumb") else None}
         if video else None,
         "guess": {"artist": artist, "title": title},
         "song": {"id": song.id, "display": song.display, "has_sheet": has_sheet,

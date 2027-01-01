@@ -508,8 +508,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     kept, under `MIN_WORDS` or `MIN_WORDS_A_MINUTE`), is noted with why, and the job fails "no singing heard".
   - The stem in hearing.py's work folder under `cache_dir`, gone with the job.
   - caracole serve's Transcribe the lyrics runs it (web/transcribe_routes.py).
-- youtube_search.py is `caracole youtube --search`: a search's first video and its thumbnail, suggested on the
-  library page (`gate`, `sheet_on_screen`, `checked_jpeg`).
+- youtube_search.py is `caracole youtube --search`: a search's first three videos and their thumbnails, offered on
+  the library page (`gate`, `names_an_artist`, `checked_jpeg`). Each video's own "Artist - Title" is
+  `song_names.video_names`'s.
   - And `caracole youtube --video`: a pasted video's metadata (`video_gate`, `read_video`, `song_of_video`).
 - A pasted video's "Artist - Title" is song_names.py's, from its title and channel.
 
@@ -1114,7 +1115,7 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     content), then, where no mark parts the text, its first title group the title (`_bracketed`: "米津玄師
     MV「Lemon」", "《孤勇者》陈奕迅"; words before it that begin with the channel or a known artist and go on the title
     instead; its artist's loose tail cut as `clean`'s, `_loose_at`, an artist after it less a leading "by"), before a
-    known artist, the channel's song and the suggested video's.
+    known artist, the channel's song and a search's first video's.
   - A bracket of a version's or a tag's words alone (`_TAGS`: "【Live】", "【翻唱】") is never a title: leading the text
     or a part it goes (`_untagged`), after the song's words it stays as written.
   - A 「」 or 『』 quote is a lyric when it has a space between two CJK characters, is longer than `LYRIC_CHARS`, or
@@ -1122,9 +1123,9 @@ iReal Pro's forum, forums.irealpro.com (XenForo), the owner's choice of 2026-11-
     one that ends so, or a long one of Latin words alone, is a title after an artist known whole (`_decoration`,
     `_whole_artist`: the channel's name or a known artist; `clean` knows none).
 - Every path that turns text into a name uses it:
-  - `/api/search`'s `names` (with the YouTube video suggested for the query), which the library page's request form
-    and its Make sheet fill in, each field until you type into it (no page splits
-    a text itself: test_web_page_names.py);
+  - `/api/search`'s `names` (with YouTube's first video for the query) and each of its videos' own (`video_names`),
+    which the library page's request form fills in, the picked video's over the query's, each field until you type
+    into it (no page splits a text itself: test_web_page_names.py);
   - a pasted video's guess (youtube_routes.py `pasted_video`);
   - `/request` and `/lookup` given one text, `q` (library_routes.py `named_form`);
   - `caracole add TEXT` and `caracole get TEXT` (`_common.read_song_text`; ARTIST TITLE, two arguments, are never

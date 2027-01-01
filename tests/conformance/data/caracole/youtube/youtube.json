@@ -537,8 +537,8 @@
   "key": "of the videos that fit, the least of (tier, -title, closeness, -official, rank): tier 1 for a version unwanted or not the song's own variant, else 0; title exact or alone; closeness 0 to 3 (3 with no length); official 3 the artist's Topic channel, 2 official audio, 1 the artist's own channel or an official video, else 0; rank the search's order"
  },
  "search": {
-  "searches_per_hour": 10,
-  "results": 1,
+  "searches_per_hour": 20,
+  "results": 3,
   "asked_for_days": 30,
   "failed_for_seconds": 3600,
   "failures_pause": 3,
@@ -562,8 +562,8 @@
   "off_why": "YouTube is off",
   "thumb_route": "/youtube/thumb/{id}.jpg",
   "strong": 90,
-  "order": "a search's gate: no word in the query (query_key empty), a sheet on the screen or the route off: none; then found or none (a record of the key within asked_for_days: its video an object, found), spent while cooling (cooling_why), spent with searches_per_hour runs named run… of the last hour in events (spent_why), failed (own_failed_why, else failures_why once failures_pause did within failed_for_seconds), else auto; a video's gate the same of video_key + its id, off (off_why) where YouTube is turned off",
-  "on_screen": "a sheet on the screen: a song of your library scored strong or more not by its artist alone, a song of UG's index strong or more, an artist either index names whole (not part) strong or more, or a LaCuerda song strong or more with a sheet"
+  "order": "a search's gate: no word in the query (query_key empty), a query that names an artist or the route off: none; then found or none (a record of the key within asked_for_days whose videos are a list: found with one that is an object; a record with no such list is no record), spent while cooling (cooling_why), spent with searches_per_hour runs named run… of the last hour in events (spent_why), failed (own_failed_why, else failures_why once failures_pause did within failed_for_seconds), else auto; a video's gate the same of video_key + its id, off (off_why) where YouTube is turned off",
+  "names_an_artist": "whether a query names an artist, whose songs the sites list, so that no video is looked for: never with a song of your library scored strong or more not by its artist alone; else, where UG's index leads with an artist, one scored strong or more; else, where LaCuerda leads (search.lacuerda_leads), no song of LaCuerda's scored strong or more not by its artist alone"
  },
  "record": {
   "prefix": "youtube:",
@@ -632,9 +632,13 @@
   "no_word": "{query} has no word to search for.",
   "no_sheets_here": "no YouTube sheets here ({problem}).",
   "nothing_to_search": "nothing to search for",
-  "searched": "Searched: YouTube's first video for {query}: {title} ({channel}), {url}.",
+  "searched": "Searched: {videos} on YouTube for {query}.",
   "none_lately": "Nothing found: YouTube had no video for {query} lately.",
-  "none_now": "Nothing found: YouTube has no video for {query}."
+  "none_now": "Nothing found: YouTube has no video for {query}.",
+  "found_line": "{title} ({channel}), {url}",
+  "video_one": "{n} video",
+  "video_many": "{n} videos",
+  "thumbs_some": "{n} of {of} kept"
  },
  "gate": {
   "names": [

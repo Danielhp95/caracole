@@ -489,7 +489,7 @@ tailnet name.
 
 Optional. For a song nobody has charted, a local model writes `sheet (auto).txt` from its audio: a
 track you bought and dropped into the music folder, audio the nightly run takes from YouTube (up to
-25 songs a night with no human sheet, against YouTube's robots.txt and terms, on the terms
+50 songs a night with no human sheet, against YouTube's robots.txt and terms, on the terms
 [usage.md](usage.md#audio-from-youtube) gives), or a video you paste on the library page
 ([autochords.md](autochords.md)). It runs on the CPU, a few minutes a song.
 
@@ -693,8 +693,8 @@ one line per stage, then `Done in …`:
 sudo caracole-admin youtube --song "Artist - Title" --url "https://www.youtube.com/watch?v=…" --sheet
 ```
 
-On the library page, you can do the same by pasting a video in the request form, or with **Make the
-sheet** on the video suggested for a search that found no sheet. Either way the sheet opens in the
+On the library page, you can do the same by pasting a video in the request form, or by
+picking one of YouTube's three videos for a search. Either way the sheet opens in the
 viewer like any other.
 
 ## Logs

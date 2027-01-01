@@ -75,7 +75,7 @@ All under `services.caracole`. Only `enable` is needed; `<dataDir>` stands for `
 | `web.port` | integer, a port number | `8737` | The page's port, 1024 or above. Change it when another program has 8737. |
 | `web.allowedHosts` | list of strings | `[ ]` | More names the page answers to, such as `"songs.example.net"`. It answers to IP addresses, `localhost`, the computer's name and its `.local` name already, and refuses any other name. |
 | `web.openFirewall` | boolean | `false` | Opens `web.port` in the firewall, on every network interface. Needed with an address on your home network. |
-| `autochords.enable` | boolean | `false` | [Auto-chords](autochords.md): chords worked out from a song's audio when no site has them, after each nightly run and from the library page. A download of about 6.7 GB. The nightly run then takes the audio of up to 25 songs a night from YouTube, against YouTube's terms ([the manual](usage.md#audio-from-youtube)), unless `settings.providers.youtube.enabled` is `false`. |
+| `autochords.enable` | boolean | `false` | [Auto-chords](autochords.md): chords worked out from a song's audio when no site has them, after each nightly run and from the library page. A download of about 6.7 GB. The nightly run then takes the audio of up to 50 songs a night from YouTube, against YouTube's terms ([the manual](usage.md#audio-from-youtube)), unless `settings.providers.youtube.enabled` is `false`. |
 | `autochords.cuda` | boolean | `false` | Uses an NVIDIA graphics card to hear a song's words, in minutes rather than up to half an hour. A bigger download, about 10 GB, with NVIDIA's unfree libraries; it needs the NVIDIA driver set up, and `autochords.enable` ([details](#auto-chords)). |
 | `autochords.package` | package | caracole's own `autochords` build, or `autochords-cuda` with `autochords.cuda` | caracole with auto-chords' programs (yt-dlp, demucs and ffmpeg among them) and its four model files. Change it only to run a build of your own. |
 | `autochords.btcWeights` | null or absolute path | `null` | Another file for the model that hears chords (BTC). `null` keeps the package's own, as for the three below. |
@@ -223,11 +223,11 @@ JKU's server is sometimes down. If the build can't fetch beat_this's checkpoint,
 - `caracole-autochords.service` runs after each successful run, with no network, on the CPU, a few
   minutes a song. Before the chords it hears the words of up to three songs no lyrics site has
   (`[autochords] transcribe_per_run`), about 7 times a song's length each on the CPU.
-- The nightly run takes the audio of up to 25 songs a night with no human sheet from YouTube.
+- The nightly run takes the audio of up to 50 songs a night with no human sheet from YouTube.
   This goes against YouTube's robots.txt and terms, on the terms
   [usage.md](usage.md#audio-from-youtube) gives.
-- caracole-web can make a sheet from a YouTube video, pasted in the request form or suggested for a
-  search. The models run inside it, so caracole-web and `caracole-admin` run without
+- caracole-web can make a sheet from a YouTube video, pasted in the request form or picked among a
+  search's. The models run inside it, so caracole-web and `caracole-admin` run without
   `MemoryDenyWriteExecute`. The nightly run keeps it.
 
 With an NVIDIA GPU (the host's driver set up with `hardware.graphics` and `hardware.nvidia`), lyrics

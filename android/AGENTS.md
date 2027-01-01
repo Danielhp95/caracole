@@ -469,7 +469,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     process, started by a tap alone on the network (an intent's `go` under loopback only, never from Recents); its
     session `BenchRun` drives `YtDlpClient` itself, not core's runner (stamped lines, process timings, PSS, an observing
     gate, loopback targets), and holds the terms on the runner's records through the main process's `YouTubeBenchLedger`
-    (`DbLedger`): each run RESERVED before its gate opens (one write: provider on, no cooldown, under its budget, 50, in
+    (`DbLedger`): each run RESERVED before its gate opens (one write: provider on, no cooldown, under its budget, 100, in
     24 h by kv `ytbench:runs` and `events` unless `DbLedger.DAY_CAP_LIFTED`, the owner's word of 2026-11-27
     (Politeness), its stamp kept; given back only for a run that never started), its `events` row written in a
     `finally`, Pace.pauseAfterLastRequest for the first pause, a block's strike and the session's stop, the gate's
@@ -496,7 +496,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     requests LRCLIB's and its own, the audio gone after). Settings' YouTube audio row (server's `YouTubeRow`, the
     design's §7, `BuildConfig.YTDLP_VERSION` pins.json's): no row without an engine (an x86_64 phone of the release),
     whatever `youtubeProblem` says; else "Off (the computer's settings)", "Needs the chord models", "Cooling down
-    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · N of 50 YouTube visits in the
+    until …", "Out of date: …" (kv `youtube-outdated` of this version), or "On · N of 100 YouTube visits in the
     last 24 hours", no "yt-dlp" or version in a reader's row (core.youtube's `DayBudget.runs`, the phone's day's one count: a rolling 24 hours of `events` of `youtube`
     that ran, ok, error or blocked, never budget; no limit said); a read that fails said in the row and logged;
     YouTubeRowTest on the JVM.
