@@ -5,7 +5,8 @@
 #   android/scripts/release-check.sh
 #
 # It builds assembleRelease (unsigned without the release key, android/README.md's "Release": the same packaged
-# output, its signature aside; its checkApkSize the 100 MiB cap) and assembleDebug in flake.nix's ml shell, the one with
+# output, its signature aside; its checkApkSize the 100 MiB cap, its checkApkPages the pages' files against
+# src/caracole's) and assembleDebug in flake.nix's ml shell, the one with
 # :ml (its CARACOLE_ONNXRUNTIME: the runtime's one-off build a machine; a release is never made without it), each APK
 # read by the name its output-metadata.json gives (never a stale one beside it), then checks the release:
 #

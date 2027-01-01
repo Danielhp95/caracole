@@ -1,3 +1,4 @@
+import java.util.zip.ZipFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -252,6 +253,37 @@ val checkApkSize by tasks.registering {
     }
 }
 tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(checkApkSize) }
+
+// The pages' scripts, stylesheets and templates in an APK against src/caracole's own, after every build of one: 1.8.0
+// went out without its last edit of two scripts, which the packaging tasks had taken for no change (the root build's
+// normalization, which leaves :app out since).
+for (variant in listOf("Debug", "Release")) {
+    val checkApkPages = tasks.register("checkApkPages$variant") {
+        description = "Fails an APK whose pages' scripts, stylesheets or templates aren't src/caracole's."
+        group = "verification"
+        dependsOn("assemble$variant")
+        val folder = layout.buildDirectory.dir("outputs/apk/${variant.lowercase()}")
+        val source = rootProject.file("../src")  // a local, as checkApkSize's
+        doLast {
+            val dir = folder.get().asFile
+            val name = Regex("\"outputFile\"\\s*:\\s*\"([^\"]+)\"").find(File(dir, "output-metadata.json").readText())
+                ?.groupValues?.get(1) ?: throw GradleException("no outputFile in $dir/output-metadata.json")
+            ZipFile(File(dir, name)).use { apk ->
+                val pages = apk.entries().asSequence().filter {
+                    it.name.startsWith("caracole/") && it.name.substringAfterLast('.') in setOf("js", "css", "html")
+                }.toList()
+                val stale = pages.filter { entry ->
+                    val file = File(source, entry.name)
+                    !file.isFile || !file.readBytes().contentEquals(apk.getInputStream(entry).use { it.readBytes() })
+                }
+                if (pages.isEmpty() || stale.isNotEmpty()) throw GradleException(
+                    "$name holds ${pages.size} of the pages' files, not src/caracole's: ${stale.map { it.name }}")
+                logger.lifecycle("checkApkPages: $name holds src/caracole's own ${pages.size} files")
+            }
+        }
+    }
+    tasks.matching { it.name == "assemble$variant" }.configureEach { finalizedBy(checkApkPages) }
+}
 
 // ApkScanTest (Gate R's string scan): the runtime built from its source, the AAR in $CARACOLE_ONNXRUNTIME, in every
 // unit test run; the release and debug APKs by apkScan alone, which builds them (release-check.sh runs it).

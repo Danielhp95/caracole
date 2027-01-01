@@ -24,9 +24,11 @@ plugins {
 // (tests/conformance/README.md), so a CSS or JS edit leaves the test tasks of the modules that only build pages up to
 // date. The tests that read them as files (:server's AssemblyTest and PhoneWordsTest, :viewer's ViewerAssetsTest and
 // PhoneRenderTest) declare the source folders as inputs of their modules' test tasks, which an edit runs again.
+// Never in :app: a project's normalization holds for its packaging tasks too, which then took an edited script for the
+// old one and left it out of the APK (1.8.0's, as released). app/build.gradle.kts' checkApkPages looks at each APK.
 val fixtures: File = file("../tests/fixtures")
 subprojects {
-    normalization {
+    if (name != "app") normalization {
         runtimeClasspath {
             for (folder in listOf("viewer", "library_assets", "web")) {
                 ignore("caracole/$folder/*.css")

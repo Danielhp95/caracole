@@ -40,8 +40,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     (vectors/viewer/theory_assets.jsonl, LibraryAssets' own) and that its policy's hashes are of the bytes it inlines
     (TheoryReplay, LibraryPageTest).
   - Each module's test task takes as inputs the corpus areas its replays read alone (its build.gradle.kts), and
-    none takes the copied CSS and JS (the root build's `normalization`): a CSS or JS edit leaves every test task up
-    to date.
+    none but `:app`'s takes the copied CSS and JS (the root build's `normalization`): a CSS or JS edit leaves every
+    other test task up to date. Never in `:app`, whose packaging tasks would leave the edit out of the APK as well:
+    `checkApkPages` fails, after every build of one, an APK whose pages' files aren't src/caracole's.
 - `:server` (plain JVM): web/ on the phone, on Ktor CIO at 127.0.0.1 behind a launch secret (a sheet's recording alone
   by its own key: `Route.keyed`): `http/` (app.py,
   security.py, inline.py, the message page), `files/`, `page/` (library_page.py's page, from library_assets/ copied

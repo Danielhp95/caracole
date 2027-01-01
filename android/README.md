@@ -145,7 +145,9 @@ root, no nix shell: the root AGENTS.md, "Before a change is done"), and the devi
    Without those properties the release APK is built unsigned. Outside the `ml` shell every packaging task of the
    release (assemble, bundle, package, install) refuses before anything runs, so no `app-release.apk` without the chord
    models is ever written (the app would say auto-chords isn't on the phone). Every release build ends with `checkApkSize`, which fails an APK
-   over 100 MiB, the most the repository's Pages site takes (about 23.5 MB today). The chord models' libraries are
+   over 100 MiB, the most the repository's Pages site takes (about 23.5 MB today), and every build of an APK with
+   `checkApkPages`, which fails one whose pages' scripts, stylesheets or templates aren't src/caracole's own (1.8.0 went
+   out without its last edit of two). The chord models' libraries are
    arm64-v8a's alone in the release (`releaseMlAbis`): an x86_64 phone (one that translates arm64 too: Android
    installs its primary ABI's libraries) gets SQLite's and no chords, saying "no chord models for this phone's
    processor". The licences of what the chord models ship (ONNX Runtime's LICENSE and
