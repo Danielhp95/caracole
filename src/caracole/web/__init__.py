@@ -40,7 +40,8 @@ A small server from the standard library (``http.server``), in these parts:
   read: the readings caracole weighs, one pinned in overrides.toml),
   guitar_routes.py (a song's Guitar Pro file
   drawn and played in the browser: guitar_page.py, with alphaTab's bundle,
-  alphatab.py), offline_routes.py (``/api/offline``, what caracole's Android
+  alphatab.py), tuner_routes.py (the tuner a sheet's bar opens, the one page
+  that hears the microphone: tuner_page.py), offline_routes.py (``/api/offline``, what caracole's Android
   app copies of the library to read it offline: every file the library page
   caracole wrote links to, as the server sends each), peer_routes.py
   (``/api/peer/``, this library's units for another caracole to compare and

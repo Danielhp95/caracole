@@ -333,8 +333,8 @@ rarely flashes it, and fades in. With Android's "Remove animations" on, it stand
 something open on the page (a sheet's settings, a chord's card, a search) shows none, nor does a tap that opens
 Settings or a file in another app. Screen readers don't announce it.
 
-Back from a sheet, a harmonica tab or the Guitar Pro page shows the library at once, where you left it: the app
-keeps the library page alive underneath (the WebView's back/forward cache, where Android's WebView has it), so
+Back from the tuner shows the sheet as you left it. Back from a sheet, a harmonica tab or the Guitar Pro page shows
+the library at once, where you left it: the app keeps the library page alive underneath (the WebView's back/forward cache, where Android's WebView has it), so
 nothing is asked of the server and nothing is drawn again. Changing the text size with a pinch on the sheet lets
 the kept page go, and Back then draws the library again with the same song in the middle of the screen.
 
@@ -813,6 +813,14 @@ copy of the computer's pages has (not in the phone's own library yet) opens in a
 
 Building the app needs `CARACOLE_ALPHATAB_DIR` (alphaTab's files, nix/alphatab.nix), which `nix develop ./android`
 sets; without it the build stops and says so.
+
+## The tuner
+
+A sheet's **Tuner** opens caracole serve's own tuner ([docs/usage.md](../docs/usage.md#the-tuner)), sent by the app's
+server, with no computer needed. Android asks for the microphone the first time you press it, and never before. After a
+no the page says so, and **Listen** asks again; once Android no longer asks, the answer is in its settings for caracole.
+The app gives the microphone to that page alone, and the page closes it as it goes out of sight. Nothing it hears is
+recorded, kept or sent.
 
 ## Sharing a song or an artist from a music app
 

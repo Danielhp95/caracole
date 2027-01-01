@@ -250,8 +250,14 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
 - **The Tuner** (page.py `_CONTROLS`' `a#tuner`, left of Instruments; viewer.js `tunerLink`): a link to `/tuner`, the
   page of its own that may hear the microphone (web/AGENTS.md), written hidden and shown where the page is served alone.
   Its fragment carries the page's address with its choices (`from`, the tuner's ‹ back), the tuning of the instrument
-  the sheet is drawn for, as the facts say it, and the screen's choices. A harmonica tab's bar has none
-  (test_viewer_tuner.py).
+  the sheet is drawn for, as the facts say it, and the screen's choices. A harmonica tab's page, whose bar is its own
+  (harptab_page.py), has none. A page that has loaded its recording isn't kept by the browser, so a press with the
+  player open leaves its place in the history's state (`caracolePlayed`), and the page come back to stands the player
+  there, paused (player.js `stand`; test_viewer_player.py).
+- **The bar in larger text**: the app's pinch draws the text alone larger, and the bar's boxes are in pixels, so the
+  word under an icon grows one and a half times at most, and not at all on a phone with Play (viewer.css `--grown`, how
+  much larger it is drawn, by a root line; `--most`). Chromium's `atan2` reads two lengths of unlike units as bare
+  numbers, hence `--line`, registered as a length.
 - **A chord's card** (page.py `#card`, viewer.js `drawCard`; the owner's pick of 2026-12-01, 6 G): its head (the
   chord, Circle & keyboard an icon, ×); `#alts`, one row of `button.alt`s, the chord as written first (`.written`),
   then each alternative, each a small diagram of its first shape (an instrument's own picture where `drawnBy` gives

@@ -88,7 +88,10 @@ took the key from 107 px to 63 on a phone 360 px wide, and to 19 with Play; "mix
 - The key's own text may reach 12 px into the empty side of − and +, which stay as wide to a finger as they were.
 - Every tool keeps its word from 360 px up, Play or not. Under that, with Play, Instruments is its icon alone, as it was.
 - From 360 px up nothing is narrower than 44 px, and the key shows whole: "mixolydian" and "Am (+2)" at every width from
-  320 px; only "C#m (+2)" at 360 px with Play loses 8 px of its end (11 before the tuner).
+  320 px; only "C#m (+2)" with Play loses its end, 8 px at 360 px (11 before the tuner) and 3 at 412.
+- In the app a pinch draws the text alone larger, up to 250 %, while the buttons stay: with the tuner among them the
+  words ran into each other at 130 % on a song with its recording, and at 200 % the key had no width left. So a word
+  under an icon grows one and a half times at most, and not at all with Play on a phone.
 - On a computer the toolbar's tools are icons alone when its row is narrower than 44 rem (37.5 before): five tools with
   their words need it.
 

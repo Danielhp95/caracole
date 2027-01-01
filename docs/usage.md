@@ -2541,7 +2541,8 @@ the browser's Print does. The `.cho` stays as written.
 #### The tuner
 
 **Tuner** opens a chromatic tuner on a page of its own, in `caracole serve` and the Android app, and ‹ there comes
-back to the sheet as you left it. It asks for the microphone and listens at once. Play a note, and it shows:
+back to the sheet as you left it, its recording paused where it was. It asks for the microphone and listens at once.
+Play a note, and it shows:
 
 - its name and octave, sharp or flat as your tuning names them;
 - where it stands between its two neighbours, flat on the left and sharp on the right, and the same in words: "Too
@@ -3977,7 +3978,7 @@ unchanged, PDFs, text, ChordPro, lyrics, info.json, Guitar Pro files and scores.
 `_inbox/` or a hidden file. If `index.html` changed since caracole wrote it, `/api/offline` answers
 503 until `caracole todo` (or any command that writes the pages) writes it again. It needs no
 option, takes no lock and asks no site. On the phone, the app's own caracole answers Export PDF
-(it prints), versions, harmonica readings and the Guitar Pro page as caracole serve does
+(it prints), versions, harmonica readings, the tuner and the Guitar Pro page as caracole serve does
 ([android/README.md](../android/README.md)).
 
 #### Who can reach it
