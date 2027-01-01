@@ -231,8 +231,9 @@ def test_the_keyboard_reaches_every_control_even_when_the_bar_is_away(tmp_path):
     with viewer(tmp_path, width=1100, height=800, mobile=False) as b:
         b.send("Input.dispatchMouseEvent", type="mouseWheel", x=550, y=400, deltaX=0, deltaY=600)
         assert settled(b, "away")
-        # The last thing on the page, without scrolling there (the end of the song brings the bar back).
-        b.js("document.querySelector('.licence summary').focus({preventScroll: true})")
+        # The focus after the song's last line, without scrolling there (the end of the song brings the bar back).
+        b.js("(() => { const end = document.createElement('span'); end.tabIndex = -1; "
+             "document.getElementById('sheet').after(end); end.focus({preventScroll: true}); })()")
         assert bar(b)["where"] == "away"
         order = []
         for _ in range(6):

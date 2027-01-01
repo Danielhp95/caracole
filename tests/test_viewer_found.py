@@ -58,6 +58,12 @@ def buttons(b) -> dict:
         disabled: x.getAttribute('aria-disabled') === 'true'}]; }))""")
 
 
+# Part 3's heading (Chorus 3, the song's last part) at the window's top, or as near it as the page's end lets it come.
+AT_PART_3 = ("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
+             ".getBoundingClientRect(); const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;"
+             " return h.top >= 0 && (h.top < 80 || (end && h.bottom < innerHeight / 2)); })()")
+
+
 @in_chromium
 def test_the_address_marks_its_parts_and_opens_at_the_part_it_names(tmp_path):
     with open_at(tmp_path, AXIS, "#parts=0,1,3&part=1&lens=Axis") as b:
@@ -83,8 +89,7 @@ def test_the_pill_steps_to_the_next_part_and_the_address_follows(tmp_path):
         assert pill(b) == "Axis · part 3 of 3"
         assert buttons(b)["found-next"]["disabled"] is True and buttons(b)["found-before"]["disabled"] is False
         assert address(b) == "parts=0,1,3&part=3&lens=Axis"  # commas as the library's links write them
-        assert b.wait("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3]"
-                      ".querySelector('h2.lbl').getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()")
+        assert b.wait(AT_PART_3)
         b.click("#found-before")
         b.click("#found-before")
         assert pill(b) == "Axis · part 1 of 3"
@@ -108,9 +113,6 @@ window.jumps = 0;
 addEventListener("scroll", () => { window.furthest = Math.max(window.furthest, scrollY); }, true);
 const into = Element.prototype.scrollIntoView;
 Element.prototype.scrollIntoView = function (...args) { window.jumps += 1; return into.apply(this, args); };"""
-# Part 3's heading (Chorus 3) at the window's top.
-AT_PART_3 = ("(() => { const h = document.querySelectorAll('#sheet > section.sec')[3].querySelector('h2.lbl')"
-             ".getBoundingClientRect(); return h.top >= 0 && h.top < 80; })()")
 # A place the reader scrolled to that is no part's: between Chorus 1 and Chorus 3.
 READ_ON = "window.scrollTo(0, Math.round(document.querySelectorAll('#sheet > section.sec')[2].offsetTop))"
 
