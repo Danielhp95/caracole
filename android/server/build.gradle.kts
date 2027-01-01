@@ -25,11 +25,11 @@ val copyLibraryAssets by tasks.registering(Sync::class) {
     }
     into(generatedAssets.map { it.dir("caracole/library_assets") })
 }
-// The Guitar Pro page's scripts and stylesheet (web/guitar_page.py's: textab.js, the text tab's converter, and
-// guitar.js), as caracole serve inlines them.
-val copyGuitarAssets by tasks.registering(Sync::class) {
+// What the Guitar Pro page (web/guitar_page.py: textab.js, the text tab's converter, guitar.js and guitar.css) and the
+// tuner (web/tuner_page.py) inline, as caracole serve inlines them; theme.css is both pages'.
+val copyWebAssets by tasks.registering(Sync::class) {
     from("../../src/caracole/web") {
-        include("guitar.js", "guitar.css", "textab.js", "theme.css")
+        include("guitar.js", "guitar.css", "textab.js", "theme.css", "tuner.html", "tuner.css", "tuner.js", "tuner_pitch.js")
     }
     into(generatedAssets.map { it.dir("caracole/web") })
 }
@@ -40,7 +40,7 @@ sourceSets {
     }
 }
 
-tasks.processResources { dependsOn(copyLibraryAssets, copyGuitarAssets) }
+tasks.processResources { dependsOn(copyLibraryAssets, copyWebAssets) }
 
 dependencies {
     api(project(":core"))
@@ -80,6 +80,7 @@ val pageAssets: File = file("../../src/caracole")
 tasks.withType<Test>().configureEach {
     inputs.files(fileTree(pageAssets) {
         include("library_assets/*.js", "library_assets/*.css", "library_assets/*.html", "viewer/*.js", "viewer/*.css",
-                "web/guitar.js", "web/guitar.css", "web/textab.js", "web/theme.css")
+                "web/guitar.js", "web/guitar.css", "web/textab.js", "web/theme.css", "web/tuner.html", "web/tuner.css",
+                "web/tuner.js", "web/tuner_pitch.js")
     }).withPropertyName("pageAssets").withPathSensitivity(PathSensitivity.RELATIVE)
 }

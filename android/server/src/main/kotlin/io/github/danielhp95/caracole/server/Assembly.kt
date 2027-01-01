@@ -37,6 +37,7 @@ import io.github.danielhp95.caracole.server.files.PhoneGate
 import io.github.danielhp95.caracole.server.files.Recordings
 import io.github.danielhp95.caracole.server.http.App
 import io.github.danielhp95.caracole.server.http.AppConfig
+import io.github.danielhp95.caracole.server.http.LibraryName
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.jobs.Commands
 import io.github.danielhp95.caracole.server.jobs.Job
@@ -104,6 +105,7 @@ import io.github.danielhp95.caracole.server.routes.SongbookRoutes
 import io.github.danielhp95.caracole.server.routes.SyncFileRoutes
 import io.github.danielhp95.caracole.server.routes.SyncRoutes
 import io.github.danielhp95.caracole.server.routes.SyncSettings
+import io.github.danielhp95.caracole.server.routes.TunerRoutes
 import io.github.danielhp95.caracole.server.routes.LyricsRoutes
 import io.github.danielhp95.caracole.server.routes.UgLinkRoutes
 import io.github.danielhp95.caracole.server.routes.sync.Exports
@@ -184,8 +186,8 @@ data class PhoneDeps(val database: Database, val libraryDir: File, val stateDir:
  * whose Sync SyncRoutes hands it; an import's pages a layer of the mirror, the engine's `pagesFromFile`; the export's
  * pages MirrorPages over the mirror), LibraryRoutes, LookupRoutes, UgLinkRoutes (a UG link pasted into the search
  * box), LyricsRoutes (a song's lyrics looked up under a name typed), then milestone 6's, SongbookRoutes, VersionsRoutes,
- * HarmonicaRoutes, ReviewRoutes, ExportRoutes and GuitarRoutes, AudioRoutes (a sheet from an audio file: the "+" and a
- * card's entry, its uploads staged in [audio], refused while [audioProblem] says why), then YouTubeRoutes
+ * HarmonicaRoutes, ReviewRoutes, ExportRoutes, GuitarRoutes and TunerRoutes (the tuner a sheet's bar opens),
+ * AudioRoutes (a sheet from an audio file: the "+" and a card's entry, its uploads staged in [audio], refused while [audioProblem] says why), then YouTubeRoutes
  * ([youtubeRoutes]: a sheet from a YouTube video, a pasted video's panel), then the phone's own ShareRoutes (a song
  * shared to the app, a link alone read by asking its service once: ShareReader; an audio file shared, its page, through
  * [audioRoutes]); the
@@ -440,6 +442,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         ReviewRoutes(parts, deps.csrf),
         ExportRoutes(parts),
         GuitarRoutes(parts),
+        TunerRoutes(libraryName = { LibraryName.phone(config().libraryName) }),
         audioRoutes,
         youtubeRoutes,
         ShareRoutes(deps.database, search, deps.csrf, libraryName = { config().libraryName.orEmpty() },

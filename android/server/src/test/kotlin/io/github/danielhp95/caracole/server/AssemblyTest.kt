@@ -111,8 +111,8 @@ class AssemblyTest {
                             "SyncRoutes", "SyncFileRoutes",
                             "LibraryRoutes", "LookupRoutes", "UgLinkRoutes", "LyricsRoutes", "SongbookRoutes",
                             "VersionsRoutes", "HarmonicaRoutes",
-                            "ReviewRoutes", "ExportRoutes", "GuitarRoutes", "AudioRoutes", "YouTubeRoutes",
-                            "ShareRoutes", "PagesRoutes"),
+                            "ReviewRoutes", "ExportRoutes", "GuitarRoutes", "TunerRoutes", "AudioRoutes",
+                            "YouTubeRoutes", "ShareRoutes", "PagesRoutes"),
                      phone.modules.map { it::class.simpleName })
         val owners = phone.modules.flatMap { module -> module.routes.map { "${it.method} ${it.path}" to module } }
         val twice = owners.groupBy({ it.first }, { it.second::class.simpleName }).filterValues { it.size > 1 }
@@ -133,6 +133,7 @@ class AssemblyTest {
             "ExportRoutes" to listOf("GET /export.pdf"),
             "PagesRoutes" to listOf("POST /pages/redraw", "POST /pages/not-now"),
             "GuitarRoutes" to listOf("GET /guitar", "GET /assets/alphatab/"),
+            "TunerRoutes" to listOf("GET /tuner"),
             "AudioRoutes" to listOf("POST /audio/upload", "POST /audio", "POST /audio/drop", "POST /audio/remove",
                                      "GET /audio/song"),
             "YouTubeRoutes" to listOf("POST /youtube", "GET /api/youtube/video", "POST /youtube/video",
