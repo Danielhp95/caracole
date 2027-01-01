@@ -132,7 +132,7 @@
 @page { margin: 15mm; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; line-height: 16px;  /* --line's 16: body sets its own */
   -webkit-tap-highlight-color: transparent; }  /* no blue flash on a tap, as on the computer (the owner's ask, 2026-11-23) */
 body {
   margin: 0;
@@ -595,6 +595,13 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
    with its padding and its line (--foot). A button is as wide as --cell. It slides away as you scroll down (.away) and back as you scroll up;
    while the song scrolls by itself it is out of the way, back when it pauses, under the pill. From 1200 px it is a
    toolbar under the song's title instead (below, after the room it leaves at the foot). */
+/* The bar's boxes are in pixels and the app's pinch draws the text alone larger (--grown times, by a root line:
+   library_assets/base.css --sp), so a word under an icon grows --most times at most, as its box holds it. */
+@property --line { syntax: "<length>"; inherits: true; initial-value: 16px; }
+.bar { --grown: 1; --most: 1.5; --word: .66rem; }
+@supports (width: calc(1px * tan(atan2(1rlh, 16px)))) {
+  .bar { --line: 1rlh; --grown: tan(atan2(var(--line), 16px)); }  /* one length by another: a number */
+}
 .bar { --cell: 44px; --bar-l: max(8px, env(safe-area-inset-left)); --bar-r: max(8px, env(safe-area-inset-right));
   position: fixed; z-index: 8; left: 0; right: 0; bottom: 0;
   padding: 4px var(--bar-r) calc(4px + env(safe-area-inset-bottom)) var(--bar-l);
@@ -639,7 +646,7 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
   height: 54px; }
 .bar .tool > :first-child { flex: none; height: 34px; }
 .bar .tool > .ic { display: grid; place-items: center; }  /* Aa, ♪: a glyph */
-.bw { font-size: .66rem; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
+.bw { font-size: calc(var(--word) * min(1, var(--most) / var(--grown))); font-weight: 600; line-height: 1; white-space: nowrap; color: var(--muted); }
 .bar .tool:is([aria-pressed="true"], [aria-expanded="true"]) .bw { color: var(--accent); }
 /* Scroll: two chevrons down (page.py's _SCROLL_ICON, a stroke: no fill) in a disc of the accent, ringed in it
    while it is on, counting down, scrolling or paused (viewer.js: aria-pressed). */
@@ -678,17 +685,19 @@ details[open]:not(.request, .picker, .gp-pop, .pre) > summary::after { transform
 /* A phone whose song has a recording, five tools after the key (Tuner, Instruments, Play, Scroll, More), each still a
    finger's 44 px from 360 px up. The key's two lines may reach 12 px into − and + (their glyphs in the middle of 44 px
    leave more empty each side), painted over them and letting a touch through to them, as the harmonica page's harp: a
-   key moved ("Am (+2)") and "mixolydian" whole. Under 412 px Instruments is hardly wider than the others, its word a
-   little smaller and reaching into its neighbours' empty sides. */
+   key moved ("Am (+2)") and "mixolydian" whole. Their words grow with no pinch: the key has no room to give. Under
+   412 px Instruments is hardly wider than the others, its word a little smaller and reaching into its neighbours'
+   empty sides. */
 @media (max-width: 479.98px) {
   #key-now :is(.k, .d) { position: relative; z-index: 1; margin: 0 -12px; pointer-events: none; }
-  .bar-in:has(#play:not([hidden])) { gap: 0; }
+  .bar-in:has(#play:not([hidden])) { --most: 1; gap: 0; }
 }
 @media (max-width: 411.98px) {
   .bar-in:has(#play:not([hidden])) { --cell: min(44px, (100vw - 52px) / 7); }
   .bar-in:has(#play:not([hidden])) :is(.necks-toggle, .necks-open) { width: clamp(var(--cell), 100vw - 326px, 50px);
     padding: 0; }
-  .bar-in:has(#play:not([hidden])) :is(.necks-toggle, .necks-open) .bw { font-size: .58rem; letter-spacing: -.02em; }
+  .bar-in:has(#play:not([hidden])) :is(.necks-toggle, .necks-open) { --word: .58rem; }
+  .bar-in:has(#play:not([hidden])) :is(.necks-toggle, .necks-open) .bw { letter-spacing: -.02em; }
 }
 /* A 320 px phone with Tuner and no Play: the buttons share what the key's words leave. */
 @media (max-width: 339.98px) {
