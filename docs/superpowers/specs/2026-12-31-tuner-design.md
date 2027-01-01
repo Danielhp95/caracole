@@ -104,29 +104,34 @@ nothing into a note dying away, where the trouble is. The method is published; n
 2. **A high-pass at 30 Hz, before anything else** (two of the browser's own filters). Room rumble below 20 Hz is as loud
    as a guitar on many microphones. On the recordings below it left 5 to 27 % of the guitar readings usable; filtered,
    22 to 84 %. No tuner the research read says so.
-3. Every 50 ms, the last 8192 samples (171 ms; twice as many at 96 kHz): McLeod's NSDF, and the first peak within 90 %
-   of the highest. 5.3 periods of a five-string bass's low B.
+3. Every 50 ms, the last 8192 samples (171 ms; twice as many at 96 kHz): McLeod's NSDF, and the first hill whose top is
+   within 90 % of the highest's. 5.3 periods of a five-string bass's low B.
 4. The period is measured again 2, 4, 8… periods on, which takes the error at a whistle's 2,400 Hz from 4 cents to 0.03.
-5. **The note ringing is remembered.** As a string dies away its octave outlasts it, and mains hum outlasts both, and a
-   plain reading jumps to them. So a reading stays with the note ringing while the sound still repeats at it, until the
-   string is struck again (the level jumps by half).
+5. **The note ringing is remembered.** As a string dies away its octave outlasts it, and a plain reading jumps there. So
+   a reading stays with the note ringing while the sound still repeats at it, until the string is struck again (the
+   level jumps by half).
 6. A note starts at a clarity of 0.85 and a level of 0.0015 (about 55 dB before a phone), and goes on down to 0.75 and
    0.0005. Three readings must agree before a new note shows: 0.15 to 0.35 s after the string is struck.
-7. What shows is the median of three readings, then a One Euro filter: still while the pitch is, quick once it moves.
+7. **A note that comes with no strike must be louder**: 0.004, and a quarter of the loudest of the last 3 s. A slurred or
+   a sung note is; a hum that was always there, or what is left of a string, isn't. Without this rule a faint mains hum
+   took the page over as each string died away.
+8. What shows is the median of three readings, then a One Euro filter: still while the pitch is, quick once it moves.
 
 Measured on real strings (University of Iowa's recordings, free for any use: 66 notes of a double bass, a guitar's six
 strings and a flute, E1 to B5), as the shipped file reads them, of the time a note is shown:
 
-| | octave number wrong | another note | notes never shown |
+| | octave number wrong | another note | never shown as itself |
 |---|---|---|---|
-| a quiet room | 0.5 % | 0 % | 0 of 66 |
-| a phone's microphone, no bass, some noise | 1.8 % | 0 % | 0 of 66 |
+| a quiet room | 0.3 % | 0 % | 0 of 66 |
+| a phone's microphone, no bass, some noise | 2.2 % | 0 % | 4 of 66, three of them shown an octave high |
 | a loud room (noise 12 dB under the note) | 1.8 % | 0 % | 18 of 66 |
+| a quiet room with mains hum 19 dB under the note | 0.3 % | 7.7 % | 1 of 66 |
 
-An octave wrong is the small number alone: the name and the cents are right. Silence, hiss, room noise and rumble show
-nothing. Loud mains hum shows as the G it is. Somebody talking shows their pitch now and then, never "in tune".
-Synthetic tones from B0 to C8: within 0.03 cents clean, and 1 cent with noise 30 dB under. One reading takes 0.8 ms on
-the laptop.
+An octave wrong is the small number alone: the name and the cents are right. The 7.7 % are a double bass's strings beside
+the hum's own 50 Hz; a hum 10 dB under the note spoils most readings. Silence, hiss, room noise, rumble and a steady hum
+by themselves show nothing. Somebody talking shows their pitch now and then, never "in tune". Made tones from B0 to C8:
+within 0.03 cents clean, and 1 cent with noise 30 dB under; a headset's microphone (16 kHz) is good up to C6. One reading
+takes about 1 ms on the laptop.
 
 Not tried: an instrument in a room, a phone's own microphone. Those are yours to try; the figures to change are named at
 the top of each part of the file.
