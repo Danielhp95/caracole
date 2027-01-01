@@ -32,22 +32,22 @@ class ProgressionsTest {
     @Test fun aRecordIsWrittenOnlyWhenItChangedAndASheetThatPlaysNothingLeavesNone() = db { db ->
         val key = "${Progressions.KV}5"
         assertFalse(Progressions.anyRecorded(db))
-        Progressions.record(db, 5, CHO, null)
+        Progressions.record(db, 5, Progressions.sheetProgressions(CHO, null))
         val text = db.kvGet(key)!!
         assertEquals(PyJson.dumps(Progressions.sheetProgressions(CHO, null)!!), text)
         assertTrue(Progressions.anyRecorded(db))
         // the same record, written otherwise (as json.loads reads it, it is the same): left as it is
         val spaced = text.replace(", ", ",  ")
         db.kvSet(key, spaced)
-        Progressions.record(db, 5, CHO, null)
+        Progressions.record(db, 5, Progressions.sheetProgressions(CHO, null))
         assertEquals(spaced, db.kvGet(key))
-        Progressions.record(db, 5, CHO, "Am")
+        Progressions.record(db, 5, Progressions.sheetProgressions(CHO, "Am"))
         assertEquals(PyJson.dumps(Progressions.sheetProgressions(CHO, "Am")!!), db.kvGet(key))
-        Progressions.record(db, 5, "{title: X}\nwords alone\n", null)
+        Progressions.record(db, 5, Progressions.sheetProgressions("{title: X}\nwords alone\n", null))
         assertNull(db.kvGet(key))
         // a record there that is no JSON is kv_get_json's error
         db.kvSet(key, "not json")
-        assertFailsWith<PyJson.DecodeError> { Progressions.record(db, 5, CHO, null) }
+        assertFailsWith<PyJson.DecodeError> { Progressions.record(db, 5, Progressions.sheetProgressions(CHO, null)) }
         Progressions.forget(db, 5)
         assertNull(db.kvGet(key))
     }

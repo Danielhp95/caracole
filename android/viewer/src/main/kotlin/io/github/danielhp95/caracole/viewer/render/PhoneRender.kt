@@ -12,6 +12,7 @@ import io.github.danielhp95.caracole.core.lookup.SongPages
 import io.github.danielhp95.caracole.core.sync.Units
 import io.github.danielhp95.caracole.mirror.Mirror
 import io.github.danielhp95.caracole.viewer.autochords.Relay
+import io.github.danielhp95.caracole.viewer.render.internal.Made
 import io.github.danielhp95.caracole.viewer.render.internal.RenderError
 import io.github.danielhp95.caracole.viewer.render.internal.SongPass
 import kotlinx.serialization.json.Json
@@ -22,6 +23,10 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 
 /**
  * The phone renders its own pages: render.py's page path with no PDF (tests/helpers/phone_render.py, its reference),
@@ -53,7 +58,8 @@ import java.nio.charset.CodingErrorAction
  * forgotten, those owed made by the render job), and the render job (PhoneKinds' render kind, keyed by [build]),
  * which the phone queues itself, never this class: at its start when [stale] (Phone.start, once the app has wired
  * the queue), and after a take that owes pages; the job runs [renderStale], which yields between two songs (its
- * `between`, JobContext.yieldToQueued: the lookups queued meanwhile run first), holding no write. [version] is the
+ * `between`, JobContext.yieldToQueued: the lookups queued meanwhile run first), holding no write, and works out the
+ * next songs' pages meanwhile, several at once ([Ahead]). [version] is the
  * app's, part of [build] (RenderBuild: the APK's code and data too). Open, so a test of the phone's wiring can stand
  * a stale one in its place.
  */
@@ -150,7 +156,9 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
     /** The pages owed made ([owed]'s songs, as listed when it starts; one a lookup made meanwhile passed over), each
      * in a write of its own, [between] two songs holding none, [progress] told how far (done, total); then kv
      * `phone:render-build`, the build the phone's pages were last made by. A song whose pass fails costs the others
-     * nothing (its why in the stats' `failed`). */
+     * nothing (its why in the stats' `failed`). What the next songs' pages are made of is worked out meanwhile on
+     * [threads] of its own ([Ahead]), none of them left once it ends, so a song's write is short: its rows read again,
+     * its files put in their place and recorded. */
     open fun renderStale(between: () -> Unit, progress: (done: Int, total: Int) -> Unit = { _, _ -> }): RenderStats {
         val tally = database.writeBlocking { db ->
             PagesDesign.settle(db)
@@ -163,19 +171,97 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
         val (owed, design) = database.read { db -> owed(db).map { it.id } to PagesDesign.design(db) }
         val pass = Pass(design)
         progress(0, owed.size)
-        for ((n, id) in owed.withIndex()) {
-            if (n > 0) between()
-            database.writeBlocking { db ->
-                val song = Songs.byId(db, id) ?: return@writeBlocking
-                val overrides = OwnVersions.upgraded(db, libraryDir, Overrides.read(db))
-                if (!ignored(song, overrides) && owes(db, song, PagesDesign.pending(db))) {
-                    tally.count(id, renderSong(db, song, overrides, pass))
+        Ahead(owed, pass).use { ahead ->
+            for ((n, id) in owed.withIndex()) {
+                if (n > 0) between()
+                val made = ahead.next()
+                database.writeBlocking { db ->
+                    val song = Songs.byId(db, id) ?: return@writeBlocking
+                    val overrides = OwnVersions.upgraded(db, libraryDir, Overrides.read(db))
+                    if (!ignored(song, overrides) && owes(db, song, PagesDesign.pending(db))) {
+                        tally.count(id, renderSong(db, song, overrides, pass, made))
+                        turned(song, made.late)
+                    }
                 }
+                progress(n + 1, owed.size)
             }
-            progress(n + 1, owed.size)
         }
         database.writeBlocking { db -> db.kvSet(RenderNames.BUILD_KEY, build()) }
         return tally.stats()
+    }
+
+    /** How many songs [renderStale] works out at once: a thread a core but two, left to the app and the song whose
+     * turn it is; at most [THREADS], and one for every [HEAP] of the app's memory, as each holds a page or two. 0:
+     * none, each song worked out in its own turn. Open, so a test can say. */
+    internal open fun threads(): Int {
+        val memory = (Runtime.getRuntime().maxMemory() / HEAP).coerceAtMost(THREADS.toLong()).toInt()
+        return minOf(Runtime.getRuntime().availableProcessors() - 2, memory).coerceAtLeast(1)
+    }
+
+    /** [song]'s turn over, [late] of its answers worked out in it ([Made]): for a test to see. */
+    internal open fun turned(song: SongRow, late: Int) = Unit
+
+    /**
+     * What the songs [ids] of a pass are made of, worked out ahead of their turns, in order, on [threads] of its own:
+     * each song read on a reader of its own, which it gives back before its pages are built ([Made]), and no more
+     * songs in hand than the threads and [SPARE], so that no long library fills the memory. It writes nothing, so a
+     * lookup that runs between two songs waits for none of it, and a song it changed is worked out again in its turn.
+     */
+    private inner class Ahead(private val ids: List<Long>, private val pass: Pass) : AutoCloseable {
+        private val threads = threads()
+        private val pool = if (threads == 0) null else Executors.newFixedThreadPool(threads) { work ->
+            Thread(work, THREAD).apply { isDaemon = true }
+        }
+        private val hand = ArrayDeque<Future<Made>>()
+        private var begun = 0
+        @Volatile private var over = false
+
+        /** The next song's, once it is worked out. */
+        fun next(): Made {
+            if (pool == null) return Made()
+            while (begun < ids.size && hand.size < threads + SPARE) {
+                val id = ids[begun++]
+                hand += pool.submit(Callable { workedOut(id) })
+            }
+            return hand.removeFirst().get()
+        }
+
+        /** Whatever fails here fails again in the song's own turn, which says it. */
+        private fun workedOut(id: Long): Made {
+            val made = Made()
+            if (over) return made
+            try {
+                database.read { db -> made.look { look(db, id, pass, made) } }
+                made.work { over }
+            } catch (_: Throwable) {
+            }
+            return made
+        }
+
+        /** No thread left at work, so that none reads a database its caller then closes. */
+        override fun close() {
+            over = true
+            pool ?: return
+            pool.shutdown()
+            var interrupted = false
+            while (true) {
+                try {
+                    if (pool.awaitTermination(1, TimeUnit.MINUTES)) break
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt()
+        }
+    }
+
+    /** [renderSong]'s pass of the song [id] as it is now, looking ahead for [made]. */
+    private fun look(db: Db, id: Long, pass: Pass, made: Made) {
+        val song = Songs.byId(db, id) ?: return
+        val overrides = Overrides.read(db)
+        if (ignored(song, overrides)) return
+        val turn = turn(db, song, overrides, pass, made)
+        if (turn.mirrored) turn.pass.facts() else turn.pass.pages()
     }
 
     /** The design question (PagesDesign.pending) answered by itself where Redraw would draw nothing: the computer drew
@@ -273,24 +359,34 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
         fun mark(): JsonObject = youtube
     }
 
-    /** One song's pass ([SongPass]), then the phone's record of it and its info.json; what fails is the song's
-     * alone, said as [attempt] says it. */
-    private fun renderSong(db: Db, song: SongRow, overrides: Overrides, pass: Pass): Done {
+    /** The song's pass, at its unit's [digest] now, and whether the mirror serves its pages there. */
+    private class Turn(val pass: SongPass, val digest: String, val mirrored: Boolean)
+
+    private fun turn(db: Db, song: SongRow, overrides: Overrides, pass: Pass, made: Made): Turn {
         val unit = RenderNames.unitOf(song.key)
         val digest = Units.digestOf(db, unit) ?: ""
-        val mirrored = digest in pass.served[unit].orEmpty()
-        val songPass = SongPass(db, libraryDir, overrides, PhoneConfig.read(db).rank, pass::mark, song, digest)
+        return Turn(SongPass(db, libraryDir, overrides, PhoneConfig.read(db).rank, pass::mark, song, digest, made),
+                    digest, mirrored = digest in pass.served[unit].orEmpty())
+    }
+
+    /** One song's pass ([SongPass], what it works out taken from [made] where it was worked out ahead), its files on
+     * the disk, then the phone's record of it and its info.json; what fails is the song's alone, said as [attempt]
+     * says it. */
+    private fun renderSong(db: Db, song: SongRow, overrides: Overrides, pass: Pass, made: Made = Made()): Done {
+        val turn = turn(db, song, overrides, pass, made)
+        val songPass = turn.pass
         val why = attempt(song) {
-            if (mirrored) {
+            if (turn.mirrored) {
                 songPass.facts()
                 WrittenPages.forget(db, song.id, WrittenPages.record(db, song.id).keys, store.folderOf(song))
             } else {
                 songPass.pages()
             }
         }
-        WrittenPages.noteRendered(db, song.id, Rendered(digest, build(), songPass.script))
+        val sync = attempt(song) { songPass.sync() }
+        WrittenPages.noteRendered(db, song.id, Rendered(turn.digest, build(), songPass.script))
         val info = attempt(song) { InfoJson.write(db, libraryDir, Songs.byId(db, song.id) ?: song) }
-        return Done(songPass.wrote, why ?: info ?: songPass.failures.firstOrNull())
+        return Done(songPass.wrote, why ?: sync ?: info ?: songPass.failures.firstOrNull())
     }
 
     /** [block], and null; or why it failed, as render_all logs a song's failure: a sheet that can't be read or a file
@@ -403,6 +499,18 @@ open class PhoneRender(val database: Database, val libraryDir: File, val mirror:
     }
 
     companion object {
+        /** What [renderStale]'s threads are named. */
+        internal const val THREAD = "caracole-redraw"
+
+        /** The most songs worked out at once. */
+        private const val THREADS = 4
+
+        /** The songs worked out beside those being worked on: what the next turns take. */
+        private const val SPARE = 2
+
+        /** The app's memory for each thread. */
+        private const val HEAP = 48L * 1024 * 1024
+
         /** kv render:<song id>:phone's songs whose sheet is Chinese (render.chinese_songs, the phone's): the
          * library page shows their names in the characters the viewer shows Chinese in. */
         fun chineseSongs(db: Db): Set<Long> =

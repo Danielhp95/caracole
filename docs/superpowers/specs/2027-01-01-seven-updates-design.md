@@ -114,6 +114,20 @@ keeps your own songs alone. An address saved with `inst=guitar` still works.
 Each key's button is 85 % of what it was, in height, width and words. On a touch screen its 44 px target stays, the
 part round the button taking the finger's press.
 
+## 7. Redrawing the sheets, several at once
+
+"Redrawing sheets takes a bit of time. can it be paralellized?" Yes, on both sides, and each page is byte for byte what
+it was:
+
+- **The chord tables of a page are worked out once a chord**, not once a place it stands in: most of a page's time went
+  there.
+- **On the computer**, up to six processes build the pages while caracole's own puts each song's files and records in
+  place, one song after another (page_workers.py, render.py; a redraw of fewer than 16 songs takes none). The owner's
+  154 songs: 24 s before, 2.4 s now.
+- **On the phone**, up to four threads work the next songs out while the job puts one in place (PhoneRender's `Ahead`,
+  `Made`). A lookup still goes first between two songs, and a song it changed is drawn as it is then. On the same
+  songs, the phone's code took 4 s on the laptop, and takes 1.7 s.
+
 ## Not asked, not done
 
 No release: that waits for the owner's word. No shortcut on the app's icon and no quick-settings tile. No player inside

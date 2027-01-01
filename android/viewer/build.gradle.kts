@@ -64,3 +64,9 @@ tasks.withType<Test>().configureEach {
     inputs.files(fileTree(viewerAssets) { include("*.js", "*.css") }).withPropertyName("viewerAssets")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// RedrawBench (a *Bench: the root's gated `bench` task alone runs it) over the library this property names.
+tasks.matching { it.name == "bench" }.withType<Test>().configureEach {
+    providers.gradleProperty("caracole.redraw.dir").orNull?.let { systemProperty("caracole.redraw.dir", it) }
+    testLogging { showStandardStreams = true }
+}

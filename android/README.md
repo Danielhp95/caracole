@@ -746,7 +746,8 @@ progressions its sheet plays and whether its words are Chinese.
 A lookup makes its song's pages as it ends ("pages made; no PDFs on this scribe"). After a sync that changed
 songs, and when the app starts as a new build (any APK whose code or tables differ, whatever its version says), the
 phone makes the pages it owes in the background, a request of the Journal ("Remake the pages"), which lets a
-lookup asked for meanwhile go first, between two songs. A song whose pages can't be made says why on that request, and
+lookup asked for meanwhile go first, between two songs; the next songs' pages are worked out on the processor's other
+cores meanwhile. A song whose pages can't be made says why on that request, and
 costs the other songs nothing; it is tried again once the song changes or a new build is installed.
 
 On the emulator: `android/scripts/device-test.sh --area render`.

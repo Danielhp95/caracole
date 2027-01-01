@@ -30,7 +30,6 @@ import io.github.danielhp95.caracole.viewer.progressions.Progressions
 import io.github.danielhp95.caracole.viewer.render.PhoneRender
 import io.github.danielhp95.caracole.viewer.render.RenderNames
 import io.github.danielhp95.caracole.viewer.render.WrittenPages
-import io.github.danielhp95.caracole.viewer.sheet.ChordPro
 import io.github.danielhp95.caracole.viewer.sheet.MusicKeys
 import io.github.danielhp95.caracole.viewer.sheet.SongKey
 import io.github.danielhp95.caracole.viewer.version.Version
@@ -46,6 +45,12 @@ import java.math.BigInteger
 import java.nio.file.NoSuchFileException
 import io.github.danielhp95.caracole.core.library.Versions as Rows
 
+/** What a harmonica tab's page is made of (HarmonicaPage.build's arguments). */
+private data class TabPage(val text: String, val title: String, val artist: String, val tabFile: String, val url: String?,
+                           val pageKey: String?, val harp: String?, val pin: JsonElement?, val facts: JsonObject,
+                           val cho: String?, val key: SongKey?, val back: String?, val versions: JsonObject?,
+                           val kinds: JsonObject)
+
 /**
  * One song's pass of render.py's page path with no PDF (`_render_song` and what it calls), as the phone makes a song's
  * pages: the pages of the versions kept beside the sheet, each sheet's .cho and page (the human one, then an auto one
@@ -60,6 +65,10 @@ import io.github.danielhp95.caracole.core.library.Versions as Rows
  * still made), as render_all's `except (RenderError, OSError)`. Where render.py's `except Exception` keeps a bug from
  * costing the other pages (a viewer built, a tab's harp, a tab's page, the progressions), a StackOverflowError is
  * caught too: Python's RecursionError is an Exception.
+ *
+ * What it works out of the song alone it asks [made] for, which may hold it already: the same pass, looking ahead on
+ * another thread (Made.looking), read the song and wrote nothing ([put]). The files it puts in the song's folder are on
+ * the disk once [sync] is, which its caller calls before it records the song as made.
  */
 internal class SongPass(
     private val db: Db,
@@ -69,6 +78,7 @@ internal class SongPass(
     private val mark: () -> JsonObject,
     private val song: SongRow,
     private val unit: String,
+    private val made: Made,
 ) {
     private val folder: File = LibraryStore(libraryDir).folderOf(song)
 
@@ -87,6 +97,25 @@ internal class SongPass(
         failures.add("no viewer for ${song.display}: $why")
     }
 
+    /** A write of the pass, which one that only looks ahead doesn't make. */
+    private inline fun put(write: () -> Unit) {
+        if (!made.looking) write()
+    }
+
+    /** [data] as the folder's file [name], unless it holds them. */
+    private fun putFile(name: String, data: ByteArray) {
+        if (LibraryReads.writeIfChanged(File(folder, name), data)) wrote = true
+    }
+
+    /** The files the pass wrote on the disk, a power cut or not. */
+    fun sync() {
+        if (wrote) Kept.syncFolder(folder.toPath())
+    }
+
+    /** Sources.cho, which the rest of the sheet's pass reads. */
+    private fun cho(sheet: SheetSource, credit: Boolean = true): String =
+        made.now(listOf("cho", song.title, song.artist, sheet, credit)) { Sources.cho(song, sheet, credit) }
+
     // --- the song's progressions and script alone -------------------------------------------------------------------
 
     /** The song's progressions and its sheet's script, from its human sheet, else its auto sheet; none for a song
@@ -96,20 +125,20 @@ internal class SongPass(
         val human = files[RenderNames.HUMAN_SHEET]
         val auto = files[RenderNames.AUTO_SHEET]
         if (human == null && auto == null) {
-            Progressions.forget(db, song.id)
+            put { Progressions.forget(db, song.id) }
             return
         }
         val (humanKey, autoKey) = MusicKeys.sheetKeys(db, libraryDir, song.id)
         val sheet = try {
             if (human != null) Sources.human(db, libraryDir, human) else Sources.auto(db, libraryDir, auto!!)
         } catch (_: RenderError) { // its pages are the computer's, which say what they can of it
-            Progressions.forget(db, song.id)
+            put { Progressions.forget(db, song.id) }
             return
         }
         // Read, as pages() does, from the text the sheet's page is drawn from: an auto sheet's from a video without
         // its credit's line.
-        val text = Sources.cho(song, sheet)
-        val shown = if (sheet.video != null) Sources.cho(song, sheet, credit = false) else text
+        val text = cho(sheet)
+        val shown = if (sheet.video != null) cho(sheet, credit = false) else text
         noteProgressions(text, shown, if (human != null) humanKey else autoKey,
                          human?.let { Rows.get(db, it.versionId)?.provider }, auto = human == null)
     }
@@ -146,7 +175,7 @@ internal class SongPass(
 
         fun render(kept: KeptFile, sheet: SheetSource, beside: Boolean, listing: JsonObject?) {
             val found = if (sheet.auto) autoKey else humanKey
-            val text = Sources.cho(song, sheet)
+            val text = cho(sheet)
             val isPrimary = !sheet.auto || human == null
             if (isPrimary) {
                 if (primary == null) primary = text to found
@@ -163,14 +192,14 @@ internal class SongPass(
                             val harp = harps[(h["name"] as JsonPrimitive).content]
                             if (harp == null) h else JsonObject(LinkedHashMap(h).apply { put("harp", JsonPrimitive(harp)) })
                         },
-                        video = video, viewerText = if (video != null) Sources.cho(song, sheet, credit = false) else null,
+                        video = video, viewerText = if (video != null) cho(sheet, credit = false) else null,
                         timed = sheet.timed ?: timed, heard = sheet.heard, shift = sheet.shift, model = sheet.model)
         }
 
         try {
             if (human != null) {
                 render(human, Sources.human(db, libraryDir, human), beside = false, listing = onPage(listed, chosen))
-                if (auto == null) { // no auto sheet now: its outputs go
+                if (auto == null) put { // no auto sheet now: its outputs go
                     for (name in RenderNames.AUTO_OUTPUTS + RenderNames.TRADITIONAL_PDFS.getValue(RenderNames.AUTO_SHEET)) {
                         LibraryReads.unlink(File(folder, name))
                     }
@@ -181,8 +210,10 @@ internal class SongPass(
             } else {
                 // _drop_human_outputs: the .cho and the page made of a human sheet the song keeps no longer, while
                 // they are as written (the phone keeps no PDF record, so no PDF of it goes)
-                WrittenPages.forget(db, song.id, listOf(RenderNames.HUMAN_OUTPUTS[0], RenderNames.HUMAN_OUTPUTS[2]), folder)
-                if (auto == null) Progressions.forget(db, song.id)
+                put {
+                    WrittenPages.forget(db, song.id, listOf(RenderNames.HUMAN_OUTPUTS[0], RenderNames.HUMAN_OUTPUTS[2]), folder)
+                    if (auto == null) Progressions.forget(db, song.id)
+                }
             }
             if (auto != null) {
                 val beside = human != null
@@ -336,8 +367,10 @@ internal class SongPass(
         val pages = LinkedHashMap<String, SheetVersion>()
         for (v in versions) if (v.page != null && v.page == SheetVersions.versionNames(v.tabId).third) pages[v.page!!] = v
         for ((page, v) in pages) renderVersion(files, v, page, onPage(listed, v.tabId), guitar, kinds, timed)
-        val left = WrittenPages.record(db, song.id).keys.filter { SheetVersions.tabOf(it) != null && it !in pages }
-        WrittenPages.forget(db, song.id, left, folder)
+        put {
+            val left = WrittenPages.record(db, song.id).keys.filter { SheetVersions.tabOf(it) != null && it !in pages }
+            WrittenPages.forget(db, song.id, left, folder)
+        }
     }
 
     private fun renderVersion(files: Map<String, KeptFile>, v: SheetVersion, page: String, listed: JsonObject?,
@@ -350,8 +383,10 @@ internal class SongPass(
         } catch (e: RenderError) {
             return fail(e.message.orEmpty())
         }
-        val found = MusicKeys.sheetKey(raw, sheet.markup, sheet.capo)
-        val text = ChordPro.chordProText(sheet.markup, Normalize.cleanTitle(song.title), song.artist, sheet.key, sheet.capo)
+        val found = made.now(listOf("key", raw, sheet.markup, sheet.capo)) {
+            MusicKeys.sheetKey(raw, sheet.markup, sheet.capo)
+        }
+        val text = cho(sheet)
         val data = writeViewer(text, page, ViewerInputs(text, key = found?.key, keySource = found?.source, export = false,
                                                         versions = listed, guitar = guitar, kinds = kinds,
                                                         timed = timed)) ?: return
@@ -370,9 +405,11 @@ internal class SongPass(
                             timed: List<Pair<Double, String>>, heard: Heard? = null, shift: Double = 0.0,
                             model: String? = null) {
         val (cho, _, page) = RenderNames.SHEET_OUTPUTS.getValue(kept.name)
-        val data = text.toByteArray(Charsets.UTF_8)
-        if (LibraryReads.writeIfChanged(File(folder, cho), data)) wrote = true
-        WrittenPages.note(db, song.id, cho, data, unit)
+        put {
+            val data = text.toByteArray(Charsets.UTF_8)
+            putFile(cho, data)
+            WrittenPages.note(db, song.id, cho, data, unit)
+        }
         val shown = viewerText?.takeIf { it.isNotEmpty() } ?: text
         if (primary) {
             val human = kept.name == RenderNames.HUMAN_SHEET
@@ -387,23 +424,24 @@ internal class SongPass(
     }
 
     /** render._write_viewer, no PDF: the page built ([SheetPage.build]) and written unless it holds those bytes; its
-     * bytes, or null, said as "no viewer for", when it can't be built (a bug) or written (a link in its place). */
+     * bytes, or null, said as "no viewer for", when it can't be built (a bug) or written (a link in its place), and
+     * for a pass that looks ahead. */
     private fun writeViewer(text: String, page: String, inputs: ViewerInputs): ByteArray? {
-        val html = try {
-            SheetPage.build(inputs.copy(cho = text))
-        } catch (e: Exception) { // a sheet the viewer can't read must never cost the song's other pages
-            fail("cannot build $page")
-            return null
-        } catch (e: StackOverflowError) {
-            fail("cannot build $page")
-            return null
-        }
-        return write(page, html.toByteArray(Charsets.UTF_8))
+        val asked = inputs.copy(cho = text)
+        return write(page) { made.later(asked) { SheetPage.build(asked).toByteArray(Charsets.UTF_8) } }
     }
 
-    private fun write(page: String, data: ByteArray): ByteArray? = try {
-        if (LibraryReads.writeIfChanged(File(folder, page), data)) wrote = true
-        data
+    /** The file [page] of the bytes [build] gives: a sheet or a tab the page can't read must never cost the song's
+     * other pages. */
+    private fun write(page: String, build: () -> Made.Answer<ByteArray>?): ByteArray? = try {
+        val built = try {
+            build()
+        } catch (e: Exception) {
+            throw RenderError("cannot build $page")
+        } catch (e: StackOverflowError) {
+            throw RenderError("cannot build $page")
+        }
+        built?.value?.also { putFile(page, it) }
     } catch (e: RenderError) {
         fail(e.message.orEmpty())
         null
@@ -418,13 +456,15 @@ internal class SongPass(
      * And the characters the Chinese of its .cho, [text], is written in (page.written_script). */
     private fun noteProgressions(text: String, shown: String, key: SongKey?, provider: String?, auto: Boolean) {
         try {
-            Progressions.record(db, song.id, shown, key?.key, key?.source, provider, auto)
+            made.later(listOf("plays", shown, key, provider, auto)) {
+                Progressions.sheetProgressions(shown, key?.key, key?.source, provider, auto)
+            }?.let { Progressions.record(db, song.id, it.value) }
         } catch (e: Exception) { // a bug in the theory must never cost the pages
             Progressions.forget(db, song.id)
         } catch (e: StackOverflowError) {
             Progressions.forget(db, song.id)
         }
-        script = SheetPage.writtenScript(text)
+        script = made.later(listOf("script", text)) { SheetPage.writtenScript(text) }?.value
     }
 
     // --- the harmonica tabs -----------------------------------------------------------------------------------------
@@ -443,7 +483,7 @@ internal class SongPass(
             }
             HarmonicaTab(tab.name, text, harp = tab.harp, pageKey = tab.key, pin = pinOf(tab))
         }
-        return HarpFit.tabHarps(read, cho, key?.key, key?.source)
+        return made.now(listOf("harps", read, cho, key)) { HarpFit.tabHarps(read, cho, key?.key, key?.source) }
     }
 
     /** render._harmonica_pin: how the phone's overrides (`[harmonica]`) have the tab read, or null: as guessed. */
@@ -470,23 +510,22 @@ internal class SongPass(
             }
             pages.add(tab.page)
             val version = Rows.get(db, kept.versionId) ?: throw NoSuchElementException("no version ${kept.versionId}")
-            val html = try {
-                HarmonicaPage.build(text, title = Normalize.cleanTitle(song.title), artist = song.artist,
-                                    tabFile = tab.name, url = version.url, pageKey = tab.key, harp = tab.harp,
-                                    pin = pinOf(tab), facts = version.raw, cho = sheet?.first, key = sheet?.second?.key,
-                                    keySource = sheet?.second?.source, back = back,
-                                    versions = onPage(listed, null), kinds = kinds)
-            } catch (e: Exception) { // a tab the page can't read must never cost the song's other pages
-                fail("cannot build ${tab.page}")
-                continue
-            } catch (e: StackOverflowError) {
-                fail("cannot build ${tab.page}")
-                continue
-            }
-            val data = write(tab.page, html.toByteArray(Charsets.UTF_8)) ?: continue
+            val asked = TabPage(text, Normalize.cleanTitle(song.title), song.artist, tab.name, version.url, tab.key,
+                                tab.harp, pinOf(tab), version.raw, sheet?.first, sheet?.second, back,
+                                onPage(listed, null), kinds)
+            val data = write(tab.page) { made.later(asked) { tabPage(asked) } } ?: continue
             WrittenPages.note(db, song.id, tab.page, data, unit)
         }
-        val left = WrittenPages.record(db, song.id).keys.filter { PyRe.fullmatch(HarmonicaFiles.PAGE, it) != null && it !in pages }
-        WrittenPages.forget(db, song.id, left, folder)
+        put {
+            val left = WrittenPages.record(db, song.id).keys
+                .filter { PyRe.fullmatch(HarmonicaFiles.PAGE, it) != null && it !in pages }
+            WrittenPages.forget(db, song.id, left, folder)
+        }
     }
+
+    private fun tabPage(t: TabPage): ByteArray =
+        HarmonicaPage.build(t.text, title = t.title, artist = t.artist, tabFile = t.tabFile, url = t.url,
+                            pageKey = t.pageKey, harp = t.harp, pin = t.pin, facts = t.facts, cho = t.cho,
+                            key = t.key?.key, keySource = t.key?.source, back = t.back, versions = t.versions,
+                            kinds = t.kinds).toByteArray(Charsets.UTF_8)
 }

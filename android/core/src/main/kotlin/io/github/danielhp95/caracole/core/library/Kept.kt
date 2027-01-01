@@ -104,4 +104,11 @@ object Kept {
      * renamed over it, the file and its folder synced (never mode 0600, which would hide it from Syncthing); the
      * bytes' SHA-256. */
     fun writeAtomic(path: Path, data: ByteArray): String = Place.writeAtomic(path, data)
+
+    /** [writeAtomic] but for its folder's sync, which a caller that puts several files in one folder owes once
+     * ([syncFolder]), before it records them as made: a folder's sync is the slow part on a phone. */
+    fun put(path: Path, data: ByteArray) = Place.put(path, data)
+
+    /** The folder's entries to the disk: the files [put] there are found after a power cut. */
+    fun syncFolder(dir: Path) = Place.syncFolder(dir)
 }

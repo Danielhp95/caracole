@@ -54,9 +54,9 @@ internal object LibraryReads {
         return PyJson.loads(text)
     }
 
-    /** render._write_if_changed: [data] at [file] (write_atomic) unless it holds them already; the old file is read
-     * only to compare, never through a link: RenderError when something other than a regular file is in its place.
-     * Whether it was written. */
+    /** render._write_if_changed: [data] at [file] (Kept.put: the caller syncs its folder) unless it holds them already;
+     * the old file is read only to compare, never through a link: RenderError when something other than a regular file
+     * is in its place. Whether it was written. */
     fun writeIfChanged(file: File, data: ByteArray): Boolean {
         try {
             if (regular(file).contentEquals(data)) return false
@@ -64,7 +64,7 @@ internal object LibraryReads {
             throw RenderError("cannot read ${file.path}: ${e.message}")
         } catch (_: IOException) {
         }
-        Kept.writeAtomic(file.toPath(), data)
+        Kept.put(file.toPath(), data)
         return true
     }
 
