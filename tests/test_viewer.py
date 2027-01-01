@@ -206,7 +206,7 @@ def test_the_page_loads_nothing_and_links_only_beside_itself():
     assert not re.search(r"\ssrc=", html)
     hrefs = re.findall(r'href="([^"]*)"', html)
     assert "sheet.pdf" in hrefs and "../../index.html" in hrefs
-    assert [h for h in hrefs if "://" in h] == ["https://github.com/tombatossals/chords-db"]
+    assert [h for h in hrefs if "://" in h] == []
 
 
 def test_the_pdf_is_linked_only_when_there_is_one():
@@ -214,14 +214,19 @@ def test_the_pdf_is_linked_only_when_there_is_one():
     assert not re.search(r'href="[^"]*\.pdf"', build_viewer(UG_CHO))
 
 
-def test_the_page_credits_the_fingerings():
-    html = build_viewer(UG_CHO)
-    foot = re.search(r'<footer class="foot">(.*?)</footer>', html, re.S).group(1)
-    assert "chords-db" in foot and "© 2016 David Rubert" in foot and "MIT" in foot
+def test_the_page_holds_the_fingerings_licence_and_shows_none_of_it():
+    html = build_viewer(UG_CHO, pdf="sheet.pdf")
     # MIT: the copyright and permission notice go with every copy of the fingerings
-    assert "Copyright (c) 2016 David Rubert" in foot
-    assert "Permission is hereby granted, free of charge" in foot
-    assert 'THE SOFTWARE IS PROVIDED "AS IS"' in foot.replace("&quot;", '"')
+    notice = "".join(re.findall(r"<!--.*?-->", html, re.S))
+    assert "https://github.com/tombatossals/chords-db" in notice and "Copyright (c) 2016 David Rubert" in notice
+    assert "Permission is hereby granted, free of charge" in notice and 'THE SOFTWARE IS PROVIDED "AS IS"' in notice
+    # The owner's ask of 2027-01-01: none of it at the sheet's foot, nor that the page is private.
+    shown = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", html, flags=re.S)
+    assert not re.search("chords-db|Rubert|licen[cs]e|private page", shown, re.I)
+
+
+def test_a_sheet_with_no_file_beside_it_has_no_foot():
+    assert "<footer" in build_viewer(UG_CHO, pdf="sheet.pdf") and "<footer" not in build_viewer(UG_CHO)
 
 
 def test_an_auto_sheet_says_which_model_heard_its_chords():

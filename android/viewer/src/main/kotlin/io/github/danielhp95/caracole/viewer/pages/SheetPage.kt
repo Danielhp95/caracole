@@ -247,7 +247,7 @@ object SheetPage {
     fun sheetFacts(sheet: Sheet, model: String? = null, credit: Boolean = false): Triple<Int?, String?, Boolean> =
         PageHtml.sheetFacts(sheet, model, credit)
 
-    /** _footer: [links] to the files beside the page, chords-db's credit and licence, a word on privacy. */
+    /** _footer: [links] to the files beside the page, then chords-db's notice, unseen. */
     fun footer(links: String): String = PageHtml.footer(links)
 
     /** _words: [text] cut where a line may wrap. */

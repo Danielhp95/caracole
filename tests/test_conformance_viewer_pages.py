@@ -12,7 +12,7 @@ never retyped: ``LIBRARY_PAGE``, ``CREDIT_URL``, ``_TEMPO_FACT``, ``_MODEL_FACT`
 ``_EXPORT_ASK``, ``_CONTROLS``, ``_SHEET_CONTROLS`` (the sheet's: the export row and its question), ``_PLAY_BEFORE``,
 ``_PLAY`` and ``_PLAYER`` (``_with_player`` puts the second right before the first, once, and the third after them all),
 ``RECORDING_PLACE`` (a sheet's empty place for its song's recording), ``_NOTHING`` (the header of a page whose policy can't be read), ``PAGES_VERSION`` (the sheets' design, which every page's head says) and
-``PAGES_HEAD`` (the bytes a page's design is read in); ``credit_notice``, chords-db's notice as the footer prints it
+``PAGES_HEAD`` (the bytes a page's design is read in); ``credit_notice``, chords-db's notice as a page's comment holds it
 (``_credit_notice()``); and ``patterns``: ``_META_POLICY`` and ``_PAGES_TAG`` (bytes patterns, written as their ASCII
 text: the phone runs them over the page's bytes read as Latin-1, one character a byte) and ``_HEADER_TEXT``, as Python
 writes them; and

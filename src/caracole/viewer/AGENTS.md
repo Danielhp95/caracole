@@ -476,6 +476,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     window's top (`place()`, `placeTip()`: `barFoot()` the ceiling, else the window's top: a card may cover the unstuck
     toolbar's pills while it is open; the window's foot the floor, `barTop()`); full screen hides it as the bar
     (`data-controls`), its handle staying at the window's foot.
+- **The foot** (page.py `_footer`, harptab_page.py's, PageHtml.kt and HarmonicaPage.kt) is the files' links alone (the
+  PDF's; on a harmonica tab's page, where the tab came from too), and a sheet with no PDF has none: the owner's ask of
+  2027-01-01 took chords-db's credit, its licence and "Private page" off it. MIT asks that chords-db's notice go with
+  every copy of its shapes, and each page holds some: so the whole notice is in the file, in a comment after the foot,
+  seen by no reader (test_viewer.py). docs/usage.md credits chords-db to the reader.
 - **The song's end**: `.page`'s padding is the bar's room (`--foot`), which `layout()` measures columns against (from
   1200 px the toolbar, an overlay, keeps none), and the pill's while it shows (`--pill`) below 1200 px alone: from 1200 px
   the pill sits under the toolbar, its room the toolbar's at the top (`room()`), and `html[data-pill]`'s `--pill` is

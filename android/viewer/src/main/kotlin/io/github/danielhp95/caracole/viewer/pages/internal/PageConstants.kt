@@ -45,7 +45,7 @@ internal object PageConstants {
     /** page._PAGES_TAG, a bytes pattern, as [META_POLICY] is. */
     val PAGES_TAG: Regex by lazy { pattern("_PAGES_TAG") }
 
-    /** page._credit_notice(): chords-db's copyright and permission notice, as the footer prints it. */
+    /** page._credit_notice(): chords-db's copyright and permission notice, as a page's comment holds it. */
     val CREDIT_NOTICE: String by lazy { text("credit_notice") }
 
     /** page._META_POLICY, a bytes pattern Python runs over the page's bytes: compiled over a text whose characters

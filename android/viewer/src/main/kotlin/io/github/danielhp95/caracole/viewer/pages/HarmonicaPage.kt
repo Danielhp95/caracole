@@ -501,16 +501,15 @@ object HarmonicaPage {
 
     // --- the foot ------------------------------------------------------------------------------------------------
 
-    /** _footer: the foot: the tab's text beside the page, where it came from (its page on harptabs.com, else the
-     * site), and a word on keeping the page private; with [change] (a tab read by harptabs.com's own key, or one shown
-     * as written), a link that changes how it is read, which harptab.js shows served alone. */
+    /** _footer: the foot: the tab's text beside the page and where it came from (its page on harptabs.com, else the
+     * site); with [change] (a tab read by harptabs.com's own key, or one shown as written), a link that changes how it
+     * is read, which harptab.js shows served alone. */
     fun footer(tabFile: String, url: String?, placed: Boolean, change: Boolean = false): String {
         val site = if (url != null && url.startsWith(SITE)) url else SITE
         return "<footer class=\"foot\">\n" +
             "<p><a class=\"pdf\" href=\"${PyText.escape(PyUrl.quote(tabFile))}\">Tab as text</a></p>\n" +
             "<p>Tab from <a href=\"${PyText.escape(site)}\">harptabs.com</a>, as its tabber wrote it" +
             (if (placed) ". We placed each hole over its syllable.</p>\n" else ".</p>\n") +
-            "<p>Private page: the lyrics and the tab are other people's work.</p>\n" +
             (if (change) "<p class=\"reading\" id=\"reading-foot\" hidden><a href=\"#\">Change how it's read</a></p>\n" else "") +
             "</footer>\n"
     }

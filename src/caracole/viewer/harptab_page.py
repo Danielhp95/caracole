@@ -498,16 +498,15 @@ def _said(group: Group) -> str:
 
 
 def _footer(tab_file: str, url: str | None, *, placed: bool, change: bool = False) -> str:
-    """The foot: the tab's text beside the page, where it came from (its page on harptabs.com, else the site), and a
-    word on keeping the page private; with ``change`` (a tab read by harptabs.com's own key, whose header says no
-    Read as, or one shown as written), a link that changes how it is read, which harptab.js shows served alone."""
+    """The foot: the tab's text beside the page and where it came from (its page on harptabs.com, else the site); with
+    ``change`` (a tab read by harptabs.com's own key, whose header says no Read as, or one shown as written), a link
+    that changes how it is read, which harptab.js shows served alone."""
     site = url if isinstance(url, str) and url.startswith(SITE) else SITE
     return (
         '<footer class="foot">\n'
         f'<p><a class="pdf" href="{escape(quote(tab_file))}">Tab as text</a></p>\n'
         f'<p>Tab from <a href="{escape(site)}">harptabs.com</a>, as its tabber wrote it'
         + (". We placed each hole over its syllable.</p>\n" if placed else ".</p>\n")
-        + "<p>Private page: the lyrics and the tab are other people's work.</p>\n"
         + ('<p class="reading" id="reading-foot" hidden><a href="#">Change how it\'s read</a></p>\n' if change else "")
         + "</footer>\n"
     )

@@ -109,13 +109,11 @@ internal object PageHtml {
     fun sheetFacts(sheet: Sheet, model: String? = null, credit: Boolean = false): Triple<Int?, String?, Boolean> =
         Triple(SheetView.notedTempo(sheet), if (sheet.auto) model ?: SheetHalf.chordModel(null) else null, credit)
 
-    /** _footer: the links to the files beside the page, chords-db's credit and licence, and a word on privacy. */
+    /** _footer: the links to the files beside the page, no foot without one; then chords-db's notice, in a comment no
+     * reader sees. */
     fun footer(links: String): String =
-        "<footer class=\"foot\">\n" + links +
-            "<p>Chord shapes from <a href=\"${PageConstants.CREDIT_URL}\">chords-db</a>, © 2016 David Rubert, MIT licence.</p>\n" +
-            "<details class=\"licence\"><summary>chords-db licence</summary><pre>${escape(PageConstants.CREDIT_NOTICE)}</pre></details>\n" +
-            "<p>Private page: the lyrics and chords are other people's work.</p>\n" +
-            "</footer>\n"
+        (if (links.isEmpty()) "" else "<footer class=\"foot\">\n$links</footer>\n") +
+            "<!-- Chord shapes from chords-db, ${PageConstants.CREDIT_URL}\n\n${PageConstants.CREDIT_NOTICE}\n-->\n"
 
     /** _song_html: what follows a song's header: the rail of necks, the strip of shapes, and the sheet, marked
      * Chinese when its words or names ([named]) are. What the sheet says of itself is the head's to say

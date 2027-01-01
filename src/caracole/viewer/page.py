@@ -207,7 +207,7 @@ _OF_THE_SHAPES = frozenset({"chords", "audio"})
 # by a change a reader would see, never by one of bytes alone (the root AGENTS.md says when); a page without the tag
 # is design 1. The phone serves the computer's page of a song only while it is at least as new as the design the
 # phone draws in, and a library drawn in an older one is asked before it is redrawn (pages_design.py).
-PAGES_VERSION = 23  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
+PAGES_VERSION = 24  # 3: the design pass of 2026-12-04 (the piano two a row, C4 to B5, no left hand); 4: the
 # Instruments sheet dragged, the handpan's chords two a row, a chord on the harp two rows of holes (2026-12-04); 5:
 # the Harmony tab plays at the tempo the sheet states, an auto sheet's heard (2026-12-06); 6: an auto sheet's chords
 # played along with the song as it scrolls, the pill's ♪ (2026-12-06); 7: played along, the chord sounding on a card
@@ -235,7 +235,8 @@ PAGES_VERSION = 23  # 3: the design pass of 2026-12-04 (the piano two a row, C4 
 # its song's recording: the recording heard, its beats in a strip at the foot, the line, chord and bar sounding lit
 # (2026-12-27); 22: the Mode menu marks the song's mode "original", no longer "the song's own"; the
 # capo's Reset and the settings' Reset all are buttons to be seen; the versions list, opened from a file, says Make it
-# the default and Let caracole pick (2026-12-28); 23: the bar's Tuner, served, left of Instruments (2026-12-31)
+# the default and Let caracole pick (2026-12-28); 23: the bar's Tuner, served, left of Instruments (2026-12-31); 24:
+# the foot is the files' links alone: no credit, no licence, no word on privacy (2027-01-01)
 # A sheet's empty place for its song's recording, the block ``recording`` (viewer/player.js reads it): caracole serve
 # fills it as it sends the page (web/recording.py), so nothing of a recording is ever in the library, and a page opened
 # from its file, or in the app's copy, finds null there and offers no Play.
@@ -1076,22 +1077,16 @@ def _song_html(sheet: Sheet, suffix: str = "", named: str = "") -> str:
 
 
 def _footer(links: str) -> str:
-    """The foot of a page: ``links`` to the files beside it, chords-db's credit and licence (MIT: it
-    goes with every copy of its fingerings), and a word on keeping the page private."""
-    return (
-        '<footer class="foot">\n'
-        + links
-        + f'<p>Chord shapes from <a href="{CREDIT_URL}">chords-db</a>, © 2016 David Rubert, MIT licence.</p>\n'
-        + f'<details class="licence"><summary>chords-db licence</summary><pre>{escape(_credit_notice())}</pre></details>\n'
-        + "<p>Private page: the lyrics and chords are other people's work.</p>\n"
-        + "</footer>\n"
-    )
+    """The foot of a page: ``links`` to the files beside it, none at all without one. After it, in a comment no reader
+    sees (the owner's ask of 2027-01-01), chords-db's notice: MIT, it goes with every copy of its fingerings."""
+    return ((f'<footer class="foot">\n{links}</footer>\n' if links else "")
+            + f"<!-- Chord shapes from chords-db, {CREDIT_URL}\n\n{_credit_notice()}\n-->\n")
 
 
 @lru_cache(maxsize=1)
 def _credit_notice() -> str:
     """chords-db's copyright and permission notice (MIT): it goes with every copy of its
-    fingerings, and each page holds some."""
+    fingerings, and each page holds some. It has no "--", so it can stand in a comment (test_viewer.py)."""
     text = LICENSE_FILE.read_text(encoding="utf-8")
     return text[text.index("MIT License"):].strip()
 

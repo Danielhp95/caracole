@@ -233,7 +233,7 @@ def test_the_policy_allows_exactly_its_scripts_and_styles():
     assert songbook_csp(html.encode("utf-8")) == "sandbox allow-scripts allow-downloads; " + csp  # the policy of those bytes
 
 
-def test_the_page_loads_nothing_and_credits_the_fingerings():
+def test_the_page_loads_nothing_and_holds_the_fingerings_licence_unseen():
     from caracole.page_icon import LINK
 
     html = page()
@@ -242,8 +242,10 @@ def test_the_page_loads_nothing_and_credits_the_fingerings():
     # The folds' chevron is a mask of a data: URI (base.css, viewer.css), which loads nothing either.
     assert not re.search(r"<(link|img|iframe|object|embed)\b|\bsrc=|@import|url\((?!\"data:image/svg\+xml,)", shell, re.IGNORECASE)
     hrefs = re.findall(r'href="([^"]*)"', shell)
-    assert [h for h in hrefs if "://" in h] == ["https://github.com/tombatossals/chords-db"]
-    assert "MIT License" in html and "Private page: the lyrics and chords are other people's work." in html
+    assert [h for h in hrefs if "://" in h] == []
+    assert "Copyright (c) 2016 David Rubert" in "".join(re.findall(r"<!--.*?-->", html, re.DOTALL))
+    shown = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", html, flags=re.DOTALL)
+    assert not re.search("chords-db|Rubert|licen[cs]e|private page", shown, re.IGNORECASE)
 
 
 def test_a_songbook_without_a_sheet_is_its_contents():
