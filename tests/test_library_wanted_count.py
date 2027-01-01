@@ -60,7 +60,8 @@ def test_the_foot_is_the_librarys_about_set_apart_from_the_list(counted, tmp_pat
         page.open(counted.as_uri())
         said = page.js(ROWS)
         assert said[:4] == COUNTED and [name for name, _ in said[4:]] == ["Updated", "Version"], said
-        assert re.fullmatch(r"\d+ Oct, \d\d:\d\d", said[4][1]) and said[5][1] == __version__
+        # the page names a year that isn't this one: the library's is 2026
+        assert re.fullmatch(r"\d+ Oct( 2026)?, \d\d:\d\d", said[4][1]) and said[5][1] == __version__
         seen = page.js("""(() => { const foot = document.getElementById('lib-about'), rule = getComputedStyle(foot);
           const lines = [...document.querySelectorAll('#list article')], top = foot.getBoundingClientRect().top;
           return { head: foot.querySelector('.card-label').textContent, rule: rule.borderTopWidth,
