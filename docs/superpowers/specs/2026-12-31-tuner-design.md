@@ -64,7 +64,8 @@ top bar and the number of cents is gone: [the seven updates](2027-01-01-seven-up
   on telling green from grey.
 - The note stays, dimmed, for 3 seconds after it has died away, so you can look up from the peg. With nothing heard:
   the bar's tuning fork, pale, in the note's place, and "Play a note".
-- The screen stays on while it listens. After 2 minutes with no note it stops listening, and says so, with **Listen**.
+- The screen stays on while it listens. After 2 minutes with no note it stops listening, and says so, with **Listen**;
+  since 1.11.0 coming back to it (from the home screen's widget, say) starts it again too.
 - It listens only while you look at it: another tab, another app or a locked phone closes the microphone, and coming
   back opens it. Nothing is recorded, kept or sent anywhere.
 

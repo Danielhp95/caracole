@@ -361,3 +361,20 @@ def test_it_stops_listening_after_two_minutes_without_a_note(page, base):
     assert becomes(page, "quiet") is True and page.js("mic.open") == 0
     page.click("#listen")
     assert page.wait("mic.open === 1")
+
+
+@pytest.mark.parametrize("closed", ["clock.ahead += 121000", "mic.track.dispatchEvent(new Event('ended'))"])
+@pytest.mark.parametrize("away,back", [
+    ("shown(false)", "shown(true)"),  # the app left and opened again, by its button on the home screen say
+    ("dispatchEvent(new PageTransitionEvent('pagehide'))", "dispatchEvent(new PageTransitionEvent('pageshow'))")])
+def test_come_back_to_it_listens_again_though_it_had_stopped_by_itself(page, base, closed, away, back):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True
+    page.js("mic.loud.gain.value = 0; 0")
+    assert becomes(page, "last", "waiting", "dumb") is True
+    page.js(f"{closed}; 0")
+    assert becomes(page, "quiet", "gone") is True and page.js("mic.open") == 0
+    page.js(f"{away}; 0")
+    assert page.js("mic.open") == 0
+    page.js(f"{back}; 0")
+    assert page.wait("mic.open === 1") and becomes(page, "waiting", "dumb") is True

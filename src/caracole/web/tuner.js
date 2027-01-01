@@ -5,8 +5,9 @@
 // The microphone is asked for as the page opens, and as it is: no echo cancelling, noise suppression or automatic gain,
 // each of which bends a held note. Its sound goes through two high-passes (a room's rumble, lower than any string,
 // drowns what repeats) into an analyser and no further: nothing sounds, nothing is recorded or sent. It is closed as
-// the page is hidden or left, opened again as it is shown, and closed for good after 2 minutes with no note; one
-// allowed once the page is hidden or left is closed at once, so that there is one open at most and none unseen.
+// the page is hidden or left, and after 2 minutes with no note, and opened again as the page is shown again, but never
+// one refused; one allowed once the page is hidden or left is closed at once, so that there is one open at most and
+// none unseen.
 //
 // <html data-tuner> says where the page stands, for tuner.css and the tests. It listens: waiting (no note), dumb (not
 // the faintest sound: a microphone muted), low, near (close enough, not yet for long enough), high, tuned, last (the
@@ -240,7 +241,7 @@
   let turn = 0;  // one more each time it starts or stops: what comes after its turn is closed
   let pending = false;  // the microphone is asked for
   let mic = null;  // the one open: its stream, its context and nodes, and when it last ran, sounded and gave a note
-  let again = false;  // closed because the page was hidden or left: to open as it is shown
+  let again = false;  // closed as the page was hidden or left, or before then by itself: to open as it is shown
 
   const shut = (stream) => stream.getTracks().forEach((track) => track.stop());
   const stop = (state) => {
@@ -343,18 +344,18 @@
   const shown = () => {
     if (again && document.visibilityState !== "hidden") start();
   };
+  const left = (open) => {  // one closed by itself opens again too: you come back to tune
+    if (!open && !["quiet", "gone", "busy"].includes(root.dataset.tuner)) return;
+    stop("starting");
+    again = true;
+  };
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "hidden") shown();
-    else if (mic) {  // one only asked for is left: Android's question hides the page
-      stop("starting");
-      again = true;
-    }
+    else left(mic);  // one only asked for is left: Android's question hides the page
   });
   window.addEventListener("pagehide", () => {
     going = true;
-    if (!mic && !pending) return;
-    stop("starting");
-    again = true;
+    left(mic || pending);
   });
   window.addEventListener("pageshow", () => {
     leaving = false;

@@ -170,7 +170,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
     frequencies");
   - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and
-    dropped. Listen asks again wherever a press could help;
+    dropped. Listen asks again wherever a press could help, and the page does by itself as it is shown again, but where
+    it was refused;
   - a change to tuner_pitch.js is judged on real recordings too, by hand: test_web_tuner_pitch.py's sounds are made ones
     (helpers/tuner.py), and a made string is kinder than a real one in a room.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a

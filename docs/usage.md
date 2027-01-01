@@ -2564,7 +2564,7 @@ Play one note at a time. A string that still rings under the next one is told ap
 together may show a low note you didn't play: damp them.
 
 It listens only while the page is in front of you, and keeps the screen on meanwhile. After 2 minutes with no note it
-stops, and **Listen** starts it again. Nothing it hears is recorded, kept or sent.
+stops: **Listen** starts it again, and so does coming back to it. Nothing it hears is recorded, kept or sent.
 
 A browser gives the microphone only to a page at a safe address: on the computer itself, `127.0.0.1` or `localhost`.
 Opened from another device on your network the page says so; on a phone, use the app. A sheet opened from the folder has
