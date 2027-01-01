@@ -32,7 +32,7 @@ Call = Callable[..., Any]  # call(fn, *args, **kwargs): what fn gives
 
 def cores() -> int:
     """The cores this process may use."""
-    return len(os.sched_getaffinity(0))
+    return getattr(os, "process_cpu_count", os.cpu_count)() or 1  # the first is Python 3.13's
 
 
 def count(songs: int) -> int:
