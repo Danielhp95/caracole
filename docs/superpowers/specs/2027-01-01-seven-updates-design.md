@@ -147,7 +147,11 @@ it was:
   `Made`). A lookup still goes first between two songs, and a song it changed is drawn as it is then. On the same
   songs, the phone's code took 4 s on the laptop, and takes 1.7 s.
 
+## Released
+
+1.11.0 (versionCode 29), 2027-01-01, on the owner's word: "Deploy to fdroid after you are done".
+
 ## Not asked, not done
 
-No release: that waits for the owner's word. No shortcut on the app's icon and no quick-settings tile. No player inside
+No shortcut on the app's icon and no quick-settings tile. No player inside
 the page: a video plays on YouTube (the pages load nothing from the network).

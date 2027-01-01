@@ -712,9 +712,10 @@ PDF_LINK = re.compile(rb'<a class="pdf" href="[^"]*"(?: data-trad="[^"]*")?>[^<]
 
 def without_the_pdf(path: str, page: bytes) -> bytes:
     """A page with what the computer's own has by design and the phone's hasn't masked: a viewer's footer links to
-    its PDFs (page.pdf_line's), info.json's ``render``, its PDF's record (library.write_info)."""
+    its PDFs (page.pdf_line's) and the foot that held nothing else, info.json's ``render``, its PDF's record
+    (library.write_info)."""
     if path.endswith(".html"):
-        return PDF_LINK.sub(b"", page)
+        return PDF_LINK.sub(b"", page).replace(b'<footer class="foot">\n</footer>\n', b"")
     if path.endswith("/info.json"):
         info = json.loads(page)
         info["render"] = None

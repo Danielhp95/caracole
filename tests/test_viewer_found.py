@@ -154,7 +154,7 @@ def test_come_back_to_where_the_browser_restores_the_place_the_page_stays_there(
     # A reload, or Back into the sheet, keeps the marks and the part the reader was at, and leaves the page where the
     # browser put the reader back: only a first opening, or a page nothing restored, goes to the part.
     html = with_versions(build_viewer(AXIS), WONDERWALL, "sheet.html", EVERY_KIND)
-    cm, b = at_part_3(tmp_path, html=html)
+    cm, b = at_part_3(tmp_path, html=html, **{**PHONE, "height": 600})  # short: the place read on to isn't the page's end
     try:
         b.js(READ_ON)  # read on, past Chorus 1, before Chorus 3
         assert b.wait("scrollY > 0")
