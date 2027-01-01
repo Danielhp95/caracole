@@ -11,7 +11,7 @@ every 50 ms:
 - ``made.sound(seconds, at)``: 48 kHz samples, ``at(t)`` the sound at ``t`` seconds;
 - ``made.pluck(t, hertz, level, fades)``: a string struck at 0, its partials ``level[i]`` loud and dying away in
   ``fades[i]`` seconds (to 1/e);
-- ``made.listen(samples, a4 = 440)``: ``[{ms, note, cents, tuned, ringing} or {ms, note: null}]``, a window every 50 ms.
+- ``made.listen(samples)``: ``[{ms, note, cents, tuned, ringing} or {ms, note: null}]``, a window every 50 ms.
 
 ``heard(browser, script)`` is the value of ``script``, a function's body."""
 
@@ -48,11 +48,11 @@ MADE = """window.made = (() => {
   const sound = (seconds, at) => Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => at(i / RATE));
   const pluck = (t, hertz, level, fades) => (t < 0 ? 0 : sum(level, (loud, k) =>
     loud * Math.exp(-t / fades[k - 1]) * Math.sin(TURN * hertz * k * t + k)));
-  const listen = (samples, a4 = 440) => {
+  const listen = (samples) => {
     const n = size(RATE), read = detector(n), e = ear(), out = [];
     for (let end = n; end <= samples.length; end += RATE / 20) {
       const ms = 1000 * end / RATE;
-      out.push({ ms, note: null, ...e.hear(read(samples.subarray(end - n, end), RATE, e.near()), ms, a4) });
+      out.push({ ms, note: null, ...e.hear(read(samples.subarray(end - n, end), RATE, e.near()), ms) });
     }
     return out;
   };

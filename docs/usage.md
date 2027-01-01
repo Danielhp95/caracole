@@ -2550,8 +2550,7 @@ Play a note, and it shows:
 - how far off it is, in cents. A semitone has a hundred.
 
 It names any note, whatever the instrument, so there are no strings to pick. The line at the top is the tuning of the
-instrument the sheet is drawn for. **Concert A** is 440 Hz; − and + move it from 415 to 466, and the browser keeps your
-choice.
+instrument the sheet is drawn for. A is 440 Hz, always.
 
 It listens only while the page is in front of you, and keeps the screen on meanwhile. After 2 minutes with no note it
 stops, and **Listen** starts it again. Nothing it hears is recorded, kept or sent.

@@ -13,7 +13,7 @@
 // gone, press (the browser wants a press first), quiet (the 2 minutes); and insecure, where no press would do.
 //
 // The address's fragment is the sheet's, read as text: from (the way back, within caracole's own origin), tuning, and
-// theme, which the page's head has read. What A is stays in the browser (localStorage).
+// theme, which the page's head has read.
 (() => {
   "use strict";
   const { size, detector, ear } = window.caracolePitch;
@@ -67,30 +67,6 @@
       if (!going) location.assign(back.href);
     }, LEAVE);
   });
-
-  // --- what A is ---
-
-  const A = { least: 415, most: 466, kept: "caracole-tuner-a" };
-  let a4 = 440;
-  try {
-    const kept = Number(localStorage.getItem(A.kept));
-    if (Number.isInteger(kept) && kept >= A.least && kept <= A.most) a4 = kept;
-  } catch (err) { /* no storage: 440 each time */ }
-  const setA = (hertz) => {
-    a4 = Math.min(A.most, Math.max(A.least, hertz));
-    put("a-now", a4 + " Hz");
-    $("a-down").setAttribute("aria-disabled", String(a4 === A.least));
-    $("a-up").setAttribute("aria-disabled", String(a4 === A.most));
-  };
-  const stepA = (by) => {
-    setA(a4 + by);
-    try {
-      localStorage.setItem(A.kept, String(a4));
-    } catch (err) { /* for this visit, then */ }
-  };
-  $("a-down").addEventListener("click", () => stepA(-1));
-  $("a-up").addEventListener("click", () => stepA(1));
-  setA(a4);
 
   // --- what it shows ---
 
@@ -182,7 +158,7 @@
     if (!mic || mic.ran !== now) return;
     mic.analyser.getFloatTimeDomainData(mic.samples);
     const reading = mic.read(mic.samples, mic.context.sampleRate, hears.near());
-    const note = hears.hear(reading, now, a4);
+    const note = hears.hear(reading, now);
     if (reading.level) mic.sounded = now;
     if (note && note.ringing) mic.noted = now;
     if (now - mic.noted > QUIET) stop("quiet");

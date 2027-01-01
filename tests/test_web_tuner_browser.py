@@ -127,26 +127,13 @@ def test_it_hears_at_the_rate_its_microphone_has(page, base, rate):
     assert note(page) == "A2"
 
 
-def test_what_a_is_moves_the_note_and_is_kept(page, base):
-    tuner(page, base + "/tuner")
-    assert becomes(page, "tuned") is True
-    for _ in range(4):
-        page.click("#a-up")
-    assert becomes(page, "low") is True
-    assert page.wait("Math.abs(parseInt(document.getElementById('cents').textContent.replace('−', '-')) + 16) <= 1")
-    page.leave("location.reload()")
-    assert page.js("document.getElementById('a-now').textContent").startswith("444")
-    assert becomes(page, "low") is True
-
-
-def test_what_a_is_goes_from_415_to_466_and_nothing_else_is_believed(page, base):
-    tuner(page, base + "/tuner", "if (!localStorage.length) localStorage.setItem('caracole-tuner-a', '9000');")
-    now = "parseInt(document.getElementById('a-now').textContent)"
-    assert page.js(now) == 440
-    for button, end in (("a-up", 466), ("a-down", 415)):
-        page.js(f"for (let i = 0; i < 99; i++) document.getElementById('{button}').click(); 0")
-        assert page.js(now) == end
-        assert page.js(f"document.getElementById('{button}').getAttribute('aria-disabled')") == "true"
+def test_a_is_440_hertz_whatever_the_page_is_given(page, base):
+    # The owner's word of 2026-12-31: no other, and nothing to choose one with.
+    tuner(page, base + "/tuner" + hash_of(a="442", a4="442", tuning="A=442"),
+          "mic.hertz = 442; for (const key of ['a', 'a4', 'caracole-tuner-a']) localStorage.setItem(key, '442');")
+    assert becomes(page, "high") is True and note(page) == "A4"
+    assert page.wait("Math.abs(parseInt(document.getElementById('cents').textContent) - 8) <= 1")
+    assert page.js("[...document.querySelectorAll('button, input, select')].map((one) => one.id)") == ["listen"]
 
 
 # --- the sheet it was opened from ---------------------------------------------------------------------------------

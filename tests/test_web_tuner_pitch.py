@@ -124,7 +124,7 @@ def test_a_note_slurred_to_from_another_shows(page):
 
 def test_a_stray_reading_or_two_shows_nothing(page):
     shown = heard(page, """const e = caracolePitch.ear(), out = [];
-      const give = (hertz, now) => out.push((e.hear({ hertz, clear: 0.95, level: 0.05 }, now, 440) || {}).note);
+      const give = (hertz, now) => out.push((e.hear({ hertz, clear: 0.95, level: 0.05 }, now) || {}).note);
       [110, 110, 110, 110, 293.7, 293.7, 110, 220, 110].forEach((hertz, i) => give(hertz, 50 * i));
       return out.map((note) => note || null);""")
     assert shown == [None, None, A2, A2, A2, A2, A2, A2, A2]
@@ -134,7 +134,7 @@ def test_a_note_grows_old_while_somebody_talks_over_it(page):
     # Clear sounds, each of another pitch than the last: no note, and the one before them rings no more.
     told = heard(page, """const e = caracolePitch.ear();
       let now = 0;
-      const give = (hertz) => e.hear({ hertz, clear: 0.95, level: 0.05 }, now += 50, 440);
+      const give = (hertz) => e.hear({ hertz, clear: 0.95, level: 0.05 }, now += 50);
       const talk = (ms) => { let last; for (const end = now + ms; now < end;) last = give(now % 100 ? 170 : 215); return last; };
       for (let i = 0; i < 20; i++) give(110);
       const soon = talk(500), later = talk(3000);
@@ -148,7 +148,7 @@ def test_in_tune_is_said_once_it_is_held_and_unsaid_past_five_cents(page):
       const give = (cents, ms) => {
         let last = null;
         for (const end = now + ms; now < end; now += 50) {
-          last = e.hear({ hertz: 440 * 2 ** (cents / 1200), clear: 0.95, level: 0.05 }, now, 440);
+          last = e.hear({ hertz: 440 * 2 ** (cents / 1200), clear: 0.95, level: 0.05 }, now);
         }
         out.push([cents, last.side, last.tuned, Math.round(last.cents)]);
       };
@@ -169,9 +169,9 @@ def test_the_last_note_stays_three_seconds_as_one_no_longer_ringing(page):
     assert any(r["ringing"] and r["tuned"] for r in shown)
 
 
-@pytest.mark.parametrize("a4, note, cents", [(440, 69, 0), (442, 69, -7.85), (415, 70, 1.27), (466, 68, 0.62)])
-def test_what_a_is_moves_the_names_and_the_cents(page, a4, note, cents):
-    last = heard(page, f"return made.listen(made.sound(1.5, (t) => made.pluck(t, 440, [0.1, 0.05], [9, 9])), {a4}).pop();")
+@pytest.mark.parametrize("hertz, note, cents", [(440, 69, 0), (442, 69, 7.85), (432, 69, -31.77), (415.3, 68, 0)])
+def test_a_is_440_hertz(page, hertz, note, cents):
+    last = heard(page, f"return made.listen(made.sound(1.5, (t) => made.pluck(t, {hertz}, [0.1, 0.05], [9, 9]))).pop();")
     assert last["note"] == note and abs(last["cents"] - cents) < 0.5
 
 
@@ -179,5 +179,5 @@ def test_what_a_is_moves_the_names_and_the_cents(page, a4, note, cents):
 def test_samples_that_are_no_numbers_end_and_show_nothing(page, samples):
     assert heard(page, f"""const read = caracolePitch.detector(8192), e = caracolePitch.ear(), window = new Float32Array(8192);
       window.set({samples}, 100);
-      for (let i = 0; i < 9; i++) if (e.hear(read(window, 48000, i % 2 ? 110 : 0), 50 * i, 440)) return "a note";
+      for (let i = 0; i < 9; i++) if (e.hear(read(window, 48000, i % 2 ? 110 : 0), 50 * i)) return "a note";
       return "none";""") == "none"

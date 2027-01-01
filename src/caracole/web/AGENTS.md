@@ -155,6 +155,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     tuner_pitch.js (`window.caracolePitch`: `detector`, a window's pitch by McLeod's normalized square difference,
     followed while the note rings; `ear`, the note shown, how far off, In tune once held; numbers alone, no DOM) and
     tuner.js (the microphone and the page; `html[data-tuner]` names each state, its header lists them);
+  - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
+    frequencies");
   - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and
     dropped. Listen asks again wherever a press could help;
   - a change to tuner_pitch.js is judged on real recordings too, by hand: test_web_tuner_pitch.py's sounds are made ones

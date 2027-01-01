@@ -1,6 +1,6 @@
 /* caracole serve's tuner (tuner_page.py), after base.css and theme.css: the sheet viewer's head and its line of facts,
-   the note large in the middle over one fixed scale, what to do in words, and the Concert A at the foot, as the
-   viewer's Settings draw a stepper. One column, as wide on a computer as a hand held away still reads. */
+   the note large in the middle over one fixed scale, and what to do in words. One column, as wide on a computer as a
+   hand held away still reads. */
 .page.tn { display: flex; flex-direction: column; max-width: 40rem; min-height: 100vh; min-height: 100dvh;
   padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .tn-head { display: flex; align-items: center; gap: 4px; padding: 6px 0 4px; }
@@ -67,19 +67,5 @@ html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .t
   .tn-middle { padding: 2px 0; }
   .tn-note { font-size: clamp(4rem, 22vh, 6rem); }
   .tn-words { font-size: 1.15rem; }
-  .page.tn .tn-a { padding-top: 6px; }
   .page.tn { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
-}
-/* The Concert A: the viewer's Settings row, its name at the left and a stepper at the right. */
-.tn-a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
-  padding: 12px 0 0; border-top: 1px solid var(--border); }
-.tn-step { display: flex; align-items: stretch; border: 1px solid var(--border-strong); border-radius: var(--radius-b); }
-.tn-step button { width: 48px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-b-in); background: none;
-  color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
-.tn-step output { display: flex; align-items: center; justify-content: center; min-width: 76px; padding: 0 8px;
-  border-inline: 1px solid var(--border); font-weight: 650; font-variant-numeric: tabular-nums; }
-.tn-step button[aria-disabled="true"] { color: var(--muted); cursor: default; }
-.tn-step button:focus-visible { outline-offset: -3px; }
-@media (hover: hover) {
-  .tn-step button:not([aria-disabled="true"]):hover { background: var(--raised); }
 }

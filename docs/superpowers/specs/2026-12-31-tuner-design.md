@@ -21,8 +21,10 @@ is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpower
    *Instead*: 5, as thetwom's Tuner has by default.
 3. **Chromatic alone**: no strings to pick, no presets. The sheet's own tuning is one line at the top, in the words the
    sheet's head has ("Tuning E A D G B E", "Tuning Drop D"), for the instrument you chose there.
-4. **One setting, Concert A** (440 Hz; 415 to 466), kept on the device. *Why*: some play at 442, and baroque at 415.
-   Everything else tuners offer (temperaments, transposing, needle styles, a tone to match, history) is left out.
+4. **No settings. A is 440 Hz, always**: the owner's own word, the same day, when it had been built with a setting for
+   it (415 to 466): "ALWAYS make it 440hz", "don't even allow for other frequencies". So nothing sets another, not the
+   page, its address or the browser's storage. What else tuners offer (temperaments, transposing, needle styles, a tone
+   to match, history) is left out too.
 5. **On the sheets, a kept version's page and the songbooks; not on a harmonica tab's page**, whose bar has no room for
    it on a phone without cutting the harp's name, and whose player can't tune their instrument. Nor on the Guitar Pro
    page: its bar is another one; a later step if you miss it.
@@ -48,9 +50,6 @@ is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpower
 
             Too low                                  ✓ In tune
               −12                                        −1
-
-
- Concert A        [ − │ 440 Hz │ + ]        Concert A        [ − │ 440 Hz │ + ]
 ```
 
 - Press **Tuner**: the page opens and asks for the microphone; say yes, and it listens at once. Play a note: its name

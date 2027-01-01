@@ -2,11 +2,11 @@
 the browser.
 
 One page with nothing of the library in it but its name, in its tab's title: a ‹ back to the sheet it was opened from, the
-sheet's tuning as a line of words, the note heard with how far off it is on one fixed scale, and what the Concert A is
-(415 to 466 Hz, 440 unless chosen, kept in the browser). tuner.html is its markup, tuner.css its look (after base.css
-and theme.css), tuner_pitch.js what it hears (numbers alone) and tuner.js the rest: the microphone, asked for as the
-page opens, closed as it is hidden or left and after 2 minutes with no note, and each way it can't be had said in
-words. Nothing is recorded, kept or sent.
+sheet's tuning as a line of words, and the note heard with how far off it is on one fixed scale. A is 440 Hz, always:
+the owner's word of 2026-12-31 ("don't even allow for other frequencies"). tuner.html is its markup, tuner.css its look
+(after base.css and theme.css), tuner_pitch.js what it hears (numbers alone) and tuner.js the rest: the microphone,
+asked for as the page opens, closed as it is hidden or left and after 2 minutes with no note, and each way it can't be
+had said in words. Nothing is recorded, kept or sent.
 
 It is no part of a sheet because a sheet is served in a sandbox, an origin of its own, which no browser gives the
 microphone: this page is at caracole's own origin, in none. So it holds nothing another site wrote, and what the sheet

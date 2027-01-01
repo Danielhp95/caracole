@@ -10,15 +10,15 @@
 // sounding (0: none), is kept to while the sound still repeats at it: as a string dies away its octave often outlasts
 // it, and a hum outlasts both.
 //
-// ear() -> hear(reading, now, a4) -> { note, cents, side, tuned, ringing } or null: the readings made steady enough to
-// look at. ``note`` is a MIDI number (69 the A above middle C, which ``a4`` is the hertz of); ``side`` -1 when it is
-// too low, 1 too high, 0 close enough to be in tune, which ``tuned`` says once it has stayed so; ``ringing`` false
-// while the last note is only remembered; null with nothing to show. ``near()`` is the pitch to hand the detector's
-// next reading.
+// ear() -> hear(reading, now) -> { note, cents, side, tuned, ringing } or null: the readings made steady enough to
+// look at. ``note`` is a MIDI number (69 the A above middle C); ``side`` -1 when it is too low, 1 too high, 0 close
+// enough to be in tune, which ``tuned`` says once it has stayed so; ``ringing`` false while the last note is only
+// remembered; null with nothing to show. ``near()`` is the pitch to hand the detector's next reading.
 
 (() => {
   "use strict";
 
+  const A4 = 440;  // hertz, always: the owner's word of 2026-12-31, and nothing may set another
   const LOWEST = 27, HIGHEST = 4400;  // hertz: below a five-string bass's low B, above a piccolo's top C
   const FIRST = 0.9;  // the first repeat this close to the best one is the period (McLeod's k)
   const KEPT = 0.8, SHORTER = 0.98;  // the note ringing stays while it repeats this well, and no shorter one this well
@@ -170,7 +170,7 @@
       return slow.value;
     };
 
-    const hear = ({ hertz, clear, level }, now, a4) => {
+    const hear = ({ hertz, clear, level }, now) => {
       levels = [...levels.slice(-59), level];  // 3 s of them
       const other = !last || Math.abs(semitones(hertz, last)) > 0.6;
       const needs = other ? START : GOES_ON;
@@ -197,7 +197,7 @@
       last = hertz;
       at = now;
       recent = [...recent.slice(-2), hertz];
-      const pitch = 69 + steady(semitones(median(recent), a4), seconds);
+      const pitch = 69 + steady(semitones(median(recent), A4), seconds);
       const note = shown && Math.abs(pitch - shown.note) < 0.55 ? shown.note : Math.round(pitch);
       const cents = 100 * (pitch - note);
       const near = Math.abs(cents) <= (shown && shown.tuned && shown.note === note ? OUT_OF_TUNE : IN_TUNE);
