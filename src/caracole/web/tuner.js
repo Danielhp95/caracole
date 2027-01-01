@@ -1,5 +1,6 @@
 // caracole serve's tuner (tuner_page.py): it opens the microphone, has tuner_pitch.js (window.caracolePitch) hear it 20
-// times a second, and shows the note, which side of it the sound is and how far, on one fixed scale.
+// times a second, and shows the note, which side of it the sound is and how far, and the sound itself going up and down
+// between the notes beside that one, its last seconds behind it.
 //
 // The microphone is asked for as the page opens, and as it is: no echo cancelling, noise suppression or automatic gain,
 // each of which bends a held note. Its sound goes through two high-passes (a room's rumble, lower than any string,
@@ -20,8 +21,9 @@
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   const asked = new URLSearchParams(location.hash.slice(1));
-  const put = (id, text) => {
-    if ($(id).textContent !== text) $(id).textContent = text;
+  const put = (at, text) => {
+    const node = typeof at === "string" ? $(at) : at;
+    if (node.textContent !== text) node.textContent = text;
   };
 
   // --- the sheet it was opened from ---
@@ -87,19 +89,70 @@
   const TOLD = 2000;  // ms at least between two things said to a screen reader
   let told = 0;
 
+  // The chart (tuner.html's drawing, its heights in cents, high up): the sound at NOW, moving from one reading to the
+  // next as they come, and the readings before it to its left, READINGS of them. A note struck again goes on where the
+  // one before it stopped, and no line joins two readings no string slides between.
+  const EVERY = 50;  // ms from one reading to the next
+  const EDGE = 120;  // cents from the note's line to the chart's top, as its viewBox has it
+  const NOW = 85;  // where the sound stands, of the 100 it is wide
+  const READINGS = 80;  // 4 seconds
+  const SLIDE = 60;  // cents from one reading to the next: more is another note
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let pitches = [];  // in cents, the oldest first; null where the sound had stopped
+  let stopped = false;
+  let centre = 0;  // the note's own, on the chart's middle line
+  let came = 0;  // when the newest did
+  let frame = 0;
+  const joined = (one, next) => one !== null && next !== null && Math.abs(next - one) <= SLIDE;
+  const draw = () => {
+    frame = 0;
+    const last = pitches.length - 1;
+    if (last < 0) return;
+    const along = still.matches ? 1 : Math.min(1, (performance.now() - came) / EVERY);
+    const before = last ? pitches[last - 1] : null;
+    const now = joined(before, pitches[last]) ? before + (pitches[last] - before) * along : pitches[last];
+    let line = "", was = null;
+    pitches.slice(0, -1).concat(now).forEach((pitch, i) => {
+      if (pitch !== null) {
+        const x = i === last ? NOW : NOW - (last - 1 - i + along) * NOW / READINGS;
+        line += `${joined(was, pitch) ? "L" : "M"}${x.toFixed(2)} ${(centre - pitch).toFixed(1)}`;
+      }
+      was = pitch;
+    });
+    $("trail").setAttribute("d", line);
+    const over = Math.max(-EDGE, Math.min(EDGE, now - centre));
+    $("dot").style.transform = `translateY(${-50 * over / EDGE}%)`;
+    if (along < 1) frame = requestAnimationFrame(draw);
+  };
+  const plot = (note) => {
+    if (stopped) pitches.push(null);
+    stopped = false;
+    pitches.push(100 * note.note + note.cents);
+    pitches = pitches.slice(-READINGS - 2);
+    centre = 100 * note.note;
+    came = performance.now();
+    if (!frame) frame = requestAnimationFrame(draw);
+  };
+
   const is = (state) => {
     if (root.dataset.tuner !== state) root.dataset.tuner = state;
   };
+  const nameOf = (note) => [NAMES[note % 12], String(Math.floor(note / 12) - 1)];
   const show = (note, state) => {
-    const name = note ? NAMES[note.note % 12] : "";
+    const [name, octave] = note ? nameOf(note.note) : ["", ""];
     const cents = note ? Math.round(note.cents) : 0;
     put("letter", name.slice(0, 1));
     put("sharp", name.slice(1));
-    put("octave", note ? String(Math.floor(note.note / 12) - 1) : "");
+    put("octave", octave);
     put("words", WORDS[state]);
     const sign = cents < 0 ? "−" : cents > 0 ? "+" : "", unit = Math.abs(cents) === 1 ? " cent" : " cents";
     put("cents", note ? sign + Math.abs(cents) + unit : "");
-    if (note) $("hand").style.transform = `translateX(${Math.max(-50, Math.min(50, note.cents))}%)`;
+    if (note) {
+      for (const [id, one] of [["above", note.note + 1], ["here", note.note], ["below", note.note - 1]]) {
+        nameOf(one).forEach((text, i) => put($(id).children[i], text));
+      }
+      plot(note);
+    } else pitches = [];
     is(state);
   };
   const say = (state) => {
@@ -124,7 +177,6 @@
 
   // --- the microphone ---
 
-  const EVERY = 50;  // ms from one reading to the next
   const QUIET = 120000;  // ms without a note, and it stops listening
   const HELD = 1500;  // ms the sound doesn't run: the browser wants a press first
   const DUMB = 3000;  // ms of not the faintest sound
@@ -165,7 +217,10 @@
     if (note && note.ringing) mic.noted = now;
     if (now - mic.noted > QUIET) stop("quiet");
     else if (!note) show(null, now - mic.sounded > DUMB ? "dumb" : "waiting");
-    else if (!note.ringing) is("last");  // as it was, dimmed
+    else if (!note.ringing) {  // as it was, dimmed
+      stopped = true;
+      is("last");
+    }
     else show(note, note.tuned ? "tuned" : ["low", "near", "high"][note.side + 1]);
     tell(now);
   };

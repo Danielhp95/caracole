@@ -2545,9 +2545,11 @@ back to the sheet as you left it, its recording paused where it was. It asks for
 Play a note, and it shows:
 
 - its name and octave, sharp or flat as your tuning names them;
-- where it stands between its two neighbours, flat on the left and sharp on the right, and the same in words: "Too
-  low", "Too high" or "✓ In tune" (within 3 cents, held for a moment);
-- how far off it is, in cents. A semitone has a hundred.
+- how it stands, in words: "Too low", "Too high" or "✓ In tune" (within 3 cents, held for a moment), which turns it all
+  orange;
+- how far off it is, in cents. A semitone has a hundred;
+- a dot that goes up as the sound gets higher and down as it gets lower. The note's line is in the middle, the note above
+  it and the note below it at their own, each named at the right, and the last few seconds trail behind the dot.
 
 It names any note, whatever the instrument, so there are no strings to pick. The line at the top is the tuning of the
 instrument the sheet is drawn for. A is 440 Hz, always.

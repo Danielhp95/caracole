@@ -157,6 +157,9 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     followed while the note rings, the strings that ring on under it taken out; `ear`, the note shown, how far off, In
     tune once held; numbers alone, no DOM) and tuner.js (the microphone and the page; `html[data-tuner]` names each
     state, its header lists them);
+  - its chart (docs/superpowers/specs/2027-01-01-seven-updates-design.md): high is up, 240 cents from top to bottom
+    (the drawing's viewBox, tuner.js's `EDGE`, tuner.css's `--semitone`: one change, three places), the dot drawn
+    between two readings, so a reading late; less motion asked for, no trail. In tune is the accent, never green;
   - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
     frequencies");
   - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and

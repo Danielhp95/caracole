@@ -50,6 +50,19 @@ def note(page):
     return page.js("document.getElementById('note').textContent")
 
 
+def named(page):
+    """The notes the chart names, from its top: each name's text, in the order they stand on the screen."""
+    return page.js("""["above", "here", "below"].map((id) => document.getElementById(id))
+      .filter((name) => name.checkVisibility({ visibilityProperty: true }))
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((name) => name.textContent)""")
+
+
+# How far the sound's dot stands under its note's line, where that note is named, as a share of a semitone.
+UNDER = """(() => { const middle = (id) => { const box = document.getElementById(id).getBoundingClientRect();
+  return (box.top + box.bottom) / 2; };
+  return (middle("dot") - middle("here")) / (middle("below") - middle("here")); })()"""
+
+
 def cents(page):
     return int(page.js("document.getElementById('cents').textContent").replace("−", "-").split()[0])
 
@@ -85,6 +98,37 @@ def test_it_says_which_way_a_note_is_off_and_how_far(page, base, off, said):
     assert becomes(page, said) is True
     assert page.wait(f"Math.abs(parseInt(document.getElementById('cents').textContent.replace('−', '-')) - {off}) <= 1")
     assert note(page) == "G3"
+
+
+@pytest.mark.parametrize("off", [-30, 0, 30])
+def test_a_sound_stands_over_its_notes_line_when_high_and_under_it_when_low(page, base, off):
+    tuner(page, base + "/tuner", f"mic.hertz = 110 * 2 ** ({off} / 1200);")
+    assert becomes(page, "low" if off < 0 else "high" if off else "tuned") is True
+    assert page.wait(f"Math.abs({UNDER} + {off} / 100) < 0.02"), page.js(UNDER)
+
+
+def test_the_notes_beside_the_one_heard_are_named_over_and_under_it(page, base):
+    tuner(page, base + "/tuner")
+    assert becomes(page, "tuned") is True and named(page) == ["A#2", "A2", "G#2"]
+    page.js("mic.tone.frequency.value = 130.81; 0")
+    assert page.wait("document.getElementById('here').textContent === 'C3'") and named(page) == ["C#3", "C3", "B2"]
+    page.open(base + "/tuner?flats" + hash_of(tuning="Eb Ab Db Gb Bb Eb"))
+    assert becomes(page, "tuned") is True and named(page) == ["Bb2", "A2", "Ab2"]
+    page.js("mic.loud.gain.value = 0; 0")
+    assert becomes(page, "waiting", "dumb") is True and named(page) == []
+
+
+@pytest.mark.parametrize("motion", ["no-preference", "reduce"])
+def test_what_it_heard_trails_behind_the_sound_but_where_less_motion_is_asked_for(page, base, motion):
+    page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": motion}])
+    tuner(page, base + "/tuner", "mic.hertz = 108;")
+    assert becomes(page, "low") is True
+    trails = """(() => { const trail = document.getElementById("trail"), box = trail.getBoundingClientRect();
+      return trail.checkVisibility() && box.width > 20; })()"""
+    page.js("mic.tone.frequency.linearRampToValueAtTime(110, mic.tone.context.currentTime + 1); 0")
+    assert becomes(page, "tuned") is True
+    assert page.js(trails) is (motion == "no-preference")
+    assert page.wait(f"Math.abs({UNDER}) < 0.02")
 
 
 def test_a_string_brought_up_to_its_note_comes_into_tune(page, base):
