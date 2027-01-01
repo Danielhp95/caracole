@@ -30,7 +30,14 @@ The same day, once it did:
 
 > Give me 5 differnet visual companion views for it, I want to make it look pretty
 
-Five were drawn, then five mixes of two of them, and the first, A, was picked: "Do A for the tuner". Of its picture:
+Five were drawn (A to E), and of them:
+
+> I like A and E. Give me 5 versions of combination of those ideas. From A I like that I can see the trajectory of the
+> tuning as I move up or down. From E I like the equalizer style aesthetics
+
+Five mixes were drawn (F to J), and the first, F, "Line and bars", was picked: "Do A for the tuner". It was first built as
+the A of the five before them, the line with no bars ("why is it not showing the equalizer style visuals that I said I
+wanted?"); this is the mix. Of its picture:
 
 > For the tuner, we are missing having the note that we are closest too in the centre of the screen, for the half tone
 > above and below, we have the note in the visualizer, but not on the one we want. I want to change that
@@ -41,21 +48,26 @@ Five were drawn, then five mixes of two of them, and the first, A, was picked: "
              F#₄                     the note, large: orange once in tune
         [ ↓ Too high ]               the way to take the string, in a pill
 
- - - ─────────────────────────  ╌    G4   the note above
-                                ╌
-                  ___●          ╌         the sound now, its last seconds behind it
- - - ═════════════════════════  ─  F#₄    the note, large, in tune within the band round its line
-                                ╌
-                                ╌
- - - ─────────────────────────  ╌    F4   the note below
+ G4   - - ─────────────────────  ▬   the note above
+                                 ▬
+                           ▬▬▬▬▬▬▬
+                  ___● ▬▬▬▬▬▬▬▬▬▬▬   the sound now, its last seconds behind it, the bars out for it
+ F#₄  - - ─────────────────▬▬▬▬▬▬▬   the note, its name large, on its line
+                                 ▬
+                                 ▬
+ F4   - - ─────────────────────  ▬   the note below
 ```
 
-- **High is up, low is down**, on a line for the note and one for each of its neighbours, named at the right: the note
-  large (40 px), its neighbours small beside it (15 px), so that the one to reach is read in the chart itself. The dot
-  stays at one place from left to right and moves up and down alone; what it did in the last seconds trails off to its
-  left. F-Droid's Tuner is GPL: its look is taken from the screenshot, none of its code.
-- **On the note**, everything that was green is the accent: the note, its words, the dot, the line and its band, its name.
-  The words still say it ("In tune", with a tick), so nothing hangs on a colour.
+- **High is up, low is down**, on a line for the note and one for each of its neighbours, named at the left: the note
+  large (40 px), its neighbours small (15 px), so that the one to reach is read in the chart itself. The dot stays at one
+  place from left to right and moves up and down alone; what it did in the last seconds trails off to its left. F-Droid's
+  Tuner is GPL: its look is taken from the screenshot, none of its code.
+- **An equalizer's bars** come in from the right edge of the screen, one every 5 cents: short at rest, a little longer on
+  the three notes' lines. Those near the sound reach out for it, the one at its height to the dot itself, and brighten; as
+  it moves they swell and sink as it passes. They rise as a string is struck and sink back as it dies away. In the mix's
+  picture the names stood beside them, at the right; the bars would cover the middle one there, so all three are at the left.
+- **On the note**, everything that was green is the accent: the note, its words, the dot, its line, its bars and a light
+  round them, its name. The words still say it ("In tune", with a tick), so nothing hangs on a colour.
 
 ### The look
 
@@ -64,15 +76,15 @@ Five were drawn, then five mixes of two of them, and the first, A, was picked: "
 - **The note** is the largest thing on the page, in its middle, with its sharp or flat drawn over its octave's number.
 - **The words** stand under it in a pill: an arrow for the way to take the string, or a tick. While a note is close enough
   but not yet held, the words it had stay, dimmed: they never go and come back.
-- **The chart** has no box. It goes from the left edge of the screen to its scale, each line fading in from the left, with
-  a mark every ten cents, and takes what height the screen has: about a semitone and a third over the note and under it.
+- **The chart** has no box. It goes from the names to the right edge of the screen, each line fading in from the left, and
+  takes what height the screen has: about a semitone and a third over the note and under it.
 - **How far off is the dot's height alone.** No number says it, anywhere.
 - **With no note**, the bar's tuning fork stands in its place, "Play a note" under it, the lines at rest.
 - Kept as they were: what it hears, in tune within 3 cents, the 3 seconds a note stays dimmed, the messages where it can't
   listen. **A stays 440 Hz with no way to change it**: the screenshot's 440 Hz, EDO 12 and ♯/♭ controls, its gear and its
   upper box of every note are left out.
 - On a phone lying on its side the note and its words stand left of the chart. On a computer it is one column, 40 rem wide.
-- With less motion asked for (the system's setting), the dot moves and no trail is drawn.
+- With less motion asked for (the system's setting), the dot moves alone: no trail, and the bars stay at rest.
 
 ## 2. A widget for the tuner
 
