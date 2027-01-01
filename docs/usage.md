@@ -2412,6 +2412,7 @@ scroll up or tap the page. From 1200 px wide it is a toolbar under the title ins
 |---|---|
 | **−** and **+** | Move every chord and the key a semitone. |
 | The key | Tap it to pick one of the twelve keys in the song's mode. The capo stays where it is. A sheet whose key caracole can't tell has no list. The key, with how far you moved it ("Bb (+2)"), over its mode ("mixolydian"), or over the capo while it differs from the sheet's. |
+| **Tuner** | Opens a chromatic tuner for your instrument ([below](#the-tuner)), in `caracole serve` and the app. |
 | **Instruments** | Opens the necks, the harps and Harmony (below). |
 | **Play** | Plays the song's recording (below), in `caracole serve`, on a song that has one. |
 | **Scroll** | Scrolls the song by itself (below). |
@@ -2536,6 +2537,27 @@ converts with OpenCC, which is not always right, so a sheet reads best in its ow
 Traditional).pdf` for an auto sheet, `songbook (Traditional).pdf` for a songbook with a Chinese
 song). The page's PDF link and Export PDF follow the characters on screen. No PDF has pinyin, but
 the browser's Print does. The `.cho` stays as written.
+
+#### The tuner
+
+**Tuner** opens a chromatic tuner on a page of its own, in `caracole serve` and the Android app, and ‹ there comes
+back to the sheet as you left it. It asks for the microphone and listens at once. Play a note, and it shows:
+
+- its name and octave, sharp or flat as your tuning names them;
+- where it stands between its two neighbours, flat on the left and sharp on the right, and the same in words: "Too
+  low", "Too high" or "✓ In tune" (within 3 cents, held for a moment);
+- how far off it is, in cents. A semitone has a hundred.
+
+It names any note, whatever the instrument, so there are no strings to pick. The line at the top is the tuning of the
+instrument the sheet is drawn for. **Concert A** is 440 Hz; − and + move it from 415 to 466, and the browser keeps your
+choice.
+
+It listens only while the page is in front of you, and keeps the screen on meanwhile. After 2 minutes with no note it
+stops, and **Listen** starts it again. Nothing it hears is recorded, kept or sent.
+
+A browser gives the microphone only to a page at a safe address: on the computer itself, `127.0.0.1` or `localhost`.
+Opened from another device on your network the page says so; on a phone, use the app. A sheet opened from the folder has
+no Tuner.
 
 #### Instruments
 

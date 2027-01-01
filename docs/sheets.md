@@ -9,6 +9,8 @@ the song's folder and works offline.
 
 - Change the key with − and + in the bar, or tap the key to pick one. Capo and mode are under ⋯.
 - If the key is awkward, **Easier shapes** suggests a capo.
+- **Tuner**, in `caracole serve` and in the app, listens to your instrument and says which note you play and how far
+  off it is. [More on it](usage.md#the-tuner).
 - Pick your instrument in **Instruments**, under **Sheet for**: guitar, ukulele (high G, low G, baritone), piano,
   harmonica, flute, recorder, tin whistle, low whistle or handpan. **Showing** opens any instrument's picture without
   changing the sheet: the necks, the piano's keyboards under its scale, the harps, a wind's fingerings, a whistle in the key you choose, the handpan's notes

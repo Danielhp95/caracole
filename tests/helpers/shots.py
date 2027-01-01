@@ -58,6 +58,7 @@ class Page:
 
 DRAWN = "document.documentElement.dataset.ready === '1'"  # viewer.js and harptab.js, once drawn
 LISTED = "document.querySelectorAll('#list article.line').length > 0"
+HEARS = "!['starting', 'asking', undefined].includes(document.documentElement.dataset.tuner)"  # tuner.js, once answered
 PAGES: dict[str, Page] = {
     "sheet": Page("Traditional/Greensleeves/sheet.html", DRAWN),
     "auto": Page("Traditional/Shenandoah/sheet%20(auto).html", DRAWN),
@@ -66,6 +67,7 @@ PAGES: dict[str, Page] = {
     "songbook": Page("_songbooks/Campfire/songbook.html", "document.readyState === 'complete'"),
     "library": Page("offline/index.html", LISTED),  # the page caracole writes into the library
     "served": Page("", LISTED),  # the page caracole serve makes
+    "tuner": Page("tuner#tuning=E%20A%20D%20G%20B%20E", HEARS),  # with no microphone: this Chromium gives it none
 }
 # name: (width, height, a phone's, device pixels a CSS pixel)
 SIZES: dict[str, tuple[int, int, bool, int]] = {"phone": (390, 844, True, 2), "desktop": (1920, 1080, False, 1)}

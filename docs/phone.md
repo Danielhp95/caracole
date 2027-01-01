@@ -163,6 +163,9 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   lists from an artist's page is fetched from it. A jazz standard the sheet sites lack gets its iReal Pro
   chart, and a search's iReal Pro line fetches that chart.
 - [Playing along with the recording](#playing-along-with-the-recording): the song's own sound, its beats lit.
+- The [tuner](usage.md#the-tuner), on a sheet's bar. Android asks whether caracole may use the microphone the first time
+  you press **Tuner**, and the app listens only while the tuner is on the screen. If you said no and Android asks no
+  more, allow it in Android's settings: Apps › caracole › Permissions.
 - Making and editing songbooks, and choosing a sheet's version.
 - Looking a song's lyrics up under another name, from its card, and picking the ones to keep.
 - [Chords from audio](autochords.md#on-the-phone), on an arm64 phone: an audio file you pick
@@ -248,6 +251,7 @@ add on the phone without fetching it is picked up by the computer's next nightly
 | Fetch one song now | Yes | Yes |
 | Sheets, songbooks, versions, Guitar Pro | Yes | Yes |
 | Play a song's recording, its sheet following | Yes | Yes, the computer's too |
+| Tuner | In a browser on the computer itself | Yes |
 | PDF files | Yes | No, prints instead |
 | Chords from audio | Optional | From a file you give it (an arm64 phone) |
 | YouTube | Optional | A sheet from a video (an arm64 phone) |

@@ -125,6 +125,10 @@ The pages caracole writes and serves are index.html, sheet.html, songbook.html a
     SHA-256, as it does the `@font-face` stylesheet alphaTab adds (`alphatab.font_face`, pinned by
     test_web_guitar_browser.py).
   - The bundle route answers any origin.
+- **The one page that hears the microphone is the tuner** (`GET /tuner`, web/tuner_page.py, the phone's `TunerPage`), at
+  caracole's own origin in no sandbox, as no browser gives a sandboxed page the microphone: so it holds nothing of a
+  song, loads nothing, and takes what its sheet hands it, in its address's fragment, as text. A sheet stays in its
+  sandbox; the app gives the microphone to that page alone (`MicrophoneAsk`).
 - **A suggested video's thumbnail**: the served library page shows the thumbnail of a YouTube video it suggests for a
   search from caracole serve (`GET /youtube/thumb/<id>.jpg`, youtube_routes.py: a JPEG of caracole's cache, checked by
   its bytes), which its policy allows with `img-src 'self'` alone; the file on disk has none.

@@ -146,6 +146,19 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     four staff-like lines or more in a row it reads none of (named, or a bar line in dashes and frets mostly; never a
     chord chart, lyrics, a count or prose; no block: a header after them still holds). Its rules in full
     are its header's.
+- **tuner_routes.py** is the tuner, `GET /tuner`, which a sheet's bar opens (docs/superpowers/specs/
+  2026-12-31-tuner-design.md):
+  - a page of its own because a sheet is served in a sandbox, whose origin no browser gives the microphone; this one is
+    at caracole's own origin, in none. So it holds nothing of a song and nothing another site wrote: what the sheet
+    hands it is in the fragment, read as text (`from`, followed only within caracole's origin; `tuning`; `theme`);
+  - tuner_page.py (`style`, `scripts`, `policy`, `build_page`, the phone's `TunerPage`), tuner.html, tuner.css (`tn-`),
+    tuner_pitch.js (`window.caracolePitch`: `detector`, a window's pitch by McLeod's normalized square difference,
+    followed while the note rings; `ear`, the note shown, how far off, In tune once held; numbers alone, no DOM) and
+    tuner.js (the microphone and the page; `html[data-tuner]` names each state, its header lists them);
+  - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and
+    dropped. Listen asks again wherever a press could help;
+  - a change to tuner_pitch.js is judged on real recordings too, by hand: test_web_tuner_pitch.py's sounds are made ones
+    (helpers/tuner.py), and a made string is kinder than a real one in a room.
 - **youtube_routes.py** is `POST /youtube` (and the request form's YouTube video, `POST /request` with `youtube`): a
   song's auto sheet from the video pasted; refused 409 for a song ignored or with audio of its own, never for a human
   sheet since the owner's choice of 2026-12-04 (the auto sheet made beside it; a card's `youtubeSheet` not ignored, no

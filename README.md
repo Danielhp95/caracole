@@ -16,7 +16,8 @@ app, or on paper. There is no account and no cloud.
 ## What it does
 
 - Finds chord sheets, lyrics, Guitar Pro files, harmonica tabs and jazz charts on [several sites](docs/sources.md).
-- [Shows each sheet](docs/sheets.md) with transpose, capo, chord shapes for several instruments, and sound.
+- [Shows each sheet](docs/sheets.md) with transpose, capo, chord shapes for several instruments, sound, and a
+  [tuner](docs/usage.md#the-tuner).
 - [Plays the song's recording](docs/usage.md#playing-the-recording) on its sheet, which follows it beat by beat: a
   track you bought, a file of yours or a video's sound.
 - [Searches](docs/search.md) your songs and the sites' catalogues as you type, offline.

@@ -247,6 +247,11 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   (`#t-down`, `#t-up`) and the key list are the ways to transpose (the owner's ask of 2026-12-01: one way
   each); the key list's key as written and Reset all the ways back (the settings have no Transpose since the owner's
   pick of 2026-12-01, docs/superpowers/specs/2026-12-01-sites-and-sheet.md).
+- **The Tuner** (page.py `_CONTROLS`' `a#tuner`, left of Instruments; viewer.js `tunerLink`): a link to `/tuner`, the
+  page of its own that may hear the microphone (web/AGENTS.md), written hidden and shown where the page is served alone.
+  Its fragment carries the page's address with its choices (`from`, the tuner's ‹ back), the tuning of the instrument
+  the sheet is drawn for, as the facts say it, and the screen's choices. A harmonica tab's bar has none
+  (test_viewer_tuner.py).
 - **A chord's card** (page.py `#card`, viewer.js `drawCard`; the owner's pick of 2026-12-01, 6 G): its head (the
   chord, Circle & keyboard an icon, ×); `#alts`, one row of `button.alt`s, the chord as written first (`.written`),
   then each alternative, each a small diagram of its first shape (an instrument's own picture where `drawnBy` gives
@@ -438,8 +443,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
     `html:not([data-full])`'s `scroll-padding-top` keeps what is brought into view below it; the bar's
     `html[data-panel]` inset is below 1200 px alone;
   - the key's pill keeps its floor (`min-width` 172 px: − and + at 44, the key at three quarters of "Ab mixolydian"),
-    and where a rail on either side leaves `.bar-in` (a container, `toolbar`) under 37.5 rem, the tools are their
-    icons alone, their words visually hidden, still their names;
+    and where a rail on either side leaves `.bar-in` (a container, `toolbar`) under 44 rem (five tools with their
+    words, the key at its floor: 701 px), the tools are their icons alone, their words visually hidden, still their names;
   - **an overlay** (the owner's ask of 2026-12-18): the song's columns keep no room for it (`songRoom()` is the window
     less the foot alone). In its place under the title (the page at its top) it always shows; stuck over the song it
     rests (`bar[data-idle]`: `.bar-in` faded and lifted, reduced motion a fade alone, the pointer let through)
