@@ -82,6 +82,7 @@ harmony.json, never measuring them (``_chips`` is unported).
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from collections.abc import Sequence
@@ -202,6 +203,7 @@ def _strict(rule: Rule) -> bool:
     return rule.kind in _STRICT_KINDS or (rule.kind == "loop" and rule.needs == "key")
 
 
+@functools.cache
 def _want(text: str, strict: bool = False) -> _Want:
     if text.endswith("/*"):
         return _Want(_NO_TOKEN, False, False, text[:-2])
@@ -286,6 +288,7 @@ class _Section:
     mode: str
     bass: tuple[int | None, ...]  # each numeral's bass above the tonic, None for none known
 
+    @functools.cached_property
     def sequence(self) -> int:
         """How many chords the runs are read on: the cycle's when played round, else every chord held."""
         return len(_closed(self.tokens)) if self.cyclic else len(self.tokens)
@@ -304,7 +307,7 @@ def _section(texts: list[str], cyclic: bool, mode: str, bass: Sequence[Any]) -> 
 def _runs(sec: _Section, k: int, fits, seam: bool = True) -> list[frozenset[int]]:
     """Every run of ``k`` chords held whose j-th chord ``fits(j, i)`` (i its index), as the set of its chords; one
     across the seam of a section played round only with ``seam``."""
-    m = sec.sequence()
+    m = sec.sequence
     if k < 1 or k > m:
         return []
     starts = range(m) if sec.cyclic and seam else range(m - k + 1)
@@ -320,7 +323,7 @@ def _runs(sec: _Section, k: int, fits, seam: bool = True) -> list[frozenset[int]
 
 def _positional(rule: Rule, sec: _Section) -> list[frozenset[int]]:
     """Where a loop, run, pair or falls rule matches, as sets of the section's chords held."""
-    m = sec.sequence()
+    m = sec.sequence
     found: list[frozenset[int]] = []
     if rule.kind == "loop":
         cycle = _closed(sec.tokens)
@@ -363,7 +366,7 @@ def _positional(rule: Rule, sec: _Section) -> list[frozenset[int]]:
 def _pairs(sec: _Section, alt: str) -> int:
     """How often the section plays the two chords of ``alt`` one after the other (across the seam when round)."""
     a, b = (_want(w) for w in alt.split())
-    m = sec.sequence()
+    m = sec.sequence
     ends = range(m) if sec.cyclic else range(m - 1)
     return sum(1 for i in ends if m >= 2 and _fit(sec.groups[i], sec.tokens[i], a)
                and _fit(sec.groups[(i + 1) % m], sec.tokens[(i + 1) % m], b))
@@ -453,6 +456,27 @@ SUB_LABELS: tuple[tuple[str, str], ...] = (("flat-seven/mixolydian", "♭VII, Mi
                                             ("flat-seven/borrowed", "♭VII, borrowed"))
 
 
+@functools.lru_cache(maxsize=4096)
+def _heard_in(sec: _Section, uncertain: bool, auto: bool, ireal: bool) -> tuple[str, ...]:
+    """The ids of the colours a section has by itself, in ``COLOURS`` order: a song's verses have the same ones."""
+    rules = [r for r in COLOURS
+             if _mode_fits(r, sec.mode)
+             and not (r.needs == "key" and uncertain)
+             and not (auto and r.needs in ("bass", "extension"))
+             and not (ireal and r.id not in JAZZ)]
+    found: dict[str, list[frozenset[int]]] = {}
+    for rule in rules:
+        if rule.kind in _POSITIONAL:
+            if runs := _positional(rule, sec):
+                found[rule.id] = runs
+        elif _matches(rule, sec):
+            found[rule.id] = []
+    return tuple(rule.id for rule in rules if (runs := found.get(rule.id)) is not None and not (
+        runs and all(any(len(longer) > len(run) and run <= longer
+                         for other, theirs in found.items() if other != rule.id for longer in theirs)
+                     for run in runs)))
+
+
 def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool, ireal: bool,
                bass: Sequence[Sequence[int | None]] = ()) -> list[list[str]]:
     """Each section's colour ids, in ``COLOURS`` order (the ♭VII colour as ``"flat-seven/mixolydian"`` or
@@ -491,30 +515,8 @@ def colours_of(sections: Sequence[Any], key: Key, *, uncertain: bool, auto: bool
     for i, sec in enumerate(read):
         if sec is None or played[loops[i][0]] < 2:
             continue
-        rules = [r for r in COLOURS
-                 if _mode_fits(r, sec.mode)
-                 and not (r.needs == "key" and uncertain)
-                 and not (auto and r.needs in ("bass", "extension"))
-                 and not (ireal and r.id not in JAZZ)]
-        found: dict[str, list[frozenset[int]]] = {}
-        for rule in rules:
-            if rule.kind in _POSITIONAL:
-                if runs := _positional(rule, sec):
-                    found[rule.id] = runs
-            elif _matches(rule, sec):
-                found[rule.id] = []
-        for rule in rules:
-            runs = found.get(rule.id)
-            if runs is None:
-                continue
-            if runs and all(any(len(longer) > len(run) and run <= longer
-                                for other, theirs in found.items() if other != rule.id for longer in theirs)
-                            for run in runs):
-                continue
-            if rule.id == "flat-seven":
-                out[i].append(borrowed if with_v else mixolydian)
-            else:
-                out[i].append(rule.id)
+        out[i] = [(borrowed if with_v else mixolydian) if c == "flat-seven" else c
+                  for c in _heard_in(sec, uncertain, auto, ireal)]
     return out
 
 

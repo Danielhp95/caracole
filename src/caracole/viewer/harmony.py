@@ -130,7 +130,7 @@ class Numeral:
     bass: str | None  # the bass's degree above the chord's root, for a slash chord: "3", "♭7"
     of: str | None  # the chord of the key a secondary chord belongs to: "V" in "V/V"
 
-    @property
+    @functools.cached_property
     def text(self) -> str:
         """"♭VII", "vii°7", "V7/V", "I/3", "V/V/3"."""
         text = self.accidental + self.roman + self.quality + self.extension
@@ -341,17 +341,23 @@ def _leading(chord: Chord) -> bool:
     return 3 in iv and 6 in iv and 4 not in iv and 7 not in iv
 
 
-def _holds(key: Key, chord: Chord) -> bool:
-    """Every note of the chord is in the key: in a minor key, a chord on the fifth or seventh
-    degree may raise the sixth and seventh, and one on the tonic the seventh (i(maj7))."""
-    notes = scale(key)
+@functools.cache
+def _notes(key: Key) -> tuple[frozenset[int], ...]:
+    """The notes a chord in the key may play, by the chord's root (a pitch class): the scale's; in a minor key, a
+    chord on the fifth or seventh degree may raise the sixth and seventh, and one on the tonic the seventh
+    (i(maj7))."""
+    own = scale(key)
+    found = [own] * 12
     if key.mode == "aeolian":
-        degree = (chord.root - key.tonic) % 12
-        if degree in (7, 11):
-            notes = notes | {(key.tonic + 9) % 12, (key.tonic + 11) % 12}
-        elif degree == 0:
-            notes = notes | {(key.tonic + 11) % 12}
-    return chord.pitch_classes <= notes
+        seventh = (key.tonic + 11) % 12
+        found[key.tonic] = own | {seventh}
+        found[(key.tonic + 7) % 12] = found[seventh] = own | {(key.tonic + 9) % 12, seventh}
+    return tuple(found)
+
+
+def _holds(key: Key, chord: Chord) -> bool:
+    """Every note of the chord is in the key (``_notes``)."""
+    return chord.pitch_classes <= _notes(key)[chord.root]
 
 
 def _borrows(key: Key) -> tuple[str, ...]:
@@ -581,6 +587,14 @@ def _degree_words(label: str) -> str:
     digits = label.lstrip("♭♯")
     way = {"♭": "lowered ", "♯": "raised "}.get(label[:1], "")
     return way + _ordinal(int(digits))
+
+
+@functools.lru_cache(maxsize=4096)
+def heading(chord: Chord | None) -> Chord | None:
+    """What a chord's reading asks of the one it goes to, as a chord: its root, and whether it is a dominant seventh
+    (``_read``). Read with it in the place of the chord itself, a chord reads the same, and its kept answers serve
+    every chord that heads the same way: G going to C, to Cmaj7 or to C/E."""
+    return None if chord is None else Chord(chord.root, "7" if _dominant_seventh(chord) else "")
 
 
 def _goes_to(chords: Sequence[Chord]) -> list[Chord | None]:
@@ -1006,15 +1020,43 @@ def _written(tokens: Sequence[Token], key: Key, loops: bool) -> tuple[str, ...]:
     return tuple(numeral(c, key, a).text for c, a in zip(chords, after, strict=True))
 
 
+@functools.cache
+def _closed_forms(mode: str) -> dict[int, tuple[tuple[tuple[Token, ...], str], ...]]:
+    """The forms of a key in ``mode``'s rows, closed (``_closed``), by how many chords they have: each with its row's
+    name, in the rows' order."""
+    found: dict[int, list[tuple[tuple[Token, ...], str]]] = {}
+    for row in _rows(mode):
+        for form in row.forms if row.loops else (_closed(row.tokens),):
+            found.setdefault(len(form), []).append((form, row.name))
+    return {k: tuple(forms) for k, forms in found.items()}
+
+
 def _whole(tokens: Sequence[Token], mode: str) -> str | None:
     """The catalogue's name for a cycle played whole: one of a row's forms (a loop's in any turn), the cycle
     and the row each closed (``_closed``); the first row that fits, those on the tonic first."""
     cycle = _closed(tokens)
-    for row in _rows(mode):
-        forms = row.forms if row.loops else (_closed(row.tokens),)
-        if any(len(form) == len(cycle) and all(map(_fits, cycle, form)) for form in forms):
-            return row.name
-    return None
+    forms = _closed_forms(mode).get(len(cycle), ())
+    return next((name for form, name in forms if all(map(_fits, cycle, form))), None)
+
+
+def _where(tokens: Sequence[Token]) -> dict[Token, int]:
+    """Where each chord of a progression finds one played that fits it (``_fits``), as a number whose bit ``i`` is set
+    for ``tokens[i]``: a run of chords starts where each one's bits, moved down by its place in the run, meet."""
+    found: dict[Token, int] = {}
+    for i, (root, third) in enumerate(tokens):
+        for wanted in ("M", "m", "?") if third == "?" else (third,):
+            found[root, wanted] = found.get((root, wanted), 0) | 1 << i
+    return found
+
+
+def _starts(where: dict[Token, int], form: Sequence[Token]) -> list[int]:
+    """Where a run of chords that plays ``form`` starts, in order."""
+    bits = -1
+    for j, token in enumerate(form):
+        bits &= where.get(token, 0) >> j
+        if not bits:
+            return []
+    return [i for i in range(bits.bit_length()) if bits >> i & 1]
 
 
 def _contained(held: Sequence[str], mode: str, seams: Sequence[int] = ()) -> tuple[Contained, ...]:
@@ -1032,17 +1074,18 @@ def _contained(held: Sequence[str], mode: str, seams: Sequence[int] = ()) -> tup
     round and round plays no circle of fifths, vi–ii–V–I, nor V–I–ii a ii–V–I), but for a run that ends on the
     chord it starts with, which may end on the next pass's first."""
     merged = _merged(held)
-    tokens = [t for t, _ in merged]
-    n = len(tokens)
+    where = _where([t for t, _ in merged])
+    n = len(merged)
     # Each seam as the index of the chord (merged) it falls on.
     cuts = sorted({max(i for i, (_, first) in enumerate(merged) if first <= seam) for seam in seams})
     starting: dict[int, list[tuple[int, int, bool, bool, str]]] = {}
     for order, row in enumerate(_rows(mode)):
         for turn, form in enumerate(row.forms):
+            found = _starts(where, form)
+            if not found:
+                continue
             k = len(form)
             closes = form[0] == form[-1]
-            found = [start for start in range(n - k + 1)
-                     if all(_fits(tokens[start + j], form[j]) for j in range(k))]
             if not row.loops:
                 last = k - 2 if closes else k - 1  # the run's last chord a seam may not fall within
                 found = [start for start in found if not any(start < cut <= start + last for cut in cuts)]
@@ -1258,16 +1301,17 @@ def _progressions(sections: tuple[tuple[str, tuple[Chord | None, ...]], ...], ke
     played = [(i, c) for i, (_, chords) in enumerate(sections) for c in chords if c is not None]
     texts: list[list[str]] = [[] for _ in sections]
     for (i, chord), after in zip(played, _goes_to([c for _, c in played]), strict=True):
-        texts[i].append(numeral(chord, key_of(i), after).text)
-    found = []
-    for i, ((name, _), numerals) in enumerate(zip(sections, texts, strict=True)):
-        if not numerals:
-            continue
-        mode = key_of(i).mode
-        held = _collapse(numerals)
-        cycle, repeats, varied, seams = _fold(held)
-        whole = _whole([t for t, _ in _merged(cycle)], mode)
-        contains = tuple(c for c in _contained(held, mode, seams) if c.name != whole)
-        found.append((name, Progression(cycle, repeats, whole, _ending([_core(t) for t in held]), varied,
-                                        contains)))
-    return tuple(found)
+        texts[i].append(numeral(chord, key_of(i), heading(after)).text)
+    return tuple((name, _progression(tuple(numerals), key_of(i).mode))
+                 for i, ((name, _), numerals) in enumerate(zip(sections, texts, strict=True)) if numerals)
+
+
+@functools.lru_cache(maxsize=4096)
+def _progression(numerals: tuple[str, ...], mode: str) -> Progression:
+    """A section's progression, from its chords' ``numerals`` in a key in ``mode``: a song's verses play the same one,
+    and so do many songs."""
+    held = _collapse(numerals)
+    cycle, repeats, varied, seams = _fold(held)
+    whole = _whole([t for t, _ in _merged(cycle)], mode)
+    contains = tuple(c for c in _contained(held, mode, seams) if c.name != whole)
+    return Progression(cycle, repeats, whole, _ending([_core(t) for t in held]), varied, contains)

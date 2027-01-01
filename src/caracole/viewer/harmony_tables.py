@@ -50,10 +50,10 @@ Numerals don't change with the transposition or the capo (a I is a I in every ke
 
 from __future__ import annotations
 
+import functools
 import re
 from collections import Counter
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from caracole.viewer import colours, harmony
@@ -69,9 +69,29 @@ _AFTER_NOTE = re.compile(r"(?![a-z])|m|sus|add|aug|dim")
 
 def shifted(chord: Chord | None, s: int) -> Chord | None:
     """``chord`` ``s`` semitones up."""
-    if chord is None or s == 0:
-        return chord
-    return replace(chord, root=(chord.root + s) % 12, bass=None if chord.bass is None else (chord.bass + s) % 12)
+    return None if chord is None else _shifts(chord)[s % 12]
+
+
+@functools.lru_cache(maxsize=4096)
+def _shifts(chord: Chord) -> tuple[Chord, ...]:
+    """The chord on each transposition (``SHIFTS``), itself first."""
+    def up(s: int) -> Chord:
+        bass = None if chord.bass is None else (chord.bass + s) % 12
+        return Chord((chord.root + s) % 12, chord.quality, bass, chord.shown, chord.tones)
+
+    return (chord, *(up(s) for s in SHIFTS[1:]))
+
+
+@functools.cache
+def _keys(key: Key | None) -> tuple[Key | None, ...]:
+    """The key on each transposition (``SHIFTS``); no key, on none."""
+    return tuple(None if key is None else Key((key.tonic + s) % 12, key.mode) for s in SHIFTS)
+
+
+@functools.cache
+def _spelled(key: Key | None) -> tuple[tuple[str, ...], ...]:
+    """How the key names each pitch class (``theory.spelling``), on each transposition."""
+    return tuple(tuple(spelling(k)) for k in _keys(key))
 
 
 def pitch_class(note: str) -> int:
@@ -85,6 +105,20 @@ def page_name(chord: Chord, names: Sequence[str], s: int = 0) -> str:
     of the key shown)."""
     bass = "" if chord.bass is None else "/" + names[(chord.bass + s) % 12]
     return names[(chord.root + s) % 12] + chord.suffix + bass
+
+
+@functools.lru_cache(maxsize=8192)
+def _names(chord: Chord, key: Key | None) -> tuple[str, ...]:
+    """A chord of ``key``'s name on each transposition, as the page writes it (``page_name``)."""
+    return tuple(page_name(chord, names, s) for s, names in enumerate(_spelled(key)))
+
+
+@functools.lru_cache(maxsize=8192)
+def _tones(chord: Chord, key: Key | None) -> str:
+    """The chord's notes, their intervals and their pitch classes, as ``tones`` gives them (the module's docstring)."""
+    found = harmony.chord_tones(chord, key)
+    return "|".join((" ".join(n for n, _ in found), " ".join(t for _, t in found),
+                     " ".join(str(pitch_class(n)) for n, _ in found)))
 
 
 def _parts(text: str) -> list[str | int]:
@@ -115,7 +149,7 @@ def text_of(texts: Sequence[str], key: Key) -> Any:
     if all(t == texts[0] for t in texts):
         return texts[0]
     parts = _parts(texts[0])
-    if all(fill(parts, spelling(Key((key.tonic + s) % 12, key.mode)), s) == texts[s] for s in SHIFTS):
+    if all(fill(parts, names, s) == texts[s] for s, names in enumerate(_spelled(key))):
         return parts
     return {"by": list(texts)}
 
@@ -138,45 +172,44 @@ def tables(chords: Sequence[Chord | None], key: Key | None, places: Sequence[tup
     as the page's data has them. With no key, ``tones`` alone."""
     tones: dict[str, str] = {}
 
-    def add_tones(chord: Chord | None, mode_key: Key | None) -> None:
-        if chord is None:
-            return
-        for s in SHIFTS:
-            shown = None if mode_key is None else Key((mode_key.tonic + s) % 12, mode_key.mode)
-            name = page_name(chord, spelling(shown), s)
-            if name not in tones:
-                found = harmony.chord_tones(shifted(chord, s), shown)
-                tones[name] = "|".join((" ".join(n for n, _ in found), " ".join(t for _, t in found),
-                                        " ".join(str(pitch_class(n)) for n, _ in found)))
+    def add_tones(named: Iterable[Chord | None], mode_key: Key | None) -> None:
+        for chord in dict.fromkeys(named):  # each once: a chord's names and notes are the same wherever it is
+            if chord is None:
+                continue
+            for s, name in enumerate(_names(chord, mode_key)):
+                if name not in tones:
+                    tones[name] = _tones(shifted(chord, s), _keys(mode_key)[s])
 
     out: dict[str, Any] = {"tones": tones}
     if key is None:
-        for chord in chords:
-            add_tones(chord, None)
+        add_tones(chords, None)
         return out
     out.update(numerals={}, families={}, relations={}, explains={}, places={}, altNumerals={},
                solo={}, altSolo={}, keyScale={}, pentatonic={}, pentatonicName={}, progressions={})
     words: list[str] = []
     scales: dict[str, str] = {}
+    solos: dict[tuple[Chord, str], int] = {}  # each chord's scale in a mode, by its index in ``words``
     sections = sorted({n for _, n in places if n >= 0})
 
     def solo(chord: Chord, mode_key: Key) -> int:
+        if (known := solos.get((chord, mode_key.mode))) is not None:
+            return known
         word = harmony.solo_scale(chord, mode_key)[0].split(" ", 1)[1]
         if word not in words:
             words.append(word)
-        for s in SHIFTS:
-            shown = Key((mode_key.tonic + s) % 12, mode_key.mode)
-            full = spelling(shown)[(chord.root + s) % 12] + " " + word
+        for s, names in enumerate(_spelled(mode_key)):
+            full = names[(chord.root + s) % 12] + " " + word
             if full not in scales:
-                name, notes = harmony.solo_scale(shifted(chord, s), shown)
+                name, notes = harmony.solo_scale(shifted(chord, s), _keys(mode_key)[s])
                 scales[full] = name + "|" + " ".join(notes)
-        return words.index(word)
+        return solos.setdefault((chord, mode_key.mode), words.index(word))
 
     for mode in MODES:
         mode_key = Key(key.tonic, mode)
         here = mapped[mode]
         played = [(k, i, n) for k, (i, n) in enumerate(places) if n >= 0 and here[i] is not None]
-        after = dict(zip((k for k, _, _ in played), _goes_to([here[i] for _, i, _ in played]), strict=True))
+        after = {k: harmony.heading(c) for (k, _, _), c in zip(
+            played, _goes_to([here[i] for _, i, _ in played]), strict=True)}
         # Each chord read as most of its places read it (the first of those, in a tie), or with no chord after it.
         heard: dict[int, Counter] = {}
         goes_for: dict[tuple[int, str], Chord | None] = {}
@@ -200,19 +233,15 @@ def tables(chords: Sequence[Chord | None], key: Key | None, places: Sequence[tup
         out["families"][mode] = [None if c is None else harmony.family(c, mode_key) for c, _ in readings]
         out["relations"][mode] = [None if c is None else harmony.relation(c, mode_key, g).kind for c, g in readings]
         out["explains"][mode] = [
-            None if c is None else text_of([harmony.explain(shifted(c, s), Key((key.tonic + s) % 12, mode),
-                                                            shifted(g, s)) for s in SHIFTS], mode_key)
+            None if c is None else text_of([harmony.explain(shifted(c, s), k, shifted(g, s))
+                                            for s, k in enumerate(_keys(mode_key))], mode_key)
             for c, g in readings]
         out["places"][mode] = {str(k): r for k, r in by_place.items()}
         out["altNumerals"][mode] = [[role(a, mode_key) + harmony.numeral(a, mode_key).text for a in options]
                                     for options in alts[mode]]
         out["solo"][mode] = [None if c is None else solo(c, mode_key) for c in here]
         out["altSolo"][mode] = [[solo(a, mode_key) for a in options] for options in alts[mode]]
-        for c in here:
-            add_tones(c, mode_key)
-        for options in alts[mode]:
-            for a in options:
-                add_tones(a, mode_key)
+        add_tones([*here, *(a for options in alts[mode] for a in options)], mode_key)
         out["keyScale"][mode] = [(pc - key.tonic) % 12 for pc in harmony.key_scale(mode_key)]
         box = [(pc - key.tonic) % 12 for pc in harmony.pentatonic(mode_key)]
         out["pentatonic"][mode] = box

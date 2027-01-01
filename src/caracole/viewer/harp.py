@@ -381,15 +381,18 @@ def tables(key: Key | None, mapped: dict[str, Sequence[Chord | None]],
         return {}
     forms: list[list[Any]] = []
     known: dict[tuple, int] = {}
+    form_of: dict[Chord, int] = {}  # a chord is asked for in many modes, and as many chords' alternative
 
     def form(chord: Chord | None) -> int | None:
         if chord is None:
             return None
+        if (found := form_of.get(chord)) is not None:
+            return found
         entries = [entry(play(chord, (key.tonic + offset) % 12)) for offset in range(12)]
         index = known.setdefault(tuple(None if e is None else tuple(e) for e in entries), len(forms))
         if index == len(forms):
             forms.append(entries)
-        return index
+        return form_of.setdefault(chord, index)
 
     def steps(chord: Chord | None) -> list[int] | None:
         return None if chord is None else chord_steps(chord, key.tonic)
