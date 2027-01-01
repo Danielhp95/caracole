@@ -159,7 +159,10 @@ the top of each part of the file.
   (vectors/web/tuner.jsonl), its files copied at build time.
 - The app: `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` in the manifest, both of which the WebView needs; a microphone no
   requirement to install. `onPermissionRequest` grants the microphone alone, to the app's own origin alone, while the
-  page shown is `/tuner`; Android's own question comes first, the first time.
+  page shown is `/tuner`; Android's own question comes first, the first time. Seen on the emulator (Android 16, its
+  WebView): the page listens with no press, keeps the screen on by its own request, and closes the microphone as the app
+  goes out of sight; Android's switch for every microphone, turned off, shows "No sound from the microphone", and Android
+  itself offers to turn it on.
 - The theme's two palettes leave guitar.css for a file of their own, `theme.css`, which both pages take.
 - `PAGES_VERSION` goes up by one: the bar of every sheet changes.
 

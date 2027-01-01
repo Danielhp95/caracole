@@ -62,6 +62,7 @@ SET: dict[str, tuple[tuple[str, ...], float | None]] = {
     "GuitarPageTest": ((), 15),
     "LookupOfflineTest": ((), 12),
     "SettingsCardsTest": ((), 9),
+    "TunerPageTest": ((), 8),
     "SongbooksOnDeviceTest": ((), 7),
     "PrintTest": ((), 7),
     "BackupsTest": ((), 6),

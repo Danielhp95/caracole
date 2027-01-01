@@ -22,6 +22,7 @@ import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -69,6 +70,7 @@ import kotlin.coroutines.resume
  * outcome is a message at its foot ([SyncMessage]). An intent's [LibraryAt.EXTRA] (the notification of a sync that left
  * conflicts) opens the library page there ([LibraryAt]); Settings' Sync, Export and Import a file open the sheet alone
  * over Settings instead ([SyncSheetActivity]).
+ * The tuner's page, which a sheet's bar opens, is given the phone's microphone, and no other page ([microphone]).
  * The app has no JavaScript bridge: the page reaches it by its `/app/…` links, answered on a tap ([AppLinks]), and it
  * says a message on the library page by calling the page's own function ([PageMessages], [sayOnPage]). The
  * WebView carries the launch's cookie and loads that exact origin alone. A pinch sizes the pages' text ([pinchToSize]),
@@ -97,6 +99,8 @@ class MainActivity : Activity() {
     private lateinit var label: SizeLabel
     /** The page's file input to Android's picker (the sync sheet's Import a file). */
     private lateinit var chooser: FileChooser
+    /** The tuner's question for the microphone, while Android asks the owner ([microphone]). */
+    private var hearing: PermissionRequest? = null
     /** alphaTab's bundle from the APK's assets, which the sandboxed Guitar Pro page asks for with no cookie. */
     private lateinit var alphaTab: AlphaTabAssets
     /** The WebView's own text zoom, as Android's font size has it: what [TextZoom.DEFAULT] stands for. */
@@ -216,6 +220,12 @@ class MainActivity : Activity() {
             // The page's file input (the sync sheet's Choose a file): Android's picker, its answer back to the page.
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
                                            params: FileChooserParams?): Boolean = chooser.open(callback, params)
+
+            override fun onPermissionRequest(request: PermissionRequest) = microphone(request)
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {  // its page was left
+                if (hearing == request) hearing = null
+            }
         }
         // A link with `download` (a Guitar Pro file on the library page, the viewer's Export PDF, the sync sheet's
         // export), or a file the WebView can't show, comes here, not as a navigation: an export to the share sheet
@@ -506,6 +516,27 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < 33) return
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
+    }
+
+    /** A page asks for what the phone hears: the tuner's alone to have ([MicrophoneAsk]), at once where Android has given
+     * it to caracole; else Android asks the owner, and the page has their answer ([onRequestPermissionsResult]). */
+    private fun microphone(request: PermissionRequest) {
+        if (!MicrophoneAsk.grants(request.origin?.toString(), web.url, origin, request.resources.toList())) return request.deny()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            return request.grant(arrayOf(MicrophoneAsk.MICROPHONE))
+        }
+        hearing = request
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), HEAR)
+    }
+
+    /** Android's answer for the microphone, to the page that waits for it; none (the question put away) is a no. */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != HEAR) return
+        val asked = hearing ?: return
+        hearing = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) asked.grant(arrayOf(MicrophoneAsk.MICROPHONE))
+        else asked.deny()
     }
 
     /** Settings, at [card] when one is named (SettingsActivity.CARD: "computer"). */
@@ -1088,6 +1119,7 @@ class MainActivity : Activity() {
         /** The log's tag for the page's links to the app ([AppLinks]). */
         private const val APP = "caracole-app"
         private const val NOTIFY = 1
+        private const val HEAR = 2
         private const val RELAYOUT = "window.dispatchEvent(new Event('resize'))"
         private const val PAUSE = "document.querySelectorAll('audio').forEach((sound) => sound.pause())"
         /** The page shown's state and how it came (a restored one is complete at its onPageCommitVisible; a history

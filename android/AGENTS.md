@@ -2058,6 +2058,21 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   synthesizer ready, Play and Stop, Download handed off; a game music tab converted, drawn and played, the tab as
   written beneath).
 
+### The tuner on the phone
+
+- server.tuner's `TunerPage` is web/tuner_page.py (`style`, `scripts`, `policy`, `build`) and routes/TunerRoutes.kt
+  web/tuner_routes.py: `GET /tuner`, caracole serve's answer but for the library's name, the phone's
+  (`LibraryName.phone`), held by vectors/web/tuner.jsonl (tests/test_conformance_tuner.py, `TunerReplay`, area `tuner`).
+  Its files are copied beside guitar.js (server/build.gradle.kts, `copyWebAssets`).
+- **The microphone**: `RECORD_AUDIO`, asked of Android as the page first asks the WebView (MainActivity's
+  `onPermissionRequest`), never at a start. `MicrophoneAsk.grants` gives it to `/tuner` at the server's own origin, in
+  the main page, and to nothing else: no other page, no camera beside it. A no denies the page, which says so.
+- The page closes the microphone as the app goes out of sight (its `visibilitychange`) and opens it again after.
+- Tests: TunerPageTest (server's: the vector, the hashes its policy names), MicrophoneAskTest, and androidTest's
+  TunerPageTest (Android's question answered no, then yes, by its own buttons; the microphone as Android counts it,
+  open and closed; the way back; the library page refused). The emulator's microphone is silent unless it is started
+  with `-allow-host-audio`: none of them hears the computer's.
+
 ### A song shared to the app
 
 - A music app's Share of a song is `ShareLinkActivity`'s (SEND of text/plain alone, its own intent filter; files are

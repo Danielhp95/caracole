@@ -13,6 +13,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The tuner a sheet's bar opens hears the microphone in the WebView, which needs both. Android asks for it the first
+         time a Tuner is pressed, never before (MainActivity.microphone), and no page but the tuner has it
+         (MicrophoneAsk). Nothing it hears is recorded, kept or sent. A device with no microphone can have caracole. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
 
     <!-- No backup: the copy comes from caracole serve again, and nothing goes to anyone's cloud. -->
     <!-- The music apps a shared song may come from, so a share names its sender (Android hides other apps by
