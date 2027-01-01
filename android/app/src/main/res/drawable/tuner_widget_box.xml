@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The box of the tuner's button on the home screen: the app's surface, a press seen on it, its corners the phone's
+     own for a widget where it has one (dimen/widget_corner). -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/border_strong">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+            <corners android:radius="@dimen/widget_corner" />
+        </shape>
+    </item>
+</ripple>

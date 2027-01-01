@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tuner's button in the list of widgets before Android 12, which draws a picture; later ones draw its layout. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="72dp" android:height="72dp" android:drawable="@drawable/tuner_widget_box" />
+    <item android:width="32dp" android:height="32dp" android:gravity="center" android:drawable="@drawable/tuning_fork" />
+</layer-list>

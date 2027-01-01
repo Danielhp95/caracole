@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tuner's button on the home screen (TunerWidget): the sheet bar's tuning fork over its word, in the middle of
+     whatever size it is given. The word takes the size that fits its line, so a narrow cell or large text never cuts it;
+     where the height is short, the fork and the word's line give up the same each (their weights, the column being no
+     taller than what it holds). The box's id is the one Android looks for to round and animate a widget. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/tuner_widget_box"
+    android:contentDescription="@string/tuner_widget_press"
+    android:padding="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical">
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/tuning_fork" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="20sp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="6dp"
+            android:autoSizeStepGranularity="0.5dp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/tuner"
+            android:textColor="@color/text" />
+    </LinearLayout>
+</FrameLayout>

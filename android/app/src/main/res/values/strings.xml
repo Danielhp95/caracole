@@ -17,6 +17,10 @@
     <string name="export_failed">The export couldn\'t be copied for the share sheet: %1$s</string>
     <string name="export_readying">Getting the file ready to share · %1$s</string>
     <string name="library">Library</string>
+    <!-- The tuner's button on the home screen (TunerWidget): its word, and what a press does, for a screen reader and the
+         list of widgets. -->
+    <string name="tuner">Tuner</string>
+    <string name="tuner_widget_press">Open the tuner</string>
     <!-- A row's button (the site catalogues', the chord models'), each with its full name for a screen reader. -->
     <string name="download">Download</string>
     <string name="download_size">Download · %1$s</string>
