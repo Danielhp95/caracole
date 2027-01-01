@@ -11,16 +11,25 @@ __ICON__<title>__TITLE__</title>
 </head>
 <body>
 <main class="page tn">
-<header class="tn-head"><a class="tn-back" id="back" href="/" aria-label="Back" title="Back">‹</a><h1>Tuner</h1></header>
-<p class="tn-facts" id="tuning" hidden>Tuning <b id="tuning-now"></b></p>
+<header class="tn-head">
+<a class="tn-back" id="back" href="/" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
+<h1>Tuner</h1>
+<p class="tn-tuning" id="tuning" hidden>Tuning <b id="tuning-now"></b></p>
+</header>
 <div class="tn-face" id="face" aria-hidden="true">
 <div class="tn-now">
-<div class="tn-note" id="note"><svg class="tn-fork" viewBox="0 0 16 16"><use href="#fork"/></svg><span id="letter"></span><span class="tn-marks"><span id="sharp"></span><span id="octave"></span></span></div>
-<p class="tn-words" id="words"></p>
-<p class="tn-cents" id="cents"></p>
+<div class="tn-note" id="note"><svg class="tn-fork" viewBox="0 0 16 16"><use href="#fork"/></svg><span id="letter"></span><span id="sharp"></span><span id="octave"></span><svg class="tn-mark" viewBox="0 0 20 28"><path id="mark"/></svg></div>
+<p class="tn-words"><svg viewBox="0 0 24 24"><path id="way"/></svg><span id="words"></span></p>
 </div>
 <div class="tn-plot">
-<div class="tn-chart"><svg viewBox="0 -120 100 240" preserveAspectRatio="none"><defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x2="85"><stop class="tn-gone"/><stop offset=".6" class="tn-then"/></linearGradient></defs><path class="tn-beside" d="M0-100h100M0 100h100"/><path class="tn-band" d="M0-3h100v6h-100z"/><path class="tn-edge" d="M0-3h100M0 3h100"/><path class="tn-trail" id="trail" stroke="url(#fade)"/></svg><span class="tn-dot" id="dot"></span></div>
+<div class="tn-chart">
+<div class="tn-line tn-over"></div>
+<div class="tn-line tn-under"></div>
+<div class="tn-line tn-mid"></div>
+<svg class="tn-ticks" viewBox="0 -135 14 270" preserveAspectRatio="none"><path d="M7-130h7M7-120h7M7-110h7M0-100h14M7-90h7M7-80h7M7-70h7M7-60h7M0-50h14M7-40h7M7-30h7M7-20h7M7-10h7M7 10h7M7 20h7M7 30h7M7 40h7M0 50h14M7 60h7M7 70h7M7 80h7M7 90h7M0 100h14M7 110h7M7 120h7M7 130h7"/></svg>
+<svg class="tn-trace" viewBox="0 -135 100 270" preserveAspectRatio="none"><defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="4" x2="85"><stop class="tn-gone"/><stop offset=".75" class="tn-then"/></linearGradient></defs><path class="tn-trail" id="trail" stroke="url(#fade)"/></svg>
+<div class="tn-dot" id="dot"></div>
+</div>
 <p class="tn-name" id="above"><span></span><small></small></p>
 <p class="tn-name" id="here"><span></span><small></small></p>
 <p class="tn-name" id="below"><span></span><small></small></p>

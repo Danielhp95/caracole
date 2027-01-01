@@ -23,33 +23,51 @@ Each part below says what was taken from those words, and what was decided where
 
 ## 1. The tuner goes up and down, and is orange on the note
 
+The same day, once it did:
+
+> Move the "Tuning ...." to the top bar. Remove the "+/- X cents" line, i will literally never use it. Do a polishing pass
+> to make the aesthetic of the tuner look high quality
+
+> Give me 5 differnet visual companion views for it, I want to make it look pretty
+
+Five were drawn, then five mixes of two of them, and the first, A, was picked: "Do A for the tuner".
+
 ```
- ‹  Tuner
- ─────────────────────────────
- Tuning E A D G B E
+ ‹  Tuner        Tuning E A D G B E
 
              F#₄                     the note, large: orange once in tune
-           Too high
-          +14 cents
- ┌───────────────────────────┐
- │ ───────────────────────── │ G4   the note above
- │                           │
- │             ___●          │      the sound now, its last seconds behind it
- │ ════════════════════════  │ F#4  the note, in tune between its two lines
- │                           │
- │ ───────────────────────── │ F4   the note below
- └───────────────────────────┘
+        [ ↓ Too high ]               the way to take the string, in a pill
+
+ - - ─────────────────────────  ╌    G4   the note above
+                                ╌
+                  ___●          ╌         the sound now, its last seconds behind it
+ - - ═════════════════════════  ─    F#4  the note, in tune within the band round its line
+                                ╌
+                                ╌
+ - - ─────────────────────────  ╌    F4   the note below
 ```
 
 - **High is up, low is down**, on a line for the note and one for each of its neighbours, named at the right. The dot
   stays at one place from left to right and moves up and down alone; what it did in the last seconds trails off to its
   left. F-Droid's Tuner is GPL: its look is taken from the screenshot, none of its code.
-- **On the note**, everything that was green is the accent: the note, its words, the dot, the line's band, its name. The
-  words still say it ("✓ In tune"), so nothing hangs on a colour.
-- Kept as they were: what it hears, in tune within 3 cents, the large note, the words, the cents, the 3 seconds a note
-  stays dimmed, the messages where it can't listen. **A stays 440 Hz with no way to change it**: the screenshot's 440 Hz,
-  EDO 12 and ♯/♭ controls, its gear and its upper box of every note are left out.
-- On a phone lying on its side the note and its words stand left of the chart.
+- **On the note**, everything that was green is the accent: the note, its words, the dot, the line and its band, its name.
+  The words still say it ("In tune", with a tick), so nothing hangs on a colour.
+
+### The look
+
+- **The top bar** holds the way back, drawn as the page's other marks are, the name, and the sheet's tuning at the right.
+  With no tuning given (the widget's tuner) the bar ends at the name. A long one goes on to a second line there.
+- **The note** is the largest thing on the page, in its middle, with its sharp or flat drawn over its octave's number.
+- **The words** stand under it in a pill: an arrow for the way to take the string, or a tick. While a note is close enough
+  but not yet held, the words it had stay, dimmed: they never go and come back.
+- **The chart** has no box. It goes from the left edge of the screen to its scale, each line fading in from the left, with
+  a mark every ten cents, and takes what height the screen has: about a semitone and a third over the note and under it.
+- **How far off is the dot's height alone.** No number says it, anywhere.
+- **With no note**, the bar's tuning fork stands in its place, "Play a note" under it, the lines at rest.
+- Kept as they were: what it hears, in tune within 3 cents, the 3 seconds a note stays dimmed, the messages where it can't
+  listen. **A stays 440 Hz with no way to change it**: the screenshot's 440 Hz, EDO 12 and ♯/♭ controls, its gear and its
+  upper box of every note are left out.
+- On a phone lying on its side the note and its words stand left of the chart. On a computer it is one column, 40 rem wide.
 - With less motion asked for (the system's setting), the dot moves and no trail is drawn.
 
 ## 2. A widget for the tuner

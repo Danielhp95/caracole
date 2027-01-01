@@ -1,101 +1,123 @@
 /* caracole serve's tuner (tuner_page.py), after the style its own pages share (base.css, tiles.css, page.css) and
-   theme.css: the sheet viewer's head and its line of facts, the note large, what to do in words, and under them a chart
-   the sound goes up and down in, between the notes beside its own. One column, as wide on a computer as a hand held away
-   still reads. Not listening, it is a message as those pages write theirs (page.css's .msg). */
-.page.tn { display: flex; flex-direction: column; max-width: 40rem; min-height: 100vh; min-height: 100dvh;
+   theme.css: the owner's pick of 2027-01-01 of five looks. The sheet's tuning in the head, the note large, what to do in a
+   word or two, and under them, from edge to edge, the line the sound draws as it goes up and down between the notes beside
+   its own. In tune all of it is the accent. One column, as wide on a computer as a hand held away still reads. Not
+   listening, it is a message as those pages write theirs (page.css's .msg). */
+.page.tn { --side: 16px; display: flex; flex-direction: column; max-width: 40rem; min-height: 100vh; min-height: 100dvh;
   padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-.tn-head { display: flex; align-items: center; padding: 6px 0 4px; }
+.tn svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.tn-head { display: flex; align-items: center; min-height: 64px; padding-right: 6px; }
 .tn-back { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px;
-  margin: 0 0 0 -14px; color: var(--muted); font-size: 1.75rem; line-height: 1; text-decoration: none; }
+  margin: 0 -2px 0 -12px; color: var(--muted); }
+.tn-back svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .tn-back:hover { color: var(--text); }
 .tn-back:is(:active, .pressed) { border-radius: var(--radius-m); }
 .tn-back:focus-visible { outline-offset: -3px; }
-.tn-head h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; }
-.tn-facts { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); color: var(--muted);
-  font-size: .9rem; overflow-wrap: anywhere; }
-.tn-facts b { color: var(--text); font-weight: 400; }
+.tn-head h1 { margin: 0; font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.tn-tuning { min-width: 0; margin: 0 0 0 auto; padding-left: 16px; color: var(--muted); font-size: .875rem;
+  line-height: 1.35; text-align: right; text-wrap: balance; overflow-wrap: anywhere; }
+.tn-tuning b { margin-left: 4px; color: var(--text); font-weight: 550; letter-spacing: .02em; }
 /* A message as wide as the other pages', inside this one's own margins. */
 .page.tn .msg { padding-inline: 10px; }
-/* The note and how it stands, in words, over the chart, which takes the room there is. */
-.tn-face { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; gap: clamp(10px, 2.5vh, 22px);
-  padding: 10px 0 4px; text-align: center; }
+.page.tn .msg-ico svg { fill: currentColor; stroke: none; }
+/* The note and what to do, over the chart, which takes the room there is. */
+.tn-face { display: flex; flex: 1 1 auto; flex-direction: column; gap: clamp(12px, 3.5vh, 30px);
+  padding-top: clamp(4px, 3.3vh, 28px); }
 .tn-now { display: flex; flex-direction: column; align-items: center; }
-/* The letter stays in the middle whatever stands beside it: a sharp or a flat over the octave's number. Its size is
-   the screen's, so how much larger the app's pinch draws text, as a root line tells (base.css --sp), is taken off it
+/* The letter stays in the middle whatever stands beside it: a sharp or a flat, drawn, over the octave's number. Its size
+   is the screen's, so how much larger the app's pinch draws text, as a root line tells (base.css --sp), is taken off it
    again (viewer.css's bar says why --line is registered). */
 @property --line { syntax: "<length>"; inherits: true; initial-value: 16px; }
 .tn-note { --line: 1rlh; zoom: calc(1 / tan(atan2(var(--line), 16px))); position: relative; display: inline-block;
-  font-size: clamp(4.5rem, min(38vw, 19vh), 11rem); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-.tn-marks { position: absolute; top: 0; bottom: 0; left: 100%; display: flex; flex-direction: column;
-  justify-content: space-between; padding: .28em 0 .3em .1em; font-size: .36em; line-height: 1; letter-spacing: 0;
-  text-align: left; }
-#octave { color: var(--muted); font-weight: 600; }
+  font-size: clamp(4.5rem, min(38vw, 18vh), 11rem); font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.tn-mark { position: absolute; top: 17%; left: 104%; width: .19em; height: .27em; stroke-width: 3.2; }
+#sharp { font-size: 0; }  /* drawn in .tn-mark */
+#octave { position: absolute; bottom: 13%; left: 104%; color: var(--muted); font-size: .27em; font-weight: 600;
+  letter-spacing: 0; }
 /* No note yet: the bar's tuning fork in its place. */
-.tn-fork { display: none; width: 1em; height: 1em; padding: .16em 0; fill: var(--border-strong); }
-.tn-words, .tn-cents { margin: 0; min-height: 1.45em; }
-.tn-words { font-size: 1.35rem; font-weight: 650; }
-.tn-cents { color: var(--muted); font-variant-numeric: tabular-nums; }
-/* The chart: high is up. It is 240 cents high (the drawing's viewBox, tuner.js's EDGE), the note's line in its middle
-   between the two that are in tune, its neighbours' a semitone over and under it, and each one's name at the right, on a
-   level with its line. The sound is the dot, which moves up and down alone; what it did trails off to its left. */
-.tn-plot { --semitone: calc(100% * 100 / 240); --names: calc(54 * var(--sp)); position: relative; flex: 1 1 auto; min-height: 170px;
-  max-height: 36rem; }
-.tn-chart { position: absolute; inset: 0 var(--names) 0 0; overflow: hidden; border: 1px solid var(--border);
-  border-radius: var(--radius-l); background: var(--surface); }
-.tn-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; color: var(--muted); }
-.tn-chart path { stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.tn-beside { stroke: var(--border-strong); }
-.tn-band { fill: var(--raised); }
-.tn-edge { stroke: var(--control-edge); }
-.tn-chart .tn-trail { stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; }
+.tn-fork { display: none; width: 1em; height: 1em; padding: .16em 0; }
+.tn .tn-fork { fill: var(--border-strong); stroke: none; }
+.tn-words { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 9px 16px 9px 13px;
+  border-radius: var(--radius-m); background: color-mix(in srgb, var(--text) 9%, var(--bg)); font-size: 1.1875rem;
+  font-weight: 650; line-height: 1.45; letter-spacing: -.005em; }
+.tn-words svg { flex: none; width: 1em; height: 1em; stroke-width: 2.6; }
+.tn-words:has(> #words:empty) { visibility: hidden; }
+#words:empty::before { content: "\a0"; }  /* its line stays */
+/* The chart: high is up. It is 270 cents high (the drawing's viewBox, tuner.js's EDGE), the note's line in its middle,
+   within 3 cents of which a note is in tune, its neighbours' a semitone over and under it, a tick every ten cents, and each
+   one's name at the right, on a level with its line. The sound is the dot, which moves up and down alone; what it did
+   trails off to its left. */
+.tn-plot { --semitone: calc(100% * 100 / 270); --names: calc(50 * var(--sp)); position: relative; flex: 1 1 auto;
+  min-height: 170px; max-height: 36rem; margin-inline: calc(-1 * var(--side)); }
+.tn-chart { position: absolute; inset: 0 var(--names) 0 0; overflow: hidden; }
+.tn-line { position: absolute; top: 50%; right: 0; left: 0; height: 1px; color: var(--border-strong);
+  background: linear-gradient(to right, transparent, currentColor 55%); transform: translateY(-50%); }
+.tn-over { top: calc(50% - var(--semitone)); }
+.tn-under { top: calc(50% + var(--semitone)); }
+.tn-mid { height: max(6px, 100% * 6 / 270); color: var(--control-edge);
+  background: linear-gradient(to right, transparent, color-mix(in srgb, currentColor 20%, transparent) 50%); }
+.tn-mid::after { content: ""; position: absolute; top: 50%; right: 0; left: 0; height: 1.5px;
+  background: linear-gradient(to right, transparent, currentColor 50%); transform: translateY(-50%); }
+.tn-chart svg { position: absolute; top: 0; right: 0; height: 100%; }
+.tn-chart path { vector-effect: non-scaling-stroke; }
+.tn-ticks { width: 14px; color: var(--border-strong); }
+.tn-trace { width: 100%; }
+.tn-trail { stroke-width: 3.5px; }
 .tn-gone, .tn-then { stop-color: currentColor; }
 .tn-gone { stop-opacity: 0; }
 .tn-dot { position: absolute; top: 0; left: 85%; width: 0; height: 100%; }
-.tn-dot::before { content: ""; position: absolute; top: 50%; left: 0; width: 20px; height: 20px; border: 2px solid var(--surface);
-  border-radius: 50%; background: var(--text); transform: translate(-50%, -50%); }
-.tn-name { position: absolute; top: 50%; right: 0; width: calc(var(--names) - 6px); margin: 0; padding: .1em 0;
-  border-radius: var(--radius-m); color: var(--muted); font-size: 1.15rem; font-weight: 600; line-height: 1.35;
-  transform: translateY(-50%); }
-.tn-name small { margin-left: .08em; font-size: .7em; font-weight: 600; }
+/* A light round it in tune, and the dot, clear of the line it draws. */
+.tn-dot::before, .tn-dot::after { content: ""; position: absolute; top: 50%; left: 0; border-radius: 50%;
+  transform: translate(-50%, -50%); }
+.tn-dot::before { width: 92px; height: 92px; background: radial-gradient(closest-side, currentColor, transparent);
+  opacity: 0; }
+.tn-dot::after { width: 18px; height: 18px; background: currentColor; box-shadow: 0 0 0 4px var(--bg); }
+.tn-name { position: absolute; top: 50%; right: 0; width: calc(var(--names) - 8px); margin: 0; color: var(--muted);
+  font-size: .9375rem; font-weight: 600; line-height: 1.45; white-space: nowrap; transform: translateY(-50%); }
+.tn-name small { margin-left: 1px; font-size: .72em; }
 #above { top: calc(50% - var(--semitone)); }
 #below { top: calc(50% + var(--semitone)); }
-#here { background: var(--raised); color: var(--text); }
+#here { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
 :is(.tn-dot, .tn-name) { visibility: hidden; }
 html:is([data-tuner="low"], [data-tuner="near"], [data-tuner="high"], [data-tuner="tuned"], [data-tuner="last"])
   :is(.tn-dot, .tn-name) { visibility: visible; }
-html[data-tuner="tuned"] :is(.tn-note, #octave, .tn-words, #here) { color: var(--accent); }
-html[data-tuner="tuned"] .tn-chart svg { color: var(--accent); }
-html[data-tuner="tuned"] .tn-dot::before { background: var(--accent); }
-html[data-tuner="tuned"] .tn-band { fill: var(--sel); }
-html[data-tuner="tuned"] .tn-edge { stroke: var(--accent); }
-html[data-tuner="tuned"] #here { background: var(--sel); }
-@media (forced-colors: active) {
-  html[data-tuner] .tn-dot::before { border-color: Canvas; background: CanvasText; forced-color-adjust: none; }
-  html[data-tuner] .tn-chart svg { color: CanvasText; }
-  .tn-beside, html[data-tuner] .tn-edge { stroke: CanvasText; }
-  .tn-fork { fill: GrayText; }
+html[data-tuner="near"] .tn-words { opacity: .4; }
+@media (forced-colors: none) {
+  html[data-tuner="tuned"] :is(.tn-note, #octave, .tn-words, .tn-chart, .tn-mid, #here) { color: var(--accent); }
 }
+html[data-tuner="tuned"] .tn-words { background: var(--sel); }
+html[data-tuner="tuned"] .tn-dot::before { opacity: .5; }
 html[data-tuner="last"] :is(.tn-note, .tn-words, .tn-plot) { opacity: .7; }  /* still to be read, from the peg */
+/* No note: the fork, and words that are no answer to one. */
 html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-fork { display: block; }
-html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-words { color: var(--muted);
-  font-weight: 550; }
-html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-trail { display: none; }
+html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .tn-words { padding-inline: 0;
+  color: var(--muted); background: none; font-weight: 550; }
+html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) :is(.tn-words svg, .tn-trail) { display: none; }
+@media (forced-colors: active) {
+  .tn :is(.tn-line, .tn-ticks, .tn-dot) { color: CanvasText; forced-color-adjust: none; }
+  .tn-dot::after { box-shadow: 0 0 0 4px Canvas; }
+  .tn .tn-dot::before { display: none; }
+  .tn .tn-fork { fill: GrayText; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .tn-note, .tn-words, .tn-plot { transition: opacity .2s; }
+  .tn-note, #octave, .tn-words, .tn-plot, .tn-chart, .tn-mid, #here, .tn-dot::before {
+    transition: color .15s, background-color .15s, opacity .2s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tn-trail { display: none; }
 }
+@media (min-width: 720px) {
+  .page.tn { --side: 24px; }
+}
 /* A phone on its side: the note beside the chart, and what stands still gives them its room. */
 @media (max-height: 440px) {
-  .tn-head { padding: 0; }
-  .tn-facts { margin-top: 2px; padding-top: 4px; }
-  .tn-face { flex-direction: row; align-items: stretch; gap: 16px; padding: 6px 0 2px; }
+  .tn-head { min-height: 48px; }
+  .tn-face { flex-direction: row; align-items: stretch; gap: 0; padding-top: 0; }
   .tn-now { flex: 0 0 38%; align-self: center; }
-  .tn-plot { min-height: 0; }
+  .tn-plot { min-height: 0; margin-left: 0; }
   .page.tn .msg { gap: 8px; padding-block: 8px; }
   .page.tn .msg-ico { display: none; }
-  .tn-note { font-size: clamp(4rem, 22vh, 6rem); }
-  .tn-words { font-size: 1.15rem; }
+  .tn-note { font-size: clamp(4rem, 26vh, 6.5rem); }
+  .tn-words { margin-top: 8px; padding-block: 6px; font-size: 1.05rem; }
   .page.tn { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }

@@ -36,8 +36,8 @@ hearing (`tuner-eval/`) are in `.superpowers/` (not in git).
 
 ## What you see and do
 
-Since 2027-01-01 the scale goes up and down, between the notes above and below, and in tune is orange:
-[the seven updates](2027-01-01-seven-updates-design.md). The rest here stands.
+Since 2027-01-01 the scale goes up and down, between the notes above and below, in tune is orange, the tuning is in the
+top bar and the number of cents is gone: [the seven updates](2027-01-01-seven-updates-design.md). The rest here stands.
 
 ```
  phone                                      the same, in tune

@@ -63,12 +63,13 @@ UNDER = """(() => { const middle = (id) => { const box = document.getElementById
   return (middle("dot") - middle("here")) / (middle("below") - middle("here")); })()"""
 
 
-def cents(page):
-    return int(page.js("document.getElementById('cents').textContent").replace("−", "-").split()[0])
+def stands(page, off, within=2):
+    """Whether the dot comes to stand ``off`` cents over its note's line (under it: less than 0)."""
+    return page.wait(f"Math.abs({UNDER} + {off} / 100) <= {within} / 100") or page.js(UNDER)
 
 
 def told(page):
-    """Whether a screen reader is told the very words shown under the scale."""
+    """Whether a screen reader is told the very words shown under the note."""
     return page.wait("document.getElementById('words').textContent.length > 0 &&"
                      " document.getElementById('said').textContent === document.getElementById('words').textContent")
 
@@ -84,7 +85,7 @@ def test_it_asks_for_the_microphone_as_it_is_and_names_the_note(page, base):
     page.send("Network.enable")
     tuner(page, base + "/tuner")
     assert becomes(page, "tuned") is True
-    assert note(page) == "A2" and abs(cents(page)) <= 1
+    assert note(page) == "A2" and stands(page, 0) is True
     want = page.js("mic.want")["audio"]
     assert [want[name] for name in ("echoCancellation", "noiseSuppression", "autoGainControl")] == [False] * 3
     assert page.js("refused") == []
@@ -92,19 +93,13 @@ def test_it_asks_for_the_microphone_as_it_is_and_names_the_note(page, base):
     assert [url for url in asked if not url.startswith("data:")] == [base + "/tuner"]
 
 
-@pytest.mark.parametrize("off, said", [(-12, "low"), (17, "high")])
-def test_it_says_which_way_a_note_is_off_and_how_far(page, base, off, said):
+@pytest.mark.parametrize("off, said, words", [(-30, "low", "Too low"), (-12, "low", "Too low"), (0, "tuned", "In tune"),
+                                              (17, "high", "Too high"), (30, "high", "Too high")])
+def test_it_says_which_way_a_note_is_off_and_stands_as_far_over_or_under_its_line(page, base, off, said, words):
     tuner(page, base + "/tuner", f"mic.hertz = 196 * 2 ** ({off} / 1200);")
-    assert becomes(page, said) is True
-    assert page.wait(f"Math.abs(parseInt(document.getElementById('cents').textContent.replace('−', '-')) - {off}) <= 1")
-    assert note(page) == "G3"
-
-
-@pytest.mark.parametrize("off", [-30, 0, 30])
-def test_a_sound_stands_over_its_notes_line_when_high_and_under_it_when_low(page, base, off):
-    tuner(page, base + "/tuner", f"mic.hertz = 110 * 2 ** ({off} / 1200);")
-    assert becomes(page, "low" if off < 0 else "high" if off else "tuned") is True
-    assert page.wait(f"Math.abs({UNDER} + {off} / 100) < 0.02"), page.js(UNDER)
+    assert becomes(page, said) is True and note(page) == "G3"
+    assert page.js("document.getElementById('words').textContent") == words
+    assert stands(page, off) is True
 
 
 def test_the_notes_beside_the_one_heard_are_named_over_and_under_it(page, base):
@@ -128,7 +123,7 @@ def test_what_it_heard_trails_behind_the_sound_but_where_less_motion_is_asked_fo
     page.js("mic.tone.frequency.linearRampToValueAtTime(110, mic.tone.context.currentTime + 1); 0")
     assert becomes(page, "tuned") is True
     assert page.js(trails) is (motion == "no-preference")
-    assert page.wait(f"Math.abs({UNDER}) < 0.02")
+    assert stands(page, 0) is True
 
 
 def test_a_string_brought_up_to_its_note_comes_into_tune(page, base):
@@ -176,7 +171,7 @@ def test_a_is_440_hertz_whatever_the_page_is_given(page, base):
     tuner(page, base + "/tuner" + hash_of(a="442", a4="442", tuning="A=442"),
           "mic.hertz = 442; for (const key of ['a', 'a4', 'caracole-tuner-a']) localStorage.setItem(key, '442');")
     assert becomes(page, "high") is True and note(page) == "A4"
-    assert page.wait("Math.abs(parseInt(document.getElementById('cents').textContent) - 8) <= 1")
+    assert stands(page, 7.85, within=1) is True
     assert page.js("[...document.querySelectorAll('button, input, select')].map((one) => one.id)") == ["listen"]
 
 

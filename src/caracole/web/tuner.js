@@ -1,6 +1,6 @@
 // caracole serve's tuner (tuner_page.py): it opens the microphone, has tuner_pitch.js (window.caracolePitch) hear it 20
-// times a second, and shows the note, which side of it the sound is and how far, and the sound itself going up and down
-// between the notes beside that one, its last seconds behind it.
+// times a second, and shows the note, which way it is off, in words, and the sound itself going up and down between the
+// notes beside that one, its last seconds behind it.
 //
 // The microphone is asked for as the page opens, and as it is: no echo cancelling, noise suppression or automatic gain,
 // each of which bends a held note. Its sound goes through two high-passes (a room's rumble, lower than any string,
@@ -72,8 +72,13 @@
 
   // --- what it shows ---
 
-  const WORDS = { low: "Too low", near: "", high: "Too high", tuned: "✓ In tune", waiting: "Play a note",
+  const WORDS = { low: "Too low", near: "", high: "Too high", tuned: "In tune", waiting: "Play a note",
                   dumb: "No sound from the microphone", starting: "" };
+  // Drawn (tuner.html's blanks for them): before the words, the way the string is to go, up or down, or a tick; beside
+  // the letter, its sharp or its flat.
+  const WAYS = { low: "M12 19V5M6 11l6-6 6 6", high: "M12 5v14M6 13l6 6 6-6", tuned: "M5 12.5l4.6 4.6L19 7.5" };
+  const MARKS = { "#": "M7 3v23M13.5 2v23M2.5 10.5l15-2.4M2.5 19.4l15-2.4",
+                  b: "M5 2v23.5c5-2.2 10-5.6 10-10 0-4.6-6.6-5.2-10-1.2" };
   const MESSAGES = {  // why it doesn't listen, and a line more
     asking: ["Allow the microphone", "The tuner hears your instrument through it. Nothing is recorded or sent."],
     refused: ["Microphone not allowed",
@@ -90,10 +95,11 @@
   let told = 0;
 
   // The chart (tuner.html's drawing, its heights in cents, high up): the sound at NOW, moving from one reading to the
-  // next as they come, and the readings before it to its left, READINGS of them. A note struck again goes on where the
-  // one before it stopped, and no line joins two readings no string slides between.
+  // next as they come, and the readings before it to its left, READINGS of them, in a line with no corners: each is the
+  // bend between the middles of the two it is between. A note struck again goes on where the one before it stopped, and
+  // no line joins two readings no string slides between.
   const EVERY = 50;  // ms from one reading to the next
-  const EDGE = 120;  // cents from the note's line to the chart's top, as its viewBox has it
+  const EDGE = 135;  // cents from the note's line to the chart's top, as its viewBox has it
   const NOW = 85;  // where the sound stands, of the 100 it is wide
   const READINGS = 80;  // 4 seconds
   const SLIDE = 60;  // cents from one reading to the next: more is another note
@@ -111,13 +117,19 @@
     const along = still.matches ? 1 : Math.min(1, (performance.now() - came) / EVERY);
     const before = last ? pitches[last - 1] : null;
     const now = joined(before, pitches[last]) ? before + (pitches[last] - before) * along : pitches[last];
-    let line = "", was = null;
-    pitches.slice(0, -1).concat(now).forEach((pitch, i) => {
-      if (pitch !== null) {
-        const x = i === last ? NOW : NOW - (last - 1 - i + along) * NOW / READINGS;
-        line += `${joined(was, pitch) ? "L" : "M"}${x.toFixed(2)} ${(centre - pitch).toFixed(1)}`;
+    const heard = pitches.slice(0, -1).concat(now);
+    const at = (i) => [i === last ? NOW : NOW - (last - 1 - i + along) * NOW / READINGS, centre - heard[i]];
+    const spot = (x, y) => `${x.toFixed(2)} ${y.toFixed(1)}`;
+    let line = "";
+    heard.forEach((pitch, i) => {
+      if (pitch === null) return;
+      const [x, y] = at(i);
+      if (!i || !joined(heard[i - 1], pitch)) line += `M${spot(x, y)}`;
+      else if (i === last || !joined(pitch, heard[i + 1])) line += `L${spot(x, y)}`;
+      else {
+        const [nextX, nextY] = at(i + 1);
+        line += `Q${spot(x, y)} ${spot((x + nextX) / 2, (y + nextY) / 2)}`;
       }
-      was = pitch;
     });
     $("trail").setAttribute("d", line);
     const over = Math.max(-EDGE, Math.min(EDGE, now - centre));
@@ -138,15 +150,19 @@
     if (root.dataset.tuner !== state) root.dataset.tuner = state;
   };
   const nameOf = (note) => [NAMES[note % 12], String(Math.floor(note / 12) - 1)];
+  let stood = null;  // the note it stood at last
   const show = (note, state) => {
     const [name, octave] = note ? nameOf(note.note) : ["", ""];
-    const cents = note ? Math.round(note.cents) : 0;
     put("letter", name.slice(0, 1));
     put("sharp", name.slice(1));
     put("octave", octave);
-    put("words", WORDS[state]);
-    const sign = cents < 0 ? "−" : cents > 0 ? "+" : "", unit = Math.abs(cents) === 1 ? " cent" : " cents";
-    put("cents", note ? sign + Math.abs(cents) + unit : "");
+    $("mark").setAttribute("d", MARKS[name.slice(1)] || "");
+    // Close enough, but not yet for long enough, is neither too low nor in tune: the words it had stay, dimmed.
+    if (state !== "near" || note.note !== stood) {
+      put("words", WORDS[state]);
+      $("way").setAttribute("d", WAYS[state] || "");
+    }
+    stood = note && note.note;
     if (note) {
       for (const [id, one] of [["above", note.note + 1], ["here", note.note], ["below", note.note - 1]]) {
         nameOf(one).forEach((text, i) => put($(id).children[i], text));

@@ -154,12 +154,16 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
   - tuner_page.py (`style`, `scripts`, `policy`, `build_page`, the phone's `TunerPage`), tuner.html, tuner.css (`tn-`,
     after pages.PAGE_STYLE: not listening, the page is a message as pages.message_page writes one, page.css's `.msg`),
     tuner_pitch.js (`window.caracolePitch`: `detector`, a window's pitch by McLeod's normalized square difference,
-    followed while the note rings, the strings that ring on under it taken out; `ear`, the note shown, how far off, In
+    followed while the note rings, the strings that ring on under it taken out; `ear`, the note shown, how far off, in
     tune once held; numbers alone, no DOM) and tuner.js (the microphone and the page; `html[data-tuner]` names each
     state, its header lists them);
-  - its chart (docs/superpowers/specs/2027-01-01-seven-updates-design.md): high is up, 240 cents from top to bottom
-    (the drawing's viewBox, tuner.js's `EDGE`, tuner.css's `--semitone`: one change, three places), the dot drawn
-    between two readings, so a reading late; less motion asked for, no trail. In tune is the accent, never green;
+  - its look, the owner's pick of five (docs/superpowers/specs/2027-01-01-seven-updates-design.md, "The look"): the
+    sheet's tuning in the head, the note, a word or two in a pill, and the chart from edge to edge. How far off a note is
+    is the dot's height alone: no number of cents, the owner's word ("i will literally never use it"). In tune is the
+    accent, never green;
+  - the chart: high is up, 270 cents from top to bottom (both drawings' viewBox, tuner.js's `EDGE`, tuner.css's
+    `--semitone` and `.tn-mid`: one change, four places), the dot drawn between two readings, so a reading late; less
+    motion asked for, no trail;
   - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
     frequencies");
   - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and
