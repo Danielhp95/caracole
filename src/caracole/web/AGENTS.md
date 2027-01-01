@@ -157,14 +157,16 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     followed while the note rings, the strings that ring on under it taken out; `ear`, the note shown, how far off, in
     tune once held; numbers alone, no DOM) and tuner.js (the microphone and the page; `html[data-tuner]` names each
     state, its header lists them);
-  - its look, the owner's pick of five (docs/superpowers/specs/2027-01-01-seven-updates-design.md, "The look"): the
-    sheet's tuning in the head, the note, a word or two in a pill, and the chart from edge to edge. How far off a note is
-    is the dot's height alone: no number of cents, the owner's word ("i will literally never use it"). In tune is the
-    accent, never green;
+  - its look, "Line and bars", the owner's pick of five (docs/superpowers/specs/2027-01-01-seven-updates-design.md, "The
+    look"): the sheet's tuning in the head, the note, a word or two in a pill, and the chart. How far off a note is is its
+    height alone: no number of cents, the owner's word ("i will literally never use it"). In tune is the accent, never
+    green;
   - the chart: high is up, 270 cents from top to bottom (both drawings' viewBox, tuner.js's `EDGE`, tuner.css's
-    `--semitone` and `.tn-mid`: one change, four places), the dot drawn between two readings, so a reading late; less
-    motion asked for, no trail. The note's name stands large at the end of its line, between its neighbours' small ones:
-    the owner missed it there at their size ("we have the note in the visualizer, but not on the one we want");
+    `--semitone` and `.tn-bars`: one change, four places), the sound at `NOW` of its width (tuner.css's `.tn-dot` and the
+    trail's gradient too), drawn between two readings, so a reading late. An equalizer's bars stand along its right edge:
+    they come out for the sound while it rings and go back as it dies away. Less motion asked for, the dot moves alone:
+    no trail, the bars at rest. The note's name stands large at the start of its line, between its neighbours' small
+    ones: the owner missed it there ("we have the note in the visualizer, but not on the one we want");
   - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
     frequencies");
   - the microphone is open only while the page is shown and for 2 minutes with no note, one at most, its sound heard and

@@ -94,13 +94,19 @@
   const TOLD = 2000;  // ms at least between two things said to a screen reader
   let told = 0;
 
-  // The chart (tuner.html's drawing, its heights in cents, high up): the sound at NOW, moving from one reading to the
+  // The chart (tuner.html's drawings, their heights in cents, high up): the sound at NOW, moving from one reading to the
   // next as they come, and the readings before it to its left, READINGS of them, in a line with no corners: each is the
   // bend between the middles of the two it is between. A note struck again goes on where the one before it stopped, and
-  // no line joins two readings no string slides between.
+  // no line joins two readings no string slides between. At its right an equalizer's bars, one every BAR cents, from the
+  // edge: those NEAR the sound reach out for it, the one at its height to the sound itself.
   const EVERY = 50;  // ms from one reading to the next
   const EDGE = 135;  // cents from the note's line to the chart's top, as its viewBox has it
-  const NOW = 85;  // where the sound stands, of the 100 it is wide
+  const NOW = 58;  // where the sound stands, of the 100 it is wide
+  const BAR = 5;  // cents from one of the equalizer's bars to the next
+  const NEAR = 12;  // cents from the sound, where a bar reaches out a third as far as the one at it
+  const REST = 3.5;  // how long a bar is at rest, of the same 100
+  const WHOLE = 8;  // and the one on a note's line
+  const RISE = 45, FALL = 110;  // ms: how soon the bars come out for a sound, and go back once it has gone
   const READINGS = 80;  // 4 seconds
   const SLIDE = 60;  // cents from one reading to the next: more is another note
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -108,13 +114,39 @@
   let stopped = false;
   let centre = 0;  // the note's own, on the chart's middle line
   let came = 0;  // when the newest did
+  let over = 0;  // the sound, in cents over the note's line
+  let out = 0;  // how far the bars have come out for it: 0 at rest, 1 all the way
+  let drew = 0;  // when the chart was last drawn
   let frame = 0;
+  const bars = () => {
+    let drawn = "";
+    for (let at = BAR - EDGE; at < EDGE; at += BAR) {
+      const long = REST + out * (100 - NOW - REST) * Math.exp(-(((at - over) / NEAR) ** 2));
+      drawn += `M${(100 - Math.max(long, at % 100 ? 0 : WHOLE)).toFixed(1)} ${-at}H100`;
+    }
+    $("bars").setAttribute("d", drawn);
+    // Their light is about the sound, and as wide as they are long: none at rest.
+    $("loud").setAttribute("gradientTransform", `translate(0 ${out ? -over : 9 * EDGE}) scale(1 ${out || 1})`);
+  };
   const joined = (one, next) => one !== null && next !== null && Math.abs(next - one) <= SLIDE;
+  const redraw = () => {
+    if (!frame) frame = requestAnimationFrame(draw);
+  };
   const draw = () => {
     frame = 0;
+    const time = performance.now();
     const last = pitches.length - 1;
-    if (last < 0) return;
-    const along = still.matches ? 1 : Math.min(1, (performance.now() - came) / EVERY);
+    // With less motion asked for the bars stay at rest and the dot moves alone.
+    const to = last < 0 || stopped || still.matches ? 0 : 1;
+    out += (to - out) * (1 - Math.exp(-Math.min(20, time - drew) / (to ? RISE : FALL)));
+    if (Math.abs(to - out) < .01) out = to;
+    drew = time;
+    if (out !== to) redraw();
+    if (last < 0) {
+      bars();
+      return;
+    }
+    const along = still.matches ? 1 : Math.min(1, (time - came) / EVERY);
     const before = last ? pitches[last - 1] : null;
     const now = joined(before, pitches[last]) ? before + (pitches[last] - before) * along : pitches[last];
     const heard = pitches.slice(0, -1).concat(now);
@@ -132,18 +164,22 @@
       }
     });
     $("trail").setAttribute("d", line);
-    const over = Math.max(-EDGE, Math.min(EDGE, now - centre));
+    over = Math.max(-EDGE, Math.min(EDGE, now - centre));
     $("dot").style.transform = `translateY(${-50 * over / EDGE}%)`;
-    if (along < 1) frame = requestAnimationFrame(draw);
+    bars();
+    if (along < 1) redraw();
   };
   const plot = (note) => {
-    if (stopped) pitches.push(null);
+    if (!note && drew && !pitches.length) return;  // at rest already
+    if (note) {
+      if (stopped) pitches.push(null);
+      pitches.push(100 * note.note + note.cents);
+      pitches = pitches.slice(-READINGS - 2);
+      centre = 100 * note.note;
+      came = performance.now();
+    } else pitches = [];
     stopped = false;
-    pitches.push(100 * note.note + note.cents);
-    pitches = pitches.slice(-READINGS - 2);
-    centre = 100 * note.note;
-    came = performance.now();
-    if (!frame) frame = requestAnimationFrame(draw);
+    redraw();
   };
 
   const is = (state) => {
@@ -167,8 +203,8 @@
       for (const [id, one] of [["above", note.note + 1], ["here", note.note], ["below", note.note - 1]]) {
         nameOf(one).forEach((text, i) => put($(id).children[i], text));
       }
-      plot(note);
-    } else pitches = [];
+    }
+    plot(note);
     is(state);
   };
   const say = (state) => {
@@ -233,7 +269,8 @@
     if (note && note.ringing) mic.noted = now;
     if (now - mic.noted > QUIET) stop("quiet");
     else if (!note) show(null, now - mic.sounded > DUMB ? "dumb" : "waiting");
-    else if (!note.ringing) {  // as it was, dimmed
+    else if (!note.ringing) {  // as it was, dimmed, its bars at rest
+      if (!stopped) redraw();
       stopped = true;
       is("last");
     }

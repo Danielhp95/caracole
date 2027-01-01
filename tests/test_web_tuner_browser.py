@@ -68,6 +68,15 @@ def stands(page, off, within=2):
     return page.wait(f"Math.abs({UNDER} + {off} / 100) <= {within} / 100") or page.js(UNDER)
 
 
+# Where the equalizer's bars reach out furthest from their edge, in cents over the note's line; null while they rest.
+REACH = """(() => { const bars = document.getElementById("bars"), whole = bars.getTotalLength(); let far = null;
+  for (let at = 0; at <= whole; at += whole / 2000) {
+    const spot = bars.getPointAtLength(at);
+    if (!far || spot.x < far.x) far = spot;
+  }
+  return far.x < 75 ? 0 - far.y : null; })()"""
+
+
 def told(page):
     """Whether a screen reader is told the very words shown under the note."""
     return page.wait("document.getElementById('words').textContent.length > 0 &&"
@@ -113,6 +122,16 @@ def test_the_notes_beside_the_one_heard_are_named_over_and_under_it(page, base):
     assert becomes(page, "waiting", "dumb") is True and named(page) == []
 
 
+@pytest.mark.parametrize("off", [-30, 0, 17])
+def test_the_bars_reach_out_for_the_sound_at_its_own_height_and_rest_once_it_is_gone(page, base, off):
+    tuner(page, base + "/tuner", f"mic.hertz = 196 * 2 ** ({off} / 1200);")
+    assert becomes(page, "low", "tuned", "high") is True
+    assert page.wait(f"{REACH} !== null && Math.abs({REACH} - {off}) < 5") or page.js(REACH)
+    page.js("mic.loud.gain.value = 0; 0")
+    assert becomes(page, "waiting", "dumb") is True
+    assert page.wait(f"{REACH} === null")
+
+
 @pytest.mark.parametrize("motion", ["no-preference", "reduce"])
 def test_what_it_heard_trails_behind_the_sound_but_where_less_motion_is_asked_for(page, base, motion):
     page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": motion}])
@@ -123,6 +142,7 @@ def test_what_it_heard_trails_behind_the_sound_but_where_less_motion_is_asked_fo
     page.js("mic.tone.frequency.linearRampToValueAtTime(110, mic.tone.context.currentTime + 1); 0")
     assert becomes(page, "tuned") is True
     assert page.js(trails) is (motion == "no-preference")
+    assert (page.js(REACH) is None) is (motion == "reduce")
     assert stands(page, 0) is True
 
 

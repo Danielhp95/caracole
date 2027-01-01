@@ -2548,8 +2548,10 @@ Play a note, and it shows:
 - how it stands: "Too low" or "Too high", with an arrow for the way to take the string, or "In tune", which turns it all
   orange (within 3 hundredths of a semitone, held for a moment);
 - a dot that goes up as the sound gets higher and down as it gets lower. The note's line is in the middle, its name large
-  at its end, with the note above it and the note below it on lines of their own, and a mark every tenth of a semitone.
-  The line behind the dot is what the sound did in the last few seconds.
+  at its start, with the note above it and the note below it on lines of their own. The line behind the dot is what the
+  sound did in the last few seconds;
+- bars along the right edge, as an equalizer has them, which reach out for the sound at its height, and go back once the
+  string has died away.
 
 It names any note, whatever the instrument, so there are no strings to pick. The tuning at the top is that of the
 instrument the sheet is drawn for. A is 440 Hz, always.
