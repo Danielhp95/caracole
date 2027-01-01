@@ -12,16 +12,19 @@ import io.github.danielhp95.caracole.core.ug.UgLinks
 import io.github.danielhp95.caracole.core.youtube.ExtractorOutdated
 import io.github.danielhp95.caracole.core.youtube.GateRefused
 import io.github.danielhp95.caracole.core.youtube.NotSent
-import io.github.danielhp95.caracole.core.youtube.RunHeldBack
+import io.github.danielhp95.caracole.core.youtube.Records
 import io.github.danielhp95.caracole.core.youtube.SearchGate
 import io.github.danielhp95.caracole.core.youtube.Thumbs
+import io.github.danielhp95.caracole.core.youtube.Video
 import io.github.danielhp95.caracole.core.youtube.VideoUnavailable
 import io.github.danielhp95.caracole.core.youtube.YouTubeData
 import io.github.danielhp95.caracole.core.youtube.YouTubeEngine
 import io.github.danielhp95.caracole.core.youtube.YtDlp
 import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.jobs.JobContext
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.Closeable
@@ -31,28 +34,27 @@ import java.util.concurrent.CancellationException
 
 /**
  * What `caracole youtube --video` and `--search` share on the phone (commands/youtube.py's `_video`, `_search` and
- * `_thumbnail`): one job's stages said ([say], [end]: the stage's detail and the job's line), its one yt-dlp run asked
- * through the ladder of errors both commands keep ([ask]), and the video's thumbnail right after ([thumbnail]). Their
+ * `_thumbnails`): one job's stages said ([say], [end]: the stage's detail and the job's line), its one yt-dlp run asked
+ * through the ladder of errors both commands keep ([ask]), and the videos' thumbnails right after ([thumbnails]). Their
  * words are youtube.json's `video_cmd` (the computer's constants, [words]).
  *
  * - [ask]: one run through the runner [YtDlp] over the engine's process (a budget of 1, its pauses, its run named
- *   [ask]'s `runId` so the hour's 10 count it, [beforeRun] its last word before the run, its database a write a
- *   touch: [writes]), the job's thread let free meanwhile ([YouTubeSheetRunner.Yielding]). A block was recorded by the
- *   runner: the job sends its alert; a spent budget, a run never started ([NotSent]: counted against nothing), the
- *   phone's own host problems (yt-dlp out of date, the gate's refusal, a run held back: said in their words, counted
- *   against neither the key nor the hour), and any other error ([Health.recordError], and the failure that pauses the
- *   key for the hour) are said, never a miss. A good run recorded as the computer's ([Health.answeredAny]).
- * - [thumbnail]: none while the image host (`ytimg`) is off or cools down; else one request through a PoliteClient of
- *   its own policy ([Clients.named], the same run, robots' rules, the cache forever; no write held while it goes),
- *   kept when a JPEG ([Thumbs.keep], then [Thumbs.note] on the key's record); a block of its own recorded here (its
- *   cooldown, never YouTube's) and told outside any write; an error recorded; none is no failure.
+ *   [ask]'s `runId` so the hour's searches count it, its database a write a touch: [writes]), the job's thread let
+ *   free meanwhile ([YouTubeSheetRunner.Yielding]). A block was recorded by the runner: the job sends its alert; a
+ *   spent budget, a run never started ([NotSent]: counted against nothing), the phone's own host problems (yt-dlp out
+ *   of date, the gate's refusal: said in their words, counted against neither the key nor the hour), and any other
+ *   error ([Health.recordError], and the failure that pauses the key for the hour) are said, never a miss. A good run recorded as the computer's ([Health.answeredAny]).
+ * - [thumbnails]: none while the image host (`ytimg`) is off or cools down; else one request a video through one
+ *   PoliteClient of its own policy ([Clients.named], the same run, robots' rules, the cache forever; no write held
+ *   while it goes), each kept when a JPEG ([Thumbs.keep], then [Thumbs.note] on the key's record); a block of its own
+ *   recorded here (its cooldown, never YouTube's) and told outside any write, which stops the rest, as a spent budget
+ *   does; an error recorded, the next asked all the same; none is no failure.
  */
 internal class YouTubeAsk(
     private val parts: PhoneParts,
     private val context: JobContext,
     private val progress: Boolean,
     val now: Instant,
-    private val beforeRun: () -> String? = { null },
 ) {
     /** The stage [stage] is at, told with `--progress`; a queue that stopped stops the job here. */
     fun say(stage: String, state: String, detail: String = "") {
@@ -81,7 +83,7 @@ internal class YouTubeAsk(
                 run: (YtDlp) -> T?): Asked<T>? {
         val process = engine.process()
         val runner = YtDlp(YouTubeSheetRunner.Yielding(process, context), policy, engine.cacheDir, engine.qjs.path,
-                           engine::gate, writes, pacing(), budget = 1, runId = runId, beforeRun = beforeRun)
+                           engine::gate, writes, pacing(), budget = 1, runId = runId)
         val value: T? = try {
             run(runner)
         } catch (e: ProviderBlocked) {  // the runner recorded it (one strike): its alert is the job's
@@ -103,7 +105,7 @@ internal class YouTubeAsk(
                 null
             } else {
                 val why = e.msg ?: e.message.orEmpty()
-                if (e is ExtractorOutdated || e is GateRefused || e is RunHeldBack) {
+                if (e is ExtractorOutdated || e is GateRefused) {
                     // the phone's own, a host's problem and never the key's (as YouTubeSheetRunner rules them): said
                     // in their words (yt-dlp out of date in the phone's, noted, where [outdated] notes it), nothing
                     // recorded against the key or the hour
@@ -133,9 +135,11 @@ internal class YouTubeAsk(
         SearchGate.forgetFailure(db, key, now)
     }
 
-    /** `_thumbnail`: [videoId]'s thumbnail, right after its run, from YouTube's image host, noted on [key]'s record:
-     * its request in no write (its client's events each a write of their own), what came of it recorded after. */
-    fun thumbnail(videoId: String, key: String, runId: String) {
+    /** `_thumbnails`: the thumbnails of [videoIds] in their order, one stage, right after their run, from YouTube's
+     * image host, each noted on [key]'s record: its request in no write (the client's events each a write of their
+     * own), what came of it recorded after. One that is none or errs goes on to the next; a block or a spent budget
+     * stops the rest. */
+    fun thumbnails(videoIds: List<String>, key: String, runId: String) {
         val config = parts.config()
         if (!config.provider(Thumbs.PROVIDER).enabled) {
             say(THUMB_STAGE, "skipped", words("thumb_off"))
@@ -152,26 +156,39 @@ internal class YouTubeAsk(
         say(THUMB_STAGE, "running", "")
         val thumbs = Thumbs(File(parts.stateDir, CACHE))
         val client = parts.clients().named(writes, Thumbs.PROVIDER, runId)
+        var kept = 0
+        var why = words("thumb_none")
         try {
-            val kept = thumbs.keep(client, videoId)
-            if (kept) parts.database.writeBlocking { db -> thumbs.note(db, videoId, key, now) }
-            say(THUMB_STAGE, if (kept) "done" else "skipped", words(if (kept) "thumb_kept" else "thumb_none"))
-        } catch (e: ProviderBlocked) {
-            val state = parts.database.writeBlocking { db -> Health.recordBlock(db, Thumbs.PROVIDER, now, e.message.orEmpty()) }
-            val until = UgLinks.shown(state.cooldownUntil)
-            parts.alerts.blocked(Thumbs.PROVIDER, state.cooldownUntil, fill("thumbs_alert", "error" to e.message.orEmpty(),
-                                                                             "until" to until, "strikes" to state.strikes.toString()))
-            say(THUMB_STAGE, "skipped", fill("thumb_blocked", "until" to until))
-            return
-        } catch (e: BudgetExhausted) {
-            say(THUMB_STAGE, "skipped", words("thumb_spent"))
-            return
-        } catch (e: ProviderError) {
-            parts.database.writeBlocking { db -> Health.recordError(db, Thumbs.PROVIDER, now, e.message.orEmpty()) }
-            say(THUMB_STAGE, "skipped", words("thumb_failed"))
-            return
+            for (videoId in videoIds) {
+                try {
+                    if (!thumbs.keep(client, videoId)) continue
+                    parts.database.writeBlocking { db -> thumbs.note(db, videoId, key, now) }
+                    kept++
+                } catch (e: ProviderBlocked) {
+                    val error = e.message.orEmpty()
+                    val state = parts.database.writeBlocking { db -> Health.recordBlock(db, Thumbs.PROVIDER, now, error) }
+                    val until = UgLinks.shown(state.cooldownUntil)
+                    parts.alerts.blocked(Thumbs.PROVIDER, state.cooldownUntil,
+                                         fill("thumbs_alert", "error" to error, "until" to until,
+                                              "strikes" to state.strikes.toString()))
+                    why = fill("thumb_blocked", "until" to until)
+                    break
+                } catch (e: BudgetExhausted) {
+                    why = words("thumb_spent")
+                    break
+                } catch (e: ProviderError) {
+                    parts.database.writeBlocking { db -> Health.recordError(db, Thumbs.PROVIDER, now, e.message.orEmpty()) }
+                    why = words("thumb_failed")
+                }
+            }
         } finally {
             client.close()
+        }
+        when (kept) {
+            0 -> say(THUMB_STAGE, "skipped", why)
+            videoIds.size -> say(THUMB_STAGE, "done", words("thumb_kept"))
+            else -> say(THUMB_STAGE, "done", YouTubeSearchRunner.fill("thumbs_some", "n" to kept.toString(),
+                                                                     "of" to videoIds.size.toString()))
         }
         parts.database.writeBlocking { db ->
             if (Health.answeredAny(db, runId, Thumbs.PROVIDER, client.requestsMade)) Health.recordOk(db, Thumbs.PROVIDER, now)
@@ -200,6 +217,10 @@ internal class YouTubeAsk(
     }
 
     companion object {
+        /** youtube_search._kept: a video as its record keeps it, its thumbnail not yet. */
+        fun kept(video: Video): JsonObject =
+            JsonObject(LinkedHashMap<String, JsonElement>(Records.videoJson(video)).apply { put("thumb", JsonPrimitive(false)) })
+
         private const val YOUTUBE = "youtube"
         private const val CACHE = "cache"
         const val VIDEO_STAGE = "video"

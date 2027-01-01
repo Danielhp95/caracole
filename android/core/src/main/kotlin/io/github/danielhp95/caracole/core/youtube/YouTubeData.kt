@@ -48,7 +48,7 @@ class YouTubeData private constructor(val json: JsonObject) {
 
     val searchResults: Int = json.getValue("search_results").jsonPrimitive.int
 
-    /** A search's suggested video's count (youtube.json's `search.results`, youtube_search.py's RESULTS: 1). */
+    /** How many videos a search is offered (youtube.json's `search.results`, youtube_search.py's RESULTS). */
     val suggestResults: Int = json.getValue("search").jsonObject.getValue("results").jsonPrimitive.int
 
     /** Every count the phone's searches ask for, a sheet's then a suggestion's: the :youtube service's glue runs a

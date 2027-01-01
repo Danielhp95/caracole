@@ -259,7 +259,7 @@ class YouTubeSheetRunner(
                          else policy.budget.toInt()
             val runner = YtDlp(Yielding(process, context), policy, engine.cacheDir, engine.qjs.path, engine::gate,
                                writes, pacing(), budget = budget, runId = stamp,
-                               beforeRun = { if (automatic && metered()) YouTubeSearchRunner.METERED else null })
+                               beforeRun = { if (automatic && metered()) METERED else null })
             val outcome = try {
                 one(runner, pasted)
             } catch (e: ProviderBlocked) {
@@ -274,7 +274,7 @@ class YouTubeSheetRunner(
                 return "failed" to NOT_STARTED.replace("{why}", e.msg.orEmpty())
             } catch (e: RunHeldBack) {  // the phone's own: no run, no error of the video's or the song's, still noted;
                 // an automatic job's alone (its `beforeRun`), which ends here: no lyrics site asked on that network
-                val why = e.msg ?: YouTubeSearchRunner.METERED
+                val why = e.msg ?: METERED
                 heldBack = why
                 return "failed" to why
             } catch (e: ExtractorOutdated) {  // yt-dlp's, never the video's: counted against nothing
@@ -558,6 +558,9 @@ class YouTubeSheetRunner(
 
         /** commands/youtube.py's words for a caracole that makes no sheet from YouTube. */
         const val NO_SHEET = "caracole makes no sheet from YouTube here: {problem}"
+
+        /** Why an automatic job's yt-dlp run waits on a metered network (the phone-youtube design's words). */
+        const val METERED = "waiting for Wi-Fi"
 
         /** The phone's own words, where the computer's have no case. */
         const val ON_THE_PHONE = "caracole youtube on the phone takes --sheet, --song=\"ARTIST - TITLE\" and --url=URL"

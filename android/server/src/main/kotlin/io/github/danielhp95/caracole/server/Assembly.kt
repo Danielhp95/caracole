@@ -296,7 +296,7 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
                                hold = { hearing -> models.holding(hearing) }, chordsProblem = ::audioProblem,
                                metered = deps.metered),
             YouTubeVideoRunner(parts, deps.youtube, routeWhy = ::youtubeProblem),
-            YouTubeSearchRunner(parts, deps.youtube, routeWhy = ::youtubeProblem, metered = deps.metered),
+            YouTubeSearchRunner(parts, deps.youtube, routeWhy = ::youtubeProblem),
         )
         sweepYouTube()  // the YouTube audio past its days, and what a stopped download left, as the phone starts
     }
@@ -352,11 +352,10 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
     /** The files shared to the app that wait for a song, tried again after each job. */
     private val inbox = InboxRetry(parts)
 
-    /** /api/search; its `youtube` read with [youtubeProblem] and the network ([PhoneDeps.metered]: none sent by itself
-     * on a metered one). */
+    /** /api/search; its `youtube` read with [youtubeProblem]. */
     val search: SearchRoutes = SearchRoutes(deps.database, cards, searchesLacuerda = deps.searchesLacuerda,
                                             cacheDir = File(deps.stateDir, "cache"), youtube = {
-        SearchRoutes.YouTubeAsked(youtubeProblem(), if (deps.metered()) YouTubeSearchRunner.METERED else null)
+        SearchRoutes.YouTubeAsked(youtubeProblem())
     }, ownWords = PhoneWords::search)
 
     /** The phone's own words where the ports' aren't true on a phone (PhoneWords): every route's answer, and the
@@ -397,11 +396,11 @@ class Phone(private val deps: PhoneDeps, render: PhoneRender? = null) {
         afterSync = ::afterSync, version = deps.version,
     ).also { sync.files = it }
 
-    /** A sheet from a YouTube video, a pasted video's panel and a search's suggested video (POST /youtube, GET
+    /** A sheet from a YouTube video, a pasted video's panel and a search's videos (POST /youtube, GET
      * /api/youtube/video, POST /youtube/video, POST /youtube/search, GET /youtube/thumb/), refused where
-     * [youtubeProblem] says why, a search on a metered network ([PhoneDeps.metered]); POST /request with `youtube` is
+     * [youtubeProblem] says why; POST /request with `youtube` is
      * handed to it by LibraryRoutes. */
-    val youtubeRoutes: YouTubeRoutes = YouTubeRoutes(parts, audio, ::youtubeProblem, metered = deps.metered)
+    val youtubeRoutes: YouTubeRoutes = YouTubeRoutes(parts, audio, ::youtubeProblem)
 
     /** The Journal tab's routes, whose drawing of the Journal its debugging files hold too. */
     private val requests = RequestsRoutes(parts, outcomeWords = words::outcome, printed = words::printed)

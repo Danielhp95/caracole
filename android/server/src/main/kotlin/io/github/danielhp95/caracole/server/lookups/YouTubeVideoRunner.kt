@@ -5,7 +5,6 @@ import io.github.danielhp95.caracole.core.library.OverrideUrls
 import io.github.danielhp95.caracole.core.py.Py
 import io.github.danielhp95.caracole.core.py.PyRe
 import io.github.danielhp95.caracole.core.py.PyStr
-import io.github.danielhp95.caracole.core.youtube.Records
 import io.github.danielhp95.caracole.core.youtube.SearchGate
 import io.github.danielhp95.caracole.core.youtube.Video
 import io.github.danielhp95.caracole.core.youtube.Videos
@@ -15,14 +14,14 @@ import io.github.danielhp95.caracole.server.PhoneParts
 import io.github.danielhp95.caracole.server.jobs.CommandExit
 import io.github.danielhp95.caracole.server.jobs.CommandRunner
 import io.github.danielhp95.caracole.server.jobs.JobContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 
 /**
- * `caracole youtube --video=URL|ID [--progress]` on the phone (commands/youtube.py's `_video` and `_thumbnail`,
+ * `caracole youtube --video=URL|ID [--progress]` on the phone (commands/youtube.py's `_video` and `_thumbnails`,
  * youtube_search.py's `video_gate`, `read_video` and `fetch_thumbnail`): a video pasted into the library page's search
  * box read now, its title, channel and length, with no download, and its thumbnail, a job of no song's that the
  * library page's panel follows. Its stages `video` and `thumbnail` (with `--progress`), its words youtube.json's
@@ -32,11 +31,12 @@ import java.time.Instant
  * - The gate first ([SearchGate.videoGate], with no request): read within 30 days (`found`, or `none` for a video
  *   YouTube won't give), said with nothing asked; else not read while YouTube is off (the computer's settings: its
  *   `off_why`, the computer's own words), this phone makes no sheet from a video ([routeWhy]), YouTube cools down, the
- *   hour's 10 (shared with the searches) are spent, or it failed within the hour.
+ *   hour's 20 (shared with the searches) are spent, or it failed within the hour.
  * - One yt-dlp run ([YouTubeAsk.ask]: the runner, a budget of 1, its run named `youtube-search:video:<id>:<time>` so
- *   the hour's 10 count it, the ladder of errors the search's shares); the record kept under
- *   `youtube-search:video:<id>` (the video, or none with why YouTube won't give it), its failure of the hour forgotten.
- * - The thumbnail, right after ([YouTubeAsk.thumbnail]).
+ *   the hour's 20 count it, the ladder of errors the search's shares); the record kept under
+ *   `youtube-search:video:<id>` (its `videos`: this one, or none with why YouTube won't give it), its failure of the
+ *   hour forgotten.
+ * - The thumbnail, right after ([YouTubeAsk.thumbnails]).
  * - A caller that gives a [routeWhy] that lets a phone with no yt-dlp through is refused, exit 1, in the sheet's words.
  *
  * It exits 0 but for a link that is no video's. vectors/youtube/video_cmd.jsonl holds it to the computer's
@@ -75,7 +75,7 @@ class YouTubeVideoRunner(
             val config = parts.config()
             val said = parts.database.read { db -> SearchGate.videoGate(config, db, videoId, now, routeWhy()) }
             said.asked?.let { asked ->
-                val found = asked["video"] as? JsonObject
+                val found = SearchGate.videosOf(asked).firstOrNull()
                 if (found != null) end(searched(found["title"], found["channel"]), "done")
                 else end(wontGive(asked["unavailable"]), "done")
                 return
@@ -89,7 +89,7 @@ class YouTubeVideoRunner(
             val runId = SearchGate.run + key + ":" + stamp
             val found = read(engine, config.provider(YOUTUBE), runId) ?: return
             say("video", "done", fill("video_done", "title" to found.title, "channel" to found.channel))
-            asking.thumbnail(videoId, key, runId)
+            asking.thumbnails(listOf(videoId), key, runId)
             context.say(searched(JsonPrimitive(found.title), JsonPrimitive(found.channel)))
         }
 
@@ -101,14 +101,14 @@ class YouTubeVideoRunner(
                                    outdated = { e -> YouTubeSheetRunner.noteOutdated(parts, engine, e, now) },
                                    unavailable = { e ->
                 parts.database.writeBlocking { db ->
-                    asking.keep(db, key, JsonObject(linkedMapOf("at" to JsonPrimitive(stamp), "video" to JsonNull,
+                    asking.keep(db, key, JsonObject(linkedMapOf("at" to JsonPrimitive(stamp), "videos" to JsonArray(emptyList()),
                         "unavailable" to JsonPrimitive(Py.slice(e.msg ?: e.message.orEmpty(), 0, YouTubeAsk.ERROR_CHARS)))))
                 }
             }) { runner ->
                 val got = runner.video(videoId)
                 parts.database.writeBlocking { db ->
-                    asking.keep(db, key, JsonObject(linkedMapOf("at" to JsonPrimitive(stamp), "video" to Records.videoJson(got),
-                                                                "thumb" to JsonPrimitive(false))))
+                    asking.keep(db, key, JsonObject(linkedMapOf("at" to JsonPrimitive(stamp),
+                                                                "videos" to JsonArray(listOf(YouTubeAsk.kept(got))))))
                 }
                 got
             } ?: return null

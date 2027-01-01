@@ -55,8 +55,8 @@ import java.nio.file.Files
  * - [library] and [index]: library.jsonl's and index.jsonl's answers over your songs and UG's index;
  * - [suggestArtists], [suggestTitles] and [suggestions]: suggest.jsonl's "Did you mean", a record with `kw.sites`
  *   "api" handed the other sites' answers /api/search hands it (as the corpus recorded them, else asked of :core);
- * - [names]: names.jsonl, song_names.py's `clean`, `clean_channel` and `read_names` (a video's title with its channel,
- *   or a query with the video suggested for it; with no database, or over a fixture with its songs), SongNamesTest's;
+ * - [names]: names.jsonl, song_names.py's `clean`, `clean_channel`, `read_names` (a video's title with its channel,
+ *   or a query with the video suggested for it) and `video_names` (a query, a video's title, its channel; with no database, or over a fixture with its songs), SongNamesTest's;
  * - [sites]: sites.jsonl, search.py's other sites (gtptabs.com, harptabs.com, gametabs.net), SiteSearchTest's;
  * - [lacuerda]: lacuerda.jsonl, lacuerda_index.py's read side and search.py's LaCuerda glue, `lacuerda_leads` handed
  *   UG's answer as index.jsonl records Python's `find_index` of the query, LaCuerdaTest's.
@@ -106,7 +106,8 @@ object SearchReplay : AreaReplay {
     const val CLEAN = "caracole.song_names.clean"
     const val CLEAN_CHANNEL = "caracole.song_names.clean_channel"
     const val READ_NAMES = "caracole.song_names.read_names"
-    val NAMES_FNS = setOf(CLEAN, CLEAN_CHANNEL, READ_NAMES)
+    const val VIDEO_NAMES = "caracole.song_names.video_names"
+    val NAMES_FNS = setOf(CLEAN, CLEAN_CHANNEL, READ_NAMES, VIDEO_NAMES)
 
     const val SITES = "search/sites.jsonl"
     const val GTPTABS = "caracole.search.search_gtptabs"
@@ -329,12 +330,14 @@ object SearchReplay : AreaReplay {
 
     // --- names.jsonl ------------------------------------------------------------------------------------------------
 
-    /** names.jsonl's records of [fns]: `clean` and `clean_channel` of a text, `read_names` with no database and no
-     * songs, or over its fixture with the fixture's songs (`songs.list_songs`), a name an [artist, title] pair. */
+    /** names.jsonl's records of [fns]: `clean` and `clean_channel` of a text, `read_names` and `video_names` with no
+     * database and no songs, or over its fixture with the fixture's songs (`songs.list_songs`), a name an [artist, title] pair. */
     fun names(misses: Misses, fns: Set<String> = NAMES_FNS) {
         var songs: Pair<Db, List<SongRow>>? = null
         fun songsOf(db: Db): List<SongRow> = songs?.takeIf { it.first === db }?.second
             ?: Songs.list(db).also { songs = db to it }
+        fun pair(read: Pair<String, String>?) =
+            read?.let { (artist, title) -> JsonArray(listOf(JsonPrimitive(artist), JsonPrimitive(title))) } ?: JsonNull
         vector(NAMES, fns, misses) { db, r ->
             val text = r.args[0].jsonPrimitive.content
             when (r.fn) {
@@ -344,7 +347,11 @@ object SearchReplay : AreaReplay {
                     val video = r.kw["video"]?.jsonArray?.map { it.jsonPrimitive.content }?.let { it[0] to it[1] }
                     val read = if (db == null) SongNames.readNames(null, text, emptyList(), r.string("channel"), video)
                     else SongNames.readNames(db, text, songsOf(db), r.string("channel"), video)
-                    read?.let { (artist, title) -> JsonArray(listOf(JsonPrimitive(artist), JsonPrimitive(title))) } ?: JsonNull
+                    pair(read)
+                }
+                VIDEO_NAMES -> {
+                    val (title, channel) = r.args.drop(1).map { it.jsonPrimitive.content }
+                    pair(SongNames.videoNames(db, text, title, channel, if (db == null) emptyList() else songsOf(db)))
                 }
                 else -> throw IllegalStateException("not a record of $NAMES: ${r.fn}")
             }

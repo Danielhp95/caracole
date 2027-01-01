@@ -189,9 +189,9 @@ something reads the same on both: "Synced · 1 change left as it was", its Outpu
   YouTube, Deezer or Shazam to look them up, or a Guitar Pro file or score to file under its song.
 - Backups, daily and before each sync (Settings › Backups).
 - Pinch to change the text size, or use − and + beside Text size in Settings.
-- On an arm64 phone, a search with no sheet on the sites suggests YouTube's first video, as the
-  computer's page does, on Wi-Fi only: its row fills the request form, and nothing goes until you
-  send it.
+- On an arm64 phone, a search for a song shows YouTube's first three videos under what the sites
+  have, as the computer's page does, on Wi-Fi or mobile data: a row fills the request form, and
+  nothing is downloaded until you send it.
 
 ## Playing along with the recording
 

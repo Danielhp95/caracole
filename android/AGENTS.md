@@ -516,7 +516,7 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
     thread, open gate or run file left, and the secret nowhere.
 - Milestones 1–6 are built (docs/android_port.md's status, "Built: milestones 4 to 6"), each route a module of its
   own:
-  - a sheet from a pasted video, its panel and a search's suggested video are `YouTubeRoutes`';
+  - a sheet from a pasted video, its panel and a search's videos are `YouTubeRoutes`';
   - no declaration is left a lane's stub (`TODO("lane <id>")`); a later round that adds one names its lane so, in a
     file that lane owns;
   - the lookup reaches `PhoneRender` and `SongbookPagesImpl` through their `seam`, the real ones in `Phone`;
@@ -1131,12 +1131,13 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
       `http:last_request:youtube`, then rethrown with no secret: the computer's writes no event there, but Android
       can kill the `:youtube` process mid-run, and the day's budget and the next pause must see it;
     - `HostGate.close` never throws, keeping the caller's interrupt (set again once every thread was waited for);
-  - `SearchGate` (Y1.4), youtube_search.py's gates: `gate(cfg, db, query, onScreen, now, routeWhy)` and
+  - `SearchGate` (Y1.4), youtube_search.py's gates: `gate(cfg, db, query, artist, now, routeWhy)` and
     `videoGate` (`found`, `none`, `auto`, `failed`, `spent`, `off`, their words, numbers and keys youtube.json's
-    `search`: a query once in 30 days, kv `youtube-search:<key>`; 10 runs named `youtube-search:` an hour in
-    `events`; none while `Health.isCooling`; its own failure or 3 within the hour, kv `youtube-search:failed`,
+    `search`: a query once in 30 days, kv `youtube-search:<key>`, its `videos`; 20 runs named `youtube-search:` an
+    hour in `events`; none while `Health.isCooling`; its own failure or 3 within the hour, kv `youtube-search:failed`,
     `recordFailure`; YouTube off in PhoneConfig, or `routeWhy`, the phone's own reason it makes no sheet from a
-    video), `suggestion` (/api/search's `youtube`) and `sheetOnScreen`;
+    video), `suggestion` (/api/search's `youtube`) and `namesAnArtist` (a query that is an artist's
+    name, for which none is searched);
   - `Due` (Y3.3): youtube_fetch.py's `phone_due`, `songs(db, overrides, now, paired)`: `songs_for_youtube`'s songs
     (todo.songs_to_buy's rule, core.todo's `Todo.songsToBuy`, which the cards' buy links read too) with no
     `audio_path` and no sheet kept, human or auto, none whose video's download the phone couldn't hear within
@@ -2457,9 +2458,9 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   to date. Its records hold the error ladder (a network error, a counted one, a third failure pasted and searched).
   YouTubeSheetRunnerTest through the real queue; YouTubeAudioTest the sweep and the removal.
 - server/lookups' `YouTubeVideoRunner`, `caracole youtube --video=URL|ID [--progress]` (commands/youtube.py's `_video`
-  and `_thumbnail`; `YouTubeRunners` sends `--video` to it, every other `youtube` line to the sheet's), a job of no
+  and `_thumbnails`; `YouTubeRunners` sends `--video` to it, every other `youtube` line to the sheet's), a job of no
   song's: a link that names no video exits 2; `SearchGate.videoGate` first (read within 30 days, YouTube off in the
-  computer's settings in the computer's words, `Phone.youtubeProblem()`, cooling, the hour's 10, a failure lately),
+  computer's settings in the computer's words, `Phone.youtubeProblem()`, cooling, the hour's 20, a failure lately),
   then one yt-dlp run (budget 1, run `youtube-search:video:<id>:<time>`, `Yielding`, a write a touch), its record
   kept and its failure forgotten (a block the runner's, its alert the job's; an error `Health.recordError` and
   `recordFailure`; `NotSent` counted against nothing), then the thumbnail through `Clients.named` (the provider's own
@@ -2471,11 +2472,12 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
 - server/lookups' `YouTubeSearchRunner`, `caracole youtube --search=QUERY [--progress]` (commands/youtube.py's
   `_search`; `YouTubeRunners` sends `--search` to it, and refuses it with `--video`, exit 2), a job of no song's: the
   query's words joined by one space; no word, or `Phone.youtubeProblem()`, not searched; `SearchGate.gate` first
-  (searched within 30 days, cooling, the hour's 10 shared with the pasted videos' reads, a failure lately, and, the
-  phone's own, a metered network: `heldBack`, the gate's `off` in `YouTubeSearchRunner.METERED`'s words, "waiting
-  for Wi-Fi"), then one `ytsearch1:` run (`YouTubeAsk.ask`: budget 1, run `youtube-search:<time>`, the network
-  checked again as its `beforeRun`, a run held back counted against nothing), its first video that isn't live kept
-  under `youtube-search:<key>` with the query (or none), then its thumbnail. Its words youtube.json's `search_cmd`
+  (searched within 30 days, cooling, the hour's 20 shared with the pasted videos' reads, a failure lately; on any
+  network, as it was asked for now: only an automatic job waits for Wi-Fi, `YouTubeSheetRunner.METERED`), then one run
+  for youtube.json's `search.results` videos (`YouTubeAsk.ask`: budget 1, run `youtube-search:<time>`), those that
+  aren't live kept under `youtube-search:<key>` with the query (or none), then a thumbnail each
+  (`YouTubeAsk.thumbnails`: one missing or failing goes on to the next, a block or a spent budget stops the rest). Its
+  words youtube.json's `search_cmd`
   and `video_cmd`. vectors/youtube/search_cmd.jsonl (`YouTubeSearchReplay`, area `youtube-search`), replayed as the
   video's.
 - server/routes' `YouTubeRoutes`, web/youtube_routes.py on the phone: `POST /youtube` (`youtube --sheet --progress
@@ -2485,11 +2487,11 @@ The Android app and caracole's rules in Kotlin (android/README.md; the plan abov
   `GET /api/youtube/video` (no request: the gate, the video read, the name guessed by `SongNames.readNames`, the
   library's song by its record, its `[youtube]` or the name), `POST /youtube/video` (`youtube --video` queued under
   `youtube-search:video:<id>` when `auto`), `POST /youtube/search` (`youtube --search` queued under
-  `youtube-search:<key>` when its gate, its sheet on the screen read as /api/search reads it, says `auto`: 429 on a
-  metered network, "Not now: waiting for Wi-Fi."), `GET /youtube/thumb/<id>.jpg` (`Thumbs.read`, a policy that runs
-  nothing); /api/search's `youtube` (Found, `SearchRoutes.YouTubeAsked`: `Phone.youtubeProblem()` and the network,
-  read before the search's own read; `names` read with the suggested video's title and channel, `SongNames.readNames`'
-  `video`, song_names.py's rule 5), whose row library.js draws and which sends nothing; refused as caracole serve
+  `youtube-search:<key>` when its gate, whether it names an artist read as /api/search reads it, says `auto`), `GET /youtube/thumb/<id>.jpg` (`Thumbs.read`, a policy that runs
+  nothing); /api/search's `youtube` (Found, `SearchRoutes.YouTubeAsked`: `Phone.youtubeProblem()`, read
+  before the search's own read; each video's `names` by `SongNames.videoNames`, the answer's own read with the first
+  one's title and channel, `SongNames.readNames`' `video`, song_names.py's rule 5), whose rows library.js draws and
+  which sends nothing; refused as caracole serve
   refuses, `Phone.youtubeProblem()` its reason ("No sheets from YouTube here:
   …"); form routes, so App's cross-origin check and token hold. `server.youtube` `{ok, why, off}` and the request
   form's YouTube field where ok (`ServerControls.youtube`: `Phone.youtubeOffered()`, the design's §5.6, YouTube

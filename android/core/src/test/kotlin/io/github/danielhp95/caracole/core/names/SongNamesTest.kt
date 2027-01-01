@@ -10,8 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * song_names.py against vectors/search/names.jsonl: `clean`, `clean_channel`, and `read_names` with no database and
- * no songs, or over a fixture (vectors/search/fixtures/<name>.jsonl) replayed into a fresh database with its songs
+ * song_names.py against vectors/search/names.jsonl: `clean`, `clean_channel`, `read_names` and `video_names` with no
+ * database and no songs, or over a fixture (vectors/search/fixtures/<name>.jsonl) replayed into a fresh database with its songs
  * (`songs.list_songs`), as Python read them (tests/test_conformance_search.py). The records are SearchReplay.names',
  * which the device runs too.
  */
@@ -31,6 +31,9 @@ class SongNamesTest {
 
     @Test fun aTextNamesTheArtistAndTitlePythonReads() =
         Misses("$VECTOR $READ_NAMES").also { SearchReplay.names(it, setOf(READ_NAMES)) }.assertNone()
+
+    @Test fun aVideoOfferedForAQueryNamesTheSongPythonReads() =
+        Misses("$VECTOR $VIDEO_NAMES").also { SearchReplay.names(it, setOf(VIDEO_NAMES)) }.assertNone()
 
     /** IGNORECASE as sre reads it, beyond ASCII: its "i" is İ and ı too. What song_names.py answered, on Python
      * 3.14.7 (names.jsonl's words are ASCII alone). */
@@ -82,5 +85,6 @@ class SongNamesTest {
         const val CLEAN = SearchReplay.CLEAN
         const val CLEAN_CHANNEL = SearchReplay.CLEAN_CHANNEL
         const val READ_NAMES = SearchReplay.READ_NAMES
+        const val VIDEO_NAMES = SearchReplay.VIDEO_NAMES
     }
 }

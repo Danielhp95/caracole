@@ -43,7 +43,7 @@ class YouTubeRowTest {
                            "200, 'ok')", "2026-11-27T11:30:00Z")
         }
         database.read { db ->
-            assertEquals(YouTubeRow.State(true, null, null, null, "2026.11.23", 3, 50),
+            assertEquals(YouTubeRow.State(true, null, null, null, "2026.11.23", 3, 100),
                          YouTubeRow.of(db, engine = true, problem = null, version = "2026.11.23", now = now))
         }
         database.writeBlocking { db ->

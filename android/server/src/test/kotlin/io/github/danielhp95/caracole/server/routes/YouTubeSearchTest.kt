@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -38,11 +39,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * YouTube's first video for a search on the phone, where the computer's answers can't show it (vectors/web/
+ * YouTube's first videos for a search on the phone, where the computer's answers can't show it (vectors/web/
  * youtube_routes.jsonl holds the rest, YouTubeRoutesTest's replay): /api/search's `youtube` and `POST /youtube/search`
- * read one gate, a query once in 30 days and the hour's 10 (the pasted videos' reads among them), none while YouTube
- * cools down, and none sent by itself on a metered network (`off`, "waiting for Wi-Fi"), what was searched this month
- * shown all the same; a search's answer queues nothing (its row fills the request form and sends nothing: library.js's
+ * read one gate, a query once in 30 days and the hour's 20 (the pasted videos' reads among them), none while YouTube
+ * cools down; a search's answer queues nothing (its row fills the request form and sends nothing: library.js's
  * `ytRow`, the computer's bytes), only the post queues the search, once a query while it waits.
  */
 class YouTubeSearchTest {
@@ -61,15 +61,14 @@ class YouTubeSearchTest {
     private inner class World {
         val dir = tmp.newFolder()
         val database = TestDb.fresh(dir).also { opened += it }
-        var metered = false
         val queue = JobQueue(nowhere)
         val parts = PhoneParts(database, LibraryStore(File(dir, "library")), File(dir, "state"), { PhoneConfig.DEFAULTS },
                                queue, MirrorPageData(null),
                                { Clients(PhoneConfig.DEFAULTS, File(dir, "cache"), { RefusingTransport }, Pacing.REAL) },
                                SongPages.NONE, SongbookPages.NONE, Alerts.NONE, Pacing.REAL, searchesLacuerda = false)
-        val routes = YouTubeRoutes(parts, null, problem = { null }, metered = { metered }) { now }
+        val routes = YouTubeRoutes(parts, null, problem = { null }) { now }
         val search = SearchRoutes(database, parts.cards, clock = { now },
-                                  youtube = { SearchRoutes.YouTubeAsked(null, routes.heldBack()) })
+                                  youtube = { SearchRoutes.YouTubeAsked(null) })
 
         fun api(query: String = q): JsonObject {
             val target = "/api/search?q=" + URLEncoder.encode(query, Charsets.UTF_8) + "&box=t"
@@ -89,14 +88,14 @@ class YouTubeSearchTest {
         fun refused(query: String = q): Refused = assertFailsWith<Refused> { post(query) }
 
         fun searched(video: Boolean) = database.writeBlocking { db ->
-            db.kvSet("youtube-search:$key", """{"at": "2026-11-25T09:00:00Z", "query": "$q", "video": """ +
+            db.kvSet("youtube-search:$key", """{"at": "2026-11-25T09:00:00Z", "query": "$q", "videos": [""" +
                 (if (video) """{"id": "lzN7Thn3FV4", "title": "Una canción nueva", "channel": "Nueva Banda", """ +
-                    """"duration": 200.0, "url": "https://www.youtube.com/watch?v=lzN7Thn3FV4"}""" else "null") +
-                """, "thumb": false}""")
+                    """"duration": 200.0, "url": "https://www.youtube.com/watch?v=lzN7Thn3FV4", "thumb": false}""" else "") +
+                "]}")
         }
     }
 
-    @Test fun aQueryWithNoSheetIsAutoAndItsPostQueuesOneJobOnce() {
+    @Test fun aQueryNeverSearchedIsAutoAndItsPostQueuesOneJobOnce() {
         val w = World()
         assertEquals("auto", w.youtube()!!["state"]!!.jsonPrimitive.content)
         assertEquals(0, w.queue.snapshot().size, "a search's answer queues nothing")
@@ -107,37 +106,18 @@ class YouTubeSearchTest {
         assertEquals(listOf("youtube", "--search=$q", "--progress"), job.steps.single().args)
     }
 
-    @Test fun onAMeteredNetworkNoneIsSentByItselfAndWhatWasSearchedIsShown() {
-        val w = World()
-        w.metered = true
-        val off = w.youtube()!!
-        assertEquals("off", off["state"]!!.jsonPrimitive.content)
-        assertEquals("waiting for Wi-Fi", off["why"]!!.jsonPrimitive.content)
-        val e = w.refused()
-        assertEquals(429, e.status)
-        assertEquals("Not now: waiting for Wi-Fi.", e.message)
-        assertEquals(0, w.queue.snapshot().size)
-        w.searched(video = true)
-        val found = w.youtube()!!
-        assertEquals("found", found["state"]!!.jsonPrimitive.content)
-        assertEquals("https://www.youtube.com/watch?v=lzN7Thn3FV4",
-                     found["video"]!!.jsonObject["url"]!!.jsonPrimitive.content)
-        w.metered = false
-        assertEquals("found", w.youtube()!!["state"]!!.jsonPrimitive.content)
-    }
-
-    @Test fun aQueryOnceInThirtyDaysAndTheHoursTenSharedWithThePastedVideos() {
+    @Test fun aQueryOnceInThirtyDaysAndTheHoursTwentySharedWithThePastedVideos() {
         val w = World()
         w.database.writeBlocking { db ->
-            for (n in 0 until 10) {
-                val run = if (n < 5) "youtube-search:2026-11-27T11:0$n:00Z" else "youtube-search:video:x:$n"
+            for (n in 0 until 20) {
+                val run = if (n < 10) "youtube-search:2026-11-27T11:0$n:00Z" else "youtube-search:video:x:$n"
                 db.execute("INSERT INTO events (run, at, provider, url, status, decision) VALUES (?, ?, 'youtube', 'u', " +
                                "NULL, 'ok')", run, Stamps.of(now.minusSeconds(600L + n)))
             }
         }
         val spent = w.youtube()!!
         assertEquals("spent", spent["state"]!!.jsonPrimitive.content)
-        assertEquals("no more YouTube asks this hour (10 spent)", spent["why"]!!.jsonPrimitive.content)
+        assertEquals("no more YouTube asks this hour (20 spent)", spent["why"]!!.jsonPrimitive.content)
         assertEquals(429, w.refused().status)
         w.searched(video = false)
         assertEquals("none", w.youtube()!!["state"]!!.jsonPrimitive.content, "searched this month: no more asked")
@@ -152,9 +132,9 @@ class YouTubeSearchTest {
         assertEquals("Not now: YouTube turned us back.", w.refused().message)
     }
 
-    /** The found video's answer: what the request form's tile shows of it, picked (library.js pickVideo: its address,
+    /** A found video's answer: what the request form's tile shows of it, picked (library.js pickVideo: its address,
      * which the form's YouTube field takes, its title, channel and length, its thumbnail's address once kept), and
-     * the names the form is filled in with, read with the video's title and channel; reading it sends nothing. */
+     * the names the form is filled in with, its own and the query's; reading it sends nothing. */
     @Test fun theFoundVideosAnswerCarriesWhatTheFormsTileShowsAndSendsNothing() {
         val w = World()
         w.searched(video = true)
@@ -162,7 +142,8 @@ class YouTubeSearchTest {
         assertEquals("Nueva Banda", answer["names"]!!.jsonObject["artist"]!!.jsonPrimitive.content)
         val youtube = answer["youtube"]!!.jsonObject
         assertEquals("found", youtube["state"]!!.jsonPrimitive.content)
-        val video = youtube["video"]!!.jsonObject
+        val video = youtube["videos"]!!.jsonArray.single().jsonObject
+        assertEquals("Nueva Banda", video["names"]!!.jsonObject["artist"]!!.jsonPrimitive.content)
         assertEquals("https://www.youtube.com/watch?v=lzN7Thn3FV4", video["url"]!!.jsonPrimitive.content)
         assertEquals("Una canción nueva", video["title"]!!.jsonPrimitive.content)
         assertEquals("Nueva Banda", video["channel"]!!.jsonPrimitive.content)

@@ -190,10 +190,10 @@ class GlueRefusalTest {
         refusedInBoth(data.argv("download", video, cache, "/system/bin/sh", gate, into))
     }
 
-    /** Byoutube-3: the search's suggested video (YouTubeSearchRunner) asks `search.results` (youtube_search.py's
-     * RESULTS, 1), the sheet job's search `search_results` (8): the service runs both, as the phone sends them. */
+    /** Byoutube-3: a search of the library page (YouTubeSearchRunner) asks `search.results` (youtube_search.py's
+     * RESULTS, 3), the sheet job's search `search_results` (8): the service runs both, as the phone sends them. */
     @Test
-    fun `the argv of a search's suggested video runs in network mode`() {
+    fun `the argv of a library page's search runs in network mode`() {
         runs(search(data.searchTarget("nick cani vikingos veganos", data.suggestResults)), HostGate.Mode.NETWORK)
     }
 

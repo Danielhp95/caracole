@@ -254,7 +254,7 @@ class BenchReportTest {
 
     private fun runs(): Int = db.read { DbLedger.runs(it, now) }
 
-    /** The day's cap, the provider's budget as the data gives it (config.py's `youtube`, 50 since 2026-11-27). */
+    /** The day's cap, the provider's budget as the data gives it (config.py's `youtube`). */
     private val day: Int get() = db.read { DbLedger.state(it, now, 0, 0, false, false) }.budget
 
     /** [n] of the bench's own stamps (kv `ytbench:runs`) an hour ago, as earlier sessions leave them. */

@@ -228,13 +228,13 @@ class AutomaticPaceTest {
     @Test fun aMeteredNetworkStopsAnAutomaticJobBeforeItsRunAndCountsNothing() {
         val phone = phone()
         val job = run(phone, automatic = true, metered = { true })
-        assertEquals(Job.FAILED to YouTubeSearchRunner.METERED,
+        assertEquals(Job.FAILED to YouTubeSheetRunner.METERED,
                      job.stages.first { it.name == "audio" }.let { it.state to it.detail })
         assertEquals(emptyList(), phone.asked,
                      "the automatic job held back asked the lyrics sites on the metered network; its lyrics stage: " +
                          job.stages.first { it.name == "lyrics" }.let { it.state to it.detail })
         val after = YouTubeSheetRunner.Words.stages.map { it.first }.dropWhile { it != "audio" }.drop(1)
-        assertEquals(after.associateWith { Job.SKIPPED to YouTubeSearchRunner.METERED },
+        assertEquals(after.associateWith { Job.SKIPPED to YouTubeSheetRunner.METERED },
                      job.stages.filter { it.name in after }.associate { it.name to (it.state to it.detail) })
         phone.database.read { db ->
             assertEquals(0L, db.one("SELECT COUNT(*) FROM events WHERE provider = 'youtube'") { it.long(0) })

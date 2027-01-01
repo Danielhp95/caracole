@@ -8,6 +8,7 @@ import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.keys.Normalize
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
 import io.github.danielhp95.caracole.core.lacuerda.LaCuerdaSearch
+import io.github.danielhp95.caracole.core.library.SongRow
 import io.github.danielhp95.caracole.core.library.Songs
 import io.github.danielhp95.caracole.core.names.SongNames
 import io.github.danielhp95.caracole.core.search.DirectoryHit
@@ -62,9 +63,9 @@ internal class IndexAnswers(
  * One search's answer, as search_routes._found_for makes it, over [db]: your songs, the artists the query names, the
  * index's songs, which leads, the row Enter may act on, each site's rows, the songs spelled close to it, where it
  * looked, whether LaCuerda may be asked for it (`lacuerda_search`: LaCuerdaSearch.gate under [config] at [now]; null
- * with [searchesLacuerda] false, as `WebApp(searches_lacuerda=False)` answers), and YouTube's first video for it
- * (`youtube`, search_routes._youtube_suggestion: [youtube]'s gate, null with none, as `WebApp(searches_youtube=False)`
- * answers; `names` then read with that video's title and channel); `progression` is the records' (Progressions, lane
+ * with [searchesLacuerda] false, as `WebApp(searches_lacuerda=False)` answers), and YouTube's first videos for
+ * it (`youtube`, search_routes._youtube_videos: [youtube]'s gate, null with none, as `WebApp(searches_youtube=False)`
+ * answers; `names` then read with the first one's title and channel); `progression` is the records' (Progressions, lane
  * library-cards's wiring). The artists UG's artist directory names whose page caracole hasn't read (`ug_directory`) each say whether
  * Read their page on UG may go now, UgLinks.known's state under [config] at [now], the phone's HTTP cache in
  * [cacheDir] (`stateDir/cache`) read with no request. [check] is called between two of its queries, and throws to stop
@@ -103,8 +104,8 @@ internal class Found(
         val lead = if (leads && answer.lead == "artist") "song" else answer.lead
         // a link pasted (a UG page's, a YouTube video's) is no query: no hint, no unseen artist, no search sent for it
         val link = isLink(q)
-        val youtube = if (link) null else youtubeSuggestion(q, mine, kept)
-        val video = youtube?.get("video") as? JsonObject
+        val youtube = if (link) null else youtubeVideos(q, mine, kept, songs)
+        val video = (youtube?.get("videos") as? JsonArray)?.firstOrNull() as? JsonObject
         val names = SongNames.readNames(db, q, songs, video = video?.let { orEmpty(it["title"]) to orEmpty(it["channel"]) })
             ?.let { (artist, title) -> obj("artist" to artist, "title" to title) }
         check()
@@ -194,13 +195,21 @@ internal class Found(
             .take(LIBRARY_HITS)
     }
 
-    /** search_routes._youtube_suggestion: what the answer says of YouTube's first video for [q] (SearchGate's gate and
-     * suggestion, with no request): none while the answer has a sheet for it (SearchGate.sheetOnScreen over your songs
-     * [mine] and the indexes' answers [kept]), where this phone makes no sheet from a video, or with [youtube] null. */
-    private fun youtubeSuggestion(q: String, mine: List<LibraryHit>, kept: IndexAnswers): JsonObject? {
+    /** search_routes._youtube_videos: what the answer says of YouTube's videos for [q] (SearchGate's gate and
+     * suggestion, with no request): none for a query the answer reads as an artist's name (SearchGate.namesAnArtist
+     * over your songs [mine] and the indexes' answers [kept]), where this phone makes no sheet from a video, or with
+     * [youtube] null. Found, each video's `names`: the artist and the title the request form is filled in with once it
+     * is picked (SongNames.videoNames, over your [songs]), null where neither it nor the query says both. */
+    private fun youtubeVideos(q: String, mine: List<LibraryHit>, kept: IndexAnswers, songs: List<SongRow>): JsonObject? {
         val asked = youtube ?: return null
-        val onScreen = YouTubeGate.sheetOnScreen(mine, kept.indexFound, kept.lcArtists, kept.lacuerda)
-        return YouTubeGate.suggestion(YouTubeGate.gate(config, db, q, onScreen, now, asked.routeWhy, asked.heldBack), q)
+        val artist = YouTubeGate.namesAnArtist(mine, kept.indexFound, kept.lcArtists, kept.lacuerda)
+        val said = YouTubeGate.suggestion(YouTubeGate.gate(config, db, q, artist, now, asked.routeWhy), q) ?: return null
+        val videos = said["videos"] as? JsonArray ?: return said
+        return said with obj("videos" to videos.map { v ->
+            val video = v as JsonObject
+            val named = SongNames.videoNames(db, q, orEmpty(video["title"]), orEmpty(video["channel"]), songs)
+            video with obj("names" to named?.let { (artist, title) -> obj("artist" to artist, "title" to title) })
+        })
     }
 
     /** Python's `str(v or "")` of a JSON value: a video's title or channel as _names_json hands it to read_names (the

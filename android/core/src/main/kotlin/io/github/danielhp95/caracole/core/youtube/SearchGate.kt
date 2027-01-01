@@ -6,6 +6,7 @@ import io.github.danielhp95.caracole.core.health.Health
 import io.github.danielhp95.caracole.core.index.Stamps
 import io.github.danielhp95.caracole.core.json.PyJson
 import io.github.danielhp95.caracole.core.keys.Normalize
+import io.github.danielhp95.caracole.core.lacuerda.LaCuerda
 import io.github.danielhp95.caracole.core.lacuerda.internal.pages.PyBits
 import io.github.danielhp95.caracole.core.lyrics.internal.PyValues
 import io.github.danielhp95.caracole.core.py.Py
@@ -14,6 +15,7 @@ import io.github.danielhp95.caracole.core.search.LibraryHit
 import io.github.danielhp95.caracole.core.search.SiteArtist
 import io.github.danielhp95.caracole.core.search.SearchLimits
 import io.github.danielhp95.caracole.core.search.SiteHit
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -29,11 +31,12 @@ import java.time.Instant
  * ([suggestion]); and the failures that pause them ([recordFailure]).
  *
  * A query is its words' key ([queryKey], their names' words in code point order, hyphenated), a pasted video
- * `video_key` + its id ([videoKey]). A search goes none for a query with no word, a sheet already on the screen
- * ([sheetOnScreen]) or YouTube off (the phone's settings' switch, or [gate]'s `routeWhy`, the phone's own reason it
- * can't make a sheet from a video); then the first of: what the search of that key found within `asked_for_days`
- * (kv `youtube-search:<key>`, [searched]: `found`, its video an object, else `none`), `spent` while YouTube cools down
- * or once `searches_per_hour` runs named `youtube-search:…` are in `events` of the last hour ([searchesUsed]),
+ * `video_key` + its id ([videoKey]). A search goes none for a query with no word, one that names an artist rather than
+ * a song ([namesAnArtist]), or YouTube off (the phone's settings' switch, or [gate]'s `routeWhy`, the phone's own
+ * reason it can't make a sheet from a video); then the first of: what the search of that key found within
+ * `asked_for_days` (kv `youtube-search:<key>`, [searched]: `found` with a video of its `videos`, [videosOf], else
+ * `none`), `spent` while YouTube cools down or once `searches_per_hour` runs named `youtube-search:…` are in `events`
+ * of the last hour ([searchesUsed]),
  * `failed` while its own search or `failures_pause` of them failed within `failed_for_seconds` (kv
  * `youtube-search:failed`, [failed]), else `auto`. A video's gate is the same of its key, `off` with its why where
  * YouTube is off.
@@ -96,12 +99,18 @@ object SearchGate {
     }
 
     /** searched: what the search of [key] found when it was made within the 30 days, as json.loads reads it; null
-     * when it wasn't (no record, one that is no object, or one older or of no time). */
+     * when it wasn't (no record, one that is no object or holds no list of `videos`, as those of one video did, or one
+     * older or of no time). */
     fun searched(db: Db, key: String, now: Instant): JsonObject? {
         if (key.isEmpty()) return null
         val said = db.kvGet(text("kv_prefix") + key)?.let { PyJson.loads(it) } as? JsonObject ?: return null
+        if (said["videos"] !is JsonArray) return null
         return if (before(said["at"], Stamps.micros(now) - number("asked_for_days") * DAY_US)) null else said
     }
+
+    /** videos_of: the videos a record ([searched]'s) says were found, in YouTube's order; none for no record. */
+    fun videosOf(said: JsonObject?): List<JsonObject> =
+        (said?.get("videos") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
     /** _failures: the searches that failed within the hour, by key, each its `at` and `error` as str() reads them. */
     private fun failures(db: Db, now: Instant): LinkedHashMap<String, Pair<String, String>> {
@@ -150,18 +159,14 @@ object SearchGate {
     }
 
     /**
-     * gate: what a search of [query] is now, with no request; null when none is for it: no word, a sheet on the
-     * screen already ([onScreen], [sheetOnScreen]'s), YouTube turned off in [cfg], or [routeWhy], the reason this
-     * phone makes no sheet from a video (youtube_fetch.route_problem's, the phone's own). [heldBack], the phone's own:
-     * why none goes by itself now (a metered network), which makes an `auto` gate `off` with that why; what was
-     * searched within the 30 days, or why none goes otherwise, is said as ever.
+     * gate: what a search of [query] is now, with no request; null when none is for it: no word, an [artist]'s name
+     * ([namesAnArtist]'s), YouTube turned off in [cfg], or [routeWhy], the reason this phone makes no sheet from a
+     * video (youtube_fetch.route_problem's, the phone's own). The network has no say: a search goes on any.
      */
-    fun gate(cfg: PhoneConfig, db: Db, query: String, onScreen: Boolean, now: Instant, routeWhy: String? = null,
-             heldBack: String? = null): Gate? {
+    fun gate(cfg: PhoneConfig, db: Db, query: String, artist: Boolean, now: Instant, routeWhy: String? = null): Gate? {
         val key = queryKey(query)
-        if (key.isEmpty() || onScreen || !cfg.provider(provider).enabled || routeWhy != null) return null
-        val gate = gateOf(db, key, now)
-        return if (heldBack != null && gate.state == AUTO) Gate(state(OFF), key, why = heldBack) else gate
+        if (key.isEmpty() || artist || !cfg.provider(provider).enabled || routeWhy != null) return null
+        return gateOf(db, key, now)
     }
 
     /** video_gate: what reading a pasted video's metadata is now, as a search's; `off` where YouTube is turned off
@@ -174,7 +179,7 @@ object SearchGate {
     }
 
     private fun gateOf(db: Db, key: String, now: Instant): Gate {
-        searched(db, key, now)?.let { return Gate(state(if (it["video"] is JsonObject) FOUND else NONE), key, it) }
+        searched(db, key, now)?.let { return Gate(state(if (videosOf(it).isNotEmpty()) FOUND else NONE), key, it) }
         if (Health.isCooling(db, provider, now)) return Gate(state(SPENT), key, why = text("cooling_why"))
         if (searchesUsed(db, now) >= number("searches_per_hour")) {
             return Gate(state(SPENT), key, why = YouTubeData.fillAll(text("spent_why"),
@@ -186,40 +191,40 @@ object SearchGate {
 
     /**
      * suggestion: the gate as /api/search's `youtube` gives it: null, or its `state`, the `query` and its `key`; when
-     * found, the `video` (`id`, `title`, `channel`, `duration`, `url`, and `thumb`: where the phone sends its kept
-     * thumbnail, `thumb_route`, or null); and `why` when there is one.
+     * found, the `videos` (each `id`, `title`, `channel`, `duration`, `url`, and `thumb`: where the phone sends its
+     * kept thumbnail, `thumb_route`, or null); and `why` when there is one.
      */
     fun suggestion(gate: Gate?, query: String): JsonObject? {
         if (gate == null) return null
         val said = linkedMapOf<String, JsonElement>("state" to JsonPrimitive(gate.state), "query" to JsonPrimitive(query),
             "key" to JsonPrimitive(gate.key))
-        val asked = gate.asked
-        if (gate.state == state(FOUND) && asked != null) {
-            val v = asked.getValue("video") as JsonObject
-            fun or(name: String): JsonElement = v[name]?.takeIf { PyValues.truthy(it) } ?: JsonPrimitive("")
-            val thumb = if (PyValues.truthy(asked["thumb"])) {
-                JsonPrimitive(YouTubeData.fillAll(text("thumb_route"), mapOf("id" to (v["id"]?.let { PyBits.str(it) } ?: "None"))))
-            } else JsonNull
-            said["video"] = JsonObject(linkedMapOf("id" to (v["id"] ?: JsonNull), "title" to or("title"),
-                "channel" to or("channel"), "duration" to (v["duration"] ?: JsonNull), "url" to (v["url"] ?: JsonNull),
-                "thumb" to thumb))
-        }
+        if (gate.state == state(FOUND)) said["videos"] = JsonArray(videosOf(gate.asked).map(::offered))
         if (gate.why.isNotEmpty()) said["why"] = JsonPrimitive(gate.why)
         return JsonObject(said)
     }
 
+    /** A found video as [suggestion] offers it. */
+    private fun offered(v: JsonObject): JsonObject {
+        fun or(name: String): JsonElement = v[name]?.takeIf { PyValues.truthy(it) } ?: JsonPrimitive("")
+        val thumb = if (PyValues.truthy(v["thumb"])) {
+            JsonPrimitive(YouTubeData.fillAll(text("thumb_route"), mapOf("id" to (v["id"]?.let { PyBits.str(it) } ?: "None"))))
+        } else JsonNull
+        return JsonObject(linkedMapOf("id" to (v["id"] ?: JsonNull), "title" to or("title"), "channel" to or("channel"),
+            "duration" to (v["duration"] ?: JsonNull), "url" to (v["url"] ?: JsonNull), "thumb" to thumb))
+    }
+
     /**
-     * sheet_on_screen: whether a search's answer has a sheet for the query already, or names an artist rather than a
-     * song, so that no video is suggested: a song of your library scored `strong` or more not by its artist alone, a
-     * song of UG's index or an artist it names whole, an artist LaCuerda's names whole, or a LaCuerda song with chords.
+     * names_an_artist: whether a query's answer reads it as an artist's name, whose songs the sites list, rather than
+     * a song's, so that no video is looked for: never with a song of your library scored `strong` or more not by its
+     * artist alone ([mine]); else UG's [index] leading with an artist, as `strong`; else LaCuerda leading
+     * (LaCuerda.lacuerdaLeads) with no song of its own ([lcSongs]) as `strong` but by its artist.
      */
-    fun sheetOnScreen(mine: List<LibraryHit>, index: IndexFound, lcArtists: List<SiteArtist>, lcSongs: List<SiteHit>): Boolean {
+    fun namesAnArtist(mine: List<LibraryHit>, index: IndexFound, lcArtists: List<SiteArtist>, lcSongs: List<SiteHit>): Boolean {
         val strong = number("strong").toDouble()
-        return mine.any { it.score >= strong && it.via != SearchLimits.VIA_ARTIST } ||
-            index.songs.any { it.score >= strong } ||
-            index.artists.any { it.score >= strong && !it.part } ||
-            lcSongs.any { it.score >= strong && !it.sheet.isNullOrEmpty() } ||
-            lcArtists.any { it.score >= strong && !it.part }
+        if (mine.any { it.score >= strong && it.via != SearchLimits.VIA_ARTIST }) return false
+        if (index.lead == "artist") return index.artists[0].score >= strong
+        return LaCuerda.lacuerdaLeads(index, lcArtists) &&
+            lcSongs.none { it.score >= strong && it.via != SearchLimits.VIA_ARTIST }
     }
 
     /** stamps.before: a stored time older than [cutoff], or missing or unreadable. */

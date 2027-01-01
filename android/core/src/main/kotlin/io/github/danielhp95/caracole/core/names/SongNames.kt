@@ -81,6 +81,22 @@ object SongNames {
         return null
     }
 
+    /**
+     * video_names: the artist and the title a video offered for [query] names ([title], [channel], one of the videos
+     * /api/search's `youtube` lists), once it is picked: the query's own where it says both, its title in the video's
+     * and another song than the video's title reads as; else the video's; null where neither says both. [songs] are
+     * your library's.
+     */
+    fun videoNames(db: Db?, query: String, title: String, channel: String, songs: List<SongRow>): Pair<String, String>? {
+        fun whole(named: Pair<String, String>?) = named?.takeIf { it.first.isNotEmpty() && it.second.isNotEmpty() }
+        val own = readNames(db, title, songs, channel = channel)
+        val typed = whole(readNames(db, query, songs))
+        if (typed != null && Normalize.nameWords(title).containsAll(Normalize.nameWords(typed.second)) &&
+            (own == null || Normalize.identityKey(typed.first, typed.second) != Normalize.identityKey(own.first, own.second))
+        ) return typed
+        return whole(own)
+    }
+
     // --- the text, cleaned ---------------------------------------------------------------------------------------
 
     /** A video's words, no song's: a bracket of them alone goes, and so do they at the title's end. */

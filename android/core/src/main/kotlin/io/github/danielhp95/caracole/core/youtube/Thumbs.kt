@@ -3,6 +3,7 @@ package io.github.danielhp95.caracole.core.youtube
 import io.github.danielhp95.caracole.core.db.Db
 import io.github.danielhp95.caracole.core.http.Client
 import io.github.danielhp95.caracole.core.py.PyRe
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
@@ -67,14 +68,15 @@ class Thumbs(private val cacheRoot: File) {
         return true
     }
 
-    /** fetch_thumbnail's record: the record of [key] (a pasted video's, a query's) said to have [videoId]'s thumbnail
-     * when its video is this one, once [keep] kept it. */
+    /** fetch_thumbnail's record: [videoId], in the record of [key] (a pasted video's, a query's), said to have its
+     * thumbnail (its `thumb`), once [keep] kept it; the other videos as they were. */
     fun note(db: Db, videoId: String, key: String, now: Instant) {
-        val said = SearchGate.searched(db, key, now)
-        val video = said?.get("video") as? JsonObject
-        if (said != null && video != null && video["id"] == JsonPrimitive(videoId)) {
-            db.kvSetJson(SearchGate.kvKey(key), JsonObject(LinkedHashMap(said).apply { put("thumb", JsonPrimitive(true)) }))
+        val said = SearchGate.searched(db, key, now) ?: return
+        val id = JsonPrimitive(videoId)
+        val noted = SearchGate.videosOf(said).map { v ->
+            if (v["id"] == id) JsonObject(LinkedHashMap(v).apply { put("thumb", JsonPrimitive(true)) }) else v
         }
+        db.kvSetJson(SearchGate.kvKey(key), JsonObject(LinkedHashMap(said).apply { put("videos", JsonArray(noted)) }))
     }
 
     companion object {

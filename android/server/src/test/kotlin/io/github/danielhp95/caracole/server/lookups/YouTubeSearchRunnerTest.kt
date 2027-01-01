@@ -51,9 +51,7 @@ import kotlin.test.assertTrue
 
 /** `caracole youtube --search` on the phone: the computer's command replayed (vectors/youtube/search_cmd.jsonl, area
  * `youtube-search`: YouTubeSearchReplay's KDoc says what is compared), a record that strays told, and what only the
- * phone shows: a query searched once in 30 days, the hour's 10, none sent on a metered network (the gate's `off`, and
- * a network that became metered before the run held back), the phone's own errors counted against nothing, and
- * `--search` with `--video` refused. */
+ * phone shows: a query searched once in 30 days, the hour's 20, the phone's own errors counted against nothing, and `--search` with `--video` refused. */
 class YouTubeSearchRunnerTest {
     @get:Rule val tmp = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob())
@@ -68,7 +66,7 @@ class YouTubeSearchRunnerTest {
         val misses = Misses("youtube-search")
         YouTubeSearchReplay.replay(misses)
         misses.assertNone()
-        assertEquals(25, YouTubeSearchReplay.cases().size)
+        assertEquals(32, YouTubeSearchReplay.cases().size)
     }
 
     private fun edited(record: JsonObject, path: List<String>, value: JsonElement): JsonObject {
@@ -86,6 +84,7 @@ class YouTubeSearchRunnerTest {
             "a kv record" to edited(first, listOf("out", "kv"), JsonObject(emptyMap())),
             "an event" to edited(first, listOf("out", "events"), JsonArray(emptyList())),
             "the thumbnail" to edited(first, listOf("out", "thumb"), JsonPrimitive("0")),
+            "every thumbnail" to edited(first, listOf("out", "thumbs"), JsonObject(emptyMap())),
         )
         for ((what, record) in strays) {
             assertTrue(YouTubeSearchReplay.one(record).isNotEmpty(), "a record whose $what strays passed")
@@ -115,7 +114,6 @@ class YouTubeSearchRunnerTest {
         val database = TestDb.fresh(dir).also { opened += it }
         val state = File(dir, "state").apply { mkdirs() }
         val runs = ArrayList<List<String>>()
-        var metered = false
         var answer: () -> Ran = {
             Ran(0, """{"_type": "playlist", "entries": [{"_type": "url", "id": "$id", "title": "Radiohead - Creep", """ +
                 """"channel": "Radiohead", "duration": 239, "url": "https://www.youtube.com/watch?v=$id"}]}""" + "\n", "")
@@ -144,7 +142,7 @@ class YouTubeSearchRunnerTest {
             override val qjs = File("/qjs")
             override val cacheDir = File(state, "cache")
         }
-        val runner = YouTubeSearchRunner(parts, engine, routeWhy = { null }, metered = { metered })
+        val runner = YouTubeSearchRunner(parts, engine, routeWhy = { null })
 
         fun search(query: String, with: CommandRunner = runner, args: List<String> = listOf("youtube", "--search=$query")):
             List<String> {
@@ -156,17 +154,17 @@ class YouTubeSearchRunnerTest {
         fun kv(key: String): String? = database.read { it.kvGet(key) }
     }
 
-    private val searched = "Searched: YouTube's first video for “Radiohead Creep”: Radiohead - Creep (Radiohead), " +
-        "https://www.youtube.com/watch?v=$id."
+    private val found = "Radiohead - Creep (Radiohead), https://www.youtube.com/watch?v=$id"
+    private val searched = "Searched: 1 video on YouTube for “Radiohead Creep”."
 
     /** A query once in 30 days, under any spelling of its words: one yt-dlp run and one image. */
     @Test fun aQueryIsSearchedOnceInThirtyDays() {
         val w = World()
-        assertEquals(listOf(searched), w.search("Radiohead Creep"))
+        assertEquals(listOf(found, searched), w.search("Radiohead Creep"))
         // what it found then, said in the query as typed now
-        assertEquals(listOf(searched.replace("“Radiohead Creep”", "“radiohead CREEP”")), w.search("  radiohead   CREEP "))
+        assertEquals(listOf(found, searched.replace("“Radiohead Creep”", "“radiohead CREEP”")), w.search("  radiohead   CREEP "))
         assertEquals(1, w.runs.size)
-        // Byoutube-3: the run's target is the suggestion's own count (youtube.json's search.results), one of the
+        // Byoutube-3: the run's target is the search's own count (youtube.json's search.results), one of the
         // counts the :youtube service's glue lets through (GlueRefusalTest), never a literal of the runner's.
         val data = YouTubeData.read()
         assertEquals(data.searchTarget("Radiohead Creep", data.suggestResults), w.runs.single().last())
@@ -175,48 +173,19 @@ class YouTubeSearchRunnerTest {
         assertNotNull(w.kv("youtube-search:creep-radiohead"))
     }
 
-    /** The hour's 10 runs named `youtube-search:` (a pasted video's read among them): the eleventh not searched. */
-    @Test fun theHoursTenAreSharedWithThePastedVideosReads() {
+    /** The hour's 20 runs named `youtube-search:` (a pasted video's read among them): the next not searched. */
+    @Test fun theHoursTwentyAreSharedWithThePastedVideosReads() {
         val w = World()
         w.database.writeBlocking { db ->
-            for (n in 0 until 10) {
-                val run = if (n % 2 == 0) "youtube-search:2026-11-27T11:0$n:00Z" else "youtube-search:video:x:$n"
+            for (n in 10 until 30) {
+                val run = if (n % 2 == 0) "youtube-search:2026-11-27T11:$n:00Z" else "youtube-search:video:x:$n"
                 db.execute("INSERT INTO events (run, at, provider, url, status, decision) VALUES (?, ?, 'youtube', 'u', NULL, 'ok')",
-                           run, "2026-11-27T11:5$n:00Z")
+                           run, "2026-11-27T11:$n:00Z")
             }
         }
-        assertEquals(listOf("Not searched: no more YouTube asks this hour (10 spent). Try again later."),
+        assertEquals(listOf("Not searched: no more YouTube asks this hour (20 spent). Try again later."),
                      w.search("Radiohead Creep"))
         assertEquals(0, w.runs.size)
-    }
-
-    /** On a metered network none goes, in the design's words, nothing recorded against the query; what was searched
-     * this month is said all the same. */
-    @Test fun noneOnAMeteredNetwork() {
-        val w = World()
-        w.metered = true
-        assertEquals(listOf("Not searched: waiting for Wi-Fi. Try again later."), w.search("Radiohead Creep"))
-        assertEquals(0, w.runs.size)
-        assertNull(w.kv("youtube-search:creep-radiohead"))
-        assertNull(w.kv("youtube-search:failed"))
-        w.metered = false
-        w.search("Radiohead Creep")
-        w.metered = true
-        assertEquals(listOf(searched), w.search("Radiohead Creep"))
-        assertEquals(1, w.runs.size)
-    }
-
-    /** A network that became metered between the gate and the run: the run held back (the runner's `beforeRun`), said,
-     * counted against neither the query nor the hour. */
-    @Test fun aNetworkThatBecameMeteredBeforeTheRunHoldsItBack() {
-        val w = World()
-        var asked = 0
-        val runner = YouTubeSearchRunner(w.parts, w.engine, routeWhy = { null }, metered = { asked++ > 0 })
-        assertEquals(listOf("Not searched: waiting for Wi-Fi."), w.search("Radiohead Creep", runner))
-        assertEquals(0, w.runs.size)
-        assertNull(w.kv("youtube-search:failed"))
-        assertNull(w.kv("youtube-search:creep-radiohead"))
-        assertEquals(0L, w.database.read { db -> db.one("SELECT COUNT(*) FROM events") { it.long(0) } })
     }
 
     /** yt-dlp out of date and a run never started: said, nothing remembered against the query or the hour. */

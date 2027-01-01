@@ -108,7 +108,7 @@ A for both phone and desktop for the youtube design". B had them over the result
 - **The limits doubled**: 20 searches an hour (10), and 100 runs of yt-dlp a night, or a day on the phone (50), as each
   search on the phone counts among the day's runs and would take them from the sheets it makes by itself. So a night may
   take the audio of up to 50 songs (25).
-- **"If online" is any network**: the phone searched YouTube on Wi-Fi alone until now; a search goes on mobile data too
+- **"If online" is any network**: the phone searched YouTube on Wi-Fi alone until 2027-01-01; a search goes on mobile data too
   (about a quarter of a megabyte). What it *downloads* by itself still waits for Wi-Fi.
 - The rest of the exception stays as AGENTS.md has it: one run of yt-dlp a search (`ytsearch3:`), metadata alone, a
   query once in 30 days, the pauses, one at a time, a block's cooldown, and only where caracole can make a sheet from a

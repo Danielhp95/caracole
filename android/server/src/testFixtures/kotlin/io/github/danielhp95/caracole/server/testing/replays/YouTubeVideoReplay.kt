@@ -59,7 +59,7 @@ import java.util.Base64
  *
  * Compared with Python's: the exit (and an exit 2's words), the lines, the progress events, each yt-dlp run's target,
  * the image host's addresses asked, the kv texts changed, the events (provider, run, url, status, decision), the
- * thumbnail kept after and the providers whose block was told. Apart, as the record says: kv `http:last_request:`
+ * thumbnail kept after (every one kept, where the record has `thumbs`) and the providers whose block was told. Apart, as the record says: kv `http:last_request:`
  * (the phone's runner keeps YouTube's there too) and the events' times. Its `checked_jpeg` records are core's
  * (YouTubeReplay).
  */
@@ -127,12 +127,12 @@ object YouTubeVideoReplay : AreaReplay {
                     ("youtube" to defaults.provider("youtube").copy(delay = 0.0 to 0.0,
                                                                      enabled = kw.getValue("youtube").jsonPrimitive.boolean)) +
                     ("ytimg" to defaults.provider("ytimg").copy(enabled = kw.getValue("ytimg").jsonPrimitive.boolean)))
-                val thumb = kw["thumb"]?.takeIf { it !is JsonNull }?.jsonObject
-                val transport = FakeTransport(if (thumb == null) emptyMap() else mapOf(
+                val transport = FakeTransport(images(listOf(id) + searched(answers), kw["thumb"]).map { (video, answer) ->
                     "GET " + YouTubeData.read().json.getValue("thumb").jsonObject.getValue("url").jsonPrimitive.content
-                        .replace("{id}", id) to HttpAnswer(thumb.getValue("status").jsonPrimitive.int,
+                        .replace("{id}", video) to HttpAnswer(answer.getValue("status").jsonPrimitive.int,
                             listOf("content-type" to "image/jpeg"),
-                            Base64.getDecoder().decode(thumb.getValue("base64").jsonPrimitive.content))))
+                            Base64.getDecoder().decode(answer.getValue("base64").jsonPrimitive.content))
+                }.toMap())
                 val pacing = Pacing(sleep = {}, draws = { low, high -> low + (high - low) * 0.5 },
                                     wallSeconds = { now.epochSecond.toDouble() }, monotonic = { 0.0 }, clock = { now })
                 val alerted = ArrayList<String>()
@@ -191,6 +191,11 @@ object YouTubeVideoReplay : AreaReplay {
                 val kept = thumbs.path(id).takeIf { it.isFile }?.let { JsonPrimitive(AudioSheetReplay.sha256(it.readBytes())) }
                     ?: JsonNull
                 check(kept == want["thumb"]) { "the thumbnail kept $kept, Python's ${want["thumb"]}" }
+                want["thumbs"]?.let { w ->
+                    val all = JsonObject(thumbs.path(id).parentFile.listFiles().orEmpty().filter { it.extension == "jpg" }
+                        .associate { it.nameWithoutExtension to JsonPrimitive(AudioSheetReplay.sha256(it.readBytes())) })
+                    check(all == w) { "the thumbnails kept $all, Python's $w" }
+                }
                 check(JsonArray(alerted.map(::JsonPrimitive)) == want["alerts"]) { "told $alerted's blocks, Python's ${want["alerts"]}" }
             }
         } finally {
@@ -198,6 +203,18 @@ object YouTubeVideoReplay : AreaReplay {
             dir.deleteRecursively()
         }
         return found
+    }
+
+    /** The ids of the videos [answers]' searches find. */
+    private fun searched(answers: JsonObject): List<String> = answers.getValue("searches").jsonObject.values
+        .flatMap { it.jsonObject["entries"]?.jsonArray.orEmpty() }.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.content }
+
+    /** The image host's answers by video id: [thumb] as the record gives it, one answer for every one of [ids], or an
+     * object of them by id; none for none. */
+    private fun images(ids: List<String>, thumb: JsonElement?): Map<String, JsonObject> = when {
+        thumb == null || thumb is JsonNull -> emptyMap()
+        "status" in thumb.jsonObject -> ids.associateWith { thumb.jsonObject }
+        else -> thumb.jsonObject.mapValues { it.value.jsonObject }
     }
 
     /** FakeYtDlp's plan of the video, as `fake.video` makes it of the record's answer: its fields, the channel its

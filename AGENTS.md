@@ -801,9 +801,8 @@ picks one).
     - a query once in 30 days (kv `youtube-search:<key>`, which keeps the videos for the page);
     - at most `SEARCHES_PER_HOUR` (20; 10 until 2027-01-01) an hour (`events`, runs named `youtube-search:`);
     - none while YouTube cools down, none of a query that failed within the hour, none for the hour once three did;
-    - on the phone, on its own records, the first video alone still, only for a query with no sheet on the sites, and
-      none sent by itself on a metered network (the gate's `off`, "waiting for Wi-Fi", the network checked again
-      before the run), until its side follows (the owner's "If online": any network);
+    - on the phone the same, on its own records, on any network (the owner's "If online"; on Wi-Fi alone until
+      2027-01-01): what waits for Wi-Fi is the audio the phone takes by itself (below);
   - or the metadata of a video pasted into that box, the owner's explicit choice of 2026-10-29
     (`caracole youtube --video`, `youtube_search.read_video`):
     - `--skip-download --flat-playlist --dump-single-json` of the video's plain address after `--`, never a download;
@@ -849,7 +848,7 @@ picks one).
 - The phone takes audio by itself ("automatic is okay"; and of its default: "1. yes and allow that setting"): at most
   the provider's budget (100) of yt-dlp runs in any 24 hours, every run of the phone's counted (`DayBudget`: `events`
   and the runs reserved before their gate opens, the bench's too, as one set); only on an unmetered network, checked
-  before each run (`YouTubeSearchRunner.METERED`, "waiting for Wi-Fi", after its pauses too, the song left noted;
+  before each run (`YouTubeSheetRunner.METERED`, "waiting for Wi-Fi", after its pauses too, the song left noted;
   the job then ends, its later stages skipped in those words, no lyrics site asked: `StagedSheet.stopAfter`), and
   while the battery isn't low; only for a song with no sheet at all whose sites were asked (`Due.songs`, and the job
   again as it reads the song at each stage, `YouTubeSheetRunner.HAS_SHEET`); only once the chord models are

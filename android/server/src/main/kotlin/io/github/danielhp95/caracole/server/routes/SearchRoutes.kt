@@ -38,8 +38,9 @@ import java.time.Instant
  *                              (`lacuerda_search`, its gate at [clock]'s time; null with [searchesLacuerda] false),
  *                              the `progression`
  *                              the query types or names (the songs' progressions' records), and YouTube's first
- *                              video for a query with no sheet on the sites (`youtube`, its gate read as [youtube]
- *                              says, null with none: `names` then read with the video's title and channel)
+ *                              videos for a query that names no artist (`youtube`, its gate read as [youtube] says,
+ *                              null with none; each video with its own `names`, and the answer's `names` then read
+ *                              with the first one's title and channel)
  *     GET /api/artist?key=     an artist of the offline index: their songs, most tabbed first, 50 from `offset`, and
  *                              yours by them; `?lacuerda=SLUG`, a LaCuerda artist's songs the
  *                              index holds; `?harptabs=PATH`, a harptabs.com artist's
@@ -61,9 +62,8 @@ class SearchRoutes(val database: Database, val cards: SongCards, val enabled: Se
                    private val ownWords: ((JsonObject, String) -> JsonObject)? = null) : RouteModule {
     /** What /api/search's `youtube` is read with ([youtube]'s, read before the search's own read: no read nested in
      * it; null, none, as `WebApp(searches_youtube=False)`): [routeWhy], why this phone makes no sheet from a video now
-     * (Phone.youtubeProblem), null where it does; [heldBack], the phone's own reason none is sent by itself now (a
-     * metered network: the gate's `off`), null where one may be. */
-    data class YouTubeAsked(val routeWhy: String?, val heldBack: String?)
+     * (Phone.youtubeProblem), null where it does. */
+    data class YouTubeAsked(val routeWhy: String?)
 
     /** The phone's HTTP cache (`stateDir/cache`), which says with no request whether an artist UG's directory names
      * may have their page read now (UgLinks.known); beside the database when none is given (a test's). */

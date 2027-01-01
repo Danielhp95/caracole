@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
 /** YouTube's routes on the phone: caracole serve's answers replayed (vectors/web/youtube_routes.jsonl,
  * YouTubeRoutesReplay), and on the phone whole, as the app assembles it: a form posted without its token or from
  * another site refused, an `/api/` read another site asks refused, and each reason of the design's §5.6 the page and
- * the routes say (a search's suggested video: YouTubeSearchTest). */
+ * the routes say (a search's videos: YouTubeSearchTest). */
 class YouTubeRoutesTest {
     @get:Rule val tmp = TemporaryFolder()
 

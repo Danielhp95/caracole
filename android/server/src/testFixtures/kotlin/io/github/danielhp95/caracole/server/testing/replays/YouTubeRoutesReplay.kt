@@ -129,7 +129,7 @@ object YouTubeRoutesReplay {
             "GET /api/search" -> {
                 val q = r.getValue("q").jsonPrimitive.content
                 val search = SearchRoutes(database, parts.cards, clock = { now },
-                                          youtube = { SearchRoutes.YouTubeAsked(problem, null) })
+                                          youtube = { SearchRoutes.YouTubeAsked(problem) })
                 val target = "/api/search?q=" + URLEncoder.encode(q, Charsets.UTF_8) + "&box=corpus"
                 val route = search.routes.first { it.path == "/api/search" }
                 val answer = route.get!!.answer(TestApp.request("GET", target, emptyMap(), ByteArray(0), TestApp.SECRET))

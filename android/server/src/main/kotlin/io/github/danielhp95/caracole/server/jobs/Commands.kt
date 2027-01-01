@@ -163,7 +163,7 @@ object JobCommands {
     const val LACUERDA_ARTIST = "lacuerda-artist:"  // a LaCuerda artist page's read: the page's slug after it
     const val LACUERDA_SEARCH = "lacuerda-search:"  // a query of LaCuerda's search: the query's key after it
     const val HARPTABS_ARTIST = "harptabs-artist:"  // a harptabs.com artist page's read: the page's path after it
-    const val YOUTUBE_SEARCH = "youtube-search:"  // a video suggested for a search
+    const val YOUTUBE_SEARCH = "youtube-search:"  // YouTube searched for a query, or a pasted video read
     const val UG_LINK = "ug-link:"  // a UG link pasted into the search box read: the page's address after it
     const val YOUTUBE_SHEET = "youtube:"  // a sheet from a YouTube video: the song's identity key after it
     const val TRANSCRIBE = "transcribe:"  // lyrics transcribed from a song's audio: the song's identity key after it
@@ -218,8 +218,8 @@ object JobCommands {
     fun audioRemoveSteps(display: String): List<Command> =
         listOf(Command("Removing the recording", listOf("audio", "--remove", "--song=$display")))
 
-    /** jobs.youtube_search_steps: YouTube's first video for a query, suggested beside the search's results, `caracole
-     * youtube --search=<query> --progress`, one yt-dlp run and its thumbnail. */
+    /** jobs.youtube_search_steps: YouTube's first videos for a query, shown under the search's results, `caracole
+     * youtube --search=<query> --progress`, one yt-dlp run and their thumbnails. */
     fun youtubeSearchSteps(query: String): List<Command> =
         listOf(Command("Searching YouTube", listOf("youtube", "--search=$query", "--progress")))
 

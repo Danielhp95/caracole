@@ -74,7 +74,7 @@ import kotlinx.serialization.json.long
  *   `http:last_request:youtube` written once a run was sent;
  * - gate.jsonl: SearchGate.gate (with its suggestion, /api/search's `youtube`) and videoGate over each scene's kv and
  *   events on a fresh database, YouTube on or off in the phone's settings; recordFailure's kv text byte for byte; and
- *   sheetOnScreen of each record's hits;
+ *   namesAnArtist of each record's hits;
  * - record.jsonl: Records.load of each stored text, then Records.save, its kv text byte for byte;
  * - due.jsonl: Due.songs over each scene's fixture library and overrides (`ignore`, `youtube`, `lacuerda`) at its
  *   `now`, unpaired (`due`) and paired (`paired`), the songs' ids in Python's order;
@@ -363,21 +363,24 @@ object YouTubeReplay : AreaReplay {
         for (r in records("gate")) {
             n++
             when (text(r, "fn")) {
-                "sheet_on_screen" -> {
-                    val got = SearchGate.sheetOnScreen(r.getValue("mine").jsonArray.map {
+                "names_an_artist" -> {
+                    val got = SearchGate.namesAnArtist(r.getValue("mine").jsonArray.map {
                         LibraryHit(SONG, it.jsonArray[0].jsonPrimitive.double, it.jsonArray[1].jsonPrimitive.content)
                     }, IndexFound(
                         artists = r.getValue("artists").jsonArray.map {
-                            ArtistHit("a", "A", it.jsonArray[0].jsonPrimitive.double, 1, 1, part = it.jsonArray[1].jsonPrimitive.boolean)
+                            ArtistHit("a", "A", it.jsonArray[0].jsonPrimitive.double, it.jsonArray[1].jsonPrimitive.int, 1,
+                                      part = it.jsonArray[2].jsonPrimitive.boolean)
                         },
                         songs = r.getValue("songs").jsonArray.map { IndexHit("a", "b", LinkedHashMap(), it.jsonPrimitive.double, "u") },
+                        lead = text(r, "lead"),
                     ), r.getValue("lc_artists").jsonArray.map {
-                        SiteArtist("lacuerda", "A", "a", "u", it.jsonArray[0].jsonPrimitive.double, part = it.jsonArray[1].jsonPrimitive.boolean)
+                        SiteArtist("lacuerda", "A", "a", "u", it.jsonArray[0].jsonPrimitive.double,
+                                   songs = it.jsonArray[1].jsonPrimitive.int, part = it.jsonArray[2].jsonPrimitive.boolean)
                     }, r.getValue("lc_songs").jsonArray.map {
-                        SiteHit("lacuerda", "T", "u", it.jsonArray[0].jsonPrimitive.double, sheet = text0(it.jsonArray[1]))
+                        SiteHit("lacuerda", "T", "u", it.jsonArray[0].jsonPrimitive.double, via = it.jsonArray[1].jsonPrimitive.content)
                     })
-                    val want = r.getValue("on_screen").jsonPrimitive.boolean
-                    misses.check(got == want) { "sheet_on_screen($r) = $got, Python's $want" }
+                    val want = r.getValue("artist").jsonPrimitive.boolean
+                    misses.check(got == want) { "names_an_artist($r) = $got, Python's $want" }
                 }
                 "record_failure" -> PoliteDb.with { db ->
                     for ((k, v) in r.getValue("kv").jsonObject) db.kvSet(k, v.jsonPrimitive.content)
@@ -404,7 +407,7 @@ object YouTubeReplay : AreaReplay {
                     val now = Instant.parse(text(r, "now")!!)
                     val given = text(r, "given")!!
                     val got = if (text(r, "fn") == "gate") {
-                        SearchGate.gate(cfg, db, given, r.getValue("on_screen").jsonPrimitive.boolean, now)
+                        SearchGate.gate(cfg, db, given, r.getValue("artist").jsonPrimitive.boolean, now)
                     } else {
                         SearchGate.videoGate(cfg, db, given, now)
                     }
@@ -486,7 +489,7 @@ object YouTubeReplay : AreaReplay {
         return n
     }
 
-    /** A song of no consequence: sheet_on_screen reads a library hit's score and reading alone. */
+    /** A song of no consequence: names_an_artist reads a library hit's score and reading alone. */
     private val SONG = SongRow(0, "", "", "", emptyList(), null, null, null, "{}", "", null, "wanted", false, null, null,
         null, null, null, "[]", null, false, null, "pending", null, null, null, "")
 }

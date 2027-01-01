@@ -35,7 +35,6 @@ import io.github.danielhp95.caracole.server.http.Route
 import io.github.danielhp95.caracole.server.http.RouteModule
 import io.github.danielhp95.caracole.server.jobs.JobCommands
 import io.github.danielhp95.caracole.server.jobs.Status
-import io.github.danielhp95.caracole.server.lookups.YouTubeSearchRunner
 import io.github.danielhp95.caracole.server.routes.library.Answers
 import io.github.danielhp95.caracole.server.routes.library.SongForm
 import io.github.danielhp95.caracole.server.routes.lookup.LookupForms
@@ -65,11 +64,11 @@ import java.time.Instant
  *     POST /youtube/video   that video read now (`url` or `id`): `caracole youtube --video=<id> --progress` queued under
  *                           `youtube-search:video:<id>`, a job of no song's, when its gate says `auto`; 202 {job, url}
  *                           to the page's script
- *     POST /youtube/search  YouTube's first video for a query (`q`), suggested beside the search's results: `caracole
+ *     POST /youtube/search  YouTube's first videos for a query (`q`), shown under the search's results: `caracole
  *                           youtube --search=<q> --progress` queued under `youtube-search:<key>`, a job of no song's
  *                           (asked again while it waits or runs, that job), when its gate says `auto` (SearchGate.gate,
- *                           its sheet on the screen read as /api/search reads it, never on a metered network: [metered],
- *                           the gate's `off`); 202 {job, url} to the page's script, which follows it, then searches again
+ *                           whether it names an artist read as /api/search reads it), on any network; 202 {job, url}
+ *                           to the page's script, which follows it, then searches again
  *     GET  /youtube/thumb/<id>.jpg
  *                           a kept thumbnail, checked again (Thumbs.read), with a policy that runs nothing; 404 else
  *
@@ -78,17 +77,16 @@ import java.time.Instant
  * video ([problem]: Phone.youtubeProblem, the design's §5.6, 409 "No sheets from YouTube here: …"); a song YouTube
  * isn't for (ignored, audio of its own: an upload of [audio]'s or an `audio_path` that isn't its
  * `youtube:` record's, 409; a human sheet no refusal since 2026-12-04, the auto sheet made beside it); a pasted
- * video read this month (409), off (409), cooling, the hour's 10 spent or failed
- * lately (429); a search of no query or one past 200 characters (400), one with nothing for it (no word, a sheet on
- * the screen, no sheet from a video here: 409), searched this month (409), cooling, spent, failed lately or the network
- * metered (429). The POSTs are form routes, so App's cross-origin check and form token hold; the GET under `/api/` is
+ * video read this month (409), off (409), cooling, the hour's 20 spent or failed
+ * lately (429); a search of no query or one past 200 characters (400), one with nothing for it (no word, an
+ * artist's name, no sheet from a video here: 409), searched this month (409), cooling, spent, or failed
+ * lately (429). The POSTs are form routes, so App's cross-origin check and form token hold; the GET under `/api/` is
  * App's own-page read alone. vectors/web/youtube_routes.jsonl holds them to caracole serve's (WebReplay).
  */
 class YouTubeRoutes(
     val parts: PhoneParts,
     private val audio: AudioStore?,
     private val problem: () -> String?,
-    private val metered: () -> Boolean = { false },
     private val clock: () -> Instant = Instant::now,
 ) : RouteModule {
     override val routes: List<Route> = listOf(
@@ -98,9 +96,9 @@ class YouTubeRoutes(
               get = GetAnswer { request -> pastedVideo(request) }),
         Route("POST", "/youtube/video", "a video pasted into the search box read now (url or id)",
               post = PostAnswer { request, form -> readPastedVideo(request, form) }),
-        Route("POST", "/youtube/search", "YouTube's first video for a query (q), suggested beside the search's results",
+        Route("POST", "/youtube/search", "YouTube's first videos for a query (q), shown under the search's results",
               page = "the library", post = PostAnswer { request, form -> searchYoutube(request, form) }),
-        Route("GET", THUMB, "a pasted or suggested video's thumbnail, as kept", under = true,
+        Route("GET", THUMB, "a pasted or found video's thumbnail, as kept", under = true,
               get = GetAnswer { request -> thumbnail(request) }),
     )
 
@@ -199,7 +197,7 @@ class YouTubeRoutes(
         val answer = parts.database.read { db ->
             val overrides = LookupForms.overrides(db)
             val said = SearchGate.videoGate(config, db, videoId, now, why)
-            val video = said.asked?.get("video") as? JsonObject
+            val video = SearchGate.videosOf(said.asked).firstOrNull()
             var (artist, title) = if (video != null) {
                 SongNames.readNames(db, orEmpty(video["title"]), Songs.list(db), channel = orEmpty(video["channel"]))
                     ?: ("" to "")
@@ -224,7 +222,7 @@ class YouTubeRoutes(
                 "title" to (video["title"]?.takeIf(::truthy) ?: JsonPrimitive("")),
                 "channel" to (video["channel"]?.takeIf(::truthy) ?: JsonPrimitive("")),
                 "duration" to (video["duration"] ?: JsonNull),
-                "thumb" to if (truthy(said.asked?.get("thumb"))) JsonPrimitive("$THUMB$videoId.jpg") else JsonNull,
+                "thumb" to if (truthy(video["thumb"])) JsonPrimitive("$THUMB$videoId.jpg") else JsonNull,
             ))
             out["guess"] = JsonObject(linkedMapOf("artist" to JsonPrimitive(artist), "title" to JsonPrimitive(title)))
             out["song"] = if (song == null) JsonNull else JsonObject(linkedMapOf(
@@ -260,10 +258,10 @@ class YouTubeRoutes(
                                                    "url" to JsonPrimitive("/api/jobs/${job.id}"))), 202)
     }
 
-    // --- a video suggested for a search -------------------------------------------------------------------------
+    // --- the videos shown for a search ---------------------------------------------------------------------------
 
     /** search_youtube (POST /youtube/search): the query's words joined by one space, its gate as /api/search reads
-     * it (its sheet on the screen [onScreen]'s), then the job queued, or refused. */
+     * it (whether it names an artist [namesAnArtist]'s), then the job queued, or refused. */
     private fun searchYoutube(request: Request, form: Map<String, String>): Response {
         val q = Py.split(form["q"].orEmpty()).joinToString(" ")
         if (q.isEmpty() || Py.len(q) > QUERY_LIMIT) {
@@ -272,8 +270,7 @@ class YouTubeRoutes(
         val now = clock()
         val config = parts.config()
         val why = problem()  // read before: no read nested in the one below
-        val held = heldBack()
-        val said = parts.database.read { db -> SearchGate.gate(config, db, q, onScreen(db, q), now, why, held) }
+        val said = parts.database.read { db -> SearchGate.gate(config, db, q, namesAnArtist(db, q), now, why) }
             ?: throw Refused(409, "Not for this", "No YouTube search for this.")
         when (said.state) {
             FOUND, NONE -> throw Refused(409, "Searched already", "Searched already this month.")
@@ -290,17 +287,13 @@ class YouTubeRoutes(
                                                    "url" to JsonPrimitive("/api/jobs/${job.id}"))), 202)
     }
 
-    /** The phone's own reason no search of YouTube is sent by itself now: a metered network ([metered]), in the
-     * runner's words; null where one may be. /api/search's gate reads it too (Phone's `search`). */
-    fun heldBack(): String? = if (metered()) YouTubeSearchRunner.METERED else null
-
-    /** _on_screen: SearchGate.sheetOnScreen for [q], its searches made now as /api/search makes them (your library's
+    /** _names_an_artist: SearchGate.namesAnArtist for [q], its searches made now as /api/search makes them (your library's
      * ten, UG's index while it holds a row, LaCuerda's five songs). */
-    private fun onScreen(db: Db, q: String): Boolean {
+    private fun namesAnArtist(db: Db, q: String): Boolean {
         val index = if ((db.one("SELECT COUNT(*) FROM ug_index") { it.long(0) } ?: 0L) > 0L) Search.findIndex(db, q)
         else IndexFound()
         val (artists, songs) = LaCuerda.searchLacuerda(db, q, songs = 5)
-        return SearchGate.sheetOnScreen(Search.searchLibrary(db, q, 10), index, artists, songs)
+        return SearchGate.namesAnArtist(Search.searchLibrary(db, q, 10), index, artists, songs)
     }
 
     /** song_of_video: the library's song a video is the audio of (its `youtube:` record's), else under `[youtube]`

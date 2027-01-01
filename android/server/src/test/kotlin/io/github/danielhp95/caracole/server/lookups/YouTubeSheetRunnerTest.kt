@@ -1,5 +1,6 @@
 package io.github.danielhp95.caracole.server.lookups
 
+import io.github.danielhp95.caracole.core.config.PhoneConfig
 import io.github.danielhp95.caracole.core.db.Database
 import io.github.danielhp95.caracole.core.health.Health
 import io.github.danielhp95.caracole.core.index.Stamps
@@ -279,7 +280,7 @@ class YouTubeSheetRunnerTest {
         val cases = mapOf<String, (Phone) -> Boolean>(
             "a metered network" to { _ -> true },
             "the day's runs spent" to { p ->
-                p.database.writeBlocking { db -> repeat(60) { DayBudget.reserve(db, java.time.Instant.now()) } }
+                p.database.writeBlocking { db -> repeat(PhoneConfig.DEFAULTS.provider("youtube").budget.toInt()) { DayBudget.reserve(db, java.time.Instant.now()) } }
                 false
             },
             "a cooldown" to { p ->
