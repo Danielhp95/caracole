@@ -16,14 +16,11 @@
 .tn-middle { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; padding: 16px 0; }
 .tn-face { text-align: center; }
 /* The letter stays in the middle whatever stands beside it: a sharp or a flat over the octave's number. Its size is
-   the screen's, so how much larger the app's pinch draws text (--grown: base.css --sp says how a root line tells) is
-   taken off it again. */
+   the screen's, so how much larger the app's pinch draws text, as a root line tells (base.css --sp), is taken off it
+   again (viewer.css's bar says why --line is registered). */
 @property --line { syntax: "<length>"; inherits: true; initial-value: 16px; }
-.tn-note { --size: clamp(4.5rem, min(44vw, 27vh), 13rem); --grown: 1; position: relative; display: inline-block;
-  font-size: calc(var(--size) / var(--grown)); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-@supports (width: calc(1px * tan(atan2(1rlh, 16px)))) {
-  .tn-note { --line: 1rlh; --grown: tan(atan2(var(--line), 16px)); }  /* one length by another: a number */
-}
+.tn-note { --line: 1rlh; zoom: calc(1 / tan(atan2(var(--line), 16px))); position: relative; display: inline-block;
+  font-size: clamp(4.5rem, min(44vw, 27vh), 13rem); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .tn-marks { position: absolute; top: 0; bottom: 0; left: 100%; display: flex; flex-direction: column;
   justify-content: space-between; padding: .28em 0 .3em .1em; font-size: .36em; line-height: 1; letter-spacing: 0;
   text-align: left; }
@@ -68,7 +65,7 @@ html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .t
   .tn-head { padding: 0; }
   .tn-facts { margin-top: 2px; padding-top: 4px; }
   .tn-middle { padding: 2px 0; }
-  .tn-note { --size: clamp(4rem, 22vh, 6rem); }
+  .tn-note { font-size: clamp(4rem, 22vh, 6rem); }
   .tn-words { font-size: 1.15rem; }
   .page.tn .tn-a { padding-top: 6px; }
   .page.tn { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }

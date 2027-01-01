@@ -255,9 +255,8 @@ What a sheet's page is made from, music theory, the bar, the rail, layers and Ba
   player open leaves its place in the history's state (`caracolePlayed`), and the page come back to stands the player
   there, paused (player.js `stand`; test_viewer_player.py).
 - **The bar in larger text**: the app's pinch draws the text alone larger, and the bar's boxes are in pixels, so the
-  word under an icon grows one and a half times at most, and not at all on a phone with Play (viewer.css `--grown`, how
-  much larger it is drawn, by a root line; `--most`). Chromium's `atan2` reads two lengths of unlike units as bare
-  numbers, hence `--line`, registered as a length.
+  word under an icon grows one and a half times at most, and not at all on a phone with Play (viewer.css `.bw`'s zoom:
+  `--grown`, how much larger the text is drawn, as a root line tells, and `--most`).
 - **A chord's card** (page.py `#card`, viewer.js `drawCard`; the owner's pick of 2026-12-01, 6 G): its head (the
   chord, Circle & keyboard an icon, ×); `#alts`, one row of `button.alt`s, the chord as written first (`.written`),
   then each alternative, each a small diagram of its first shape (an instrument's own picture where `drawnBy` gives
