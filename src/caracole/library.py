@@ -69,8 +69,51 @@ def songs_in_folder(conn: sqlite3.Connection, folder: tuple[str, ...]) -> list[S
     return [get_song(conn, r["id"]) for r in rows if song_folder(r["artist"], r["title"]) == tuple(folder)]
 
 
+@dataclass(frozen=True)
+class Staged:
+    """A file's new bytes, on the disk beside it under a temporary name (``stage``) until ``put`` gives them its
+    name."""
+
+    path: Path
+    tmp: Path
+
+    def put(self) -> None:
+        """The file is these bytes, in one rename, which is on the disk once its folder is synced (``sync_folder``)."""
+        try:
+            os.replace(self.tmp, self.path)
+        except BaseException:
+            self.tmp.unlink(missing_ok=True)
+            raise
+
+
+def sync_folder(folder: Path) -> None:
+    """Wait until the renames made in ``folder`` are on the disk. After a pass over many folders it takes a
+    hundredth of a second in all, where syncing each as its file is put there takes some milliseconds a file."""
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def stage(path: Path, data: bytes) -> Staged:
+    """Write ``data`` beside ``path``, under a temporary name, and wait until it is on the disk: what takes time in
+    ``write_atomic``, which a pass that writes many files does for several at once (render.py)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
+    try:
+        with open(tmp, "xb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    return Staged(path, tmp)
+
+
 def write_atomic(path: Path, data: bytes) -> str:
-    """Write through a temporary file and rename; return the SHA-256 of the data.
+    """Write through a temporary file and rename (``stage``, ``put``, ``sync_folder``); return the SHA-256 of the data.
 
     Anyone who can write to the library can plant a symbolic link there, so the
     temporary file gets a random name and is created exclusively (O_EXCL): a
@@ -84,22 +127,8 @@ def write_atomic(path: Path, data: bytes) -> str:
     leaves the old file or the new one, never an empty file that the database,
     committed after, says is kept.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
-    try:
-        with open(tmp, "xb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
-    folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(folder)
-    finally:
-        os.close(folder)
+    stage(path, data).put()
+    sync_folder(path.parent)
     return hashlib.sha256(data).hexdigest()
 
 

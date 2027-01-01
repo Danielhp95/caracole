@@ -774,15 +774,17 @@ def test_a_lookup_waiting_long_keeps_its_ticket_alive(cfg, monkeypatch):
 
 def test_nothing_is_handed_over_when_no_lookup_waits_or_mid_transaction(cfg, conn):
     with exclusive(cfg, "run"):
-        assert not _common.hand_over(cfg, conn)
+        assert not _common.hand_over_due(cfg) and not _common.hand_over(cfg, conn)
         waiting = cfg.state_dir / _common.WAITING_DIR
         waiting.mkdir(parents=True, exist_ok=True)
         (waiting / f"{os.getpid()}.1").write_text("get A - B\n", encoding="utf-8")
+        assert _common.hand_over_due(cfg)
         conn.execute("BEGIN")
         try:
             assert not _common.hand_over(cfg, conn)  # a lookup can't write while this transaction is open
         finally:
             conn.execute("ROLLBACK")
+    assert not _common.hand_over_due(cfg)
     assert _common.hand_over(cfg, conn) is False  # nothing held, nothing to give
 
 

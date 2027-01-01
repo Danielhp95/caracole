@@ -72,7 +72,7 @@ def unit_digest(conn, cfg, song: Song) -> str:
 
 def _no_pdf(*args: Any, **kwargs: Any) -> render._Done:
     """``_render_sheet_pdf`` on the phone: no PDF made, no chordpro run, no record written."""
-    return render._Done("pages")
+    return render._Done("skipped")
 
 
 _PDF_RECORD = re.compile(r"render:\d+")  # kv render:<song id>, a PDF's record (library.write_info reads it)
@@ -91,13 +91,13 @@ def pdfs_off(scripts: dict[int, str | None] | None = None) -> Iterator[None]:
     note = render._note_progressions
     write_viewer = render._write_viewer
 
-    def noting(conn, song, text, key, key_source=None, *, provider=None, auto=False):
-        note(conn, song, text, key, key_source, provider=provider, auto=auto)
+    def noting(turn, text, key, key_source=None, *, provider=None, auto=False):
+        note(turn, text, key, key_source, provider=provider, auto=auto)
         if scripts is not None:
-            scripts[song.id] = written_script(text)
+            scripts[turn.song.id] = written_script(text)
 
-    def unlinked(conn, song, text, page, pdf, **kwargs):
-        return write_viewer(conn, song, text, page, None, **{**kwargs, "twin": None})
+    def unlinked(turn, text, page, pdf, **kwargs):
+        write_viewer(turn, text, page, None, **{**kwargs, "twin": None})
 
     def human_outputs_gone(conn, library_dir, song, folder):
         render._forget_written(conn, song.id, (render.HUMAN_OUTPUTS[0], render.HUMAN_OUTPUTS[2]), folder)

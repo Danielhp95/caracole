@@ -1018,9 +1018,10 @@ def test_the_nightly_render_and_caracole_render_hand_the_lock_over_between_songs
 
     handed, passes = [], []
     monkeypatch.setattr(_common, "hand_over", lambda cfg, conn=None: handed.append(conn is not None) or False)
+    monkeypatch.setattr(_common, "hand_over_due", lambda cfg: "due")
 
     def render_all(conn, cfg, overrides, **kwargs):
-        passes.append(kwargs["between"]())
+        passes.append((kwargs["waiting"](), kwargs["between"]()))
         return RenderStats()
 
     monkeypatch.setattr(caracole.render, "render_all", render_all)
@@ -1036,7 +1037,7 @@ def test_the_nightly_render_and_caracole_render_hand_the_lock_over_between_songs
                       f'library_dir = "{cfg.library_dir}"\n', encoding="utf-8")
     result = CliRunner().invoke(build_app(), ["--config", str(config), "render"])
     assert result.exit_code == 0, result.output
-    assert handed == [True, True] and passes == [False, False]
+    assert handed == [True, True] and passes == [("due", False)] * 2
 
 
 def test_after_a_lookup_went_between_two_songs_the_songbooks_and_the_pages_read_overrides_toml_again(

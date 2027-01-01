@@ -1354,6 +1354,9 @@ prints changes, or when the file is no longer the one caracole wrote. So annotat
 `sheet.pdf`. `--force` makes them all again, or the one song's with `--song`. Meanwhile it says
 which song it is on: `PDFs · 37 of 214 songs · Artist - Title  about 2 min left`.
 
+The PDFs are made one at a time. The viewers of 16 songs or more are made on up to six cores at once,
+with about 200 MB of memory each.
+
 Each UG version kept beside the sheet gets a viewer of its own, `version-<tab>.html`, in the
 version's own key. It gets no `.cho`, no PDF and no Export PDF. To export one, make it the sheet
 first. A song that no longer keeps its human sheet loses the `sheet.cho`, `sheet.pdf` and

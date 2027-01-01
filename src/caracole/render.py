@@ -154,6 +154,12 @@ no sheet there is read through a symbolic link: a link or a FIFO in the place of
 alone: the PDFs are still rendered). chordpro reads the
 PDF's text and writes the PDF in a private directory under the cache
 directory, and the PDF then goes into the song's folder in one rename.
+
+A song's turn (``_Turn``) is begun and finished apart. Begun, it reads the song's files and records, writes its .cho,
+renders its PDFs and asks for its pages, nearly all of a pass's computing, which the pass's workers build
+(page_workers.py); finished, once they are built, it puts each in its place and records it. So a pass over many songs
+has several in hand (``_Hand``), finished one after another in the pass's order, while one thread alone has the
+database and caracole's lock; it has none in hand when it hands the lock over or ends, however it ends.
 """
 
 from __future__ import annotations
@@ -169,6 +175,7 @@ import struct
 import subprocess
 import tempfile
 import unicodedata
+from collections import deque
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
@@ -179,7 +186,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import parse_qsl, quote, unquote
 
-from caracole import pages_design, progressions
+from caracole import page_workers, pages_design, progressions
 from caracole.autochords.merge import AUTO_MARKER, youtube_credit
 from caracole.chordpro import to_chordpro
 from caracole.config import Config
@@ -190,6 +197,7 @@ from caracole.inbox import GAMETAB_FILE, HARMONICA_FILE, HARMONICA_PAGE, Harmoni
 from caracole.library import (
     KeptFile,
     NotRegularFile,
+    Staged,
     holds,
     kept_files,
     open_regular,
@@ -197,12 +205,15 @@ from caracole.library import (
     read_regular,
     safe_name,
     song_dir,
+    stage,
+    sync_folder,
     write_atomic,
     write_info,
 )
 from caracole.keys import SongKey, letter_alone, sheet_capo, sheet_key, sheet_keys
 from caracole.normalize import clean_title
 from caracole.overrides import Overrides, OverridesError, add_version, load_overrides
+from caracole.page_workers import Call, Work, Workers
 from caracole.pdf_fonts import ROLES, PdfFonts, in_folder, metrics
 from caracole.pdf_text import PDF_TEXT_VERSION, STYLE_FILE, pdf_text
 from caracole.progress import Counted, Ticker
@@ -387,19 +398,25 @@ def _chordpro_text(markup: str, *, title: str, artist: str, key: str | None = No
 
 
 def _write_if_changed(path: Path, data: bytes) -> None:
-    """Write ``data`` to ``path`` (``write_atomic``) unless the file holds it already.
+    """Write ``data`` to ``path`` (as ``write_atomic`` does) unless the file holds it already."""
+    if (staged := _stage_if_changed(path, data)) is not None:
+        staged.put()
+
+
+def _stage_if_changed(path: Path, data: bytes) -> Staged | None:
+    """``data`` beside ``path``, to be put there (``library.stage``), or None when the file holds it already.
 
     The old file is read only to compare, never through a link: RenderError when
     something other than a regular file is in its place.
     """
     try:
         if read_regular(path) == data:
-            return
+            return None
     except NotRegularFile as e:
         raise RenderError(f"cannot read {path}: {e}") from e
     except OSError:
         pass
-    write_atomic(path, data)
+    return stage(path, data)
 
 
 @lru_cache(maxsize=1)
@@ -539,7 +556,7 @@ def _font_problem(path: str, size: int, mtime_ns: int) -> str | None:
 
 # --- the library ---------------------------------------------------------------------
 
-Outcome = Literal["rendered", "skipped", "no font", "pages"]  # "pages": the version pages, no PDF
+Outcome = Literal["rendered", "skipped", "no font"]
 
 
 @dataclass
@@ -569,8 +586,10 @@ def render_all(
     force: bool = False,
     now: datetime | None = None,
     between: Callable[[], bool] | None = None,
+    waiting: Callable[[], bool] | None = None,
     song_ids: Collection[int] | None = None,
     on_song: Callable[[int, int, Song], None] | None = None,
+    workers: int | None = None,
 ) -> RenderStats:
     """Write every kept sheet as ChordPro and render it to a PDF in the song's key.
 
@@ -596,11 +615,18 @@ def render_all(
     ``between`` is called between two songs, and between two auto sheets the re-lay lays out again, in no
     transaction: bulk work hands caracole's lock to a waiting lookup there (``_common.hand_over``), as a pass that
     renders many PDFs takes minutes. When it says it did, overrides.toml and each song after are read again, since
-    the lookup may have changed them.
+    the lookup may have changed them. The pass has no song in hand then, as the lookup may change any: so that it
+    needn't wait for its pages between every two songs, ``waiting`` says whether ``between`` would hand the lock over
+    now (``_common.hand_over_due``), and it is called only then.
 
     ``on_song(n, total, song)`` hears each song's turn as it starts, the ``n``-th
     of the ``total`` listed, an ignored one's too: how far the pass is, which
     ``caracole render`` and the run's render step show as it goes (progress.py).
+
+    The songs' pages are built by ``workers`` processes (by default ``page_workers.count``: none for a few songs),
+    several songs in hand at once (``_Hand``), while this thread alone reads and writes the database, renders the
+    PDFs, puts each page in its place and records it, song after song: what is written, recorded, counted and logged
+    is what it is with none.
     """
     from caracole.autochords.sheet_lyrics import lyrics_onto_sheets, relay_onto_sheets
 
@@ -625,20 +651,19 @@ def render_all(
     fonts = _usable_pdf_fonts(cfg)
     overrides = own_versions_upgraded(conn, cfg, overrides)
     songs = list_songs(conn) if song_ids is None else _songs_of(conn, song_ids)
-    for n, (song, overrides) in enumerate(_songs_in_turn(conn, cfg, songs, overrides, between), 1):
-        if on_song is not None:
-            on_song(n, len(songs), song)
-        if song.status == "ignored" or song.key in overrides.ignore:
-            continue
-        try:
-            done = _render_song(
-                conn, cfg, overrides, song, cjk_font=font, fonts=fonts, runner=runner, force=force
-            )
-        except (RenderError, OSError) as e:
-            log.warning("no PDF for %s: %s", song.display, e)
-            tally.failed.append(song.display)
-            continue
-        tally.count(song, done)
+    many = page_workers.count(len(songs)) if workers is None else workers
+    with Workers(many) as builders, _Hand(tally, 2 * many) as hand:
+        for n, (song, overrides) in enumerate(_songs_in_turn(conn, cfg, songs, overrides, between, waiting, hand), 1):
+            if on_song is not None:
+                on_song(n, len(songs), song)
+            if song.status == "ignored" or song.key in overrides.ignore:
+                continue
+            turn = hand.take(_Turn(conn, song, builders))
+            try:
+                _render_song(turn, cfg, overrides, cjk_font=font, fonts=fonts, runner=runner, force=force)
+            except (RenderError, OSError) as e:
+                turn.error = e
+            hand.settle()
     tally.record(conn, font_problem, now=now, names=None if song_ids is None else {s.display for s in songs})
     return stats
 
@@ -658,16 +683,20 @@ def rendering(ticker: Ticker) -> Callable[[int, int, Song], None]:
 
 
 def _songs_in_turn(conn: sqlite3.Connection, cfg: Config, songs: Iterable[Song], overrides: Overrides,
-                   between: Callable[[], bool] | None) -> Iterator[tuple[Song, Overrides]]:
+                   between: Callable[[], bool] | None, waiting: Callable[[], bool] | None,
+                   hand: _Hand) -> Iterator[tuple[Song, Overrides]]:
     """Each of ``songs`` in its turn, with overrides.toml as the pass knows it then. ``between`` is called before
-    each turn but the first, once the one before is over, in no transaction; once it says it handed caracole's lock
+    each turn but the first, where ``waiting`` says so (always, without it), once every turn before is over
+    (``hand`` empty), in no transaction; once it says it handed caracole's lock
     to a lookup, overrides.toml is read again, and so is each song after, as the lookup may have changed them: one
     merged into another meanwhile is passed over."""
     handed = False
     for n, listed in enumerate(songs):
-        if n and between is not None and between():
-            handed = True
-            overrides = _overrides_again(cfg, overrides)
+        if n and between is not None and (waiting is None or waiting()):
+            hand.empty()
+            if between():
+                handed = True
+                overrides = _overrides_again(cfg, overrides)
         song = listed
         if handed:
             try:
@@ -695,15 +724,20 @@ class _Tally:
     failed: list[str] = field(default_factory=list)
     no_font: dict[str, str] = field(default_factory=dict)
 
-    def count(self, song: Song, done: list[_Done]) -> None:
-        """A song's sheets: the PDFs rendered and those up to date, a viewer that failed (the song's a failure,
-        its PDFs counted all the same), and the first letter a sheet waits for a font for."""
-        self.stats.rendered += sum(1 for d in done if d.outcome == "rendered")
-        self.stats.skipped += sum(1 for d in done if d.outcome == "skipped")
-        if any(d.viewer_failed for d in done):
-            self.failed.append(song.display)
-        if missing := next((d.missing for d in done if d.outcome == "no font"), None):
-            self.no_font[song.display] = missing
+    def count(self, turn: _Turn) -> None:
+        """A song's turn, over: its PDFs rendered and those up to date, a viewer that failed (the song's a failure,
+        its PDFs counted all the same), and the first letter a sheet waits for a font for; or the error that cost it
+        its PDFs, logged, and nothing else counted."""
+        if turn.error is not None:
+            log.warning("no PDF for %s: %s", turn.song.display, turn.error)
+            self.failed.append(turn.song.display)
+            return
+        self.stats.rendered += sum(1 for d in turn.done if d.outcome == "rendered")
+        self.stats.skipped += sum(1 for d in turn.done if d.outcome == "skipped")
+        if turn.viewer_failed:
+            self.failed.append(turn.song.display)
+        if missing := next((d.missing for d in turn.done if d.outcome == "no font"), None):
+            self.no_font[turn.song.display] = missing
 
     def record(self, conn: sqlite3.Connection, font_problem: str | None, *, now: datetime | None,
                names: set[str] | None) -> None:
@@ -760,28 +794,192 @@ def _status_after(stored: Any, status: dict[str, Any], names: set[str], font_pro
 
 @dataclass(frozen=True)
 class _Done:
-    """One sheet's pass; for "no font", ``missing`` is its first letter the built-in fonts lack.
-    ``viewer_failed``: its viewer couldn't be built or written (``_write_viewer`` logged why)."""
+    """What came of one sheet's PDF; for "no font", ``missing`` is its first letter the built-in fonts lack."""
 
     outcome: Outcome
     missing: str | None = None
-    viewer_failed: bool = False
+
+
+class _Turn:
+    """One song's turn in a pass: what came of its sheets' PDFs (``done``), the ``error`` that cost it them, if any,
+    and whether a viewer of it couldn't be built or written (``viewer_failed``, its reason logged).
+
+    Its pages are built by the pass's ``workers`` while the pass goes on with the next songs, so what the pass does
+    with a page waits until it is there, and what comes after that page waits with it, in the order it was asked for
+    (``then``): put in its place and recorded as the turn is finished (``finish``), by the pass's own thread, the one
+    that has the database and caracole's lock."""
+
+    def __init__(self, conn: sqlite3.Connection, song: Song, workers: Workers):
+        self.conn, self.song, self.workers = conn, song, workers
+        self.done: list[_Done] = []
+        self.error: RenderError | OSError | None = None
+        self.viewer_failed = False
+        self.folders: set[Path] = set()  # where it put pages
+        self._works: list[Work] = []
+        self._steps: deque[tuple[Callable[[], None], Work | None]] = deque()
+        self._stopped = False
+
+    def begin(self, work: Callable[[Call], Any]) -> Work:
+        """Work for the pass's workers (``Workers.begin``), which the turn's end waits for."""
+        begun = self.workers.begin(work)
+        self._works.append(begun)
+        return begun
+
+    def then(self, step: Callable[[], None], work: Work | None = None) -> None:
+        """Do ``step`` as the turn is finished, after the steps before it; one that waits for what ``work`` gives is
+        left out of a turn stopped before it was there (``stop``)."""
+        self._steps.append((step, work))
+
+    def page(self, path: Path, inputs: str, build: Callable[..., str], *args: Any, **kwargs: Any) -> None:
+        """The page at ``path``, as ``build(*args, **kwargs)`` gives it, from ``inputs`` (``_inputs``): built by a
+        worker, written only when its bytes change, and recorded (``_note_inputs``, ``_note_written``). While the
+        library's pages wait for Redraw, one built from what it was built from before is kept as it is (``_held``).
+
+        A page is an extra: one that can't be built (a bug, with its traceback) or written (a link or a FIFO in its
+        place) is logged as "no viewer for" and fails its song, whose PDFs and other pages go on all the same; the
+        last one written stays."""
+        conn, song = self.conn, self.song
+        if (held := _held(conn, song, path, inputs)) is not None:
+            self.then(lambda: _note_written(conn, song.id, path.name, held))
+            return
+
+        def make(call: Call) -> tuple[bytes, Staged | None, Exception | None]:
+            data = call(build, *args, **kwargs).encode("utf-8")
+            try:
+                return data, _stage_if_changed(path, data), None
+            except (RenderError, OSError) as e:
+                return data, None, e
+
+        made = self.begin(make)
+
+        def keep() -> None:
+            try:
+                data, staged, error = made.result()
+            except Exception:  # a page that can't be built must never cost the PDFs
+                log.warning("no viewer for %s: cannot build %s", song.display, path.name, exc_info=True)
+                self.viewer_failed = True
+                return
+            try:
+                if error is not None:
+                    raise error
+                if staged is not None:
+                    staged.put()
+                    self.folders.add(path.parent)
+            except (RenderError, OSError) as e:
+                log.warning("no viewer for %s: %s", song.display, e)
+                self.viewer_failed = True
+                return
+            _note_inputs(conn, song.id, path.name, inputs)
+            _note_written(conn, song.id, path.name, data)
+
+        self.then(keep, made)
+
+    def ready(self) -> bool:
+        """Whether the turn can be finished with nothing to wait for."""
+        return all(work.done() for work in self._works)
+
+    def finish(self) -> None:
+        """Wait for the turn's pages, then do what waited for them."""
+        for work in self._works:
+            work.wait()
+        while self._steps:
+            step, work = self._steps.popleft()
+            if self._stopped and work is not None and not work.there():
+                continue
+            try:
+                step()
+            except (RenderError, OSError) as e:
+                self.error = self.error or e
+
+    def let_go(self) -> None:
+        """Begin no page of it any more."""
+        self._stopped = True
+        for work in self._works:
+            work.let_go()
+
+    def stop(self) -> None:
+        """Finish it as its pass is stopped: the pages that are there are put in their place, the others left as they
+        were, so that what is recorded is what the folder holds."""
+        try:
+            self.finish()
+        except Exception:  # what stopped the pass is what its caller hears
+            log.warning("%s: what was written isn't all recorded", self.song.display, exc_info=True)
+
+
+class _Hand:
+    """The songs a pass has in hand: each one's turn (``_Turn``), in the pass's order, finished in that order as soon
+    as its pages are there, and counted then (``tally``); ``most`` at a time, so with 0 each before the next. As a
+    context manager, none is left in hand: the pass over, or stopped (an interrupt, a bug).
+
+    The folders its pages went into are synced together, once none is in hand (``library.sync_folder``). A power cut
+    before that may leave a page as it was beside the record of the new one: caracole serves no page but the one it
+    recorded, and the next render writes it again."""
+
+    def __init__(self, tally: _Tally, most: int):
+        self._tally, self._most = tally, most
+        self._turns: deque[_Turn] = deque()
+        self._folders: set[Path] = set()
+
+    def take(self, turn: _Turn) -> _Turn:
+        """``turn``, in hand from before it starts, so that whatever stops it finds it."""
+        self._turns.append(turn)
+        return turn
+
+    def settle(self) -> None:
+        """Finish the turns that are ready, and those past ``most``."""
+        while self._turns and (len(self._turns) > self._most or self._turns[0].ready()):
+            self._finish_first()
+
+    def empty(self) -> None:
+        """Finish every turn, and wait until their pages are on the disk."""
+        while self._turns:
+            self._finish_first()
+        self._sync()
+
+    def _finish_first(self) -> None:
+        turn = self._turns[0]
+        turn.finish()
+        self._turns.popleft()
+        self._folders |= turn.folders
+        self._tally.count(turn)
+
+    def _sync(self) -> None:
+        for folder in self._folders:
+            try:
+                sync_folder(folder)
+            except OSError as e:  # gone since, say: what is there is what is there
+                log.warning("cannot sync %s: %s", folder, e)
+        self._folders.clear()
+
+    def __enter__(self) -> _Hand:
+        return self
+
+    def __exit__(self, kind: type[BaseException] | None, *_: Any) -> None:
+        try:
+            if kind is None:
+                self.empty()
+        finally:  # stopped: none left, otherwise
+            for turn in self._turns:
+                turn.let_go()
+            for turn in self._turns:
+                turn.stop()
+                self._folders |= turn.folders
+            self._sync()
 
 
 def _render_song(
-    conn: sqlite3.Connection,
+    turn: _Turn,
     cfg: Config,
     overrides: Overrides,
-    song: Song,
     *,
     cjk_font: Path | None,
     runner: Runner,
     force: bool,
     fonts: PdfFonts | None = None,
-) -> list[_Done]:
-    """Render every sheet the song keeps, the human one first, after the pages of the versions kept beside
-    it, then the pages of its harmonica tabs: theirs are the first ``_Done("pages")`` and the last, so a song that
-    keeps no sheet has those alone.
+) -> None:
+    """Render every sheet the song of ``turn`` keeps, the human one first, after the pages of the versions kept beside
+    it, then the pages of its harmonica tabs: each PDF now (what came of it goes in ``turn.done``), its pages as the
+    turn is finished.
 
     ``cjk_font`` is a usable font or None, and ``fonts`` the PDF fonts (``_pdf_fonts``) or None. The auto sheet is kept, and so
     rendered, until the fetch steps retire it for a complete human sheet; its
@@ -802,6 +1000,7 @@ def _render_song(
     Its timed lyrics (``_timed_lyrics``), read once, go to every viewer of its sheets and of its versions, each of
     which matches them to its own lines (``build_viewer``'s ``timed``, viewer/sung.py).
     """
+    conn, song, done = turn.conn, turn.song, turn.done
     files = {f.name: f for f in kept_files(conn, song.id)}
     human, auto = files.get(HUMAN_SHEET), files.get(AUTO_SHEET)
     folder = song_dir(cfg.library_dir, song)
@@ -820,7 +1019,7 @@ def _render_song(
     kinds = _kinds_data(conn, song, files, tabs)
     # Its timed lyrics, which each of its viewers matches to its own sheet's lines (viewer/sung.py)
     timed = _timed_lyrics(song)
-    done: list[_Done] = [_render_versions(conn, cfg, song, files, versions, listed, guitar, kinds, timed)]
+    _render_versions(turn, cfg, files, versions, listed, guitar, kinds, timed)
     human_key, auto_key = sheet_keys(conn, cfg.library_dir, song) if human or auto else (None, None)
     chosen = next((v.tab_id for v in versions if v.chosen), None)
     primary: list[tuple[str, tuple[str | None, str | None]]] = []  # the sheet the harmonica tabs' pages read
@@ -842,7 +1041,7 @@ def _render_song(
             played = replace(played, at={}, alt={})
         # An auto sheet from YouTube: its viewer draws the video (its data's) in place of the credit's line
         video = _video_data(cfg.cache_dir, sheet.video) if sheet.video is not None else None
-        own, twin = _render_sheet(conn, cfg, song, folder, kept, text, state_key, played,
+        own, twin = _render_sheet(turn, cfg, folder, kept, text, state_key, played,
                                   start=export_query(played) if song.key in overrides.version else None,
                                   cjk_font=cjk_font, fonts=fonts, runner=runner, force=force, key=mine,
                                   export=not beside,
@@ -879,9 +1078,8 @@ def _render_song(
             _remake_exports(conn, cfg, overrides, song, cjk_font=cjk_font, fonts=fonts, runner=runner, force=force)
     finally:  # the tabs' pages, whatever came of the sheet's PDF: with the sheet's text read, if it was
         back = HUMAN_OUTPUTS[2] if human is not None else AUTO_OUTPUTS[2] if auto is not None else None
-        done.append(_render_harmonica(conn, cfg, overrides, song, folder, tabs, files, primary[0] if primary else None,
-                                      back, listed, kinds))
-    return done
+        _render_harmonica(turn, cfg, overrides, folder, tabs, files, primary[0] if primary else None, back, listed,
+                          kinds)
 
 
 def _timed_lyrics(song: Song) -> tuple[tuple[float, str], ...]:
@@ -991,57 +1189,53 @@ def _on_page(listed: dict[str, Any] | None, tab: str | None) -> dict[str, Any] |
     return {**listed, "list": [{**v, "this": tab is not None and v["tab"] == tab} for v in listed["list"]]}
 
 
-def _render_versions(conn: sqlite3.Connection, cfg: Config, song: Song, files: Mapping[str, KeptFile],
+def _render_versions(turn: _Turn, cfg: Config, files: Mapping[str, KeptFile],
                      versions: list[SheetVersion], listed: dict[str, Any] | None,
                      guitar: tuple[str, ...] = (), kinds: Mapping[str, Any] | None = None,
-                     timed: tuple[tuple[float, str], ...] = ()) -> _Done:
+                     timed: tuple[tuple[float, str], ...] = ()) -> None:
     """Write a viewer page for each version kept beside the sheet, ``version-<tab>.html`` (its ``page``),
     from its ``version-<tab>.json`` as the sheet's is from sheet.json, and no ChordPro file or PDF. It offers
     no export: an export is made from the sheet ``export_viewer`` names, so this page's would be the one's PDF.
     Each page starts as the version is written, in its own key (``keys.sheet_key``), names what else the song keeps
     as the sheet's viewer does (``kinds``, ``_kinds_data``), lights its own lines by the song's ``timed`` lyrics
-    (``_timed_lyrics``), and is recorded (``_note_written``) and written only when its bytes change.
+    (``_timed_lyrics``), and is written and recorded as every page is (``_Turn.page``).
 
     The page of a version no longer kept (the fetch let it go) goes while it still holds what caracole wrote
     (``_forget_written``): one changed since, on a synced device, stays, and is forgotten. A page that can't
     be made (its JSON unreadable, a bug) is logged as "no viewer for" and fails the song, as a sheet's viewer
     does; the last one written stays."""
+    conn, song = turn.conn, turn.song
     folder = song_dir(cfg.library_dir, song)
     pages = {v.page: v for v in versions if v.page == version_names(v.tab_id)[2]}  # kept, and not the one
-    ok = True
-    for page, v in pages.items():
-        ok = _render_version(conn, cfg, song, folder, files, v, _on_page(listed, v.tab_id), guitar, kinds,
-                             timed) and ok
+    for v in pages.values():
+        _render_version(turn, cfg, folder, files, v, _on_page(listed, v.tab_id), guitar, kinds, timed)
     left = tuple(name for name in _written(conn, song.id) if tab_of(name) is not None and name not in pages)
     _forget_written(conn, song.id, left, folder)
-    return _Done("pages", viewer_failed=not ok)
 
 
-def _render_version(conn: sqlite3.Connection, cfg: Config, song: Song, folder: Path, files: Mapping[str, KeptFile],
+def _render_version(turn: _Turn, cfg: Config, folder: Path, files: Mapping[str, KeptFile],
                     v: SheetVersion, listed: dict[str, Any] | None, guitar: tuple[str, ...] = (),
-                    kinds: Mapping[str, Any] | None = None, timed: tuple[tuple[float, str], ...] = ()) -> bool:
-    """Write the kept version ``v``'s viewer page; False, logged, when it can't be made or written."""
+                    kinds: Mapping[str, Any] | None = None, timed: tuple[tuple[float, str], ...] = ()) -> None:
+    """Write the kept version ``v``'s viewer page; the song's failure, logged, when it can't be made or written."""
+    song = turn.song
     _, doc, page = version_names(v.tab_id)
     kept = files.get(doc)
     if kept is None:
         log.warning("no viewer for %s: %s isn't kept", song.display, doc)
-        return False
-    raw = get_version(conn, kept.version_id).raw
+        turn.viewer_failed = True
+        return
+    raw = get_version(turn.conn, kept.version_id).raw
     try:
         sheet = _ug_sheet(cfg.library_dir / kept.path, raw)
     except RenderError as e:
         log.warning("no viewer for %s: %s", song.display, e)
-        return False
+        turn.viewer_failed = True
+        return
     found = sheet_key(raw, sheet.markup, sheet.capo)
     text = _chordpro_text(sheet.markup, title=clean_title(song.title), artist=song.artist,
                           key=sheet.key, capo=sheet.capo)
-    data = _write_viewer(conn, song, text, folder / page, None, key=(found.key, found.source) if found else (None, None),
-                         transpose=0, start=None, export=False, versions=listed, kinds=kinds, guitar=guitar,
-                         timed=timed)
-    if data is None:
-        return False
-    _note_written(conn, song.id, page, data)
-    return True
+    _write_viewer(turn, text, folder / page, None, key=(found.key, found.source) if found else (None, None),
+                  transpose=0, start=None, export=False, versions=listed, kinds=kinds, guitar=guitar, timed=timed)
 
 
 # --- the harmonica tabs kept: a page each --------------------------------------------
@@ -1080,10 +1274,10 @@ def _harmonica_pin(overrides: Overrides, song: Song, tab: HarmonicaFile) -> str 
     return overrides.harmonica.get(song.key, {}).get(tab.name)
 
 
-def _render_harmonica(conn: sqlite3.Connection, cfg: Config, overrides: Overrides, song: Song, folder: Path,
+def _render_harmonica(turn: _Turn, cfg: Config, overrides: Overrides, folder: Path,
                       tabs: list[HarmonicaFile], files: Mapping[str, KeptFile],
                       sheet: tuple[str, tuple[str | None, str | None]] | None, back: str | None,
-                      listed: dict[str, Any] | None = None, kinds: Mapping[str, Any] | None = None) -> _Done:
+                      listed: dict[str, Any] | None = None, kinds: Mapping[str, Any] | None = None) -> None:
     """Write a page for each harmonica tab the song keeps (harptabs_fetch.py), ``harmonica-N.html`` beside its
     ``harmonica-N.txt`` (viewer/harptab_page.py), from the tab's text and what its version says of it (its page, its
     key, its harp, its difficulty, its views, its rating), read as overrides.toml's ``[harmonica]`` has it, else as
@@ -1091,15 +1285,15 @@ def _render_harmonica(conn: sqlite3.Connection, cfg: Config, overrides: Override
     keys.py found it: the human one, else the auto one), for the harp that plays with the record. ``back`` names the
     song's sheet viewer, which its ‹ opens (named Chord sheet). Its version line names the song's UG chords versions
     (``listed``, ``_versions_data``, none of them the page's: ``_on_page`` with no tab) and what else it keeps
-    (``kinds``, ``_kinds_data``), as its sheet's viewer does. Each page is recorded (``_note_written``) and written
-    only when its bytes change, and kept as it is while the library's pages wait for Redraw (``_held``).
+    (``kinds``, ``_kinds_data``), as its sheet's viewer does. Each page is written and recorded as every page is
+    (``_Turn.page``).
 
     The page of a tab no longer kept, or whose text is no longer in the folder (deleted on a synced device), goes
     while it still holds what caracole wrote (``_forget_written``). A page that can't be made or written (its text
     read through a link, a bug) is logged as "no viewer for" and fails the song, as a sheet's viewer does; the last
     one written stays."""
+    conn, song = turn.conn, turn.song
     cho, (key, key_source) = sheet if sheet is not None else (None, (None, None))
-    ok = True
     pages: set[str] = set()
     for tab in tabs:
         kept = files.get(tab.name)
@@ -1112,7 +1306,7 @@ def _render_harmonica(conn: sqlite3.Connection, cfg: Config, overrides: Override
         except OSError as e:
             log.warning("no viewer for %s: cannot read %s: %s", song.display, tab.name, e)
             pages.add(tab.page)
-            ok = False
+            turn.viewer_failed = True
             continue
         pages.add(tab.page)
         version = get_version(conn, kept.version_id)
@@ -1121,28 +1315,9 @@ def _render_harmonica(conn: sqlite3.Connection, cfg: Config, overrides: Override
                  "page_key": tab.key, "harp": tab.harp, "pin": _harmonica_pin(overrides, song, tab), "facts": raw,
                  "cho": cho, "key": key, "key_source": key_source, "back": back, "versions": _on_page(listed, None),
                  "kinds": kinds}
-        inputs = _inputs(text, given)
-        if (held := _held(conn, song, folder / tab.page, inputs)) is not None:
-            _note_written(conn, song.id, tab.page, held)
-            continue
-        try:
-            html = build_harmonica_viewer(text, **given)
-        except Exception:  # a tab the page can't read must never cost the song's other pages
-            log.warning("no viewer for %s: cannot build %s", song.display, tab.page, exc_info=True)
-            ok = False
-            continue
-        data = html.encode("utf-8")
-        try:
-            _write_if_changed(folder / tab.page, data)
-        except (RenderError, OSError) as e:
-            log.warning("no viewer for %s: %s", song.display, e)
-            ok = False
-            continue
-        _note_written(conn, song.id, tab.page, data)
-        _note_inputs(conn, song.id, tab.page, inputs)
+        turn.page(folder / tab.page, _inputs(text, given), build_harmonica_viewer, text, **given)
     left = tuple(name for name in _written(conn, song.id) if HARMONICA_PAGE.fullmatch(name) and name not in pages)
     _forget_written(conn, song.id, left, folder)
-    return _Done("pages", viewer_failed=not ok)
 
 
 # --- an export: the sheet's PDF in another version ------------------------------------
@@ -1665,9 +1840,8 @@ def _delete_as_written(library_dir: Path, song: Song, name: str, sha256: Any, si
 
 
 def _render_sheet(
-    conn: sqlite3.Connection,
+    turn: _Turn,
     cfg: Config,
-    song: Song,
     folder: Path,
     kept: KeptFile,
     text: str,
@@ -1713,26 +1887,23 @@ def _render_sheet(
 
     The PDF, the viewer and the records of the .cho are made from the text written, never read
     back: a synced device may write there a moment later."""
+    conn, song = turn.conn, turn.song
     stem = Path(kept.name).stem
     cho = folder / f"{stem}.cho"
     data = text.encode("utf-8")
     _write_if_changed(cho, data)
-    _note_written(conn, song.id, cho.name, data)
+    turn.then(lambda: _note_written(conn, song.id, cho.name, data))  # after the versions' pages, as they are recorded
     if primary:
         human = kept.name == HUMAN_SHEET
-        _note_progressions(conn, song, viewer_text or text, *key, provider=get_version(conn, kept.version_id).provider if human else None,
-                           auto=not human)
+        _note_progressions(turn, viewer_text or text, *key, auto=not human,
+                           provider=get_version(conn, kept.version_id).provider if human else None)
     pdf = folder / f"{stem}.pdf"
     twin = folder / TRADITIONAL_PDFS[kept.name]
 
-    def viewer() -> bool:
-        page = folder / f"{stem}.html"
-        data = _write_viewer(conn, song, viewer_text or text, page, pdf, key=key, transpose=version.t, start=start,
-                             export=export, versions=versions, kinds=kinds, guitar=guitar, harmonica=harmonica,
-                             twin=twin, video=video, timed=timed, heard=heard, shift=shift, model=model)
-        if data is not None:
-            _note_written(conn, song.id, page.name, data)
-        return data is not None
+    def viewer() -> None:
+        _write_viewer(turn, viewer_text or text, folder / f"{stem}.html", pdf, key=key, transpose=version.t,
+                      start=start, export=export, versions=versions, kinds=kinds, guitar=guitar, harmonica=harmonica,
+                      twin=twin, video=video, timed=timed, heard=heard, shift=shift, model=model)
 
     try:
         done = _render_sheet_pdf(conn, cfg, song, text, pdf, state_key, on_the_guitar(version), key=key,
@@ -1742,7 +1913,8 @@ def _render_sheet(
     except RenderError:
         viewer()  # the PDF's error is the song's; the viewer's own, if any, is logged
         raise
-    return (done if viewer() else replace(done, viewer_failed=True)), traditional
+    viewer()
+    return done, traditional
 
 
 def _render_traditional(conn: sqlite3.Connection, cfg: Config, song: Song, text: str, twin: Path, state_key: str,
@@ -1775,19 +1947,25 @@ def _drop_traditional(conn: sqlite3.Connection, folder: Path, key: str,
     kv_delete(conn, key)
 
 
-def _note_progressions(conn: sqlite3.Connection, song: Song, text: str, key: str | None,
-                       key_source: str | None = None, *, provider: str | None = None, auto: bool = False) -> None:
+def _note_progressions(turn: _Turn, text: str, key: str | None, key_source: str | None = None, *,
+                       provider: str | None = None, auto: bool = False) -> None:
     """Record what the sheet ``text`` (the text its page is drawn from, so that each section's part is the page's)
     plays, in its key (``key``, from ``key_source``), for finding the song by its
-    progressions (``progressions.record``), with the human sheet's ``provider`` (None for the auto one, ``auto``,
-    whose record says it was heard). An extra,
+    progressions (``progressions.sheet_progressions``, read by a worker; ``progressions.record``), with the human
+    sheet's ``provider`` (None for the auto one, ``auto``, whose record says it was heard). An extra,
     as the viewer is: a sheet its code can't read leaves no record, logged with its traceback, and costs the song
     nothing else."""
-    try:
-        progressions.record(conn, song.id, text, key, key_source, provider, auto=auto)
-    except Exception:  # a bug in the theory must never cost the PDFs
-        log.warning("no progressions for %s", song.display, exc_info=True)
-        progressions.forget(conn, song.id)
+    conn, song = turn.conn, turn.song
+    read = turn.begin(lambda call: call(progressions.sheet_progressions, text, key, key_source, provider, auto=auto))
+
+    def note() -> None:
+        try:
+            progressions.record(conn, song.id, read.result())
+        except Exception:  # a bug in the theory must never cost the PDFs
+            log.warning("no progressions for %s", song.display, exc_info=True)
+            progressions.forget(conn, song.id)
+
+    turn.then(note, read)
 
 
 def _render_sheet_pdf(
@@ -1897,16 +2075,16 @@ def _printed(text: str, *, key: str | None, capo: int | None, key_source: str | 
     return _as_latin(pdf_text(text, key=viewer_key(text, key, key_source), capo=capo, fonts=fonts))
 
 
-def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, pdf: Path | None, *,
+def _write_viewer(turn: _Turn, text: str, page: Path, pdf: Path | None, *,
                   key: tuple[str | None, str | None],
                   transpose: int, start: str | None, export: bool = True,
                   versions: dict[str, Any] | None = None, kinds: Mapping[str, Any] | None = None,
                   guitar: tuple[str, ...] = (), harmonica: tuple[Mapping[str, Any], ...] = (),
                   twin: Path | None = None, video: Mapping[str, Any] | None = None,
                   timed: tuple[tuple[float, str], ...] = (), heard: Heard | None = None,
-                  shift: float = 0.0, model: str | None = None) -> bytes | None:
-    """Write the sheet's viewer (``viewer.build_viewer``) beside its PDF, linking the PDF when
-    there is one (a version page has none: ``pdf`` None), and return the page's bytes. It starts where the
+                  shift: float = 0.0, model: str | None = None) -> None:
+    """Write the sheet's viewer (``viewer.build_viewer``, as every page is written: ``_Turn.page``) beside its PDF,
+    linking the PDF when there is one (a version page has none: ``pdf`` None). It starts where the
     PDF is: at ``transpose``, in the song's own version (``start``) when it has one, and takes the sheet's
     key (``keys.sheet_keys``) when it has one; with ``export``, it offers Export PDF of this version;
     ``versions`` lists the song's versions, ``kinds`` what else it keeps to play from (``_kinds_data``), and
@@ -1918,36 +2096,14 @@ def _write_viewer(conn: sqlite3.Connection, song: Song, text: str, page: Path, p
     what was heard in an auto sheet's audio, and ``shift``, its lyrics' shift, which it plays the chords along with the
     song by (``build_viewer``'s); ``model``, the model that heard an auto sheet's chords, which it names among
     its head's facts. None of the three is in the inputs a page is held by (``_inputs``): what was heard, and by which
-    model, is what the sheet's text was laid out from, which changes with it.
-    A viewer that hasn't changed isn't written again, nor, while the library's pages are in an older design than
-    this caracole draws (``pages_design.pending``), one built from what it was built from before (``_held``).
-
-    The viewer is an extra: None, logged as "no viewer for", when it can't be built (a bug,
-    with its traceback) or written (a link or a FIFO in its place), and the song's PDFs and
-    its other sheet go on all the same.
-    """
+    model, is what the sheet's text was laid out from, which changes with it."""
     linked = pdf.name if pdf is not None and pdf.is_file() and not pdf.is_symlink() else None
     traditional = twin.name if linked and twin is not None and twin.is_file() and not twin.is_symlink() else None
     inputs = _inputs(text, key, transpose, start, linked, export, versions, guitar, harmonica, traditional, video,
                      kinds, timed)
-    if (kept := _held(conn, song, page, inputs)) is not None:
-        return kept
-    try:
-        html = build_viewer(text, key=key[0], key_source=key[1], transpose=transpose, start=start, pdf=linked,
-                            export=export, versions=versions, guitar=guitar, harmonica=harmonica,
-                            pdf_traditional=traditional, video=video, kinds=kinds, timed=timed, heard=heard,
-                            shift=shift, model=model)
-    except Exception:  # a sheet the viewer can't read must never cost the PDFs
-        log.warning("no viewer for %s: cannot build %s", song.display, page.name, exc_info=True)
-        return None
-    data = html.encode("utf-8")
-    try:
-        _write_if_changed(page, data)
-    except (RenderError, OSError) as e:
-        log.warning("no viewer for %s: %s", song.display, e)
-        return None
-    _note_inputs(conn, song.id, page.name, inputs)
-    return data
+    turn.page(page, inputs, build_viewer, text, key=key[0], key_source=key[1], transpose=transpose, start=start,
+              pdf=linked, export=export, versions=versions, guitar=guitar, harmonica=harmonica,
+              pdf_traditional=traditional, video=video, kinds=kinds, timed=timed, heard=heard, shift=shift, model=model)
 
 
 def _inputs(*parts: Any) -> str:

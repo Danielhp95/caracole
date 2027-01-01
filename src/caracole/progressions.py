@@ -268,12 +268,9 @@ def section_tonic(numerals: list[str]) -> list[str] | None:
     return None if not at else numerals[at:] + numerals[:at]
 
 
-def record(conn: sqlite3.Connection, song_id: int, cho: str, key: str | None, key_source: str | None = None,
-           provider: str | None = None, *, auto: bool = False) -> None:
-    """Keep what the song's sheet ``cho`` plays (``sheet_progressions``), in the key ``key`` (from ``key_source``),
-    from ``provider`` (``auto``: an auto sheet's, heard), in kv ``render:progressions:<song id>``, written only when it
-    changed; a sheet that plays nothing leaves no record."""
-    found = sheet_progressions(cho, key, key_source, provider, auto=auto)
+def record(conn: sqlite3.Connection, song_id: int, found: dict[str, Any] | None) -> None:
+    """Keep what the song's sheet plays (``sheet_progressions``) in kv ``render:progressions:<song id>``, written only
+    when it changed; a sheet that plays nothing (None) leaves no record."""
     if found is None:
         forget(conn, song_id)
     elif kv_get_json(conn, f"{KV}{song_id}") != found:
