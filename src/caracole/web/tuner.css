@@ -15,9 +15,15 @@
 .tn-facts b { color: var(--text); font-weight: 500; }
 .tn-middle { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; padding: 16px 0; }
 .tn-face { text-align: center; }
-/* The letter stays in the middle whatever stands beside it: a sharp or a flat over the octave's number. */
-.tn-note { position: relative; display: inline-block; font-size: clamp(4.5rem, min(44vw, 27vh), 13rem);
-  font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+/* The letter stays in the middle whatever stands beside it: a sharp or a flat over the octave's number. Its size is
+   the screen's, so how much larger the app's pinch draws text (--grown: base.css --sp says how a root line tells) is
+   taken off it again. */
+@property --line { syntax: "<length>"; inherits: true; initial-value: 16px; }
+.tn-note { --size: clamp(4.5rem, min(44vw, 27vh), 13rem); --grown: 1; position: relative; display: inline-block;
+  font-size: calc(var(--size) / var(--grown)); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+@supports (width: calc(1px * tan(atan2(1rlh, 16px)))) {
+  .tn-note { --line: 1rlh; --grown: tan(atan2(var(--line), 16px)); }  /* one length by another: a number */
+}
 .tn-marks { position: absolute; top: 0; bottom: 0; left: 100%; display: flex; flex-direction: column;
   justify-content: space-between; padding: .28em 0 .3em .1em; font-size: .36em; line-height: 1; letter-spacing: 0;
   text-align: left; }
@@ -43,6 +49,7 @@ html:is([data-tuner="low"], [data-tuner="near"], [data-tuner="high"], [data-tune
 html[data-tuner="tuned"] :is(.tn-note, #octave, .tn-words) { color: var(--found); }
 html[data-tuner="tuned"] .tn-hand::before { background: var(--found); }
 html[data-tuner="tuned"] .tn-box { border-color: var(--found); background: var(--found-bg); }
+@media (forced-colors: active) { .tn-hand::before { background: CanvasText; } }
 html[data-tuner="last"] :is(.tn-note, .tn-hand, .tn-words, .tn-cents) { opacity: .45; }
 html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) #letter { color: var(--border-strong);
   font-weight: 300; }
@@ -61,18 +68,18 @@ html:is([data-tuner="starting"], [data-tuner="waiting"], [data-tuner="dumb"]) .t
   .tn-head { padding: 0; }
   .tn-facts { margin-top: 2px; padding-top: 4px; }
   .tn-middle { padding: 2px 0; }
-  .tn-note { font-size: clamp(4rem, 22vh, 6rem); }
+  .tn-note { --size: clamp(4rem, 22vh, 6rem); }
   .tn-words { font-size: 1.15rem; }
   .page.tn .tn-a { padding-top: 6px; }
   .page.tn { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }
 /* The Concert A: the viewer's Settings row, its name at the left and a stepper at the right. */
-.tn-a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0 0;
-  border-top: 1px solid var(--border); }
+.tn-a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 12px 0 0; border-top: 1px solid var(--border); }
 .tn-step { display: flex; align-items: stretch; border: 1px solid var(--border-strong); border-radius: var(--radius-b); }
 .tn-step button { width: 48px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-b-in); background: none;
   color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
-.tn-step output { display: flex; align-items: center; justify-content: center; min-width: 76px;
+.tn-step output { display: flex; align-items: center; justify-content: center; min-width: 76px; padding: 0 8px;
   border-inline: 1px solid var(--border); font-weight: 650; font-variant-numeric: tabular-nums; }
 .tn-step button[aria-disabled="true"] { color: var(--muted); cursor: default; }
 .tn-step button:focus-visible { outline-offset: -3px; }

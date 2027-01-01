@@ -29,7 +29,8 @@
   const tuning = (asked.get("tuning") || "").slice(0, 60);
   put("tuning-now", tuning);
   $("tuning").hidden = !tuning;
-  const NAMES = (/[A-G]b/.test(tuning) ? "C Db D Eb E F Gb G Ab A Bb B" : "C C# D D# E F F# G G# A A# B").split(" ");
+  const flats = /[A-G]b|\b[a-g]b\b/.test(tuning) || /half[- ]step down/i.test(tuning);
+  const NAMES = (flats ? "C Db D Eb E F Gb G Ab A Bb B" : "C C# D D# E F F# G G# A A# B").split(" ");
 
   // The ‹: back in the history, where the sheet is as it was left, when it was opened from one in this tab; else the
   // sheet's address, or the library. A Back that takes the page nowhere within LEAVE ms follows the link.
@@ -42,12 +43,13 @@
       return null;
     }
   })();
+  const plain = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
   const back = $("back");
   if (from) back.href = from;
   let leaving = false, going = false;
   const goes = () => { going = true; };
   back.addEventListener("click", (e) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!plain(e)) return;
     if (leaving) {
       e.preventDefault();  // pressed again on the way
       return;
@@ -134,9 +136,10 @@
     else show(null, state);
   };
   const tell = (now) => {
-    const off = { low: "too low", high: "too high", tuned: "in tune" }[root.dataset.tuner];
-    const text = $("note").textContent + ", " + off;
-    if (!off || now - told < TOLD || $("said").textContent === text) return;
+    const state = root.dataset.tuner;
+    const off = { low: "too low", high: "too high", tuned: "in tune" }[state];
+    const text = off ? $("note").textContent + ", " + off : state === "dumb" ? WORDS.dumb : "";
+    if (!text || now - told < TOLD || $("said").textContent === text) return;
     told = now;
     put("said", text);
   };
@@ -147,6 +150,7 @@
   const QUIET = 120000;  // ms without a note, and it stops listening
   const HELD = 1500;  // ms the sound doesn't run: the browser wants a press first
   const DUMB = 3000;  // ms of not the faintest sound
+  const ASKING = 1000;  // ms for a microphone allowed before to open: any longer, and the browser is asking
   const RUMBLE = 30;  // hertz: what is lower is no note
   const AS_IT_IS = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const WHY = { NotAllowedError: "refused", SecurityError: "refused", NotFoundError: "none" };
@@ -213,6 +217,7 @@
     mic.ran = mic.sounded = mic.noted = performance.now();
     mic.timer = setInterval(hear, EVERY);
     say("waiting");
+    put("said", WORDS.waiting);
     if (navigator.wakeLock) {
       navigator.wakeLock.request("screen").then((lock) => {
         if (mic === mine) mic.lock = lock;
@@ -226,7 +231,9 @@
     pending = true;
     again = false;
     say("starting");
-    const slow = setTimeout(() => say("asking"), 400);  // allowed before, it opens sooner
+    const slow = setTimeout(() => {  // allowed before, it opens sooner
+      if (mine === turn) say("asking");
+    }, ASKING);
     let stream = null, failed = "";
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: AS_IT_IS });
@@ -275,6 +282,11 @@
     const here = document.createElement("a");
     here.href = `http://127.0.0.1${location.port && ":" + location.port}/tuner${location.hash}`;
     here.textContent = here.host + "/tuner";
+    here.addEventListener("click", (e) => {
+      if (!plain(e)) return;
+      e.preventDefault();
+      location.replace(here.href);  // in this page's place, so that its ‹ is at the sheet
+    });
     $("message").append(here, ".");
   } else if (document.visibilityState === "hidden") {
     say("starting");

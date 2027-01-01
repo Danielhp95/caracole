@@ -6,7 +6,7 @@ import threading
 from urllib.parse import urlencode
 
 import pytest
-from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError
+from helpers.browser import CHROMIUM_MARKS, Browser, BrowserError, no_lookups
 from helpers.tuner import ARGS, state, tuner
 
 from caracole.web.app import WebApp
@@ -17,11 +17,12 @@ from caracole.web.server import make_server
 pytestmark = CHROMIUM_MARKS
 
 SHEET = "/Traditional/Greensleeves/sheet.html#key=2&inst=ukulele"
+BY_NAME = "laptop.test"  # the computer by its name, over http: an address no browser trusts
 
 
 @pytest.fixture
 def base(cfg):
-    app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1"), csrf="tok")
+    app = WebApp(cfg, JobQueue(lambda args, emit: 0), allowed=allowed_hosts("127.0.0.1", extra=[BY_NAME]), csrf="tok")
     server = make_server(app, "127.0.0.1", 0)
     threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     yield f"http://127.0.0.1:{server.server_address[1]}"
@@ -32,7 +33,7 @@ def base(cfg):
 @pytest.fixture
 def page(tmp_path):
     try:
-        browser = Browser(tmp_path / "chrome", args=ARGS)
+        browser = Browser(tmp_path / "chrome", args=(*ARGS, no_lookups([BY_NAME])))
     except BrowserError as e:
         pytest.skip(f"chromium couldn't run: {e}")
     yield browser
@@ -51,6 +52,12 @@ def note(page):
 
 def cents(page):
     return int(page.js("document.getElementById('cents').textContent").replace("−", "-").split()[0])
+
+
+def told(page):
+    """Whether a screen reader is told the very words shown under the scale."""
+    return page.wait("document.getElementById('words').textContent.length > 0 &&"
+                     " document.getElementById('said').textContent === document.getElementById('words').textContent")
 
 
 def hash_of(**asked):
@@ -101,8 +108,15 @@ def test_a_microphone_that_gives_no_sound_at_all_is_told_from_a_quiet_room(page,
     assert becomes(page, "tuned") is True
     page.js("mic.loud.gain.value = 0; 0")
     assert becomes(page, "dumb") is True
+    assert told(page) is True
     page.js("mic.loud.gain.value = 0.1; 0")
     assert becomes(page, "tuned") is True
+
+
+def test_a_screen_reader_hears_that_it_listens(page, base):
+    tuner(page, base + "/tuner", "mic.hertz = 4;")  # no note, but not silent either
+    assert becomes(page, "waiting") is True
+    assert told(page) is True
 
 
 @pytest.mark.parametrize("rate", [16000, 96000])
@@ -152,8 +166,9 @@ def test_the_sheets_tuning_is_shown_as_its_words_alone(page, base):
 def test_notes_are_named_as_the_sheets_tuning_names_them(page, base):
     tuner(page, base + "/tuner" + hash_of(tuning="Eb Ab Db Gb Bb Eb"), "mic.hertz = 77.78;")
     assert becomes(page, "tuned") is True and note(page) == "Eb2"
-    page.open(base + "/tuner?another" + hash_of(tuning="Drop D"))
-    assert becomes(page, "tuned") is True and note(page) == "D#2"
+    for i, (tuning, name) in enumerate([("Drop D", "D#2"), ("EADGBE", "D#2"), ("half step down", "Eb2"), ("eb standard", "Eb2")]):
+        page.open(f"{base}/tuner?{i}" + hash_of(tuning=tuning))
+        assert becomes(page, "tuned") is True and note(page) == name, tuning
 
 
 @pytest.mark.parametrize("asked, leads", [
@@ -196,13 +211,23 @@ def test_a_microphone_it_cant_have_is_said_and_asked_for_again_by_listen(page, b
 
 
 def test_at_an_address_browsers_dont_trust_it_says_so_and_asks_for_nothing(page, base):
-    # Over http from another device: no secure context, and no navigator.mediaDevices at all.
-    tuner(page, base + "/tuner", """Object.defineProperty(window, "isSecureContext", { get: () => false });
-      Object.defineProperty(navigator, "mediaDevices", { get: () => undefined });""")
+    tuner(page, base.replace("127.0.0.1", BY_NAME) + "/tuner#tuning=DADGAD")
+    assert page.js("[window.isSecureContext, navigator.mediaDevices === undefined]") == [False, True]
     assert becomes(page, "insecure") is True
-    assert page.js("mic.asked") == 0
+    assert page.js("document.getElementById('listen').checkVisibility()") is False
     here = page.js("[...document.querySelectorAll('#message a')].map((a) => a.href)")
-    assert here == [f"http://127.0.0.1:{base.rsplit(':', 1)[1]}/tuner"]
+    assert here == [base + "/tuner#tuning=DADGAD"]
+
+
+def test_from_the_safe_address_it_gives_back_is_at_the_sheet(page, base):
+    tuner(page, base.replace("127.0.0.1", BY_NAME) + "/search?q=before")
+    page.leave(f"location.assign('/tuner' + {hash_of(**{'from': '/search?q=elsewhere'})!r})")
+    assert becomes(page, "insecure") is True
+    page.click("#message a")
+    assert page.wait("location.hostname === '127.0.0.1' && document.readyState === 'complete'")
+    assert becomes(page, "tuned") is True
+    page.click("#back")
+    assert page.wait("location.search === '?q=before' && document.readyState === 'complete'"), page.js("location.href")
 
 
 def test_a_browser_that_wants_a_press_first_gets_one(page, base):
@@ -254,6 +279,17 @@ def test_a_microphone_allowed_once_you_have_gone_is_closed_at_once(page, base, l
     assert page.wait("mic.most === 1 && mic.open === 0")
     page.js("shown(true); 0")
     assert becomes(page, "tuned") is True and page.js("mic.open") == 1
+
+
+def test_a_question_never_answered_says_nothing_over_a_tuner_that_hears(page, base):
+    tuner(page, base + "/tuner", "mic.hold = true;")
+    assert page.wait("mic.asked === 1")
+    page.js("""dispatchEvent(new PageTransitionEvent('pagehide'));
+      mic.hold = false;
+      dispatchEvent(new PageTransitionEvent('pageshow')); 0""")
+    assert becomes(page, "tuned") is True
+    page.js("new Promise((done) => setTimeout(done, 1500))")
+    assert state(page) == "tuned" and page.js("document.getElementById('face').checkVisibility()") is True
 
 
 def test_a_refusal_is_not_asked_again_by_the_page_itself(page, base):
