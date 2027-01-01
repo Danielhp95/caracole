@@ -273,11 +273,11 @@ object Theory {
         return named
     }
 
+    private val scales = ConcurrentHashMap<Key, Set<Int>>()
+
     /** The key's pitch classes. */
-    fun scale(key: Key): Set<Int> {
-        val out = java.util.TreeSet<Int>()
-        for (i in scaleSteps(key.mode)) out += Math.floorMod(key.tonic + i, 12)
-        return Collections.unmodifiableSet(out)
+    fun scale(key: Key): Set<Int> = scales.getOrPut(key) {
+        Chord.frozen(scaleSteps(key.mode).map { Math.floorMod(key.tonic + it, 12) })
     }
 
     /**

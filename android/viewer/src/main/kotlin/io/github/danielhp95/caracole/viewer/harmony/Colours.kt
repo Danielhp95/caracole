@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * viewer/colours.py, function for function: a section's harmonic colours (the Mixolydian ♭VII, the double plagal, the
@@ -81,10 +82,12 @@ object Colours {
 
     private fun strict(rule: Rule): Boolean = rule.kind in STRICT_KINDS || (rule.kind == "loop" && rule.needs == "key")
 
-    private fun want(text: String, strict: Boolean = false): Want {
-        if (text.endsWith("/*")) return Want(NO_TOKEN, false, false, text.substring(0, text.length - 2))
+    private val wants = ConcurrentHashMap<Pair<String, Boolean>, Want>()  // the rules' numerals, a few dozen
+
+    private fun want(text: String, strict: Boolean = false): Want = wants.getOrPut(text to strict) {
+        if (text.endsWith("/*")) return@getOrPut Want(NO_TOKEN, false, false, text.substring(0, text.length - 2))
         val rest = PyRe.match(HarmonyData.numeral, text)?.groupValues?.get(3) ?: ""
-        return Want(HarmonyProgressions.token(text), "°" in rest, rest == "7", null, strict)
+        Want(HarmonyProgressions.token(text), "°" in rest, rest == "7", null, strict)
     }
 
     /** _parts: a numeral's accidental, roman, extension and slashes; none for a text that is no numeral. */
@@ -146,9 +149,10 @@ object Colours {
 
     /** _Section: each chord held (the numerals written for it), its token and first numeral's index, whether it is
      * played round, its mode, and each numeral's bass. */
-    private class Section(val groups: List<List<String>>, val tokens: List<Pair<Int, String>>, val firsts: List<Int>,
-                          val cyclic: Boolean, val mode: String, val bass: List<Long?>) {
-        fun sequence(): Int = if (cyclic) HarmonyProgressions.closed(tokens).size else tokens.size
+    private data class Section(val groups: List<List<String>>, val tokens: List<Pair<Int, String>>, val firsts: List<Int>,
+                               val cyclic: Boolean, val mode: String, val bass: List<Long?>) {
+        /** How many chords the runs are read on: the cycle's when played round, else every chord held. */
+        val sequence: Int = if (cyclic) HarmonyProgressions.closed(tokens).size else tokens.size
     }
 
     private fun section(texts: List<String>, cyclic: Boolean, mode: String, bass: List<Long?>): Section {
@@ -163,7 +167,7 @@ object Colours {
     /** _runs: every run of [k] chords held whose j-th chord fits, as the set of its chords; one across the seam of a
      * section played round only with [seam]. */
     private fun runs(sec: Section, k: Int, seam: Boolean = true, fits: (Int, Int) -> Boolean): List<Set<Int>> {
-        val m = sec.sequence()
+        val m = sec.sequence
         if (k < 1 || k > m) return emptyList()
         val starts = if (sec.cyclic && seam) 0 until m else 0 until m - k + 1
         val found = starts.filter { s -> (0 until k).all { j -> fits(j, (s + j) % m) } }
@@ -177,7 +181,7 @@ object Colours {
 
     /** _positional: where a loop, run, pair or falls rule matches, as sets of the section's chords held. */
     private fun positional(rule: Rule, sec: Section): List<Set<Int>> {
-        val m = sec.sequence()
+        val m = sec.sequence
         val found = ArrayList<Set<Int>>()
         val t = sec.tokens
         if (rule.kind == "loop") {
@@ -230,7 +234,7 @@ object Colours {
     /** _pairs: how often the section plays the two chords of [alt] one after the other (across the seam when round). */
     private fun pairs(sec: Section, alt: String): Int {
         val (a, b) = alt.split(" ").map { want(it) }
-        val m = sec.sequence()
+        val m = sec.sequence
         val ends = if (sec.cyclic) 0 until m else 0 until m - 1
         return ends.count { i ->
             m >= 2 && fit(sec.groups[i], sec.tokens[i], a) && fit(sec.groups[(i + 1) % m], sec.tokens[(i + 1) % m], b)
@@ -355,6 +359,22 @@ object Colours {
         }
         for ((i, sec) in read.withIndex()) {
             if (sec == null || played.getValue(loops[i].first) < 2) continue
+            for (id in heardIn(sec, uncertain, auto, ireal)) {
+                out[i].add(if (id == "flat-seven") (if (withV) "flat-seven/borrowed" else "flat-seven/mixolydian") else id)
+            }
+        }
+        return out
+    }
+
+    /** What [heardIn] is asked: a section, and its record's doubt, its audio and its chart. */
+    private data class Asked(val section: Section, val uncertain: Boolean, val auto: Boolean, val ireal: Boolean)
+
+    private val heard = Kept<Asked, List<String>>(4096)
+
+    /** _heard_in: the ids of the colours a section has by itself, in COLOURS' order: a song's verses have the same
+     * ones. */
+    private fun heardIn(sec: Section, uncertain: Boolean, auto: Boolean, ireal: Boolean): List<String> =
+        heard.getOrPut(Asked(sec, uncertain, auto, ireal)) {
             val rules = COLOURS.filter { r ->
                 modeFits(r, sec.mode) && !(r.needs == "key" && uncertain) &&
                     !(auto && (r.needs == "bass" || r.needs == "extension")) && !(ireal && r.id !in JAZZ)
@@ -368,16 +388,13 @@ object Colours {
                     found[rule.id] = emptyList()
                 }
             }
-            for (rule in rules) {
-                val runs = found[rule.id] ?: continue
-                if (runs.isNotEmpty() && runs.all { run ->
-                        found.any { (other, theirs) ->
-                            other != rule.id && theirs.any { longer -> longer.size > run.size && longer.containsAll(run) }
-                        }
-                    }) continue
-                out[i].add(if (rule.id == "flat-seven") (if (withV) "flat-seven/borrowed" else "flat-seven/mixolydian") else rule.id)
+            rules.map { it.id }.filter { id ->
+                val runs = found[id]
+                runs != null && !(runs.isNotEmpty() && runs.all { run ->
+                    found.any { (other, theirs) ->
+                        other != id && theirs.any { longer -> longer.size > run.size && longer.containsAll(run) }
+                    }
+                })
             }
         }
-        return out
-    }
 }

@@ -7,6 +7,7 @@ import io.github.danielhp95.caracole.core.py.PyUnicode
 import io.github.danielhp95.caracole.viewer.theory.Chord
 import io.github.danielhp95.caracole.viewer.theory.Key
 import io.github.danielhp95.caracole.viewer.theory.Theory
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * harmony.py's chord half, line for line: how a chord is read in its key (`_read`: in it, secondary, a secondary
@@ -87,20 +88,26 @@ internal object HarmonyChords {
         return 3 in iv && 6 in iv && 4 !in iv && 7 !in iv
     }
 
-    /** _holds: every note of the chord is in the key; in a minor key a chord on the fifth or seventh degree may raise
-     * the sixth and seventh, and one on the tonic the seventh (i(maj7)). */
-    fun holds(key: Key, chord: Chord): Boolean {
-        var notes: Set<Int> = Theory.scale(key)
+    private val noteSets = ConcurrentHashMap<Key, List<Set<Int>>>()
+
+    /** _notes: the notes a chord in the key may play, by the chord's root (a pitch class): the scale's; in a minor key a
+     * chord on the fifth or seventh degree may raise the sixth and seventh, and one on the tonic the seventh
+     * (i(maj7)). */
+    private fun notes(key: Key): List<Set<Int>> = noteSets.getOrPut(key) {
+        val own = Theory.scale(key)
+        val found = MutableList(12) { own }
         if (key.mode == "aeolian") {
-            val degree = Math.floorMod(chord.root - key.tonic, 12)
-            if (degree == 7 || degree == 11) {
-                notes = notes + setOf(Math.floorMod(key.tonic + 9, 12), Math.floorMod(key.tonic + 11, 12))
-            } else if (degree == 0) {
-                notes = notes + Math.floorMod(key.tonic + 11, 12)
-            }
+            val seventh = Math.floorMod(key.tonic + 11, 12)
+            val raised = own + setOf(Math.floorMod(key.tonic + 9, 12), seventh)
+            found[key.tonic] = own + seventh
+            found[Math.floorMod(key.tonic + 7, 12)] = raised
+            found[seventh] = raised
         }
-        return notes.containsAll(chord.pitchClasses)
+        found
     }
+
+    /** _holds: every note of the chord is in the key ([notes]). */
+    fun holds(key: Key, chord: Chord): Boolean = notes(key)[chord.root].containsAll(chord.pitchClasses)
 
     /** _borrows: the modes a key borrows from, the first asked first. */
     fun borrows(key: Key): List<String> {
@@ -305,6 +312,14 @@ internal object HarmonyChords {
         }
         return way + ordinal(int(label.trimStart('♭', '♯')))
     }
+
+    private val headings = Kept<Chord, Chord>(4096)
+
+    /** heading: what a chord's reading asks of the one it goes to, as a chord: its root, and whether it is a dominant
+     * seventh ([reading]). Read with it in the place of the chord itself, a chord reads the same, and its kept answers
+     * serve every chord that heads the same way: G going to C, to Cmaj7 or to C/E. */
+    fun heading(chord: Chord?): Chord? =
+        chord?.let { headings.getOrPut(it) { Chord(it.root, if (dominantSeventh(it)) "7" else "") } }
 
     /** _goes_to: the chord each one goes to, the next on another root (D D7 G: both D chords go to G). */
     fun goesTo(chords: List<Chord>): List<Chord?> {

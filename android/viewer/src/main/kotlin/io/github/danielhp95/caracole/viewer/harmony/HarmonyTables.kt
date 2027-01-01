@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * viewer/harmony_tables.py: what harmony.py says of a sheet, as the tables a viewer's data carries (page.py `_data`),
@@ -31,9 +32,44 @@ object HarmonyTables {
     val SHIFTS: IntRange = 0 until 12
 
     /** shifted: [chord] [s] semitones up. */
-    fun shifted(chord: Chord?, s: Int): Chord? {
-        if (chord == null || s == 0) return chord
-        return chord.copy(root = Math.floorMod(chord.root + s, 12), bass = chord.bass?.let { Math.floorMod(it + s, 12) })
+    fun shifted(chord: Chord?, s: Int): Chord? = chord?.let { shifts(it)[Math.floorMod(s, 12)] }
+
+    private val shifts = Kept<Chord, List<Chord>>(4096)
+
+    /** _shifts: the chord on each transposition ([SHIFTS]), itself first. */
+    private fun shifts(chord: Chord): List<Chord> = shifts.getOrPut(chord) {
+        SHIFTS.map { s ->
+            if (s == 0) chord
+            else chord.copy(root = Math.floorMod(chord.root + s, 12), bass = chord.bass?.let { Math.floorMod(it + s, 12) })
+        }
+    }
+
+    /** A key on each transposition ([SHIFTS]), and how each names every pitch class (Theory.spelling): harmony_tables.py's
+     * `_keys` and `_spelled`; with no key, on none. */
+    private class Shown(key: Key?) {
+        val keys: List<Key?> = SHIFTS.map { s -> key?.let { Key(Math.floorMod(it.tonic + s, 12), it.mode) } }
+        val names: List<List<String>> = keys.map(Theory::spelling)
+    }
+
+    private val noKey = Shown(null)
+    private val shownIn = ConcurrentHashMap<Key, Shown>()
+
+    private fun shown(key: Key?): Shown = if (key == null) noKey else shownIn.getOrPut(key) { Shown(key) }
+
+    private val names = Kept<Pair<Chord, Key?>, List<String>>(8192)
+
+    /** _names: a chord of [key]'s name on each transposition, as the page writes it ([pageName]). */
+    private fun names(chord: Chord, key: Key?): List<String> = names.getOrPut(chord to key) {
+        shown(key).names.mapIndexed { s, spelled -> pageName(chord, spelled, s) }
+    }
+
+    private val notes = Kept<Pair<Chord, Key?>, JsonPrimitive>(8192)
+
+    /** _tones: the chord's notes, their intervals and their pitch classes, as `tones` gives them. */
+    private fun notes(chord: Chord, key: Key?): JsonPrimitive = notes.getOrPut(chord to key) {
+        val found = HarmonyChords.chordTones(chord, key)
+        JsonPrimitive(listOf(found.joinToString(" ") { it.first }, found.joinToString(" ") { it.second },
+                             found.joinToString(" ") { pitchClass(it.first).toString() }).joinToString("|"))
     }
 
     /** pitch_class: the pitch class of a note as harmony.chord_tones spells it: its letter's, and a semitone for each
@@ -81,7 +117,8 @@ object HarmonyTables {
     fun textOf(texts: List<String>, key: Key): JsonElement {
         if (texts.all { it == texts[0] }) return JsonPrimitive(texts[0])
         val parts = parts(texts[0])
-        if (SHIFTS.all { s -> fill(parts, Theory.spelling(Key(Math.floorMod(key.tonic + s, 12), key.mode)), s) == texts[s] }) {
+        val spelled = shown(key).names
+        if (SHIFTS.all { s -> fill(parts, spelled[s], s) == texts[s] }) {
             return JsonArray(parts.map { if (it is Int) JsonPrimitive(it) else JsonPrimitive(it as String) })
         }
         return JsonObject(mapOf("by" to JsonArray(texts.map(::JsonPrimitive))))
@@ -105,21 +142,18 @@ object HarmonyTables {
                alts: Map<String, List<List<Chord>>>): JsonObject {
         val tones = LinkedHashMap<String, JsonElement>()
 
-        fun addTones(chord: Chord?, modeKey: Key?) {
-            if (chord == null) return
-            for (s in SHIFTS) {
-                val shown = modeKey?.let { Key(Math.floorMod(it.tonic + s, 12), it.mode) }
-                val name = pageName(chord, Theory.spelling(shown), s)
-                if (name !in tones) {
-                    val found = HarmonyChords.chordTones(shifted(chord, s)!!, shown)
-                    tones[name] = JsonPrimitive(listOf(found.joinToString(" ") { it.first }, found.joinToString(" ") { it.second },
-                                                       found.joinToString(" ") { pitchClass(it.first).toString() }).joinToString("|"))
+        fun addTones(named: List<Chord?>, modeKey: Key?) {
+            val keys = shown(modeKey).keys
+            for (chord in LinkedHashSet(named)) {  // each once: a chord's names and notes are the same wherever it is
+                if (chord == null) continue
+                for ((s, name) in names(chord, modeKey).withIndex()) {
+                    if (name !in tones) tones[name] = notes(shifted(chord, s)!!, keys[s])
                 }
             }
         }
 
         if (key == null) {
-            for (chord in chords) addTones(chord, null)
+            addTones(chords, null)
             return JsonObject(mapOf("tones" to JsonObject(tones)))
         }
         val members = listOf("numerals", "families", "relations", "explains", "places", "altNumerals", "solo", "altSolo",
@@ -129,21 +163,23 @@ object HarmonyTables {
         val scales = LinkedHashMap<String, JsonElement>()
         val sections = places.map { it.second }.filter { it >= 0 }.toSortedSet().toList()
 
-        fun solo(chord: Chord, modeKey: Key): Int {
+        val solos = HashMap<Pair<Chord, String>, Int>()  // each chord's scale in a mode, by its index in [words]
+
+        fun solo(chord: Chord, modeKey: Key): Int = solos.getOrPut(chord to modeKey.mode) {
             val name = HarmonyChords.soloScale(chord, modeKey).first
             val space = name.indexOf(' ')
             if (space < 0) throw IndexOutOfBoundsException("a scale's name with no word after its root: $name")
             val word = name.substring(space + 1)
             if (word !in words) words.add(word)
+            val shown = shown(modeKey)
             for (s in SHIFTS) {
-                val shown = Key(Math.floorMod(modeKey.tonic + s, 12), modeKey.mode)
-                val full = Theory.spelling(shown)[Math.floorMod(chord.root + s, 12)] + " " + word
+                val full = shown.names[s][Math.floorMod(chord.root + s, 12)] + " " + word
                 if (full !in scales) {
-                    val (scale, notes) = HarmonyChords.soloScale(shifted(chord, s)!!, shown)
+                    val (scale, notes) = HarmonyChords.soloScale(shifted(chord, s)!!, shown.keys[s]!!)
                     scales[full] = JsonPrimitive(scale + "|" + notes.joinToString(" "))
                 }
             }
-            return words.indexOf(word)
+            words.indexOf(word)
         }
 
         for (mode in Theory.MODES) {
@@ -155,7 +191,7 @@ object HarmonyTables {
                 .map { (k, p) -> Triple(k, p.first, p.second) }
             val goes = HarmonyChords.goesTo(played.map { here[it.second]!! })
             val after = HashMap<Int, Chord?>()
-            for ((j, place) in played.withIndex()) after[place.first] = goes[j]
+            for ((j, place) in played.withIndex()) after[place.first] = HarmonyChords.heading(goes[j])
             // Each chord read as most of its places read it (the first of those, in a tie), or with no chord after it.
             val heard = HashMap<Int, LinkedHashMap<String, Int>>()
             val goesFor = HashMap<Pair<Int, String>, Chord?>()
@@ -190,9 +226,10 @@ object HarmonyTables {
             byMode.getValue("relations")[mode] = JsonArray(readings.map { (c, g) ->
                 if (c == null) JsonNull else JsonPrimitive(HarmonyChords.relation(c, modeKey, g).kind)
             })
+            val keys = shown(modeKey).keys
             byMode.getValue("explains")[mode] = JsonArray(readings.map { (c, g) ->
                 if (c == null) JsonNull else textOf(SHIFTS.map { s ->
-                    HarmonyChords.explain(shifted(c, s)!!, Key(Math.floorMod(key.tonic + s, 12), mode), shifted(g, s))
+                    HarmonyChords.explain(shifted(c, s)!!, keys[s]!!, shifted(g, s))
                 }, modeKey)
             })
             byMode.getValue("places")[mode] = JsonObject(byPlace.entries.associate { (k, r) -> k.toString() to JsonPrimitive(r) })
@@ -201,8 +238,7 @@ object HarmonyTables {
             })
             byMode.getValue("solo")[mode] = JsonArray(here.map { c -> if (c == null) JsonNull else JsonPrimitive(solo(c, modeKey)) })
             byMode.getValue("altSolo")[mode] = JsonArray(options.map { offered -> JsonArray(offered.map { JsonPrimitive(solo(it, modeKey)) }) })
-            for (c in here) addTones(c, modeKey)
-            for (offered in options) for (a in offered) addTones(a, modeKey)
+            addTones(here + options.flatten(), modeKey)
             byMode.getValue("keyScale")[mode] = ints(HarmonyChords.keyScale(modeKey).map { Math.floorMod(it - key.tonic, 12) })
             val box = HarmonyChords.pentatonic(modeKey).map { Math.floorMod(it - key.tonic, 12) }
             byMode.getValue("pentatonic")[mode] = ints(box)
