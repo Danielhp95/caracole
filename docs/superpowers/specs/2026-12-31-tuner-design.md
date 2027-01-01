@@ -1,0 +1,155 @@
+# A tuner on the sheet
+
+The owner, 2026-12-31: "I want to add a tuner to the sheet bar, sitting left of instrument. This will be a chromatic
+tuner. Do a deep research for simple yet good tuners that we could draw from. I don't want to reinvent the wheel. Drive
+this yourself as I won't be near the computer". And, later that day: "After you are done, do a bug-hunt.Then a check
+that the aesthetics and design fits with the rest of the app".
+
+So the decisions below are Claude's, taken alone, each with its reason and its other way. Branch `feat/tuner`; the plan
+is `docs/superpowers/plans/2026-12-31-tuner.md`; the research is in `.superpowers/` (not in git).
+
+## Decisions you may want otherwise
+
+1. **The button opens a page of its own, and ‹ brings you back to the sheet where it was**: same place, same key, same
+   instrument. *Why*: caracole serves every sheet in a sandbox, since a sheet holds text from other sites, and both
+   Chromium and Firefox refuse the microphone to a sandboxed page (tried in both). *Instead*: loosen the sheets'
+   sandbox (`allow-same-origin`), and the tuner could open over the song; a script that ever slipped into a sheet would
+   then act as caracole's own page, on a server with no sign-in. That trade is yours to make, so it isn't made here.
+2. **In tune is within 3 cents**, said once the note has held it for 0.3 s, and unsaid past 5. The marker and the cents
+   keep moving inside it, so you can still aim for 0. *Why*: real guitar strings read steady to 1 to 4 cents over two
+   seconds, so 3 can be reached; two strings 5 cents off in opposite directions beat about twice a second at the high E.
+   *Instead*: 5, as thetwom's Tuner has by default.
+3. **Chromatic alone**: no strings to pick, no presets. The sheet's own tuning is one line at the top, in the words the
+   sheet's head has ("Tuning E A D G B E", "Tuning Drop D"), for the instrument you chose there.
+4. **One setting, what A is** (440 Hz; 415 to 466), kept on the device. *Why*: some play at 442, and baroque at 415.
+   Everything else tuners offer (temperaments, transposing, needle styles, a tone to match, history) is left out.
+5. **On the sheets, a kept version's page and the songbooks; not on a harmonica tab's page**, whose bar has no room for
+   it on a phone without cutting the harp's name, and whose player can't tune their instrument. Nor on the Guitar Pro
+   page: its bar is another one; a later step if you miss it.
+6. **On a narrow phone the bar gives up the word "Instruments", never a tool or the key**: see The bar.
+7. **The Android app now asks for the microphone**, the first time you press Tuner and never before. F-Droid shows the
+   new permission at the update, so the release that brings it says why.
+
+## What you see and do
+
+```
+ phone                                      the same, in tune
+
+ ‹  Tuner                                   ‹  Tuner
+ ───────────────────────────────            ───────────────────────────────
+ Tuning E A D G B E                         Tuning E A D G B E
+
+
+              A₂                                         A₂            (green)
+
+
+ ♭  | · · · ┃ · [   ] · · · · |  ♯          ♭  | · · · · [ ┃ ] · · · · |  ♯
+
+            Too low                                  ✓ In tune
+              −12                                        −1
+
+
+ A is             [ − │ 440 Hz │ + ]        A is             [ − │ 440 Hz │ + ]
+```
+
+- Press **Tuner**: the page opens and asks for the microphone; say yes, and it listens at once. Play a note: its name
+  large, its octave small, and where it stands between its neighbours on one fixed scale, flat on the left.
+- The words say the same as the marker: "Too low", "Too high", "✓ In tune", and the cents under them. So nothing hangs
+  on telling green from grey.
+- The note stays, dimmed, for 3 seconds after it has died away, so you can look up from the peg. With nothing heard:
+  "Play a note".
+- The screen stays on while it listens. After 2 minutes with no note it stops listening, and says so, with **Listen**.
+- It listens only while you look at it: another tab, another app or a locked phone closes the microphone, and coming
+  back opens it. Nothing is recorded, kept or sent anywhere.
+
+When it can't listen it says why, and what to do, with **Listen** to try again:
+
+| What happened | What it says |
+|---|---|
+| Waiting for your answer | Allow the microphone, so that caracole can hear your instrument. |
+| You, or the browser, said no | caracole isn't allowed to use the microphone. Then where to allow it: in the browser, or in Android's settings for the app. |
+| No microphone | No microphone found. |
+| It won't open | The microphone didn't open. Another app may be using it. |
+| Opened over plain http from another device | Browsers allow the microphone only at a safe address. On the computer itself open it at 127.0.0.1 (a link); on a phone, use the caracole app. |
+| The browser waits for a press | Press Listen to start. |
+
+## The bar
+
+The sheet's bar on a phone had 107 px for the key at 360 wide; "mixolydian" needs 58. Measured with one tool more: 63
+at 360, 73 at 390, but 19 and 25 on a song with Play. So, on a phone:
+
+- Instruments says its word while there is room, and is its icon alone where there isn't: under 360 px always (it did so
+  already on a song with Play), and under 480 px on a song with Play. Its name stays for a screen reader and as its tip.
+- With Play and Tuner both, under 480 px, each tool is 44 px wide, the least a finger needs, in place of 48.
+
+## Approaches
+
+**A. Loosen the sheets' sandbox**, the tuner a card over the song. The nicest to use; gives up a line of defence on
+every sheet, for a page opened now and then. **B. A page of its own** (taken): the sheets stay as they are, the
+microphone is asked for by one page that holds nothing but caracole's own words, and the phone and the computer serve
+the same page, as they do the Guitar Pro page. **C. An outer page that holds the microphone and frames the sheet**: both
+gains, at the price of every sheet's address, printing and Back. Also refused: a tuner in Kotlin with a bridge into the
+page (two tuners, and the app has no such bridge by design); and a popup (phones have none).
+
+For the hearing: **our own 200 lines over McLeod's method** (taken), which is what the good small tuners use (pitchy,
+Tartini). No library fits as it is: the best-known web tuner, cwilso/PitchDetect, got 60 % of low E readings wrong in
+noise; qiuxiang/tuner and the npm pitchfinder carry GPL code, which caracole (MIT) can't; pitchy is sound but reads
+nothing into a note dying away, where the trouble is. The method is published; no code is copied.
+
+## How it hears
+
+`tuner_pitch.js`, numbers in and numbers out, no page and no audio, so that it is tested by itself.
+
+1. The microphone as it is: no echo cancelling, noise suppression or automatic gain, each of which bends a held note.
+2. **A high-pass at 30 Hz, before anything else** (two of the browser's own filters). Room rumble below 20 Hz is as loud
+   as a guitar on many microphones. On the recordings below it left 5 to 27 % of the guitar readings usable; filtered,
+   22 to 84 %. No tuner the research read says so.
+3. Every 50 ms, the last 8192 samples (171 ms; twice as many at 96 kHz): McLeod's NSDF, and the first peak within 90 %
+   of the highest. 5.3 periods of a five-string bass's low B.
+4. The period is measured again 2, 4, 8… periods on, which takes the error at a whistle's 2,400 Hz from 4 cents to 0.03.
+5. **The note ringing is remembered.** As a string dies away its octave outlasts it, and mains hum outlasts both, and a
+   plain reading jumps to them. So a reading stays with the note ringing while the sound still repeats at it, until the
+   string is struck again (the level jumps by half).
+6. A note starts at a clarity of 0.85 and a level of 0.0015 (about 55 dB before a phone), and goes on down to 0.75 and
+   0.0005. Three readings must agree before a new note shows: 0.15 to 0.35 s after the string is struck.
+7. What shows is the median of three readings, then a One Euro filter: still while the pitch is, quick once it moves.
+
+Measured on real strings (University of Iowa's recordings, free for any use: 66 notes of a double bass, a guitar's six
+strings and a flute, E1 to B5), as the shipped file reads them, of the time a note is shown:
+
+| | octave number wrong | another note | notes never shown |
+|---|---|---|---|
+| a quiet room | 0.5 % | 0 % | 0 of 66 |
+| a phone's microphone, no bass, some noise | 1.8 % | 0 % | 0 of 66 |
+| a loud room (noise 12 dB under the note) | 1.8 % | 0 % | 18 of 66 |
+
+An octave wrong is the small number alone: the name and the cents are right. Silence, hiss, room noise and rumble show
+nothing. Loud mains hum shows as the G it is. Somebody talking shows their pitch now and then, never "in tune".
+Synthetic tones from B0 to C8: within 0.03 cents clean, and 1 cent with noise 30 dB under. One reading takes 0.8 ms on
+the laptop.
+
+Not tried: an instrument in a room, a phone's own microphone. Those are yours to try; the figures to change are named at
+the top of each part of the file.
+
+## How it is built
+
+- `GET /tuner` (tuner_routes.py, tuner_page.py): one page, the same bytes for everyone but for the library's name in its
+  title. It is caracole's own page, in no sandbox, at caracole's own origin; its policy runs its own scripts and
+  stylesheet by their hashes and loads nothing (`default-src 'none'`). It writes nothing and asks caracole nothing.
+- `tuner_pitch.js` (the hearing), `tuner.js` (the microphone, the states, the page), `tuner.css`, `tuner.html` (the
+  markup, its blanks filled by either side).
+- The sheet's link carries the rest in its fragment, which reaches no server: `#from=` the sheet's address with its
+  choices, `tuning=`, and the theme. The page reads them as text, and follows `from` only to its own origin.
+- The phone's server answers the same page (`TunerPage`, `TunerRoutes`), held to Python's by the corpus
+  (vectors/web/tuner.jsonl), its files copied at build time.
+- The app: `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` in the manifest, both of which the WebView needs; a microphone no
+  requirement to install. `onPermissionRequest` grants the microphone alone, to the app's own origin alone, while the
+  page shown is `/tuner`; Android's own question comes first, the first time.
+- The theme's two palettes leave guitar.css for a file of their own, `theme.css`, which both pages take.
+- `PAGES_VERSION` goes up by one: the bar of every sheet changes.
+
+## Left out, and why
+
+Guitar strings to pick and alternate tunings (asked for: chromatic). A tone to match, a sound or a shake at "in tune"
+(tuners' users complain of the microphone hearing them). Hertz, temperaments, transposing instruments, history,
+sensitivity. A tuner on the library page. A worker or a worklet: one reading is far shorter than the time between two.
