@@ -36,6 +36,7 @@
   //                            for none; sought true where it was gone to, not played to. It answers with the ms the
   //                            sheet next changes at by itself, ms or less for the very next frame
   //   open()      played from its start, from a press (a browser lets no page begin a sound by itself)
+  //   stand(ms)   opened there, paused: nothing loaded before ▶
   //   toggle()    paused, or on from there
   //   close()     silent, its place given back
   //   seek(ms)    there, playing or paused as it is
@@ -275,16 +276,24 @@
         });
       }
     };
+    const appear = () => {
+      failed = false;
+      el.hidden = false;
+      audio.src = recording.src;
+      measure();
+      say();
+      fit();  // before the page is told: the two lay all of it out again, once
+    };
     const open = () => {
-      if (state === "closed") {
-        failed = false;
-        el.hidden = false;
-        audio.src = recording.src;
-        measure();
-        say();
-        fit();  // before the page is told: the two lay all of it out again, once
-        play();
-      } else if (state === "paused") play();
+      if (state === "playing") return;
+      if (state === "closed") appear();
+      play();
+    };
+    const stand = (ms) => {
+      if (state !== "closed") return;
+      appear();
+      audio.currentTime = ms / 1000;  // where it begins, once it is loaded
+      become("paused");
     };
     const close = () => {
       if (state === "closed") return;
@@ -351,7 +360,7 @@
     });
     if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(el);
 
-    return Object.freeze({ open, toggle, close, seek, now, length: () => length() * 1000, beats, chords, beatAt,
+    return Object.freeze({ open, stand, toggle, close, seek, now, length: () => length() * 1000, beats, chords, beatAt,
       isOpen: () => state !== "closed", isPlaying: () => state === "playing", look: () => look(0),
       redraw() {
         if (state === "closed") return;

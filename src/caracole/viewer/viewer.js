@@ -4316,6 +4316,15 @@
       if (keyed && player.isPlaying()) $("player-go").focus({ preventScroll: true });
     });
     screenKit.steer([$("play"), $("player-go"), $("player-end")]);
+    // Left for the tuner, the page comes back anew (no browser holds on to one that has loaded a sound): where the
+    // song was stays in the history, beside the address, for that one way back, and the player stands there, paused.
+    const standAt = (ms) => history.replaceState(Object.assign({}, history.state, { caracolePlayed: ms }), "");
+    $("tuner").addEventListener("click", () => standAt(player.isOpen() ? player.now() : null));
+    const stood = history.state && history.state.caracolePlayed;
+    if (Number.isFinite(stood)) {
+      standAt(null);
+      player.stand(stood);
+    }
     for (const kind of ["pointerdown", "touchmove", "touchend", "wheel"]) {
       window.addEventListener(kind, (e) => {
         if (player.isPlaying() && !(e.target instanceof Element && e.target.closest("#player"))) handOn();

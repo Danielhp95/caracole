@@ -152,6 +152,34 @@ def test_paused_it_stands_and_goes_on_from_there(conn, cfg, song, tmp_path):
 
 
 @in_chromium
+def test_from_the_tuner_back_it_stands_where_it_was_paused(conn, cfg, song, tmp_path):
+    give(conn, cfg, song, HEARD)
+    with opened(cfg, tmp_path) as b:
+        there_and_back = ("location.pathname === '/tuner' && document.readyState === 'complete'",
+                          "location.pathname !== '/tuner' && document.documentElement.dataset.ready === '1'")
+        b.click("#play")
+        assert sounds(b)
+        b.click("#player-go")
+        b.js(f"document.querySelector('#beats [data-beat=\"6\"]').click()")
+        assert b.wait(f"{BEAT} === 6")
+        at = b.js(f"{AUDIO}.currentTime")
+        b.js("document.getElementById('tuner').click()")
+        assert b.wait(there_and_back[0])
+        b.click("#back")
+        assert b.wait(f"{there_and_back[1]} && {OPEN}")
+        assert b.js(f"{AUDIO}.paused") and abs(b.js(f"{AUDIO}.currentTime") - at) < 0.05 and b.js(BEAT) == 6
+        b.click("#player-go")
+        assert sounds(b, at)
+        # Closed, it stays closed: the place was for that one way back.
+        b.click("#player-end")
+        b.js("document.getElementById('tuner').click()")
+        assert b.wait(there_and_back[0])
+        b.click("#back")
+        assert b.wait(there_and_back[1])
+        assert not b.js(OPEN)
+
+
+@in_chromium
 def test_a_press_on_a_beat_goes_there_and_so_does_the_slider(conn, cfg, song, tmp_path):
     give(conn, cfg, song, HEARD)
     with opened(cfg, tmp_path) as b:
