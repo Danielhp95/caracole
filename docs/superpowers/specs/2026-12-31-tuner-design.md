@@ -126,24 +126,48 @@ nothing into a note dying away, where the trouble is. The method is published; n
    0.0005. Three readings must agree before a new note shows: 0.15 to 0.35 s after the string is struck.
 7. **A note that comes with no strike must be louder**: 0.004, and a quarter of the loudest of the last 3 s. A slurred or
    a sung note is; a hum that was always there, or what is left of a string, isn't. Without this rule a faint mains hum
-   took the page over as each string died away.
-8. What shows is the median of three readings, then a One Euro filter: still while the pitch is, quick once it moves.
+   took the page over as each string died away. As the microphone opens its first window fills, so the level rises with
+   nothing struck: for half a second nothing counts as a strike, and a hum already there shows nothing.
+8. **Strings that ring on under the next are told from it.** You pluck a string, then the next, and the first still
+   rings. Two a fourth apart repeat together two octaves under the upper one, and the page showed that low note, which
+   nobody played (the hunt's find: 13 of 60 pairs of guitar strings, for over half a second). So where the note isn't
+   read clearly, the last three notes shown are each taken out of the sound (each sample less the one a period later:
+   a string goes with all its partials, another stays), and what is left is the note, if with that one taken out instead
+   the older string is there.
+9. What shows is the median of three readings, then a One Euro filter: still while the pitch is, quick once it moves.
 
 Measured on real strings (University of Iowa's recordings, free for any use: 66 notes of a double bass, a guitar's six
 strings and a flute, E1 to B5), as the shipped file reads them, of the time a note is shown:
 
 | | octave number wrong | another note | never shown as itself |
 |---|---|---|---|
-| a quiet room | 0.3 % | 0 % | 0 of 66 |
+| a quiet room | 0.2 % | 0 % | 0 of 66 |
 | a phone's microphone, no bass, some noise | 2.2 % | 0 % | 4 of 66, three of them shown an octave high |
 | a loud room (noise 12 dB under the note) | 1.8 % | 0 % | 18 of 66 |
-| a quiet room with mains hum 19 dB under the note | 0.3 % | 7.7 % | 1 of 66 |
+| a quiet room with mains hum 19 dB under the note | 0.7 % | 6.6 % | 0 of 66 |
 
-An octave wrong is the small number alone: the name and the cents are right. The 7.7 % are a double bass's strings beside
+An octave wrong is the small number alone: the name and the cents are right. The 6.6 % are a double bass's strings beside
 the hum's own 50 Hz; a hum 10 dB under the note spoils most readings. Silence, hiss, room noise, rumble and a steady hum
 by themselves show nothing. Somebody talking shows their pitch now and then, never "in tune". Made tones from B0 to C8:
 within 0.03 cents clean, and 1 cent with noise 30 dB under; a headset's microphone (16 kHz) is good up to C6. One reading
-takes about 1 ms on the laptop.
+takes about 1 ms on the laptop, and up to 6 while strings ring together.
+
+Strings over one another, the same recordings (guitar, bass, ukulele and violin tunings):
+
+- one struck while another rings, 252 pairs: each shows its own name within half a second, and no other note shows for
+  as long as that;
+- over 8 s of listening, a note nobody played shows for about 4 % of the time at most in any second; cents are within
+  about half a cent of the same string's alone in 95 readings of 100, never "in tune" falsely;
+- every string in turn, each left to ring: a note nobody played 1.3 % of the time in a quiet room, 2.9 % through a
+  phone's microphone without its bass, where a low G shows an octave high.
+
+What it can't do:
+
+- three strings or more that all ring on loudly (longer than a guitar's do) may show a low note nobody played: damp
+  them;
+- a string struck an octave over one still ringing often keeps the lower one's name until that fades: their partials are
+  the same;
+- a loud hum (19 dB under the note) may show as the string dies away.
 
 Not tried: an instrument in a room, a phone's own microphone. Those are yours to try; the figures to change are named at
 the top of each part of the file.

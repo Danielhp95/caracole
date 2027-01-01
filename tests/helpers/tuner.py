@@ -11,7 +11,10 @@ every 50 ms:
 - ``made.sound(seconds, at)``: 48 kHz samples, ``at(t)`` the sound at ``t`` seconds;
 - ``made.pluck(t, hertz, level, fades)``: a string struck at 0, its partials ``level[i]`` loud and dying away in
   ``fades[i]`` seconds (to 1/e);
-- ``made.listen(samples)``: ``[{ms, note, cents, tuned, ringing} or {ms, note: null}]``, a window every 50 ms.
+- ``made.strings(seconds, struck, fade = 3)``: strings struck in turn, ``[at, MIDI number, loud = 1]`` each, every one
+  left to ring, its first partial fading by e in ``fade`` seconds (a real guitar's in about 0.9), over a faint hiss;
+- ``made.listen(samples)``: ``[{ms, note, cents, tuned, ringing} or {ms, note: null}]``, a window every 50 ms, the first
+  ones not yet full, as a microphone's are when it opens.
 
 ``heard(browser, script)`` is the value of ``script``, a function's body."""
 
@@ -48,15 +51,21 @@ MADE = """window.made = (() => {
   const sound = (seconds, at) => Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => at(i / RATE));
   const pluck = (t, hertz, level, fades) => (t < 0 ? 0 : sum(level, (loud, k) =>
     loud * Math.exp(-t / fades[k - 1]) * Math.sin(TURN * hertz * k * t + k)));
+  const strings = (seconds, struck, fade = 3) => {
+    const faint = hiss(9), fades = [1, 0.85, 0.65, 0.5, 0.35].map((share) => share * fade);
+    return sound(seconds, (t) => 0.0003 * faint() + struck.reduce((all, [at, note, loud = 1]) => all + loud *
+      pluck(t - at, 440 * 2 ** ((note - 69) / 12), [0.03, 0.03, 0.02, 0.012, 0.008], fades), 0));
+  };
   const listen = (samples) => {
-    const n = size(RATE), read = detector(n), e = ear(), out = [];
-    for (let end = n; end <= samples.length; end += RATE / 20) {
-      const ms = 1000 * end / RATE;
-      out.push({ ms, note: null, ...e.hear(read(samples.subarray(end - n, end), RATE, e.near()), ms) });
+    const n = size(RATE), read = detector(n), e = ear(), out = [], window = new Float32Array(n);
+    for (let end = RATE / 20; end <= samples.length; end += RATE / 20) {
+      const ms = 1000 * end / RATE, heard = samples.subarray(Math.max(0, end - n), end);
+      window.set(heard, n - heard.length);
+      out.push({ ms, note: null, ...e.hear(read(window, RATE, e.near(), e.rang()), ms) });
     }
     return out;
   };
-  return { PARTIALS, tone, hiss, sound, pluck, listen };
+  return { PARTIALS, tone, hiss, sound, pluck, strings, listen };
 })(); 0"""
 
 
@@ -81,7 +90,8 @@ ARGS = ("--autoplay-policy=no-user-gesture-required",)
 # page as another tab in front does. What the policy refused is in ``refused``.
 MICROPHONE = """(() => {
   window.refused = [];
-  document.addEventListener("securitypolicyviolation", (e) => refused.push(e.effectiveDirective + " " + e.blockedURI), true);
+  document.addEventListener("securitypolicyviolation",
+    (e) => refused.push(e.effectiveDirective + " " + e.blockedURI), true);
   const mic = window.mic = { asked: 0, open: 0, most: 0, hertz: 110, fail: "", hold: false, waiting: [] };
   mic.answer = () => mic.waiting.splice(0).forEach((go) => go());
   const Sound = window.AudioContext;
@@ -117,8 +127,8 @@ MICROPHONE = """(() => {
 
 
 def tuner(browser, url: str, before: str = "") -> None:
-    """The tuner at ``url`` in ``browser`` with the stand-in microphone; ``before``, a script more, run after it and before the
-    page's own."""
+    """The tuner at ``url`` in ``browser`` with the stand-in microphone; ``before``, a script more, run after it and
+    before the page's own."""
     browser.send("Page.addScriptToEvaluateOnNewDocument", source=MICROPHONE + before)
     browser.open(url)
 

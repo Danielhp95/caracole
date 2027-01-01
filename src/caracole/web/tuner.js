@@ -81,8 +81,8 @@
     gone: "The microphone went away.",
     press: "Press Listen to start.",
     quiet: "No note for 2 minutes, so the tuner stopped listening.",
-    insecure: "Browsers give the microphone only to a page at a safe address. On a phone, use the caracole app. On the " +
-      "computer caracole runs on, open ",
+    insecure: "Browsers give the microphone only to a page at a safe address. On a phone, use the caracole app. On " +
+      "the computer caracole runs on, open ",
   };
   const TOLD = 2000;  // ms at least between two things said to a screen reader
   let told = 0;
@@ -97,7 +97,8 @@
     put("sharp", name.slice(1));
     put("octave", note ? String(Math.floor(note.note / 12) - 1) : "");
     put("words", WORDS[state]);
-    put("cents", note ? (cents < 0 ? "−" : cents > 0 ? "+" : "") + Math.abs(cents) + (Math.abs(cents) === 1 ? " cent" : " cents") : "");
+    const sign = cents < 0 ? "−" : cents > 0 ? "+" : "", unit = Math.abs(cents) === 1 ? " cent" : " cents";
+    put("cents", note ? sign + Math.abs(cents) + unit : "");
     if (note) $("hand").style.transform = `translateX(${Math.max(-50, Math.min(50, note.cents))}%)`;
     is(state);
   };
@@ -157,7 +158,7 @@
     else if (now - mic.ran > HELD) stop("press");
     if (!mic || mic.ran !== now) return;
     mic.analyser.getFloatTimeDomainData(mic.samples);
-    const reading = mic.read(mic.samples, mic.context.sampleRate, hears.near());
+    const reading = mic.read(mic.samples, mic.context.sampleRate, hears.near(), hears.rang());
     const note = hears.hear(reading, now);
     if (reading.level) mic.sounded = now;
     if (note && note.ringing) mic.noted = now;

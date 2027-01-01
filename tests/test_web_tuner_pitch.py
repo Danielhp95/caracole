@@ -1,5 +1,6 @@
 """tuner_pitch.js, what the tuner hears, in Chromium over made sounds (helpers/tuner.py): every note of a piano at the
-rates microphones have, what is no note, a string dying away over its own octave and a hum, and the readings made steady.
+rates microphones have, what is no note, a string dying away over its own octave and a hum, strings struck while others
+ring, and the readings made steady.
 The figures in it were chosen on recordings of real strings (docs/superpowers/specs/2026-12-31-tuner-design.md, "How it
 hears"), which are not in the repository."""
 
@@ -9,7 +10,7 @@ from helpers.tuner import heard, ready
 
 pytestmark = CHROMIUM_MARKS
 
-E2, E3, A2, A4 = 40, 52, 45, 69
+E2, A2, D3, E3, G3, A3, B3, E4, A4 = 40, 45, 50, 52, 55, 57, 59, 64, 69
 
 
 @pytest.fixture(scope="module")
@@ -103,6 +104,43 @@ def test_the_octave_struck_anew_is_the_octave(page):
     assert notes(readings) == [None, E2, E3]
 
 
+@pytest.mark.parametrize("first, then", [
+    (E2, A2), (A2, E2), (A2, D3), (D3, A2), (D3, G3), (G3, D3), (G3, B3), (B3, G3), (B3, E4), (E4, B3)])
+def test_a_string_struck_while_another_rings_shows_its_own_name(page, first, then):
+    # Two a fourth apart repeat together two octaves under the upper one: a low note nobody played.
+    readings = heard(page, f"return made.listen(made.strings(4, [[0.2, {first}], [1.7, {then}]]));")
+    assert notes(readings) == [None, first, then]
+    last = [r["cents"] for r in readings if r["note"] == then and r["ringing"]][10:]
+    assert len(last) > 20 and all(abs(cents) < 1 for cents in last)
+
+
+@pytest.mark.parametrize("struck", [(E2, A2, D3), (D3, A2, E2), (A2, D3, G3), (G3, D3, A2)])
+def test_two_strings_that_ring_on_are_both_told_from_the_next(page, struck):
+    readings = heard(page, f"""return made.listen(made.strings(2.6,
+      {list(struck)}.map((note, i) => [0.2 + 0.8 * i, note])));""")
+    assert notes(readings) == [None, *struck]
+
+
+@pytest.mark.parametrize("struck", [(E2, A2, D3, G3, B3, E4), (E4, B3, G3, D3, A2, E2)])
+@pytest.mark.parametrize("apart", [0.8, 1.2, 2])
+def test_the_open_strings_struck_one_after_another_each_show(page, struck, apart):
+    readings = heard(page, f"""return made.listen(made.strings({6 * apart + 0.2},
+      {list(struck)}.map((note, i) => [0.2 + {apart} * i, note]), 0.9));""")
+    assert notes(readings) == [None, *struck]
+
+
+def test_the_string_struck_last_stays_while_a_louder_one_rings_over_it(page):
+    readings = heard(page, f"return made.listen(made.strings(3.5, [[0.2, {D3}, 3], [1.2, {E2}, 1.5]]));")
+    assert notes(readings) == [None, D3, E2]
+
+
+@pytest.mark.parametrize("off", [0, 0.06, -0.1])
+def test_the_octave_of_a_string_that_still_rings_shows_as_the_octave(page, off):
+    # Each of its partials is one of the lower string's: with that one taken out, next to nothing is left.
+    readings = heard(page, f"return made.listen(made.strings(3, [[0.2, {A2}], [1.7, {A3 + off}, 4]]));")
+    assert notes(readings) == [None, A2, A3]
+
+
 def test_a_faint_hum_never_takes_over_from_a_string_that_died_away(page):
     # Louder than what keeps a note ringing, fainter than what begins one.
     readings = heard(page, """return made.listen(made.sound(8, (t) =>
@@ -135,7 +173,11 @@ def test_a_note_grows_old_while_somebody_talks_over_it(page):
     told = heard(page, """const e = caracolePitch.ear();
       let now = 0;
       const give = (hertz) => e.hear({ hertz, clear: 0.95, level: 0.05 }, now += 50);
-      const talk = (ms) => { let last; for (const end = now + ms; now < end;) last = give(now % 100 ? 170 : 215); return last; };
+      const talk = (ms) => {
+        let last;
+        for (const end = now + ms; now < end;) last = give(now % 100 ? 170 : 215);
+        return last;
+      };
       for (let i = 0; i < 20; i++) give(110);
       const soon = talk(500), later = talk(3000);
       return [soon.note, soon.ringing, later];""")
@@ -171,13 +213,15 @@ def test_the_last_note_stays_three_seconds_as_one_no_longer_ringing(page):
 
 @pytest.mark.parametrize("hertz, note, cents", [(440, 69, 0), (442, 69, 7.85), (432, 69, -31.77), (415.3, 68, 0)])
 def test_a_is_440_hertz(page, hertz, note, cents):
-    last = heard(page, f"return made.listen(made.sound(1.5, (t) => made.pluck(t, {hertz}, [0.1, 0.05], [9, 9]))).pop();")
+    last = heard(page, f"""return made.listen(made.sound(1.5,
+      (t) => made.pluck(t, {hertz}, [0.1, 0.05], [9, 9]))).pop();""")
     assert last["note"] == note and abs(last["cents"] - cents) < 0.5
 
 
 @pytest.mark.parametrize("samples", ["[]", "[NaN]", "[1, NaN, 1]", "[Infinity]"])
 def test_samples_that_are_no_numbers_end_and_show_nothing(page, samples):
-    assert heard(page, f"""const read = caracolePitch.detector(8192), e = caracolePitch.ear(), window = new Float32Array(8192);
+    assert heard(page, f"""const read = caracolePitch.detector(8192), e = caracolePitch.ear();
+      const window = new Float32Array(8192);
       window.set({samples}, 100);
-      for (let i = 0; i < 9; i++) if (e.hear(read(window, 48000, i % 2 ? 110 : 0), 50 * i)) return "a note";
+      for (let i = 0; i < 9; i++) if (e.hear(read(window, 48000, i % 2 ? 110 : 0, [82, 110]), 50 * i)) return "a note";
       return "none";""") == "none"

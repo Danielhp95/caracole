@@ -153,7 +153,8 @@ Routes by area, the router, what keeps other sites out, jobs and requests.
     hands it is in the fragment, read as text (`from`, followed only within caracole's origin; `tuning`; `theme`);
   - tuner_page.py (`style`, `scripts`, `policy`, `build_page`, the phone's `TunerPage`), tuner.html, tuner.css (`tn-`),
     tuner_pitch.js (`window.caracolePitch`: `detector`, a window's pitch by McLeod's normalized square difference,
-    followed while the note rings; `ear`, the note shown, how far off, In tune once held; numbers alone, no DOM) and
+    followed while the note rings, the strings that ring on under it taken out; `ear`, the note shown, how far off, In
+    tune once held; numbers alone, no DOM) and
     tuner.js (the microphone and the page; `html[data-tuner]` names each state, its header lists them);
   - A is 440 Hz, always, and nothing may set another: the owner's word of 2026-12-31 ("don't even allow for other
     frequencies");

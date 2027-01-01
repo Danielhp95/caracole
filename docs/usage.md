@@ -2552,6 +2552,9 @@ Play a note, and it shows:
 It names any note, whatever the instrument, so there are no strings to pick. The line at the top is the tuning of the
 instrument the sheet is drawn for. A is 440 Hz, always.
 
+Play one note at a time. A string that still rings under the next one is told apart from it, but three or more ringing
+together may show a low note you didn't play: damp them.
+
 It listens only while the page is in front of you, and keeps the screen on meanwhile. After 2 minutes with no note it
 stops, and **Listen** starts it again. Nothing it hears is recorded, kept or sent.
 
