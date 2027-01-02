@@ -40,7 +40,7 @@ import java.net.URL
  * policy and the viewer's sandbox (SheetPage.viewerCsp, framed by none): in the WebView it runs in an opaque origin,
  * its script drawing the sheet's chords. Changed on disk it is refused (404, Not sent); once the song's unit moves (a
  * take's, or a change on the phone) it is never served (409, a link to the phone's sheet.txt), until the phone makes
- * the song's pages again. A link of the sheet's held by a finger is on the phone's clipboard.
+ * the song's pages again. A link to another site held by a finger is on the phone's clipboard.
  */
 @RunWith(AndroidJUnit4::class)
 class PagesServedTest {
@@ -98,9 +98,13 @@ class PagesServedTest {
             assertTrue(shown.toString(), "De Música Ligera" in shown.getString("title"))
             assertTrue(shown.toString(), shown.getString("chords").isNotBlank())
 
-            // A link of the sheet's held by a finger copies its address, said at the foot, in the sandbox too (hold.js).
+            // A link to another site held by a finger copies its address, said at the foot, in the sandbox too (hold.js,
+            // for each link drawn now or later). This sheet has none of its own, so one is drawn into it, as an auto
+            // sheet's page draws its video's.
             val held = "a[href^='https://']"
-            val link = evaluate(main, "document.querySelector(\"$held\").href") as String
+            val link = "https://www.youtube.com/watch?v=abc12345678"
+            evaluate(main, """(() => { const a = document.createElement("a"); a.href = "$link";
+                a.textContent = "The video"; document.getElementById("sheet").after(a); return true; })()""")
             main.onActivity { clipboard(it).setPrimaryClip(ClipData.newPlainText("before", "before")) }
             evaluate(main, HEARD)
             Pages.hold(main, held)
